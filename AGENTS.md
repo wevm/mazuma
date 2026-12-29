@@ -12,6 +12,14 @@
 - **Performance claims need a reproducible measurement.** Compare equal work on the same machine. Record the command, so that another run can confirm the result.
 - **Fix each gap in its owning module.** Extend the owner of the concept. A copy of its logic, or a patch around it, hides the defect.
 
+## Research
+
+- **Work like a top professional would.** Ask what a top professional in the field would do here that the request does not ask for. Name the specific methods, tools, and resources that they would use, and use them. Do this for each domain in the work.
+- **Research prior art before the design.** Look up the top open source projects, libraries, resources, articles, and blog posts on the subject. Open each source, and state which choice it informs.
+- **Learn the principles, then write anew.** Find the reasons behind an approach, and write new code from them. Do not copy the code, structure, or text of another project.
+- **Check each claim at its source.** Read the code, the standard, or the paper at a named version. A summary or a memory of it is not evidence.
+- **Record why the other options lost.** Describe the problem, the alternatives, and the reason for the choice. State what would change the decision.
+
 ## Blood Syntax
 
 - **Write only what context cannot infer.** Use plain `let`, and omit semicolons, binder types, generic arguments, and numeric suffixes. Keep one type cue where a literal is ambiguous.
@@ -135,12 +143,37 @@
 
 ## Prose
 
-- **Describe the code, not the reader.** Use the active voice and precise verbs, such as `returns` or `rejects`. Write in the imperative or a simple tense.
-- **Keep sentences, paragraphs, and headings short.** A sentence has 25 words or fewer, and a paragraph 50. A heading has three words or fewer.
-- **Choose one common word per thing.** Prefer the short word, and do not vary it for style. Technical names keep their exact spelling.
+- **These rules apply to all text.** They cover Markdown, comments, error messages, command output, commits, and pull requests. Code blocks and inline code are exempt.
+- **Describe the code, not the reader.** Avoid second person outside interface copy. Describe behavior in technical terms, not by the experience that it produces.
+- **Use precise verbs in simple tenses.** Write `returns`, `rejects`, or `emits` in place of a conversational verb. Avoid progressive and perfect forms.
+- **Write sentences in the active voice.** Name what performs each action. Use the passive voice only when the agent is unknown or not important.
+- **Choose one common word per thing.** Prefer the short word, and do not vary it for style. The terms here are core, host, mark, scene, theme, and part.
+- **Keep every sentence and paragraph short.** An instruction has 20 words or fewer, and a description 25. A paragraph holds one topic in 50 words or fewer.
+- **Put a condition before its instruction.** Write "If Clang is missing, install it first". One sentence holds one instruction.
+- **Do not stack more than three nouns.** A preposition breaks a longer chain, and a technical name is exempt. Keep "the", "a", and "this", since they show structure.
 - **Punctuate with periods, commas, and colons.** Do not use semicolons, em dashes, or emoji. Split a long sentence in two.
+- **State only what code cannot show.** Write invariants, reasons, and limits. Leave out a justification that the code already makes plain.
+- **Numbers have a unit and a source.** Write "19,166 bytes, gzip level 9", and name the command. A bare number cannot be checked again.
+- **Describe only behavior that exists today.** Mark a planned feature with a `> [!NOTE]` callout. Text that mixes plans with facts misleads.
 - **Guidelines open with a short sentence.** The bold label is a sentence of six or seven words that states the rule. Two or three short sentences then explain it.
-- **Public exports document their full contract.** State the purpose, defaults, errors, and side effects. Update the text in the same commit as the code.
+
+## Documentation
+
+- **Update documents together with the code.** Change the README, contracts, and examples in the same commit as the behavior. Check each fact against the code.
+- **Public exports document their full contract.** State the purpose, defaults, errors, and side effects. Leave the internal wiring to comments beside it.
+- **Define each term before its use.** Explain it once, and link to it later. Assume knowledge of charts and of the host language, but not of Sanguine.
+- **Pick the form that fits content.** Use bullets for lists, tables for comparisons, and numbered lists for steps. Use a diagram for a flow, with 12 nodes at most.
+- **Headings are short and use Title Case.** Limit each to three words that name a topic. Do not write a question or a claim as a heading.
+- **The README covers only the basics.** It shows what the project is, one example for each host, and how to install it. Longer guides live in the manual.
+
+## Examples
+
+- **Polish examples until nothing is extra.** An example is the most-read part of a document. Remove each line that does not teach its one idea.
+- **Every example performs a real task.** Draw a chart that an application needs, with real names and data. Do not use `foo`, `x`, or `test`.
+- **Every example runs exactly as written.** Include its imports, and run it before each release. Show its output as a chart, or in a comment.
+- **Write single-use values where they go.** Pass data and options inline at the call. Name a value only when the example reads it twice.
+- **Hosts show the same example alike.** Use the same task, order, and names in each language. State a difference only when the language forces it.
+- **Open each code block with a comment.** One comment states the step. Add another only for a fact that the code cannot show. JSON is exempt.
 
 ## Workflow
 
@@ -167,5 +200,5 @@
 
 ## Sources
 
-- **Conventions come from two sibling projects.** They adapt `AGENTS.md` in wevm/ondine at `51ba8db`. They also adapt it in wevm/zyzz at `fdafe6c`.
+- **Conventions come from four sibling projects.** General rules adapt `AGENTS.md` in wevm/ondine at `51ba8db` and wevm/zyzz at `fdafe6c`. Writing rules adapt wevm/zeptos at `67db6d3` and wevm/zembed at `eafbc1c`.
 - **Blood guidance comes from its own repository.** It adapts the guides and `docs/style.md` in anomalyco/blood at `bcc35df`. A compiler upgrade includes a review of them.
