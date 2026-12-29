@@ -1,0 +1,7 @@
+/// The command-line host.
+Package {
+    name: "sanguine.cli"
+    entry: "sanguine.cli.main"
+    caps: [.Env, .Stdio]
+    deps: [Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }]
+}

@@ -1,5 +1,5 @@
 /// The headless core and its hosts.
 Workspace {
-    members: ["apps/*", "pkg/*"]
+    members: ["src", "src/cli"]
     toolchain: "0.0.26"
 }

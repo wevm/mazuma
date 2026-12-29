@@ -14,7 +14,7 @@ blood lint
 blood test
 
 # Run the command line.
-blood run sanguine_cli.main -- --version
+blood run sanguine.cli.main -- --version
 
 # Score the workspace against its targets.
 uphill

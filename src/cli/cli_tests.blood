@@ -1,4 +1,4 @@
-namespace sanguine_cli
+namespace sanguine.cli
 
 test "the command line reports the version of the core" {
     provide { std.sys.Stdio.Capture } {

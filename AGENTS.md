@@ -166,8 +166,8 @@
 
 ## Layout
 
-- **`apps/sanguine-cli/`:** The command-line host.
-- **`pkg/sanguine/`:** The headless core library.
+- **`src/`:** The headless core library.
+- **`src/cli/`:** The command-line host.
 - **`.agents/uphill/`:** Metrics, targets, and the generated rules.
 - **`.agents/uphill/packs/blood/`:** The local pack that scores Blood source.
 

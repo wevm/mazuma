@@ -1,5 +1,5 @@
 /// The command-line host.
-namespace sanguine_cli
+namespace sanguine.cli
 
 @derive(cli.Command, Copy)
 pub struct Args {}
