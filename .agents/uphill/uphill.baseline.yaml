@@ -1,0 +1,95 @@
+# Each measurement's `baseline`, the size, count, or check `uphill --update` accepted, and its
+# `target`. Edit a target here, and each run reports what changed since the baseline.
+
+style:
+  function-length:
+    "*": { baseline: pass }
+  function-lines: { target: 70 }
+  line-length:
+    "*": { baseline: pass }
+  comment-sentences:
+    "*": { baseline: pass }
+  blood-indentation:
+    "*": { baseline: pass }
+  file-names:
+    "*": { baseline: pass }
+  visibility:
+    "*": { baseline: pass }
+  whitespace:
+    "*": { baseline: pass }
+  workflow-keys:
+    "*": { baseline: pass }
+
+correctness:
+  blood-lint:
+    "*": { baseline: pass }
+  recursion:
+    "*": { baseline: pass }
+  assertion-density:
+    "*": { target: 2 }
+    ".agents/uphill/packs/blood/metrics/blood.ts": { baseline: 0.4 }
+    ".agents/uphill/packs/blood/metrics/source.ts": { baseline: 0.3 }
+    apps/sanguine-cli/main.blood: { baseline: 1 }
+  compound-assertions:
+    "*": { baseline: pass }
+  unsafe-services:
+    "*": { baseline: pass }
+  source-coverage:
+    "*": { baseline: pass }
+  sized-integers: { baseline: skip }
+
+architecture:
+  module-cycle:
+    "*": { baseline: pass }
+  shallow-module:
+    "*": { baseline: pass }
+    ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
+  tangle:
+    "*": { baseline: pass }
+  field-leak:
+    "*": { baseline: pass }
+
+testing:
+  test-scope:
+    "*": { baseline: pass }
+  test-titles:
+    "*": { baseline: pass }
+
+configuration:
+  zero-dependencies: { baseline: skip }
+
+documentation:
+  sentence-words:
+    "*": { baseline: pass }
+  paragraph-words:
+    "*": { baseline: pass }
+  paragraph-sentences:
+    "*": { baseline: pass }
+  passive-voice:
+    "*": { baseline: pass }
+  wordy-words:
+    "*": { baseline: pass }
+  weasel-words:
+    "*": { baseline: pass }
+  second-person:
+    "*": { baseline: pass }
+  conversational-verbs:
+    "*": { baseline: pass }
+  verb-tenses:
+    "*": { baseline: pass }
+  latin-abbreviations:
+    "*": { baseline: pass }
+  semicolons:
+    "*": { baseline: pass }
+  em-dashes:
+    "*": { baseline: pass }
+  emoji:
+    "*": { baseline: pass }
+  heading-case:
+    "*": { baseline: pass }
+  heading-words:
+    "*": { baseline: pass }
+
+commits:
+  changeset-sentences: { baseline: skip }
+  tracked-output: { baseline: pass }

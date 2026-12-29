@@ -1,0 +1,14 @@
+/// The command-line host.
+namespace sanguine_cli
+
+@derive(cli.Command, Copy)
+pub struct Args {}
+
+/// Runs one invocation. It returns 0 on success, and 2 when it rejects its arguments.
+pub fn run(words: Vec<str>) -> u8 needs { std.sys.Stdio } ensures { status => status <= 2 } {
+    try { let _ = cli.parse_versioned<Args>("sanguine", sanguine.VERSION, words)?; 0 } catch {
+        usage => cli.report(usage)
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } { run(std.os.args()) }

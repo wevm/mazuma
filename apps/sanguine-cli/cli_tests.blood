@@ -1,0 +1,15 @@
+namespace sanguine_cli
+
+test "the command line reports the version of the core" {
+    provide { std.sys.Stdio.Capture } {
+        assert run(["--version"]) == 0
+        assert std.sys.Stdio.Capture.stdout_text()? == "${sanguine.VERSION}\n"
+    }
+}
+
+test "an unknown option fails and names itself" {
+    provide { std.sys.Stdio.Capture } {
+        assert run(["--nope"]) != 0
+        assert std.sys.Stdio.Capture.stderr_text()?.contains("--nope")
+    }
+}

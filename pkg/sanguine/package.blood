@@ -1,0 +1,5 @@
+/// The headless core. It has no access to the host.
+Package {
+    name: "sanguine"
+    caps: []
+}

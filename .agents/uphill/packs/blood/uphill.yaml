@@ -1,0 +1,63 @@
+# TigerStyle and deslop rules for Blood, which the shared packs do not read. The categories and
+# metric names match theirs, so the scores merge. Each item is a file, a function, or a module.
+
+run: bun metrics/blood.ts
+
+correctness:
+  # `blood lint` owns its rules. The script counts its warnings and advice for each file.
+  blood-lint:
+    description: Fix every warning and answer every advice finding of `blood lint`.
+  recursion:
+    description:
+      Do not write a function that calls itself. Use a loop with a bound that a reader
+      can check.
+  # TigerStyle asks for two assertions per function on average. Functions under four lines
+  # do not count, since a wrapper has no invariant of its own.
+  assertion-density:
+    better: higher
+    description:
+      Assert preconditions, postconditions, and invariants, with at least two assertions
+      per function on average.
+  compound-assertions:
+    description:
+      'Check one condition in each assertion: `assert(a); assert(b);`, not
+      `assert(a and b)`.'
+  unsafe-services:
+    description: Write no `std.Unsafe` outside a host boundary.
+
+style:
+  function-length:
+    description: Keep each function to 70 physical lines or fewer, including its signature.
+  function-lines:
+    description: Split long functions. Each line removed from a function shows in comparisons.
+  line-length:
+    description: Keep each line to 100 columns or fewer.
+  comment-sentences:
+    description:
+      Write each comment as a sentence that starts with a capital letter and ends with a
+      full stop or a colon.
+  blood-indentation:
+    description: Indent Blood with 4 spaces.
+  file-names:
+    description: Name files in `snake_case`.
+  # A bare item parses as public, so a forgotten `priv` widens the interface.
+  visibility:
+    description: Write `pub` or `priv` on every item. Leave nothing bare.
+
+architecture:
+  # `blood map` owns the module graph.
+  module-cycle:
+    description: Do not let sibling modules use each other in a circle.
+  shallow-module:
+    description:
+      Give each module a narrow interface. Show seven functions or fewer, or hide more
+      than the module shows.
+
+testing:
+  # A property test counts as a simulation when it draws from a seed.
+  test-scope:
+    description:
+      Write end-to-end, integration, and simulation tests only. Drive each through a
+      public entry, never a `priv` function.
+  test-titles:
+    description: Name each test with a sentence that states the behavior.

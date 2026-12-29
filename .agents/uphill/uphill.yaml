@@ -1,0 +1,16 @@
+# Conventions, scored on each run. The packs share categories. The local pack adds Blood,
+# which the shared packs do not read, and they score its scripts.
+
+style:
+  # The rule asks for 4 spaces in every language, and TypeScript here uses 2. The local pack
+  # checks Blood as `blood-indentation`.
+  indentation: false
+  # Closures shift their numbers with each edit, so the baseline file records no lengths.
+  function-lines: { varies: true }
+
+packs:
+  - ./.agents/uphill/packs/blood
+  - { pack: wevm/uphill/packs/tigerstyle@be346eff77ac5027a7ffc0d2467e9eb3a93ea573, install: true } # main
+  - { pack: wevm/uphill/packs/deslop@be346eff77ac5027a7ffc0d2467e9eb3a93ea573, install: true } # main
+  - { pack: wevm/uphill/packs/writing-docs@be346eff77ac5027a7ffc0d2467e9eb3a93ea573, install: true } # main
+  - { pack: wevm/uphill/packs/git@be346eff77ac5027a7ffc0d2467e9eb3a93ea573, install: true } # main

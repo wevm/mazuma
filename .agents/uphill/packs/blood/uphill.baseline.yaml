@@ -1,0 +1,8 @@
+# Each metric's `target`.
+
+correctness:
+  assertion-density: { target: 2 }
+
+style:
+  function-lines:
+    "*": { target: 70 }

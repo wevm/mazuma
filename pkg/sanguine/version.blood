@@ -1,0 +1,5 @@
+/// The headless core.
+namespace sanguine
+
+/// The version that every host reports.
+pub const VERSION: str = "0.0.0"
