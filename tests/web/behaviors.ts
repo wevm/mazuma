@@ -2,7 +2,7 @@
 
 import * as assert from 'node:assert/strict'
 import type { BrowserContextOptions, Page } from 'playwright'
-import type { Chart, Instance } from 'sanguine'
+import type { Chart, Instance } from '@wevm/sanguine'
 
 /** The pages of the test server. The keys are paths. */
 export type Site = {

@@ -2,7 +2,7 @@
 
 import * as path from 'node:path'
 import * as zlib from 'node:zlib'
-import type { Chart } from 'sanguine'
+import type { Chart } from '@wevm/sanguine'
 import * as Charts from '../web/charts.js'
 import { root } from '../web/install.js'
 import type { Call } from './send.js'

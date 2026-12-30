@@ -1,5 +1,6 @@
 // Compiles the package, and packs it as npm would publish it.
 // Run `bun scripts/package.ts` in `bindings/ts`. `dist/npm/sanguine.tgz` holds the result.
+// `--version 0.0.1-20261230044400` sets the version of a release.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -39,5 +40,11 @@ const { devDependencies: _, scripts: __, ...manifest } = JSON.parse(
 const entries = Object.entries<string>(manifest.exports)
 manifest.exports = Object.fromEntries(entries.map(([name, entry]) => [name, compile(entry)]))
 manifest.main = './dist/index.js'
+const at = process.argv.indexOf('--version')
+if (at >= 0) {
+  const version = process.argv[at + 1] ?? ''
+  if (!/^\d+\.\d+\.\d+(-\d+)?$/.test(version)) throw new Error(`Invalid version: ${version}`)
+  manifest.version = version
+}
 fs.writeFileSync(path.join(stage, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 run(['bun', 'pm', 'pack', '--filename', path.join(output, 'sanguine.tgz')], stage)

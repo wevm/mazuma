@@ -41,8 +41,8 @@ const files = seeds.filter((item) => item.name.endsWith('.json'))
 Hosts.prepare()
 const server = await Hosts.startNative()
 const { hostname, port } = new URL(server.address)
-const { Handler }: typeof import('sanguine/server') = await import(
-  path.join(Hosts.app, 'node_modules/sanguine/dist/server.js')
+const { Handler }: typeof import('@wevm/sanguine/server') = await import(
+  path.join(Hosts.app, 'node_modules/@wevm/sanguine/dist/server.js')
 )
 const handler = Handler.create()
 const agent = new http.Agent({ keepAlive: true, maxSockets: 32 })

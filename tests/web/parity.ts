@@ -9,7 +9,9 @@ import * as path from 'node:path'
 import * as Charts from './charts.js'
 import { install, root } from './install.js'
 
-const library: typeof import('sanguine') = await import(path.join(install(), 'dist/index.js'))
+const library: typeof import('@wevm/sanguine') = await import(
+  path.join(install(), 'dist/index.js')
+)
 let failures = 0
 
 for (const item of Charts.cases)
@@ -34,7 +36,7 @@ for (const item of Charts.cases)
   }
 
 // A host without a file system passes a compiled core. The path of a mistake names its place.
-const folder = path.join(root, 'dist/web/node_modules/sanguine/dist/internal')
+const folder = path.join(root, 'dist/web/node_modules/@wevm/sanguine/dist/internal')
 const module = new WebAssembly.Module(fs.readFileSync(path.join(folder, 'sanguine.wasm')))
 const monthly = Charts.read(Charts.cases[0]!)
 if (library.render(monthly, { module }) !== library.render(monthly)) {

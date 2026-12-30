@@ -8,8 +8,8 @@ The server returns charts as SVG images. It runs inside a web application, or al
 
 ```ts
 // Serve charts from a Cloudflare Worker.
-import { Handler } from 'sanguine/server'
-import module from 'sanguine/server.wasm'
+import { Handler } from '@wevm/sanguine/server'
+import module from '@wevm/sanguine/server.wasm'
 
 export default Handler.create({ module })
 ```
@@ -23,8 +23,8 @@ An application can name its own charts. Each name has a function that loads the 
 ```ts
 // Draw the sales of one year at /charts/sales.svg?year=2026.
 import { Hono } from 'hono'
-import { bar } from 'sanguine'
-import { Handler } from 'sanguine/server'
+import { bar } from '@wevm/sanguine'
+import { Handler } from '@wevm/sanguine/server'
 
 const sales = [
   { month: 'Jan', revenue: 41200, year: 2025 },
@@ -78,8 +78,8 @@ A payload is a [chart file](chart.md), compressed with zlib, and then written as
 
 ```ts
 // Print the address of a chart for an <img> element.
-import { bar } from 'sanguine'
-import { Handler } from 'sanguine/server'
+import { bar } from '@wevm/sanguine'
+import { Handler } from '@wevm/sanguine/server'
 
 console.log(
   Handler.address(
@@ -150,8 +150,8 @@ An error is JSON. `path` names the place in the chart. Other mistakes have an em
 
 ```ts
 // Keep an image in every cache for five minutes.
-import { bar } from 'sanguine'
-import { Handler } from 'sanguine/server'
+import { bar } from '@wevm/sanguine'
+import { Handler } from '@wevm/sanguine/server'
 
 const data = [{ month: 'Jan', visits: 1840 }]
 export default Handler.create({

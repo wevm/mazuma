@@ -95,8 +95,8 @@ export function startNode(): Promise<Host> {
 
 /** Starts Bun in this process. */
 export async function startBun(): Promise<Host> {
-  const { Handler }: typeof import('sanguine/server') = await import(
-    path.join(app, 'node_modules/sanguine/dist/server.js')
+  const { Handler }: typeof import('@wevm/sanguine/server') = await import(
+    path.join(app, 'node_modules/@wevm/sanguine/dist/server.js')
   )
   const server = Bun.serve({ fetch: Handler.create().fetch, hostname: '127.0.0.1', port: 0 })
   const stop = async () => {

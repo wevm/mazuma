@@ -12,7 +12,9 @@ import * as Charts from './charts.js'
 import { app, install, root } from './install.js'
 import * as Server from './server.js'
 
-const library: typeof import('sanguine') = await import(path.join(install(), 'dist/index.js'))
+const library: typeof import('@wevm/sanguine') = await import(
+  path.join(install(), 'dist/index.js')
+)
 const approved = path.join(import.meta.dir, 'approved')
 const output = path.join(root, 'dist/images')
 const names = ['daily', 'heatmap', 'level', 'lines', 'monthly', 'scatter', 'stacked', 'two-axes']

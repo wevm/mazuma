@@ -1,9 +1,9 @@
 // A Worker with the handler alone, and an application with its own charts below /charts.
 
 import { Hono } from 'hono'
-import { bar } from 'sanguine'
-import { Handler } from 'sanguine/server'
-import module from 'sanguine/server.wasm'
+import { bar } from '@wevm/sanguine'
+import { Handler } from '@wevm/sanguine/server'
+import module from '@wevm/sanguine/server.wasm'
 
 const sales = [
   { month: 'Jan', revenue: 41200, year: 2025 },

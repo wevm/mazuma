@@ -22,14 +22,14 @@ type Entry = {
 const entries: readonly Entry[] = [
   {
     budget: 5_300,
-    code: "import { hydrate } from 'sanguine/client'\nhydrate(document.body)",
+    code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
     name: 'client for a chart from a server',
     target: 4_096,
     withCore: false,
   },
   {
     budget: 160_000,
-    code: `import { bar, mount } from 'sanguine'
+    code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     name: 'bar chart that the browser draws',
     target: 25_600,

@@ -2,7 +2,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { Chart, Mark, Row } from 'sanguine'
+import type { Chart, Mark, Row } from '@wevm/sanguine'
 
 const folder = path.join(import.meta.dir, '../images')
 

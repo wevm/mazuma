@@ -2,9 +2,9 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { Chart } from 'sanguine'
+import type { Chart } from '@wevm/sanguine'
 
-type Library = typeof import('sanguine')
+type Library = typeof import('@wevm/sanguine')
 
 const types: Readonly<Record<string, string>> = {
   '.js': 'text/javascript',
@@ -13,8 +13,8 @@ const types: Readonly<Record<string, string>> = {
 
 const imports = {
   imports: {
-    sanguine: '/node_modules/sanguine/dist/index.js',
-    'sanguine/client': '/node_modules/sanguine/dist/client.js',
+    '@wevm/sanguine': '/node_modules/@wevm/sanguine/dist/index.js',
+    '@wevm/sanguine/client': '/node_modules/@wevm/sanguine/dist/client.js',
   },
 }
 
@@ -62,7 +62,7 @@ ${page.script ? `<script type="module">${page.script}</script>` : ''}
 export function fromServer(library: Library, chart: Chart, options = '{}'): Page {
   return {
     body: `<main id="chart">${library.render(chart, { as: 'html' })}</main>`,
-    script: `import { hydrate } from 'sanguine/client'
+    script: `import { hydrate } from '@wevm/sanguine/client'
 globalThis.events = []
 globalThis.chart = hydrate(document.querySelector('#chart'), {
   onClick: (active, event) => events.push(['click', active.title, event.type]),
@@ -77,7 +77,7 @@ export function fromBrowser(chart: Chart): Page {
   const data = JSON.stringify(chart).replaceAll('<', '\\u003c')
   return {
     body: '<main id="chart"></main>',
-    script: `import { mount } from 'sanguine'
+    script: `import { mount } from '@wevm/sanguine'
 globalThis.events = []
 globalThis.chart = mount(document.querySelector('#chart'), ${data}, {
   onClick: (active, event) => events.push(['click', active.title, event.type]),

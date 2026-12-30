@@ -3,13 +3,13 @@
 Draws charts on a server, in a build, and in a browser. The [core](../../README.md) is Blood, and this package runs it as WebAssembly.
 
 > [!NOTE]
-> npm does not have this package yet. `bun run build` in `bindings/ts` writes it to `dist/npm/sanguine.tgz`.
+> The package is at an early stage. Every push to `main` becomes a version on npm.
 
 ## React
 
 ```tsx
 // Draw the revenue of each month, with a tooltip.
-import { Bar, Chart, Tooltip } from 'sanguine/react'
+import { Bar, Chart, Tooltip } from '@wevm/sanguine/react'
 
 export function Revenue() {
   return (
@@ -45,7 +45,7 @@ Other children lie on top of the chart. Three hooks work in them.
 
 ```tsx
 // Write the active month in the corner of the chart.
-import { useActive } from 'sanguine/react'
+import { useActive } from '@wevm/sanguine/react'
 
 export function Month() {
   const active = useActive()
@@ -57,7 +57,7 @@ export function Month() {
 
 ```ts
 // Draw a chart that fills its element.
-import { bar, mount } from 'sanguine'
+import { bar, mount } from '@wevm/sanguine'
 
 const chart = mount(document.querySelector('#revenue')!, {
   data: [
@@ -86,7 +86,7 @@ The options `onHover` and `onClick` receive the active position. A click, a tap,
 
 ```ts
 // Draw a picture, or a chart that responds to a pointer.
-import { line, render } from 'sanguine'
+import { line, render } from '@wevm/sanguine'
 
 const chart = {
   data: [
@@ -103,7 +103,7 @@ const html = render(chart, { as: 'html' })
 
 ```ts
 // Start the tooltip of a chart from a server.
-import { hydrate } from 'sanguine/client'
+import { hydrate } from '@wevm/sanguine/client'
 
 hydrate(document.querySelector('#visits')!)
 ```
@@ -118,8 +118,8 @@ hydrate(document.querySelector('#visits')!)
 
 ```ts
 // Serve charts with Bun, and print the address of one.
-import { bar } from 'sanguine'
-import { Handler } from 'sanguine/server'
+import { bar } from '@wevm/sanguine'
+import { Handler } from '@wevm/sanguine/server'
 
 const server = Bun.serve({ fetch: Handler.create().fetch, port: 3000 })
 console.log(
@@ -150,8 +150,8 @@ Node, Bun, and Deno read the core from the package at the first call. A browser 
 
 ```ts
 // Draw in a Cloudflare Worker.
-import { bar, render } from 'sanguine'
-import module from 'sanguine/sanguine.wasm'
+import { bar, render } from '@wevm/sanguine'
+import module from '@wevm/sanguine/sanguine.wasm'
 
 export default {
   fetch() {

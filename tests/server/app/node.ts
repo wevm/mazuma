@@ -2,7 +2,7 @@
 
 import * as http from 'node:http'
 import { Readable } from 'node:stream'
-import { Handler } from 'sanguine/server'
+import { Handler } from '@wevm/sanguine/server'
 
 const { fetch } = Handler.create()
 

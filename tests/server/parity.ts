@@ -165,8 +165,8 @@ for (const item of cases) {
 }
 
 {
-  const library: typeof import('sanguine/server') = await import(
-    path.join(Hosts.app, 'node_modules/sanguine/dist/server.js')
+  const library: typeof import('@wevm/sanguine/server') = await import(
+    path.join(Hosts.app, 'node_modules/@wevm/sanguine/dist/server.js')
   )
   const { Handler } = library
   const data = Array.from({ length: 5_001 }, (_, day) => ({ day, visits: day % 97 }))
@@ -191,7 +191,7 @@ for (const item of cases) {
       return String(error)
     }
   }
-  const core = path.join(Hosts.app, 'node_modules/sanguine/dist/internal/sanguine.wasm')
+  const core = path.join(Hosts.app, 'node_modules/@wevm/sanguine/dist/internal/sanguine.wasm')
   const module = new WebAssembly.Module(fs.readFileSync(core))
   const request = new Request('http://localhost/svg')
   const noise = data.slice(0, 4_000).map(({ day }) => ({ day, visits: Math.sin(day * day) }))

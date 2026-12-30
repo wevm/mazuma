@@ -1,7 +1,7 @@
 // A chart as an application writes it. The server and the browser render the same component.
 
 import * as React from 'react'
-import { Bar, Chart, Rule, Tooltip, useActive, usePlot, useScale } from 'sanguine/react'
+import { Bar, Chart, Rule, Tooltip, useActive, usePlot, useScale } from '@wevm/sanguine/react'
 
 export type Row = { readonly month: string; readonly revenue: number }
 

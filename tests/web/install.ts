@@ -13,10 +13,10 @@ export function install(target: string = app): string {
   if (!fs.existsSync(archive))
     throw new Error('The package is absent. Run `bun run build` in `bindings/ts` first.')
   fs.rmSync(target, { force: true, recursive: true })
-  fs.mkdirSync(path.join(target, 'node_modules'), { recursive: true })
+  fs.mkdirSync(path.join(target, 'node_modules/@wevm'), { recursive: true })
   const result = Bun.spawnSync(['tar', '-xzf', archive, '-C', target])
   if (result.exitCode !== 0) throw new Error(result.stderr.toString())
-  const folder = path.join(target, 'node_modules/sanguine')
+  const folder = path.join(target, 'node_modules/@wevm/sanguine')
   fs.renameSync(path.join(target, 'package'), folder)
   for (const name of ['react', 'react-dom', 'scheduler'])
     fs.cpSync(path.join(root, 'node_modules', name), path.join(target, 'node_modules', name), {

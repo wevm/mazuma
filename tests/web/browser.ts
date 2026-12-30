@@ -6,13 +6,15 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { type Browser, chromium, firefox, webkit } from 'playwright'
-import type { Chart } from 'sanguine'
+import type { Chart } from '@wevm/sanguine'
 import { type Behavior, behaviors, people, revenue, type Site, visits } from './behaviors.js'
 import { app, install, root } from './install.js'
 import * as Server from './server.js'
 
 const engines = { chromium, firefox, webkit }
-const library: typeof import('sanguine') = await import(path.join(install(), 'dist/index.js'))
+const library: typeof import('@wevm/sanguine') = await import(
+  path.join(install(), 'dist/index.js')
+)
 
 /** Builds the React application with Vite, as an application does. */
 function buildReact(): { readonly html: string; readonly script: string } {
