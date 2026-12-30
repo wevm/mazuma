@@ -63,6 +63,13 @@ export function find<element extends Element = Element>(selector: string): eleme
 /** Moves the pointer to a share of the width and the height of the chart. */
 export const point = (x: number, y = 0.6) => commands.point('.sanguine', x, y)
 
+/** Clicks at a share of the width and the height of the chart. */
+export const click = (x: number, y = 0.6) => commands.clickAt('.sanguine', x, y)
+
+/** Returns the texts of the picture, in the order of the drawing. */
+export const texts = () =>
+  [...document.querySelectorAll('.sanguine>svg>text')].map((text) => text.textContent)
+
 /** Waits until the tooltip shows a text. */
 export async function reads(text: string): Promise<void> {
   const read = () => document.querySelector('.sanguine.sg-on .sg-panel')?.textContent

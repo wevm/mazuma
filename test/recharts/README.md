@@ -14,6 +14,28 @@ The comparison covers positions. It does not cover labels, axis text, colors, er
 
 The pictures cover colors, gradients, patterns, dashes, layers, and custom shapes. They do not cover labels, the look of a legend, the content of a tooltip, or motion.
 
+## Round Charts
+
+`round/` holds the shapes, the labels, and the reactions of 31 examples with pies, radars, rings, funnels, trees, and flows. The version, the source, the browser, and the date are the same.
+
+A script pointed at the middle of each shape and kept the text of the tooltip. It also pressed keys, and it clicked in three examples.
+
+`round_charts.ts` turns a recording into a chart file. Three tests read it.
+
+- `src/round/layout.test.ts` pairs the outlines. Two outlines match when each point of one lies within 1 pixel of the other. It also compares the place of each label with the same words, and the marks of a treemap after a click.
+- `src/round/paint.test.ts` compares `paint.images/` with the same limits as above. Pictures with `__active` in their name show a chart after a click or below a pointer.
+- `bindings/ts/src/internal/round.browser.test.ts` points at the same places, presses the same keys, and clicks. It compares the values.
+
+These parts have another look or another place, so no test compares them.
+
+- The line to a label. Sanguine draws it only when a label moves.
+- Text on a curve. Sanguine writes the numbers of rings on a straight line.
+- The names in trees. Their default place differs.
+- The rectangle behind a whole tree. Its picture leaves it out.
+- The needle. The test compares its tip.
+- The label of `LabelFunnelPositions` with a place in pixels. The format has no such place.
+- The first stop of the keys in a pie with two rings and in a funnel. Sanguine reaches each shape.
+
 The example data comes from Recharts. Its license is below.
 
 ```

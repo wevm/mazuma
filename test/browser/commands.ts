@@ -9,6 +9,8 @@ import * as Package from '../package.js'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
+    /** Clicks at a share of the width and the height of an element. */
+    readonly clickAt: (selector: string, x: number, y: number) => Promise<void>
     /** Returns the errors that the page reported since the last call. */
     readonly problems: () => Promise<readonly string[]>
     /** Moves the pointer to a share of the width and the height of an element. */
@@ -44,6 +46,10 @@ const point: BrowserCommand<[string, number, number]> = async (context, selector
   await context.page.mouse.move(...(await find(context, selector, x, y)))
 }
 
+const clickAt: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
+  await context.page.mouse.click(...(await find(context, selector, x, y)))
+}
+
 const tap: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
   await context.page.touchscreen.tap(...(await find(context, selector, x, y)))
 }
@@ -73,4 +79,4 @@ const reset: BrowserCommand<[]> = async ({ page }) => {
 
 const setMedia: BrowserCommand<[Media]> = ({ page }, options) => page.emulateMedia(options)
 
-export const commands = { point, problems, renderChart, reset, setMedia, tap }
+export const commands = { clickAt, point, problems, renderChart, reset, setMedia, tap }

@@ -1,0 +1,47 @@
+/// <reference types="vite/client" />
+// Reads the recorded round charts of Recharts inside a page.
+
+import type { Chart } from '@wevm/sanguine'
+import * as Charts from '../recharts/round_charts.js'
+
+type Recording = { readonly charts: readonly Charts.Recorded[]; readonly name: string }
+
+const files = import.meta.glob<Recording>('../recharts/round/*.json', {
+  eager: true,
+  import: 'default',
+})
+const recordings = Object.values(files)
+
+const hasTooltip = ({ charts }: Recording) =>
+  charts[0]!.hovers.some((hover) => parse(hover.tooltip))
+
+/** The examples whose tooltip shows a number. */
+export const pointed = recordings.filter(hasTooltip).map(({ name }) => name)
+
+/**
+ * The examples whose tooltip follows the keys. The funnel of Recharts stays at its first stage, and
+ * the pie with two rings starts at the second ring. Sanguine reaches each shape of both.
+ */
+export const pressed = [
+  'PieChart__NightingaleChart',
+  'PieChart__PieWithGradient',
+  'RadialBarChart__SimpleRadialBarChart',
+  'RadialBarChart__WindRoseChart',
+]
+
+/** Returns the first chart of an example with a tooltip, beside its recording. */
+export function read(name: string) {
+  const recorded = recordings.find((recording) => recording.name === name)?.charts[0]
+  if (!recorded) throw new Error(`No recording has the name ${name}.`)
+  const chart = { ...Charts.convert(name, recorded)[0], tooltip: true } as unknown as Chart
+  return { chart, recorded }
+}
+
+/** Reads the title and the numbers of a tooltip, or `undefined` for a text without a number. */
+export function parse(tooltip: string) {
+  const [head = '', ...lines] = tooltip.split(/\n+/)
+  const parts = [...(lines.length > 0 ? lines : [head])].map((line) => line.split(/ ?: /))
+  const values = parts.map((part) => Number(part.at(-1)))
+  if (tooltip === '' || values.some(Number.isNaN)) return undefined
+  return { title: lines.length > 0 ? head : parts[0]![0]!, values }
+}
