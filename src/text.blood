@@ -57,17 +57,18 @@ pub fn fit(line: str, size_px: f64, weight: Weight, limit_px: f64) -> str {
 pub fn wrap(line: str, size_px: f64, weight: Weight, limit_px: f64) -> Vec<str> {
     assert limit_px > 0.0
     let lines: Vec<str> = []
-    let current = ""
-    for word in line.split(" ") {
-        let longer = if current.is_empty() { word.clone() } else { "${current} ${word}" }
-        if !current.is_empty() && width(longer, size_px, weight) > limit_px {
-            lines.push(current.clone())
-            current = word.clone()
-        } else {
-            current = longer
+    let start: u64 = 0
+    let last: u64 = 0
+    for at in 0..line.len() + 1 {
+        if at < line.len() && line.byte(at) != ' ' { continue }
+        // The text before this space is one word longer than the last one that fits.
+        if last > start && width(line[start..at], size_px, weight) > limit_px {
+            lines.push(line[start..last].clone())
+            start = last + 1
         }
+        last = at
     }
-    lines.push(current)
+    lines.push(line[start..].clone())
     assert !lines.is_empty()
     lines
 }

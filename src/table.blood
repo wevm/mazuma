@@ -147,7 +147,7 @@ priv fn read_row(
         cells[column] = match values[i] {
             .Null => .Empty,
             .Bool { value } => .Text(if value { "true" } else { "false" }),
-            .Number { value } => .Number(std.num.parse_f64(value.text) ?? std.f64.INFINITY),
+            .Number { value } => .Number(sanguine.number.parse(value.text) ?? std.f64.INFINITY),
             .Str { value } => .Text(value.clone()),
             .List { .. } | .Object { .. } => {
                 let reason = "holds a list or an object, and a cell holds one value"

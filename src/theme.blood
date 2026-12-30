@@ -41,8 +41,34 @@ pub struct Metrics {
     pub inset: f64
 }
 
+/// The response times of a host that moves its parts, in seconds.
+@derive(Copy)
+pub struct Motion {
+    /// The tooltip and the cursor follow a pointer.
+    pub point_s: f64
+    /// They follow a key.
+    pub key_s: f64
+    /// A part appears or disappears.
+    pub fade_s: f64
+}
+
+/// The colors of the parts that a host adds to a drawing.
+pub struct Inks {
+    pub card: Paint
+    pub label: Paint
+    pub quiet: Paint
+    pub line: Paint
+    /// A part that floats above the card.
+    pub raised: Paint
+    /// A pale area behind text.
+    pub fill: Paint
+}
+
 pub struct Theme {
     pub metrics: Metrics
+    pub motion: Motion
+    /// The share of the card that covers the marks beside the active one.
+    pub veil: f64
     priv background: Paint
     priv label: Paint
     priv quiet: Paint
@@ -77,6 +103,10 @@ pub struct Drawing {
     pub height: f64
     pub description: str
     pub shapes: Vec<Shape>
+    /// The place of each item of the scene in `shapes`. An empty bar has no shape.
+    pub places: Vec<Option<u64>>
+    /// The texts above the plot, with their places in `shapes`.
+    pub header: Vec<(sanguine.scene.Part, u64)>
 }
 
 /// Returns the default theme. Its colors and text sizes follow Apple's Human Interface Guidelines.
@@ -90,6 +120,8 @@ pub fn Theme.system() -> Theme {
             cell_gap: 2.0, row: 28.0, swatch: 9.0, legend_gap: 14.0, line: 2.0, dot: 8.0,
             inset: 5.0,
         },
+        motion: Motion { point_s: 0.2, key_s: 0.1, fade_s: 0.16 },
+        veil: 0.68,
         background: Paint { light: 0xFFFFFF, dark: 0x1C1C1E },
         label: Paint { light: 0x000000, dark: 0xFFFFFF },
         quiet: Paint { light: 0x6C6C70, dark: 0xAEAEB2 },
@@ -114,6 +146,21 @@ pub fn Theme.with_corners(move theme: Theme, corners: sanguine.chart.Corners) ->
     theme
 }
 
+/// Returns the colors of the parts that a host adds.
+pub fn Theme.inks(theme: Theme) -> Inks {
+    Inks {
+        card: theme.background, label: theme.label, quiet: theme.quiet, line: theme.baseline,
+        raised: Paint { light: 0xFFFFFF, dark: 0x3A3A3C },
+        fill: Paint { light: 0x767680, dark: 0x767680, light_alpha: 0.12, dark_alpha: 0.24 },
+    }
+}
+
+/// Returns the color of a series.
+pub fn Theme.series(theme: Theme, scene: sanguine.scene.Scene, index: u64) -> Paint {
+    assert index < scene.series.len()
+    theme.fill(scene.series[index].fill, index, .None)
+}
+
 /// Returns the size and weight of a kind of text.
 pub fn Theme.type_of(_theme: Theme, part: sanguine.scene.Part) -> Type {
     match part {
@@ -133,15 +180,26 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: scene.width, height: scene.height }
     shapes.push(.Box { rect: card, radius: theme.metrics.card_radius, paint: theme.background })
     for line in scene.grid { shapes.push(theme.line(line)) }
-    for item in scene.items { theme.draw_item(scene, item, mut shapes) }
+    let places: Vec<Option<u64>> = []
+    for item in scene.items {
+        let at = shapes.len()
+        theme.draw_item(scene, item, mut shapes)
+        places.push(if shapes.len() > at { .Some(at) } else { .None })
+    }
     for swatch in scene.swatches { theme.draw_swatch(scene, swatch, mut shapes) }
-    for text in scene.texts { theme.draw_text(scene, text, mut shapes) }
+    let header: Vec<(sanguine.scene.Part, u64)> = []
+    for text in scene.texts {
+        if text.part is .Title | .Summary | .Caption { header.push((text.part, shapes.len())) }
+        theme.draw_text(scene, text, mut shapes)
+    }
     assert !shapes.is_empty()
     Drawing {
         width: scene.width,
         height: scene.height,
         description: scene.description.clone(),
         shapes,
+        places,
+        header,
     }
 }
 

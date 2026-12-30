@@ -123,7 +123,7 @@ priv fn read_details(
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
     let path = "marks[${m}]"
-    let values = if plan.places[m].is_upright { mark.y.clone() } else { mark.x.clone() }
+    let values = channels_of(mark, !plan.places[m].is_upright)
     let y = if plan.places[m].is_upright { spot.y1 } else { spot.x1 }
     let is_category = plan.tracks[value_track(plan.places[m])].kind is .Category
     if y.is_finite() && !is_category { spot.value = .Some(y) }

@@ -88,6 +88,7 @@ priv fn base_track(p: Place) -> u64 { if p.is_upright { p.x } else { p.y } }
 
 /// Returns the rows of a mark.
 priv fn rows_of(chart: sanguine.chart.Chart, mark: u64) -> view sanguine.table.Table {
+    assert mark < chart.marks.len()
     if chart.marks[mark].data is .Some(own) { own } else { chart.data }
 }
 
@@ -234,6 +235,20 @@ priv fn add_series(
     at
 }
 
+/// Returns the channels of a mark on the level axis, or on the upright one.
+@inline(never)
+priv fn channels_of(mark: sanguine.chart.Mark, is_level: bool) -> Vec<sanguine.chart.Channel> {
+    if is_level { mark.x.clone() } else { mark.y.clone() }
+}
+
+/// Returns the two ends of a range on the level axis, or on the upright one.
+@inline(never)
+priv fn ends_of(
+    mark: sanguine.chart.Mark, is_level: bool,
+) -> (Option<sanguine.chart.Channel>, Option<sanguine.chart.Channel>) {
+    if is_level { (mark.x1.clone(), mark.x2.clone()) } else { (mark.y1.clone(), mark.y2.clone()) }
+}
+
 priv fn find_source(
     chart: sanguine.chart.Chart, m: u64, place: Place,
 ) -> Source fails { sanguine.Error } {
@@ -243,16 +258,12 @@ priv fn find_source(
     let kind = mark.kind.name()
     let base = if place.is_upright { "x" } else { "y" }
     let other = if place.is_upright { "y" } else { "x" }
-    let bases = if place.is_upright { mark.x.clone() } else { mark.y.clone() }
-    let values = if place.is_upright { mark.y.clone() } else { mark.x.clone() }
+    let bases = channels_of(mark, place.is_upright)
+    let values = channels_of(mark, !place.is_upright)
     if bases.is_empty() { fail refuse("${path}.${base}", "${kind} needs ${base}") }
     if bases.len() > 1 { fail refuse("${path}.${base}", "this axis takes one field") }
     let source = Source { base: find_field(data, bases[0], "${path}.${base}")? }
-    let ends = if place.is_upright {
-        (mark.y1.clone(), mark.y2.clone())
-    } else {
-        (mark.x1.clone(), mark.x2.clone())
-    }
+    let ends = ends_of(mark, !place.is_upright)
     match move ends {
         (.Some(from), .Some(to)) => {
             if !values.is_empty() { fail refuse(path, "use ${other}, or ${other}1 with ${other}2") }
@@ -389,6 +400,7 @@ priv fn move_baselines(
 /// Finds the baseline with the least weighted change of slope. See Byron and Wattenberg, "Stacked
 /// Graphs: Geometry and Aesthetics", 2008.
 priv fn wiggle(plan: Plan, s: u64, width: u64, mut shifts: Vec<f64>) {
+    assert s < plan.stacks.names.len()
     let layers = plan.series.len()
     let values = Vec.filled<f64>(layers * width, 0.0)
     for entry in plan.entries {

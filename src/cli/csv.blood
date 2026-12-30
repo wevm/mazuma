@@ -53,5 +53,5 @@ priv fn read_cell(text: str) -> sanguine.table.Cell {
     let first = if digits.is_empty() { 0 } else { digits.byte(0) }
     let is_code = digits.len() > 1 && first == '0' && digits.byte(1) >= '0' && digits.byte(1) <= '9'
     if is_code || !(first == '.' || first >= '0' && first <= '9') { return .Text(trimmed) }
-    match try std.num.parse_f64(trimmed) { .Ok(value) => .Number(value), .Err(_) => .Text(trimmed) }
+    if sanguine.number.parse(trimmed) is .Some(value) { .Number(value) } else { .Text(trimmed) }
 }

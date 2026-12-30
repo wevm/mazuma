@@ -232,6 +232,31 @@ pub enum Legend { Auto, Hidden, Top, Right, Bottom, Left }
 @derive(Copy)
 pub struct Corners { pub bar: f64 = 0.0, pub card: f64 = 0.0 }
 
+/// Which values a reader points at.
+@derive(Copy, Eq)
+pub enum Reach {
+    /// The marks decide.
+    Auto
+    /// One mark: the nearest one.
+    Mark
+    /// Every value at the nearest position of the base axis.
+    Shared
+}
+
+/// The sign at the active position.
+@derive(Copy, Eq)
+pub enum Cursor { Auto, Band, Cross, Hidden, Rule }
+
+/// How a host that can react shows the value under the pointer. A picture ignores it.
+@derive(Copy)
+pub struct Tooltip {
+    pub reach: Reach = Reach.Auto
+    pub cursor: Cursor = Cursor.Auto
+    /// The row that is active before a reader points at the chart.
+    pub active: Option<u64> = .None
+    pub is_hidden: bool = false
+}
+
 /// Fixed distances from the edges of the chart to the plot.
 @derive(Copy)
 pub struct Margin { pub top: f64, pub right: f64, pub bottom: f64, pub left: f64 }
@@ -244,11 +269,14 @@ pub struct Chart {
     pub subtitle: str = ""
     pub summary: Summary = Summary.Hidden
     pub width: f64 = 640.0
+    /// Whether the author left the width open. A host then fits the chart to its container.
+    pub is_fluid: bool = false
     /// The height, or `.None` to follow the content.
     pub height: Option<f64> = .None
     pub margin: Option<Margin> = .None
     pub legend: Legend = Legend.Auto
     pub corners: Corners = Corners {}
+    pub tooltip: Tooltip = Tooltip {}
 }
 
 /// Returns a mark without positions.

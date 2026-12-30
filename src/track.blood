@@ -134,10 +134,10 @@ priv fn find_kind(
         let mark = chart.marks[m]
         let place = plan.places[m]
         if place.x != t && place.y != t { continue }
-        let channels = if place.x == t { mark.x.clone() } else { mark.y.clone() }
-        let ends = if place.x == t { [mark.x1.clone(), mark.x2.clone()] }
-        else { [mark.y1.clone(), mark.y2.clone()] }
-        for end in ends { if end is .Some(channel) { channels.push(channel.clone()) } }
+        let channels = channels_of(mark, place.x == t)
+        let ends = ends_of(mark, place.x == t)
+        if ends.0 is .Some(channel) { channels.push(channel.clone()) }
+        if ends.1 is .Some(channel) { channels.push(channel.clone()) }
         let data = rows_of(chart, m)
         for channel in channels {
             match channel {
@@ -256,16 +256,14 @@ priv fn Track.include(mut track: Track, value: f64) {
 /// Finds the smallest distance between two positions. A bar never reaches the next one.
 priv fn find_band(mut plan: Plan, t: u64) {
     if plan.tracks[t].kind is .Category { return }
-    let positions: Vec<f64> = []
+    let positions: Vec<(f64, f64)> = []
     for name in plan.tracks[t].keys.names {
-        positions.push(std.f64.from_bits(std.num.parse_u64(name) ?? 0))
+        positions.push((std.f64.from_bits(std.num.parse_u64(name) ?? 0), 0.0))
     }
-    positions.sort_by { (a: f64, b: f64) -> Ordering =>
-        if a < b { .Less } else if a > b { .Greater } else { .Equal }
-    }
+    let order = sanguine.order.rank(positions)
     let least = std.f64.INFINITY
-    for i in 1..std.num.max(positions.len(), 1) {
-        let gap = positions[i] - positions[i - 1]
+    for i in 1..std.num.max(order.len(), 1) {
+        let gap = positions[order[i]].0 - positions[order[i - 1]].0
         if gap > 0.0 { least = std.f64.min(least, gap) }
     }
     plan.tracks[t].band = if least.is_finite() { least }

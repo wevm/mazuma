@@ -147,6 +147,9 @@ pub fn Scale.holds(s: Scale, value: f64) -> bool {
     share >= -1e-9 && share <= 1.0 + 1e-9
 }
 
+/// Returns the pixels at the two ends.
+pub fn Scale.range(s: Scale) -> (f64, f64) { (s.from, s.to) }
+
 /// Returns the length of one unit in pixels. It is exact for a linear scale.
 pub fn Scale.unit(s: Scale) -> f64 { (s.to - s.from).abs() / (s.hi - s.lo) }
 

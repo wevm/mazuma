@@ -15,6 +15,12 @@ priv const FONT_FALLBACK: str = "'Helvetica Neue', sans-serif"
 /// Safari knows the first name. Other browsers need the second font on the computer.
 priv const FONT_ROUNDED: str = "ui-rounded, 'SF Pro Rounded', "
 
+/// Returns the fonts of a text, in the order of preference.
+pub fn fonts(is_rounded: bool) -> str {
+    if is_rounded { "${FONT_ROUNDED}${FONT_SYSTEM}${FONT_FALLBACK}" }
+    else { "${FONT_SYSTEM}${FONT_FALLBACK}" }
+}
+
 /// Writes a drawing as one SVG document.
 pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.bytes.Bytes {
     assert drawing.width > 0.0
@@ -30,7 +36,7 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
     sanguine.number.push_px(mut out, drawing.width)
     out.push_byte(' ')
     sanguine.number.push_px(mut out, drawing.height)
-    out.push_str("\" role=\"img\" font-family=\"${FONT_SYSTEM}${FONT_FALLBACK}\">\n<title>")
+    out.push_str("\" role=\"img\" font-family=\"${fonts(false)}\">\n<title>")
     push_escaped(mut out, drawing.description)
     out.push_str("</title>\n")
     if appearance is .Auto { push_style(mut out, pen.paints) }
@@ -144,9 +150,7 @@ priv fn push_text(
         .Semibold => { out.push_str(" font-weight=\"600\"") }
         .Bold => { out.push_str(" font-weight=\"700\"") }
     }
-    if style.is_rounded {
-        out.push_str(" font-family=\"${FONT_ROUNDED}${FONT_SYSTEM}${FONT_FALLBACK}\"")
-    }
+    if style.is_rounded { out.push_str(" font-family=\"${fonts(true)}\"") }
     match text.anchor {
         .Start => {}
         .Middle => { out.push_str(" text-anchor=\"middle\"") }
@@ -206,7 +210,7 @@ priv fn push_path(
         out.push_str("\">")
     }
     out.push_str("<path d=\"")
-    for segment in segments { push_segment(mut out, segment) }
+    push_segments(mut out, segments)
     out.push_byte('"')
     let extra = push_pen(mut out, edge, pen)
     if paint is .Some(inside) { push_paint(mut out, "fill", inside, pen, extra) }
@@ -215,6 +219,11 @@ priv fn push_path(
         push_class(mut out, extra)
     }
     out.push_str(if clip.is_some() { "/></svg>\n" } else { "/>\n" })
+}
+
+/// Writes the outline of a path.
+pub fn push_segments(mut out: std.bytes.Bytes, segments: [sanguine.curve.Segment]) {
+    for segment in segments { push_segment(mut out, segment) }
 }
 
 priv fn push_segment(mut out: std.bytes.Bytes, segment: sanguine.curve.Segment) {
@@ -241,6 +250,7 @@ priv fn push_bar(
     end: sanguine.scene.End,
     radius: f64,
 ) {
+    assert radius >= 0.0
     let lies_down = end is .Left | .Right | .Horizontal
     let room = if lies_down { rect.width } else { rect.height }
     let r = std.f64.min(radius, if end is .Vertical | .Horizontal { room / 2.0 } else { room })
@@ -319,6 +329,7 @@ priv fn push_color(
 /// Writes the name of the class for a dark color. Charts on one page share their classes, so the
 /// name must say everything that the class does.
 priv fn push_name(mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint) {
+    assert !property.is_empty()
     out.push_str("sg-${property}-")
     out.push_hex(paint.dark.to_u64(), 6, .Upper)
     out.push_byte('-')

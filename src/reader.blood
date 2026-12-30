@@ -18,13 +18,33 @@ pub fn parse(text: str) -> std.json.Value fails { sanguine.Error } {
 pub fn Reader.open(
     value: std.json.Value, path: str, known: [str],
 ) -> Reader fails { sanguine.Error } {
+    assert known.len > 0
     let .Object { keys, .. } = value else { fail refuse(path, "expected an object") }
     for key in keys.view_of() {
         if holds(known, key) { continue }
-        let list = std.text.join(known.to_vec(), ", ")
-        fail refuse(join(path, key), "unknown key, expected one of: ${list}")
+        fail refuse(join(path, key), "unknown key, expected one of: ${list(known)}")
     }
     Reader { value: value.clone(), path: path.clone() }
+}
+
+/// Returns the names in the order of the alphabet, with commas between them.
+priv fn list(names: [str]) -> str {
+    assert names.len > 0
+    let out = ""
+    let last = ""
+    for _ in 0..names.len {
+        let next: Option<str> = .None
+        for name in names {
+            let is_nearer = if next is .Some(found) { name < found } else { true }
+            if name > last && is_nearer { next = .Some(name.clone()) }
+        }
+        let .Some(found) = next else { break }
+        if !last.is_empty() { out.push(", ") }
+        assert found > last
+        out.push(found)
+        last = found
+    }
+    out
 }
 
 /// Returns the place of a key.
@@ -87,7 +107,7 @@ pub fn Reader.list(r: Reader, key: str) -> Option<Vec<std.json.Value>> fails { s
 
 /// Returns a number, or infinity when a double cannot hold it.
 pub fn to_number(value: std.json.Number) -> f64 {
-    std.num.parse_f64(value.text) ?? std.f64.INFINITY
+    sanguine.number.parse(value.text) ?? std.f64.INFINITY
 }
 
 /// Returns a mistake at a place.

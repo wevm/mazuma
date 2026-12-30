@@ -83,6 +83,7 @@ priv fn entry_text(
 priv fn fill_template(
     chart: sanguine.chart.Chart, plan: Plan, m: u64, row: u64, template: str, words: Words,
 ) -> str fails { sanguine.Error } {
+    assert m < chart.marks.len()
     let path = "marks[${m}]"
     let own = parse_format(chart.marks[m].format, "${path}.format")?
     let format = own ?? value_format(plan, value_track(plan.places[m]))?
@@ -90,9 +91,9 @@ priv fn fill_template(
     let out = ""
     let rest = template.clone()
     for _ in 0..64 {
-        let .Some(open) = find_text(rest, "{") else { break }
+        let .Some(open) = find_byte(rest, '{') else { break }
         out.push(rest[0..open])
-        let .Some(length) = find_text(rest[open..].clone(), "}") else {
+        let .Some(length) = find_byte(rest[open..], '}') else {
             fail refuse("${path}.label", "a brace opens and does not close")
         }
         let key = rest[open + 1..open + length].clone()
@@ -103,8 +104,9 @@ priv fn fill_template(
     out
 }
 
-priv fn find_text(text: str, part: str) -> Option<u64> {
-    try { .Some(text.find(part)?) } catch { std.NotFound { .. } => .None }
+priv fn find_byte(text: str, byte: u8) -> Option<u64> {
+    for i in 0..text.len() { if text.byte(i) == byte { return .Some(i) } }
+    .None
 }
 
 /// Returns one value of a template, such as `value` or `price:$,.2f`.
@@ -116,7 +118,7 @@ priv fn template_value(
     let name = key.clone()
     let own = format.clone()
     let is_formatted = false
-    if find_text(key, ":") is .Some(at) {
+    if find_byte(key, ':') is .Some(at) {
         name = key[0..at].clone()
         own = parse_format(.Some(key[at + 1..].clone()), path)? ?? format.clone()
         is_formatted = true
@@ -348,6 +350,7 @@ priv fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Sce
 priv fn row_of(extent: Extent, count: u64) -> u64 {
     assert count >= 3
     let row = std.f64.clamp((extent.low / LABEL_ROW).floor(), 0.0, count.to_f64() - 3.0)
+    assert row >= 0.0
     row.to_u64() + 1
 }
 

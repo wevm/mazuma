@@ -124,6 +124,67 @@ pub struct Swatch {
     pub shade: Option<f64> = .None
 }
 
+/// How an axis turns its values into pixels.
+@derive(Copy, Eq)
+pub enum Kind {
+    /// The position of a name in `names` is its value.
+    Category
+    Linear
+    Log
+    Power(f64)
+    /// Values are milliseconds since 1970.
+    Time
+}
+
+/// An axis in use. A host reads it to turn a pixel into a value.
+pub struct Axis {
+    pub name: str
+    pub kind: Kind
+    /// The values at the two ends, and the pixels of the same ends.
+    pub domain: (f64, f64)
+    pub range: (f64, f64)
+    /// The names of a category axis.
+    pub names: Vec<str>
+    pub ticks: Vec<f64>
+}
+
+/// One value that a reader can point at, with its words.
+pub struct Reading {
+    pub mark: u64
+    pub series: Option<u64>
+    pub row: u64
+    /// The words beside the value. Without them, the name of the series is there.
+    pub name: Option<str> = .None
+    pub value: f64
+    pub text: str
+    pub at: sanguine.curve.Point
+    /// The place of its shape in `items`. A line has one shape for all of its values.
+    pub item: Option<u64> = .None
+}
+
+/// A position that a reader can choose, and the values there.
+pub struct Stop {
+    pub at: sanguine.curve.Point
+    pub title: str
+    /// The sum of a stack.
+    pub total: Option<str> = .None
+    pub readings: Vec<Reading>
+}
+
+/// What a reader can point at. A host moves between the stops, and needs no other layout.
+pub struct Probe {
+    /// Whether the stops follow each other from left to right.
+    pub is_level: bool
+    /// Whether a stop holds every value at its position.
+    pub is_shared: bool
+    pub cursor: sanguine.chart.Cursor
+    /// The space of one position in pixels.
+    pub band: f64
+    /// The area where the other marks step back while one is active.
+    pub veil: Option<Rect>
+    pub stops: Vec<Stop>
+}
+
 pub struct Scene {
     pub width: f64
     pub height: f64
@@ -135,6 +196,9 @@ pub struct Scene {
     pub items: Vec<Item>
     pub swatches: Vec<Swatch>
     pub texts: Vec<Text>
+    pub axes: Vec<Axis>
+    /// Only `explore` in the layout fills it.
+    pub probe: Option<Probe> = .None
     /// One sentence for a reader who does not see the chart.
     pub description: str
 }

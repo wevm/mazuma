@@ -1,0 +1,41 @@
+/// Puts positions in order.
+namespace sanguine.order
+
+/// Returns the places of the keys from the smallest to the largest. The second number decides
+/// between equal first ones, and equal keys keep their order.
+///
+/// One sort serves every caller. The generic one of the standard library takes 6 kB of
+/// WebAssembly for each type that it sorts.
+pub fn rank(keys: [(f64, f64)]) -> Vec<u64> {
+    let count = keys.len
+    let now = [i for i in 0..count]
+    let next = Vec.filled<u64>(count, 0)
+    let width: u64 = 1
+    // Each pass merges sorted runs of `width` places into runs of twice that size.
+    while width < count {
+        let start: u64 = 0
+        while start < count {
+            let middle = std.num.min(start + width, count)
+            let end = std.num.min(start + width * 2, count)
+            let left = start
+            let right = middle
+            for at in start..end {
+                let is_left = left < middle
+                    && (right == end || !is_before(keys[now[right]], keys[now[left]]))
+                next[at] = if is_left { now[left] } else { now[right] }
+                if is_left { left += 1 } else { right += 1 }
+            }
+            start = end
+        }
+        let done = now
+        now = next
+        next = done
+        width *= 2
+    }
+    assert now.len() == count
+    now
+}
+
+priv fn is_before(a: (f64, f64), b: (f64, f64)) -> bool {
+    a.0 < b.0 || a.0 == b.0 && a.1 < b.1
+}

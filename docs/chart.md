@@ -33,6 +33,17 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 | `height` | 120 to 4096 pixels | Follows the content |
 | `radius` | Corners in pixels: a number, or `{ "bar": 6, "card": 20 }` | 0 |
 | `legend` | `false` hides the names of the series | `true` |
+| `tooltip` | `false`, or an object with the keys below. A picture ignores it | `true` |
+
+## Tooltip
+
+A chart on a web page shows the values at the pointer. These keys change it.
+
+| Key | Value | Default |
+|---|---|---|
+| `mode` | `"shared"` shows every value at a position. `"mark"` shows the nearest one | Follows the marks |
+| `cursor` | `"rule"`, `"band"`, `"cross"`, or `false`: the sign at the position | Follows the marks |
+| `active` | The number of the row that is active from the start, from 0 | |
 
 ## Bar
 

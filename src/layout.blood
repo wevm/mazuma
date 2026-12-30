@@ -23,6 +23,19 @@ priv struct Frame {
 pub fn arrange(
     chart: sanguine.chart.Chart, theme: sanguine.theme.Theme,
 ) -> sanguine.scene.Scene fails { sanguine.Error } {
+    compose(chart, theme, false)?
+}
+
+/// Places every part of a chart, and collects the values that a reader can point at.
+pub fn explore(
+    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme,
+) -> sanguine.scene.Scene fails { sanguine.Error } {
+    compose(chart, theme, true)?
+}
+
+priv fn compose(
+    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, has_probe: bool,
+) -> sanguine.scene.Scene fails { sanguine.Error } {
     check_size(chart)?
     let plan = make_plan(chart)?
     make_domains(chart, mut plan)?
@@ -32,18 +45,40 @@ pub fn arrange(
         plot: EMPTY,
         categories: base_names(plan),
         series: plan.series.clone(),
-        grid: [], items: [], swatches: [], texts: [],
+        grid: [], items: [], swatches: [], texts: [], axes: [],
         description: describe(chart, plan)?,
     }
     let top = place_header(chart, plan, theme, mut scene)?
     let frame = Frame { room: label_room(chart, plan, theme)? }
     place_plot(chart, plan, theme, top, mut frame, mut scene)?
     for t in 0..plan.tracks.len() { place_axis(plan, t, frame, theme, mut scene) }
-    for m in 0..chart.marks.len() { place_mark(chart, plan, m, frame, theme, mut scene)? }
+    let spans: Vec<(u64, u64)> = []
+    for m in 0..chart.marks.len() {
+        let first = scene.items.len()
+        place_mark(chart, plan, m, frame, theme, mut scene)?
+        spans.push((first, scene.items.len()))
+    }
     settle_labels(theme, mut scene)
+    scene.axes = [describe_axis(plan.tracks[t], frame.scales[t]) for t in 0..plan.tracks.len()]
+    if has_probe { scene.probe = .Some(make_probe(chart, plan, frame, spans, theme, scene)?) }
     assert scene.plot.width > 0.0
     assert scene.plot.height > 0.0
     scene
+}
+
+priv fn describe_axis(track: Track, scale: sanguine.scale.Scale) -> sanguine.scene.Axis {
+    let kind: sanguine.scene.Kind = match track.kind {
+        .Category => .Category,
+        .Number(.Linear) => .Linear,
+        .Number(.Log) => .Log,
+        .Number(.Power(exponent)) => .Power(exponent),
+        .Time => .Time,
+    }
+    sanguine.scene.Axis {
+        name: track.options.name.clone(), kind, domain: (track.lo, track.hi),
+        range: scale.range(), names: track.names.names.clone(),
+        ticks: [tick.at for tick in track.ticks],
+    }
 }
 
 priv const EMPTY: sanguine.scene.Rect = sanguine.scene.Rect {
@@ -401,6 +436,16 @@ priv fn value_format(plan: Plan, t: u64) -> sanguine.number.Format fails { sangu
     found ?? sanguine.number.Format.plain()
 }
 
+/// Returns a word of plain letters with a capital.
+priv fn capitalize(word: str) -> str {
+    assert !word.is_empty()
+    assert word.byte(0) >= 'a'
+    let out = std.bytes.Bytes.new()
+    out.push_byte(word.byte(0) - 32)
+    out.push_str(word[1..])
+    out.to_str() ?? ""
+}
+
 /// Returns one sentence that says what the chart holds.
 priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str fails { sanguine.Error } {
     let kind = if chart.marks.len() == 1 { "${chart.marks[0].kind.name()} chart" } else { "chart" }
@@ -408,7 +453,7 @@ priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str fails { sanguin
     for mark in chart.marks { if mark.kind is .Bar(_) { first = "bar" } }
     if chart.marks.len() > 1 && first != "rule" { kind = "${first} chart" }
     let subject = if chart.title.is_empty() {
-        "${kind[0..1].upper()}${kind[1..]}"
+        capitalize(kind)
     } else {
         "${chart.title}, ${kind}"
     }

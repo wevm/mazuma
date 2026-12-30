@@ -15,7 +15,7 @@ pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
 pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
     let r = sanguine.reader.Reader.open(value, "", [
         "axes", "data", "height", "legend", "margin", "marks", "radius", "subtitle", "summary",
-        "title", "width",
+        "title", "tooltip", "width",
     ])?
     let marks = read_marks(r)?
     let data = sanguine.table.Table.new([])?
@@ -32,10 +32,13 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
             _ => { fail r.refuse("summary", "expected \"average\", \"last\", or \"total\"") }
         }
     }
-    chart.width = r.number("width", SIZE_MIN, SIZE_MAX)? ?? 640.0
+    let width = r.number("width", SIZE_MIN, SIZE_MAX)?
+    chart.is_fluid = width.is_none()
+    chart.width = width ?? 640.0
     chart.height = r.number("height", SIZE_MIN, SIZE_MAX)?
     chart.legend = read_legend(r)?
     chart.corners = read_corners(r)?
+    chart.tooltip = read_tooltip(r)?
     if r.json("margin") is .Some(margin) { chart.margin = .Some(read_margin(margin)?) }
     chart
 }
@@ -52,6 +55,36 @@ priv fn read_corners(r: sanguine.reader.Reader) -> Corners fails { sanguine.Erro
         bar: own.number("bar", 0.0, RADIUS_MAX)? ?? 0.0,
         card: own.number("card", 0.0, RADIUS_MAX)? ?? 0.0,
     }
+}
+
+priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Error } {
+    let .Some(value) = r.json("tooltip") else { return Tooltip {} }
+    if value is .Bool { value: is_shown } { return Tooltip { is_hidden: !is_shown } }
+    let own = sanguine.reader.Reader.open(value, "tooltip", ["active", "cursor", "mode"])?
+    let tooltip = Tooltip {}
+    if own.number("active", 0.0, sanguine.table.ROWS_MAX.to_f64())? is .Some(row) {
+        tooltip.active = .Some(row.to_u64())
+    }
+    if own.text("mode")? is .Some(name) {
+        tooltip.reach = match name {
+            "mark" => .Mark,
+            "shared" => .Shared,
+            _ => { fail own.refuse("mode", "expected mark or shared") }
+        }
+    }
+    let cursors = "expected band, cross, rule, true, or false"
+    tooltip.cursor = match own.json("cursor") {
+        .None => .Auto,
+        .Some(.Bool { value: is_shown }) => if is_shown { .Auto } else { .Hidden },
+        .Some(.Str { value: name }) => match name {
+            "band" => .Band,
+            "cross" => .Cross,
+            "rule" => .Rule,
+            _ => { fail own.refuse("cursor", cursors) }
+        }
+        .Some(_) => { fail own.refuse("cursor", cursors) }
+    }
+    tooltip
 }
 
 /// Returns whether a mark reads a field from the rows of the chart.
@@ -145,7 +178,6 @@ priv fn read_mark(value: std.json.Value, path: str) -> Mark fails { sanguine.Err
         fail sanguine.reader.refuse("${path}.type", "'${name}' ${reason}, use ${list}")
     }
     for key in COMMON { keys.push(key.clone()) }
-    keys.sort()
     let r = sanguine.reader.Reader.open(value, path, keys)?
     let mark = Mark.new(read_kind(r, name)?)
     mark.x = read_channels(r, "x")?

@@ -60,6 +60,77 @@ pub fn Format.parse(pattern: str) -> Option<Format> {
     if at == end { .Some(format) } else { .None }
 }
 
+/// Reads a number such as `-12`, `.5`, or `1.5e-9`, or returns `.None` for other text.
+///
+/// The result is exact up to 15 digits. A longer number can be one unit of its last place away.
+/// The exact reader of the standard library needs a table of 11 kB for that unit.
+pub fn parse(text: str) -> Option<f64> {
+    let end = text.len()
+    let at: u64 = if end > 0 && text.byte(0) == '-' { 1 } else { 0 }
+    let first = at
+    let units: u64 = 0
+    let exponent: i64 = 0
+    let digits: u64 = 0
+    let has_point = false
+    while at < end {
+        let byte = text.byte(at)
+        if byte == '.' && !has_point { has_point = true; at += 1; continue }
+        if byte < '0' || byte > '9' { break }
+        // More digits than a double can hold only move the point.
+        let is_kept = units < DIGITS_MAX
+        if is_kept { units = units * 10 + (byte - '0').to_u64() }
+        if has_point == is_kept { exponent += if is_kept { -1 } else { 1 } }
+        digits += 1
+        at += 1
+    }
+    if digits == 0 { return .None }
+    if at < end && (text.byte(at) == 'e' || text.byte(at) == 'E') {
+        let .Some(power) = parse_exponent(text, at + 1) else { return .None }
+        exponent += power
+        at = end
+    }
+    if at < end { return .None }
+    assert first <= 1
+    let value = scale(units.to_f64(), exponent)
+    .Some(if first == 1 { -value } else { value })
+}
+
+/// The largest number of units that still takes one digit more.
+priv const DIGITS_MAX: u64 = 1_000_000_000_000_000_000
+
+priv fn parse_exponent(text: str, start: u64) -> Option<i64> {
+    assert start > 0
+    let at = start
+    let end = text.len()
+    let is_negative = at < end && text.byte(at) == '-'
+    if at < end && (text.byte(at) == '-' || text.byte(at) == '+') { at += 1 }
+    if at == end { return .None }
+    let total: i64 = 0
+    while at < end {
+        let byte = text.byte(at)
+        if byte < '0' || byte > '9' { return .None }
+        // Every double ends far below this exponent.
+        total = std.num.min(total * 10 + (byte - '0').to_i64(), 100_000)
+        at += 1
+    }
+    .Some(if is_negative { -total } else { total })
+}
+
+/// Multiplies by a power of ten. Steps of 22 are exact powers.
+priv fn scale(value: f64, exponent: i64) -> f64 {
+    assert value >= 0.0
+    let result = value
+    let rest = std.num.min(exponent.abs(), 700)
+    while rest > 0 {
+        let step = std.num.min(rest, 22)
+        assert step > 0
+        let factor = power(step.to_u64())
+        if exponent > 0 { result *= factor } else { result /= factor }
+        rest -= step
+    }
+    result
+}
+
 /// Returns the format that adapts to its place.
 pub fn Format.plain() -> Format { Format {} }
 
@@ -151,7 +222,7 @@ priv fn std.bytes.Bytes.push_decimal(
     let count = places
     while count > 0 && value * power(count) > EXACT_MAX { count -= 1 }
     let least = if value > 0.0 && value < 1e-6 && trim { true } else { value > EXACT_MAX }
-    if least { return out.push_scientific(value) }
+    if least { return out.push_scientific(value, 1) }
     let scale = power(count).to_u64()
     let units = (value * power(count) + 0.5).floor().to_u64()
     let whole = units / scale
@@ -177,14 +248,23 @@ priv fn std.bytes.Bytes.push_whole(mut out: std.bytes.Bytes, value: u64, grouped
     }
 }
 
+/// Appends a value for a program. It keeps 15 digits, or 12 decimals.
+pub fn push_value(mut out: std.bytes.Bytes, value: f64) {
+    assert value.is_finite()
+    let size = value.abs()
+    if value < 0.0 { out.push_byte('-') }
+    if size > EXACT_MAX || size > 0.0 && size < 1e-6 { return out.push_scientific(size, 14) }
+    out.push_decimal(size, PLACES_MAX, true, false)
+}
+
 /// Appends a number as `1.5e-9`, for values that no plain form can show.
-priv fn std.bytes.Bytes.push_scientific(mut out: std.bytes.Bytes, value: f64) {
+priv fn std.bytes.Bytes.push_scientific(mut out: std.bytes.Bytes, value: f64, places: u64) {
     assert value > 0.0
     let exponent = value.log10().floor()
-    let tenths = (value / std.f64.pow(10.0, exponent) * 10.0 + 0.5).floor().to_u64()
-    if tenths >= 100 { tenths = 10; exponent += 1.0 }
-    out.push_u64(tenths / 10)
-    if tenths % 10 > 0 { out.push_byte('.'); out.push_u64(tenths % 10) }
+    let scale = power(places).to_u64()
+    let units = (value / std.f64.pow(10.0, exponent) * power(places) + 0.5).floor().to_u64()
+    if units >= scale * 10 { units = scale; exponent += 1.0 }
+    out.push_decimal(units.to_f64() / power(places), places, true, false)
     out.push_byte('e')
     out.push_i64(exponent.to_i64())
 }

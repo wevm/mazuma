@@ -1,0 +1,327 @@
+/// Collects the values that a reader can point at.
+namespace sanguine.layout
+
+/// A reading before it joins the others at its position.
+priv struct Found {
+    /// The pixel on the base axis.
+    along: f64
+    title: str
+    /// The stack that holds the value, when its parts add up.
+    stack: Option<u64> = .None
+    readings: Vec<sanguine.scene.Reading>
+}
+
+/// Decides how a reader points at the chart, and collects the stops. `spans` holds the items of
+/// each mark.
+priv fn make_probe(
+    chart: sanguine.chart.Chart, plan: Plan, frame: Frame, spans: [(u64, u64)],
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene,
+) -> sanguine.scene.Probe fails { sanguine.Error } {
+    assert spans.len == chart.marks.len()
+    let main = main_mark(chart)
+    let place = plan.places[main ?? 0]
+    let base = base_track(place)
+    let is_shared = match chart.tooltip.reach {
+        .Auto => main is .Some(m) && has_base(chart, plan, m),
+        .Mark => false,
+        .Shared => true,
+    }
+    let found: Vec<Found> = []
+    for m in 0..chart.marks.len() {
+        if !is_read(chart.marks[m]) { continue }
+        if is_shared && plan.places[m].is_upright != place.is_upright { continue }
+        match chart.marks[m].kind {
+            .Area(_) | .Bar(_) | .Line(_) => {
+                find_entries(chart, plan, m, frame, spans[m], scene, mut found)?
+            }
+            _ => { find_spots(chart, plan, m, frame, spans[m], is_shared, scene, mut found)? }
+        }
+    }
+    let is_single = true
+    let stops = group_stops(plan, value_track(place), found, is_shared, place.is_upright)?
+    for stop in stops { if stop.readings.len() > 1 { is_single = false } }
+    sanguine.scene.Probe {
+        is_level: place.is_upright, is_shared,
+        cursor: choose_cursor(chart, is_shared, is_single && place.is_upright),
+        band: frame.scales[base].unit() * plan.tracks[base].band,
+        veil: if has_kind(chart, false) { .None } else { .Some(cover_labels(theme, scene)) },
+        stops,
+    }
+}
+
+/// Returns the plot with the labels of its values. A veil then never cuts a label.
+priv fn cover_labels(
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene,
+) -> sanguine.scene.Rect {
+    let area = Extent {
+        left: scene.plot.x, right: scene.plot.x + scene.plot.width,
+        top: scene.plot.y, low: scene.plot.y + scene.plot.height,
+    }
+    for text in scene.texts {
+        if !(text.part is .ValueLabel) { continue }
+        let extent = extent_of(text, theme)
+        area.left = std.f64.min(area.left, extent.left)
+        area.right = std.f64.max(area.right, extent.right)
+        area.top = std.f64.min(area.top, extent.top)
+        area.low = std.f64.max(area.low, extent.low)
+    }
+    // The edges of a line at the border of the plot reach one pixel past it.
+    .{
+        x: area.left - 1.0, y: area.top - 1.0, width: area.right - area.left + 2.0,
+        height: area.low - area.top + 2.0,
+    }
+}
+
+/// Returns whether a tooltip reads a mark. Rules, texts, and marks at a fixed place explain the
+/// data and do not hold it.
+priv fn is_read(mark: sanguine.chart.Mark) -> bool {
+    !(mark.kind is .Rule(_) | .Text(_)) && !is_fixed(mark)
+}
+
+priv fn main_mark(chart: sanguine.chart.Chart) -> Option<u64> {
+    for m in 0..chart.marks.len() { if is_read(chart.marks[m]) { return .Some(m) } }
+    .None
+}
+
+/// Returns whether the values of a mark follow each other along one axis.
+priv fn has_base(chart: sanguine.chart.Chart, plan: Plan, m: u64) -> bool {
+    match chart.marks[m].kind {
+        .Area(_) | .Bar(_) | .Line(_) => true,
+        .Dot(_) => {
+            for other in chart.marks {
+                if other.kind is .Area(_) | .Bar(_) | .Line(_) { return true }
+            }
+            !(plan.tracks[base_track(plan.places[m])].kind is .Number(_))
+        }
+        .Cell | .Rule(_) | .Text(_) => false,
+    }
+}
+
+/// Returns whether a chart holds a mark that is a bar, or a mark that is not.
+priv fn has_kind(chart: sanguine.chart.Chart, is_bar: bool) -> bool {
+    for mark in chart.marks { if is_read(mark) && (mark.kind is .Bar(_)) == is_bar { return true } }
+    false
+}
+
+/// Bars show the active position by themselves. A line needs a rule, and so does a single value
+/// above the plot. A rule would cut a bar in two, so a band marks bars with lines.
+priv fn choose_cursor(
+    chart: sanguine.chart.Chart, is_shared: bool, is_single: bool,
+) -> sanguine.chart.Cursor {
+    if !(chart.tooltip.cursor is .Auto) { return chart.tooltip.cursor }
+    if !is_shared { return .Hidden }
+    let has_others = has_kind(chart, false)
+    if has_others && has_kind(chart, true) { return .Band }
+    if is_single || has_others { .Rule } else { .Hidden }
+}
+
+/// Returns a reading of a value at the place of an entry.
+priv fn find_entries(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
+    scene: sanguine.scene.Scene, mut found: Vec<Found>,
+) fails { sanguine.Error } {
+    assert m < plan.entry_spans.len()
+    let place = plan.places[m]
+    let format = read_format(chart, plan, m)?
+    let places = label_places(plan, m, true)
+    let is_bar = chart.marks[m].kind is .Bar(_)
+    let paths = Vec.filled<Option<u64>>(plan.series.len(), .None)
+    for i in items.0..items.1 {
+        // The last path of a series is its line. The ones before it are areas.
+        if scene.items[i] is .Path(path) { paths[path.series] = .Some(i) }
+    }
+    let across = frame.scales[base_track(place)]
+    let next = items.0
+    for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
+        let entry = plan.entries[i]
+        let at = entry_point(plan, i, frame, true)
+        let item = paths[entry.series]
+        if is_bar {
+            // The bars of a mark come after its backdrops, in the order of the entries.
+            while next < items.1 && !(scene.items[next] is .Bar(_)) { next += 1 }
+            assert next < items.1
+            item = .Some(next)
+            if scene.items[next] is .Bar(bar) {
+                if place.is_upright { at.x = bar.rect.x + bar.rect.width / 2.0 }
+                else { at.y = bar.rect.y + bar.rect.height / 2.0 }
+            }
+            next += 1
+        }
+        let .Some(value) = entry.value else { continue }
+        let text = format.label(value, places)
+        if entry.is_range {
+            text = "${format.label(entry.from, places)} to ${format.label(entry.to, places)}"
+        }
+        if !is_bar && !holds(scene.plot, at) { item = .None }
+        let along = across.px(entry.base)
+        if !is_inside(scene.plot, along, place.is_upright) { continue }
+        found.push(Found {
+            along, title: position_name(plan.tracks[base_track(place)], entry.base),
+            stack: if entry.is_stacked && !entry.is_range { .Some(entry.stack) } else { .None },
+            readings: [sanguine.scene.Reading {
+                mark: m, series: .Some(entry.series), row: entry.row,
+                value: if entry.is_range { entry.to } else { value },
+                text, at: keep_inside(scene.plot, at), item,
+            }],
+        })
+    }
+}
+
+priv fn read_format(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64,
+) -> sanguine.number.Format fails { sanguine.Error } {
+    let own = parse_format(chart.marks[m].format, "marks[${m}].format")?
+    own ?? value_format(plan, value_track(plan.places[m]))?
+}
+
+priv fn is_inside(plot: sanguine.scene.Rect, along: f64, is_level: bool) -> bool {
+    let start = if is_level { plot.x } else { plot.y }
+    let length = if is_level { plot.width } else { plot.height }
+    along >= start - 0.01 && along <= start + length + 0.01
+}
+
+priv fn keep_inside(
+    plot: sanguine.scene.Rect, at: sanguine.curve.Point,
+) -> sanguine.curve.Point {
+    .{
+        x: std.f64.clamp(at.x, plot.x, plot.x + plot.width),
+        y: std.f64.clamp(at.y, plot.y, plot.y + plot.height),
+    }
+}
+
+/// Collects the dots and the cells of a mark. A spot outside the plot has no item.
+priv fn find_spots(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
+    is_shared: bool, scene: sanguine.scene.Scene, mut found: Vec<Found>,
+) fails { sanguine.Error } {
+    assert m < plan.spot_spans.len()
+    let place = plan.places[m]
+    let next = items.0
+    for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+        if next == items.1 { break }
+        let spot = plan.spots[i]
+        let at = match scene.items[next] {
+            .Cell(cell) => {
+                if cell.row != spot.row || cell.series != spot.series { continue }
+                let rect = cell.rect
+                sanguine.curve.Point { x: rect.x + rect.width / 2.0, y: rect.y + rect.height / 2.0 }
+            }
+            .Dot(dot) => {
+                if dot.row != spot.row || dot.series != spot.series { continue }
+                dot.center
+            }
+            _ => { continue }
+        }
+        let item = Option.Some(next)
+        next += 1
+        let reading = sanguine.scene.Reading {
+            mark: m, series: spot.series, row: spot.row, value: spot.value ?? 0.0, text: "", at,
+            item,
+        }
+        let along = if place.is_upright { at.x } else { at.y }
+        found.push(describe_spot(chart, plan, i, along, reading, is_shared)?)
+    }
+}
+
+/// Finds the words for a dot or a cell.
+priv fn describe_spot(
+    chart: sanguine.chart.Chart, plan: Plan, i: u64, along: f64,
+    move reading: sanguine.scene.Reading, is_shared: bool,
+) -> Found fails { sanguine.Error } {
+    assert i < plan.spots.len()
+    let spot = plan.spots[i]
+    let mark = chart.marks[spot.mark]
+    let place = plan.places[spot.mark]
+    let format = read_format(chart, plan, spot.mark)?
+    let x = position_text(plan, place.x, (spot.x1 + spot.x2) / 2.0)?
+    let y = position_text(plan, place.y, (spot.y1 + spot.y2) / 2.0)?
+    if mark.kind is .Cell {
+        if spot.value is .Some(value) {
+            reading.text = format.label(value, label_places(plan, spot.mark, true))
+        }
+        let title = if y.is_empty() { x } else if x.is_empty() { y } else { "${x}, ${y}" }
+        return Found { along, title, readings: [reading] }
+    }
+    if is_shared {
+        reading.text = if place.is_upright { y.clone() } else { x.clone() }
+        let title = if place.is_upright { x } else { y }
+        return Found { along, title, readings: [reading] }
+    }
+    let title = ""
+    if plan.series.len() > 1 && spot.series is .Some(s) { title = plan.series[s].name.clone() }
+    // The rows of one dot share its shape, and the first one names it.
+    let second = sanguine.scene.Reading { item: .None, ..reading.clone() }
+    reading.name = .Some(axis_name(plan, place.x, mark.x))
+    reading.text = x
+    second.name = .Some(axis_name(plan, place.y, mark.y))
+    second.text = y
+    let readings: Vec<sanguine.scene.Reading> = [reading, second.clone()]
+    if mark.kind is .Dot(dot) && dot.size is .Some(.Field(name)) && spot.size is .Some(size) {
+        second.name = .Some(name.clone())
+        second.text = sanguine.number.Format.plain().text(size)
+        second.value = size
+        readings.push(second)
+    }
+    Found { along, title, readings }
+}
+
+/// Returns the words for a position on any axis.
+priv fn position_text(plan: Plan, t: u64, at: f64) -> str fails { sanguine.Error } {
+    if !at.is_finite() { return "" }
+    if plan.tracks[t].kind is .Number(_) { return value_format(plan, t)?.text(at) }
+    position_name(plan.tracks[t], at)
+}
+
+/// Returns the title of an axis, or the name of the field that it shows.
+priv fn axis_name(plan: Plan, t: u64, channels: [sanguine.chart.Channel]) -> str {
+    let title = plan.tracks[t].options.title
+    if !title.is_empty() { return title.clone() }
+    if channels.len == 1 { channel_name(channels[0]) } else { plan.tracks[t].options.name.clone() }
+}
+
+/// Joins the readings at one position, and sorts the stops along the base axis.
+priv fn group_stops(
+    plan: Plan, values: u64, found: [Found], is_shared: bool, is_level: bool,
+) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+    let index = new_index()
+    let groups: Vec<Vec<u64>> = []
+    for i in 0..found.len {
+        // Marks on two axes meet when they share a pixel.
+        let key = if is_shared { key_of((found[i].along * 100.0).round()) } else { "${i}" }
+        let at = place_name(mut index, key)
+        if at == groups.len() { groups.push([]) }
+        groups[at].push(i)
+    }
+    let keys: Vec<(f64, f64)> = []
+    for group in groups {
+        let at = found[group[0]].readings[0].at
+        keys.push((found[group[0]].along, if is_level { at.y } else { at.x }))
+    }
+    let stops: Vec<sanguine.scene.Stop> = []
+    for place in sanguine.order.rank(keys) {
+        let group = groups[place].clone()
+        let first = found[group[0]]
+        let readings: Vec<sanguine.scene.Reading> = []
+        let is_stack = group.len() > 1 && first.stack.is_some()
+        for i in group {
+            if found[i].stack != first.stack { is_stack = false }
+            for reading in found[i].readings { readings.push(reading.clone()) }
+        }
+        let at = first.readings[0].at
+        if is_shared && is_level { at.x = first.along }
+        if is_shared && !is_level { at.y = first.along }
+        let stop = sanguine.scene.Stop { at, title: first.title.clone(), readings: [] }
+        if is_stack {
+            // The words have the order of the parts, from the top of the stack.
+            if is_level { readings.reverse() }
+            let sum = 0.0
+            for reading in readings { sum += reading.value }
+            if !plan.tracks[values].is_percent {
+                stop.total = .Some(value_format(plan, values)?.text(sum))
+            }
+        }
+        stop.readings = readings
+        stops.push(stop)
+    }
+    stops
+}

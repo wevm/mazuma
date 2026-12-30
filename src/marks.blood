@@ -267,7 +267,7 @@ priv fn has_layers(plan: Plan, span: (u64, u64)) -> bool {
 }
 
 /// Returns the symbol of a series. Lines keep different symbols, because color alone is not enough.
-priv fn series_symbol(index: u64) -> sanguine.chart.Symbol {
+pub fn series_symbol(index: u64) -> sanguine.chart.Symbol {
     match index % 4 { 0 => .Circle, 1 => .Square, 2 => .Diamond, _ => .Triangle }
 }
 
