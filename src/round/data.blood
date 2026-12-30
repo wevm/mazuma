@@ -188,7 +188,7 @@ priv fn read_flow(
         is_justified: r.choice("align", ["justify", "start"])? != Option.Some(1),
     }
     let places: Map<str, u64> = Map.new()
-    let path = data.1
+    let path = data.1.clone()
     let rows: Vec<std.json.Value> = []
     let is_open = false
     if data.0 is .List { items } {
