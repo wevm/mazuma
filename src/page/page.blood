@@ -48,7 +48,7 @@ pub fn write_picture(
     picture: Picture,
 ) -> std.bytes.Bytes {
     let out = std.bytes.Bytes.new()
-    let own = describe_theme(theme)
+    let own = describe_theme(theme, chart.zoom.is_some())
     push_head(mut out, chart, theme, look, own.0)
     push_style(mut out, own.1, chart.zoom.is_some())
     out.push_bytes(sanguine.svg.write(picture.drawing, look))

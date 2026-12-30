@@ -371,8 +371,33 @@ priv fn Theme.draw_path(
             .Some(.{ paint: .Flat(theme.colors.background), width: 1.0 })
         }
     }
-    let clip: Option<sanguine.scene.Rect> = if path.is_clipped { .Some(scene.plot) } else { .None }
+    let clip: Option<sanguine.scene.Rect> = if path.is_clipped { .Some(window_of(scene, pen)) }
+        else { .None }
     drawing.shapes.push(.Path { segments: path.segments.clone(), paint, pen, clip })
+}
+
+/// Returns the part of the picture where a path is visible. An axis without zoom ends at its
+/// largest value, and the whole width of a line at that value stays visible.
+priv fn window_of(scene: sanguine.scene.Scene, pen: Option<Pen>) -> sanguine.scene.Rect {
+    let rect = scene.plot
+    let .Some(zoom) = scene.zoom else { return rect }
+    let .Some(line) = pen else { return rect }
+    assert line.width >= 0.0
+    let has_level = false
+    let has_upright = false
+    for zoomed in zoom.axes {
+        let is_level = scene.axes[zoomed.axis].name.starts_with("x")
+        if is_level { has_level = true } else { has_upright = true }
+    }
+    if !has_upright {
+        rect.y -= line.width
+        rect.height += line.width * 2.0
+    }
+    if !has_level {
+        rect.x -= line.width
+        rect.width += line.width * 2.0
+    }
+    rect
 }
 
 /// Returns the paint of the area below a line. It becomes paler toward its base.

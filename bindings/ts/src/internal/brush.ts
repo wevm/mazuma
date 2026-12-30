@@ -98,6 +98,16 @@ function paintBrush(explorer: Explorer.Explorer, parts: Parts): void {
   })
 }
 
+/** Puts the button beside the title, or into the corner of the plot when nothing is above it. */
+function placeReset(explorer: Explorer.Explorer, reset: HTMLElement) {
+  const { plot, size, zoom } = Explorer.dataOf(explorer)
+  reset.hidden = !zoom?.reset || Explorer.isWhole(explorer)
+  const [left, top, width] = plot
+  const isBeside = top >= 52
+  reset.style.top = `${((isBeside ? 17 : top + 8) / size[1]) * 100}%`
+  reset.style.right = `${((isBeside ? 20 : size[0] - left - width + 8) / size[0]) * 100}%`
+}
+
 /** Adds the controls to a chart. They stay when the chart draws again. */
 export function create(explorer: Explorer.Explorer): Parts {
   const { root } = explorer
@@ -125,8 +135,7 @@ export function create(explorer: Explorer.Explorer): Parts {
     destroy: () => layer.remove(),
     grips,
     paint() {
-      const { zoom } = Explorer.dataOf(explorer)
-      reset.hidden = !zoom?.reset || Explorer.isWhole(explorer)
+      placeReset(explorer, reset)
       paintBrush(explorer, parts)
     },
     reset,

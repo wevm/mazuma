@@ -76,6 +76,27 @@ priv fn rows() -> str {
     "\"data\":[${std.text.join(list, ",")}]"
 }
 
+test "a line at the largest value keeps its whole width" {
+    let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
+    let zoom = "\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}"
+    let theme = sanguine.theme.Theme.system()
+    let chart = sanguine.chart.Chart.parse("{${marks},${zoom},${rows()}}")?
+    let scene = sanguine.layout.arrange(chart, theme)?
+    let drawing = theme.draw(scene)
+    let count: u64 = 0
+    for shape in drawing.shapes {
+        let .Path { clip, pen, .. } = shape else { continue }
+        let .Some(window) = clip else { continue }
+        let .Some(line) = pen else { continue }
+        count += 1
+        assert window.x == scene.plot.x
+        assert window.width == scene.plot.width
+        assert window.y == scene.plot.y - line.width
+        assert window.height == scene.plot.height + line.width * 2.0
+    }
+    assert count == 1
+}
+
 test "the value axis fits the visible rows" {
     let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"m\",\"y\":\"a\"}]"
     let scene = read("{${rows()},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}}")?

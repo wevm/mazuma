@@ -188,6 +188,19 @@ test('a button and a double click show all the data again', async () => {
   expect(await Zoom.rest(shown)).toMatchObject({ isZoomed: false })
 })
 
+test('the button for all the data covers no title and no label of an axis', async () => {
+  const range = ['2026-02-01', '2026-03-01'] as const
+  for (const title of ['Visits', '']) {
+    const { root } = await Zoom.show({ ...days, title, zoom: { range } }, title || 'untitled')
+    const button = Reader.find(root).querySelector('.sg-reset')!.getBoundingClientRect()
+    for (const text of Reader.find(root).querySelectorAll('svg text')) {
+      const box = text.getBoundingClientRect()
+      const isApart = box.right < button.left || box.left > button.right
+      expect(isApart || box.bottom < button.top || box.top > button.bottom).toBe(true)
+    }
+  }
+})
+
 test('a chart at rest is the picture that a server draws for the same range', async () => {
   const shown = await Zoom.show({ ...days, width: 640 })
   await Pointer.drag(shown.root, [150, 120], [400, 140])
