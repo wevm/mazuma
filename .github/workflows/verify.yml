@@ -108,5 +108,54 @@ jobs:
         with:
           version: 0.0.15
 
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@5e39bf1df33b6f948a10ad29dc8060682bf0233d # v0.0.26
+
+      - name: Install Bun
+        uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
+        with:
+          bun-version: 1.4.4
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Check generated constants
+        run: bun scripts/generate_abi.ts --check
+
+      - name: Check types
+        run: bun run --cwd bindings/ts check:types
+
+      - name: Install browsers
+        run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+
+      - name: Build the command line
+        run: blood build sanguine.cli.main --release -o dist/sanguine
+
+      - name: Build the package
+        run: bun run --cwd bindings/ts build
+
+      - name: Compare with the command line
+        run: bun tests/web/parity.ts
+
+      - name: Test in browsers
+        run: bun tests/web/browser.ts
+
+      - name: Compare images
+        run: bun tests/web/images.ts
+
+      - name: Check sizes
+        run: bun tests/web/size.ts
+
 permissions:
   contents: read
