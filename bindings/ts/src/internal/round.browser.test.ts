@@ -3,6 +3,8 @@ import { describe, expect, test } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import * as Reader from '../../../../test/browser/reader.js'
 import * as Recordings from '../../../../test/browser/recordings.js'
+import * as Charts from '../../../../test/browser/charts.js'
+import { fees, modules } from '../../../../test/examples.js'
 
 /** Shows a chart, and returns it after its first drawing. */
 async function show(chart: Chart, options: mount.Options = {}) {
@@ -15,6 +17,86 @@ async function show(chart: Chart, options: mount.Options = {}) {
 /** Returns the title and the numbers that the reader sees. */
 const read = (active: Active | null) =>
   active && { title: active.title, values: active.items.map((item) => item.value) }
+
+test('the arrow keys go around a ring, and Escape leaves it', async () => {
+  const chart = await show({ ...fees, tooltip: true })
+  for (const [key, title] of [
+    ['Tab', 'Card'],
+    ['ArrowRight', 'Bank'],
+    ['ArrowDown', 'Cash'],
+    ['ArrowRight', 'Card'],
+    ['ArrowLeft', 'Cash'],
+    ['Home', 'Card'],
+    ['End', 'Cash'],
+  ] as const) {
+    await userEvent.keyboard(`{${key}}`)
+    await expect.poll(() => chart.active()?.title, { message: key }).toBe(title)
+  }
+  await userEvent.keyboard('{Escape}')
+  await Reader.isIdle()
+})
+
+test('the focus and the pointer wait for the module', async () => {
+  // The module arrives after the drawing, so both of these come first.
+  const chart = mount(Reader.addElement(), { ...fees, tooltip: true })
+  Reader.onClose(chart.destroy)
+  await chart.ready
+  Reader.jump(0.7)
+  await Reader.reads('Cardfees50Share50%')
+  await commands.point('.sanguine', 0.7, 0.6)
+
+  await chart.update({ ...fees, marks: [{ type: 'bar', x: 'way', y: 'fees' }], tooltip: true })
+  await Reader.reads('Cash20')
+  await chart.update({ ...fees, tooltip: true })
+  await Reader.reads('Cardfees50Share50%')
+})
+
+test('a call to select waits for the module', async () => {
+  const chart = await show({ ...fees, tooltip: true })
+  chart.select(2)
+  await expect.poll(() => chart.active()?.title).toBe('Cash')
+})
+
+test('the label of the active part keeps its font', async () => {
+  const chart = await show({ ...Charts.read('sunburst'), tooltip: true })
+  chart.select(0)
+  await expect.poll(() => document.querySelectorAll('.sg-cursor text').length).toBe(1)
+  const [label, copy] = ['.sanguine>svg>text[text-anchor]', '.sg-cursor text'].map(Reader.find)
+  expect(copy!.textContent).toBe(label!.textContent)
+  expect(getComputedStyle(copy!).fontFamily).toBe(getComputedStyle(label!).fontFamily)
+})
+
+test('Enter opens a branch, and Backspace goes back to the one above', async () => {
+  await show(modules)
+  const first = Reader.texts()
+  await userEvent.keyboard('{Tab}')
+  await userEvent.keyboard('{Enter}')
+  await expect.poll(Reader.texts).toContain('›')
+  // The element stays, so the next key needs no click.
+  expect(document.activeElement).toBe(Reader.find('.sanguine'))
+  await userEvent.keyboard('{Backspace}')
+  await expect.poll(Reader.texts).toEqual(first)
+})
+
+test.each(Charts.names)('the keys reach every part of the %s', async (name) => {
+  const chart = await show({ ...Charts.read(name), tooltip: true })
+  const count = chart.data()?.stops.length ?? 0
+  expect(count).toBeGreaterThan(1)
+  await userEvent.keyboard('{Tab}')
+  await expect.poll(chart.active).not.toBeNull()
+  const seen = new Set<number>()
+  const queue = [chart.active()!.index]
+  // Each part is one step from another, so a walk from the first one meets all of them.
+  for (let at = queue.shift(); at !== undefined; at = queue.shift())
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+      seen.add(at)
+      chart.select(at)
+      Reader.press(key)
+      const next = chart.active()!.index
+      if (!seen.has(next) && !queue.includes(next)) queue.push(next)
+    }
+  expect(seen.size).toBe(count)
+})
 
 describe('the recorded examples', () => {
   test.each(Recordings.pointed)('a pointer on %s finds the value of Recharts', async (name) => {
@@ -42,7 +124,9 @@ describe('the recorded examples', () => {
       expect(read(instance.active())?.values.slice(0, values.length)).toEqual(values)
     }
   })
+})
 
+describe('the recorded clicks', () => {
   test('a click opens the branch that Recharts opens', async () => {
     const { chart, recorded } = Recordings.read('TreeMap__NestedTreemap')
     const marks = chart.marks.map((mark) => ({ ...mark, drill: true, label: true })) as never

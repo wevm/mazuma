@@ -1,7 +1,7 @@
 import { render } from '@wevm/sanguine'
 import { describe, expect } from 'vitest'
 import * as Browsers from '../../../test/browsers.js'
-import { revenue } from '../../../test/examples.js'
+import { fees, modules, revenue } from '../../../test/examples.js'
 import * as Reader from '../../../test/reader.js'
 import * as Site from '../../../test/site.js'
 
@@ -58,5 +58,48 @@ describe.each(Browsers.names)('%s', (browser) => {
     await Reader.point(page, 0.12)
     await Reader.reads(page, 'Jan$41,200')
     expect(Reader.wasm(requests)).toHaveLength(1)
+  })
+})
+
+describe.each(Browsers.names)('%s without straight axes', (browser) => {
+  test('a ring from the server answers without the core', async ({ visit }) => {
+    const { page, requests } = await visit(browser, Site.fromServer(fees))
+    await Reader.point(page, 0.7)
+    await Reader.reads(page, 'Cardfees50Share50%')
+    await Reader.point(page, 0.35, 0.8)
+    await Reader.reads(page, 'Bankfees30Share30%')
+    await Reader.leave(page)
+    expect(Reader.core(requests)).toEqual([])
+  })
+
+  test('a tree from the server opens a branch when it has its chart', async ({ visit }) => {
+    const options = `{ chart: ${JSON.stringify(modules)} }`
+    const { page, requests } = await visit(browser, Site.fromServer(modules, options))
+    const picture = page.locator('.sanguine>svg').first()
+    const names = () => picture.locator(':scope>text').allTextContents()
+    const first = await names()
+    await Reader.point(page, 0.2)
+    await page.locator('.sanguine.sg-on').waitFor()
+    expect(Reader.core(requests)).toEqual([])
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect.poll(names).toEqual(['Modules', 'bundle', '›', 'react', 'dom', '30', 'core', '20'])
+    expect(Reader.wasm(requests)).toHaveLength(1)
+
+    await page.getByText('bundle', { exact: true }).click()
+    await expect.poll(names).toEqual(first)
+  })
+
+  test('a tree from the server without its chart stays as it is', async ({ visit }) => {
+    const { page, requests } = await visit(browser, Site.fromServer(modules))
+    await Reader.point(page, 0.2)
+    await page.locator('.sanguine.sg-on').waitFor()
+    const cursor = await page.locator('.sanguine').evaluate((root) => getComputedStyle(root).cursor)
+    expect(cursor).not.toBe('pointer')
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.waitForTimeout(200)
+    expect(await page.getByText('›', { exact: true }).count()).toBe(0)
+    expect(Reader.core(requests)).toEqual([])
   })
 })

@@ -85,6 +85,27 @@ const themed = ['blueprint', 'ink', 'soft'].map((name): Case => {
   }
 })
 
+const kinds = ['donut', 'gauge', 'radar', 'rings', 'funnel', 'treemap', 'sunburst', 'flow']
+const rounds = Charts.pick(kinds).map(
+  (item): Case => ({
+    expect: { ...image, svg: Command.draw(item.args) },
+    path: encode(JSON.stringify(Charts.read(item))),
+    title: `a payload draws the ${item.name}`,
+  }),
+)
+
+/** Returns a request with a treemap of a count of nodes. */
+function grow(nodes: number, expect: Case['expect'], title: string): Case {
+  const data = Array.from({ length: nodes }, (_, i) => ({ name: `n${i}`, value: 1 + (i % 9) }))
+  const body = JSON.stringify({ data, marks: [{ type: 'tree' }] })
+  return { body, expect, method: 'POST', path: '/svg', title }
+}
+const isTooMuch = { message: `${limits.points} or fewer`, place: 'marks', status: 413 }
+const trees: readonly Case[] = [
+  grow(limits.points - 1, { cache: 'never', status: 200 }, 'the largest tree draws'),
+  grow(limits.points + 1, isTooMuch, 'a larger tree is too much'),
+]
+
 /** Returns a request with a theme that the server refuses. */
 function refuse(theme: unknown, place: string, message: string): Case {
   return {
@@ -310,6 +331,8 @@ function check(item: Case, { body, headers, status }: Reply): void {
 test.each([
   ...images,
   ...themed,
+  ...rounds,
+  ...trees,
   ...refusals,
   ...refusedThemes,
   ...edges,

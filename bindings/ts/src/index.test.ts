@@ -6,7 +6,7 @@ import * as Browsers from '../../../test/browsers.js'
 import * as Bun from '../../../test/bun.js'
 import * as Charts from '../../../test/charts.js'
 import * as Command from '../../../test/command.js'
-import { revenue } from '../../../test/examples.js'
+import { fees, revenue } from '../../../test/examples.js'
 import * as Package from '../../../test/package.js'
 import * as Reader from '../../../test/reader.js'
 import * as Site from '../../../test/site.js'
@@ -53,9 +53,14 @@ test.each(Themes.names)('the theme %s draws the same bytes from its name and its
 })
 
 test('a compiled core draws the bytes of the core that the library loads', () => {
-  const file = path.join(Package.library, 'dist/internal/sanguine.wasm')
-  const module = new WebAssembly.Module(fs.readFileSync(file))
-  expect(render(revenue, { module })).toBe(render(revenue))
+  for (const [name, chart] of [
+    ['round', fees],
+    ['sanguine', revenue],
+  ] as const) {
+    const file = path.join(Package.library, `dist/internal/${name}.wasm`)
+    const module = new WebAssembly.Module(fs.readFileSync(file))
+    expect(render(chart, { module })).toBe(render(chart))
+  }
 })
 
 test.each([1e-9, -2.5e-7, 1e16, 9.007e15])('the tooltip receives the value %s', (value) => {
@@ -104,6 +109,17 @@ describe.each(Browsers.names)('%s', (browser) => {
     expect(await Reader.rests(page)).toBeGreaterThan(first + 100)
     expect(Reader.wasm(requests)).toHaveLength(1)
     expect(requests.filter((path) => path.includes('/dist/themes/'))).toEqual([])
+  })
+
+  test('a page loads the core of its own charts alone', async ({ visit }) => {
+    for (const [chart, name] of [
+      [fees, 'round'],
+      [revenue, 'sanguine'],
+    ] as const) {
+      const { requests } = await visit(browser, Site.fromBrowser(chart))
+      expect(Reader.wasm(requests).map((path) => path.split('/').at(-1))).toEqual([`${name}.wasm`])
+      expect(requests.some((path) => path.endsWith('/round.js'))).toBe(name === 'round')
+    }
   })
 
   test('two themes on one page keep their looks, and each loads its own file', async ({

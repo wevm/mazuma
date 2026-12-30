@@ -5,6 +5,7 @@ import * as Browsers from '../../../../test/browsers.js'
 import * as Bundle from '../../../../test/bundle.js'
 import * as Package from '../../../../test/package.js'
 import { Goals } from '../../../../test/react/goals.js'
+import { Parts } from '../../../../test/react/parts.js'
 import { Revenue } from '../../../../test/react/revenue.js'
 import * as Reader from '../../../../test/reader.js'
 
@@ -40,6 +41,20 @@ describe.each(Browsers.names)('%s', (browser) => {
     await Reader.point(page, 0.8)
     await Reader.reads(page, 'May$61,200')
     expect(Reader.wasm(requests)).toHaveLength(1)
+  })
+
+  test('round charts from the server hydrate without the core and then open', async ({ visit }) => {
+    const body = `<div id="root" data-page="parts">${renderToString(<Parts />)}</div>`
+    const { page, requests } = await visit(browser, { body, script })
+    expect(await page.locator('.sanguine').count()).toBe(4)
+    await page.locator('#fees .sanguine').hover({ position: { x: 480, y: 200 } })
+    await page.waitForFunction(() => document.querySelector('#slice')?.textContent === 'Card')
+    expect(Reader.core(requests)).toEqual([])
+
+    await page.locator('#modules .sanguine').click({ position: { x: 100, y: 200 } })
+    await page.locator('#modules').getByText('›', { exact: true }).waitFor()
+    expect(Reader.wasm(requests)).toHaveLength(1)
+    expect(await page.locator('#stages .own').count()).toBe(1)
   })
 
   test('elements of a server stay without the core, and then respond in the browser', async ({

@@ -24,6 +24,35 @@ export const visits: Chart = {
   marks: [{ type: 'line', x: 'day', y: ['direct', 'search'] }],
 }
 
+export const fees: Chart = {
+  data: [
+    { fees: 50, way: 'Card' },
+    { fees: 30, way: 'Bank' },
+    { fees: 20, way: 'Cash' },
+  ],
+  marks: [{ inner: 0.6, type: 'arc', value: 'fees' }],
+  title: 'Fees',
+}
+
+/** A tree that opens a branch on a click. */
+export const modules: Chart = {
+  data: {
+    children: [
+      {
+        children: [
+          { name: 'dom', value: 30 },
+          { name: 'core', value: 20 },
+        ],
+        name: 'react',
+      },
+      { name: 'app', value: 40 },
+    ],
+    name: 'bundle',
+  },
+  marks: [{ drill: true, type: 'tree' }],
+  title: 'Modules',
+}
+
 export const people: Chart = {
   data: [
     { height: 160, team: 'Red', weight: 52 },

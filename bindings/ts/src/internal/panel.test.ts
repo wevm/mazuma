@@ -9,6 +9,7 @@ const { test } = Browsers
 const appearances = ['light', 'dark'] as const
 const plain = `${Fonts.rules()}.sanguine *{font-family:Test!important}`
 
+const rounds = ['donut', 'flow', 'funnel', 'radar', 'rings', 'rose', 'sunburst', 'treemap']
 const cases = [
   ...['daily', 'heatmap', 'level', 'lines', 'monthly', 'scatter', 'stacked', 'two-axes'].flatMap(
     (name) => {
@@ -19,9 +20,16 @@ const cases = [
       ]
     },
   ),
+  ...rounds.flatMap((name) => {
+    const chart = Charts.read(Charts.pick([name])[0]!)
+    return [
+      { name: `desktop-${name}`, page: { ...Site.fromServer(chart), style: plain }, width: 688 },
+      { name: `phone-${name}`, page: { ...Site.fromBrowser(chart), style: plain }, width: 390 },
+    ]
+  }),
   // A theme picks its fonts, so these pages have a file for each of them.
   ...(['blueprint', 'ink', 'soft'] as const).flatMap((theme) =>
-    ['lines', 'stacked'].map((name) => {
+    ['lines', 'stacked', 'donut', 'treemap'].map((name) => {
       const chart = Charts.read(Charts.pick([name])[0]!)
       const page = Site.fromServer({ ...chart, theme })
       const body = Fonts.pin(page.body)
