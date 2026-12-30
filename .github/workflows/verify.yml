@@ -204,6 +204,9 @@ jobs:
       - name: Compare images
         run: bun tests/web/images.ts
 
+      - name: Compare the paint with Recharts
+        run: bun tests/recharts/paint.ts
+
       - name: Check sizes
         run: bun tests/web/size.ts
 

@@ -8,6 +8,12 @@ The source is version 3.11.3 of the `recharts` package, with the example files o
 
 The comparison covers positions. It does not cover labels, axis text, colors, error bars, or shapes that an example draws with its own code.
 
+`pictures/` holds a picture of the marks in 19 examples about paint. The same version of Recharts drew them in Chromium. The recording hid the text, the axes, the gridlines, the legend, and the tooltip. A pointer was at the middle of `CompareTwoLines`, and on the first name in the legend of `DynamicZIndexLineChart`.
+
+`repaint.ts` adds the paint of each example to its converted chart. `paint.ts` then compares the pictures. A painted pixel needs a pixel of the same color within 1 pixel in the other picture. An example matches when 0.5% of its painted pixels or fewer have none.
+
+The pictures cover colors, gradients, patterns, dashes, layers, and custom shapes. They do not cover labels, the look of a legend, the content of a tooltip, or motion.
+
 The example data comes from Recharts. Its license is below.
 
 ```

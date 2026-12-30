@@ -240,7 +240,7 @@
 - **The web package lives in `bindings/ts/`.** `bun run build` compiles the core and packs the library. `src/internal/abi.ts` and `server_abi.ts` come from `scripts/generate_abi.ts`. The server has its own `.wasm` file, and browsers never load it.
 - **The web tests live in `tests/web/`.** They install the packed library. `parity.ts` compares it with the command line, and `browser.ts` runs it in three browsers. `images.ts` holds the approved tooltips, and `size.ts` holds the budgets.
 - **The server tests live in `tests/server/`.** `requests.ts` lists the shared requests. `parity.ts` sends them to the native server, workerd, Node, and Bun. `native.ts` checks slow clients, and `browser.ts` checks the headers.
-- **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file.
+- **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file. `pictures/` holds the paint of 19 examples, and `paint.ts` compares it.
 - **Each package has its own release workflow.** Its tags start with its name, such as `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
 - **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.
 - **The incur action builds each CLI release.** `release-cli.yml` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.
