@@ -121,7 +121,7 @@ priv fn choose_labels(
         if !is_kept[i] { continue }
         let tick = track.ticks[i]
         let room = limit
-        if is_short_list(track, count) {
+        if step == 1 && is_short_list(track, count) {
             // The first and the last name move onto the card, so they have less space.
             let at = scale.px(tick.at)
             let left = std.f64.max(at - band / 2.0, edges.0)
@@ -162,7 +162,9 @@ priv fn keep_labels(
         // Names shorten later, so the ones that a short list keeps always fit.
         .Auto | .Start | .Wrap => {
             for i in 0..count {
-                if i % step == 0 { kept[i] = is_short_list(track, count) || taken.claim(spans[i]) }
+                if i % step != 0 { continue }
+                let is_whole = step == 1 && is_short_list(track, count)
+                kept[i] = is_whole || taken.claim(spans[i])
             }
         }
         .End => {

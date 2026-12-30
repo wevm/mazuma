@@ -63,6 +63,29 @@ test "random charts become well-formed SVG and draw the same bytes twice" {
     }
 }
 
+test "a narrow chart keeps short names whole and marks tall" {
+    let months = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
+    let table = sanguine.table.Table.new(["month", "revenue"])?
+    for i in 0..months.len() {
+        table.push_row([.Text(months[i].clone()), .Number(40.0 + i.to_f64())])?
+    }
+    let bar = sanguine.chart.Mark.new(.Bar(.{}))
+    bar.x = [.Field("month")]
+    bar.y = [.Field("revenue")]
+    let chart = sanguine.chart.Chart { data: table, marks: [bar] }
+    chart.width = 342.0
+    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.system())?
+    let names: u64 = 0
+    for text in scene.texts {
+        assert !text.text.contains("…")
+        if scene.categories.contains(text.text) { names += 1 }
+    }
+    assert names >= 6
+    assert scene.plot.height >= 160.0
+}
+
 /// Parses the document, and returns the number of elements at its root.
 priv fn count_roots(svg: [u8]) -> u64 fails { xml.Error } {
     let scanner = xml.Scanner.new()

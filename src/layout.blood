@@ -140,9 +140,10 @@ priv fn natural_height(plan: Plan, theme: sanguine.theme.Theme, width: f64, rest
         let slots = std.num.max(track.slots.names.len(), 1).to_f64().sqrt()
         rows = std.f64.max(rows, track.names.names.len().to_f64() * slots * theme.metrics.row)
     }
-    let natural = if rows > 0.0 { std.f64.max(rows, 80.0) + rest } else { width * 0.6 }
-    let least = std.f64.min(rest + 80.0, sanguine.chart.SIZE_MAX)
-    std.f64.clamp(natural, least, sanguine.chart.SIZE_MAX)
+    // A narrow chart keeps its marks tall enough to compare them.
+    let natural = if rows > 0.0 { std.f64.max(rows, 80.0) + rest }
+    else { std.f64.max(width * 0.6, rest + 160.0) }
+    std.f64.min(natural, sanguine.chart.SIZE_MAX)
 }
 
 /// Returns the side of an axis. A second axis takes the side opposite to the first one.

@@ -4,6 +4,10 @@
     "args": ["monthly.csv", "--title", "Revenue", "--summary", "total", "--number", "$"]
   },
   {
+    "name": "narrow",
+    "args": ["monthly.csv", "--title", "Revenue", "--summary", "total", "--number", "$", "--width", "342"]
+  },
+  {
     "name": "daily",
     "args": ["daily.csv", "--title", "Payments", "--summary", "average", "--number", "$"]
   },
