@@ -1,19 +1,66 @@
 /// A chart as HTML: the picture, and what a reader can point at.
-namespace sanguine.abi
+namespace sanguine.page
 
 /// The size of the points that a host moves, and of the samples beside the names.
 priv const POINT_PX: f64 = 10.0
 
+/// A chart with everything that its page needs.
+pub struct Picture {
+    pub scene: sanguine.scene.Scene
+    pub drawing: sanguine.theme.Drawing
+    /// The place of the shape of each item among the elements of the picture, or 0 without one. The
+    /// place of a line is negative: a host moves a point along it, and does not lift it.
+    pub places: Vec<f64>
+    /// More data for the client as JSON, or an empty text.
+    pub extra: str = ""
+}
+
 /// Writes the chart in one element. The JSON in it holds data only, and no browser runs it.
-priv fn write_page(
+pub fn write_page(
     chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, look: sanguine.svg.Appearance,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
     let scene = sanguine.layout.explore(chart, theme)?
     let drawing = theme.draw(scene)
+    let first = sanguine.svg.count_leads(drawing, look)
+    let is_veiled = scene.probe is .Some(probe) && probe.veil.is_some()
+    let places: Vec<f64> = []
+    for i in 0..scene.items.len() {
+        let place = if drawing.places[i] is .Some(at) { (at + first).to_f64() } else { 0.0 }
+        places.push(match scene.items[i] {
+            .Path(_) => -place,
+            .Bar(_) => if is_veiled { place } else { 0.0 },
+            _ => place,
+        })
+    }
+    write_picture(chart, theme, look, Picture { scene, drawing, places })
+}
+
+/// Writes a picture with its data.
+pub fn write_picture(
+    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, look: sanguine.svg.Appearance,
+    picture: Picture,
+) -> std.bytes.Bytes {
     let out = std.bytes.Bytes.new()
     let own = describe_theme(theme)
+    push_head(mut out, chart, theme, look, own.0)
+    push_style(mut out, own.1)
+    out.push_bytes(sanguine.svg.write(picture.drawing, look))
+    out.push_str("<script type=\"application/json\">")
+    out.push_bytes(write_data(chart, theme, picture, look))
+    out.push_str("</script>")
+    push_parts(mut out, picture.scene)
+    out.push_str("</div>")
+    out
+}
+
+/// Opens the element of the chart. `name` is the class of a theme with its own look, or nothing.
+priv fn push_head(
+    mut out: std.bytes.Bytes, chart: sanguine.chart.Chart, theme: sanguine.theme.Theme,
+    look: sanguine.svg.Appearance, name: str,
+) {
+    assert chart.width > 0.0
     out.push_str("<div class=\"sanguine")
-    if !own.0.is_empty() { out.push_str(" ${own.0}") }
+    if !name.is_empty() { out.push_str(" ${name}") }
     out.push_str("\" style=\"color-scheme:")
     out.push_str(match look { .Auto => "light dark", .Light => "light", .Dark => "dark" })
     out.push_str(";--sg-radius:")
@@ -25,14 +72,6 @@ priv fn write_page(
         out.push_str("px")
     }
     out.push_str("\">")
-    push_style(mut out, own.1)
-    out.push_bytes(sanguine.svg.write(drawing, look))
-    out.push_str("<script type=\"application/json\">")
-    out.push_bytes(write_data(chart, theme, scene, drawing, look))
-    out.push_str("</script>")
-    push_parts(mut out, scene)
-    out.push_str("</div>")
-    out
 }
 
 /// Appends the parts that a client moves. They stay invisible and silent without one.
@@ -68,10 +107,11 @@ priv fn push_corner(mut out: std.bytes.Bytes, command: u8, px: f64, other: Optio
 
 /// Writes the data of the client. `bindings/ts/src/internal/data.ts` describes each key.
 priv fn write_data(
-    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, scene: sanguine.scene.Scene,
-    drawing: sanguine.theme.Drawing, look: sanguine.svg.Appearance,
+    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, picture: Picture,
+    look: sanguine.svg.Appearance,
 ) -> std.bytes.Bytes {
     let w = Writer.new()
+    let scene = picture.scene
     let .Some(probe) = scene.probe else { return w.finish() }
     w.open('{')
     w.key("size")
@@ -82,8 +122,7 @@ priv fn write_data(
     w.key("motion")
     write_pixels(mut w, [theme.motion.pointer_s, theme.motion.key_s])
     w.word("label", scene.description)
-    let first = sanguine.svg.count_leads(drawing, look)
-    write_header(mut w, drawing.header, first)
+    write_header(mut w, picture.drawing.header, sanguine.svg.count_leads(picture.drawing, look))
     w.pair("fluid", if chart.is_fluid { 1.0 } else { 0.0 })
     w.pair("panel", if chart.tooltip.is_hidden { 0.0 } else { 1.0 })
     w.pair("level", if probe.is_level { 1.0 } else { 0.0 })
@@ -98,8 +137,9 @@ priv fn write_data(
     write_axes(mut w, scene.axes)
     w.key("stops")
     w.open('[')
-    for stop in probe.stops { write_stop(mut w, stop, scene, drawing.places, first, probe) }
+    for stop in probe.stops { write_stop(mut w, stop, picture.places) }
     w.close(']')
+    if !picture.extra.is_empty() { w.key("round"); w.json(picture.extra) }
     w.close('}')
     w.finish()
 }
@@ -122,14 +162,14 @@ priv fn cursor_name(cursor: sanguine.chart.Cursor) -> str {
     match cursor { .Auto | .Hidden => "none", .Band => "band", .Cross => "cross", .Rule => "rule" }
 }
 
-priv fn write_pixels(mut w: Writer, values: [f64]) {
+pub fn write_pixels(mut w: Writer, values: [f64]) {
     w.open('[')
     for value in values { w.px(value) }
     w.close(']')
 }
 
 /// Writes the color in the light and in the dark.
-priv fn write_paint(mut w: Writer, paint: sanguine.theme.Paint) {
+pub fn write_paint(mut w: Writer, paint: sanguine.theme.Paint) {
     w.open('[')
     w.text(color_text(paint.light, paint.light_opacity))
     w.text(color_text(paint.dark, paint.dark_opacity))
@@ -165,10 +205,7 @@ priv fn outline_text(symbol: sanguine.chart.Symbol) -> str {
 }
 
 /// Writes a stop as a list, because a chart can have thousands of them.
-priv fn write_stop(
-    mut w: Writer, stop: sanguine.scene.Stop, scene: sanguine.scene.Scene,
-    places: [Option<u64>], first: u64, probe: sanguine.scene.Probe,
-) {
+priv fn write_stop(mut w: Writer, stop: sanguine.scene.Stop, places: [f64]) {
     assert !stop.readings.is_empty()
     w.open('[')
     w.px(stop.at.x)
@@ -184,26 +221,10 @@ priv fn write_stop(
         w.px(reading.row.to_f64())
         w.px(reading.at.x)
         w.px(reading.at.y)
-        w.px(shape_place(reading, scene, places, first, probe.veil.is_some()))
+        w.px(if reading.item is .Some(item) { places[item] } else { 0.0 })
         if reading.name is .Some(name) { w.text(name) }
         w.close(']')
     }
     w.close(']')
     w.close(']')
-}
-
-/// Returns the place of a shape among the elements of the picture, or 0 without one. The place of
-/// a line is negative: a host moves a point along it, and does not lift it.
-priv fn shape_place(
-    reading: sanguine.scene.Reading, scene: sanguine.scene.Scene, places: [Option<u64>],
-    first: u64, is_veiled: bool,
-) -> f64 {
-    let .Some(item) = reading.item else { return 0.0 }
-    let .Some(shape) = places[item] else { return 0.0 }
-    let place = (shape + first).to_f64()
-    match scene.items[item] {
-        .Path(_) => -place,
-        .Bar(_) => if is_veiled { place } else { 0.0 },
-        _ => place,
-    }
 }

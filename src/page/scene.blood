@@ -1,9 +1,17 @@
 /// The scene as JSON, for a program that paints its own chart.
-namespace sanguine.abi
+namespace sanguine.page
 
-priv fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
-    assert scene.width > 0.0
+pub fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
     let w = Writer.new()
+    open_scene(mut w, scene)
+    for item in scene.items { write_item(mut w, item) }
+    close_scene(mut w, scene)
+    w.finish()
+}
+
+/// Writes what comes before the items, and opens their list.
+pub fn open_scene(mut w: Writer, scene: sanguine.scene.Scene) {
+    assert scene.width > 0.0
     w.open('{')
     w.word("description", scene.description)
     w.pair("width", scene.width)
@@ -30,7 +38,10 @@ priv fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
     w.close(']')
     w.key("items")
     w.open('[')
-    for item in scene.items { write_item(mut w, item) }
+}
+
+/// Closes the list of the items, and writes what comes after it.
+pub fn close_scene(mut w: Writer, scene: sanguine.scene.Scene) {
     w.close(']')
     w.key("swatches")
     w.open('[')
@@ -48,7 +59,6 @@ priv fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
     for text in scene.texts { write_text(mut w, text) }
     w.close(']')
     w.close('}')
-    w.finish()
 }
 
 /// Writes how each axis turns a value into a pixel.
@@ -88,14 +98,14 @@ priv fn write_values(mut w: Writer, values: [f64]) {
     w.close(']')
 }
 
-priv fn write_rect(mut w: Writer, rect: sanguine.scene.Rect) {
+pub fn write_rect(mut w: Writer, rect: sanguine.scene.Rect) {
     w.pair("x", rect.x)
     w.pair("y", rect.y)
     w.pair("width", rect.width)
     w.pair("height", rect.height)
 }
 
-priv fn write_shade(mut w: Writer, shade: Option<f64>) {
+pub fn write_shade(mut w: Writer, shade: Option<f64>) {
     if shade is .Some(value) { w.key("shade"); w.value(value) }
 }
 
@@ -127,7 +137,7 @@ priv fn write_owner(mut w: Writer, kind: str, mark: u64, series: Option<u64>) {
     if series is .Some(index) { w.pair("series", index.to_f64()) }
 }
 
-priv fn write_item(mut w: Writer, item: sanguine.scene.Item) {
+pub fn write_item(mut w: Writer, item: sanguine.scene.Item) {
     if item is .Line(line) { return write_line(mut w, line) }
     w.open('{')
     match item {
@@ -177,7 +187,7 @@ priv fn write_item(mut w: Writer, item: sanguine.scene.Item) {
 
 /// Writes the marks for a host that replaces some of them. `place` is the place of the shape among
 /// the elements of the picture.
-priv fn write_marks(
+pub fn write_marks(
     chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, look: sanguine.svg.Appearance,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
     let scene = sanguine.layout.arrange(chart, theme)?
@@ -204,7 +214,7 @@ priv fn write_marks(
 }
 
 /// Returns the mark and the series of an item.
-priv fn owner_of(item: sanguine.scene.Item) -> Option<(u64, Option<u64>)> {
+pub fn owner_of(item: sanguine.scene.Item) -> Option<(u64, Option<u64>)> {
     match item {
         .Backdrop(_) => .None,
         .Bar(bar) => .Some((bar.mark, .Some(bar.series))),

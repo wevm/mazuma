@@ -93,9 +93,9 @@ pub enum Item { Backdrop(Rect), Bar(Bar), Cell(Cell), Dot(Dot), Line(Line), Path
 @derive(Copy, Eq)
 pub enum Anchor { Start, Middle, End }
 
-/// The mark that lies behind a text.
+/// The mark that lies behind a text. Marks of any color can lie behind the values of a circle.
 @derive(Copy, Eq)
-pub enum Behind { Card, Series { index: u64, shade: Option<f64> } }
+pub enum Behind { Card, Marks, Series { index: u64, shade: Option<f64> } }
 
 pub struct Text {
     pub part: Part

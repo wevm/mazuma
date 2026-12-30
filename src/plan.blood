@@ -8,11 +8,11 @@ pub const ITEMS_MAX: u64 = 100_000
 pub const SERIES_MAX: u64 = 256
 
 /// Finds positions for names in their first order.
-priv struct Index { places: Map<str, u64>, names: Vec<str> = [] }
+pub struct Index { places: Map<str, u64>, names: Vec<str> = [] }
 
-priv fn new_index() -> Index { Index { places: Map.new() } }
+pub fn new_index() -> Index { Index { places: Map.new() } }
 
-priv fn place_name(mut index: Index, name: str) -> u64 {
+pub fn place_name(mut index: Index, name: str) -> u64 {
     if index.places.lookup(name) is .Some(at) { return at }
     let at = index.names.len()
     index.places.insert(name.clone(), at)
@@ -22,7 +22,7 @@ priv fn place_name(mut index: Index, name: str) -> u64 {
 }
 
 /// One value of a bar, a line, or an area.
-priv struct Entry {
+pub struct Entry {
     mark: u64
     series: u64
     row: u64
@@ -46,7 +46,7 @@ priv struct Entry {
 }
 
 /// One item of a dot, a cell, a rule, or a text. An infinite end reaches the edge of the plot.
-priv struct Spot {
+pub struct Spot {
     mark: u64
     series: Option<u64> = .None
     row: u64
@@ -63,7 +63,7 @@ priv struct Spot {
 }
 
 /// The values of a chart in units of the data. It holds no pixels.
-priv struct Plan {
+pub struct Plan {
     tracks: Vec<Track> = []
     series: Vec<sanguine.scene.Series> = []
     names: Index
@@ -80,7 +80,7 @@ priv struct Plan {
 }
 
 @derive(Copy)
-priv struct Place {
+pub struct Place {
     x: u64
     y: u64
     is_upright: bool
@@ -91,11 +91,11 @@ priv struct Place {
 }
 
 /// Returns the axis that holds the values, or the one that holds their positions.
-priv fn value_track(p: Place) -> u64 { if p.is_upright { p.y } else { p.x } }
-priv fn base_track(p: Place) -> u64 { if p.is_upright { p.x } else { p.y } }
+pub fn value_track(p: Place) -> u64 { if p.is_upright { p.y } else { p.x } }
+pub fn base_track(p: Place) -> u64 { if p.is_upright { p.x } else { p.y } }
 
 /// Returns the rows of a mark.
-priv fn rows_of(chart: sanguine.chart.Chart, mark: u64) -> view sanguine.table.Table {
+pub fn rows_of(chart: sanguine.chart.Chart, mark: u64) -> view sanguine.table.Table {
     assert mark < chart.marks.len()
     if chart.marks[mark].data is .Some(own) { own } else { chart.data }
 }
@@ -115,9 +115,12 @@ pub fn count_values(chart: sanguine.chart.Chart) -> u64 {
     total
 }
 
+/// Returns a plan without values, for a chart that names its series itself.
+pub fn empty_plan() -> Plan { Plan { names: new_index(), stacks: new_index() } }
+
 /// Reads the values of every mark, and stacks them.
-priv fn make_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
-    let plan = Plan { names: new_index(), stacks: new_index() }
+pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
+    let plan = empty_plan()
     make_tracks(chart, mut plan)?
     for _ in 0..chart.marks.len() {
         plan.entry_spans.push((0, 0))
@@ -240,7 +243,7 @@ priv fn read_entry(
 }
 
 /// Returns the series with a name, and adds it when it is new. Marks of the same field share one.
-priv fn add_series(
+pub fn add_series(
     mut plan: Plan, mark: sanguine.chart.Mark, m: u64, name: str, is_field: bool,
 ) -> u64 {
     let owner = if mark.data.is_some() && mark.name.is_none() { "${m}" } else { "" }
@@ -468,7 +471,7 @@ priv fn find_field(
     find_column(data, name, path)?
 }
 
-priv fn find_column(
+pub fn find_column(
     data: sanguine.table.Table, name: str, path: str,
 ) -> u64 fails { sanguine.Error } {
     let .Some(column) = data.find(name) else {
@@ -479,7 +482,7 @@ priv fn find_column(
     column
 }
 
-priv fn read_number(
+pub fn read_number(
     data: sanguine.table.Table, column: u64, row: u64, path: str,
 ) -> Option<f64> fails { sanguine.Error } {
     match data.cell(column, row) {
@@ -494,7 +497,7 @@ priv fn read_number(
 }
 
 /// Returns the name of a category. A year keeps its digits without a separator.
-priv fn cell_text(cell: sanguine.table.Cell) -> str {
+pub fn cell_text(cell: sanguine.table.Cell) -> str {
     match cell {
         .Empty => "",
         .Text(text) => text.clone(),

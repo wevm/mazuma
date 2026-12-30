@@ -1,7 +1,7 @@
 namespace sanguine.layout
 
 /// Decides the ends and the ticks of every axis.
-priv fn make_domains(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+pub fn make_domains(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
     for t in 0..plan.tracks.len() {
         match plan.tracks[t].kind {
             .Category => { category_domain(mut plan.tracks[t])? }
@@ -182,7 +182,7 @@ priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { sanguine.Erro
 }
 
 /// Reads a number pattern, and reports its place when it is wrong.
-priv fn parse_format(
+pub fn parse_format(
     pattern: Option<str>, path: str,
 ) -> Option<sanguine.number.Format> fails { sanguine.Error } {
     let .Some(text) = pattern.clone() else { return .None }

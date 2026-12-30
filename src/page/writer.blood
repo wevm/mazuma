@@ -1,5 +1,5 @@
 /// Writes JSON. The text can stand inside an HTML element.
-namespace sanguine.abi
+namespace sanguine.page
 
 pub struct Writer {
     priv out: std.bytes.Bytes
@@ -34,6 +34,13 @@ pub fn Writer.key(mut w: Writer, name: str) {
 pub fn Writer.value(mut w: Writer, value: f64) {
     w.separate()
     sanguine.number.push_value(mut w.out, value)
+}
+
+/// Writes a value that is JSON already.
+pub fn Writer.json(mut w: Writer, text: str) {
+    assert !text.is_empty()
+    w.separate()
+    w.out.push_str(text)
 }
 
 /// Writes a pixel.

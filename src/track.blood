@@ -1,13 +1,13 @@
 namespace sanguine.layout
 
 @derive(Copy)
-priv enum Kind { Category, Number(sanguine.scale.Shape), Time }
+pub enum Kind { Category, Number(sanguine.scale.Shape), Time }
 
 /// A value with its label on an axis.
-priv struct Tick { at: f64, label: str }
+pub struct Tick { at: f64, label: str }
 
 /// One axis in use, with its options and the range of its data.
-priv struct Track {
+pub struct Track {
     options: sanguine.chart.Axis
     is_level: bool
     kind: Kind
@@ -247,7 +247,7 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
 
 priv fn entry_is_stacked(plan: Plan, i: u64) -> bool { plan.entries[i].is_stacked }
 
-priv fn Track.include(mut track: Track, value: f64) {
+pub fn Track.include(mut track: Track, value: f64) {
     assert value.is_finite()
     track.lo = std.f64.min(track.lo, value)
     track.hi = std.f64.max(track.hi, value)

@@ -37,7 +37,7 @@ priv fn compose(
     chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, has_probe: bool,
 ) -> sanguine.scene.Scene fails { sanguine.Error } {
     check_size(chart)?
-    let plan = make_plan(chart)?
+    let plan = read_plan(chart)?
     make_domains(chart, mut plan)?
     let scene = sanguine.scene.Scene {
         width: chart.width,
@@ -50,7 +50,7 @@ priv fn compose(
         grid: [], items: [], swatches: [], texts: [], axes: [],
         description: describe(chart, plan)?,
     }
-    let top = place_header(chart, plan, theme, mut scene)?
+    let top = place_header(chart, summarize(chart, plan)?, theme, mut scene)
     let frame = Frame { room: label_room(chart, plan, theme)? }
     place_plot(chart, plan, theme, top, mut frame, mut scene)?
     for t in 0..plan.tracks.len() { place_axis(plan, t, frame, theme, mut scene) }
@@ -116,7 +116,7 @@ priv const EMPTY: sanguine.scene.Rect = sanguine.scene.Rect {
     height: 0.0,
 }
 
-priv fn check_size(chart: sanguine.chart.Chart) fails { sanguine.Error } {
+pub fn check_size(chart: sanguine.chart.Chart) fails { sanguine.Error } {
     let min = sanguine.chart.SIZE_MIN.to_u64()
     let max = sanguine.chart.SIZE_MAX.to_u64()
     let limits = "expected ${min} to ${max}"
@@ -134,7 +134,7 @@ priv fn place_plot(
     mut frame: Frame, mut scene: sanguine.scene.Scene,
 ) fails { sanguine.Error } {
     let pad = theme.space.padding
-    let legend = measure_legend(chart, plan, theme)
+    let legend = measure_legend(chart.legend, chart.width, plan, theme)
     // Half of the first label of an upright axis lies above the plot.
     let above = std.f64.max(top, theme.type_of(.AxisLabel).size / 2.0)
     let sides = Sides { left: pad, right: pad, top: above, bottom: pad }
@@ -383,12 +383,11 @@ priv fn base_names(plan: Plan) -> Vec<str> {
 }
 
 /// Places the title, the key number, and its caption. It returns the space that they use.
-priv fn place_header(
-    chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme,
+pub fn place_header(
+    chart: sanguine.chart.Chart, summary: Option<(str, str)>, theme: sanguine.theme.Theme,
     mut scene: sanguine.scene.Scene,
-) -> f64 fails { sanguine.Error } {
+) -> f64 {
     let y = theme.space.padding
-    let summary = summarize(chart, plan)?
     let caption = if chart.subtitle.is_empty() && summary is .Some(found) {
         found.1.clone()
     } else {
@@ -411,7 +410,7 @@ priv fn place_header(
 }
 
 /// Returns the key number and its caption.
-priv fn summarize(
+pub fn summarize(
     chart: sanguine.chart.Chart, plan: Plan,
 ) -> Option<(str, str)> fails { sanguine.Error } {
     if chart.summary is .Hidden || plan.entries.is_empty() { return .None }
@@ -439,7 +438,7 @@ priv fn summarize(
 }
 
 /// Returns the words for a position on a base axis.
-priv fn position_name(track: Track, at: f64) -> str {
+pub fn position_name(track: Track, at: f64) -> str {
     match track.kind {
         .Category => {
             let index = at.to_u64()
@@ -458,7 +457,7 @@ priv fn position_name(track: Track, at: f64) -> str {
 }
 
 /// Returns the format of a value axis for text. A percent axis holds shares, and values stay plain.
-priv fn value_format(plan: Plan, t: u64) -> sanguine.number.Format fails { sanguine.Error } {
+pub fn value_format(plan: Plan, t: u64) -> sanguine.number.Format fails { sanguine.Error } {
     let track = plan.tracks[t]
     if track.is_percent { return sanguine.number.Format.plain() }
     if track.kind is .Time { return sanguine.number.Format.plain() }
@@ -467,7 +466,7 @@ priv fn value_format(plan: Plan, t: u64) -> sanguine.number.Format fails { sangu
 }
 
 /// Returns a word of plain letters with a capital.
-priv fn capitalize(word: str) -> str {
+pub fn capitalize(word: str) -> str {
     assert !word.is_empty()
     assert word.byte(0) >= 'a'
     let out = std.bytes.Bytes.new()

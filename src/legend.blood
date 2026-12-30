@@ -8,10 +8,10 @@ priv const RAMP_STEPS: u64 = 5
 priv const RAMP_STEP: f64 = 14.0
 
 /// The space of the legend, and the place of each series in it.
-priv struct LegendBox {
-    side: sanguine.chart.Side
-    width: f64 = 0.0
-    height: f64 = 0.0
+pub struct LegendBox {
+    pub side: sanguine.chart.Side
+    pub width: f64 = 0.0
+    pub height: f64 = 0.0
     places: Vec<(f64, f64)> = []
 }
 
@@ -52,11 +52,11 @@ priv fn ramp_ends(plan: Plan, series: u64) -> (str, str) {
 }
 
 /// Measures the legend. One series alone needs none, because the title names it.
-priv fn measure_legend(
-    chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme,
+pub fn measure_legend(
+    chosen: sanguine.chart.Legend, chart_width: f64, plan: Plan, theme: sanguine.theme.Theme,
 ) -> LegendBox {
     let count = plan.series.len()
-    let side = match chart.legend {
+    let side = match chosen {
         .Auto | .Bottom | .Hidden => sanguine.chart.Side.Bottom,
         .Left => sanguine.chart.Side.Left,
         .Right => sanguine.chart.Side.Right,
@@ -65,10 +65,10 @@ priv fn measure_legend(
     let legend = LegendBox { side }
     let has_ramp = false
     for series in plan.series { if series.sample is .Ramp { has_ramp = true } }
-    let is_shown = if chart.legend is .Auto { count >= 2 || has_ramp } else { count >= 1 }
-    if chart.legend is .Hidden || !is_shown { return legend }
+    let is_shown = if chosen is .Auto { count >= 2 || has_ramp } else { count >= 1 }
+    if chosen is .Hidden || !is_shown { return legend }
     let is_column = side is .Left | .Right
-    let limit = chart.width - theme.space.padding * 2.0
+    let limit = chart_width - theme.space.padding * 2.0
     if is_column { limit *= 0.4 }
     let x: f64 = 0.0
     let y: f64 = 0.0
@@ -85,7 +85,7 @@ priv fn measure_legend(
 }
 
 /// Places the samples and the names of the series.
-priv fn place_legend(
+pub fn place_legend(
     plan: Plan, theme: sanguine.theme.Theme, legend: LegendBox, top: f64,
     mut scene: sanguine.scene.Scene,
 ) {

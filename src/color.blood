@@ -28,7 +28,7 @@ pub fn Theme.item_color(
     }
 }
 
-priv fn color_of(
+pub fn color_of(
     theme: Theme, scene: sanguine.scene.Scene, series: u64, shade: Option<f64>,
 ) -> Paint {
     fill_color(theme, scene.series[series].fill, series, shade)
@@ -70,14 +70,14 @@ priv fn Theme.blend(theme: Theme, paint: Paint, share: f64) -> Paint {
 }
 
 /// Returns a pale form of a color. A dark card needs more of it.
-priv fn fade(paint: Paint, opacity: f64) -> Paint {
+pub fn fade(paint: Paint, opacity: f64) -> Paint {
     Paint {
         light_opacity: opacity, dark_opacity: std.f64.min(opacity * 1.4, 1.0), ..paint
     }
 }
 
 /// Returns a color with a share of its opacity.
-priv fn veil(paint: Paint, share: f64) -> Paint {
+pub fn veil(paint: Paint, share: f64) -> Paint {
     assert share >= 0.0
     Paint {
         light_opacity: paint.light_opacity * share, dark_opacity: paint.dark_opacity * share,

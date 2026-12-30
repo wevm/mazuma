@@ -1,5 +1,5 @@
 /// The numbers that cross the boundary. `scripts/generate_abi.ts` copies them to each binding.
-namespace sanguine.abi
+namespace sanguine.page
 
 /// The output is a picture in SVG.
 pub const OUTPUT_SVG: u32 = 0

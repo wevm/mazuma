@@ -1,7 +1,10 @@
 namespace sanguine.chart
 
-/// Marks that the format names, and that no version draws yet.
-priv const PLANNED: [str; 5] = ["arc", "flow", "funnel", "needle", "tree"]
+/// The keys of a chart.
+pub const KEYS: [str; 14] = [
+    "axes", "colors", "data", "height", "legend", "margin", "marks", "radius", "subtitle",
+    "summary", "theme", "title", "tooltip", "width",
+]
 
 /// The largest distance of a pixel option.
 priv const PX_MAX: f64 = 4096.0
@@ -19,15 +22,20 @@ pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
 
 /// Reads a chart from a JSON value.
 pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
-    let r = sanguine.reader.Reader.open(value, "", [
-        "axes", "colors", "data", "height", "legend", "margin", "marks", "radius", "subtitle",
-        "summary", "theme", "title", "tooltip", "width",
-    ])?
+    let r = sanguine.reader.Reader.open(value, "", KEYS)?
     let textures: Vec<sanguine.paint.Texture> = []
     let marks = read_marks(r, mut textures)?
     let data = sanguine.table.Table.new([])?
     if r.json("data") is .Some(rows) { data = sanguine.table.Table.from_json(rows)? }
     else if needs_data(marks) { fail r.refuse("data", "a chart needs data") }
+    Chart.frame(r, data, marks, textures)?
+}
+
+/// Reads everything around the marks of a chart.
+pub fn Chart.frame(
+    r: sanguine.reader.Reader, move data: sanguine.table.Table, move marks: Vec<Mark>,
+    move textures: Vec<sanguine.paint.Texture>,
+) -> Chart fails { sanguine.Error } {
     let chart = Chart { data, marks, axes: read_axes(r)?, textures }
     chart.title = r.text("title")? ?? ""
     chart.subtitle = r.text("subtitle")? ?? ""
@@ -171,9 +179,10 @@ priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
     }
 }
 
-priv fn read_marks(
-    r: sanguine.reader.Reader, mut textures: Vec<sanguine.paint.Texture>,
-) -> Vec<Mark> fails { sanguine.Error } {
+/// Returns the marks of a chart as JSON, within their limit.
+pub fn read_mark_list(
+    r: sanguine.reader.Reader,
+) -> Vec<std.json.Value> fails { sanguine.Error } {
     let .Some(items) = r.list("marks")? else {
         fail r.refuse("marks", "a chart needs a list of marks")
     }
@@ -181,6 +190,13 @@ priv fn read_marks(
     if items.len() > MARKS_MAX {
         fail r.refuse("marks", "a chart holds ${MARKS_MAX} marks or fewer")
     }
+    items
+}
+
+priv fn read_marks(
+    r: sanguine.reader.Reader, mut textures: Vec<sanguine.paint.Texture>,
+) -> Vec<Mark> fails { sanguine.Error } {
+    let items = read_mark_list(r)?
     let marks: Vec<Mark> = []
     for i in 0..items.len() { marks.push(read_mark(items[i], "marks[${i}]", mut textures)?) }
     marks
@@ -194,6 +210,15 @@ priv const COMMON: [str; 15] = [
 
 /// Keys that hold code in TypeScript. A file cannot hold it, and neither can a request.
 priv const CODE: [str; 2] = ["shape", "style"]
+
+/// Refuses the keys that hold code.
+pub fn refuse_code(value: std.json.Value, path: str) fails { sanguine.Error } {
+    for key in CODE {
+        if value.get_view(key).is_none() { continue }
+        let reason = "holds code. Only render, mount, and React take it"
+        fail sanguine.reader.refuse("${path}.${key}", "${key} ${reason}")
+    }
+}
 
 /// Returns the keys that belong to one kind of mark.
 priv fn own_keys(kind: str) -> Option<Vec<str>> {
@@ -213,24 +238,20 @@ priv fn own_keys(kind: str) -> Option<Vec<str>> {
     }
 }
 
-priv fn read_mark(
+/// Reads one mark, and adds its texture to `textures`.
+pub fn read_mark(
     value: std.json.Value, path: str, mut textures: Vec<sanguine.paint.Texture>,
 ) -> Mark fails { sanguine.Error } {
     let name = ""
     if value.get_view("type") is .Some(.Str { value: found }) { name = found.clone() }
     let .Some(keys) = own_keys(name) else {
-        let is_planned = sanguine.reader.holds(PLANNED, name)
-        let reason = if is_planned { "is not available yet" } else { "is not a mark" }
         let list = "area, bar, cell, dot, line, rule, or text"
-        fail sanguine.reader.refuse("${path}.type", "'${name}' ${reason}, use ${list}")
+        let reason = "'${name}' is not a mark of this library, use ${list}"
+        fail sanguine.reader.refuse("${path}.type", reason)
     }
     for key in COMMON { keys.push(key.clone()) }
     if name != "text" { for key in sanguine.paint.KEYS { keys.push(key.clone()) } }
-    for key in CODE {
-        if value.get_view(key).is_none() { continue }
-        let reason = "holds code. Only render, mount, and React take it"
-        fail sanguine.reader.refuse("${path}.${key}", "${key} ${reason}")
-    }
+    refuse_code(value, path)?
     let r = sanguine.reader.Reader.open(value, path, keys)?
     let mark = Mark.new(read_kind(r, name)?)
     mark.x = read_channels(r, "x")?
@@ -431,7 +452,8 @@ priv fn read_channels(
     if read_channel(r, key)? is .Some(channel) { [channel.clone()] } else { [] }
 }
 
-priv fn read_channel(
+/// Reads a field, a number, or a fixed name.
+pub fn read_channel(
     r: sanguine.reader.Reader, key: str,
 ) -> Option<Channel> fails { sanguine.Error } {
     match r.json(key) {
@@ -454,7 +476,8 @@ priv fn read_channel(
     }
 }
 
-priv fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
+/// Reads the color of a mark.
+pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
     match r.json("fill") {
         .None => .Auto,
         .Some(.Str { value }) => {
@@ -480,7 +503,8 @@ priv fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
     }
 }
 
-priv fn read_pair(items: [std.json.Value], path: str) -> (f64, f64) fails { sanguine.Error } {
+/// Reads two numbers.
+pub fn read_pair(items: [std.json.Value], path: str) -> (f64, f64) fails { sanguine.Error } {
     let numbers: Vec<f64> = []
     for item in items {
         let .Number { value } = item else {

@@ -7,7 +7,7 @@ import * as path from 'node:path'
 const root = path.join(import.meta.dir, '..')
 const folder = 'bindings/ts/src/internal'
 const contracts = [
-  { source: 'src/abi/contract.blood', target: `${folder}/abi.ts` },
+  { source: 'src/page/contract.blood', target: `${folder}/abi.ts` },
   { source: 'src/server/contract.blood', target: `${folder}/server_abi.ts` },
 ]
 

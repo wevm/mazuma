@@ -1,4 +1,4 @@
-namespace sanguine.abi
+namespace sanguine.page
 
 /// The look of the parts that a host adds to a chart. The client sets the classes and holds no
 /// color, and a page can change the look with its own rules.

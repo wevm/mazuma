@@ -167,7 +167,7 @@ priv fn find_entries(
     }
 }
 
-priv fn read_format(
+pub fn read_format(
     chart: sanguine.chart.Chart, plan: Plan, m: u64,
 ) -> sanguine.number.Format fails { sanguine.Error } {
     let own = parse_format(chart.marks[m].format, "marks[${m}].format")?

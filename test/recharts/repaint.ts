@@ -192,7 +192,9 @@ export const repaints: Readonly<Record<string, Repaint>> = {
     marks.map((mark) => paint(mark, { fill: { color: '#000000' } })),
   LineChart__CompareTwoLines: ([deposits, compared, value]) => {
     // The pointer of the recording lies on this row.
-    const [low, high] = [value, compared].map((mark) => mark?.data?.[49])
+    const [low, high] = [value, compared].map(
+      (mark) => (mark as Extract<Mark, { type: 'line' }> | undefined)?.data?.[49],
+    )
     const at = { x: { value: String(low?.['at']) } }
     const dot = { ...at, fill: { color: '#000000' }, size: 8, stroke: { color: '#FFFFFF' } }
     const dots = { dash: [0.1, 4], ends: 'round' }

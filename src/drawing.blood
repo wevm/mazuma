@@ -77,6 +77,19 @@ priv const GROUND: f64 = 0.16
 
 /// Paints a scene.
 pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
+    let drawing = theme.open(scene)
+    for item in scene.items {
+        let at = drawing.shapes.len()
+        theme.draw_item(scene, item, mut drawing)
+        drawing.places.push(if drawing.shapes.len() > at { .Some(at) } else { .None })
+    }
+    theme.close(scene, mut drawing)
+    assert drawing.places.len() == scene.items.len()
+    drawing
+}
+
+/// Paints the parts below the marks: the card and the grid.
+pub fn Theme.open(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     let drawing = Drawing {
         width: scene.width, height: scene.height, description: scene.description.clone(),
         fonts: theme.fonts.clone(),
@@ -89,11 +102,12 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     let radius = theme.card.radius
     push_box(mut drawing, card, radius, .Flat(theme.colors.background), edge)
     for line in scene.grid { drawing.shapes.push(theme.line(scene, line)) }
-    for item in scene.items {
-        let at = drawing.shapes.len()
-        theme.draw_item(scene, item, mut drawing)
-        drawing.places.push(if drawing.shapes.len() > at { .Some(at) } else { .None })
-    }
+    assert !drawing.shapes.is_empty()
+    drawing
+}
+
+/// Paints the parts above the marks: the legend and the texts.
+pub fn Theme.close(theme: Theme, scene: sanguine.scene.Scene, mut drawing: Drawing) {
     for swatch in scene.swatches { theme.draw_swatch(scene, swatch, mut drawing) }
     for text in scene.texts {
         if text.part is .Title | .Summary | .Caption {
@@ -101,12 +115,9 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
         }
         theme.draw_text(scene, text, mut drawing)
     }
-    assert !drawing.shapes.is_empty()
-    assert drawing.places.len() == scene.items.len()
-    drawing
 }
 
-priv fn Theme.draw_item(
+pub fn Theme.draw_item(
     theme: Theme, scene: sanguine.scene.Scene, item: sanguine.scene.Item, mut drawing: Drawing,
 ) {
     match item {
@@ -147,7 +158,7 @@ priv fn Theme.draw_item(
 }
 
 /// Returns the inside of a bar, of a solid area, or of a sample.
-priv fn Theme.body(
+pub fn Theme.body(
     theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
 ) -> Fill {
     assert mark < scene.looks.len()
@@ -176,7 +187,7 @@ priv fn Theme.body(
 }
 
 /// Returns the pattern that the theme gives a color of its palette.
-priv fn Theme.pattern_of(
+pub fn Theme.pattern_of(
     theme: Theme, scene: sanguine.scene.Scene, series: u64,
 ) -> Option<sanguine.paint.Pattern> {
     let index = match scene.series[series].fill {
@@ -188,13 +199,13 @@ priv fn Theme.pattern_of(
 }
 
 /// Finds a definition, or adds it.
-priv fn place_def(mut drawing: Drawing, move def: Def) -> u64 {
+pub fn place_def(mut drawing: Drawing, move def: Def) -> u64 {
     for i in 0..drawing.defs.len() { if drawing.defs[i] == def { return i } }
     drawing.defs.push(def)
     drawing.defs.len() - 1
 }
 
-priv fn tile_def(pattern: sanguine.paint.Pattern, color: Paint, opacity: f64) -> Def {
+pub fn tile_def(pattern: sanguine.paint.Pattern, color: Paint, opacity: f64) -> Def {
     assert opacity >= 0.0
     let ground = veil(color, opacity * GROUND)
     .Tile { pattern: pattern.clone(), paint: veil(color, opacity), ground }
@@ -234,7 +245,7 @@ priv fn blend_def(
 }
 
 /// Returns the line around the bodies of a mark.
-priv fn Theme.edge(
+pub fn Theme.edge(
     theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64,
 ) -> Option<Pen> {
     let look = scene.looks[mark]
@@ -273,7 +284,7 @@ priv fn inset(rect: sanguine.scene.Rect, pen: Option<Pen>) -> sanguine.scene.Rec
     }
 }
 
-priv fn push_box(
+pub fn push_box(
     mut drawing: Drawing, rect: sanguine.scene.Rect, radius: f64, paint: Fill,
     move pen: Option<Pen>,
 ) {
@@ -474,6 +485,7 @@ priv fn Theme.draw_text(
     let is_loud = is_label || is_lead
     let paint = if is_loud { colors.label } else { colors.quiet }
     let halo: Option<Paint> = if is_label { .Some(colors.background) } else { .None }
+    if text.behind is .Marks { halo = .Some(colors.background) }
     if text.behind is .Series { index, shade } {
         if theme.has_flat_body(scene, index) {
             paint = contrast(theme, color_of(theme, scene, index, shade), shade)

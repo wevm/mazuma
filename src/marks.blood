@@ -20,10 +20,10 @@ priv fn place_mark(
 
 /// The width of one bar, and the distances from the middle of its position.
 @derive(Copy)
-priv struct Slots { start: f64, width: f64, step: f64 }
+pub struct Slots { start: f64, width: f64, step: f64 }
 
 /// Divides the space of a position among the bars beside each other.
-priv fn make_slots(
+pub fn divide_band(
     track: Track, scale: sanguine.scale.Scale, bar: sanguine.chart.Bar,
     look: sanguine.theme.Bar,
 ) -> Slots {
@@ -52,7 +52,7 @@ priv fn place_bars(
     let base = plan.tracks[base_track(place)]
     let across = frame.scales[base_track(place)]
     let along = frame.scales[value_track(place)]
-    let slots = make_slots(base, across, bar, theme.bar)
+    let slots = divide_band(base, across, bar, theme.bar)
     let span = plan.entry_spans[m]
     if bar.background {
         for i in span.0..span.1 {
@@ -152,7 +152,7 @@ priv fn place_lines(
 }
 
 /// Splits the points of a series at each missing value.
-priv fn split_runs(plan: Plan, group: [u64], is_joined: bool) -> Vec<Vec<u64>> {
+pub fn split_runs(plan: Plan, group: [u64], is_joined: bool) -> Vec<Vec<u64>> {
     let runs: Vec<Vec<u64>> = []
     let run: Vec<u64> = []
     for i in group {
@@ -397,7 +397,7 @@ priv fn place_dots(
 
 /// Places reference lines, and segments between two values.
 /// Returns the color of a mark without a series, or .None for the color of the theme.
-priv fn fixed_fill(mark: sanguine.chart.Mark) -> Option<sanguine.chart.Fill> {
+pub fn fixed_fill(mark: sanguine.chart.Mark) -> Option<sanguine.chart.Fill> {
     match mark.fill {
         .Auto | .Field(_) => .None,
         .Color(_) | .Series(_) => .Some(mark.fill.clone()),
