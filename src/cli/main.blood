@@ -1,14 +1,16 @@
 /// The command-line host.
 namespace sanguine.cli
 
-@derive(cli.Command, Copy)
-pub struct Args {}
-
-/// Runs one invocation. It returns 0 on success, and 2 when it rejects its arguments.
-pub fn run(words: Vec<str>) -> u8 needs { std.sys.Stdio } ensures { status => status <= 2 } {
-    try { let _ = cli.parse_versioned<Args>("sanguine", sanguine.VERSION, words)?; 0 } catch {
-        usage => cli.report(usage)
-    }
+/// Runs the invocation that the process arguments hold, and returns its exit code.
+pub fn run() -> u8 needs { incur.Host } {
+    assert !sanguine.VERSION.is_empty()
+    let cli = incur.Cli.new("sanguine", incur.Options {
+        description: .Some("Draw charts from data."),
+        // No registry holds a release to update from.
+        update: .None,
+        version: .Some(sanguine.VERSION),
+    })
+    cli.serve({ mut c => c.error("COMMAND_NOT_FOUND", "no command named ${c.route}") })
 }
 
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } { run(std.os.args()) }
+pub fn main() -> u8 needs { incur.Host } { run() }

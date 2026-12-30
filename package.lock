@@ -1,0 +1,23 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "incur"
+      url: "https://github.com/wevm/incur"
+      version: "0.13.0"
+      commit: "19632728094a14302382d557e2bc5f110f8b27e4"
+      hash: "blake3:64b2fa9603ae5cf193a28b594435c362f4a83419bd34b7e5853ebc2b73b1d6f7"
+      path: "langs/blood/incur"
+      deps: ["regex"]
+      caps: [.Clock, .Env, .Fs, .Process, .Random, .Stdio]
+    }
+    LockedDep {
+      name: "regex"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.26"
+      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
+      hash: "blake3:dafa68882863000d06eb17bad561261bfc732f9e62593191d47f14a988cad823"
+      path: "pkg/regex"
+    }
+  ]
+}

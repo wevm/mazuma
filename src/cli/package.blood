@@ -2,6 +2,18 @@
 Package {
     name: "sanguine.cli"
     entry: "sanguine.cli.main"
-    caps: [.Env, .Stdio]
-    deps: [Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }]
+    caps: [.Clock, .Env, .Fs, .Process, .Random, .Stdio]
+    deps: [
+        Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
+        // Unreleased. This is a commit of wevm/incur#378. Use the release tag when it exists.
+        Dep {
+            name: "incur"
+            source: .Git {
+                url: "https://github.com/wevm/incur"
+                rev: "19632728094a14302382d557e2bc5f110f8b27e4"
+                path: "langs/blood/incur"
+            }
+            caps: [.Clock, .Env, .Fs, .Process, .Random, .Stdio]
+        }
+    ]
 }

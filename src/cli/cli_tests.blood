@@ -1,15 +1,51 @@
 namespace sanguine.cli
 
-test "the command line reports the version of the core" {
-    provide { std.sys.Stdio.Capture } {
-        assert run(["--version"]) == 0
-        assert std.sys.Stdio.Capture.stdout_text()? == "${sanguine.VERSION}\n"
+priv struct Served { out: str, exit: u8 }
+
+/// Process arguments for one invocation.
+priv layer Arguments(argv: Vec<str>): std.sys.Env {
+    fn var(name: str) -> Option<str> { .None }
+    fn var_bytes(name: str) -> Option<std.bytes.Bytes> { .None }
+    fn vars_bytes() -> Vec<std.sys.EnvEntryBytes> { [] }
+    fn arg(i: u64) -> Option<str> { if i < argv.len() { .Some(argv[i].clone()) } else { .None } }
+    fn arg_bytes(i: u64) -> Option<std.bytes.Bytes> {
+        if i >= argv.len() { return .None }
+        .Some(std.bytes.Bytes.from_vec(std.bytes.of_str(argv[i])))
+    }
+    fn hostname() -> str fails { std.sys.IoError } { "" }
+}
+
+/// Runs one invocation on host services that a test controls.
+priv fn serve(argv: Vec<str>, input: str = "") -> Served fails { std.Malformed } {
+    provide {
+        Arguments(argv), incur.Fetch.None, incur.Updater.None, std.sys.Clock.Fixed, std.sys.MemFs,
+        std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture,
+    } {
+        std.sys.Stdio.Capture.feed_text(input)
+        let exit = run()
+        Served { out: std.sys.Stdio.Capture.stdout_text()?, exit }
     }
 }
 
-test "an unknown option fails and names itself" {
-    provide { std.sys.Stdio.Capture } {
-        assert run(["--nope"]) != 0
-        assert std.sys.Stdio.Capture.stderr_text()?.contains("--nope")
-    }
+test "the command line reports the version of the core" {
+    let served = serve(["--version"])?
+    assert served.exit == 0
+    assert served.out == "${sanguine.VERSION}\n"
+}
+
+test "an unknown command fails and names itself" {
+    let served = serve(["paint"])?
+    assert served.exit == 1
+    assert served.out.contains("'paint' is not a command for 'sanguine'")
+}
+
+test "an agent opens a session over MCP" {
+    let client = "{\"name\":\"agent\",\"version\":\"1\"}"
+    let version = "\"protocolVersion\":\"2025-06-18\""
+    let params = "{${version},\"capabilities\":{},\"clientInfo\":${client}}"
+    let head = "\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\""
+    let request = "{${head},\"params\":${params}}\n"
+    let served = serve(["--mcp"], request)?
+    assert served.exit == 0
+    assert served.out.contains("\"name\":\"sanguine\"")
 }
