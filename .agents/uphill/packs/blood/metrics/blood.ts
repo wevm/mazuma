@@ -58,7 +58,7 @@ const production = sources.filter((entry) => !entry.file.endsWith('_tests.blood'
 // Lint findings, by file.
 type Finding = { message: string; rule: string; span?: { file: string; line: number } | undefined }
 const { findings } = report<{ findings?: readonly Finding[] | undefined }>(['lint'])
-assert.ok(findings, 'blood lint reported no findings, so run `blood check` first')
+assert.ok(findings, 'blood lint reported no findings. Run `blood check` first')
 for (const { file } of sources)
   check(
     'blood-lint',
@@ -138,7 +138,7 @@ for (const { code, comments, file, functions, items, text } of sources) {
   )
 }
 
-// A wrapper has no invariant of its own, so a function under four lines does not count.
+// A wrapper has no invariant of its own. A function under four lines does not count.
 for (const { file, functions } of production) {
   const measured = functions
     .filter((fn) => fn.end - fn.line + 1 >= wrapperLimit)

@@ -1,5 +1,5 @@
-# TigerStyle and deslop rules for Blood, which the shared packs do not read. The categories and
-# metric names match theirs, so the scores merge. Each item is a file, a function, or a module.
+# TigerStyle and deslop rules for Blood. The shared packs do not read Blood. The categories and
+# metric names match theirs. The scores then merge. Each item is a file, a function, or a module.
 
 run: bun metrics/blood.ts
 
@@ -12,7 +12,7 @@ correctness:
       Do not write a function that calls itself. Use a loop with a bound that a reader
       can check.
   # TigerStyle asks for two assertions per function on average. Functions under four lines
-  # do not count, since a wrapper has no invariant of its own.
+  # do not count. A wrapper has no invariant of its own.
   assertion-density:
     better: higher
     description:
@@ -40,7 +40,7 @@ style:
     description: Indent Blood with 4 spaces.
   file-names:
     description: Name files in `snake_case`.
-  # A bare item parses as public, so a forgotten `priv` widens the interface.
+  # A bare item parses as public. A forgotten `priv` widens the interface.
   visibility:
     description: Write `pub` or `priv` on every item. Leave nothing bare.
 

@@ -22,8 +22,8 @@ uphill
 
 ## Requirements
 
-- **Blood:** Version 0.0.26, which `workspace.blood` pins.
-- **Clang:** Version 16 or later, which Blood uses to link.
+- **Blood:** Version 0.0.26. `workspace.blood` pins it.
+- **Clang:** Version 16 or later. Blood uses it to link.
 - **Uphill:** Scores the workspace. Its packs need Bun.
 
 ## License

@@ -2,14 +2,14 @@
 
 ## Project Principles
 
-- **One Blood core draws every chart.** Sanguine turns data into charts for the web, Apple platforms, and the command line. Every host calls the same core, so a chart has the same layout everywhere.
+- **One Blood core draws every chart.** Sanguine turns data into charts for the web, Apple platforms, and the command line. Every host calls the same core. A chart then has the same layout everywhere.
 - **The core never decides a color.** It turns data into marks that hold a part, series, datum, value, and geometry. A theme decides how each part looks.
 - **Themes are JSON that hosts share.** Every host reads the same file and draws the same look. A look that needs code is an extension of one host, not a part of the format.
-- **Hosts stay thin and hold no layout.** A host packs options, calls the core, and draws the marks. Layout logic in a host is a defect, since the other hosts then differ.
-- **The core is pure and stateless.** It reads no files, environment, clock, or network. It keeps nothing between calls, so equal input has equal output.
+- **Hosts stay thin and hold no layout.** A host packs options, calls the core, and draws the marks. Layout logic in a host is a defect. It makes the hosts differ.
+- **The core is pure and stateless.** It reads no files, environment, clock, or network. It keeps nothing between calls. Equal input has equal output.
 - **Output is deterministic on every platform.** The same input produces the same bytes natively and in WebAssembly. Ties break by authored order, never by hash order or address.
 - **Output is inert and safe to embed.** Escape every authored string. Emit no scripts, event handlers, or external references.
-- **Performance claims need a reproducible measurement.** Compare equal work on the same machine. Record the command, so that another run can confirm the result.
+- **Performance claims need a reproducible measurement.** Compare equal work on the same machine. Record the command. Another run can then confirm the result.
 - **Fix each gap in its owning module.** Extend the owner of the concept. A copy of its logic, or a patch around it, hides the defect.
 
 ## Research
@@ -28,7 +28,7 @@
 - **Match every variant of an enum.** Do not add a `_` arm to a closed enum. The compiler then reports each match that a new variant breaks.
 - **Prefer comprehensions over loops that push.** Write `[f(x) for x in xs if x.ok]` when the result is one list. Keep a loop when it has other effects.
 - **Leave early instead of nesting blocks.** Use `let .Some(v) = x else { return }` for guards. The main path then stays at one indent.
-- **Pass capturing closures straight to calls.** A closure that captures cannot be stored or returned. Store a `fn(A) -> B` value, which holds no captures.
+- **Pass capturing closures straight to calls.** A closure that captures cannot be stored or returned. Store a `fn(A) -> B` value. It holds no captures.
 - **Comments explain what code cannot show.** Use `//` for a reason and `///` for a contract that the signature omits. Blood has no block comments.
 
 ## Blood Ownership
@@ -36,7 +36,7 @@
 - **Borrow first, move next, and clone last.** Prefer a view, then `move`, then `.to_owned()` or `.to_vec()`, and then `.clone()`. A clone needs a second owner.
 - **Look up values without a clone.** `get_view` and `v[i]` borrow, and `Vec.get` and `Map.get` clone on a hit. Use the borrowing form in every loop.
 - **Functions take slices for read-only input.** Accept `[T]`, `[u8]`, or `str`, not `Vec<T>` or `Bytes`. Callers then pass any storage without a copy.
-- **Reuse buffers inside a hot path.** Clear a buffer with `.clear()`, which keeps its capacity. Reserve the capacity when the size is known.
+- **Reuse buffers inside a hot path.** Clear a buffer with `.clear()`. This keeps its capacity. Reserve the capacity when the size is known.
 - **Release each resource beside its creation.** Pair it with `defer` on the next line. Use `errdefer` for cleanup that only a failure needs.
 - **Keep unsafe code at host boundaries.** Do not use `std.Unsafe` in the core. State the invariant beside each use that remains.
 
@@ -46,9 +46,9 @@
 - **Every failure has a named type.** Define a struct or an enum with the facts that a caller needs. Do not fail with a `str`.
 - **Catch only failures that are expected.** Name each one, and let the rest propagate. A catch-all that drops a failure is a defect.
 - **A trap is always a bug.** Check input before indexing, slicing, or narrowing. Report bad input as a typed failure instead.
-- **Check numbers before converting between types.** An integer conversion wraps, so clamp the value first. A float conversion turns NaN into 0, so test for it.
+- **Check numbers before converting between types.** An integer conversion wraps. Clamp the value first. A float conversion turns NaN into 0. Test for NaN first.
 - **Ask for the narrowest host service.** Request `std.sys.Fs`, not `std.sys.Host`. Wire layers with `provide` only in `main` and in tests.
-- **Every package lists its host capabilities.** Set `caps` in each `package.blood`. The core has `caps: []`, so the compiler rejects any host access.
+- **Every package lists its host capabilities.** Set `caps` in each `package.blood`. The core has `caps: []`. The compiler then rejects any host access.
 
 ## Blood Types
 
@@ -67,7 +67,7 @@
 - **Case shows the kind of name.** Use `snake_case` for files and functions, and `UpperCamel` for types and variants. Constants use `SCREAMING_SNAKE_CASE`.
 - **Spell out words in public names.** Write `Options`, `Config`, and `Context`. Keep only common short forms, such as `id`, `len`, and `svg`.
 - **Name helper types after their owner.** Write `Mark.Kind`, not `MarkKind`. The error of a package is `Error`.
-- **Mark every item public or private.** Write `pub` on exports, and `priv` on other items and fields. A bare item is public today, so it leaks by accident.
+- **Mark every item public or private.** Write `pub` on exports, and `priv` on other items and fields. A bare item is public today. It leaks by accident.
 - **Each package holds a single concept.** Do not create `util`, `common`, `helpers`, or `misc`. Fold three or more `x_*` files into a folder named `x`.
 
 ## Blood Performance
@@ -104,7 +104,7 @@
 - **The data outranks everything around it.** Axes, gridlines, and labels stay thin and gray. Draw three or four gridlines, and place value labels on the trailing edge.
 - **Lead with the answer, then details.** A title and one key number sit above the plot. Interaction adds detail, and never holds the only copy of a fact.
 - **Color never carries meaning by itself.** Add a label, a shape, or a position. Separate touching areas with a gap.
-- **Test each palette for color blindness.** Simulate the three common types in light and dark mode. Apple's blue and indigo almost match under one of them, so the theme does not place them together.
+- **Test each palette for color blindness.** Simulate the three common types in light and dark mode. Apple's blue and indigo almost match under one of them. The theme does not place them together.
 - **Text meets the contrast minimum everywhere.** Text up to 17 points needs a ratio of 4.5 to 1. Check light, dark, and increased contrast.
 - **Use system fonts and equal-width digits.** Each host draws with the font of its platform. Changing numbers then keep their width. Text is 11 points or larger.
 - **Translucent material stays on floating parts.** A tooltip can blur what is behind it. Marks, axes, and cards stay solid, and the tooltip is solid when a reader reduces transparency.
@@ -114,16 +114,16 @@
 ## Animation
 
 - **Every animation has a stated purpose.** It connects two states, shows a change, or confirms input. Remove an animation that only decorates the data.
-- **Values change now, and positions follow.** Tooltip text shows the new value at once. The tooltip, rule, and points then glide to their place, so motion never delays a reading.
+- **Values change now, and positions follow.** Tooltip text shows the new value at once. The tooltip, rule, and points then glide to their place. Motion never delays a reading.
 - **Nothing on screen jumps or restarts.** A new target continues from the current position and speed. Test this with quick changes in the middle of a motion.
-- **Use springs that do not bounce.** Critically damped springs settle without overshoot, so a mark never shows a false value. Bounce is only for a flick that has momentum.
+- **Use springs that do not bounce.** Critically damped springs settle without overshoot. A mark then never shows a false value. Bounce is only for a flick that has momentum.
 - **Keep frequent motion short and quiet.** A pointer move settles in about 0.2 seconds, and a key press in about 0.1. A data change settles in under 0.5 seconds. No motion blocks input.
 - **Free scrubbing follows the pointer exactly.** Do not smooth a cursor that reads a continuous line. Smooth it only when it snaps between separate values.
 - **Points travel along the drawn curve.** A point that moves between two values stays on its line. A straight path would show values that do not exist.
-- **Marks keep their identity across updates.** Bars split, merge, and grow from their old shape. The axis moves with them, so the scale stays readable during the change.
+- **Marks keep their identity across updates.** Bars split, merge, and grow from their old shape. The axis moves with them. The scale stays readable during the change.
 - **Reduced motion keeps fades, not movement.** Follow the setting of the reader on every host. Positions then change at once, and short fades remain.
 - **Charts that keep moving can pause.** A live chart has a visible pause control. It also stops its work while it is off screen.
-- **The theme owns every motion value.** Hosts read response times from the theme, as they read colors. A number in the code of a host is a defect.
+- **The theme owns every motion value.** Hosts read colors and response times from the theme. A number in the code of a host is a defect.
 - **Judge motion by frames, not code.** Record positions for each frame, and check overshoot, settle time, and interruption. Then watch it at one fifth of the speed.
 - **Read the design skills before animating.** Load `emil-design-eng` or `apple-design` from `.agents/skills/` first. This file wins where a skill differs.
 
@@ -173,13 +173,15 @@
 ## Prose
 
 - **These rules apply to all text.** They cover Markdown, comments, error messages, command output, commits, and pull requests. Code blocks and inline code are exempt.
+- **Write in Simplified Technical English.** Follow the writing rules of ASD-STE100. Use common words, short sentences, and one meaning for each word.
+- **Each sentence states only one fact.** Do not attach a second fact with a comma and `which`, `who`, `so`, or `since`. This attached fact is a non-restrictive clause. Write "Version 0.0.26. `workspace.blood` pins it."
 - **Describe the code, not the reader.** Avoid second person outside interface copy. Describe behavior in technical terms, not by the experience that it produces.
 - **Use precise verbs in simple tenses.** Write `returns`, `rejects`, or `emits` in place of a conversational verb. Avoid progressive and perfect forms.
 - **Write sentences in the active voice.** Name what performs each action. Use the passive voice only when the agent is unknown or not important.
 - **Choose one common word per thing.** Prefer the short word, and do not vary it for style. The terms here are core, host, mark, scene, theme, and part.
 - **Keep every sentence and paragraph short.** An instruction has 20 words or fewer, and a description 25. A paragraph holds one topic in 50 words or fewer.
 - **Put a condition before its instruction.** Write "If Clang is missing, install it first". One sentence holds one instruction.
-- **Do not stack more than three nouns.** A preposition breaks a longer chain, and a technical name is exempt. Keep "the", "a", and "this", since they show structure.
+- **Do not stack more than three nouns.** A preposition breaks a longer chain, and a technical name is exempt. Keep "the", "a", and "this". They show structure.
 - **Punctuate with periods, commas, and colons.** Do not use semicolons, em dashes, or emoji. Split a long sentence in two.
 - **State only what code cannot show.** Write invariants, reasons, and limits. Leave out a justification that the code already makes plain.
 - **Numbers have a unit and a source.** Write "19,166 bytes, gzip level 9", and name the command. A bare number cannot be checked again.
@@ -213,7 +215,7 @@
 - **Follow the generated rules from Uphill.** Read @.agents/uphill/rules.md before writing code. Run `uphill rules --write` after a change to a metric.
 - **Raise scores with better code only.** Do not weaken a target or remove a metric to pass. Record accepted values with `uphill --update` in the same commit.
 - **Report compiler defects before working around them.** Reproduce the defect in a small file, and open an upstream issue. Link the issue beside the workaround.
-- **Upgrade the compiler in its own commit.** `workspace.blood` pins the version. Blood has no backward compatibility yet, so review each upgrade alone.
+- **Upgrade the compiler in its own commit.** `workspace.blood` pins the version. Blood has no backward compatibility yet. Review each upgrade alone.
 
 ## Git
 

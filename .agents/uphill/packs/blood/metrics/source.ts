@@ -81,7 +81,7 @@ export function calls(body: string, name: string): boolean {
   return new RegExp(`${receiver}(?:<[^()]*>)?\\(`).test(body)
 }
 
-/** Replaces strings and comments with spaces, so that a scan reads only code. */
+/** Replaces strings and comments with spaces. A scan then reads only code. */
 function blank(text: string): { code: string; comments: Comment[] } {
   const code = [...Array(text.length).keys()].map((index) => text[index] ?? '')
   const comments: Comment[] = []
@@ -120,7 +120,7 @@ function blank(text: string): { code: string; comments: Comment[] } {
     }
   }
 
-  // Positions in the code are positions in the file, which every reported line depends on.
+  // Positions in the code are positions in the file. Every reported line depends on this.
   const blanked = code.join('')
   assert.equal(blanked.length, text.length)
   return { code: blanked, comments }
