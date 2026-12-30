@@ -1,0 +1,20 @@
+name: Install Blood
+description: Installs the compiler that .blood-release and workspace.blood name.
+
+runs:
+  using: composite
+  steps:
+    - name: Install
+      shell: bash
+      # The release holds one archive for each kind of computer, and their checksums.
+      run: |
+        release="$(< .blood-release)"
+        version="$(sed -n 's/^ *toolchain: "\(.*\)"$/\1/p' workspace.blood)"
+        archive="blood-$version-linux-x86_64.tar.gz"
+        url="https://github.com/${release%@*}/releases/download/${release#*@}"
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 -O "$url/$archive" -O "$url/SHA256SUMS.txt"
+        grep -F "  $archive" SHA256SUMS.txt | sha256sum --check
+        mkdir blood
+        tar -xzf "$archive" -C blood
+        echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
