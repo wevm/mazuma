@@ -64,6 +64,7 @@ priv fn write(
     }
     match output {
         OUTPUT_HTML => write_page(chart, theme, look)?,
+        OUTPUT_MARKS => write_marks(chart, theme, look)?,
         OUTPUT_SCENE => write_scene(sanguine.layout.arrange(chart, theme)?),
         _ => sanguine.draw(chart, theme, look)?,
     }

@@ -275,7 +275,7 @@ test "code for a mark works in TypeScript only" {
     for key in ["shape", "style"] {
         let served = serve(["draw"], with_bar(",\"${key}\":\"fill: red\"", ""))?
         assert served.exit == 1
-        let reason = "holds code, and only a chart in TypeScript takes it"
+        let reason = "holds code. Only render, mount, and React take it"
         assert served.out.contains("marks[0].${key}: ${key} ${reason}")
     }
 }

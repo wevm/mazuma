@@ -52,6 +52,33 @@ for (const file of fs.readdirSync(themes).sort())
     console.error(`FAIL ${item.name} with ${file}: the hosts draw other bytes`)
   }
 
+// A function that returns nothing changes nothing, so each mark meets its own line of the picture.
+for (const item of Charts.cases)
+  for (const as of ['html', 'svg'] as const) {
+    const chart = Charts.read(item)
+    const marks = chart.marks.map((mark) => {
+      return mark.type === 'text' ? mark : { ...mark, shape: () => null, style: () => undefined }
+    })
+    const custom = library.render({ ...chart, marks } as typeof chart, { as })
+    if (custom === library.render(chart, { as })) continue
+    failures += 1
+    console.error(`FAIL ${item.name}: a function without a result changes the ${as}`)
+  }
+
+// A style cannot add a second declaration, and a text has no function.
+for (const [mark, message] of [
+  [library.bar({ style: () => ({ fill: 'red;color:blue' }), x: 'a', y: 'b' }), 'is not a color'],
+  [{ style: () => ({}), type: 'text', x: 'a', y: 'b' } as never, 'style holds code'],
+] as const)
+  try {
+    library.render({ data: [{ a: 'x', b: 1 }], marks: [mark] })
+    failures += 1
+    console.error(`FAIL a chart draws, expected: ${message}`)
+  } catch (error) {
+    const isKnown = error instanceof library.ChartError && error.message.includes(message)
+    if (!isKnown || error.path !== 'marks[0].style') throw error
+  }
+
 // A host without a file system passes a compiled core. The path of a mistake names its place.
 const folder = path.join(root, 'dist/web/node_modules/@wevm/sanguine/dist/internal')
 const module = new WebAssembly.Module(fs.readFileSync(path.join(folder, 'sanguine.wasm')))

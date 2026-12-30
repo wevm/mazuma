@@ -84,6 +84,24 @@ await Promise.all(globalThis.charts.map((chart) => chart.ready))`,
   }
 }
 
+/** A page with functions for the marks of a chart. */
+export function fromFunctions(): Page {
+  return {
+    body: '<main id="chart"></main>',
+    script: `import { mount } from '@wevm/sanguine'
+const data = [{ month: 'Jan', sales: 4 }, { month: 'Feb', sales: 9 }, { month: 'Mar', sales: 6 }]
+const make = (limit) => ({ data, marks: [{
+  shape: (bar) => bar.value > limit
+    ? '<path class="own" d="M' + bar.x + ' ' + bar.y + 'h9v' + bar.height + 'h-9z"/>'
+    : null,
+  style: (bar) => ({ fill: bar.value > limit ? ['#ff0000', '#00ff00'] : '#0000ff' }),
+  type: 'bar', x: 'month', y: 'sales' }] })
+globalThis.make = make
+globalThis.chart = mount(document.querySelector('#chart'), make(8))
+await globalThis.chart.ready`,
+  }
+}
+
 /** A page with a chart that the browser draws. */
 export function fromBrowser(chart: Chart): Page {
   const data = JSON.stringify(chart).replaceAll('<', '\\u003c')

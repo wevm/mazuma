@@ -1,4 +1,5 @@
 /** @module Calls the WebAssembly core. It converts values and maps errors, and decides nothing. */
+import type { Chart } from '../chart.js'
 import * as Errors from '../errors.js'
 import * as Abi from './abi.js'
 import * as Library from './library.js'
@@ -48,13 +49,14 @@ export function draw(options: draw.Options): string {
   return call(options, file).text
 }
 
-/** Turns a chart into one text, and first loads the theme that it names. */
-export async function drawSoon(options: draw.Options): Promise<string> {
-  const { status, text } = call(options)
-  if (status !== Abi.status.theme) return text
-  const theme = await files[text]?.()
-  themes.set(text, JSON.stringify(theme))
-  return draw(options)
+/** Loads the theme that a chart names. The core refuses a name that it does not know. */
+export async function prepare(chart: Chart | string): Promise<void> {
+  // Most charts have no theme, and their data can be long.
+  if (typeof chart === 'string' && !chart.includes('"theme":"')) return
+  const { theme } = (typeof chart === 'string' ? JSON.parse(chart) : chart) as Chart
+  if (typeof theme !== 'string' || themes.has(theme)) return
+  const file = await files[theme]?.()
+  if (file) themes.set(theme, JSON.stringify(file))
 }
 
 function call(options: draw.Options, theme = '') {

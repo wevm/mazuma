@@ -175,6 +175,46 @@ priv fn write_item(mut w: Writer, item: sanguine.scene.Item) {
     w.close('}')
 }
 
+/// Writes the marks for a host that replaces some of them. `place` is the place of the shape among
+/// the elements of the picture.
+priv fn write_marks(
+    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, look: sanguine.svg.Appearance,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scene = sanguine.layout.arrange(chart, theme)?
+    let drawing = theme.draw(scene)
+    let first = sanguine.svg.count_leads(drawing, look)
+    let w = Writer.new()
+    w.open('[')
+    for i in 0..scene.items.len() {
+        let .Some(place) = drawing.places[i] else { continue }
+        let .Some(owner) = owner_of(scene.items[i]) else { continue }
+        assert owner.0 < chart.marks.len()
+        w.open('{')
+        w.pair("place", (place + first).to_f64())
+        w.pair("mark", owner.0.to_f64())
+        if owner.1 is .Some(series) { w.word("name", scene.series[series].name) }
+        w.key("color")
+        write_paint(mut w, theme.item_color(scene, scene.items[i]))
+        w.key("item")
+        write_item(mut w, scene.items[i])
+        w.close('}')
+    }
+    w.close(']')
+    w.finish()
+}
+
+/// Returns the mark and the series of an item.
+priv fn owner_of(item: sanguine.scene.Item) -> Option<(u64, Option<u64>)> {
+    match item {
+        .Backdrop(_) => .None,
+        .Bar(bar) => .Some((bar.mark, .Some(bar.series))),
+        .Cell(cell) => .Some((cell.mark, cell.series)),
+        .Dot(dot) => .Some((dot.mark, dot.series)),
+        .Line(line) => if line.mark is .Some(mark) { .Some((mark, .None)) } else { .None },
+        .Path(path) => .Some((path.mark, .Some(path.series))),
+    }
+}
+
 priv fn write_text(mut w: Writer, text: sanguine.scene.Text) {
     w.open('{')
     w.word("part", part_name(text.part))

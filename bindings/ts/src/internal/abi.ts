@@ -10,6 +10,8 @@ export const output = {
   html: 1,
   /** The output is the scene as JSON, without colors. */
   scene: 2,
+  /** The output is a list of the marks: the place, the color, and the geometry of each one. */
+  marks: 3,
 } as const
 
 export const appearance = {

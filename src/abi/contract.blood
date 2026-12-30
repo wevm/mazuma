@@ -10,6 +10,9 @@ pub const OUTPUT_HTML: u32 = 1
 /// The output is the scene as JSON, without colors.
 pub const OUTPUT_SCENE: u32 = 2
 
+/// The output is a list of the marks: the place, the color, and the geometry of each one.
+pub const OUTPUT_MARKS: u32 = 3
+
 pub const APPEARANCE_AUTO: u32 = 0
 pub const APPEARANCE_LIGHT: u32 = 1
 pub const APPEARANCE_DARK: u32 = 2

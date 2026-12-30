@@ -17,7 +17,7 @@ const library: typeof import('@wevm/sanguine') = await import(
 )
 
 /** Builds the React application with Vite, as an application does. */
-function buildReact(): { readonly html: string; readonly script: string } {
+function buildReact() {
   for (const name of fs.readdirSync(path.join(import.meta.dir, 'react')))
     fs.copyFileSync(path.join(import.meta.dir, 'react', name), path.join(app, name))
   fs.writeFileSync(
@@ -33,16 +33,29 @@ function buildReact(): { readonly html: string; readonly script: string } {
   const built = fs.readFileSync(path.join(app, 'index.html'), 'utf8')
   const script = /src="([^"]+)"/.exec(built)?.[1]
   if (!script) throw new Error('Vite wrote no script.')
-  return { html: run(['bun', 'server.tsx']), script: `import ${JSON.stringify(script)}` }
+  return {
+    custom: run(['bun', 'server.tsx', 'custom']),
+    html: run(['bun', 'server.tsx']),
+    script: `import ${JSON.stringify(script)}`,
+  }
 }
 
 const react = buildReact()
 const wide = `{ chart: ${JSON.stringify(revenue)} }`
 const pages: Readonly<Record<string, Server.Page>> = {
   '/browser': Server.fromBrowser(revenue),
+  '/custom': Server.fromFunctions(),
   '/dots': Server.fromServer(library, people),
   '/lines': Server.fromServer(library, visits),
   '/react/browser': { body: '<div id="root"></div>', script: react.script },
+  '/react/custom/browser': {
+    body: '<div id="root" data-page="custom"></div>',
+    script: react.script,
+  },
+  '/react/custom/server': {
+    body: `<div id="root" data-page="custom">${react.custom}</div>`,
+    script: react.script,
+  },
   '/react/server': { body: `<div id="root">${react.html}</div>`, script: react.script },
   '/server': Server.fromServer(library, revenue),
   '/themes': Server.fromThemes(revenue),

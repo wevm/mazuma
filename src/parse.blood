@@ -228,7 +228,7 @@ priv fn read_mark(
     if name != "text" { for key in sanguine.paint.KEYS { keys.push(key.clone()) } }
     for key in CODE {
         if value.get_view(key).is_none() { continue }
-        let reason = "holds code, and only a chart in TypeScript takes it"
+        let reason = "holds code. Only render, mount, and React take it"
         fail sanguine.reader.refuse("${path}.${key}", "${key} ${reason}")
     }
     let r = sanguine.reader.Reader.open(value, path, keys)?

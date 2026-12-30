@@ -1,8 +1,11 @@
 'use client'
 /** @module The part of a chart that runs in the browser, and the hooks that read it. */
 import * as React from 'react'
+import * as Dom from 'react-dom'
+import type { Chart } from '../chart.js'
 import type * as Client from '../internal/client.js'
 import type * as Core from '../internal/core.js'
+import type * as Custom from '../internal/custom.js'
 import * as View from '../internal/view.js'
 import * as Scale from '../scale.js'
 
@@ -28,53 +31,106 @@ const useDrawing = typeof document === 'undefined' ? React.useEffect : React.use
 export declare namespace Interactive {
   type Props = Client.attach.Options & {
     readonly appearance?: Core.draw.Options['appearance']
-    readonly chart: string
+    /** The chart with its functions, or its JSON without one. */
+    readonly chart: Chart | string
     readonly children?: React.ReactNode
     readonly className?: string | undefined
     readonly html: string
     readonly id?: string | undefined
+    /** The JSON of the chart. A new one draws the chart again. */
+    readonly json: string
     readonly style?: React.CSSProperties | undefined
   }
 }
 
-export function Interactive(props: Interactive.Props): React.ReactElement {
-  const { appearance, chart, children, className, html, id, style } = props
-  const host = React.useRef<HTMLDivElement>(null)
-  const drawn = React.useRef(chart)
+/** A mark of the picture with its element. React fills the element of a shape. */
+type Slot = Custom.Slot & { readonly element: Element }
+
+/** Returns the function of a mark that belongs to a slot. */
+function painterOf(chart: Chart | string, slot: Slot): Custom.Painter {
+  const mark = typeof chart === 'string' ? undefined : chart.marks[slot.mark]
+  return (mark ?? {}) as Custom.Painter
+}
+
+/** Writes what only a new drawing can show: the styles, and which marks have a shape. */
+function describe(chart: Chart | string, slots: readonly Slot[]): string {
+  return JSON.stringify(
+    slots.map((slot) => {
+      const { shape, style } = painterOf(chart, slot)
+      return [style?.(slot.drawn), !!shape && (shape(slot.drawn) ?? null) !== null]
+    }),
+  )
+}
+
+/** Keeps the chart in the element `host`, and returns what the last drawing left there. */
+function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement | null>) {
+  const { appearance, chart, html, json } = props
+  const drawn = React.useRef({ chart, json, looks: '' })
   const latest = React.useRef(props)
+  // The marks with functions. A picture from a server does not list them.
+  const [slots, setSlots] = React.useState<readonly Slot[]>()
   const [state, setState] = React.useState<State | null>(null)
   latest.current = props
 
+  const show = (view: View.View) =>
+    setState({ active: view.active(), view, width: host.current?.clientWidth ?? 0 })
+
+  const keep = (view: () => View.View, found: readonly Custom.Slot[] | undefined) => {
+    const picture = host.current?.querySelector('.sanguine>svg')
+    const next = found?.map((slot) => ({ ...slot, element: picture!.children[slot.place]! }))
+    if (next) drawn.current.looks = describe(drawn.current.chart, next)
+    queueMicrotask(() => {
+      // The browser would paint empty shapes before a later update.
+      if (next?.length) Dom.flushSync(() => setSlots(next))
+      else setSlots(next)
+      show(view())
+    })
+  }
+
   useDrawing(() => {
-    const read = () => {
-      const width = host.current?.clientWidth ?? 0
-      setState({ active: view.active(), view, width })
-    }
     // Without a tooltip and a listener, the chart is a picture, and no key stops at it.
-    const { onClick, onHover } = latest.current
-    const isLive = !!(latest.current.children || onClick || onHover)
-    drawn.current = latest.current.chart
+    const { chart, children, json, onClick, onHover } = latest.current
+    const follow = (active: Client.Active | null) => {
+      latest.current.onHover?.(active)
+      if (latest.current.children) show(view)
+    }
+    drawn.current = { chart, json, looks: '' }
     const view = View.create(host.current!, {
       appearance,
-      chart: drawn.current,
-      onClick: latest.current.onClick && ((...event) => latest.current.onClick?.(...event)),
-      onDraw: () => queueMicrotask(read),
-      onHover: isLive
-        ? (active) => {
-            latest.current.onHover?.(active)
-            if (latest.current.children) read()
-          }
-        : undefined,
+      chart,
+      onClick: onClick && ((...event) => latest.current.onClick?.(...event)),
+      onDraw: (found) => keep(() => view, found),
+      onHover: children || onClick || onHover ? follow : undefined,
+      toText: () => '',
     })
     return view.destroy
   }, [appearance, html])
 
   useDrawing(() => {
-    if (!state || drawn.current === chart) return
-    drawn.current = chart
+    const last = drawn.current
+    if (!state || last.chart === chart) return
+    // An application writes new functions in each render, so their results decide.
+    drawn.current = { ...last, chart, json }
+    if (last.json === json && slots && describe(chart, slots) === last.looks) return
     state.view.update(chart).catch(reportError)
-  }, [chart, state])
+  }, [chart, json, slots, state])
+  return { slots, state }
+}
 
+/** Fills the elements of the shapes that an application replaces. */
+function fill(chart: Chart | string, slots: readonly Slot[]): readonly React.ReactPortal[] {
+  return slots.map((slot) => {
+    const shape = painterOf(chart, slot).shape?.(slot.drawn) as React.ReactNode
+    const isText = typeof shape === 'string'
+    const content = isText ? <g dangerouslySetInnerHTML={{ __html: shape }} /> : shape
+    return Dom.createPortal(content, slot.element, String(slot.place))
+  })
+}
+
+export function Interactive(props: Interactive.Props): React.ReactElement {
+  const { chart, children, className, html, id, style } = props
+  const host = React.useRef<HTMLDivElement>(null)
+  const { slots, state } = useView(props, host)
   return (
     <div className={className} id={id} style={{ position: 'relative', ...style }}>
       <div
@@ -83,6 +139,7 @@ export function Interactive(props: Interactive.Props): React.ReactElement {
         ref={host}
         suppressHydrationWarning
       />
+      {slots && fill(chart, slots)}
       {children && state && (
         <div style={{ inset: 0, pointerEvents: 'none', position: 'absolute' }}>
           <Context.Provider value={state}>{children}</Context.Provider>

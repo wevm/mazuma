@@ -5,7 +5,9 @@
 import type { Chart } from './chart.js'
 import type * as Client from './internal/client.js'
 import * as Core from './internal/core.js'
+import * as Custom from './internal/custom.js'
 import * as Redraw from './internal/redraw.js'
+import * as Render from './internal/render.js'
 import * as View from './internal/view.js'
 import type { Scene } from './scene.js'
 
@@ -16,12 +18,15 @@ export type {
   Bar,
   Cell,
   Chart,
+  Color,
   Dot,
+  Drawn,
   Gradient,
   Line,
   Mark,
   Row,
   Rule,
+  Style,
   Text,
 } from './chart.js'
 export { hydrate, MarkupError } from './client.js'
@@ -46,7 +51,7 @@ export declare namespace render {
     /** A compiled core, for a host that cannot compile at runtime. */
     readonly module?: WebAssembly.Module | undefined
   }
-  type ErrorType = Core.draw.ErrorType
+  type ErrorType = Render.render.ErrorType
 }
 
 /**
@@ -55,7 +60,7 @@ export declare namespace render {
  */
 export function render(chart: Chart, options: render.Options = {}): string {
   const { appearance, as = 'svg', module } = options
-  return Core.draw({ appearance, chart: JSON.stringify(chart), module, output: as })
+  return Render.render({ appearance, as, chart, module })
 }
 
 export declare namespace layout {
@@ -63,10 +68,10 @@ export declare namespace layout {
   type ErrorType = Core.draw.ErrorType
 }
 
-/** Returns what a chart draws and where, without colors. */
+/** Returns what a chart draws and where, without colors. It runs no functions of the marks. */
 export function layout(chart: Chart, options: layout.Options = {}): Scene {
   const { module } = options
-  return JSON.parse(Core.draw({ chart: JSON.stringify(chart), module, output: 'scene' }))
+  return JSON.parse(Core.draw({ chart: Custom.split(chart).json, module, output: 'scene' }))
 }
 
 export declare namespace mount {

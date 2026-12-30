@@ -1,5 +1,6 @@
 /** @module Answers web requests with charts. The rules of the server live in the core. */
 import type { Chart } from './chart.js'
+import * as Custom from './internal/custom.js'
 import * as Server from './internal/server.js'
 import * as Abi from './internal/server_abi.js'
 
@@ -56,7 +57,7 @@ export function create(options: create.Options = {}): Handler {
         const named = charts[step.place]?.[1]
         if (!named) throw new Error('The server chose a chart that does not exist.')
         const { draw, maxAge } = typeof named === 'function' ? { draw: named } : named
-        const input = new TextEncoder().encode(JSON.stringify(await draw(request)))
+        const input = new TextEncoder().encode(Custom.encode(await draw(request)))
         step = Server.serve({ ...call, input, maxAge, step: 'chart' })
       }
       if (step.type !== 'answer') throw new Error('The server asked for the same input twice.')
@@ -79,7 +80,7 @@ export declare namespace address {
  */
 export function address(chart: Chart, options: address.Options = {}): string {
   const { base = '', module } = options
-  const payload = Server.pack({ chart: JSON.stringify(chart), module })
+  const payload = Server.pack({ chart: Custom.encode(chart), module })
   return `${String(base).replace(/\/$/, '')}/${payload}.svg`
 }
 

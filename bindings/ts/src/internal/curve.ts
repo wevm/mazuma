@@ -10,7 +10,8 @@ export type Cache = Map<Element, readonly Piece[]>
 function read(shape: Element, isLevel: boolean): readonly Piece[] {
   const pieces: Piece[] = []
   let from: readonly number[] = []
-  const outline = (shape.querySelector('path') ?? shape).getAttribute('d')!
+  // An application can replace the line. The element around its shape then keeps the outline.
+  const outline = (shape.getAttribute('d') ?? shape.firstElementChild!.getAttribute('d'))!
   for (const command of outline.match(/[MLC][^MLCZ]*/g) ?? []) {
     const found = command.match(/-?[\d.]+/g)!.map(Number)
     const points = isLevel ? found : found.map((_, i) => found[i ^ 1]!)

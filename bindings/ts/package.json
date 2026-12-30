@@ -6,13 +6,18 @@
     "check:types": "tsc"
   },
   "devDependencies": {
-    "@types/react": "19.3.4"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "react-dom": ">=18"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   },

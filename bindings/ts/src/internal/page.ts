@@ -2,14 +2,20 @@
 import type { Chart } from '../chart.js'
 import * as Client from './client.js'
 import type * as Core from './core.js'
+import type * as Custom from './custom.js'
 
 export type Options = Client.attach.Options &
   Core.Source & {
     readonly appearance?: Core.draw.Options['appearance']
     /** The chart, or its JSON. A drawn chart without it never draws again by itself. */
     readonly chart?: Chart | string | undefined
-    /** Runs after each drawing. */
-    readonly onDraw?: (() => void) | undefined
+    /**
+     * Runs after each drawing with the marks that have functions. They are absent for a picture
+     * from a server.
+     */
+    readonly onDraw?: ((slots?: readonly Custom.Slot[]) => void) | undefined
+    /** Turns the shape of an application into SVG. */
+    readonly toText?: Custom.apply.Options['toText']
   }
 
 export type Page = {
@@ -29,9 +35,9 @@ export const find = (host: Element) =>
   (host.matches('.sanguine') ? host : host.querySelector('.sanguine')) as HTMLElement | null
 
 /** Starts the client, or tells it about a new drawing. */
-export function attach(page: Page, root: HTMLElement): void {
+export function attach(page: Page, root: HTMLElement, slots?: readonly Custom.Slot[]): void {
   const { client, options } = page
   if (client) client.refresh()
   else page.client = Client.attach(root, options)
-  options.onDraw?.()
+  options.onDraw?.(slots)
 }

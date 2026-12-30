@@ -24,6 +24,8 @@ declare global {
   var chart: Instance
   var charts: readonly Instance[]
   var events: unknown[]
+  /** Makes the chart of the page with functions. */
+  var make: (limit: number) => Chart
   var said: string[]
 }
 
@@ -415,6 +417,71 @@ export const behaviors: readonly Behavior[] = [
       assert.equal(core(site).filter((path) => path.endsWith('.wasm')).length, 1)
     },
     title: 'a React chart from the server hydrates without the core and then takes new data',
+  },
+  {
+    path: '/custom',
+    async run(page) {
+      const fills = () =>
+        page.locator('.sanguine>svg').first().evaluate((svg) =>
+          [...svg.querySelectorAll(':scope>g,:scope>path')].map(
+            (shape) => getComputedStyle(shape).fill,
+          ),
+        )
+      const blue = 'rgb(0, 0, 255)'
+      assert.deepEqual(await fills(), [blue, 'rgb(255, 0, 0)', blue])
+      await page.emulateMedia({ colorScheme: 'dark' })
+      assert.deepEqual(await fills(), [blue, 'rgb(0, 255, 0)', blue])
+      // The active mark is a copy, and it copies the shape of the application.
+      await point(page, 0.5)
+      await reads(page, 'Feb9')
+      assert.equal(await page.locator('.sg-cursor .own').count(), 1)
+      await page.evaluate(() => globalThis.chart.update(globalThis.make(5)))
+      assert.equal(await page.locator('.sanguine>svg:not(.sg-cursor) .own').count(), 2)
+    },
+    title: 'functions replace the paint and the shape of bars, also for the active one',
+  },
+  {
+    path: '/react/custom/server',
+    async run(page, site) {
+      const picture = page.locator('.sanguine>svg').first()
+      const opacities = () =>
+        picture.locator(':scope>path').evaluateAll((bars) =>
+          bars.map((bar) => getComputedStyle(bar).opacity),
+        )
+      assert.equal(await picture.locator('.flag>path[stroke=currentColor]').count(), 4)
+      assert.equal(await picture.locator('.flag').first().getAttribute('stroke-width'), '2')
+      assert.equal(await picture.locator('title').last().textContent(), 'Goal & limit of Apr: 0')
+      assert.deepEqual(await opacities(), ['1', '1', '1', '1'])
+      await page.waitForTimeout(100)
+      assert.deepEqual(core(site), [])
+
+      await point(page, 0.12)
+      await page.mouse.down()
+      await page.mouse.up()
+      await page.waitForFunction(() => document.querySelector('svg>[style*="opacity:0.25"]'))
+      assert.deepEqual(await opacities(), ['1', '0.25', '0.25', '0.25'])
+      const flag = picture.locator('.flag').first()
+      await flag.dispatchEvent('click')
+      assert.equal(await flag.locator('title').textContent(), 'Goal & limit of Jan: 1')
+      await page.getByText('Remove').click()
+      await page.waitForFunction(() => document.querySelectorAll('.flag').length === 3)
+      assert.equal(core(site).filter((path) => path.endsWith('.wasm')).length, 1)
+    },
+    title: 'React elements of a server stay without the core, and then respond in the browser',
+  },
+  {
+    path: '/react/custom/browser',
+    async run(page) {
+      const flags = page.locator('.sanguine>svg .flag')
+      await flags.first().waitFor()
+      assert.equal(await flags.count(), 4)
+      const bar = page.locator('.sanguine>svg>path').nth(2)
+      const fill = () => bar.evaluate((element) => getComputedStyle(element).fill)
+      assert.equal(await fill(), 'rgb(48, 164, 108)')
+      await page.emulateMedia({ colorScheme: 'dark' })
+      assert.equal(await fill(), 'rgb(61, 214, 140)')
+    },
+    title: 'React elements replace shapes in a chart that the browser draws',
   },
   {
     path: '/react/browser',

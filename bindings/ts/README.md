@@ -176,6 +176,42 @@ The chart is one stop for the Tab key, and it has the title as its name.
 
 A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip jumps to its place.
 
+## Functions
+
+A mark takes two functions. `style` returns the paint of one shape, and `shape` returns SVG in place of it.
+
+```ts
+// Paint each loss red, and draw the last month as a flag.
+import { bar, render } from '@wevm/sanguine'
+
+const data = [
+  { month: 'Jan', profit: 12 },
+  { month: 'Feb', profit: -5 },
+  { month: 'Mar', profit: 9 },
+]
+const svg = render({
+  data,
+  marks: [
+    bar({
+      shape: ({ height, width, x, y, datum }) =>
+        datum?.month === 'Mar' ? `<path d="M${x} ${y}h${width}l-9 9v${height - 9}H${x}z"/>` : null,
+      style: ({ value }) => (value < 0 ? { fill: ['#E5484D', '#FF9592'] } : undefined),
+      x: 'month',
+      y: 'profit',
+    }),
+  ],
+})
+```
+
+The functions receive the geometry in pixels, the `colors` for light and dark, the `name` of the series, and the row of the data as `datum`. `style` returns `fill`, `stroke`, `stroke_width`, `dash`, `opacity`, and `fill_opacity`. A color is text for CSS, or a pair for light and dark.
+
+- `shape` writes its result without a change. An application must escape the text from its data.
+- In React, `shape` returns an element. The element can have state and events.
+- A picture from a server keeps its elements without events until the page draws the chart again.
+- React writes the elements through `react-dom`.
+- Labels and the `text` mark take no functions.
+- A chart file, the command line, and `@wevm/sanguine/server` refuse a function.
+
 ## Themes
 
 `theme` takes a name or a [theme](../../docs/theme.md). `@wevm/sanguine/themes` exports the included themes as objects.

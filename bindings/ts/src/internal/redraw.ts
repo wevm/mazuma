@@ -1,6 +1,8 @@
 /** @module Draws a chart of the page again. A chart from a server loads this module on demand. */
 import * as Core from './core.js'
+import type * as Custom from './custom.js'
 import * as Page from './page.js'
+import * as Render from './render.js'
 
 /** Draws the chart, and keeps the focus and the active position. */
 export async function run(page: Page.Page): Promise<void> {
@@ -15,11 +17,18 @@ export async function run(page: Page.Page): Promise<void> {
   // A later call has newer data. It draws alone.
   if (page.isGone || own !== page.turn) return
 
-  const chart = typeof page.chart === 'string' ? page.chart : JSON.stringify(page.chart)
+  const { toText } = options
+  const chart = page.chart!
+  await Core.prepare(chart)
+  if (page.isGone || own !== page.turn) return
   const width = host.clientWidth
   const template = document.createElement('template')
-  template.innerHTML = await Core.drawSoon({ appearance, chart, module, output: 'html', width })
-  if (page.isGone || own !== page.turn) return
+  let slots: readonly Custom.Slot[] = []
+  const onSlots = (found: readonly Custom.Slot[]) => {
+    slots = found
+  }
+  const drawing = { appearance, as: 'html', chart, module, onSlots, toText, width } as const
+  template.innerHTML = Render.render(drawing)
   const next = template.content.firstElementChild as HTMLElement
   let root = page.client && Page.find(host)
   if (root) {
@@ -32,5 +41,5 @@ export async function run(page: Page.Page): Promise<void> {
     host.replaceChildren(root)
   }
   host.style.aspectRatio = ''
-  Page.attach(page, root)
+  Page.attach(page, root, slots)
 }

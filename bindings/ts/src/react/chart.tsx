@@ -2,8 +2,11 @@
 import * as React from 'react'
 import type * as Format from '../chart.js'
 import type * as Client from '../internal/client.js'
-import * as Core from '../internal/core.js'
+import type * as Core from '../internal/core.js'
+import * as Custom from '../internal/custom.js'
+import * as Render from '../internal/render.js'
 import { Interactive } from './interactive.js'
+import * as Markup from './markup.js'
 
 export declare namespace Chart {
   type Props = Omit<Format.Chart, 'marks' | 'tooltip'> & {
@@ -27,19 +30,31 @@ export declare namespace Chart {
 export function Chart(props: Chart.Props): React.ReactElement {
   const { appearance, children, className, id, module, onClick, onHover, style, ...own } = props
   const { layers, marks, tooltip } = read(children)
-  const chart = JSON.stringify({ ...own, marks, tooltip } satisfies Format.Chart)
+  const format: Format.Chart = { ...own, marks, tooltip }
+  const { json, painters } = Custom.split(format)
+  const chart = painters ? format : json
   // A browser draws after it loads the core. A server draws now.
   const isServer = typeof document === 'undefined'
-  const html = isServer ? Core.draw({ appearance, chart, module, output: 'html' }) : ''
+  const toText = (value: unknown) => {
+    return typeof value === 'string' ? value : Markup.toText(value as React.ReactNode)
+  }
+  const html = isServer ? Render.render({ appearance, as: 'html', chart, module, toText }) : ''
   const handlers = { ...(onClick && { onClick }), ...(onHover && { onHover }) }
   return (
-    <Interactive {...{ appearance, chart, className, html, id, style }} {...handlers}>
+    <Interactive {...{ appearance, chart, className, html, id, json, style }} {...handlers}>
       {layers.length > 0 ? layers : undefined}
     </Interactive>
   )
 }
 
-type Component<props> = (props: props) => null
+/** The props of a mark. In React, `shape` returns an element, or SVG as text. */
+type Props<mark> = mark extends { readonly shape?: ((drawn: infer drawn) => unknown) | undefined }
+  ? Omit<mark, 'shape'> & {
+      readonly shape?: ((drawn: drawn) => React.ReactNode) | undefined
+    }
+  : mark
+
+type Component<mark> = (props: Props<mark>) => null
 
 export const Area: Component<Format.Area> = () => null
 export const Bar: Component<Format.Bar> = () => null

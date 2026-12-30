@@ -7,6 +7,27 @@ pub fn Theme.series(theme: Theme, scene: sanguine.scene.Scene, index: u64) -> Pa
     color_of(theme, scene, index, .None)
 }
 
+/// Returns the color of an item, for a host that paints it.
+pub fn Theme.item_color(
+    theme: Theme, scene: sanguine.scene.Scene, item: sanguine.scene.Item,
+) -> Paint {
+    let label = theme.colors.label
+    match item {
+        .Backdrop(_) => fade(theme.colors.quiet, 0.12),
+        .Bar(bar) => color_of(theme, scene, bar.series, .None),
+        .Cell(cell) => {
+            if cell.series is .Some(s) { color_of(theme, scene, s, cell.shade) } else { label }
+        }
+        .Dot(dot) => {
+            if dot.series is .Some(s) { color_of(theme, scene, s, dot.shade) } else { label }
+        }
+        .Line(line) => {
+            if line.fill is .Some(fill) { fill_color(theme, fill, 0, .None) } else { label }
+        }
+        .Path(path) => color_of(theme, scene, path.series, .None),
+    }
+}
+
 priv fn color_of(
     theme: Theme, scene: sanguine.scene.Scene, series: u64, shade: Option<f64>,
 ) -> Paint {

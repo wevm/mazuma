@@ -198,6 +198,12 @@ for (const item of cases) {
   const errors = await Promise.all([
     failure(() => Handler.address({ data, marks })),
     failure(() => Handler.address({ data: noise, marks })),
+    failure(() => Handler.address({ ...small, marks: [{ ...marks[0], style: () => ({}) }] })),
+    failure(() =>
+      Handler.create({
+        charts: { a: () => ({ ...small, marks: [{ ...marks[0], shape: () => '<g/>' }] }) },
+      }).fetch(new Request('http://localhost/a.svg')),
+    ),
     failure(() => Handler.create({ module }).fetch(request)),
     failure(() => Handler.create({ charts: { 'a b': () => small } }).fetch(request)),
     failure(() =>
@@ -209,6 +215,8 @@ for (const item of cases) {
   const expected = [
     'ChartError: marks: the marks read 5001 values',
     'bytes, and an address holds 8000',
+    'ChartError: marks[0].style: style holds code',
+    'ChartError: marks[0].shape: shape holds code',
     'LoadError: The module has no sanguine_serve',
     "ChartError: charts: the name 'a b'",
     'ChartError: maxAge: expected 0 to 31536000 seconds',

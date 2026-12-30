@@ -1,4 +1,5 @@
 /** @module The chart format as types. The core checks each value, so these types hold no rules. */
+import type { Item } from './scene.js'
 import type { Name, Pattern, Theme } from './theme.js'
 
 /** One cell of the data. A `Date` becomes a time, and a missing value leaves a gap. */
@@ -100,6 +101,39 @@ type Common = {
   readonly y2?: Channel | undefined
 }
 
+/** A color in the syntax of CSS, or one for light pages and one for dark ones. */
+export type Color = string | readonly [light: string, dark: string]
+
+/** The paint of one shape. The keys have the meaning that they have in a mark. */
+export type Style = {
+  readonly dash?: readonly [number, number] | undefined
+  readonly fill?: Color | undefined
+  readonly fill_opacity?: number | undefined
+  readonly opacity?: number | undefined
+  readonly stroke?: Color | undefined
+  readonly stroke_width?: number | undefined
+}
+
+/** A shape in the picture: its geometry in pixels, its colors, and its row of the data. */
+export type Drawn<type extends Item['type'] = Item['type']> = Extract<Item, { type: type }> & {
+  readonly colors: readonly [light: string, dark: string]
+  /** The row. The line of a series has many rows, so it has none here. */
+  readonly datum?: Row | undefined
+  /** The name of the series. */
+  readonly name?: string | undefined
+}
+
+/** Functions that replace the look of a mark. A chart file cannot hold them. */
+type Custom<type extends Item['type']> = {
+  /**
+   * Returns SVG in place of the shape. Escape the text inside it. The shape has the color of the
+   * mark when it has no fill. `null` keeps the shape of the chart.
+   */
+  readonly shape?: ((drawn: Drawn<type>) => string | null | undefined) | undefined
+  /** Returns the paint of one shape. */
+  readonly style?: ((drawn: Drawn<type>) => Style | undefined) | undefined
+}
+
 /** The paint of a mark, apart from its color. */
 type Painted = {
   /** `true` takes the dashes of the theme. A pair holds a dash and the space after it. */
@@ -122,9 +156,12 @@ type Joined = {
   readonly stack?: boolean | string | undefined
 }
 
-export type Area = Common & Joined & Painted & { readonly line?: boolean | undefined }
+export type Area = Common &
+  Custom<'dot' | 'path'> &
+  Joined &
+  Painted & { readonly line?: boolean | undefined }
 
-export type Bar = Common & Painted & {
+export type Bar = Common & Custom<'bar'> & Painted & {
   readonly background?: boolean | undefined
   readonly gap?: number | undefined
   /** A field that places bars beside each other. */
@@ -137,9 +174,9 @@ export type Bar = Common & Painted & {
   readonly width?: number | undefined
 }
 
-export type Cell = Common & Painted & { readonly label?: Label | undefined }
+export type Cell = Common & Custom<'cell'> & Painted & { readonly label?: Label | undefined }
 
-export type Dot = Common & Painted & {
+export type Dot = Common & Custom<'dot'> & Painted & {
   readonly label?: Label | undefined
   readonly size?: Channel | undefined
   readonly size_range?: readonly [number, number] | undefined
@@ -154,9 +191,9 @@ export type Dot = Common & Painted & {
     | undefined
 }
 
-export type Line = Common & Joined & Painted
+export type Line = Common & Custom<'dot' | 'path'> & Joined & Painted
 
-export type Rule = Common & Painted & {
+export type Rule = Common & Custom<'line'> & Painted & {
   readonly cap?: number | undefined
   readonly label?: Label | undefined
 }
