@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> · <a href="#quick-prompt">Quick Prompt</a> · <a href="#install">Install</a> · <a href="#usage">Usage</a> · <a href="#walkthrough">Walkthrough</a> · <a href="docs/chart.md">Chart Files</a>
+  <a href="#features">Features</a> · <a href="#quick-prompt">Quick Prompt</a> · <a href="#install">Install</a> · <a href="#usage">Usage</a> · <a href="#web">Web</a> · <a href="#walkthrough">Walkthrough</a> · <a href="docs/chart.md">Chart Files</a>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Sanguine is at an early stage. The command line draws charts as SVG. Round marks, the web, and Apple platforms come later.
+> Sanguine is at an early stage. The command line and the web draw charts. npm does not have the web package yet. Round marks and Apple platforms come later.
 
 ## Features
 
@@ -26,6 +26,7 @@
 - [**Chart files**](#chart-files): data and marks in one JSON file
 - [**Corners**](#corners): square by default, with a radius for bars and card
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
+- [**Web**](#web): React components, a tooltip, and charts that a server draws
 - [**Agents**](#agents): a skill and an MCP server from the same command
 
 ## Quick Prompt
@@ -52,6 +53,34 @@ cat sales.csv | sanguine draw > sales.svg
 ```
 
 The input is CSV, TSV, JSON, or a [chart file](docs/chart.md).
+
+## Web
+
+The [web package](bindings/ts/README.md) draws the same charts with React or without it.
+
+```tsx
+// Draw the revenue of each month, with a tooltip.
+import { Bar, Chart, Tooltip } from 'sanguine/react'
+
+export function Revenue() {
+  return (
+    <Chart
+      axes={{ y: { format: '$' } }}
+      data={[
+        { month: 'Jan', revenue: 41200 },
+        { month: 'Feb', revenue: 38900 },
+        { month: 'Mar', revenue: 52300 },
+      ]}
+      title="Revenue"
+    >
+      <Bar x="month" y="revenue" />
+      <Tooltip />
+    </Chart>
+  )
+}
+```
+
+A chart from a server shows its tooltip with a small client. The browser loads the core only for new data or a new width.
 
 ## Walkthrough
 

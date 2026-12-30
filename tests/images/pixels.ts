@@ -1,0 +1,53 @@
+// Compares two images of a chart, and draws text with one font on every machine.
+
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import type { Page } from 'playwright'
+
+const root = path.join(import.meta.dir, '../..')
+
+// A pixel differs when one channel moves by more than this. Smaller moves come from antialiasing.
+const channelLimit = 32
+// The largest share of pixels that may differ.
+export const shareLimit = 0.0005
+
+/** Returns the rules for one font file. System fonts differ between machines. */
+export function fontStyle(): string {
+  const fonts = [400, 600, 700].map((weight) => {
+    const file = `node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff2`
+    const data = fs.readFileSync(path.join(root, file)).toString('base64')
+    const source = `url(data:font/woff2;base64,${data})`
+    return `@font-face{font-family:Test;font-weight:${weight};src:${source}}`
+  })
+  return fonts.join('')
+}
+
+/** Returns the share of pixels that differ, or 1 when the sizes differ. */
+export async function compare(page: Page, images: { a: Buffer; b: Buffer }): Promise<number> {
+  const sources = [images.a, images.b].map((image) => image.toString('base64'))
+  return page.evaluate(
+    async (options) => {
+      const [a, b] = await Promise.all(
+        options.sources.map(async (source) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${source}`
+          await image.decode()
+          const canvas = new OffscreenCanvas(image.width, image.height)
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('The browser has no canvas.')
+          context.drawImage(image, 0, 0)
+          return context.getImageData(0, 0, image.width, image.height)
+        }),
+      )
+      if (!a || !b || a.width !== b.width || a.height !== b.height) return 1
+      let count = 0
+      for (let at = 0; at < a.data.length; at += 4) {
+        const pixels = [a.data, b.data].map((data) => data.subarray(at, at + 4))
+        const moves = [0, 1, 2, 3].map((i) => (pixels[0]?.[i] ?? 0) - (pixels[1]?.[i] ?? 0))
+        if (moves.some((move) => Math.abs(move) > options.channelLimit)) count += 1
+      }
+      return count / (a.width * a.height)
+    },
+    { channelLimit, sources },
+  )
+}

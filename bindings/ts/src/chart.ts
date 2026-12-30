@@ -1,0 +1,226 @@
+/** @module The chart format as types. The core checks each value, so these types hold no rules. */
+
+/** One cell of the data. A `Date` becomes a time, and a missing value leaves a gap. */
+export type Value = boolean | Date | null | number | string | undefined
+
+export type Row = Readonly<Record<string, Value>>
+
+/** A field of the data, a number in units of the axis, or a fixed name. */
+export type Channel = number | string | { readonly value: string }
+
+/** A field, a color such as `#0088FF`, or a place in the palette of the theme. */
+export type Fill = string | { readonly color: string } | { readonly series: number }
+
+export type Position =
+  | 'bottom'
+  | 'center'
+  | 'inside_bottom'
+  | 'inside_bottom_left'
+  | 'inside_bottom_right'
+  | 'inside_left'
+  | 'inside_right'
+  | 'inside_top'
+  | 'inside_top_left'
+  | 'inside_top_right'
+  | 'left'
+  | 'right'
+  | 'top'
+
+export type Curve =
+  | 'basis'
+  | 'basis_closed'
+  | 'basis_open'
+  | 'bump_x'
+  | 'bump_y'
+  | 'cardinal'
+  | 'linear'
+  | 'linear_closed'
+  | 'monotone'
+  | 'natural'
+  | 'step'
+  | 'step_after'
+  | 'step_before'
+  | { readonly tension?: number | undefined; readonly type: 'cardinal' }
+
+type Placed = {
+  readonly background?: boolean | undefined
+  readonly dx?: number | undefined
+  readonly dy?: number | undefined
+  readonly position?: Position | undefined
+  readonly rotate?: number | undefined
+}
+
+/** `true` writes the value. Text is a template, such as `{name}: {value}`. */
+export type Label = boolean | string | (Placed & { readonly text?: string | undefined })
+
+type Common = {
+  /** The axis of the values: `y` grows up, and `x` grows to the right. */
+  readonly along?: 'x' | 'y' | undefined
+  /** The name of an axis such as `y2`, or one name for each direction. */
+  readonly axis?: string | readonly [string, string] | undefined
+  /** Rows for this mark alone. */
+  readonly data?: readonly Row[] | undefined
+  readonly fill?: Fill | undefined
+  /** A pattern for the values, such as `$,.2f`. */
+  readonly format?: string | undefined
+  /** The name in the legend and in the tooltip. */
+  readonly name?: string | undefined
+  readonly offset?: 'center' | 'percent' | 'sign' | 'wiggle' | 'zero' | undefined
+  readonly x?: Channel | readonly string[] | undefined
+  readonly x1?: Channel | undefined
+  readonly x2?: Channel | undefined
+  readonly y?: Channel | readonly string[] | undefined
+  readonly y1?: Channel | undefined
+  readonly y2?: Channel | undefined
+}
+
+type Joined = {
+  /** Joins the points on both sides of a missing value. */
+  readonly connect?: boolean | undefined
+  readonly curve?: Curve | undefined
+  readonly label?: Label | undefined
+  readonly points?: boolean | undefined
+  readonly stack?: boolean | string | undefined
+}
+
+export type Area = Common & Joined & { readonly line?: boolean | undefined }
+
+export type Bar = Common & {
+  readonly background?: boolean | undefined
+  readonly gap?: number | undefined
+  /** A field that places bars beside each other. */
+  readonly group?: string | undefined
+  readonly label?: Label | undefined
+  readonly min_length?: number | undefined
+  readonly radius?: number | undefined
+  readonly size?: number | undefined
+  readonly stack?: boolean | string | undefined
+  readonly width?: number | undefined
+}
+
+export type Cell = Common & { readonly label?: Label | undefined }
+
+export type Dot = Common & {
+  readonly label?: Label | undefined
+  readonly size?: Channel | undefined
+  readonly size_range?: readonly [number, number] | undefined
+  readonly symbol?:
+    | 'circle'
+    | 'cross'
+    | 'diamond'
+    | 'square'
+    | 'star'
+    | 'triangle'
+    | 'wye'
+    | undefined
+}
+
+export type Line = Common & Joined
+
+export type Rule = Common & {
+  readonly cap?: number | undefined
+  readonly dash?: boolean | undefined
+  readonly label?: Label | undefined
+}
+
+export type Text = Common &
+  Placed & {
+    readonly at?: 'each' | 'first' | 'last' | 'max' | 'min' | undefined
+    readonly max_width?: number | undefined
+    readonly text?: Channel | undefined
+  }
+
+/** One layer of a chart. */
+export type Mark =
+  | (Area & { readonly type: 'area' })
+  | (Bar & { readonly type: 'bar' })
+  | (Cell & { readonly type: 'cell' })
+  | (Dot & { readonly type: 'dot' })
+  | (Line & { readonly type: 'line' })
+  | (Rule & { readonly type: 'rule' })
+  | (Text & { readonly type: 'text' })
+
+type End = number | string | null | { readonly add?: number; readonly times?: number }
+
+export type Axis = {
+  readonly domain?: readonly [End, End] | undefined
+  readonly every?: number | undefined
+  readonly exponent?: number | undefined
+  readonly format?: string | undefined
+  readonly grid?: boolean | undefined
+  readonly hidden?: boolean | undefined
+  readonly inside?: boolean | undefined
+  readonly labels?: 'all' | 'auto' | 'end' | 'even' | 'start' | 'start_end' | 'wrap' | undefined
+  readonly min_gap?: number | undefined
+  readonly padding?: number | readonly [number, number] | undefined
+  readonly reverse?: boolean | undefined
+  readonly rotate?: number | undefined
+  readonly side?: 'bottom' | 'left' | 'right' | 'top' | undefined
+  readonly size?: number | undefined
+  readonly tick_step?: number | undefined
+  readonly ticks?: number | readonly (number | string)[] | undefined
+  readonly title?: string | { readonly rotate?: boolean; readonly text: string } | undefined
+  readonly type?: 'auto' | 'category' | 'linear' | 'log' | 'power' | 'time' | undefined
+  readonly zero?: boolean | undefined
+}
+
+export type Tooltip = {
+  /** The row that is active from the start. */
+  readonly active?: number | undefined
+  /** The sign at the active position. The marks decide without it. */
+  readonly cursor?: boolean | 'band' | 'cross' | 'rule' | undefined
+  /** `shared` shows every value at a position, and `mark` shows the nearest one. */
+  readonly mode?: 'mark' | 'shared' | undefined
+}
+
+type Sides = {
+  readonly bottom?: number | undefined
+  readonly left?: number | undefined
+  readonly right?: number | undefined
+  readonly top?: number | undefined
+}
+
+/** A chart: the same keys as a chart file. */
+export type Chart = {
+  readonly axes?: Readonly<Record<string, Axis>> | undefined
+  readonly data?: readonly Row[] | undefined
+  readonly height?: number | undefined
+  readonly legend?: boolean | 'bottom' | 'left' | 'right' | 'top' | undefined
+  readonly margin?: number | Sides | undefined
+  readonly marks: readonly Mark[]
+  readonly radius?: number | { readonly bar?: number; readonly card?: number } | undefined
+  readonly subtitle?: string | undefined
+  readonly summary?: 'average' | 'last' | 'total' | undefined
+  readonly title?: string | undefined
+  readonly tooltip?: boolean | Tooltip | undefined
+  /** Pixels. Without a width, a chart fills its container. */
+  readonly width?: number | undefined
+}
+
+export function area<const options extends Area>(options: options) {
+  return { ...options, type: 'area' } as const
+}
+
+export function bar<const options extends Bar>(options: options) {
+  return { ...options, type: 'bar' } as const
+}
+
+export function cell<const options extends Cell>(options: options) {
+  return { ...options, type: 'cell' } as const
+}
+
+export function dot<const options extends Dot>(options: options) {
+  return { ...options, type: 'dot' } as const
+}
+
+export function line<const options extends Line>(options: options) {
+  return { ...options, type: 'line' } as const
+}
+
+export function rule<const options extends Rule>(options: options) {
+  return { ...options, type: 'rule' } as const
+}
+
+export function text<const options extends Text>(options: options) {
+  return { ...options, type: 'text' } as const
+}

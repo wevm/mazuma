@@ -2,3 +2,4 @@
 .uphill
 dist
 node_modules
+*.wasm

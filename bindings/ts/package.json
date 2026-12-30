@@ -1,0 +1,43 @@
+{
+  "scripts": {
+    "build": "bun run build:wasm && bun run build:package",
+    "build:package": "bun scripts/package.ts",
+    "build:wasm": "bun scripts/wasm.ts",
+    "check:types": "tsc"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "name": "sanguine",
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "Tiny chart engine, in Blood.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wevm/sanguine.git",
+    "directory": "bindings/ts"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./react": "./src/react/index.ts",
+    "./sanguine.wasm": "./src/internal/sanguine.wasm"
+  },
+  "engines": {
+    "node": ">=22.3"
+  }
+}

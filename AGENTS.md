@@ -233,6 +233,9 @@
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`, and tests replace its host services.
 - **The approved images live in `tests/images/`.** `cases.json` lists the charts, and `compare.ts` compares them in Chromium. Look at each new image before the `--approve` option replaces an old one.
 - **The chart fuzzer lives in `tests/fuzz/`.** It changes the charts of the image tests at random. `cases/` holds each input that once failed.
+- **The WebAssembly host lives in `src/abi/`.** It is the `sanguine.abi` package. It exports one function, and it writes the SVG, the HTML, or the scene. The style of the tooltip is part of it.
+- **The web package lives in `bindings/ts/`.** `bun run build` compiles the core and packs the library. `src/internal/abi.ts` comes from `scripts/generate_abi.ts`.
+- **The web tests live in `tests/web/`.** They install the packed library. `parity.ts` compares it with the command line, and `browser.ts` runs it in three browsers. `images.ts` holds the approved tooltips, and `size.ts` holds the budgets.
 - **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file.
 - **Each package has its own release workflow.** Its tags start with its name, such as `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
 - **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.

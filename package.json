@@ -1,16 +1,25 @@
 {
   "private": true,
   "type": "module",
+  "workspaces": [
+    "bindings/ts"
+  ],
   "scripts": {
     "test:fuzz": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/fuzz/fuzz.ts",
     "test:images": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/images/compare.ts",
-    "test:recharts": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/recharts/compare.ts"
+    "test:recharts": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/recharts/compare.ts",
+    "test:web": "bun run --cwd bindings/ts build && bun tests/web/browser.ts && bun tests/web/images.ts && bun tests/web/size.ts"
   },
   "devDependencies": {
     "@fontsource/inter": "6.0.1",
     "@types/bun": "1.4.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "incur": "0.13.0",
     "playwright": "1.66.1",
-    "typescript": "7.1.2"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   }
 }

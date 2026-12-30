@@ -1,0 +1,93 @@
+/** @module Reads marks from the children of a chart, and draws them when a server renders. */
+import * as React from 'react'
+import type * as Format from '../chart.js'
+import type * as Client from '../internal/client.js'
+import * as Core from '../internal/core.js'
+import { Interactive } from './interactive.js'
+
+export declare namespace Chart {
+  type Props = Omit<Format.Chart, 'marks' | 'tooltip'> & {
+    /** The colors. `auto` follows the setting of the reader. @default 'auto' */
+    readonly appearance?: Core.draw.Options['appearance']
+    /** Marks, a `Tooltip`, and elements that lie on top of the chart. */
+    readonly children?: React.ReactNode
+    readonly className?: string | undefined
+    readonly id?: string | undefined
+    /** A compiled core, for a server that cannot compile at runtime. */
+    readonly module?: WebAssembly.Module | undefined
+    /** Runs on a click, a tap, Enter, or Space at an active position. */
+    readonly onClick?: ((active: Client.Active, event: Event) => void) | undefined
+    /** Runs when the active position changes. */
+    readonly onHover?: ((active: Client.Active | null) => void) | undefined
+    readonly style?: React.CSSProperties | undefined
+  }
+}
+
+/** Draws its marks in the order of its children. */
+export function Chart(props: Chart.Props): React.ReactElement {
+  const { appearance, children, className, id, module, onClick, onHover, style, ...own } = props
+  const { layers, marks, tooltip } = read(children)
+  const chart = JSON.stringify({ ...own, marks, tooltip } satisfies Format.Chart)
+  // A browser draws after it loads the core. A server draws now.
+  const isServer = typeof document === 'undefined'
+  const html = isServer ? Core.draw({ appearance, chart, module, output: 'html' }) : ''
+  const handlers = { ...(onClick && { onClick }), ...(onHover && { onHover }) }
+  return (
+    <Interactive {...{ appearance, chart, className, html, id, style }} {...handlers}>
+      {layers.length > 0 ? layers : undefined}
+    </Interactive>
+  )
+}
+
+type Component<props> = (props: props) => null
+
+export const Area: Component<Format.Area> = () => null
+export const Bar: Component<Format.Bar> = () => null
+export const Cell: Component<Format.Cell> = () => null
+export const Dot: Component<Format.Dot> = () => null
+export const Line: Component<Format.Line> = () => null
+export const Rule: Component<Format.Rule> = () => null
+export const Text: Component<Format.Text> = () => null
+
+/** Shows the values under the pointer. A chart without it has no tooltip. */
+export const Tooltip: Component<Format.Tooltip> = () => null
+
+/** Returns the kind of mark that a component stands for. */
+function kindOf(type: unknown): Format.Mark['type'] | undefined {
+  switch (type) {
+    case Area:
+      return 'area'
+    case Bar:
+      return 'bar'
+    case Cell:
+      return 'cell'
+    case Dot:
+      return 'dot'
+    case Line:
+      return 'line'
+    case Rule:
+      return 'rule'
+    case Text:
+      return 'text'
+    default:
+      return undefined
+  }
+}
+
+/** Sorts the children into marks, a tooltip, and elements on top. It opens fragments. */
+function read(children: React.ReactNode) {
+  const layers: React.ReactNode[] = []
+  const marks: Format.Mark[] = []
+  let tooltip: Format.Tooltip | boolean = false
+  const queue = React.Children.toArray(children)
+  for (let child = queue.shift(); child !== undefined; child = queue.shift()) {
+    const element = React.isValidElement<Record<string, unknown>>(child) ? child : undefined
+    const type = kindOf(element?.type)
+    if (element?.type === React.Fragment)
+      queue.unshift(...React.Children.toArray(element.props['children'] as React.ReactNode))
+    else if (element && type) marks.push({ ...element.props, type } as Format.Mark)
+    else if (element?.type === Tooltip) tooltip = { ...element.props }
+    else layers.push(child)
+  }
+  return { layers, marks, tooltip }
+}

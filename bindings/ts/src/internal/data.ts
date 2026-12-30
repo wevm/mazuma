@@ -1,0 +1,63 @@
+/** @module The data beside a drawn chart. `src/abi/page.blood` writes it. */
+
+/** A color in the light and in the dark. */
+export type Ink = readonly [light: string, dark: string]
+
+/** One value. A negative `shape` is the line that the point moves along, and 0 is none. */
+export type Reading = readonly [
+  series: number,
+  text: string,
+  value: number,
+  row: number,
+  x: number,
+  y: number,
+  shape: number,
+  name?: string,
+]
+
+/** A position that a reader can choose. */
+export type Stop = readonly [
+  x: number,
+  y: number,
+  title: string,
+  total: string,
+  readings: readonly Reading[],
+]
+
+/** An axis in use. It turns a value into a pixel of the drawing. */
+export type Axis = {
+  readonly domain: readonly [number, number]
+  /** The exponent of a power axis. */
+  readonly exponent?: number
+  readonly name: string
+  /** The names of a category axis. The place of a name is its value. */
+  readonly names?: readonly string[]
+  readonly range: readonly [number, number]
+  readonly ticks: readonly number[]
+  /** A time axis holds milliseconds since 1970. */
+  readonly type: 'category' | 'linear' | 'log' | 'power' | 'time'
+}
+
+export type Data = {
+  /** The row that is active from the start. */
+  readonly active?: number
+  readonly axes: readonly Axis[]
+  readonly band: number
+  readonly cursor: 'band' | 'cross' | 'none' | 'rule'
+  readonly fluid: 0 | 1
+  /** Texts above the plot. A negative place always steps aside for the tooltip. */
+  readonly head: readonly number[]
+  readonly label: string
+  /** Whether the stops follow each other from left to right. */
+  readonly level: 0 | 1
+  /** Seconds that the parts take to follow a pointer, and to follow a key. */
+  readonly motion: readonly [point: number, key: number]
+  readonly panel: 0 | 1
+  readonly plot: readonly [x: number, y: number, width: number, height: number]
+  readonly series: readonly (readonly [name: string, outline: string, ink: Ink])[]
+  readonly shared: 0 | 1
+  readonly size: readonly [width: number, height: number]
+  readonly stops: readonly Stop[]
+  /** Whether the other marks step back while one is active. */
+  readonly veil: 0 | 1
+}

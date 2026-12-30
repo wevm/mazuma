@@ -1,0 +1,3 @@
+[install]
+# The tests copy packages into an empty application. One flat folder keeps that copy simple.
+linker = "hoisted"

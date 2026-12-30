@@ -1,0 +1,176 @@
+# Sanguine
+
+Draws charts on a server, in a build, and in a browser. The [core](../../README.md) is Blood, and this package runs it as WebAssembly.
+
+> [!NOTE]
+> npm does not have this package yet. `bun run build` in `bindings/ts` writes it to `dist/npm/sanguine.tgz`.
+
+## React
+
+```tsx
+// Draw the revenue of each month, with a tooltip.
+import { Bar, Chart, Tooltip } from 'sanguine/react'
+
+export function Revenue() {
+  return (
+    <Chart
+      axes={{ y: { format: '$' } }}
+      data={[
+        { month: 'Jan', revenue: 41200 },
+        { month: 'Feb', revenue: 38900 },
+        { month: 'Mar', revenue: 52300 },
+      ]}
+      title="Revenue"
+    >
+      <Bar x="month" y="revenue" />
+      <Tooltip />
+    </Chart>
+  )
+}
+```
+
+A server draws the chart into its HTML, and the browser does not draw it again. Without a server, the browser loads the core first.
+
+The marks are `Area`, `Bar`, `Cell`, `Dot`, `Line`, `Rule`, and `Text`. Their props are the keys of a [chart file](../../docs/chart.md). A chart without `Tooltip` has no tooltip.
+
+### Hooks
+
+Other children lie on top of the chart. Three hooks work in them.
+
+| Hook | Result |
+|---|---|
+| `useActive()` | The position that the reader points at, or `null` |
+| `usePlot()` | The area of the marks, in pixels of the chart |
+| `useScale('x')` | The scale of an axis. `px` turns a value into pixels, and `invert` does the opposite |
+
+```tsx
+// Write the active month in the corner of the chart.
+import { useActive } from 'sanguine/react'
+
+export function Month() {
+  const active = useActive()
+  return <strong>{active?.title ?? 'Every month'}</strong>
+}
+```
+
+## Browser
+
+```ts
+// Draw a chart that fills its element.
+import { bar, mount } from 'sanguine'
+
+const chart = mount(document.querySelector('#revenue')!, {
+  data: [
+    { month: 'Jan', revenue: 41200 },
+    { month: 'Feb', revenue: 38900 },
+  ],
+  marks: [bar({ x: 'month', y: 'revenue' })],
+})
+await chart.ready
+```
+
+`mount` returns a chart with these members.
+
+| Member | Purpose |
+|---|---|
+| `active()` | Returns the active position, or `null` |
+| `data()` | Returns the axes and the plot. `Scale.from` reads them |
+| `destroy()` | Removes the listeners. The picture stays |
+| `ready` | Resolves after the first drawing |
+| `select(index)` | Moves to a position, or away with `null` |
+| `update(chart)` | Draws new data |
+
+The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`.
+
+## Server
+
+```ts
+// Draw a picture, or a chart that responds to a pointer.
+import { line, render } from 'sanguine'
+
+const chart = {
+  data: [
+    { day: '2026-12-01', visits: 1840 },
+    { day: '2026-12-02', visits: 2210 },
+  ],
+  marks: [line({ x: 'day', y: 'visits' })],
+}
+const svg = render(chart)
+const html = render(chart, { as: 'html' })
+```
+
+`render` writes the same bytes as the command line. A server chart needs only the small client. It does not request the core.
+
+```ts
+// Start the tooltip of a chart from a server.
+import { hydrate } from 'sanguine/client'
+
+hydrate(document.querySelector('#visits')!)
+```
+
+`hydrate` takes the `chart` as an option. With it, the chart draws again at a new width and loads the core then. Without it, the picture becomes larger or smaller.
+
+`layout` returns the marks, the axes, and the text without colors.
+
+## Loading
+
+Node, Bun, and Deno read the core from the package at the first call. A browser needs `load` before `render` or `layout`. `mount` loads the core by itself.
+
+| Option | Purpose |
+|---|---|
+| `url` | The address of `sanguine.wasm`, for a page that serves it from another place |
+| `module` | A compiled core, for a host that cannot compile at runtime |
+
+```ts
+// Draw in a Cloudflare Worker.
+import { bar, render } from 'sanguine'
+import module from 'sanguine/sanguine.wasm'
+
+export default {
+  fetch() {
+    const data = [{ month: 'Jan', revenue: 41200 }]
+    const svg = render({ data, marks: [bar({ x: 'month', y: 'revenue' })] }, { module })
+    return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } })
+  },
+}
+```
+
+## Accessibility
+
+The chart is one stop for the Tab key, and it has the title as its name.
+
+| Key | Result |
+|---|---|
+| Left and right, or up and down | Moves to the next position. Level bars use up and down |
+| The other two arrows | Moves between the values at one position |
+| Page up and page down | Moves by a tenth of the positions |
+| Home and End | Moves to the first or the last position |
+| Escape | Hides the tooltip |
+
+A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip jumps to its place.
+
+## Style
+
+The HTML of a chart has its colors as variables. A page can replace them, such as the background of the tooltip.
+
+```css
+/* Give the tooltip round corners. */
+.sanguine {
+  --sg-radius: 12px !important;
+}
+```
+
+## Limits
+
+- A field name such as `2026` moves to the front. JavaScript puts whole numbers first in an object. Data with one row for each value avoids this.
+- `as: 'html'` holds a `<style>` element and `style` attributes. A content security policy must permit them.
+- The tests use React 19. The package accepts React 18 without a test.
+
+## Errors
+
+| Error | Cause |
+|---|---|
+| `ChartError` | The core refuses the chart. `path` names the place, such as `marks[0].y` |
+| `LoadError` | The core did not load |
+| `MarkupError` | `hydrate` received an element without a chart |
+| `CrashError` | The core stopped. The next call starts a new one |

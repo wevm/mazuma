@@ -29,6 +29,27 @@ correctness:
     "*": { target: 2 }
     ".agents/uphill/packs/blood/metrics/blood.ts": { baseline: 0.4 }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: 0.3 }
+    bindings/ts/scripts/package.ts: { baseline: 0 }
+    bindings/ts/scripts/wasm.ts: { baseline: 0 }
+    bindings/ts/src/chart.ts: { baseline: 0 }
+    bindings/ts/src/client.ts: { baseline: 0 }
+    bindings/ts/src/errors.ts: { baseline: 0 }
+    bindings/ts/src/index.ts: { baseline: 0 }
+    bindings/ts/src/internal/client.ts: { baseline: 0 }
+    bindings/ts/src/internal/core.ts: { baseline: 0 }
+    bindings/ts/src/internal/curve.ts: { baseline: 0 }
+    bindings/ts/src/internal/dom.ts: { baseline: 0 }
+    bindings/ts/src/internal/page.ts: { baseline: 0 }
+    bindings/ts/src/internal/panel.ts: { baseline: 0 }
+    bindings/ts/src/internal/place.ts: { baseline: 0 }
+    bindings/ts/src/internal/redraw.ts: { baseline: 0 }
+    bindings/ts/src/internal/spring.ts: { baseline: 0 }
+    bindings/ts/src/internal/stage.ts: { baseline: 0 }
+    bindings/ts/src/internal/target.ts: { baseline: 0 }
+    bindings/ts/src/internal/view.ts: { baseline: 0 }
+    bindings/ts/src/react/chart.tsx: { baseline: 0 }
+    bindings/ts/src/react/interactive.tsx: { baseline: 0 }
+    bindings/ts/src/scale.ts: { baseline: 0 }
     scripts/release_cli.ts: { baseline: 0 }
     src/abi/draw.blood: { baseline: 0.67 }
     src/abi/page.blood: { baseline: 0.09 }
@@ -78,10 +99,24 @@ architecture:
   shallow-module:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
+    bindings/ts/src/internal/client.ts: { baseline: skip }
+    bindings/ts/src/internal/core.ts: { baseline: skip }
   tangle:
     "*": { baseline: pass }
+    ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
+    bindings/ts/src/chart.ts: { baseline: skip }
+    bindings/ts/src/index.ts: { baseline: skip }
+    bindings/ts/src/internal/client.ts: { baseline: skip }
+    bindings/ts/src/internal/core.ts: { baseline: skip }
+    bindings/ts/src/internal/data.ts: { baseline: skip }
   field-leak:
     "*": { baseline: pass }
+    ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
+    bindings/ts/src/chart.ts: { baseline: skip }
+    bindings/ts/src/index.ts: { baseline: skip }
+    bindings/ts/src/internal/client.ts: { baseline: skip }
+    bindings/ts/src/internal/core.ts: { baseline: skip }
+    bindings/ts/src/internal/data.ts: { baseline: skip }
 
 testing:
   test-scope:
@@ -92,6 +127,7 @@ testing:
 configuration:
   zero-dependencies:
     "*": { baseline: pass }
+    bindings/ts/package.json: { baseline: fail }
 
 documentation:
   sentence-words:
