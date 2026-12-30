@@ -19,8 +19,10 @@ style:
     bindings/ts/src/client.test.ts: { baseline: fail }
     bindings/ts/src/handler.test.ts: { baseline: fail }
     bindings/ts/src/index.browser.test.ts: { baseline: fail }
+    bindings/ts/src/index.fuzz.test.ts: { baseline: fail }
     bindings/ts/src/index.test.ts: { baseline: fail }
     bindings/ts/src/internal/panel.test.ts: { baseline: fail }
+    bindings/ts/src/internal/round.browser.test.ts: { baseline: fail }
     bindings/ts/src/react/chart.browser.test.tsx: { baseline: fail }
     bindings/ts/src/react/chart.test.tsx: { baseline: fail }
     src/cli/draw.fuzz.test.ts: { baseline: fail }
@@ -28,6 +30,8 @@ style:
     src/cli/serve.test.ts: { baseline: fail }
     src/layout.test.ts: { baseline: fail }
     src/paint.test.ts: { baseline: fail }
+    src/round/layout.test.ts: { baseline: fail }
+    src/round/paint.test.ts: { baseline: fail }
     src/server/reply.test.ts: { baseline: fail }
     src/server/serve.fuzz.test.ts: { baseline: fail }
     src/server/serve.test.ts: { baseline: fail }
@@ -68,6 +72,7 @@ correctness:
     bindings/ts/src/internal/place.ts: { baseline: 0 }
     bindings/ts/src/internal/redraw.ts: { baseline: 0 }
     bindings/ts/src/internal/render.ts: { baseline: 0 }
+    bindings/ts/src/internal/round.ts: { baseline: 0 }
     bindings/ts/src/internal/server.ts: { baseline: 0 }
     bindings/ts/src/internal/spring.ts: { baseline: 0 }
     bindings/ts/src/internal/stage.ts: { baseline: 0 }
@@ -80,15 +85,11 @@ correctness:
     bindings/ts/src/scale.ts: { baseline: 0 }
     scripts/generate_abi.ts: { baseline: 0 }
     scripts/generate_themes.ts: { baseline: 0 }
-    src/abi/draw.blood: { baseline: 0.75 }
-    src/abi/page.blood: { baseline: 0.09 }
-    src/abi/scene.blood: { baseline: 0.13 }
-    src/abi/style.blood: { baseline: 1.5 }
-    src/abi/writer.blood: { baseline: 0.45 }
+    src/abi/draw.blood: { baseline: 0.5 }
     src/axis.blood: { baseline: 0.23 }
     src/chart.blood: { baseline: 0 }
     src/cli/csv.blood: { baseline: 0.5 }
-    src/cli/draw.blood: { baseline: 0.56 }
+    src/cli/draw.blood: { baseline: 0.5 }
     src/cli/main.blood: { baseline: 1 }
     src/cli/serve.blood: { baseline: 0.33 }
     src/color.blood: { baseline: 0.58 }
@@ -96,7 +97,7 @@ correctness:
     src/date.blood: { baseline: 1 }
     src/domain.blood: { baseline: 0.27 }
     src/draw.blood: { baseline: 1.67 }
-    src/drawing.blood: { baseline: 0.5 }
+    src/drawing.blood: { baseline: 0.46 }
     src/error.blood: { baseline: 1 }
     src/label.blood: { baseline: 0.6 }
     src/layout.blood: { baseline: 0.27 }
@@ -104,18 +105,38 @@ correctness:
     src/marks.blood: { baseline: 0.57 }
     src/number.blood: { baseline: 0.94 }
     src/order.blood: { baseline: 1 }
+    src/page/page.blood: { baseline: 0.17 }
+    src/page/reply.blood: { baseline: 0.6 }
+    src/page/scene.blood: { baseline: 0.12 }
+    src/page/style.blood: { baseline: 1.5 }
+    src/page/writer.blood: { baseline: 0.5 }
     src/paint.blood: { baseline: 0.6 }
-    src/parse.blood: { baseline: 0.09 }
+    src/parse.blood: { baseline: 0.08 }
     src/parse_axis.blood: { baseline: 0.6 }
     src/plan.blood: { baseline: 0.46 }
     src/preset.blood: { baseline: 0 }
     src/probe.blood: { baseline: 0.33 }
     src/reader.blood: { baseline: 0.64 }
+    src/round/abi/draw.blood: { baseline: 0.4 }
+    src/round/abi/scene.blood: { baseline: 0.17 }
+    src/round/arc.blood: { baseline: 0.2 }
+    src/round/chart.blood: { baseline: 0.5 }
+    src/round/data.blood: { baseline: 0.6 }
+    src/round/drawing.blood: { baseline: 0.33 }
+    src/round/flow.blood: { baseline: 0.3 }
+    src/round/label.blood: { baseline: 0.37 }
+    src/round/layout.blood: { baseline: 0.4 }
+    src/round/outline.blood: { baseline: 1.22 }
+    src/round/parse.blood: { baseline: 0.14 }
+    src/round/polar.blood: { baseline: 0.24 }
+    src/round/probe.blood: { baseline: 0.33 }
+    src/round/scene.blood: { baseline: 0.4 }
+    src/round/tree.blood: { baseline: 0.53 }
     src/scale.blood: { baseline: 1 }
     src/server/abi/export.blood: { baseline: 0.4 }
     src/server/payload.blood: { baseline: 0.33 }
     src/server/reply.blood: { baseline: 1 }
-    src/server/serve.blood: { baseline: 0.18 }
+    src/server/serve.blood: { baseline: 0.17 }
     src/spot.blood: { baseline: 1.43 }
     src/svg.blood: { baseline: 0.54 }
     src/symbol.blood: { baseline: 0.33 }
@@ -139,9 +160,11 @@ architecture:
   shallow-module:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
+    bindings/ts/src/chart.ts: { baseline: skip }
     bindings/ts/src/internal/client.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/round.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
     scripts/generate_themes.ts: { baseline: skip }
   tangle:
