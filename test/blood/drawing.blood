@@ -1,0 +1,36 @@
+/// Reads and times the SVG of a chart.
+namespace sanguine.testing
+
+/// Returns the time of one drawing in nanoseconds. The fastest of three runs has the least noise.
+pub fn time_of(chart: sanguine.chart.Chart) -> u64 fails { sanguine.Error } {
+    let least = std.u64.MAX
+    for _ in 0..3 {
+        let start = std.perf.now_ns()
+        let svg = sanguine.draw(chart, sanguine.theme.Theme.system(), .Auto)?
+        assert !svg.is_empty()
+        least = std.num.min(least, std.perf.now_ns() - start)
+    }
+    least
+}
+
+/// Parses the document, and returns the number of elements at its root.
+pub fn count_roots(svg: [u8]) -> u64 fails { xml.Error } {
+    let scanner = xml.Scanner.new()
+    scanner.try_push(svg)?
+    scanner.finish()
+    let depth: u64 = 0
+    let roots: u64 = 0
+    for _ in 0..1_000_000 {
+        match scanner.next()? {
+            .Token(token) => match token.kind {
+                .StartTag => { if depth == 0 { roots += 1 }; depth += 1 }
+                .EmptyTag => { if depth == 0 { roots += 1 } }
+                .EndTag => { depth -= 1 }
+                _ => {}
+            }
+            .Eof => { assert depth == 0; return roots }
+            .NeedMore => { assert false }
+        }
+    }
+    0
+}

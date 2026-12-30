@@ -1,80 +1,17 @@
 namespace sanguine.cli
 
-priv struct Served { out: str, exit: u8, file: str = "" }
-
-priv const SALES: str = "month,revenue,cost\nJan,41200,20100\nFeb,38900,19800\nMar,52300,24400\n"
-
-/// Process arguments for one invocation.
-priv layer Arguments(argv: Vec<str>): std.sys.Env {
-    fn var(name: str) -> Option<str> { .None }
-    fn var_bytes(name: str) -> Option<std.bytes.Bytes> { .None }
-    fn vars_bytes() -> Vec<std.sys.EnvEntryBytes> { [] }
-    fn arg(i: u64) -> Option<str> { if i < argv.len() { .Some(argv[i].clone()) } else { .None } }
-    fn arg_bytes(i: u64) -> Option<std.bytes.Bytes> {
-        if i >= argv.len() { return .None }
-        .Some(std.bytes.Bytes.from_vec(std.bytes.of_str(argv[i])))
-    }
-    fn hostname() -> str fails { std.sys.IoError } { "" }
-}
-
-/// Runs one invocation on host services that a test controls. The folder holds one theme file.
-priv fn serve(
-    argv: Vec<str>, input: str = "", theme: str = "",
-) -> Served fails { std.Malformed, std.NotFound } {
-    provide {
-        Arguments(argv), incur.Fetch.None, incur.Updater.None, std.sim.SimTapeStore,
-        std.sim.SimClockStore, std.sim.SimNetStore, std.sim.NetEnv, std.sys.MemFs,
-        std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Signals.Test, std.sys.Stdio.Capture,
-    } {
-        std.sys.Stdio.Capture.feed_text(input)
-        try { std.sys.Fs.write("theme.json", std.bytes.of_str(theme))? } catch {
-            std.sys.IoError { .. } => { assert false }
-        }
-        let exit = run()?
-        let file = std.sys.Fs.read_text("chart.svg") ?? ""
-        Served { out: std.sys.Stdio.Capture.stdout_text()?, exit, file }
-    }
-}
-
-test "the command line reports the version of the core" {
-    let served = serve(["--version"])?
-    assert served.exit == 0
-    assert served.out == "${sanguine.VERSION}\n"
-}
-
-test "an unknown command fails and names itself" {
-    let served = serve(["paint"])?
-    assert served.exit == 1
-    assert served.out.contains("'paint' is not a command for 'sanguine'")
-}
-
-test "serve refuses a port and a host that no server can use" {
-    let port = serve(["serve", "--port", "70000"])?
-    assert port.exit == 1
-    assert port.out.contains("--port takes 0 to 65535")
-    let host = serve(["serve", "--host", "example.com"])?
-    assert host.exit == 1
-    assert host.out.contains("--host takes an IP address")
-}
-
-test "an agent opens a session over MCP" {
-    let served = serve(["--mcp"], open_session())?
-    assert served.exit == 0
-    assert served.out.contains("\"name\":\"sanguine\"")
-}
-
 test "data on standard input becomes an SVG on standard output" {
-    let served = serve(["draw", "--title", "Sales", "--number", "$$"], SALES)?
+    let served = serve(["draw", "--title", "Sales", "--number", "$$"], sanguine.testing.SALES)?
     assert served.exit == 0
     assert served.out.starts_with("<svg")
     // Two number columns, three months, and one bar for each.
-    std.r#test.assert_eq("bars", count(served.out, "<path"), 6)
-    std.r#test.assert_eq("title", count(served.out, ">Sales</text>"), 1)
-    std.r#test.assert_eq("largest value", count(served.out, ">$$60K</text>"), 1)
+    std.r#test.assert_eq("bars", sanguine.testing.count(served.out, "<path"), 6)
+    std.r#test.assert_eq("title", sanguine.testing.count(served.out, ">Sales</text>"), 1)
+    std.r#test.assert_eq("largest value", sanguine.testing.count(served.out, ">$$60K</text>"), 1)
 }
 
 test "the out option writes the SVG to a file and reports its path" {
-    let served = serve(["draw", "--out", "chart.svg", "--json"], SALES)?
+    let served = serve(["draw", "--out", "chart.svg", "--json"], sanguine.testing.SALES)?
     assert served.exit == 0
     assert served.file.ends_with("</svg>\n")
     assert served.out.contains("\"out\": \"chart.svg\"")
@@ -92,12 +29,6 @@ test "a text above the limit fails, because each row of a label repeats it" {
     }
 }
 
-test "a quoted name keeps its comma" {
-    let served = serve(["draw", "--y", "city"], "city,people\n\"Portland, Maine\",68408\n")?
-    assert served.exit == 0
-    assert served.out.contains(">Portland, Maine</text>")
-}
-
 test "a chart file describes its own marks" {
     let data = r#""data":[{"k":"a","v":-2},{"k":"b","v":4}]"#
     let bar = r#"{"type":"bar","x":"k","y":"v","label":true}"#
@@ -109,24 +40,14 @@ test "a chart file describes its own marks" {
     assert served.out.contains(">-2</text>")
 }
 
-test "a first column with dates becomes a line, and a gap in the data breaks it" {
-    let days = "day,visits\n2026-01-01,5\n2026-01-02,7\n2026-01-03,\n2026-01-04,6\n2026-01-05,9\n"
-    let served = serve(["draw"], days)?
-    assert served.exit == 0
-    assert served.out.contains(">Jan 1</text>")
-    // One path holds the line. It starts once, and once more after the gap.
-    let path = served.out.split("fill=\"none\"")[0].split("<path d=\"")[1].clone()
-    std.r#test.assert_eq("pieces", count(path, "M"), 2)
-}
-
 test "each option for a mark draws its columns with that mark" {
-    let served = serve(["draw", "--bar", "revenue", "--line", "cost"], SALES)?
+    let served = serve(["draw", "--bar", "revenue", "--line", "cost"], sanguine.testing.SALES)?
     assert served.exit == 0
-    std.r#test.assert_eq("lines", count(served.out, "fill=\"none\""), 1)
-    let dots = serve(["draw", "--x", "revenue", "--dot", "cost"], SALES)?
+    std.r#test.assert_eq("lines", sanguine.testing.count(served.out, "fill=\"none\""), 1)
+    let dots = serve(["draw", "--x", "revenue", "--dot", "cost"], sanguine.testing.SALES)?
     assert dots.exit == 0
     // Three dots, and none in a legend, because one series needs no legend.
-    std.r#test.assert_eq("dots", count(dots.out, "<circle"), 3)
+    std.r#test.assert_eq("dots", sanguine.testing.count(dots.out, "<circle"), 3)
 }
 
 test "a log axis has powers of ten, and refuses zero" {
@@ -142,8 +63,8 @@ test "a log axis has powers of ten, and refuses zero" {
 
 test "two charts on one page keep their own dark colors" {
     // The drawings share one page, so the name of a class must mean one color.
-    let bars = serve(["draw"], SALES)?
-    let line = serve(["draw", "--line", "cost"], SALES)?
+    let bars = serve(["draw"], sanguine.testing.SALES)?
+    let line = serve(["draw", "--line", "cost"], sanguine.testing.SALES)?
     let shared: u64 = 0
     for rule in line.out.split(" .sg-")[1..] {
         let name = rule.split(" ")[0].clone()
@@ -155,19 +76,19 @@ test "two charts on one page keep their own dark colors" {
 }
 
 test "corners are square, and the radius option rounds them" {
-    let square = serve(["draw"], SALES)?
+    let square = serve(["draw"], sanguine.testing.SALES)?
     assert !square.out.contains("A6 6")
-    let round = serve(["draw", "--radius", "6"], SALES)?
+    let round = serve(["draw", "--radius", "6"], sanguine.testing.SALES)?
     assert round.out.contains("A6 6")
     assert round.out.contains("rx=\"6\"")
 }
 
 test "a theme changes the look, and the default theme changes nothing" {
-    let plain = serve(["draw"], SALES)?
-    let system = serve(["draw", "--theme", "system"], SALES)?
+    let plain = serve(["draw"], sanguine.testing.SALES)?
+    let system = serve(["draw", "--theme", "system"], sanguine.testing.SALES)?
     assert system.exit == 0
     assert system.out == plain.out
-    let ink = serve(["draw", "--title", "Sales", "--theme", "ink"], SALES)?
+    let ink = serve(["draw", "--title", "Sales", "--theme", "ink"], sanguine.testing.SALES)?
     assert ink.exit == 0
     assert ink.out.contains("fill=\"#FBF9F4\"")
     assert ink.out.contains("'New York'")
@@ -190,10 +111,10 @@ test "a theme draws the same bytes from its name, its file, and a chart" {
 }
 
 test "a theme that nobody knows fails and lists the themes" {
-    let option = serve(["draw", "--theme", "neon"], SALES)?
+    let option = serve(["draw", "--theme", "neon"], sanguine.testing.SALES)?
     assert option.exit == 1
     assert option.out.contains("one of: blueprint, ink, soft, system. No file is at 'neon'")
-    let chart = serve(["draw"], with_bar("", "\"theme\":\"neon\","))?
+    let chart = serve(["draw"], sanguine.testing.with_bar("", "\"theme\":\"neon\","))?
     assert chart.exit == 1
     assert chart.out.contains("theme: 'neon' is not a theme, expected one of: blueprint, ink")
 }
@@ -214,7 +135,7 @@ test "a mistake in a theme names its place" {
         ("{\"motion\":{\"key_s\":60}}", "theme.motion.key_s: expected a number from 0 to 2"),
     ]
     for case in cases {
-        let served = serve(["draw"], with_bar("", "\"theme\":${case.0},"))?
+        let served = serve(["draw"], sanguine.testing.with_bar("", "\"theme\":${case.0},"))?
         assert served.exit == 1
         if !served.out.contains(case.1) { std.r#test.fail_msg("${case.1}: ${served.out}") }
     }
@@ -233,7 +154,7 @@ test "a theme cannot add an address or a rule to a drawing" {
         "{\"colors\":{\"series\":[{${two},\"pattern\":{\"path\":\"${tile}\"}}]}}",
     ]
     for theme in cases {
-        let served = serve(["draw", "--theme", "theme.json"], SALES, theme)?
+        let served = serve(["draw", "--theme", "theme.json"], sanguine.testing.SALES, theme)?
         assert served.exit == 1
         assert !served.out.contains("<svg")
     }
@@ -241,14 +162,14 @@ test "a theme cannot add an address or a rule to a drawing" {
 
 test "a gradient and a pattern become one definition for all bars" {
     let blend = "\"gradient\":{\"angle\":45,\"stops\":[[0,\"#0088FF\"],[1,\"background\",0.5]]}"
-    let bars = serve(["draw"], with_bar(",\"fill\":{${blend}}", ""))?
+    let bars = serve(["draw"], sanguine.testing.with_bar(",\"fill\":{${blend}}", ""))?
     assert bars.exit == 0
-    std.r#test.assert_eq("gradients", count(bars.out, "<linearGradient"), 1)
-    std.r#test.assert_eq("uses", count(bars.out, "fill=\"url(#sg-"), 2)
-    let dots = serve(["draw"], with_bar(",\"fill\":{\"pattern\":\"dots\"}", ""))?
+    std.r#test.assert_eq("gradients", sanguine.testing.count(bars.out, "<linearGradient"), 1)
+    std.r#test.assert_eq("uses", sanguine.testing.count(bars.out, "fill=\"url(#sg-"), 2)
+    let dots = serve(["draw"], sanguine.testing.with_bar(",\"fill\":{\"pattern\":\"dots\"}", ""))?
     assert dots.exit == 0
-    std.r#test.assert_eq("patterns", count(dots.out, "<pattern"), 1)
-    std.r#test.assert_eq("uses", count(dots.out, "fill=\"url(#sg-"), 2)
+    std.r#test.assert_eq("patterns", sanguine.testing.count(dots.out, "<pattern"), 1)
+    std.r#test.assert_eq("uses", sanguine.testing.count(dots.out, "fill=\"url(#sg-"), 2)
 }
 
 test "a mistake in the paint of a mark names its place" {
@@ -265,7 +186,7 @@ test "a mistake in the paint of a mark names its place" {
         ("\"ends\":\"square\"", "marks[0].ends:"),
     ]
     for case in cases {
-        let served = serve(["draw"], with_bar(",${case.0}", ""))?
+        let served = serve(["draw"], sanguine.testing.with_bar(",${case.0}", ""))?
         assert served.exit == 1
         if !served.out.contains(case.1) { std.r#test.fail_msg("${case.1}: ${served.out}") }
     }
@@ -273,7 +194,7 @@ test "a mistake in the paint of a mark names its place" {
 
 test "code for a mark works in TypeScript only" {
     for key in ["shape", "style"] {
-        let served = serve(["draw"], with_bar(",\"${key}\":\"fill: red\"", ""))?
+        let served = serve(["draw"], sanguine.testing.with_bar(",\"${key}\":\"fill: red\"", ""))?
         assert served.exit == 1
         let reason = "holds code. Only render, mount, and React take it"
         assert served.out.contains("marks[0].${key}: ${key} ${reason}")
@@ -296,7 +217,7 @@ test "a mark in a higher layer lies above the marks after it" {
 }
 
 test "a wrong column fails and names the columns of the data" {
-    let served = serve(["draw", "--bar", "profit"], SALES)?
+    let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1
     assert served.out.contains("no column 'profit', the data has: month, revenue, cost")
 }
@@ -321,27 +242,9 @@ test "an agent finds the draw command over MCP, and must name a file" {
     let list = "{${version},\"id\":1,\"method\":\"tools/list\"}"
     let params = "{\"name\":\"draw\",\"arguments\":{}}"
     let call = "{${version},\"id\":2,\"method\":\"tools/call\",\"params\":${params}}"
-    let served = serve(["--mcp"], "${open_session()}${list}\n${call}\n")?
+    let served = serve(["--mcp"], "${sanguine.testing.open_session()}${list}\n${call}\n")?
     assert served.out.contains("\"name\":\"draw\"")
     // A server would never return, so an agent cannot start one.
     assert !served.out.contains("\"name\":\"serve\"")
     assert served.out.contains("over MCP, draw needs a file")
-}
-
-/// Returns a chart with two bars. `mark` and `chart` add keys.
-priv fn with_bar(mark: str, chart: str) -> str {
-    let data = "\"data\":[{\"k\":\"a\",\"v\":2},{\"k\":\"b\",\"v\":5}]"
-    let bar = "{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\"${mark}}"
-    "{${chart}${data},\"marks\":[${bar}]}"
-}
-
-priv fn count(text: str, part: str) -> u64 { text.split(part).len() - 1 }
-
-/// Returns the first message of an MCP client.
-priv fn open_session() -> str {
-    let client = "{\"name\":\"agent\",\"version\":\"1\"}"
-    let version = "\"protocolVersion\":\"2025-06-18\""
-    let params = "{${version},\"capabilities\":{},\"clientInfo\":${client}}"
-    let head = "\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\""
-    "{${head},\"params\":${params}}\n"
 }

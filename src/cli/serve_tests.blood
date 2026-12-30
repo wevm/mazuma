@@ -1,0 +1,10 @@
+namespace sanguine.cli
+
+test "serve refuses a port and a host that no server can use" {
+    let port = serve(["serve", "--port", "70000"])?
+    assert port.exit == 1
+    assert port.out.contains("--port takes 0 to 65535")
+    let host = serve(["serve", "--host", "example.com"])?
+    assert host.exit == 1
+    assert host.out.contains("--host takes an IP address")
+}

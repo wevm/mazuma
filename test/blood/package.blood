@@ -1,0 +1,9 @@
+/// Tools for the tests of the core. Only `test_deps` name this package, so no build holds it.
+Package {
+    name: "sanguine.testing"
+    caps: []
+    deps: [
+        Dep { name: "sanguine", source: .Path { path: "../../src" }, caps: [] }
+        Dep { name: "xml", source: .Blood }
+    ]
+}

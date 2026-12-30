@@ -1,0 +1,25 @@
+/// Runs the command line in a test. `package.blood` keeps this file out of each build. It lies here
+/// and not below `test/`, because Blood builds no program that another package depends on.
+namespace sanguine.cli
+
+priv struct Served { out: str, exit: u8, file: str = "" }
+
+/// Runs one invocation on host services that a test controls. The folder holds one theme file.
+priv fn serve(
+    argv: Vec<str>, input: str = "", theme: str = "",
+) -> Served fails { std.Malformed, std.NotFound } {
+    provide {
+        sanguine.testing.Arguments(argv), incur.Fetch.None, incur.Updater.None,
+        std.sim.SimTapeStore, std.sim.SimClockStore, std.sim.SimNetStore, std.sim.NetEnv,
+        std.sys.MemFs, std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Signals.Test,
+        std.sys.Stdio.Capture,
+    } {
+        std.sys.Stdio.Capture.feed_text(input)
+        try { std.sys.Fs.write("theme.json", std.bytes.of_str(theme))? } catch {
+            std.sys.IoError { .. } => { assert false }
+        }
+        let exit = run()?
+        let file = std.sys.Fs.read_text("chart.svg") ?? ""
+        Served { out: std.sys.Stdio.Capture.stdout_text()?, exit, file }
+    }
+}

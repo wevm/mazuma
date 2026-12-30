@@ -1,0 +1,17 @@
+namespace sanguine.cli
+
+test "a quoted name keeps its comma" {
+    let served = serve(["draw", "--y", "city"], "city,people\n\"Portland, Maine\",68408\n")?
+    assert served.exit == 0
+    assert served.out.contains(">Portland, Maine</text>")
+}
+
+test "a first column with dates becomes a line, and a gap in the data breaks it" {
+    let days = "day,visits\n2026-01-01,5\n2026-01-02,7\n2026-01-03,\n2026-01-04,6\n2026-01-05,9\n"
+    let served = serve(["draw"], days)?
+    assert served.exit == 0
+    assert served.out.contains(">Jan 1</text>")
+    // One path holds the line. It starts once, and once more after the gap.
+    let path = served.out.split("fill=\"none\"")[0].split("<path d=\"")[1].clone()
+    std.r#test.assert_eq("pieces", sanguine.testing.count(path, "M"), 2)
+}

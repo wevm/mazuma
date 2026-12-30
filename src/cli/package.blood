@@ -24,4 +24,16 @@ Package {
             caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
         }
     ]
+    test_deps: [
+        Dep { name: "sanguine.testing", source: .Path { path: "../../test/blood" }, caps: [] }
+    ]
+    batches: [
+        // No build loads this batch.
+        Batch {
+            name: "tests"
+            marks: [.Test, .Leaf]
+            include: ["src/cli/*_tests.blood", "src/cli/testing.blood"]
+        }
+        Batch { name: "cli", include: ["src/cli/*.blood"] }
+    ]
 }

@@ -1,0 +1,216 @@
+/// Random charts from a seed. A chart keeps the facts that its checks count from.
+namespace sanguine.testing
+
+/// The largest numbers that the plain labels can write without loss.
+priv const PLAIN_MAX: f64 = 1e8
+
+/// What the names, the numbers, or the dates on the base axis are.
+@derive(Copy, Eq)
+pub enum Base { Name, Number, Date }
+
+/// What the generator put into a chart. The checks count from this, and not from the scene.
+pub struct Case {
+    chart: sanguine.chart.Chart
+    base: Base
+    /// Whether values grow to the right.
+    is_level: bool
+    is_log: bool
+    is_signed: bool
+    /// Whether every label of the value axis is a plain number.
+    is_plain: bool
+    /// The number of value columns.
+    fields: u64
+    theme: sanguine.theme.Theme
+}
+
+pub fn random_chart(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
+    let base: Base = match random.below(4) { 0 => .Number, 1 => .Date, _ => .Name }
+    let fields = 1 + random.below(4)
+    let is_log = random.below(8) == 0
+    let size = std.f64.pow(10.0, random.range_f64(-7.0, 12.0))
+    let is_signed = !is_log && random.below(3) == 0
+    let table = make_table(base, fields, size, (is_log, is_signed), mut random)?
+    let is_level = random.below(3) == 0
+    let is_plain = size > 1.0 && size < PLAIN_MAX && random.below(3) == 0
+    let case = Case {
+        chart: .{ data: table, marks: [] }, base, is_level, is_log, is_signed, is_plain, fields,
+        theme: make_theme(mut random)?,
+    }
+    let count = 1 + random.below(3)
+    for _ in 0..count { case.chart.marks.push(make_mark(case, mut random)) }
+    decorate(mut case, size, mut random)
+    case
+}
+
+/// Returns the default theme, or one with random fonts, sizes, and gaps.
+priv fn make_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sanguine.Error } {
+    if random.below(2) == 0 { return sanguine.theme.Theme.system() }
+    let letters = if random.below(2) == 0 { "letter" } else { "stretch" }
+    let width = random.range_f64(0.5, 1.5)
+    let texts: Vec<str> = []
+    for name in ["axis", "caption", "label", "legend", "summary", "title"] {
+        let size = random.range_f64(8.0, 24.0)
+        texts.push("\"${name}\":{\"size\":${size},\"line\":${size * random.range_f64(1.1, 1.6)}}")
+    }
+    let spaces: Vec<str> = []
+    for name in ["header", "inset", "label", "legend", "padding", "swatch"] {
+        spaces.push("\"${name}\":${random.range_f64(8.0, 22.0)}")
+    }
+    let bars: Vec<str> = []
+    for name in ["edge", "group_gap", "radius", "stack_gap"] {
+        bars.push("\"${name}\":${random.range_f64(0.0, 12.0)}")
+    }
+    for name in ["group_share", "share"] { bars.push("\"${name}\":${random.range_f64(0.05, 1.0)}") }
+    let font = "{\"families\":[\"Any\"],\"${letters}\":${width}}"
+    let parts: Vec<str> = [
+        "\"fonts\":{\"text\":${font},\"title\":${font}}", "\"text\":{${std.text.join(texts, ",")}}",
+        "\"space\":{${std.text.join(spaces, ",")}}", "\"bar\":{${std.text.join(bars, ",")}}",
+    ]
+    let text = "{${std.text.join(parts, ",")}}"
+    sanguine.theme.Theme.read(sanguine.reader.parse(text)?, "theme")?
+}
+
+priv fn make_table(
+    base: Base, fields: u64, size: f64, signs: (bool, bool), mut random: std.rand.Rng,
+) -> sanguine.table.Table fails { sanguine.Error } {
+    let rows = 1 + random.below(if random.below(4) == 0 { 200 } else { 14 })
+    let names: Vec<str> = ["base"]
+    for f in 0..fields { names.push("v${f}") }
+    let table = sanguine.table.Table.new(names)?
+    let is_log = signs.0
+    let is_signed = signs.1
+    let at = random.range_f64(-50.0, 50.0).floor()
+    for row in 0..rows {
+        at += 1.0 + random.below(3).to_f64()
+        let first: sanguine.table.Cell = match base {
+            .Name => .Text(make_name(row, mut random)),
+            .Number => .Number(at),
+            .Date => {
+                let time = 20000.0 * sanguine.date.DAY + at * sanguine.date.DAY
+                .Text(sanguine.date.format(time, "%Y-%m-%d") ?? "")
+            }
+        }
+        let cells: Vec<sanguine.table.Cell> = [first]
+        for _ in 0..fields {
+            if random.below(12) == 0 { cells.push(.Empty); continue }
+            let least = if is_signed { -size } else if is_log { size / 1000.0 } else { 0.0 }
+            let value = random.range_f64(least, size)
+            cells.push(.Number(if !is_log && random.below(20) == 0 { 0.0 } else { value }))
+        }
+        table.push_row(cells)?
+    }
+    table
+}
+
+/// Returns a name that no other category has.
+priv fn make_name(index: u64, mut random: std.rand.Rng) -> str {
+    let words = [
+        "Q", "North ", "<b>", "Übergröße ", "東京 ", "a & b ",
+        "Middle East and North Africa ",
+    ]
+    "${words[random.below(words.len)]}${index}"
+}
+
+/// Returns a mark over the base column and some of the value columns.
+priv fn make_mark(case: Case, mut random: std.rand.Rng) -> sanguine.chart.Mark {
+    let curves: [sanguine.curve.Curve; 6] = [
+        .Linear, .Monotone, .Natural, .Cardinal(0.0), .StepBefore, .Step,
+    ]
+    let line = sanguine.chart.Line {
+        curve: .Some(curves[random.below(curves.len)]), connect: random.below(3) == 0,
+        points: match random.below(3) { 0 => .All, 1 => .Hidden, _ => .Ends },
+    }
+    let kind: sanguine.chart.Kind = match random.below(6) {
+        0 => .Line(line),
+        1 => if case.is_log { .Line(line) } else { .Area(line) },
+        2 => .Dot(.{ size_range: (6.0, 20.0) }),
+        3 => .Text(.{}),
+        _ => if case.is_log { .Line(line) } else { .Bar(.{}) },
+    }
+    let mark = sanguine.chart.Mark.new(kind)
+    let is_entry = mark.kind is .Area(_) | .Bar(_) | .Line(_)
+    let base: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Field("base")]
+    let values: Vec<sanguine.chart.Channel> = []
+    for f in 0..case.fields { if is_entry || f == 0 { values.push(.Field("v${f}")) } }
+    if case.is_level { mark.x = values; mark.y = base } else { mark.x = base; mark.y = values }
+    mark.is_upright = .Some(!case.is_level)
+    if mark.kind is .Text(_) || random.below(4) == 0 { mark.label = .Some(.{}) }
+    if mark.kind is .Area(_) | .Bar(_) && random.below(2) == 0 {
+        mark.stack = .Some("all")
+        // The marks of one stack share its offset.
+        mark.offset = match case.chart.data.len() % 4 {
+            0 => .Percent,
+            1 => if case.is_signed { .Sign } else { .Center },
+            _ => .Sign,
+        }
+    }
+    mark
+}
+
+/// Adds the parts around the marks.
+priv fn decorate(mut case: Case, size: f64, mut random: std.rand.Rng) {
+    if random.below(2) == 0 { case.chart.title = "A & B < \"C\"" }
+    if random.below(4) == 0 { case.chart.subtitle = "Per day" }
+    if random.below(3) == 0 { case.chart.summary = .Total }
+    case.chart.legend = match random.below(6) {
+        0 => .Top,
+        1 => .Right,
+        2 => .Left,
+        3 => .Hidden,
+        _ => .Auto,
+    }
+    case.chart.width = random.range_f64(200.0, 1600.0)
+    if random.below(3) == 0 { case.chart.height = .Some(random.range_f64(160.0, 900.0)) }
+    let value = sanguine.chart.Axis { name: if case.is_level { "x" } else { "y" } }
+    if case.is_log { value.kind = .Log }
+    value.is_reversed = random.below(6) == 0
+    if case.is_plain { value.format = .Some(".4f") }
+    if random.below(5) == 0 { value.title = "Value" }
+    if random.below(5) == 0 { value.ticks = .Some(1 + random.below(9)) }
+    if random.below(5) == 0 && !case.is_level { value.side = .Some(.Left) }
+    let base = sanguine.chart.Axis { name: if case.is_level { "y" } else { "x" } }
+    if case.base is .Name { base.kind = .Category }
+    base.is_reversed = random.below(6) == 0
+    if random.below(5) == 0 { base.title = "Base" }
+    if random.below(5) == 0 && !case.is_level {
+        base.labeling = match random.below(4) { 0 => .Start, 1 => .End, 2 => .Even, _ => .Both }
+    }
+    if random.below(8) == 0 && !case.is_level { base.rotate = random.range_f64(-90.0, 90.0) }
+    case.chart.axes = [value, base]
+    // A bar on numbers names each of them.
+    for mark in case.chart.marks {
+        if mark.kind is .Bar(_) && case.base is .Number { case.base = .Name }
+    }
+    if random.below(4) == 0 && !case.is_log && !is_percent(case) {
+        let rule = sanguine.chart.Mark.new(.Rule(.{}))
+        let at: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Number(size / 2.0)]
+        if case.is_level { rule.x = at } else { rule.y = at }
+        rule.label = .Some(.{ text: "Goal" })
+        case.chart.marks.push(rule)
+    }
+}
+
+priv fn is_percent(case: Case) -> bool {
+    for mark in case.chart.marks { if mark.offset is .Percent { return true } }
+    false
+}
+
+/// Returns bars with a label on each, and one text that wraps over many lines.
+pub fn long_chart(rows: u64) -> sanguine.chart.Chart fails { sanguine.Error } {
+    let table = sanguine.table.Table.new(["name", "value"])?
+    for i in 0..rows { table.push_row([.Text("name ${i}"), .Number((i % 97).to_f64())])? }
+    let bar = sanguine.chart.Mark.new(.Bar(.{}))
+    bar.x = [.Field("name")]
+    bar.y = [.Field("value")]
+    bar.label = .Some(sanguine.chart.Label {})
+    let words = std.bytes.Bytes.new()
+    for _ in 0..rows * 4 { words.push_str("word ") }
+    let note = sanguine.table.Table.new(["name", "value", "note"])?
+    note.push_row([.Text("name 0"), .Number(1.0), .Text(words.to_str() ?? "")])?
+    let options = sanguine.chart.Text { text: .Some(.Field("note")), max_width: .Some(4e3) }
+    let text = sanguine.chart.Mark.new(.Text(options))
+    text.x = [.Field("name")]
+    text.y = [.Field("value")]
+    text.data = .Some(note)
+    sanguine.chart.Chart { data: table, marks: [bar, text] }
+}

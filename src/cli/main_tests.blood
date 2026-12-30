@@ -1,0 +1,19 @@
+namespace sanguine.cli
+
+test "the command line reports the version of the core" {
+    let served = serve(["--version"])?
+    assert served.exit == 0
+    assert served.out == "${sanguine.VERSION}\n"
+}
+
+test "an unknown command fails and names itself" {
+    let served = serve(["paint"])?
+    assert served.exit == 1
+    assert served.out.contains("'paint' is not a command for 'sanguine'")
+}
+
+test "an agent opens a session over MCP" {
+    let served = serve(["--mcp"], sanguine.testing.open_session())?
+    assert served.exit == 0
+    assert served.out.contains("\"name\":\"sanguine\"")
+}

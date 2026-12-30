@@ -1,0 +1,36 @@
+/// Input for the command line, and the arguments of a process.
+namespace sanguine.testing
+
+pub const SALES: str = "month,revenue,cost\nJan,41200,20100\nFeb,38900,19800\nMar,52300,24400\n"
+
+/// Process arguments for one invocation.
+pub layer Arguments(argv: Vec<str>): std.sys.Env {
+    fn var(name: str) -> Option<str> { .None }
+    fn var_bytes(name: str) -> Option<std.bytes.Bytes> { .None }
+    fn vars_bytes() -> Vec<std.sys.EnvEntryBytes> { [] }
+    fn arg(i: u64) -> Option<str> { if i < argv.len() { .Some(argv[i].clone()) } else { .None } }
+    fn arg_bytes(i: u64) -> Option<std.bytes.Bytes> {
+        if i >= argv.len() { return .None }
+        .Some(std.bytes.Bytes.from_vec(std.bytes.of_str(argv[i])))
+    }
+    fn hostname() -> str fails { std.sys.IoError } { "" }
+}
+
+/// Returns a chart with two bars. `mark` and `chart` add keys.
+pub fn with_bar(mark: str, chart: str) -> str {
+    let data = "\"data\":[{\"k\":\"a\",\"v\":2},{\"k\":\"b\",\"v\":5}]"
+    let bar = "{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\"${mark}}"
+    "{${chart}${data},\"marks\":[${bar}]}"
+}
+
+/// Returns how often a text holds a part.
+pub fn count(text: str, part: str) -> u64 { text.split(part).len() - 1 }
+
+/// Returns the first message of an MCP client.
+pub fn open_session() -> str {
+    let client = "{\"name\":\"agent\",\"version\":\"1\"}"
+    let version = "\"protocolVersion\":\"2025-06-18\""
+    let params = "{${version},\"capabilities\":{},\"clientInfo\":${client}}"
+    let head = "\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\""
+    "{${head},\"params\":${params}}\n"
+}

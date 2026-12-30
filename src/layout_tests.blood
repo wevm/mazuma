@@ -1,0 +1,57 @@
+namespace sanguine.layout
+
+priv const CHARTS: u64 = 10_000
+
+test "ten thousand random charts keep every mark and label in its place" {
+    let drawn: u64 = 0
+    let seen: Vec<str> = []
+    for seed in 0..CHARTS {
+        let random = std.rand.seeded(seed)
+        let case = sanguine.testing.random_chart(mut random)?
+        match try sanguine.layout.arrange(case.chart, case.theme) {
+            .Err(problem) => {
+                // A small chart can lack the space for its labels. No other failure is valid here.
+                let is_small = problem.path == "width" || problem.path == "height"
+                if !is_small { std.r#test.fail_msg("seed ${seed}: ${problem.text()}") }
+            }
+            .Ok(scene) => {
+                drawn += 1
+                let problems = [
+                    sanguine.testing.count_problem(case, scene),
+                    sanguine.testing.place_problem(scene),
+                    sanguine.testing.overlap_problem(scene),
+                    sanguine.testing.scale_problem(case, scene),
+                    sanguine.testing.text_problem(scene, case.theme),
+                ]
+                for problem in problems {
+                    if problem is .Some(text) { seen.push("seed ${seed}: ${text}") }
+                }
+            }
+        }
+    }
+    if !seen.is_empty() { std.r#test.fail_msg(std.text.join(seen, "\n")) }
+    assert drawn > CHARTS * 9 / 10
+}
+
+test "a narrow chart keeps short names whole and marks tall" {
+    let months = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
+    let table = sanguine.table.Table.new(["month", "revenue"])?
+    for i in 0..months.len() {
+        table.push_row([.Text(months[i].clone()), .Number(40.0 + i.to_f64())])?
+    }
+    let bar = sanguine.chart.Mark.new(.Bar(.{}))
+    bar.x = [.Field("month")]
+    bar.y = [.Field("revenue")]
+    let chart = sanguine.chart.Chart { data: table, marks: [bar] }
+    chart.width = 342.0
+    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.system())?
+    let names: u64 = 0
+    for text in scene.texts {
+        assert !text.text.contains("…")
+        if scene.categories.contains(text.text) { names += 1 }
+    }
+    assert names >= 6
+    assert scene.plot.height >= 160.0
+}
