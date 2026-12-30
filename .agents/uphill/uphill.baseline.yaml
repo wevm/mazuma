@@ -21,8 +21,12 @@ style:
     bindings/ts/src/index.browser.test.ts: { baseline: fail }
     bindings/ts/src/index.fuzz.test.ts: { baseline: fail }
     bindings/ts/src/index.test.ts: { baseline: fail }
+    bindings/ts/src/internal/explore.browser.test.ts: { baseline: fail }
+    bindings/ts/src/internal/panel.browser.test.ts: { baseline: fail }
     bindings/ts/src/internal/panel.test.ts: { baseline: fail }
     bindings/ts/src/internal/round.browser.test.ts: { baseline: fail }
+    bindings/ts/src/internal/sync.browser.test.ts: { baseline: fail }
+    bindings/ts/src/internal/zoom.browser.test.ts: { baseline: fail }
     bindings/ts/src/react/chart.browser.test.tsx: { baseline: fail }
     bindings/ts/src/react/chart.test.tsx: { baseline: fail }
     src/cli/draw.fuzz.test.ts: { baseline: fail }
@@ -61,24 +65,36 @@ correctness:
     bindings/ts/src/errors.ts: { baseline: 0 }
     bindings/ts/src/handler.ts: { baseline: 0 }
     bindings/ts/src/index.ts: { baseline: 0 }
+    bindings/ts/src/internal/attach.ts: { baseline: 0 }
+    bindings/ts/src/internal/brush.ts: { baseline: 0 }
     bindings/ts/src/internal/client.ts: { baseline: 0 }
     bindings/ts/src/internal/core.ts: { baseline: 0 }
     bindings/ts/src/internal/curve.ts: { baseline: 0 }
     bindings/ts/src/internal/custom.ts: { baseline: 0 }
     bindings/ts/src/internal/dom.ts: { baseline: 0 }
+    bindings/ts/src/internal/explore.ts: { baseline: 0 }
+    bindings/ts/src/internal/explorer.ts: { baseline: 0 }
+    bindings/ts/src/internal/frame.ts: { baseline: 0 }
+    bindings/ts/src/internal/gestures.ts: { baseline: 0 }
     bindings/ts/src/internal/library.ts: { baseline: 0 }
+    bindings/ts/src/internal/motion.ts: { baseline: 0 }
     bindings/ts/src/internal/page.ts: { baseline: 0 }
     bindings/ts/src/internal/panel.ts: { baseline: 0 }
     bindings/ts/src/internal/place.ts: { baseline: 0 }
+    bindings/ts/src/internal/range.ts: { baseline: 0 }
     bindings/ts/src/internal/redraw.ts: { baseline: 0 }
     bindings/ts/src/internal/render.ts: { baseline: 0 }
+    bindings/ts/src/internal/room.ts: { baseline: 0 }
     bindings/ts/src/internal/round.ts: { baseline: 0 }
     bindings/ts/src/internal/server.ts: { baseline: 0 }
+    bindings/ts/src/internal/spot.ts: { baseline: 0 }
     bindings/ts/src/internal/spring.ts: { baseline: 0 }
     bindings/ts/src/internal/stage.ts: { baseline: 0 }
+    bindings/ts/src/internal/sync.ts: { baseline: 0 }
     bindings/ts/src/internal/target.ts: { baseline: 0 }
     bindings/ts/src/internal/theme_files.ts: { baseline: 0 }
     bindings/ts/src/internal/view.ts: { baseline: 0 }
+    bindings/ts/src/internal/zoom.ts: { baseline: 0 }
     bindings/ts/src/react/chart.tsx: { baseline: 0 }
     bindings/ts/src/react/interactive.tsx: { baseline: 0 }
     bindings/ts/src/react/markup.ts: { baseline: 0 }
@@ -86,7 +102,7 @@ correctness:
     scripts/generate_abi.ts: { baseline: 0 }
     scripts/generate_themes.ts: { baseline: 0 }
     src/abi/draw.blood: { baseline: 0.5 }
-    src/axis.blood: { baseline: 0.23 }
+    src/axis.blood: { baseline: 0.29 }
     src/chart.blood: { baseline: 0 }
     src/cli/csv.blood: { baseline: 0.5 }
     src/cli/draw.blood: { baseline: 0.5 }
@@ -97,25 +113,29 @@ correctness:
     src/date.blood: { baseline: 1 }
     src/domain.blood: { baseline: 0.27 }
     src/draw.blood: { baseline: 1.67 }
-    src/drawing.blood: { baseline: 0.46 }
+    src/drawing.blood: { baseline: 0.5 }
     src/error.blood: { baseline: 1 }
     src/label.blood: { baseline: 0.6 }
-    src/layout.blood: { baseline: 0.27 }
+    src/layout.blood: { baseline: 0.32 }
     src/legend.blood: { baseline: 0.33 }
-    src/marks.blood: { baseline: 0.57 }
+    src/marks.blood: { baseline: 0.64 }
     src/number.blood: { baseline: 0.94 }
     src/order.blood: { baseline: 1 }
+    src/pack.blood: { baseline: 0.75 }
     src/page/page.blood: { baseline: 0.17 }
     src/page/reply.blood: { baseline: 0.6 }
+    src/page/request.blood: { baseline: 0 }
     src/page/scene.blood: { baseline: 0.12 }
     src/page/style.blood: { baseline: 1.5 }
     src/page/writer.blood: { baseline: 0.5 }
+    src/page/zoom.blood: { baseline: 1 }
     src/paint.blood: { baseline: 0.6 }
     src/parse.blood: { baseline: 0.08 }
     src/parse_axis.blood: { baseline: 0.6 }
-    src/plan.blood: { baseline: 0.46 }
+    src/parse_zoom.blood: { baseline: 0 }
+    src/plan.blood: { baseline: 0.56 }
     src/preset.blood: { baseline: 0 }
-    src/probe.blood: { baseline: 0.33 }
+    src/probe.blood: { baseline: 0.38 }
     src/reader.blood: { baseline: 0.64 }
     src/round/abi/draw.blood: { baseline: 0.4 }
     src/round/abi/scene.blood: { baseline: 0.17 }
@@ -146,6 +166,7 @@ correctness:
     src/theme_file.blood: { baseline: 0.71 }
     src/themes/files.blood: { baseline: 0.5 }
     src/track.blood: { baseline: 0.25 }
+    src/zoom.blood: { baseline: 0.67 }
   compound-assertions:
     "*": { baseline: pass }
   unsafe-services:
@@ -161,10 +182,16 @@ architecture:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
     bindings/ts/src/chart.ts: { baseline: skip }
+    bindings/ts/src/internal/brush.ts: { baseline: skip }
     bindings/ts/src/internal/client.ts: { baseline: skip }
+    bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
+    bindings/ts/src/internal/explorer.ts: { baseline: fail }
+    bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/range.ts: { baseline: fail }
     bindings/ts/src/internal/round.ts: { baseline: skip }
+    bindings/ts/src/internal/sync.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
     scripts/generate_themes.ts: { baseline: skip }
   tangle:
@@ -177,8 +204,12 @@ architecture:
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/range.ts: { baseline: skip }
     bindings/ts/src/internal/server.ts: { baseline: skip }
+    bindings/ts/src/internal/view.ts: { baseline: skip }
+    bindings/ts/src/react/interactive.tsx: { baseline: skip }
   field-leak:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
@@ -189,8 +220,12 @@ architecture:
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/range.ts: { baseline: skip }
     bindings/ts/src/internal/server.ts: { baseline: skip }
+    bindings/ts/src/internal/view.ts: { baseline: skip }
+    bindings/ts/src/react/interactive.tsx: { baseline: skip }
 
 testing:
   test-scope:
