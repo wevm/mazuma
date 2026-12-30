@@ -14,6 +14,8 @@ export type Options = Client.attach.Options &
      * from a server.
      */
     readonly onDraw?: ((slots?: readonly Custom.Slot[]) => void) | undefined
+    /** The chart that has these options. A module that loads later reaches it here. */
+    page?: Page
     /** Turns the shape of an application into SVG. */
     readonly toText?: Custom.apply.Options['toText']
   }
@@ -21,10 +23,12 @@ export type Options = Client.attach.Options &
 export type Page = {
   chart: Chart | string | undefined
   client?: Client.Client
+  /** Draws the chart again. It loads the core on the first call. */
+  readonly draw: () => Promise<void>
   readonly host: HTMLElement
   isGone?: boolean
   readonly options: Options
-  /** Draws the chart again. A chart from a server lacks it until new data arrives. */
+  /** Draws with the core. A chart from a server lacks it until its first new drawing. */
   redraw?: ((page: Page) => Promise<void>) | undefined
   /** The number of drawings that began. */
   turn: number

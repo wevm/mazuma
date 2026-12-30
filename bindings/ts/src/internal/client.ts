@@ -3,7 +3,6 @@
  * no WebAssembly.
  * @module
  */
-import type * as Curve from './curve.js'
 import type { Data } from './data.js'
 import * as Dom from './dom.js'
 import * as Panel from './panel.js'
@@ -56,12 +55,10 @@ export declare namespace attach {
     readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
     readonly onHover?: ((active: Active | null) => void) | undefined
-    /** Draws the chart again with a change. A click on a branch of a tree opens it. */
-    readonly onOpen?: Stage.Open | undefined
   }
 }
 
-/** How a chart with straight axes finds its stops and paints its cursor. */
+/** How a chart that shows every value at a position finds its stops and paints its cursor. */
 const plane: Stage.Way = {
   find: Place.find,
   fromKey: Target.fromKey,
@@ -72,6 +69,8 @@ const plane: Stage.Way = {
 type State = Stage.Stage & {
   /** Whether the last move came from a key. */
   isKey: boolean
+  /** What `way` answers for: a position with all of its values, one mark, or a round chart. */
+  kind?: number
   /** The target of a call to `select` before the module has loaded. */
   next: Target.Target | null
   readonly options: attach.Options
@@ -99,8 +98,8 @@ function choose(state: State, target: Target.Target | null, seconds = 0): void {
   const { cursor, data, options, root, voice } = state
   const [at, row] = target ?? [null, null]
   const isSame = at === state.at && row === state.row
-  if (!state.way) state.next = target
-  if (!state.way || (isSame && seconds)) return
+  if (!state.way) return void (state.next = target)
+  if (isSame && seconds) return
   state.at = at
   state.row = row
   clearTimeout(state.timer)
@@ -139,6 +138,11 @@ function step(state: State, target: Target.Target, seconds?: number): void {
     )
     state.voice.textContent = [title, ...words].join(', ')
   }, 250)
+}
+
+/** Shows the first position when the focus arrives with a key. */
+function greet(state: State): void {
+  if (state.root.matches(':focus-visible')) step(state, [0, null])
 }
 
 function press(state: State, event: KeyboardEvent): void {
@@ -180,9 +184,7 @@ function listen(state: State, listeners: AbortController): void {
     state.way?.open?.(state, event)
   })
   on('keydown', (event) => press(state, event))
-  on('focus', () => {
-    if (state.at === null && root.matches(':focus-visible')) step(state, [0, null])
-  })
+  on('focus', () => state.at === null && greet(state))
   on('blur', () => state.isKey && leave())
   document.addEventListener(
     'pointerdown',
@@ -191,30 +193,31 @@ function listen(state: State, listeners: AbortController): void {
   )
 }
 
-/** Runs a step at once, or after the module for a chart without straight axes has loaded. */
+/** Runs a step at once, or after the module for another kind of chart has loaded. */
 function equip(state: State, run: () => void): void {
-  if (!state.data.round) state.way = plane
-  if (state.way && !state.data.round === (state.way === plane)) return run()
-  state.way = undefined
-  import('./round.js').then((way) => {
-    // New data can have straight axes again.
-    if (!state.data.round) return
+  const { round, shared } = state.data
+  const kind = round ? 2 : shared ? 0 : 1
+  if (state.kind !== kind) state.way = kind ? undefined : plane
+  state.kind = kind
+  if (state.way) return run()
+  const load: Promise<Stage.Way> = round ? import('./round.js') : import('./spot.js')
+  load.then((way) => {
+    // New data can have another kind again.
+    if (state.kind !== kind) return
     state.way = way
     run()
     // The pointer, a call to `select`, or the focus can be there before the module.
     const { next, pointer } = state
     state.next = null
-    if (next && !pointer) return choose(state, next)
-    if (state.at !== null) return
     if (pointer) choose(state, way.fromPoint(state, pointer))
-    else if (state.root.matches(':focus-visible')) step(state, [0, null])
+    else if (next) choose(state, next)
+    else if (state.at === null) greet(state)
   }, reportError)
 }
 
 /** Makes a drawn chart respond to a reader. */
 export function attach(root: HTMLElement, options: attach.Options = {}): Client {
-  let curves: Curve.Cache = new Map()
-  const spring = Spring.create((position) => state.way!.paint(state, position, curves))
+  const spring = Spring.create((position) => state.way!.paint(state, position))
   const state: State = {
     ...Stage.read(root),
     at: null,
@@ -252,7 +255,6 @@ export function attach(root: HTMLElement, options: attach.Options = {}): Client 
       root.removeAttribute('tabindex')
     },
     refresh() {
-      curves = new Map()
       Object.assign(state, Stage.read(root))
       Dom.set(root, { 'aria-label': state.data.label })
       equip(state, () => {

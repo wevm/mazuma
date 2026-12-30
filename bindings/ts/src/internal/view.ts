@@ -33,13 +33,7 @@ function fit(page: Page.Page): void {
   const isClose = !redraw && share > 0.8 && share < 1.25
   if (!fluid || !chart || isClose) return client.refresh()
   // A container can be too small for a moment. The last picture then stays and shrinks.
-  draw(page).catch((error) => /^(height|width)$/.test(error.path) || reportError(error))
-}
-
-/** Loads the core on the first call. */
-async function draw(page: Page.Page): Promise<void> {
-  page.redraw ??= (await import('./redraw.js')).run
-  await page.redraw(page)
+  page.draw().catch((error) => /^(height|width)$/.test(error.path) || reportError(error))
 }
 
 /** Starts a chart in an element. An element with a drawn chart keeps it. */
@@ -48,28 +42,23 @@ export function create(
   options: Page.Options,
   redraw?: Page.Page['redraw'],
 ): View {
-  const open = (change: (chart: Chart | string) => Chart) => {
-    page.chart = change(page.chart!)
-    draw(page).catch(reportError)
-  }
   const page: Page.Page = {
     chart: options.chart,
-    host,
-    options: {
-      ...options,
-      // A picture without its chart cannot draw a branch.
-      get onOpen() {
-        return page.chart ? open : undefined
-      },
+    async draw() {
+      page.redraw ??= (await import('./redraw.js')).run
+      await page.redraw(page)
     },
+    host,
+    options: { ...options },
     redraw,
     turn: 0,
   }
+  page.options.page = page
   const observer = new ResizeObserver(() => fit(page))
   const start = async () => {
     const root = Page.find(host)
     if (root) Page.attach(page, root)
-    else await draw(page)
+    else await page.draw()
     if (!page.isGone) observer.observe(host)
   }
   return {
@@ -84,7 +73,7 @@ export function create(
     select: (index) => page.client?.select(index),
     update(chart) {
       page.chart = chart
-      return draw(page)
+      return page.draw()
     },
   }
 }

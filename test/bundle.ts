@@ -29,10 +29,11 @@ export async function bundle(options: bundle.Options): Promise<Bundle> {
   const first = chunks.find((chunk) => chunk.isEntry)
   if (!first) throw new Error('Vite wrote no entry.')
   const later = 'code' in options ? (options.later ?? []) : []
-  const shared = chunks.filter(
-    (chunk) => first.imports.includes(chunk.fileName) || later.includes(chunk.name),
-  )
-  const code = [first, ...shared].map((chunk) => chunk.code).join('\n')
+  const roots = [first, ...chunks.filter((chunk) => later.includes(chunk.name))]
+  // A module can import a part of another one. The page then loads both.
+  const imports = new Set(roots.flatMap((chunk) => chunk.imports))
+  const shared = chunks.filter((chunk) => imports.has(chunk.fileName) && !roots.includes(chunk))
+  const code = [...roots, ...shared].map((chunk) => chunk.code).join('\n')
   return { code, path: `/${name}/${first.fileName}` }
 }
 

@@ -6,8 +6,9 @@
 import type { Chart, Mark } from '../chart.js'
 import type { Reading } from './data.js'
 import { clamp, mark, set } from './dom.js'
+import { findRoom, neighbor } from './room.js'
 import { readings, type Stage, scale, stop } from './stage.js'
-import type { Target } from './target.js'
+import { nearest, type Target, toDrawing } from './target.js'
 
 type Vector = readonly [x: number, y: number]
 
@@ -17,19 +18,6 @@ const wheel = (stage: Stage) => stage.data.round!
 function toVector(stage: Stage, x: number, y: number): Vector {
   const [cx, cy] = wheel(stage).center
   return [x - cx, y - cy]
-}
-
-/** Returns the pixels of the drawing below a pointer. */
-function toDrawing(stage: Stage, event: MouseEvent): Vector {
-  const box = stage.svg.getBoundingClientRect()
-  const k = stage.data.size[0] / box.width
-  return [(event.clientX - box.left) * k, (event.clientY - box.top) * k]
-}
-
-function nearest(count: number, measure: (index: number) => number): number {
-  let best = 0
-  for (let i = 1; i < count; i++) if (measure(i) < measure(best)) best = i
-  return best
 }
 
 /** Returns the places of the shapes below a pointer, the topmost one first. */
@@ -54,15 +42,15 @@ export function fromPoint(stage: Stage, event: MouseEvent): Target {
 
   if (aim === 'shape') {
     const found = shapes.map((shape) => stops.findIndex((s) => s[4][0]![6] === shape))
-    const near = () => nearest(stops.length, (i) => far(stops[i]![4][0]!))
+    const near = () => nearest(stops, (s) => far(s[4][0]!))
     const at = found.find((place) => place >= 0) ?? near()
     stage.root.style.cursor = findDoor({ ...stage, at }, event) ? 'pointer' : ''
     return [at, null]
   }
   const [dx, dy] = toVector(stage, x, y)
   const size = Math.hypot(dx, dy) || 1
-  const at = nearest(stops.length, (i) => {
-    const [sx, sy] = toVector(stage, stops[i]![0], stops[i]![1])
+  const at = nearest(stops, (s) => {
+    const [sx, sy] = toVector(stage, s[0], s[1])
     const length = Math.hypot(sx, sy) || 1
     // The angle with the largest cosine is the nearest one.
     return aim === 'radius' ? Math.abs(length - size) : -(dx * sx + dy * sy) / length
@@ -70,20 +58,7 @@ export function fromPoint(stage: Stage, event: MouseEvent): Target {
   const values = stops[at]![4]
   if (values.length < 2) return [at, null]
   const hit = values.findIndex((value) => shapes.includes(value[6]))
-  return [at, hit >= 0 ? hit : nearest(values.length, (i) => far(values[i]!))]
-}
-
-/** Returns the next shape in one direction. A near shape aside is better than a far one ahead. */
-function neighbor(stage: Stage, dx: number, dy: number): number {
-  const { stops } = stage.data
-  const [x, y] = stop(stage)
-  const measure = (i: number) => {
-    const [sx, sy] = [stops[i]![0] - x, stops[i]![1] - y]
-    const ahead = sx * dx + sy * dy
-    return ahead > 0.5 ? ahead + Math.abs(sx * dy + sy * dx) * 4 : 1e9
-  }
-  const best = nearest(stops.length, measure)
-  return measure(best) < 1e9 ? best : stage.at!
+  return [at, hit >= 0 ? hit : nearest(values, far)]
 }
 
 /** Returns where a key leads, or `undefined` for another key. */
@@ -111,7 +86,7 @@ export function fromKey(stage: Stage, key: string): Target | undefined {
 
 /** Returns the goal for the active stop: the end of the cursor, and the corner of the panel. */
 export function find(stage: Stage): readonly number[] {
-  const { data, panel, root } = stage
+  const { data, panel } = stage
   const { center } = wheel(stage)
   const [x, y] = stop(stage)
   const k = scale(stage)
@@ -122,22 +97,11 @@ export function find(stage: Stage): readonly number[] {
     const share = reach / (Math.hypot(dx, dy) || 1)
     end = [center[0] + dx * share, center[1] + dy * share]
   }
-  const { offsetHeight, offsetWidth } = panel
   // The panel lies outside a circle. Without one, it lies on the side with more space.
   const isRight = reach ? end[0] >= center[0] : end[0] < data.size[0] / 2
-  const side = end[0] * k + (isRight ? 14 : -14 - offsetWidth)
-  const left = clamp(side, 0, root.clientWidth - offsetWidth)
-  let top = end[1] * k - offsetHeight / 2
-  // A narrow chart has no space beside the shape, so the panel lies above it or below it.
-  const covered = readings(stage).filter(
-    (value) => left < value[4] * k + 8 && left + offsetWidth > value[4] * k - 8,
-  )
-  if (covered.length > 0) {
-    const heights = covered.map((value) => value[5] * k)
-    const above = Math.min(...heights) - offsetHeight - 24
-    top = above >= 0 ? above : Math.max(...heights) + 24
-  }
-  return [...end, left, clamp(top, 0, root.clientHeight - offsetHeight)]
+  const side = end[0] * k + (isRight ? 14 : -14 - panel.offsetWidth)
+  const outside = [side, end[1] * k - panel.offsetHeight / 2] as const
+  return [...end, ...findRoom(stage, isRight, reach ? outside : undefined)]
 }
 
 /** Adds the labels of the active shape above it, and a point for each value without a shape. */
@@ -181,15 +145,15 @@ export function paint(stage: Stage, position: readonly number[]): void {
 
 /** Opens the branch of a tree that an event means, and returns whether there is one. */
 export function open(stage: Stage, event: Event): boolean {
-  const onOpen = stage.options?.onOpen
+  const page = stage.options?.page
   if (event instanceof KeyboardEvent && !/^(Enter|Backspace)$/.test(event.key)) return false
-  const root = onOpen && findDoor(stage, event)
-  if (!root) return false
+  const root = findDoor(stage, event)
+  if (!page?.chart || !root) return false
   const place = wheel(stage).mark
-  onOpen((chart) => {
-    const { marks, ...rest } = typeof chart === 'string' ? (JSON.parse(chart) as Chart) : chart
-    return { ...rest, marks: marks.map((own, i) => (i === place ? { ...own, root } as Mark : own)) }
-  })
+  const chart: Chart = typeof page.chart === 'string' ? JSON.parse(page.chart) : page.chart
+  const marks = chart.marks.map((own, i) => (i === place ? ({ ...own, root } as Mark) : own))
+  page.chart = { ...chart, marks }
+  page.draw().catch(reportError)
   return true
 }
 
@@ -197,7 +161,8 @@ export function open(stage: Stage, event: Event): boolean {
 function findDoor(stage: Stage, event: Event): readonly number[] | undefined {
   const { at, data } = stage
   const { branches, doors = [] } = wheel(stage)
-  if (!branches || !stage.options?.onOpen) return undefined
+  // A picture without its chart cannot draw a branch.
+  if (!branches || !stage.options?.page?.chart) return undefined
   if (event instanceof MouseEvent) {
     const [x, y] = toDrawing(stage, event)
     const door = doors.find(([box]) => {

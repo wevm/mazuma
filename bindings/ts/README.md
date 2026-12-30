@@ -206,6 +206,8 @@ Charts without straight axes change some of these keys.
 | Enter in a tree with `drill` | Opens the branch |
 | Backspace in a tree with `drill` | Goes back to the branch above |
 
+The tooltip of a slice, a cell, or another single shape lies beside the shape. When no side has space, it takes the nearest free place in the card. On a card without a free place, it covers as little of the shape as possible.
+
 A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip jumps to its place.
 
 ## Functions

@@ -2,7 +2,7 @@ namespace sanguine.page
 
 /// The look of the parts that a host adds to a chart. The client sets the classes and holds no
 /// color, and a page can change the look with its own rules.
-priv const RULES: [str; 29] = [
+priv const RULES: [str; 30] = [
     ".sanguine>svg{display:block;width:100%;height:auto}",
     ".sanguine>svg>text,.sg-cursor,.sg-panel{transition:opacity var(--sg-fade)}",
     ".sanguine[tabindex]{touch-action:pan-y;user-select:none;-webkit-user-select:none}",
@@ -17,7 +17,7 @@ priv const RULES: [str; 29] = [
     ".sg-dim{opacity:.55}",
     ".sg-points{stroke:var(--sg-card);stroke-width:2.5;paint-order:stroke}",
     ".sg-voice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}",
-    ".sg-panel{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}",
+    ".sg-panel{position:absolute;left:0;top:0;will-change:transform}",
     ".sg-panel{padding:10px 6px 6px;border-radius:var(--sg-radius);color:var(--sg-label)}",
     ".sg-panel{background:var(--sg-raised)}",
     ".sg-panel{box-shadow:0 8px 28px #0002,0 1px 3px #0002,inset 0 0 0 .5px var(--sg-fill)}",
@@ -31,7 +31,9 @@ priv const RULES: [str; 29] = [
     ".sg-large :is(header,i){padding:0;color:var(--sg-quiet);font-weight:400}",
     ".sg-large div{display:flex;gap:20px;min-width:0}.sg-large p{flex-flow:column-reverse;gap:0}",
     ".sg-large p{padding:0}.sg-large p b{font-size:17px;line-height:22px;font-weight:600}",
-    ".sg-large p b:only-child{font-size:20px;line-height:25px}.sg-callout{box-shadow:none}",
+    ".sg-large p b:only-child{font-size:20px;line-height:25px}",
+    // A callout gives way to a panel when it is wider than its card, and a panel takes more lines.
+    ".sg-callout{box-shadow:none;white-space:nowrap}",
     ".sg-callout{background:linear-gradient(var(--sg-fill),var(--sg-fill)) var(--sg-card)}",
 ]
 

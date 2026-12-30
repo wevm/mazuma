@@ -96,7 +96,7 @@ export function layout(chart: Chart, options: layout.Options = {}): Scene {
 }
 
 export declare namespace mount {
-  type Options = Omit<Client.attach.Options, 'onOpen'> &
+  type Options = Client.attach.Options &
     Core.Source &
     Pick<render.Options, 'appearance'>
 }

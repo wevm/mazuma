@@ -1,13 +1,15 @@
 /** @module The parts of a drawn chart, and the state of the client. */
-import type { Chart } from '../chart.js'
 import type * as Curve from './curve.js'
 import type { Data, Reading, Stop } from './data.js'
+import type { Page } from './page.js'
 
 export type Stage = {
   /** The place of the active stop. */
   at: number | null
   band: Element
   cursor: Element
+  /** The outlines that a point already followed. */
+  curves: Curve.Cache
   data: Data
   /** Whether the panel has a place above the plot. It then never covers the data. */
   isCallout: boolean
@@ -18,21 +20,18 @@ export type Stage = {
   /** The active points of lines. */
   points: Element
   readonly root: HTMLElement
-  readonly options?: { readonly onOpen?: Open | undefined } | undefined
+  readonly options?: { readonly page?: Page } | undefined
   /** The place of the active value in its stop. */
   row: number | null
   svg: SVGSVGElement
   voice: Element
-  /** How the chart answers a pointer. It is absent until the module of a round chart is there. */
+  /** How the chart answers a pointer. It is absent until its module is there. */
   way?: Way | undefined
 }
 
-/** Draws the chart again with a change. */
-export type Open = (change: (chart: Chart | string) => Chart) => void
-
 type Target = readonly [at: number, row: number | null]
 
-/** What differs between a chart with straight axes and one without them. */
+/** What differs between a chart that shares a position, one with single marks, and a round one. */
 export type Way = {
   /** Returns the goal of the cursor and of the panel for the active stop. */
   readonly find: (stage: Stage) => readonly number[]
@@ -44,7 +43,7 @@ export type Way = {
   /** Opens what an event means, and returns whether there is something to open. */
   readonly open?: (stage: Stage, event: Event) => boolean
   /** Draws the cursor and the panel at one position of their way. */
-  readonly paint: (stage: Stage, position: readonly number[], curves: Curve.Cache) => void
+  readonly paint: (stage: Stage, position: readonly number[]) => void
 }
 
 /** Returns the CSS pixels of one pixel of the drawing. */
@@ -68,5 +67,6 @@ export function read(root: HTMLElement) {
   const isShort = data.shared && data.level && most < 4 && !data.stops.some((s) => s[3])
   const room = data.plot[1] * (root.clientWidth / data.size[0])
   const isCallout = isShort && !data.round && room > (most > 1 ? 78 : 62)
-  return { band, cursor, data, isCallout, lifted, line, panel, points, svg, voice } as Stage
+  const curves: Curve.Cache = new Map()
+  return { band, cursor, curves, data, isCallout, lifted, line, panel, points, svg, voice } as Stage
 }
