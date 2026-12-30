@@ -10,6 +10,7 @@ const root = path.join(import.meta.dir, '..')
 const source = path.join(root, 'themes')
 const names = fs
   .readdirSync(source)
+  .filter((file) => file.endsWith('.json'))
   .map((file) => path.basename(file, '.json'))
   .sort()
 const themes = names.map((name) => {

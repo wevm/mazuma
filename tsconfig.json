@@ -11,5 +11,13 @@
     "target": "ESNext",
     "types": ["bun"]
   },
-  "include": [".agents/uphill/packs", "scripts", "tests"]
+  "exclude": ["dist", "node_modules"],
+  "include": [
+    ".agents/uphill/packs",
+    "scripts",
+    "test",
+    "vitest.config.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
 }

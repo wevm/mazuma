@@ -14,6 +14,26 @@ style:
     "*": { baseline: pass }
   file-names:
     "*": { baseline: pass }
+    bindings/ts/scripts/package.test.ts: { baseline: fail }
+    bindings/ts/src/client.browser.test.ts: { baseline: fail }
+    bindings/ts/src/client.test.ts: { baseline: fail }
+    bindings/ts/src/handler.test.ts: { baseline: fail }
+    bindings/ts/src/index.browser.test.ts: { baseline: fail }
+    bindings/ts/src/index.test.ts: { baseline: fail }
+    bindings/ts/src/internal/panel.test.ts: { baseline: fail }
+    bindings/ts/src/react/chart.browser.test.tsx: { baseline: fail }
+    bindings/ts/src/react/chart.test.tsx: { baseline: fail }
+    src/cli/draw.fuzz.test.ts: { baseline: fail }
+    src/cli/draw.test.ts: { baseline: fail }
+    src/cli/serve.test.ts: { baseline: fail }
+    src/layout.test.ts: { baseline: fail }
+    src/paint.test.ts: { baseline: fail }
+    src/server/reply.test.ts: { baseline: fail }
+    src/server/serve.fuzz.test.ts: { baseline: fail }
+    src/server/serve.test.ts: { baseline: fail }
+    test/color.test.ts: { baseline: fail }
+    themes/themes.test.ts: { baseline: fail }
+    vitest.config.ts: { baseline: fail }
   visibility:
     "*": { baseline: pass }
   whitespace:

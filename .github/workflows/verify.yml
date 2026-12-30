@@ -35,8 +35,8 @@ jobs:
       - name: Test
         run: blood test
 
-  images:
-    name: Images
+  core:
+    name: Core
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -54,6 +54,12 @@ jobs:
         with:
           bun-version: 1.4.4
 
+      # Vitest runs in Node.
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Install packages
         run: bun install --frozen-lockfile
 
@@ -64,19 +70,12 @@ jobs:
         run: ./node_modules/.bin/playwright install --with-deps chromium-headless-shell
 
       - name: Build
-        run: blood build sanguine.cli.main --release -o dist/sanguine
+        run: bun run build
 
-      - name: Check the rules of the themes
-        run: bun tests/themes/rules.ts
-
-      - name: Compare images
-        run: bun tests/images/compare.ts
-
-      - name: Compare positions with Recharts
-        run: bun tests/recharts/compare.ts
-
-      - name: Fuzz the command line
-        run: bun tests/fuzz/fuzz.ts --runs 20000
+      - name: Test
+        run: ./node_modules/.bin/vitest run --project core
+        env:
+          FUZZ_RUNS: 20000
 
   server:
     name: Server
@@ -97,30 +96,26 @@ jobs:
         with:
           bun-version: 1.4.4
 
+      # Vitest runs in Node.
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Install packages
         run: bun install --frozen-lockfile
 
       - name: Install browsers
         run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
-      - name: Build the command line
-        run: blood build sanguine.cli.main --release -o dist/sanguine
-
-      - name: Build the package
-        run: bun run --cwd bindings/ts build
+      - name: Build
+        run: bun run build
 
       # The Workers runtime runs on this machine. Nothing is deployed.
-      - name: Compare the hosts
-        run: bun tests/server/parity.ts
-
-      - name: Limit slow clients
-        run: bun tests/server/native.ts
-
-      - name: Test in browsers
-        run: bun tests/server/browser.ts
-
-      - name: Fuzz the server
-        run: bun tests/fuzz/server.ts --runs 20000
+      - name: Test
+        run: ./node_modules/.bin/vitest run --project server
+        env:
+          FUZZ_RUNS: 20000
 
   uphill:
     name: Uphill
@@ -174,6 +169,12 @@ jobs:
         with:
           bun-version: 1.4.4
 
+      # Vitest runs in Node.
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Install packages
         run: bun install --frozen-lockfile
 
@@ -189,26 +190,11 @@ jobs:
       - name: Install browsers
         run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
-      - name: Build the command line
-        run: blood build sanguine.cli.main --release -o dist/sanguine
+      - name: Build
+        run: bun run build
 
-      - name: Build the package
-        run: bun run --cwd bindings/ts build
-
-      - name: Compare with the command line
-        run: bun tests/web/parity.ts
-
-      - name: Test in browsers
-        run: bun tests/web/browser.ts
-
-      - name: Compare images
-        run: bun tests/web/images.ts
-
-      - name: Compare the paint with Recharts
-        run: bun tests/recharts/paint.ts
-
-      - name: Check sizes
-        run: bun tests/web/size.ts
+      - name: Test
+        run: ./node_modules/.bin/vitest run --project web --project browser
 
 permissions:
   contents: read

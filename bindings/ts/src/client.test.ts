@@ -1,0 +1,62 @@
+import { render } from '@wevm/sanguine'
+import { describe, expect } from 'vitest'
+import * as Browsers from '../../../test/browsers.js'
+import { revenue } from '../../../test/examples.js'
+import * as Reader from '../../../test/reader.js'
+import * as Site from '../../../test/site.js'
+
+const { test } = Browsers
+
+describe.each(Browsers.names)('%s', (browser) => {
+  test('a chart from the server shows and moves its tooltip without the core', async ({
+    visit,
+  }) => {
+    const { page, requests } = await visit(browser, Site.fromServer(revenue))
+    await Reader.point(page, 0.12)
+    await Reader.reads(page, 'Jan$41,200')
+    const first = await Reader.rests(page)
+
+    await Reader.point(page, 0.8)
+    await Reader.reads(page, 'Apr$49,800')
+    expect(await Reader.rests(page)).toBeGreaterThan(first + 100)
+
+    await Reader.leave(page)
+    expect(Reader.core(requests)).toEqual([])
+  })
+
+  test('new data on a chart from the server loads the core and keeps the tooltip', async ({
+    visit,
+  }) => {
+    const { page, requests } = await visit(browser, Site.fromServer(revenue))
+    const next = { ...revenue, data: [{ month: 'Dec', revenue: 90 }], title: 'December' }
+    await Reader.point(page, 0.12)
+    const width = await page.evaluate(async (next) => {
+      await globalThis.chart.update(next)
+      return document.querySelector('.sanguine')?.clientWidth ?? 0
+    }, next)
+
+    const picture = await Reader.pictures(page, '.sanguine', render({ ...next, width }))
+    expect(picture.drawn).toBe(picture.expected)
+    await Reader.reads(page, 'Dec$90')
+    expect(Reader.wasm(requests)).toHaveLength(1)
+  })
+
+  test('a small new width scales the picture, and a large one draws it again', async ({
+    visit,
+  }) => {
+    const options = `{ chart: ${JSON.stringify(revenue)} }`
+    const { page, requests } = await visit(browser, Site.fromServer(revenue, options))
+    await page.setViewportSize({ height: 800, width: 620 })
+    await page.waitForTimeout(200)
+    expect(Reader.core(requests)).toEqual([])
+
+    await page.setViewportSize({ height: 800, width: 390 })
+    await page.waitForFunction(() => {
+      const svg = document.querySelector('.sanguine>svg')
+      return Number(svg?.getAttribute('width')) === svg?.clientWidth
+    })
+    await Reader.point(page, 0.12)
+    await Reader.reads(page, 'Jan$41,200')
+    expect(Reader.wasm(requests)).toHaveLength(1)
+  })
+})

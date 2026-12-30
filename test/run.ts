@@ -1,0 +1,31 @@
+// Builds what the tests use, and runs them.
+//
+// `bun run test` runs every test. `bun run test chart` runs the files with this word in their path,
+// in Blood and in TypeScript. Other options go to Vitest: `-u` approves new pictures, and
+// `-t tooltip` picks titles. `--no-build` keeps the last build.
+
+import * as childProcess from 'node:child_process'
+import * as path from 'node:path'
+
+const root = path.join(import.meta.dirname, '..')
+
+/** Runs a command, and ends this process when it fails. */
+function run(command: readonly [string, ...string[]]): void {
+  const [program, ...args] = command
+  const { error, status } = childProcess.spawnSync(program, args, { cwd: root, stdio: 'inherit' })
+  if (error) throw error
+  if (status !== 0) process.exit(status ?? 1)
+}
+
+const args = process.argv.slice(2)
+const options = args.filter((arg) => arg !== '--no-build')
+const words = options.filter((arg) => !arg.startsWith('-'))
+const list = ['ls-files', '-co', '--exclude-standard', '*_tests.blood']
+const listed = childProcess.execFileSync('git', list, { cwd: root, encoding: 'utf8' })
+const named = listed.split('\n').filter((file) => words.some((word) => file.includes(word)))
+
+if (options.length === 0) run(['blood', 'test'])
+else if (named.length > 0) run(['blood', 'test', ...named])
+if (options.length === args.length) run(['bun', 'run', 'build'])
+const isBloodAlone = named.length > 0 ? ['--passWithNoTests'] : []
+run([path.join(root, 'node_modules/.bin/vitest'), 'run', ...isBloodAlone, ...options])

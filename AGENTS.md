@@ -155,12 +155,16 @@
 ## Testing
 
 - **Test whole behaviors, and never units.** Write end-to-end, integration, and simulation tests only. Coverage is a hint, not a reason to test a helper.
+- **Each test lives beside its module.** The name is `<module>.test.ts` or `.test.tsx`, and `<module>_tests.blood` in Blood. A suite about several modules lies beside the one that owns the promise. Its approved images and recorded data lie there too.
+- **Tests and their tools stay apart.** A test file holds titles, steps, assertions, and small inputs. Servers, generators, page helpers, and comparisons live in `test/`. They assert nothing about the product.
+- **One command runs every test file.** `bun run test` builds the artifacts and runs all tests. `bun run test chart` runs the files with that word in their path. `bun run test panel -u` approves new images.
+- **Interaction tests run inside the browser.** A `.browser.test.tsx` file runs in Chromium, Firefox, and WebKit. A `.test.ts` file runs in Node. It opens a whole page through `test/browsers.ts` to check the network or HTML from a server.
 - **Tests enter through a public door.** Use a public API, the command line, or a host. A test that calls a private function is a unit test.
-- **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. Do not test a source build in its place.
+- **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. In a test, `@wevm/sanguine` is the packed library. `bun run test:source` reads the source for a quick look, and CI refuses it.
 - **Integration tests connect every real module.** Send realistic input through the full path. Assert the result that a caller observes.
 - **Simulation tests explore inputs from a seed.** Generate many charts, and check the invariants of each. A failure prints the seed that replays it.
-- **Fuzz the shipped command with broken input.** Run `bun tests/fuzz/fuzz.ts` after a change to a parser or the layout. Move the smallest failing input to `tests/fuzz/cases/`. Later runs replay it.
-- **Recharts sets the reference for positions.** `bun tests/recharts/compare.ts` draws its examples from the same data. Each mark lies within one pixel. A difference that stays has a stated reason.
+- **Fuzz the shipped command with broken input.** Run `bun run test fuzz` after a change to a parser or the layout. `FUZZ_RUNS` and `FUZZ_SEED` set the search. Move a failing input from `dist/fuzz/` to the folder beside the test, such as `src/cli/draw.fuzz/`.
+- **Recharts sets the reference for positions.** `src/layout.test.ts` draws its examples from the same data. Each mark lies within one pixel. A difference that stays has a stated reason.
 - **Do not replace real code with mocks.** Mocks, stubs, and fake modules prove nothing about the product. Blood's in-memory layers for host services are the exception.
 - **Prove appearance with a real screenshot.** Compare the output of a real renderer with an approved image. An SVG string alone is not proof.
 - **Every fix starts with a failing test.** Reproduce the defect through a public entry. Keep the seed or the input that found it.
@@ -232,15 +236,16 @@
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`, and tests replace its host services.
 - **The theme files live in `themes/`.** `scripts/generate_themes.ts` copies them to each host after a change. The `sanguine.theme` namespace reads a theme and paints with it. `src/themes/` holds the files for the command line and the server.
-- **The theme rules live in `tests/themes/`.** `rules.ts` draws each theme in light and dark. It checks contrast, color blindness, and the size of the text.
-- **The approved images live in `tests/images/`.** `cases.json` lists the charts, and `compare.ts` compares them in Chromium. Look at each new image before the `--approve` option replaces an old one.
-- **The fuzzers live in `tests/fuzz/`.** They change the charts of the image tests at random. `fuzz.ts` feeds the command line, and `server.ts` feeds the server. `cases/` holds each input that once failed.
+- **The theme rules live beside the themes.** `themes/themes.test.ts` draws each theme in light and dark. It checks contrast, color blindness, and the size of the text.
+- **The approved images lie beside their tests.** `src/cli/draw.images/` holds the charts of the command line, and `panel.images/` holds the tooltips. `test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
+- **The tools for tests live in `test/`.** `browsers.ts` opens whole pages, and `browser/` serves the tests inside a page. `fuzz/`, `server/`, and `recharts/` hold generators, hosts, and recordings. `blood/` is the package `sanguine.testing`, and no build contains it.
+- **Each test project has one CI job.** `vitest.config.ts` puts each file into `core`, `server`, `web`, or `browser`. The job Web runs the last two. `core` takes every file that no other project names.
 - **The WebAssembly host lives in `src/abi/`.** It is the `sanguine.abi` package. It exports one function, and it writes the SVG, the HTML, or the scene. The style of the tooltip is part of it.
 - **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers. `src/cli/serve.blood` is its native host, and `src/server/abi/` exports it for the handler in TypeScript.
 - **The web package lives in `bindings/ts/`.** `bun run build` compiles the core and packs the library. `src/internal/abi.ts` and `server_abi.ts` come from `scripts/generate_abi.ts`. The server has its own `.wasm` file, and browsers never load it.
-- **The web tests live in `tests/web/`.** They install the packed library. `parity.ts` compares it with the command line, and `browser.ts` runs it in three browsers. `images.ts` holds the approved tooltips, and `size.ts` holds the budgets.
-- **The server tests live in `tests/server/`.** `requests.ts` lists the shared requests. `parity.ts` sends them to the native server, workerd, Node, and Bun. `native.ts` checks slow clients, and `browser.ts` checks the headers.
-- **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file. `pictures/` holds the paint of 19 examples, and `paint.ts` compares it.
+- **The web package proves its own contents.** `scripts/package.test.ts` checks the packed files and the size budgets. `src/index.test.ts` compares the library with the command line. `src/react/` holds the tests for React.
+- **The server tests live in `src/server/`.** `serve.test.ts` sends the same requests to the native server, workerd, Node, and Bun. `reply.test.ts` checks the headers in browsers. `src/cli/serve.test.ts` checks slow clients.
+- **The Recharts recordings live in `test/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `src/layout.test.ts` compares the positions. `src/paint.test.ts` compares the paint of 19 examples.
 - **Each package has its own release workflow.** Its tags start with its name, such as `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
 - **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.
 - **The incur action builds each CLI release.** `release-cli.yml` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.

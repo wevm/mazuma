@@ -18,5 +18,6 @@
     "types": ["bun"],
     "verbatimModuleSyntax": true
   },
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
   "include": ["src"]
 }
