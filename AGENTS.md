@@ -223,7 +223,7 @@
 - **Follow the generated rules from Uphill.** Read @.agents/uphill/rules.md before writing code. Run `uphill rules --write` after a change to a metric.
 - **Raise scores with better code only.** Do not weaken a target or remove a metric to pass. Record accepted values with `uphill --update` in the same commit.
 - **Report compiler defects before working around them.** Reproduce the defect in a small file, and open an upstream issue. Link the issue beside the workaround.
-- **Upgrade the compiler in its own commit.** `workspace.blood` pins the version. Blood has no backward compatibility yet. Review each upgrade alone.
+- **Upgrade the compiler in its own commit.** `workspace.blood` pins the version. `.blood-release` names the build of the wevm fork. Blood has no backward compatibility yet. Review each upgrade alone.
 
 ## Git
 
