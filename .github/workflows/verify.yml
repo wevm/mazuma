@@ -52,6 +52,10 @@ jobs:
       - name: Install Blood
         uses: anomalyco/blood/.github/actions/setup-blood@5e39bf1df33b6f948a10ad29dc8060682bf0233d # v0.0.26
 
+      # The Blood pack lints the workspace, and the linter does not fetch dependencies.
+      - name: Fetch dependencies
+        run: blood pkg fetch
+
       - name: Install Bun
         uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
         with:
