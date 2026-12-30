@@ -35,6 +35,23 @@ for (const item of Charts.cases)
     console.error(`FAIL ${item.name} ${appearance}: ${problems.join(', ')}`)
   }
 
+// One theme file gives one picture, from the command line and as an object of an application.
+const themes = path.join(root, 'themes')
+for (const file of fs.readdirSync(themes).sort())
+  for (const item of Charts.cases.filter((item) => ['lines', 'patterns'].includes(item.name))) {
+    const args = [...item.args, '--theme', path.join(themes, file)]
+    const command = [path.join(root, 'dist/sanguine'), 'draw', ...args]
+    const cwd = path.join(root, 'tests/images/charts')
+    const expected = Bun.spawnSync(command, { cwd }).stdout.toString()
+    const theme = JSON.parse(fs.readFileSync(path.join(themes, file), 'utf8'))
+    const name = path.basename(file, '.json') as import('@wevm/sanguine').ThemeName
+    const held = library.render({ ...Charts.read(item), theme })
+    const named = library.render({ ...Charts.read(item), theme: name })
+    if (expected.startsWith('<svg') && expected === held && expected === named) continue
+    failures += 1
+    console.error(`FAIL ${item.name} with ${file}: the hosts draw other bytes`)
+  }
+
 // A host without a file system passes a compiled core. The path of a mistake names its place.
 const folder = path.join(root, 'dist/web/node_modules/@wevm/sanguine/dist/internal')
 const module = new WebAssembly.Module(fs.readFileSync(path.join(folder, 'sanguine.wasm')))

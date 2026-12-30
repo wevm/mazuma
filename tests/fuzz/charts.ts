@@ -80,6 +80,11 @@ const extras: Readonly<Record<string, readonly Json[]>> = {
     { radius: 100 },
     { legend: 'left' }, { legend: 'right' }, { legend: 'top' }, { summary: 'total' },
     { margin: { left: 19, right: 3 } }, { title: 'W'.repeat(200) }, { subtitle: '' },
+    { theme: 'ink' }, { theme: 'soft' }, { theme: 'blueprint' }, { colors: ['#112233'] },
+    { theme: { bar: { edge: 40, opacity: 0, stack_gap: 400 }, card: { edge: 9 } } },
+    { theme: { fonts: { text: { families: ['A'], letter: 2 } }, space: { padding: 90 } } },
+    { theme: { text: { axis: { size: 200, line: 200 } }, dot: { hollow: true, size: 400 } } },
+    { theme: { line: { width: 400 }, grid: { dash: [1, 0], width: 90 }, rule: { dash: null } } },
   ],
   mark: [
     { label: true }, { label: '{name} {value}' }, { stack: true }, { stack: false }, { gap: 50 },
@@ -87,6 +92,12 @@ const extras: Readonly<Record<string, readonly Json[]>> = {
     { points: true }, { size: 300 }, { min_length: 80 }, { width: 0.01 }, { background: true },
     { curve: 'basis' }, { curve: { type: 'cardinal', tension: 1 } }, { along: 'x' }, { cap: 60 },
     { label: { position: 'inside_top', rotate: 45, background: true } }, { dash: false },
+    { layer: 1 }, { layer: -1e6 }, { opacity: 0 }, { fill_opacity: 0.5 }, { stroke_width: 100 },
+    { stroke: { color: '#123456', dark: '#ABCDEF' } }, { dash: [0, 1] }, { ends: 'round' },
+    { fill: { pattern: 'waves' } }, { fill: { pattern: { line: 1, path: 'M0 0L9 9', size: 2 } } },
+    { fill: { gradient: { angle: 45, stops: [[0], [1, 'background', 0]] } } },
+    { fill: { gradient: { space: 'data', stops: [[-1e300, '#FF0000'], [0, null, 0.5], [9]] } } },
+    { fill: { color: '#FF0000', gradient: { space: 'plot', stops: [[0.5], [0.5]] } } },
   ],
 }
 

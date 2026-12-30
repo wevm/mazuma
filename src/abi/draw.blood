@@ -3,15 +3,21 @@ namespace sanguine.abi
 
 /// Turns a chart file into one text.
 ///
-/// `width_px` is the width of the container for a chart without its own width, or 0. The function
-/// writes nothing when `out` is too small. It keeps nothing between two calls.
+/// `theme` holds the file of the theme that the chart names, or nothing. `width_px` is the width of
+/// the container for a chart without its own width, or 0. The function writes nothing when `out` is
+/// too small. It keeps nothing between two calls.
 @export("sanguine_draw")
 pub fn draw(
-    input: [u8], output: u32, appearance: u32, width_px: f64, mut out: [u8], mut length: u32,
+    input: [u8], theme: [u8], output: u32, appearance: u32, width_px: f64, mut out: [u8],
+    mut length: u32,
 ) -> u32 {
     let status = STATUS_OK
     let text = std.bytes.Bytes.new()
-    try { text = write(input, output, appearance, width_px)? } catch {
+    try { text = write(input, theme, output, appearance, width_px)? } catch {
+        NeedsTheme { name } => {
+            status = STATUS_THEME
+            text.push_str(name)
+        }
         sanguine.Error { path, message } => {
             status = STATUS_INVALID
             text = describe(path, message)
@@ -25,20 +31,32 @@ pub fn draw(
     status
 }
 
-priv fn write(
-    input: [u8], output: u32, appearance: u32, width_px: f64,
-) -> std.bytes.Bytes fails { sanguine.Error } {
-    let text = try { std.bytes.Bytes.from_vec(input.to_vec()).to_str_range(0, input.len)? } catch {
+/// A chart names a theme, and the host did not send its file.
+priv struct NeedsTheme { name: str }
+
+priv fn read_text(input: [u8], what: str) -> str fails { sanguine.Error } {
+    assert !what.is_empty()
+    try { std.bytes.Bytes.from_vec(input.to_vec()).to_str_range(0, input.len)? } catch {
         std.Malformed { .. } => {
-            fail sanguine.Error { path: "", message: "the chart is not UTF-8 text" }
+            fail sanguine.Error { path: "", message: "the ${what} is not UTF-8 text" }
         }
     }
-    let chart = sanguine.chart.Chart.parse(text)?
+}
+
+priv fn write(
+    input: [u8], theme_file: [u8], output: u32, appearance: u32, width_px: f64,
+) -> std.bytes.Bytes fails { sanguine.Error, NeedsTheme } {
+    let chart = sanguine.chart.Chart.parse(read_text(input, "chart")?)?
+    let file: Option<str> = .None
+    if chart.theme is .Named(name) && sanguine.reader.holds(sanguine.theme.NAMES, name) {
+        if theme_file.len == 0 { fail NeedsTheme { name: name.clone() } }
+        file = .Some(read_text(theme_file, "theme")?)
+    }
     if chart.is_fluid && width_px > 0.0 {
         let least = sanguine.chart.SIZE_MIN
         chart.width = std.f64.clamp(width_px, least, sanguine.chart.SIZE_MAX)
     }
-    let theme = sanguine.theme.Theme.system().with_corners(chart.corners)
+    let theme = sanguine.theme_of(chart) { _ => file.clone() }?
     let look = match appearance {
         APPEARANCE_LIGHT => sanguine.svg.Appearance.Light,
         APPEARANCE_DARK => sanguine.svg.Appearance.Dark,
@@ -47,7 +65,7 @@ priv fn write(
     match output {
         OUTPUT_HTML => write_page(chart, theme, look)?,
         OUTPUT_SCENE => write_scene(sanguine.layout.arrange(chart, theme)?),
-        _ => sanguine.draw(chart, look)?,
+        _ => sanguine.draw(chart, theme, look)?,
     }
 }
 

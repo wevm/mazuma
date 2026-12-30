@@ -25,17 +25,17 @@ priv struct Slots { start: f64, width: f64, step: f64 }
 /// Divides the space of a position among the bars beside each other.
 priv fn make_slots(
     track: Track, scale: sanguine.scale.Scale, bar: sanguine.chart.Bar,
-    metrics: sanguine.theme.Metrics,
+    look: sanguine.theme.Bar,
 ) -> Slots {
     let count = std.num.max(track.slots.names.len(), 1).to_f64()
     let band = scale.unit() * track.band
-    let share = bar.width ?? (if count > 1.0 { metrics.group_share } else { metrics.bar_share })
+    let share = bar.width ?? (if count > 1.0 { look.group_share } else { look.share })
     let inner = band * share
     let gap = bar.gap ?? 0.0
-    if bar.gap.is_none() && inner / count > metrics.group_gap * 3.0 { gap = metrics.group_gap }
+    if bar.gap.is_none() && inner / count > look.group_gap * 3.0 { gap = look.group_gap }
     if gap * (count - 1.0) >= inner { gap = 0.0 }
     let width = (inner - gap * (count - 1.0)) / count
-    if bar.width.is_none() { width = std.f64.min(width, metrics.bar_max) }
+    if bar.width.is_none() { width = std.f64.min(width, look.max_width) }
     width = bar.size ?? width
     let used = width * count + gap * (count - 1.0)
     assert width > 0.0
@@ -52,7 +52,7 @@ priv fn place_bars(
     let base = plan.tracks[base_track(place)]
     let across = frame.scales[base_track(place)]
     let along = frame.scales[value_track(place)]
-    let slots = make_slots(base, across, bar, theme.metrics)
+    let slots = make_slots(base, across, bar, theme.bar)
     let span = plan.entry_spans[m]
     if bar.background {
         for i in span.0..span.1 {
@@ -79,7 +79,7 @@ priv fn place_bars(
         let to = along.edge(entry.to)
         // The gap between two parts of a stack comes from the part that lies further out.
         if entry.from != 0.0 && !entry.is_range && bar.gap.is_none() {
-            let gap = std.f64.min(theme.metrics.stack_gap, (to - from).abs() / 2.0)
+            let gap = std.f64.min(theme.bar.stack_gap, (to - from).abs() / 2.0)
             from += if to > from { gap } else { -gap }
         }
         if (to - from).abs() < bar.min_length && (entry.value ?? 0.0) != 0.0 {
@@ -142,7 +142,7 @@ priv fn place_lines(
             if plan.entries[i].value.is_none() { continue }
             let at = entry_point(plan, i, frame, true)
             if !holds(scene.plot, at) { continue }
-            let half = theme.metrics.dot / 2.0
+            let half = theme.dot.size / 2.0
             let rect = sanguine.scene.Rect {
                 x: at.x - half, y: at.y - half, width: half * 2.0, height: half * 2.0,
             }
@@ -232,10 +232,11 @@ priv fn place_runs(
         else { outline.add(tops, lows, options.curve ?? .Monotone, !plan.places[m].is_upright) }
     }
     let series = first.series
+    let is_level = !plan.places[m].is_upright
     if is_area && !outline.inside.is_empty() {
         let paint = if is_stacked { sanguine.scene.Paint.Solid } else { sanguine.scene.Paint.Wash }
         let segments = outline.inside.clone()
-        scene.items.push(.Path(.{ mark: m, series, paint, segments, is_clipped }))
+        scene.items.push(.Path(.{ mark: m, series, paint, segments, is_clipped, is_level }))
     }
     if has_edge && !outline.top.is_empty() {
         if is_area && first.is_range {
@@ -243,7 +244,9 @@ priv fn place_runs(
             scene.items.push(.Path(.{ mark: m, series, paint: .Stroke, segments, is_clipped }))
         }
         let segments = outline.top.clone()
-        scene.items.push(.Path(.{ mark: m, series, paint: .Stroke, segments, is_clipped }))
+        scene.items.push(.Path(.{
+            mark: m, series, paint: .Stroke, segments, is_clipped, is_level, is_line: !is_area,
+        }))
     }
     // A lone point has no line, and a small dot keeps it visible.
     for i in lone {
@@ -251,7 +254,7 @@ priv fn place_runs(
         if !holds(scene.plot, center) { continue }
         scene.items.push(.Dot(.{
             mark: m, series: .Some(series), row: plan.entries[i].row, center,
-            diameter: theme.metrics.line * 2.0, symbol: .Circle,
+            diameter: theme.line.width * 2.0, symbol: .Circle,
         }))
     }
 }
@@ -287,7 +290,7 @@ priv fn place_points(
         if !holds(scene.plot, center) { continue }
         scene.items.push(.Dot(.{
             mark: entry.mark, series: .Some(entry.series), row: entry.row, center,
-            diameter: if is_all { theme.metrics.dot * 0.8 } else { theme.metrics.dot },
+            diameter: if is_all { theme.dot.size * 0.8 } else { theme.dot.size },
             symbol: series_symbol(entry.series),
         }))
     }
@@ -336,12 +339,12 @@ priv fn place_cells(
         let .Some(rect) = cut(ends, scene.plot) else { continue }
         // A small gap separates the cells of a grid. A range keeps its exact ends.
         if !mark.x.is_empty() && plan.tracks[place.x].kind is .Category {
-            let gap = std.f64.min(theme.metrics.cell_gap, rect.width * 0.2)
+            let gap = std.f64.min(theme.cell.gap, rect.width * 0.2)
             rect.x += gap / 2.0
             rect.width -= gap
         }
         if !mark.y.is_empty() && plan.tracks[place.y].kind is .Category {
-            let gap = std.f64.min(theme.metrics.cell_gap, rect.height * 0.2)
+            let gap = std.f64.min(theme.cell.gap, rect.height * 0.2)
             rect.y += gap / 2.0
             rect.height -= gap
         }
@@ -371,7 +374,7 @@ priv fn place_dots(
         let spot = plan.spots[i]
         let center = spot_ends(plan, spot, frame, scene.plot).a
         if !holds(scene.plot, center) { continue }
-        let diameter = theme.metrics.dot
+        let diameter = theme.dot.size
         if dot.size is .Some(.Number(fixed)) { diameter = fixed }
         if spot.size is .Some(size) {
             // The area of a dot grows with its value, because readers compare areas.
@@ -416,9 +419,10 @@ priv fn place_rules(
         if is_full && !holds(plot, .{ x: ends.a.x, y: ends.a.y }) { continue }
         let part = sanguine.scene.Part.Segment
         if rule.cap > 0.0 { part = sanguine.scene.Part.Interval }
-        if is_full && !rule.is_solid { part = sanguine.scene.Part.Rule }
+        if is_full && !(chart.marks[m].look.dash is .Solid) { part = sanguine.scene.Part.Rule }
         let line = sanguine.scene.Line {
-            part, fill: fill.clone(), x1: ends.a.x, y1: ends.a.y, x2: ends.b.x, y2: ends.b.y,
+            part, fill: fill.clone(), mark: .Some(m), x1: ends.a.x, y1: ends.a.y, x2: ends.b.x,
+            y2: ends.b.y,
         }
         if !is_full {
             // A segment past the edge ends there.
@@ -431,8 +435,8 @@ priv fn place_rules(
                 let half = rule.cap / 2.0
                 let across: (f64, f64) = if is_level { (0.0, half) } else { (half, 0.0) }
                 scene.items.push(.Line(.{
-                    part, fill: fill.clone(), x1: end.0 - across.0, y1: end.1 - across.1,
-                    x2: end.0 + across.0, y2: end.1 + across.1,
+                    part, fill: fill.clone(), mark: .Some(m), x1: end.0 - across.0,
+                    y1: end.1 - across.1, x2: end.0 + across.0, y2: end.1 + across.1,
                 }))
             }
         }
@@ -459,7 +463,7 @@ priv fn clip_segment(
     }
     if first > last { return .None }
     .Some(sanguine.scene.Line {
-        part: line.part, fill: line.fill.clone(),
+        part: line.part, fill: line.fill.clone(), mark: line.mark,
         x1: line.x1 + dx * first, y1: line.y1 + dy * first,
         x2: line.x1 + dx * last, y2: line.y1 + dy * last,
     })

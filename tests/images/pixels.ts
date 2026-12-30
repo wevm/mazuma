@@ -11,16 +11,34 @@ const channelLimit = 32
 // The largest share of pixels that may differ.
 export const shareLimit = 0.0005
 
-/** Returns the rules for one font file. System fonts differ between machines. */
-export function fontStyle(): string {
-  const fonts = [400, 600, 700].map((weight) => {
-    const file = `node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff2`
-    const data = fs.readFileSync(path.join(root, file)).toString('base64')
-    const source = `url(data:font/woff2;base64,${data})`
-    return `@font-face{font-family:Test;font-weight:${weight};src:${source}}`
-  })
-  return fonts.join('')
+// A font file for each font that a theme names. The files have free licenses.
+const files = {
+  'New York': 'source-serif-4',
+  'SF Mono': 'jetbrains-mono',
+  'SF Pro Rounded': 'nunito',
+  Test: 'inter',
+} as const
+
+/** Returns the rules for the font files. System fonts differ between machines. */
+export function fontStyle(families: readonly (keyof typeof files)[] = ['Test']): string {
+  const rules = families.flatMap((family) =>
+    [400, 600, 700].map((weight) => {
+      const name = files[family]
+      const file = `node_modules/@fontsource/${name}/files/${name}-latin-${weight}-normal.woff2`
+      const data = fs.readFileSync(path.join(root, file)).toString('base64')
+      const source = `url(data:font/woff2;base64,${data})`
+      return `@font-face{font-family:'${family}';font-weight:${weight};src:${source}}`
+    }),
+  )
+  return rules.join('')
 }
+
+/** Returns the rules for all the font files. */
+export const themeFonts = () => fontStyle(Object.keys(files) as (keyof typeof files)[])
+
+/** Puts the font of the tests in the place of the system fonts. */
+export const pinFonts = (text: string) =>
+  text.replaceAll('-apple-system, BlinkMacSystemFont, system-ui', 'Test')
 
 /** Returns the share of pixels that differ, or 1 when the sizes differ. */
 export async function compare(page: Page, images: { a: Buffer; b: Buffer }): Promise<number> {

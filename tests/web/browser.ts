@@ -45,6 +45,7 @@ const pages: Readonly<Record<string, Server.Page>> = {
   '/react/browser': { body: '<div id="root"></div>', script: react.script },
   '/react/server': { body: `<div id="root">${react.html}</div>`, script: react.script },
   '/server': Server.fromServer(library, revenue),
+  '/themes': Server.fromThemes(revenue),
   '/wide': Server.fromServer(library, revenue, wide),
 }
 const server = Server.start(app, pages)

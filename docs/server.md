@@ -167,6 +167,7 @@ export default Handler.create({
 ## Safety
 
 - The server opens no address from a request.
+- A [theme](theme.md) in a request holds colors, numbers, and the names of fonts. It cannot add CSS.
 - Each reply has a content security policy. It blocks scripts, forms, and other files.
 - Browsers do not guess another type for a reply.
 - The server keeps nothing between two requests.

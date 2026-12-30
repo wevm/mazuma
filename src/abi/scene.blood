@@ -105,7 +105,7 @@ priv fn write_fill(mut w: Writer, fill: Option<sanguine.chart.Fill>) {
     match found {
         .Auto | .Field(_) => {}
         .Series(index) => { w.pair("palette", index.to_f64()) }
-        .Color(color) => { w.word("color", color_text(color, 1.0)) }
+        .Color(color) => { w.word("color", color_text(color.light, 1.0)) }
     }
 }
 

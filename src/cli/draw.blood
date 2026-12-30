@@ -3,6 +3,9 @@ namespace sanguine.cli
 /// The largest input, in bytes.
 priv const INPUT_MAX: u64 = 33_554_432
 
+/// The largest theme file, in bytes.
+priv const THEME_MAX: u64 = 65_536
+
 @derive(incur.Schema, Copy)
 pub enum Look { Auto, Light, Dark }
 
@@ -49,6 +52,8 @@ pub struct Draw {
     pub height: Option<f64>
     /// Radius of the corners in pixels. Corners are square when it is absent.
     pub radius: Option<f64>
+    /// Theme: system, ink, soft, or blueprint, or the path of a theme file.
+    pub theme: Option<str>
     /// Colors: auto follows the light or dark setting of the reader.
     pub appearance: Look = Look.Auto
     /// File to write. Without it, the SVG is the output.
@@ -102,7 +107,7 @@ priv fn render(
         if !(radius >= 0.0 && radius <= sanguine.chart.RADIUS_MAX) {
             fail refuse("--radius takes 0 to 100 pixels")
         }
-        chart.corners = sanguine.chart.Corners { bar: radius, card: radius }
+        chart.corners = sanguine.chart.Corners { bar: .Some(radius), card: .Some(radius) }
     }
     if options.summary is .Some(summary) {
         chart.summary = match summary { .Average => .Average, .Last => .Last, .Total => .Total }
@@ -112,7 +117,27 @@ priv fn render(
         .Light => sanguine.svg.Appearance.Light,
         .Dark => sanguine.svg.Appearance.Dark,
     }
-    sanguine.draw(chart, appearance)?
+    if options.theme is .Some(name) { chart.theme = read_theme(name)? }
+    let theme = sanguine.theme_of(chart, sanguine.themes.find)?
+    sanguine.draw(chart, theme, appearance)?
+}
+
+/// Returns the theme with a name, or the one in a file.
+priv fn read_theme(
+    name: str,
+) -> sanguine.chart.Look needs { std.sys.Fs } fails { sanguine.Error } {
+    if name == "system" { return .Preset }
+    if sanguine.reader.holds(sanguine.theme.NAMES, name) { return .Named(name.clone()) }
+    let text = try { std.sys.Fs.read_text(name)? } catch {
+        std.sys.IoError { .. } => {
+            let names = sanguine.reader.list(sanguine.theme.NAMES)
+            fail refuse("--theme takes a file or one of: ${names}. No file is at '${name}'")
+        }
+        std.Malformed { .. } => { fail refuse("the theme file is not UTF-8 text") }
+    }
+    if text.len() > THEME_MAX { fail refuse("a theme file holds 64 KiB or less") }
+    assert !sanguine.reader.holds(sanguine.theme.NAMES, name)
+    .File(sanguine.reader.parse(text)?)
 }
 
 priv fn read_input(

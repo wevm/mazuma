@@ -17,14 +17,19 @@ priv layer Arguments(argv: Vec<str>): std.sys.Env {
     fn hostname() -> str fails { std.sys.IoError } { "" }
 }
 
-/// Runs one invocation on host services that a test controls.
-priv fn serve(argv: Vec<str>, input: str = "") -> Served fails { std.Malformed, std.NotFound } {
+/// Runs one invocation on host services that a test controls. The folder holds one theme file.
+priv fn serve(
+    argv: Vec<str>, input: str = "", theme: str = "",
+) -> Served fails { std.Malformed, std.NotFound } {
     provide {
         Arguments(argv), incur.Fetch.None, incur.Updater.None, std.sim.SimTapeStore,
         std.sim.SimClockStore, std.sim.SimNetStore, std.sim.NetEnv, std.sys.MemFs,
         std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Signals.Test, std.sys.Stdio.Capture,
     } {
         std.sys.Stdio.Capture.feed_text(input)
+        try { std.sys.Fs.write("theme.json", std.bytes.of_str(theme))? } catch {
+            std.sys.IoError { .. } => { assert false }
+        }
         let exit = run()?
         let file = std.sys.Fs.read_text("chart.svg") ?? ""
         Served { out: std.sys.Stdio.Capture.stdout_text()?, exit, file }
@@ -157,6 +162,139 @@ test "corners are square, and the radius option rounds them" {
     assert round.out.contains("rx=\"6\"")
 }
 
+test "a theme changes the look, and the default theme changes nothing" {
+    let plain = serve(["draw"], SALES)?
+    let system = serve(["draw", "--theme", "system"], SALES)?
+    assert system.exit == 0
+    assert system.out == plain.out
+    let ink = serve(["draw", "--title", "Sales", "--theme", "ink"], SALES)?
+    assert ink.exit == 0
+    assert ink.out.contains("fill=\"#FBF9F4\"")
+    assert ink.out.contains("'New York'")
+}
+
+test "a theme draws the same bytes from its name, its file, and a chart" {
+    let data = "\"data\":[{\"k\":\"a\",\"v\":2},{\"k\":\"b\",\"v\":5}]"
+    let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\"}]"
+    for name in ["blueprint", "ink", "soft"] {
+        let text = sanguine.themes.find(name) ?? ""
+        let named = serve(["draw", "--theme", name.clone()], "{${data},${marks}}")?
+        assert named.exit == 0
+        let from_file = serve(["draw", "--theme", "theme.json"], "{${data},${marks}}", text)?
+        assert from_file.out == named.out
+        let chart = serve(["draw"], "{\"theme\":\"${name}\",${data},${marks}}")?
+        assert chart.out == named.out
+        let held = serve(["draw"], "{\"theme\":${text},${data},${marks}}")?
+        assert held.out == named.out
+    }
+}
+
+test "a theme that nobody knows fails and lists the themes" {
+    let option = serve(["draw", "--theme", "neon"], SALES)?
+    assert option.exit == 1
+    assert option.out.contains("one of: blueprint, ink, soft, system. No file is at 'neon'")
+    let chart = serve(["draw"], with_bar("", "\"theme\":\"neon\","))?
+    assert chart.exit == 1
+    assert chart.out.contains("theme: 'neon' is not a theme, expected one of: blueprint, ink")
+}
+
+test "a mistake in a theme names its place" {
+    let cases: [(str, str); 12] = [
+        ("{\"colour\":{}}", "theme.colour: unknown key"),
+        ("{\"bar\":{\"width\":2}}", "theme.bar.width: unknown key"),
+        ("{\"bar\":{\"share\":2}}", "theme.bar.share: expected a number from 0.01 to 1"),
+        ("{\"colors\":{\"label\":\"red\"}}", "theme.colors.label: expected a color"),
+        ("{\"colors\":{\"grid\":{\"light\":\"#FFFFFF\"}}}", "theme.colors.grid.dark: expected"),
+        ("{\"colors\":{\"series\":[]}}", "theme.colors.series: a theme has 1 to 64 colors"),
+        ("{\"colors\":{\"series\":[\"#12345\"]}}", "theme.colors.series[0]: expected a color"),
+        ("{\"fonts\":{\"text\":{\"families\":[]}}}", "theme.fonts.text.families: a font has 1"),
+        ("{\"text\":{\"title\":{\"size\":3}}}", "theme.text.title.size: expected a number from 6"),
+        ("{\"text\":{\"axis\":{\"weight\":\"thin\"}}}", "theme.text.axis.weight:"),
+        ("{\"rule\":{\"dash\":[0,0]}}", "theme.rule.dash: one step takes 1 pixel or more"),
+        ("{\"motion\":{\"key_s\":60}}", "theme.motion.key_s: expected a number from 0 to 2"),
+    ]
+    for case in cases {
+        let served = serve(["draw"], with_bar("", "\"theme\":${case.0},"))?
+        assert served.exit == 1
+        if !served.out.contains(case.1) { std.r#test.fail_msg("${case.1}: ${served.out}") }
+    }
+}
+
+test "a theme cannot add an address or a rule to a drawing" {
+    let address = "url(https://example.com/a)"
+    let font = "a'} * { background: ${address} } b {'"
+    let tile = "M0 0\\\"/><script>alert(1)</script>"
+    let two = "\"light\":\"#000000\",\"dark\":\"#FFFFFF\""
+    let cases: [str; 5] = [
+        "{\"colors\":{\"background\":\"${address}\"}}",
+        "{\"colors\":{\"label\":{\"light\":\"#FFFFFF\",\"dark\":\"${address}\"}}}",
+        "{\"fonts\":{\"title\":{\"families\":[\"${font}\"]}}}",
+        "{\"fonts\":{\"text\":{\"families\":[\"${address}\"]}}}",
+        "{\"colors\":{\"series\":[{${two},\"pattern\":{\"path\":\"${tile}\"}}]}}",
+    ]
+    for theme in cases {
+        let served = serve(["draw", "--theme", "theme.json"], SALES, theme)?
+        assert served.exit == 1
+        assert !served.out.contains("<svg")
+    }
+}
+
+test "a gradient and a pattern become one definition for all bars" {
+    let blend = "\"gradient\":{\"angle\":45,\"stops\":[[0,\"#0088FF\"],[1,\"background\",0.5]]}"
+    let bars = serve(["draw"], with_bar(",\"fill\":{${blend}}", ""))?
+    assert bars.exit == 0
+    std.r#test.assert_eq("gradients", count(bars.out, "<linearGradient"), 1)
+    std.r#test.assert_eq("uses", count(bars.out, "fill=\"url(#sg-"), 2)
+    let dots = serve(["draw"], with_bar(",\"fill\":{\"pattern\":\"dots\"}", ""))?
+    assert dots.exit == 0
+    std.r#test.assert_eq("patterns", count(dots.out, "<pattern"), 1)
+    std.r#test.assert_eq("uses", count(dots.out, "fill=\"url(#sg-"), 2)
+}
+
+test "a mistake in the paint of a mark names its place" {
+    let cases: [(str, str); 10] = [
+        ("\"fill\":{\"pattern\":\"zigzag\"}", "marks[0].fill.pattern: 'zigzag' is not a pattern"),
+        ("\"fill\":{\"pattern\":{\"path\":\"url(#a)\"}}", "marks[0].fill.pattern.path: expected"),
+        ("\"fill\":{\"gradient\":{\"stops\":[[0]]}}", "marks[0].fill.gradient.stops: a gradient"),
+        ("\"fill\":{\"gradient\":{\"stops\":[[0],[2]]}}", "marks[0].fill.gradient.stops[1]: the"),
+        ("\"fill\":{\"gradient\":{\"stops\":[[1],[0]]}}", "each stop lies at the place of the"),
+        ("\"fill\":{\"color\":\"url(#a)\"}", "marks[0].fill.color: expected a color"),
+        ("\"stroke\":{\"color\":\"red\"}", "marks[0].stroke.color: expected a color"),
+        ("\"opacity\":2", "marks[0].opacity: expected a number from 0 to 1"),
+        ("\"dash\":[1]", "marks[0].dash: expected two lengths"),
+        ("\"ends\":\"square\"", "marks[0].ends:"),
+    ]
+    for case in cases {
+        let served = serve(["draw"], with_bar(",${case.0}", ""))?
+        assert served.exit == 1
+        if !served.out.contains(case.1) { std.r#test.fail_msg("${case.1}: ${served.out}") }
+    }
+}
+
+test "code for a mark works in TypeScript only" {
+    for key in ["shape", "style"] {
+        let served = serve(["draw"], with_bar(",\"${key}\":\"fill: red\"", ""))?
+        assert served.exit == 1
+        let reason = "holds code, and only a chart in TypeScript takes it"
+        assert served.out.contains("marks[0].${key}: ${key} ${reason}")
+    }
+}
+
+test "a mark in a higher layer lies above the marks after it" {
+    let data = "\"data\":[{\"k\":\"a\",\"v\":2},{\"k\":\"b\",\"v\":5}]"
+    let color = "\"fill\":{\"color\":\"#111111\"}"
+    let bar = "{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\",${color},\"layer\":LAYER}"
+    let line = "{\"type\":\"line\",\"x\":\"k\",\"y\":\"v\",\"fill\":{\"color\":\"#222222\"}}"
+    for case in [("0", false), ("1", true)] {
+        let first = bar.replace("LAYER", case.0)
+        let served = serve(["draw"], "{${data},\"marks\":[${first},${line}]}")?
+        assert served.exit == 0
+        // The legend comes last, so the first use of a color belongs to its mark.
+        let before = served.out.split("#111111")[0].clone()
+        assert before.contains("#222222") == case.1
+    }
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], SALES)?
     assert served.exit == 1
@@ -188,6 +326,13 @@ test "an agent finds the draw command over MCP, and must name a file" {
     // A server would never return, so an agent cannot start one.
     assert !served.out.contains("\"name\":\"serve\"")
     assert served.out.contains("over MCP, draw needs a file")
+}
+
+/// Returns a chart with two bars. `mark` and `chart` add keys.
+priv fn with_bar(mark: str, chart: str) -> str {
+    let data = "\"data\":[{\"k\":\"a\",\"v\":2},{\"k\":\"b\",\"v\":5}]"
+    let bar = "{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\"${mark}}"
+    "{${chart}${data},\"marks\":[${bar}]}"
 }
 
 priv fn count(text: str, part: str) -> u64 { text.split(part).len() - 1 }

@@ -1,0 +1,299 @@
+/// How one mark takes its color: textures, lines, and opacity. The colors of a theme are apart.
+namespace sanguine.paint
+
+/// The largest number of colors in a gradient.
+priv const STOPS_MAX: u64 = 32
+
+/// The sides of a pattern in pixels.
+priv const TILE_MIN: f64 = 2.0
+priv const TILE_MAX: f64 = 64.0
+
+/// The widest line around a shape, in pixels.
+priv const WIDTH_MAX: f64 = 100.0
+
+/// A color in light and in dark surroundings, as `0xRRGGBB`.
+@derive(Copy, Eq)
+pub struct Ink { pub light: u32, pub dark: u32 }
+
+/// The color at one place of a gradient.
+@derive(Copy, Eq)
+pub enum Tone {
+    /// The color of the series.
+    Own
+    /// The color of the card.
+    Card
+    Fixed(Ink)
+}
+
+@derive(Copy, Eq)
+pub struct Stop { pub at: f64, pub tone: Tone, pub opacity: f64 = 1.0 }
+
+/// What the places of a gradient count from.
+@derive(Copy, Eq)
+pub enum Space {
+    /// 0 and 1 are the two sides of the mark.
+    Mark
+    /// 0 and 1 are the two sides of the plot.
+    Plot
+    /// Places are values of the axis that measures the mark. The layout turns them into shares.
+    Data
+}
+
+@derive(Eq)
+pub struct Gradient {
+    pub stops: Vec<Stop>
+    /// Degrees, clockwise from the right. An angle of 45 runs from corner to corner.
+    pub angle: f64
+    pub space: Space
+}
+
+/// A tile that repeats.
+@derive(Eq)
+pub struct Pattern {
+    pub size: f64
+    /// The outline in the syntax of SVG. It holds letters of commands and numbers only.
+    pub path: str
+    /// The width of the line along the outline, or `.None` to fill it.
+    pub line: Option<f64>
+}
+
+@derive(Eq)
+pub enum Texture { Gradient(Gradient), Pattern(Pattern) }
+
+/// The paint of one mark, apart from its color. It owns no memory, so a mark stays cheap to drop.
+pub struct Look {
+    /// A place in the textures of the chart.
+    pub texture: Option<u64> = .None
+    pub opacity: f64 = 1.0
+    /// The opacity of the inside alone.
+    pub fill_opacity: Option<f64> = .None
+    /// The color of the line around a shape. A line itself takes the color of its fill.
+    pub stroke: Option<Ink> = .None
+    pub stroke_width: Option<f64> = .None
+    pub dash: Dash = .Auto
+    pub ends: Ends = .Auto
+}
+
+/// The ends of a line. The theme decides when an author does not.
+@derive(Copy, Eq)
+pub enum Ends { Auto, Flat, Round }
+
+@derive(Copy, Eq)
+pub enum Dash { Auto, Solid, Own { on: f64, off: f64 }, Theme }
+
+/// A pattern that the format names: its size, its outline, and the width of its line.
+priv struct Named { name: str, size: f64, path: str, line: Option<f64> }
+
+priv const NAMED: [Named; 7] = [
+    .{ name: "checkers", size: 8.0, path: "M0 0H4V4H0ZM4 4H8V8H4Z", line: .None },
+    .{ name: "cross", size: 7.0, path: "M-1 -1L8 8M-1 8L8 -1", line: .Some(1.0) },
+    .{ name: "diagonal", size: 6.0, path: "M-2 2L2 -2M-1 7L7 -1M4 8L8 4", line: .Some(1.5) },
+    .{
+        name: "dots", size: 6.0, path: "M1.5 3A1.5 1.5 0 0 1 4.5 3A1.5 1.5 0 0 1 1.5 3Z",
+        line: .None,
+    },
+    .{ name: "grid", size: 6.0, path: "M0 3H6M3 0V6", line: .Some(1.0) },
+    .{ name: "level", size: 5.0, path: "M0 2.5H5", line: .Some(1.5) },
+    .{ name: "waves", size: 8.0, path: "M0 4Q2 1 4 4T8 4", line: .Some(1.5) },
+]
+
+/// The keys that describe the paint of a mark, beside `fill`.
+pub const KEYS: [str; 6] = ["dash", "ends", "fill_opacity", "opacity", "stroke", "stroke_width"]
+
+/// Reads the keys of a mark, and adds its texture to `textures`.
+@inline(never)
+pub fn Look.read(
+    r: sanguine.reader.Reader, mut textures: Vec<Texture>,
+) -> Look fails { sanguine.Error } {
+    let look = Look {}
+    if read_texture(r)? is .Some(texture) {
+        look.texture = .Some(textures.len())
+        textures.push(texture.clone())
+        assert !textures.is_empty()
+    }
+    look.opacity = r.number("opacity", 0.0, 1.0)? ?? 1.0
+    look.fill_opacity = r.number("fill_opacity", 0.0, 1.0)?
+    look.stroke_width = r.number("stroke_width", 0.0, WIDTH_MAX)?
+    look.dash = match r.json("dash") {
+        .None => .Auto,
+        .Some(.Bool { value }) => if value { .Theme } else { .Solid },
+        .Some(_) => {
+            let pair = read_dash(r, "dash")?
+            .Own { on: pair.0, off: pair.1 }
+        }
+    }
+    if r.json("stroke") is .Some(value) {
+        let own = sanguine.reader.Reader.open(value, r.place("stroke"), ["color", "dark"])?
+        look.stroke = .Some(read_ink(own)?)
+    }
+    if r.choice("ends", ["flat", "round"])? is .Some(place) {
+        look.ends = if place == 0 { .Flat } else { .Round }
+    }
+    look
+}
+
+/// Reads the lengths of a dash and of the space after it.
+pub fn read_dash(r: sanguine.reader.Reader, key: str) -> (f64, f64) fails { sanguine.Error } {
+    let expected = "expected two lengths from 0 to 100 pixels, such as [4, 3]"
+    let items = r.list(key)? ?? []
+    if items.len() != 2 { fail r.refuse(key, expected) }
+    let lengths: Vec<f64> = []
+    for item in items {
+        let .Number { value } = item else { fail r.refuse(key, expected) }
+        let length = sanguine.reader.to_number(value)
+        if !(length >= 0.0 && length <= WIDTH_MAX) { fail r.refuse(key, expected) }
+        lengths.push(length)
+    }
+    assert lengths.len() == 2
+    // A renderer draws each dash, so a tiny step would take a long time.
+    if lengths[0] + lengths[1] < 1.0 { fail r.refuse(key, "one step takes 1 pixel or more") }
+    (lengths[0], lengths[1])
+}
+
+/// Reads `color`, with another one for dark surroundings in `dark`.
+pub fn read_ink(r: sanguine.reader.Reader) -> Ink fails { sanguine.Error } {
+    let light = read_color(r, "color", r.text("color")? ?? "")?
+    let dark = r.text("dark")?
+    Ink { light, dark: if dark is .Some(text) { read_color(r, "dark", text)? } else { light } }
+}
+
+/// Reads `#RRGGBB`.
+pub fn read_color(
+    r: sanguine.reader.Reader, key: str, text: str,
+) -> u32 fails { sanguine.Error } {
+    let .Some(color) = parse_color(text) else {
+        fail r.refuse(key, "expected a color such as \"#0088FF\"")
+    }
+    color
+}
+
+priv fn parse_color(text: str) -> Option<u32> {
+    if text.len() != 7 || !text.starts_with("#") { return .None }
+    let total: u32 = 0
+    for i in 1..7 {
+        let digit = std.num.digit_value(text.byte(i))
+        if digit >= 16 { return .None }
+        total = total * 16 + digit.to_u32()
+    }
+    assert total <= 0xFFFFFF
+    .Some(total)
+}
+
+/// Reads the texture inside `fill`.
+@inline(never)
+priv fn read_texture(r: sanguine.reader.Reader) -> Option<Texture> fails { sanguine.Error } {
+    let .Some(fill) = r.json("fill") else { return .None }
+    if !(fill is .Object { .. }) { return .None }
+    let keys = ["color", "dark", "gradient", "pattern", "series"]
+    let own = sanguine.reader.Reader.open(fill, r.place("fill"), keys)?
+    let has_gradient = own.json("gradient").is_some()
+    if has_gradient && own.json("pattern").is_some() {
+        fail own.refuse("pattern", "a fill has a gradient or a pattern, and not both")
+    }
+    if has_gradient { return .Some(.Gradient(read_gradient(own)?)) }
+    let .Some(pattern) = read_pattern(own)? else { return .None }
+    .Some(.Pattern(pattern))
+}
+
+/// Reads the name of a pattern, or a tile of the author.
+pub fn read_pattern(r: sanguine.reader.Reader) -> Option<Pattern> fails { sanguine.Error } {
+    let .Some(value) = r.json("pattern") else { return .None }
+    if value is .Str { value: name } {
+        for known in NAMED {
+            if known.name != name { continue }
+            return .Some(.{ size: known.size, path: known.path.clone(), line: known.line })
+        }
+        let names = sanguine.reader.list([known.name.clone() for known in NAMED])
+        fail r.refuse("pattern", "'${name}' is not a pattern, expected one of: ${names}")
+    }
+    let own = sanguine.reader.Reader.open(value, r.place("pattern"), ["line", "path", "size"])?
+    let path = own.text("path")? ?? ""
+    if !is_outline(path) {
+        fail own.refuse("path", "expected the commands and the numbers of an SVG path, M first")
+    }
+    .Some(.{
+        size: own.number("size", TILE_MIN, TILE_MAX)? ?? 8.0, path,
+        line: own.number("line", 0.0, TILE_MAX)?,
+    })
+}
+
+/// Returns whether a text holds commands and numbers only, so that it cannot end its attribute.
+priv fn is_outline(path: str) -> bool {
+    for i in 0..path.len() {
+        let is_known = false
+        for k in 0..COMMANDS.len() { if path.byte(i) == COMMANDS.byte(k) { is_known = true } }
+        if !is_known { return false }
+    }
+    path.starts_with("M") || path.starts_with("m")
+}
+
+priv const COMMANDS: str = "MmLlHhVvCcSsQqTtAaZz0123456789., -"
+
+@inline(never)
+priv fn read_gradient(r: sanguine.reader.Reader) -> Gradient fails { sanguine.Error } {
+    let .Some(value) = r.json("gradient") else { fail r.refuse("gradient", "expected an object") }
+    let place = r.place("gradient")
+    let own = sanguine.reader.Reader.open(value, place, ["angle", "space", "stops"])?
+    let spaces: [Space; 3] = [.Mark, .Plot, .Data]
+    let space = spaces[own.choice("space", ["mark", "plot", "data"])? ?? 0]
+    let angle = own.number("angle", -360.0, 360.0)?
+    if space is .Data && angle.is_some() {
+        fail own.refuse("angle", "a gradient over the data follows its axis, so it has no angle")
+    }
+    let items = own.list("stops")? ?? []
+    if items.len() < 2 || items.len() > STOPS_MAX {
+        fail own.refuse("stops", "a gradient has 2 to ${STOPS_MAX} stops")
+    }
+    let stops: Vec<Stop> = []
+    for i in 0..items.len() {
+        let stop = read_stop(items[i], "${place}.stops[${i}]", space)?
+        if i > 0 && stop.at < stops[i - 1].at {
+            fail own.refuse("stops", "each stop lies at the place of the last one or after it")
+        }
+        stops.push(stop)
+    }
+    assert stops.len() == items.len()
+    assert stops[0].at <= stops[stops.len() - 1].at
+    Gradient { stops, angle: angle ?? 90.0, space }
+}
+
+/// Reads `[place, color, opacity]`. The last two are optional.
+@inline(never)
+priv fn read_stop(
+    value: std.json.Value, path: str, space: Space,
+) -> Stop fails { sanguine.Error } {
+    let expected = "expected a stop such as [0, \"#0088FF\", 0.8]"
+    let .List { items } = value else { fail sanguine.reader.refuse(path, expected) }
+    let count = items.len()
+    if count == 0 || count > 3 { fail sanguine.reader.refuse(path, expected) }
+    let numbers: Vec<f64> = []
+    for i in [0u64, 2] {
+        if i >= count { numbers.push(1.0); continue }
+        let .Number { value: number } = items[i] else {
+            fail sanguine.reader.refuse(path, expected)
+        }
+        numbers.push(sanguine.reader.to_number(number))
+    }
+    let most = if space is .Data { sanguine.table.NUMBER_MAX } else { 1.0 }
+    let least = if space is .Data { -most } else { 0.0 }
+    if !(numbers[0] >= least && numbers[0] <= most) {
+        fail sanguine.reader.refuse(path, "the place of a stop is a share from 0 to 1")
+    }
+    if !(numbers[1] >= 0.0 && numbers[1] <= 1.0) {
+        fail sanguine.reader.refuse(path, "the opacity of a stop is a share from 0 to 1")
+    }
+    let tone = if count < 2 { Tone.Own } else {
+        match items[1] {
+            .Null => Tone.Own,
+            .Str { value: name } => if name == "background" { Tone.Card } else {
+                let .Some(color) = parse_color(name) else {
+                    fail sanguine.reader.refuse(path, expected)
+                }
+                Tone.Fixed(.{ light: color, dark: color })
+            }
+            _ => { fail sanguine.reader.refuse(path, expected) }
+        }
+    }
+    assert numbers.len() == 2
+    Stop { at: numbers[0], tone, opacity: numbers[1] }
+}

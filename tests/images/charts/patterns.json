@@ -1,0 +1,17 @@
+{
+  "title": "Patterns",
+  "data": [
+    {"half": "First", "checkers": 9, "cross": 5, "diagonal": 8, "dots": 11, "grid": 7, "level": 10, "waves": 6, "tile": 8},
+    {"half": "Second", "checkers": 6, "cross": 9, "diagonal": 5, "dots": 8, "grid": 11, "level": 7, "waves": 10, "tile": 9}
+  ],
+  "marks": [
+    {"type": "bar", "x": "half", "y": "checkers", "name": "checkers", "stack": "checkers", "fill": {"series": 0, "pattern": "checkers"}},
+    {"type": "bar", "x": "half", "y": "cross", "name": "cross", "stack": "cross", "fill": {"series": 1, "pattern": "cross"}},
+    {"type": "bar", "x": "half", "y": "diagonal", "name": "diagonal", "stack": "diagonal", "fill": {"series": 2, "pattern": "diagonal"}},
+    {"type": "bar", "x": "half", "y": "dots", "name": "dots", "stack": "dots", "fill": {"series": 3, "pattern": "dots"}},
+    {"type": "bar", "x": "half", "y": "grid", "name": "grid", "stack": "grid", "fill": {"series": 4, "pattern": "grid"}},
+    {"type": "bar", "x": "half", "y": "level", "name": "level", "stack": "level", "fill": {"series": 0, "pattern": "level"}},
+    {"type": "bar", "x": "half", "y": "waves", "name": "waves", "stack": "waves", "fill": {"series": 1, "pattern": "waves"}},
+    {"type": "bar", "x": "half", "y": "tile", "name": "tile", "stack": "tile", "fill": {"color": "#8E4EC6", "dark": "#BF7AF0", "pattern": {"path": "M0 0L6 12L12 0Z", "size": 12}}}
+  ]
+}

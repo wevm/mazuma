@@ -71,7 +71,7 @@ pub fn answer_body(body: [u8]) -> Reply {
 /// reader. The failure then names the mistake, and the host reports it.
 pub fn answer_chart(method: str, chart: [u8], max_age_s: f64) -> Reply fails { sanguine.Error } {
     let cache = cache_text(max_age_s)?
-    let svg = try { sanguine.draw(read_chart(chart, .None)?, .Auto)? } catch {
+    let svg = try { draw(read_chart(chart, .None)?)? } catch {
         Refusal { message, path, .. } => { fail sanguine.Error { path, message } }
         sanguine.Error { path, message } => { fail sanguine.Error { path, message } }
     }
@@ -104,10 +104,15 @@ priv fn read_source(query: str) -> Vec<u8> fails { Refusal } {
     std.bytes.of_str(text)
 }
 
+priv fn draw(chart: sanguine.chart.Chart) -> std.bytes.Bytes fails { sanguine.Error } {
+    let theme = sanguine.theme_of(chart, sanguine.themes.find)?
+    sanguine.draw(chart, theme, .Auto)?
+}
+
 /// Draws a chart from a request, within every limit.
 priv fn draw_limited(input: [u8]) -> std.bytes.Bytes fails { Refusal } {
     let chart = read_chart(input, .Some(LIMIT_POINTS.to_u64()))?
-    let svg = try { sanguine.draw(chart, .Auto)? } catch {
+    let svg = try { draw(chart)? } catch {
         sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
     }
     if svg.len() > LIMIT_IMAGE.to_u64() {

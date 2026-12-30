@@ -2,7 +2,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { Chart, Mark, Row } from '@wevm/sanguine'
+import type { Chart, Mark, Row, ThemeName } from '@wevm/sanguine'
 
 const folder = path.join(import.meta.dir, '../images')
 
@@ -31,12 +31,13 @@ function readTable(text: string): { readonly data: readonly Row[]; readonly name
 export function read(item: Case): Chart {
   const [file = '', ...args] = item.args
   const text = fs.readFileSync(path.join(folder, 'charts', file), 'utf8')
-  if (file.endsWith('.json')) return JSON.parse(text)
-
   const option = (name: string) => {
     const at = args.indexOf(`--${name}`)
     return at < 0 ? undefined : args[at + 1]
   }
+  const theme = option('theme') as ThemeName | undefined
+  if (file.endsWith('.json')) return { ...JSON.parse(text), ...(theme ? { theme } : {}) }
+
   // JavaScript moves a name such as `2026` to the front of an object, so the header decides.
   const { data, names } = readTable(text)
   const base = option('y') ?? names[0] ?? ''
@@ -64,6 +65,7 @@ export function read(item: Case): Chart {
     radius: radius ? Number(radius) : undefined,
     subtitle: option('subtitle'),
     summary: option('summary') as Chart['summary'],
+    theme,
     title: option('title'),
     width: width ? Number(width) : undefined,
   }

@@ -6,6 +6,7 @@ Package {
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
         Dep { name: "sanguine.server", source: .Path { path: "../server" }, caps: [] }
+        Dep { name: "sanguine.themes", source: .Path { path: "../themes" }, caps: [] }
         // Unreleased. This is a commit of wevm/incur#378. Use the release tag when it exists.
         Dep {
             name: "incur"

@@ -1,0 +1,20 @@
+{
+  "title": "Own Theme",
+  "subtitle": "The chart holds its theme",
+  "summary": "last",
+  "theme": {"name": "plum", "colors": {"background": {"light": "#FFF7F2", "dark": "#241A24"}, "label": {"light": "#3B1F2B", "dark": "#FBEAF0"}, "quiet": {"light": "#7A5664", "dark": "#C9A9B6"}, "grid": {"light": "#E9D5CC", "dark": "#4A384A"}, "baseline": {"light": "#B79AA0", "dark": "#7C6473"}, "series": [{"light": "#A83268", "dark": "#F27AA9"}, {"light": "#2F7F86", "dark": "#6CC5CB", "pattern": "waves"}]}, "fonts": {"title": {"families": ["Georgia", "serif"], "stretch": 1.04}}, "text": {"title": {"size": 20, "line": 28, "weight": "bold", "case": "upper"}}, "bar": {"radius": 4, "share": 0.8, "opacity": 0.3, "edge": 1.5}, "card": {"radius": 14, "edge": 1}, "grid": {"dash": [6,2], "width": 0.5}, "line": {"width": 3}, "dot": {"hollow": true, "size": 9, "edge": 2}},
+  "data": [
+    {"month": "Jan", "orders": 31, "returns": 6},
+    {"month": "Feb", "orders": 28, "returns": 9},
+    {"month": "Mar", "orders": 40, "returns": 7},
+    {"month": "Apr", "orders": 44, "returns": 12},
+    {"month": "May", "orders": 39, "returns": 10},
+    {"month": "Jun", "orders": 52, "returns": 9},
+    {"month": "Jul", "orders": 57, "returns": 14},
+    {"month": "Aug", "orders": 61, "returns": 11}
+  ],
+  "marks": [
+    {"type": "bar", "x": "month", "y": ["orders", "returns"]},
+    {"type": "line", "x": "month", "y": "orders", "fill": {"color": "#A83268", "dark": "#F27AA9"}, "points": true}
+  ]
+}

@@ -1,4 +1,5 @@
 /** @module The chart format as types. The core checks each value, so these types hold no rules. */
+import type { Name, Pattern, Theme } from './theme.js'
 
 /** One cell of the data. A `Date` becomes a time, and a missing value leaves a gap. */
 export type Value = boolean | Date | null | number | string | undefined
@@ -8,8 +9,31 @@ export type Row = Readonly<Record<string, Value>>
 /** A field of the data, a number in units of the axis, or a fixed name. */
 export type Channel = number | string | { readonly value: string }
 
-/** A field, a color such as `#0088FF`, or a place in the palette of the theme. */
-export type Fill = string | { readonly color: string } | { readonly series: number }
+/** A color such as `#0088FF`, with another one for dark pages in `dark`. */
+export type Ink = { readonly color: string; readonly dark?: string | undefined }
+
+/**
+ * The place of a color, the color, and its opacity. Without a color, the stop has the color of the
+ * series. `background` is the color of the card.
+ */
+export type Stop = readonly [at: number, color?: string | null, opacity?: number]
+
+export type Gradient = {
+  /** Degrees, clockwise from the right. An angle of 45 runs from corner to corner. @default 90 */
+  readonly angle?: number | undefined
+  /** What the places count from: the mark, the plot, or the values of the axis. @default 'mark' */
+  readonly space?: 'data' | 'mark' | 'plot' | undefined
+  readonly stops: readonly Stop[]
+}
+
+type Texture = { readonly gradient?: Gradient | undefined; readonly pattern?: Pattern | undefined }
+
+/** A field, a color, a place in the palette of the theme, or one of them with a texture. */
+export type Fill =
+  | string
+  | Texture
+  | (Ink & Texture)
+  | (Texture & { readonly series: number })
 
 export type Position =
   | 'bottom'
@@ -43,7 +67,7 @@ export type Curve =
   | { readonly tension?: number | undefined; readonly type: 'cardinal' }
 
 type Placed = {
-  readonly background?: boolean | undefined
+  readonly background?: boolean | { readonly opacity?: number | undefined } | undefined
   readonly dx?: number | undefined
   readonly dy?: number | undefined
   readonly position?: Position | undefined
@@ -63,6 +87,8 @@ type Common = {
   readonly fill?: Fill | undefined
   /** A pattern for the values, such as `$,.2f`. */
   readonly format?: string | undefined
+  /** Marks with a larger number lie above the others. @default 0 */
+  readonly layer?: number | undefined
   /** The name in the legend and in the tooltip. */
   readonly name?: string | undefined
   readonly offset?: 'center' | 'percent' | 'sign' | 'wiggle' | 'zero' | undefined
@@ -74,6 +100,19 @@ type Common = {
   readonly y2?: Channel | undefined
 }
 
+/** The paint of a mark, apart from its color. */
+type Painted = {
+  /** `true` takes the dashes of the theme. A pair holds a dash and the space after it. */
+  readonly dash?: boolean | readonly [number, number] | undefined
+  /** The ends of a line and of its dashes. */
+  readonly ends?: 'flat' | 'round' | undefined
+  readonly fill_opacity?: number | undefined
+  readonly opacity?: number | undefined
+  /** The color of the line around a shape. The line stays inside a bar. */
+  readonly stroke?: Ink | undefined
+  readonly stroke_width?: number | undefined
+}
+
 type Joined = {
   /** Joins the points on both sides of a missing value. */
   readonly connect?: boolean | undefined
@@ -83,9 +122,9 @@ type Joined = {
   readonly stack?: boolean | string | undefined
 }
 
-export type Area = Common & Joined & { readonly line?: boolean | undefined }
+export type Area = Common & Joined & Painted & { readonly line?: boolean | undefined }
 
-export type Bar = Common & {
+export type Bar = Common & Painted & {
   readonly background?: boolean | undefined
   readonly gap?: number | undefined
   /** A field that places bars beside each other. */
@@ -98,9 +137,9 @@ export type Bar = Common & {
   readonly width?: number | undefined
 }
 
-export type Cell = Common & { readonly label?: Label | undefined }
+export type Cell = Common & Painted & { readonly label?: Label | undefined }
 
-export type Dot = Common & {
+export type Dot = Common & Painted & {
   readonly label?: Label | undefined
   readonly size?: Channel | undefined
   readonly size_range?: readonly [number, number] | undefined
@@ -115,11 +154,10 @@ export type Dot = Common & {
     | undefined
 }
 
-export type Line = Common & Joined
+export type Line = Common & Joined & Painted
 
-export type Rule = Common & {
+export type Rule = Common & Painted & {
   readonly cap?: number | undefined
-  readonly dash?: boolean | undefined
   readonly label?: Label | undefined
 }
 
@@ -183,6 +221,8 @@ type Sides = {
 /** A chart: the same keys as a chart file. */
 export type Chart = {
   readonly axes?: Readonly<Record<string, Axis>> | undefined
+  /** Colors in place of the palette of the theme. */
+  readonly colors?: readonly (Ink | string)[] | undefined
   readonly data?: readonly Row[] | undefined
   readonly height?: number | undefined
   readonly legend?: boolean | 'bottom' | 'left' | 'right' | 'top' | undefined
@@ -191,6 +231,8 @@ export type Chart = {
   readonly radius?: number | { readonly bar?: number; readonly card?: number } | undefined
   readonly subtitle?: string | undefined
   readonly summary?: 'average' | 'last' | 'total' | undefined
+  /** The name of a theme, or a theme. @default 'system' */
+  readonly theme?: Name | Theme | undefined
   readonly title?: string | undefined
   readonly tooltip?: boolean | Tooltip | undefined
   /** Pixels. Without a width, a chart fills its container. */

@@ -22,6 +22,7 @@ export type Behavior = {
 
 declare global {
   var chart: Instance
+  var charts: readonly Instance[]
   var events: unknown[]
   var said: string[]
 }
@@ -350,6 +351,48 @@ export const behaviors: readonly Behavior[] = [
       assert.equal(core(site).filter((path) => path.endsWith('.wasm')).length, 1)
     },
     title: 'a small new width scales the picture, and a large one draws it again',
+  },
+  {
+    path: '/themes',
+    async run(page, site) {
+      const read = (theme: string) =>
+        page.evaluate((theme) => {
+          const root = document.querySelector(`#${theme} .sanguine`)
+          const [card, panel] = ['svg>rect', '.sg-panel'].map((selector) => {
+            const element = root?.querySelector(selector)
+            return element ? getComputedStyle(element) : undefined
+          })
+          return { card: card?.fill, font: panel?.fontFamily, panel: panel?.backgroundColor }
+        }, theme)
+      for (const theme of ['ink', 'soft']) {
+        await page.locator(`#${theme}`).hover()
+        await page.locator(`#${theme} .sanguine.sg-on`).waitFor()
+      }
+      const [ink, soft] = await Promise.all(['ink', 'soft'].map(read))
+      assert.equal(ink?.card, 'rgb(251, 249, 244)')
+      assert.equal(soft?.card, 'rgb(255, 255, 255)')
+      assert.notEqual(ink?.panel, soft?.panel)
+      assert.notEqual(ink?.font, soft?.font)
+
+      // A page loads the themes of its charts, and no other one.
+      const files = () => site.requests.filter((path) => path.includes('/dist/themes/')).sort()
+      assert.deepEqual(files().map((path) => path.split('/').at(-1)), ['ink.js', 'soft.js'])
+      await page.evaluate((chart) => globalThis.charts[0]?.update(chart), {
+        ...revenue,
+        theme: 'blueprint',
+      } as const)
+      assert.equal((await read('ink')).card, 'rgb(28, 79, 150)')
+      assert.equal((await read('soft')).card, 'rgb(255, 255, 255)')
+      assert.equal(files().length, 3)
+    },
+    title: 'two themes on one page keep their looks, and each loads its own file',
+  },
+  {
+    path: '/browser',
+    async run(_, site) {
+      assert.deepEqual(site.requests.filter((path) => path.includes('/dist/themes/')), [])
+    },
+    title: 'a chart without a theme loads no theme file',
   },
   {
     path: '/react/server',

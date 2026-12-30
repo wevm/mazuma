@@ -1,5 +1,6 @@
 // The requests that every host answers alike, with the reply that each one expects.
 
+import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as zlib from 'node:zlib'
 import type { Chart } from '@wevm/sanguine'
@@ -89,6 +90,38 @@ const images: readonly Case[] = [
     path: '/svg',
     title: 'a body without a length draws its chart',
   },
+]
+
+const themed = ['blueprint', 'ink', 'soft'].map((name): Case => {
+  const theme = JSON.parse(fs.readFileSync(path.join(root, `themes/${name}.json`), 'utf8'))
+  const isHeld = name === 'soft'
+  return {
+    body: JSON.stringify({ ...chart, theme: isHeld ? theme : name }),
+    expect: { cache: 'never', status: 200, svg: draw([...lines.args, '--theme', name]) },
+    method: 'POST',
+    path: '/svg',
+    title: `${isHeld ? 'a request holds' : 'a request names'} the theme ${name}`,
+  }
+})
+
+/** Returns a request with a theme that the server refuses. */
+function refuse(theme: unknown, place: string, message: string): Case {
+  return {
+    body: small.replace('{', `{"theme":${JSON.stringify(theme)},`),
+    expect: { message, place, status: 400 },
+    method: 'POST',
+    path: '/svg',
+    title: `a theme is refused at ${place}`,
+  }
+}
+const address = 'url(https://example.com/a)'
+const refusedThemes: readonly Case[] = [
+  refuse('neon', 'theme', "'neon' is not a theme"),
+  refuse('../../etc/passwd', 'theme', 'is not a theme'),
+  refuse({ colors: { label: address } }, 'theme.colors.label', 'expected a color'),
+  refuse({ fonts: { text: { families: [address] } } }, 'theme.fonts.text.families', 'font'),
+  refuse({ colors: { series: Array(65).fill('#000000') } }, 'theme.colors.series', '1 to 64'),
+  refuse({ line: { width: 1e9 } }, 'theme.line.width', 'expected a number'),
 ]
 
 const unknown = { message: 'no chart has this address', status: 404 }
@@ -264,4 +297,10 @@ const edges: readonly Case[] = [
   },
 ]
 
-export const cases: readonly Case[] = [...images, ...refusals, ...edges]
+export const cases: readonly Case[] = [
+  ...images,
+  ...themed,
+  ...refusals,
+  ...refusedThemes,
+  ...edges,
+]

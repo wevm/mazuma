@@ -1,0 +1,20 @@
+{
+  "title": "Paint Options",
+  "colors": ["#3E63DD", {"color": "#AD5700", "dark": "#FFB224"}, "#12A594"],
+  "data": [
+    {"month": "Jan", "plan": 40, "sales": 38, "cost": 22},
+    {"month": "Feb", "plan": 44, "sales": 47, "cost": 25},
+    {"month": "Mar", "plan": 49, "sales": 45, "cost": 24},
+    {"month": "Apr", "plan": 53, "sales": 57, "cost": 30},
+    {"month": "May", "plan": 58, "sales": 55, "cost": 29},
+    {"month": "Jun", "plan": 61, "sales": 66, "cost": 33},
+    {"month": "Jul", "plan": 66, "sales": 64, "cost": 35},
+    {"month": "Aug", "plan": 70, "sales": 74, "cost": 37}
+  ],
+  "marks": [
+    {"type": "line", "x": "month", "y": "plan", "name": "Plan", "layer": 2, "dash": [2,6], "ends": "round", "stroke_width": 4},
+    {"type": "bar", "x": "month", "y": "sales", "name": "Sales", "opacity": 0.6, "stroke": {"color": "#AD5700", "dark": "#FFB224"}, "stroke_width": 2, "layer": 1, "label": {"position": "inside_top", "background": {"opacity": 0.7}}},
+    {"type": "area", "x": "month", "y": "cost", "name": "Cost", "fill_opacity": 0.5, "stroke_width": 3, "layer": 2, "dash": true},
+    {"type": "dot", "x": "month", "y": "cost", "name": "Cost", "size": 90, "fill": {"series": 2}, "stroke": {"color": "#FFFFFF", "dark": "#000000"}, "stroke_width": 3, "layer": -1}
+  ]
+}

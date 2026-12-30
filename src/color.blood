@@ -1,0 +1,103 @@
+/// The colors of a theme, and how they mix.
+namespace sanguine.theme
+
+/// Returns the color of a series, for a host that adds its own parts.
+pub fn Theme.series(theme: Theme, scene: sanguine.scene.Scene, index: u64) -> Paint {
+    assert index < scene.series.len()
+    color_of(theme, scene, index, .None)
+}
+
+priv fn color_of(
+    theme: Theme, scene: sanguine.scene.Scene, series: u64, shade: Option<f64>,
+) -> Paint {
+    fill_color(theme, scene.series[series].fill, series, shade)
+}
+
+/// Returns the color of a fill. After the last color, the palette repeats in a lighter tint.
+/// A shade moves the color toward the card, and the palest shade stays visible.
+priv fn fill_color(
+    theme: Theme, fill: sanguine.chart.Fill, series: u64, shade: Option<f64>,
+) -> Paint {
+    let index = match fill {
+        .Color(ink) => { return theme.tint(solid(ink), shade) }
+        .Series(fixed) => fixed,
+        .Auto | .Field(_) => series,
+    }
+    let palette = theme.colors.series
+    let count = palette.len()
+    assert count > 0
+    let round = std.num.min(index / count, 3)
+    let paint = palette[index % count].paint
+    if round > 0 { paint = theme.blend(paint, 1.0 - round.to_f64() * 0.28) }
+    theme.tint(paint, shade)
+}
+
+priv fn Theme.tint(theme: Theme, paint: Paint, shade: Option<f64>) -> Paint {
+    let .Some(value) = shade else { return paint }
+    let mixed = theme.blend(paint, 0.12 + std.f64.clamp(value, 0.0, 1.0) * 0.88)
+    Paint { light: mixed.light, dark: mixed.dark }
+}
+
+/// Mixes a color into the card.
+priv fn Theme.blend(theme: Theme, paint: Paint, share: f64) -> Paint {
+    assert share <= 1.0
+    let card = theme.colors.background
+    Paint {
+        light: mix(card.light, paint.light, share), dark: mix(card.dark, paint.dark, share),
+        ..paint
+    }
+}
+
+/// Returns a pale form of a color. A dark card needs more of it.
+priv fn fade(paint: Paint, opacity: f64) -> Paint {
+    Paint {
+        light_opacity: opacity, dark_opacity: std.f64.min(opacity * 1.4, 1.0), ..paint
+    }
+}
+
+/// Returns a color with a share of its opacity.
+priv fn veil(paint: Paint, share: f64) -> Paint {
+    assert share >= 0.0
+    Paint {
+        light_opacity: paint.light_opacity * share, dark_opacity: paint.dark_opacity * share,
+        ..paint
+    }
+}
+
+/// Returns black or white, whichever is easier to read on a mark. A shade is always solid.
+priv fn contrast(theme: Theme, paint: Paint, shade: Option<f64>) -> Paint {
+    let seen = if shade.is_some() { paint } else { theme.blend(paint, theme.bar.opacity) }
+    Paint { light: ink(seen.light), dark: ink(seen.dark) }
+}
+
+priv fn ink(color: u32) -> u32 {
+    // At this luminance, black and white have the same contrast under WCAG 2.
+    if luminance(color) > 0.179 { 0x000000 } else { 0xFFFFFF }
+}
+
+priv fn luminance(color: u32) -> f64 {
+    let total = 0.0
+    let weights = [0.2126f64, 0.7152, 0.0722]
+    for i in 0..3 {
+        let shift = (16 - i * 8).to_u32()
+        let share = (color >> shift & 0xFF).to_f64() / 255.0
+        let linear = share / 12.92
+        if share > 0.040_45 { linear = std.f64.pow((share + 0.055) / 1.055, 2.4) }
+        total += weights[i] * linear
+    }
+    assert total >= 0.0
+    total
+}
+
+/// Mixes two colors. A share of one returns `over`.
+priv fn mix(under: u32, over: u32, share: f64) -> u32 {
+    assert share >= 0.0
+    assert share <= 1.0
+    let total: u32 = 0
+    for shift in [16u32, 8, 0] {
+        let a = (under >> shift & 0xFF).to_f64()
+        let b = (over >> shift & 0xFF).to_f64()
+        total = total << 8 | (a + (b - a) * share + 0.5).floor().to_u32()
+    }
+    total
+}

@@ -20,5 +20,8 @@ pub const STATUS_OK: u32 = 0
 /// The buffer holds the reason as JSON, with `message` and `path`.
 pub const STATUS_INVALID: u32 = 1
 
+/// The core needs the file of a theme. The buffer holds its name.
+pub const STATUS_THEME: u32 = 3
+
 /// The buffer is too small, and `length` holds the size that it needs.
 pub const STATUS_GROW: u32 = 2

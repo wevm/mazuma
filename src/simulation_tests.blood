@@ -22,6 +22,7 @@ priv struct Case {
     is_plain: bool
     /// The number of value columns.
     fields: u64
+    theme: sanguine.theme.Theme
 }
 
 /// The largest numbers that the plain labels can write without loss.
@@ -29,10 +30,11 @@ priv const PLAIN_MAX: f64 = 1e8
 
 test "ten thousand random charts keep every mark and label in its place" {
     let drawn: u64 = 0
+    let seen: Vec<str> = []
     for seed in 0..CHARTS {
         let random = std.rand.seeded(seed)
         let case = make_case(mut random)?
-        let scene = try sanguine.layout.arrange(case.chart, sanguine.theme.Theme.system())
+        let scene = try sanguine.layout.arrange(case.chart, case.theme)
         match scene {
             .Err(problem) => {
                 // A small chart can lack the space for its labels. No other failure is valid here.
@@ -42,11 +44,13 @@ test "ten thousand random charts keep every mark and label in its place" {
             .Ok(found) => {
                 drawn += 1
                 if find_problem(case, found) is .Some(problem) {
-                    std.r#test.fail_msg("seed ${seed}: ${problem}")
+                    seen.push("seed ${seed}: ${problem}")
                 }
             }
         }
     }
+    if !seen.is_empty() { std.r#test.fail_msg(std.text.join(seen, "
+")) }
     assert drawn > CHARTS * 9 / 10
 }
 
@@ -55,9 +59,9 @@ test "random charts become well-formed SVG and draw the same bytes twice" {
         let random = std.rand.seeded(seed)
         let case = make_case(mut random)?
         for appearance in [sanguine.svg.Appearance.Auto, sanguine.svg.Appearance.Dark] {
-            let first = try sanguine.draw(case.chart, appearance)
+            let first = try sanguine.draw(case.chart, case.theme, appearance)
             let .Ok(svg) = first else { continue }
-            assert std.bytes.cmp(svg, sanguine.draw(case.chart, appearance)?) == .Equal
+            assert std.bytes.cmp(svg, sanguine.draw(case.chart, case.theme, appearance)?) == .Equal
             std.r#test.assert_eq("seed ${seed}", count_roots(svg)?, 1)
         }
     }
@@ -86,12 +90,18 @@ test "a narrow chart keeps short names whole and marks tall" {
     assert scene.plot.height >= 160.0
 }
 
+priv fn draw(
+    chart: sanguine.chart.Chart, appearance: sanguine.svg.Appearance,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    sanguine.draw(chart, sanguine.theme.Theme.system(), appearance)?
+}
+
 /// Returns the time of one drawing in nanoseconds. The fastest of three runs has the least noise.
 priv fn time_of(chart: sanguine.chart.Chart) -> u64 fails { sanguine.Error } {
     let least = std.u64.MAX
     for _ in 0..3 {
         let start = std.perf.now_ns()
-        let svg = sanguine.draw(chart, .Auto)?
+        let svg = draw(chart, .Auto)?
         assert !svg.is_empty()
         least = std.num.min(least, std.perf.now_ns() - start)
     }
@@ -158,11 +168,40 @@ priv fn make_case(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
     let is_plain = size > 1.0 && size < PLAIN_MAX && random.below(3) == 0
     let case = Case {
         chart: .{ data: table, marks: [] }, base, is_level, is_log, is_signed, is_plain, fields,
+        theme: make_theme(mut random)?,
     }
     let count = 1 + random.below(3)
     for _ in 0..count { case.chart.marks.push(make_mark(case, mut random)) }
     decorate(mut case, size, mut random)
     case
+}
+
+/// Returns the default theme, or one with random fonts, sizes, and gaps.
+priv fn make_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sanguine.Error } {
+    if random.below(2) == 0 { return sanguine.theme.Theme.system() }
+    let letters = if random.below(2) == 0 { "letter" } else { "stretch" }
+    let width = random.range_f64(0.5, 1.5)
+    let texts: Vec<str> = []
+    for name in ["axis", "caption", "label", "legend", "summary", "title"] {
+        let size = random.range_f64(8.0, 24.0)
+        texts.push("\"${name}\":{\"size\":${size},\"line\":${size * random.range_f64(1.1, 1.6)}}")
+    }
+    let spaces: Vec<str> = []
+    for name in ["header", "inset", "label", "legend", "padding", "swatch"] {
+        spaces.push("\"${name}\":${random.range_f64(8.0, 22.0)}")
+    }
+    let bars: Vec<str> = []
+    for name in ["edge", "group_gap", "radius", "stack_gap"] {
+        bars.push("\"${name}\":${random.range_f64(0.0, 12.0)}")
+    }
+    for name in ["group_share", "share"] { bars.push("\"${name}\":${random.range_f64(0.05, 1.0)}") }
+    let font = "{\"families\":[\"Any\"],\"${letters}\":${width}}"
+    let parts: Vec<str> = [
+        "\"fonts\":{\"text\":${font},\"title\":${font}}", "\"text\":{${std.text.join(texts, ",")}}",
+        "\"space\":{${std.text.join(spaces, ",")}}", "\"bar\":{${std.text.join(bars, ",")}}",
+    ]
+    let text = "{${std.text.join(parts, ",")}}"
+    sanguine.theme.Theme.read(sanguine.reader.parse(text)?, "theme")?
 }
 
 priv fn make_table(
@@ -296,7 +335,7 @@ priv fn find_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
     if find_place_problem(scene) is .Some(problem) { return .Some(problem) }
     if find_overlap(scene) is .Some(problem) { return .Some(problem) }
     if find_scale_problem(case, scene) is .Some(problem) { return .Some(problem) }
-    find_text_problem(scene)
+    find_text_problem(scene, case.theme)
 }
 
 /// Counts the values of each mark, and compares them with its bars and dots.
@@ -461,7 +500,7 @@ priv fn base_value(case: Case, row: u64) -> f64 {
 /// Reads the labels of the value axis back as numbers.
 priv fn label_pairs(case: Case, scene: sanguine.scene.Scene) -> Vec<Pair> {
     let pairs: Vec<Pair> = []
-    let size = sanguine.theme.Theme.system().type_of(.AxisLabel).size
+    let size = case.theme.type_of(.AxisLabel).size
     for text in scene.texts {
         if !(text.part is .AxisLabel) || text.text.contains("…") { continue }
         let is_below = text.y > scene.plot.y + scene.plot.height + size * 0.5
@@ -511,12 +550,13 @@ priv fn agrees(bar: sanguine.scene.Bar, data: sanguine.table.Table) -> bool {
 priv struct Extent { left: f64, right: f64, top: f64, low: f64 }
 
 /// Checks that text stays on the card, and that no two labels of an axis or of the marks touch.
-priv fn find_text_problem(scene: sanguine.scene.Scene) -> Option<str> {
-    let theme = sanguine.theme.Theme.system()
+priv fn find_text_problem(
+    scene: sanguine.scene.Scene, theme: sanguine.theme.Theme,
+) -> Option<str> {
     let labels: Vec<Extent> = []
     for text in scene.texts {
         let style = theme.type_of(text.part)
-        let width = sanguine.text.width(text.text, style.size, style.weight)
+        let width = sanguine.text.width(text.text, style.face())
         if text.rotate != 0.0 {
             // The labels at an angle lie beside each other, so only their far end can go wrong.
             let angle = text.rotate * std.f64.PI / 180.0

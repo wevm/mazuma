@@ -114,7 +114,7 @@ hydrate(document.querySelector('#visits')!)
 
 ## Images
 
-`sanguine/server` answers web requests with images. `fetch` takes a `Request` and returns a `Response`. The [server guide](../../docs/server.md) describes the addresses, the limits, and named charts.
+`@wevm/sanguine/server` answers web requests with images. `fetch` takes a `Request` and returns a `Response`. The [server guide](../../docs/server.md) describes the addresses, the limits, and named charts.
 
 ```ts
 // Serve charts with Bun, and print the address of one.
@@ -146,7 +146,7 @@ Node, Bun, and Deno read the core from the package at the first call. A browser 
 | `url` | The address of `sanguine.wasm`, for a page that serves it from another place |
 | `module` | A compiled core, for a host that cannot compile at runtime |
 
-`sanguine/server` takes `module` only. Its file is `sanguine/server.wasm`. A browser never downloads it.
+`@wevm/sanguine/server` takes `module` only. Its file is `@wevm/sanguine/server.wasm`. A browser never downloads it.
 
 ```ts
 // Draw in a Cloudflare Worker.
@@ -176,6 +176,25 @@ The chart is one stop for the Tab key, and it has the title as its name.
 
 A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip jumps to its place.
 
+## Themes
+
+`theme` takes a name or a [theme](../../docs/theme.md). `@wevm/sanguine/themes` exports the included themes as objects.
+
+```ts
+// Draw with the theme ink, and with a change to it.
+import { bar, render } from '@wevm/sanguine'
+import { ink } from '@wevm/sanguine/themes'
+
+const chart = {
+  data: [{ month: 'Jan', revenue: 41200 }],
+  marks: [bar({ x: 'month', y: 'revenue' })],
+}
+const svg = render({ ...chart, theme: 'ink' })
+const round = render({ ...chart, theme: { ...ink, bar: { ...ink.bar, radius: 4 } } })
+```
+
+With a name, `mount` and React load that theme alone. `render` does not wait, so in a browser it takes the object. A Worker also takes the object. Node, Bun, and Deno read a name from the package.
+
 ## Style
 
 The HTML of a chart has its colors as variables. A page can replace them, such as the background of the tooltip.
@@ -198,6 +217,6 @@ The HTML of a chart has its colors as variables. A page can replace them, such a
 | Error | Cause |
 |---|---|
 | `ChartError` | The core refuses the chart. `path` names the place, such as `marks[0].y` |
-| `LoadError` | The core did not load |
+| `LoadError` | The core or a theme did not load |
 | `MarkupError` | `hydrate` received an element without a chart |
 | `CrashError` | The core stopped. The next call starts a new one |

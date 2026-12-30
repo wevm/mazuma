@@ -34,8 +34,14 @@ pub fn Reader.open(
     Reader { value: value.clone(), path: path.clone() }
 }
 
+/// Returns an empty object, for a mistake at a place that is no object.
+pub fn at(path: str) -> Reader {
+    assert !path.is_empty()
+    Reader { value: .Null, path: path.clone() }
+}
+
 /// Returns the names in the order of the alphabet, with commas between them.
-priv fn list(names: [str]) -> str {
+pub fn list(names: [str]) -> str {
     assert names.len > 0
     let out = ""
     let last = ""
@@ -62,6 +68,13 @@ pub fn Reader.refuse(r: Reader, key: str, message: str) -> sanguine.Error {
     refuse(join(r.path, key), message)
 }
 
+/// Returns the object under a key, or `.None` without one. The caller has checked its keys.
+pub fn Reader.child(r: Reader, key: str) -> Option<Reader> {
+    assert !key.is_empty()
+    let .Some(value) = r.json(key) else { return .None }
+    .Some(Reader { value, path: r.place(key) })
+}
+
 /// Returns the JSON under a key.
 pub fn Reader.json(r: Reader, key: str) -> Option<std.json.Value> {
     if r.value.get_view(key) is .Some(found) { .Some(found.to_owned()) } else { .None }
@@ -73,6 +86,17 @@ pub fn Reader.text(r: Reader, key: str) -> Option<str> fails { sanguine.Error } 
         .Some(.Str { value }) => .Some(value.clone()),
         .Some(_) => { fail r.refuse(key, "expected text") }
     }
+}
+
+/// Reads one word of a list, and returns its place in the list.
+@inline(never)
+pub fn Reader.choice(
+    r: Reader, key: str, words: [str],
+) -> Option<u64> fails { sanguine.Error } {
+    assert words.len > 1
+    let .Some(word) = r.text(key)? else { return .None }
+    for i in 0..words.len { if words[i] == word { return .Some(i) } }
+    fail r.refuse(key, "expected one of: ${list(words)}")
 }
 
 pub fn Reader.flag(r: Reader, key: str) -> Option<bool> fails { sanguine.Error } {

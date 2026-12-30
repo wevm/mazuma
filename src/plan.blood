@@ -246,7 +246,7 @@ priv fn add_series(
     let owner = if mark.data.is_some() && mark.name.is_none() { "${m}" } else { "" }
     let fixed = match mark.fill {
         .Auto | .Field(_) => "",
-        .Color(color) => "color ${color}",
+        .Color(ink) => "color ${ink.light} ${ink.dark}",
         .Series(index) => "series ${index}",
     }
     let key = if is_field { "field\n${name}" } else { "${owner}\n${fixed}\n${name}" }
@@ -257,7 +257,7 @@ priv fn add_series(
         .Dot(dot) => sanguine.scene.Sample.Dot(dot.symbol ?? .Circle),
         _ => sanguine.scene.Sample.Box,
     }
-    plan.series.push(.{ name: name.clone(), fill: mark.fill.clone(), sample })
+    plan.series.push(.{ name: name.clone(), fill: mark.fill.clone(), sample, mark: m })
     assert plan.series.len() == plan.names.names.len()
     at
 }

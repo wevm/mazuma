@@ -1,0 +1,369 @@
+namespace sanguine.theme
+
+/// The limits of a theme file. A server reads such a file from anybody.
+priv const PX_MAX: f64 = 400.0
+priv const RADIUS_MAX: f64 = 100.0
+priv const SERIES_MAX: u64 = 64
+priv const FAMILIES_MAX: u64 = 16
+priv const FAMILY_MAX: u64 = 64
+
+/// The slowest motion, in seconds. A reader would wait for a slower one.
+priv const SECONDS_MAX: f64 = 2.0
+
+/// A number of a theme file with its limits. One loop reads them all, because the code for each
+/// read takes far more space in WebAssembly than a row of a table.
+priv struct Number { section: str, key: str, lo: f64, hi: f64 }
+
+priv const NUMBERS: [Number; 33] = [
+    .{ section: "area", key: "fade", lo: 0.0, hi: 1.0 },
+    .{ section: "area", key: "opacity", lo: 0.0, hi: 1.0 },
+    .{ section: "bar", key: "edge", lo: 0.0, hi: PX_MAX },
+    .{ section: "bar", key: "group_gap", lo: 0.0, hi: PX_MAX },
+    .{ section: "bar", key: "group_share", lo: 0.01, hi: 1.0 },
+    .{ section: "bar", key: "max_width", lo: 1.0, hi: PX_MAX },
+    .{ section: "bar", key: "opacity", lo: 0.0, hi: 1.0 },
+    .{ section: "bar", key: "radius", lo: 0.0, hi: RADIUS_MAX },
+    .{ section: "bar", key: "share", lo: 0.01, hi: 1.0 },
+    .{ section: "bar", key: "stack_gap", lo: 0.0, hi: PX_MAX },
+    .{ section: "card", key: "edge", lo: 0.0, hi: PX_MAX },
+    .{ section: "card", key: "radius", lo: 0.0, hi: RADIUS_MAX },
+    .{ section: "cell", key: "gap", lo: 0.0, hi: PX_MAX },
+    .{ section: "dot", key: "edge", lo: 0.0, hi: PX_MAX },
+    .{ section: "dot", key: "size", lo: 1.0, hi: PX_MAX },
+    .{ section: "grid", key: "width", lo: 0.0, hi: PX_MAX },
+    .{ section: "hover", key: "dim", lo: 0.0, hi: 1.0 },
+    .{ section: "hover", key: "line", lo: 0.0, hi: PX_MAX },
+    .{ section: "hover", key: "veil", lo: 0.0, hi: 1.0 },
+    .{ section: "line", key: "width", lo: 0.1, hi: PX_MAX },
+    .{ section: "motion", key: "fade_s", lo: 0.0, hi: SECONDS_MAX },
+    .{ section: "motion", key: "key_s", lo: 0.0, hi: SECONDS_MAX },
+    .{ section: "motion", key: "pointer_s", lo: 0.0, hi: SECONDS_MAX },
+    .{ section: "rule", key: "width", lo: 0.0, hi: PX_MAX },
+    .{ section: "space", key: "header", lo: 0.0, hi: PX_MAX },
+    .{ section: "space", key: "inset", lo: 0.0, hi: PX_MAX },
+    .{ section: "space", key: "label", lo: 0.0, hi: PX_MAX },
+    .{ section: "space", key: "legend", lo: 0.0, hi: PX_MAX },
+    .{ section: "space", key: "padding", lo: 0.0, hi: PX_MAX },
+    .{ section: "space", key: "row", lo: 8.0, hi: PX_MAX },
+    .{ section: "space", key: "swatch", lo: 2.0, hi: 22.0 },
+    .{ section: "tooltip", key: "edge", lo: 0.0, hi: PX_MAX },
+    .{ section: "tooltip", key: "shadow", lo: 0.0, hi: 1.0 },
+]
+
+/// Writes the number of a row of `NUMBERS`. The order of both is the same.
+priv fn set_number(mut theme: Theme, row: u64, value: f64) {
+    assert row < NUMBERS.len()
+    match row {
+        0 => { theme.area.fade = value }
+        1 => { theme.area.opacity = value }
+        2 => { theme.bar.edge = value }
+        3 => { theme.bar.group_gap = value }
+        4 => { theme.bar.group_share = value }
+        5 => { theme.bar.max_width = value }
+        6 => { theme.bar.opacity = value }
+        7 => { theme.bar.radius = value }
+        8 => { theme.bar.share = value }
+        9 => { theme.bar.stack_gap = value }
+        10 => { theme.card.edge = value }
+        11 => { theme.card.radius = value }
+        12 => { theme.cell.gap = value }
+        13 => { theme.dot.edge = value }
+        14 => { theme.dot.size = value }
+        15 => { theme.grid.width = value }
+        16 => { theme.hover.dim = value }
+        17 => { theme.hover.line = value }
+        18 => { theme.hover.veil = value }
+        19 => { theme.line.width = value }
+        20 => { theme.motion.fade_s = value }
+        21 => { theme.motion.key_s = value }
+        22 => { theme.motion.pointer_s = value }
+        23 => { theme.rule.width = value }
+        24 => { theme.space.header = value }
+        25 => { theme.space.inset = value }
+        26 => { theme.space.label = value }
+        27 => { theme.space.legend = value }
+        28 => { theme.space.padding = value }
+        29 => { theme.space.row = value }
+        30 => { theme.space.swatch = value }
+        31 => { theme.tooltip.edge = value }
+        32 => { theme.tooltip.shadow = value }
+        _ => {}
+    }
+}
+
+/// The sections of a theme file, with their keys that are no plain number.
+priv const SECTIONS: [(str, [str; 6]); 15] = [
+    ("area", ["", "", "", "", "", ""]),
+    ("bar", ["", "", "", "", "", ""]),
+    ("card", ["", "", "", "", "", ""]),
+    ("cell", ["", "", "", "", "", ""]),
+    ("colors", ["background", "baseline", "grid", "label", "quiet", "series"]),
+    ("dot", ["hollow", "", "", "", "", ""]),
+    ("fonts", ["number", "text", "title", "", "", ""]),
+    ("grid", ["dash", "", "", "", "", ""]),
+    ("hover", ["", "", "", "", "", ""]),
+    ("line", ["", "", "", "", "", ""]),
+    ("motion", ["", "", "", "", "", ""]),
+    ("rule", ["dash", "", "", "", "", ""]),
+    ("space", ["", "", "", "", "", ""]),
+    ("text", ["", "", "", "", "", ""]),
+    ("tooltip", ["background", "highlight", "radius", "", "", ""]),
+]
+
+/// The texts in the order of `set_type`.
+priv const TEXTS: [str; 8] = [
+    "axis", "caption", "label", "legend", "summary", "title", "tooltip", "tooltip_title",
+]
+
+/// The colors in the order of `set_paint`.
+priv const COLORS: [(str, str); 7] = [
+    ("colors", "background"), ("colors", "baseline"), ("colors", "grid"), ("colors", "label"),
+    ("colors", "quiet"), ("tooltip", "background"), ("tooltip", "highlight"),
+]
+
+priv const PAINT: [str; 5] = ["dark", "dark_opacity", "light", "light_opacity", "pattern"]
+
+/// Reads a theme from JSON. A key that the file leaves out keeps the value of `system`.
+/// `path` names the place of the theme in each mistake.
+pub fn Theme.read(value: std.json.Value, path: str) -> Theme fails { sanguine.Error } {
+    let names: Vec<str> = ["name"]
+    for section in SECTIONS { names.push(section.0.clone()) }
+    let r = sanguine.reader.Reader.open(value, path, names)?
+    let _ = r.text("name")?
+    let theme = Theme.system()
+    theme.is_preset = false
+    fill_theme(r, mut theme)?
+    assert !theme.colors.series.is_empty()
+    theme
+}
+
+/// Replaces what the file holds. Each failure leaves from here, so the caller frees the theme once.
+@inline(never)
+priv fn fill_theme(r: sanguine.reader.Reader, mut theme: Theme) fails { sanguine.Error } {
+    for section in SECTIONS { read_section(r, section.0, section.1, mut theme)? }
+    read_colors(r, mut theme)?
+    if r.child("colors") is .Some(own) { read_series(own, mut theme.colors.series)? }
+    read_fonts(r, mut theme.fonts)?
+    read_texts(r, mut theme.text)?
+    if r.child("dot") is .Some(own) {
+        theme.dot.hollow = own.flag("hollow")? ?? theme.dot.hollow
+    }
+    theme.grid.dash = read_dash(r, "grid", theme.grid.dash)?
+    theme.rule.dash = read_dash(r, "rule", theme.rule.dash)?
+    if r.child("tooltip") is .Some(own) {
+        // The value `null` takes the radius of the card.
+        if !(own.json("radius") is .Some(.Null)) {
+            theme.tooltip.radius = own.number("radius", 0.0, RADIUS_MAX)?
+        }
+    }
+}
+
+@inline(never)
+priv fn read_colors(r: sanguine.reader.Reader, mut theme: Theme) fails { sanguine.Error } {
+    for i in 0..COLORS.len() {
+        let .Some(own) = r.child(COLORS[i].0) else { continue }
+        let .Some(color) = own.json(COLORS[i].1) else { continue }
+        set_paint(mut theme, i, read_paint(color, own.place(COLORS[i].1), false)?)
+    }
+    // Every other color mixes with the card, so the card itself is solid.
+    let card = theme.colors.background
+    if std.f64.min(card.light_opacity, card.dark_opacity) < 1.0 {
+        fail r.refuse("colors.background", "the background is solid, so it takes no opacity")
+    }
+}
+
+/// Checks the keys of a section, and reads its numbers.
+@inline(never)
+priv fn read_section(
+    r: sanguine.reader.Reader, name: str, others: [str], mut theme: Theme,
+) fails { sanguine.Error } {
+    assert !name.is_empty()
+    let .Some(value) = r.json(name) else { return }
+    let known: Vec<str> = []
+    for number in NUMBERS { if number.section == name { known.push(number.key.clone()) } }
+    for other in others { if !other.is_empty() { known.push(other.clone()) } }
+    if name == "text" { for text in TEXTS { known.push(text.clone()) } }
+    let own = sanguine.reader.Reader.open(value, r.place(name), known)?
+    for row in 0..NUMBERS.len() {
+        let number = NUMBERS[row]
+        if number.section != name { continue }
+        if own.number(number.key, number.lo, number.hi)? is .Some(found) {
+            set_number(mut theme, row, found)
+        }
+    }
+}
+
+priv fn set_paint(mut theme: Theme, place: u64, paint: Paint) {
+    assert place < COLORS.len()
+    match place {
+        0 => { theme.colors.background = paint }
+        1 => { theme.colors.baseline = paint }
+        2 => { theme.colors.grid = paint }
+        3 => { theme.colors.label = paint }
+        4 => { theme.colors.quiet = paint }
+        5 => { theme.tooltip.background = paint }
+        _ => { theme.tooltip.highlight = paint }
+    }
+}
+
+@inline(never)
+priv fn read_series(
+    r: sanguine.reader.Reader, mut series: Vec<Series>,
+) fails { sanguine.Error } {
+    let .Some(items) = r.list("series")? else { return }
+    if items.is_empty() || items.len() > SERIES_MAX {
+        fail r.refuse("series", "a theme has 1 to ${SERIES_MAX} colors for series")
+    }
+    series.clear()
+    for i in 0..items.len() {
+        let path = "${r.place("series")}[${i}]"
+        let paint = read_paint(items[i], path, true)?
+        let pattern: Option<sanguine.paint.Pattern> = .None
+        if items[i] is .Object { .. } {
+            let own = sanguine.reader.Reader.open(items[i], path, PAINT)?
+            pattern = sanguine.paint.read_pattern(own)?
+        }
+        series.push(Series { paint, pattern })
+    }
+    assert !series.is_empty()
+    assert series.len() == items.len()
+}
+
+/// Reads `#RRGGBB`, or one color for light surroundings and one for dark ones.
+priv fn read_paint(
+    value: std.json.Value, path: str, has_pattern: bool,
+) -> Paint fails { sanguine.Error } {
+    if value is .Str { value: text } {
+        let color = sanguine.paint.read_color(sanguine.reader.at(path), "", text)?
+        return Paint { light: color, dark: color }
+    }
+    let r = sanguine.reader.Reader.open(value, path, PAINT)?
+    if !has_pattern && r.json("pattern").is_some() {
+        fail r.refuse("pattern", "only a color of a series has a pattern")
+    }
+    let paint = Paint { light: 0, dark: 0 }
+    paint.light = sanguine.paint.read_color(r, "light", r.text("light")? ?? "")?
+    paint.dark = sanguine.paint.read_color(r, "dark", r.text("dark")? ?? "")?
+    paint.light_opacity = r.number("light_opacity", 0.0, 1.0)? ?? 1.0
+    paint.dark_opacity = r.number("dark_opacity", 0.0, 1.0)? ?? 1.0
+    paint
+}
+
+@inline(never)
+priv fn read_fonts(r: sanguine.reader.Reader, mut fonts: Fonts) fails { sanguine.Error } {
+    let .Some(section) = r.child("fonts") else { return }
+    for key in ["number", "text", "title"] {
+        let .Some(value) = section.json(key) else { continue }
+        let known = ["families", "letter", "stretch"]
+        let own = sanguine.reader.Reader.open(value, section.place(key), known)?
+        let font = read_font(own)?
+        match key {
+            "number" => { fonts.number = font }
+            "text" => { fonts.text = font }
+            _ => { fonts.title = font }
+        }
+    }
+}
+
+@inline(never)
+priv fn read_font(r: sanguine.reader.Reader) -> Font fails { sanguine.Error } {
+    let items = r.list("families")? ?? []
+    if items.is_empty() || items.len() > FAMILIES_MAX {
+        fail r.refuse("families", "a font has 1 to ${FAMILIES_MAX} families")
+    }
+    let families: Vec<str> = []
+    for item in items {
+        let name = if item is .Str { value } { value.clone() } else { "" }
+        if !is_family(name) {
+            let limits = "${FAMILY_MAX} letters, digits, spaces, and hyphens"
+            fail r.refuse("families", "the name of a font has 1 to ${limits}")
+        }
+        families.push(name)
+    }
+    assert families.len() == items.len()
+    // The width of a letter as a share of its size. A server has no browser that measures one.
+    let letter = r.number("letter", 0.2, 2.0)?
+    let stretch = r.number("stretch", 0.5, 2.0)?
+    if letter.is_some() && stretch.is_some() {
+        fail r.refuse("letter", "a font has a fixed letter or a stretch, and not both")
+    }
+    let letters = sanguine.text.Letters.Scaled(stretch ?? 1.0)
+    if letter is .Some(em) { letters = .Fixed(em) }
+    Font { families, letters }
+}
+
+/// Returns whether CSS can hold a name between quotes. Nothing in it can end the text.
+priv fn is_family(name: str) -> bool {
+    if name.is_empty() || name.len() > FAMILY_MAX { return false }
+    for i in 0..name.len() {
+        let byte = name.byte(i)
+        let is_letter = (byte | 32) >= 'a' && (byte | 32) <= 'z'
+        let is_digit = byte >= '0' && byte <= '9'
+        if !is_letter && !is_digit && byte != ' ' && byte != '-' { return false }
+    }
+    true
+}
+
+@inline(never)
+priv fn read_texts(r: sanguine.reader.Reader, mut texts: Texts) fails { sanguine.Error } {
+    let .Some(section) = r.child("text") else { return }
+    let known = [
+        texts.axis, texts.caption, texts.label, texts.legend, texts.summary, texts.title,
+        texts.tooltip, texts.tooltip_title,
+    ]
+    assert known.len == TEXTS.len
+    for i in 0..TEXTS.len() {
+        let .Some(value) = section.json(TEXTS[i]) else { continue }
+        let style = read_type(value, section.place(TEXTS[i]), known[i])?
+        match i {
+            0 => { texts.axis = style }
+            1 => { texts.caption = style }
+            2 => { texts.label = style }
+            3 => { texts.legend = style }
+            4 => { texts.summary = style }
+            5 => { texts.title = style }
+            6 => { texts.tooltip = style }
+            _ => { texts.tooltip_title = style }
+        }
+    }
+}
+
+/// The meaning of each word in the lists of `read_type`.
+priv const WEIGHTS: [sanguine.text.Weight; 3] = [.Regular, .Semibold, .Bold]
+priv const ROLES: [Role; 3] = [.Text, .Title, .Number]
+priv const CASES: [Case; 3] = [.Authored, .Capitalize, .Upper]
+
+@inline(never)
+priv fn read_type(
+    value: std.json.Value, path: str, preset: Type,
+) -> Type fails { sanguine.Error } {
+    let known = ["case", "font", "line", "size", "weight"]
+    let r = sanguine.reader.Reader.open(value, path, known)?
+    let style = preset
+    style.line = r.number("line", 6.0, 200.0)? ?? preset.line
+    style.size = r.number("size", 6.0, 200.0)? ?? preset.size
+    if r.choice("weight", ["regular", "semibold", "bold"])? is .Some(place) {
+        style.weight = WEIGHTS[place]
+    }
+    if r.choice("font", ["text", "title", "number"])? is .Some(place) {
+        style.font = ROLES[place]
+    }
+    if r.choice("case", ["authored", "capitalize", "upper"])? is .Some(place) {
+        style.case = CASES[place]
+    }
+    assert style.size > 0.0
+    assert style.line > 0.0
+    style
+}
+
+/// Reads the dashes of a line. The value `null` makes the line solid.
+priv fn read_dash(
+    r: sanguine.reader.Reader, section: str, preset: Option<(f64, f64)>,
+) -> Option<(f64, f64)> fails { sanguine.Error } {
+    let .Some(own) = r.child(section) else { return preset }
+    match own.json("dash") {
+        .None => preset,
+        .Some(.Null) => .None,
+        .Some(_) => .Some(sanguine.paint.read_dash(own, "dash")?),
+    }
+}

@@ -28,7 +28,7 @@ const entries: readonly Entry[] = [
     withCore: false,
   },
   {
-    budget: 160_000,
+    budget: 185_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     name: 'bar chart that the browser draws',
@@ -79,7 +79,7 @@ for (const entry of entries) {
 }
 
 // A browser never downloads this file.
-const serverBudget = 205_000
+const serverBudget = 228_000
 const server = compress(fs.readFileSync(path.join(target, 'dist/internal/server.wasm')))
 if (server > serverBudget) failures += 1
 const verdict = server > serverBudget ? 'FAIL' : 'ok'

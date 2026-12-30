@@ -28,7 +28,7 @@ export declare namespace create {
     /** The charts of the application. `/revenue.svg` draws the chart `revenue`. */
     readonly charts?: Readonly<Record<string, Named>> | undefined
     /**
-     * The compiled `sanguine/server.wasm`, for a host that cannot compile at runtime. Node, Bun,
+     * The compiled `@wevm/sanguine/server.wasm`, for a host that cannot compile at runtime. Node, Bun,
      * and Deno read the file from the package.
      */
     readonly module?: WebAssembly.Module | undefined

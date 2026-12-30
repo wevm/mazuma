@@ -30,8 +30,8 @@ pub enum Fill {
     Field(str)
     /// A place in the palette of the theme, from 0.
     Series(u64)
-    /// A color that the author fixed, as `0xRRGGBB`.
-    Color(u32)
+    /// A color that the author fixed.
+    Color(sanguine.paint.Ink)
 }
 
 /// Where a mark takes a value from.
@@ -55,8 +55,8 @@ pub struct Label {
     pub dy: f64 = 0.0
     /// Degrees, clockwise.
     pub rotate: f64 = 0.0
-    /// Whether a rounded box separates the text from the mark.
-    pub background: bool = false
+    /// The opacity of a box between the text and the mark, or `.None` without a box.
+    pub background: Option<f64> = .None
 }
 
 /// The shape of a point.
@@ -116,7 +116,6 @@ pub struct Text {
 pub struct Rule {
     /// The length of a short line across each end, as in an error bar.
     pub cap: f64 = 0.0
-    pub is_solid: bool = false
 }
 
 pub enum Kind { Area(Line), Bar(Bar), Cell, Dot(Dot), Line(Line), Rule(Rule), Text(Text) }
@@ -150,6 +149,9 @@ pub struct Mark {
     /// The label of each item. A text mark keeps its place here.
     pub label: Option<Label> = .None
     pub format: Option<str> = .None
+    pub look: sanguine.paint.Look = sanguine.paint.Look {}
+    /// Marks with a larger number lie above the others. Equal ones keep their order.
+    pub layer: f64 = 0.0
 }
 
 @derive(Copy, Eq)
@@ -228,9 +230,12 @@ pub enum Summary { Hidden, Average, Last, Total }
 @derive(Copy, Eq)
 pub enum Legend { Auto, Hidden, Top, Right, Bottom, Left }
 
-/// The radius of the corners in pixels. Corners are square by default.
+/// The radius of the corners in pixels, or `.None` for the radius of the theme.
 @derive(Copy)
-pub struct Corners { pub bar: f64 = 0.0, pub card: f64 = 0.0 }
+pub struct Corners { pub bar: Option<f64> = .None, pub card: Option<f64> = .None }
+
+/// The theme that a chart asks for. The core knows `system`, and a host reads the other files.
+pub enum Look { Preset, Named(str), File(std.json.Value) }
 
 /// Which values a reader points at.
 @derive(Copy, Eq)
@@ -276,6 +281,11 @@ pub struct Chart {
     pub margin: Option<Margin> = .None
     pub legend: Legend = Legend.Auto
     pub corners: Corners = Corners {}
+    pub theme: Look = Look.Preset
+    /// Colors in place of the palette of the theme.
+    pub colors: Vec<sanguine.paint.Ink> = []
+    /// The gradients and the patterns of the marks.
+    pub textures: Vec<sanguine.paint.Texture> = []
     pub tooltip: Tooltip = Tooltip {}
 }
 

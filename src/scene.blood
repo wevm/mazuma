@@ -43,6 +43,10 @@ pub struct Path {
     pub segments: Vec<sanguine.curve.Segment>
     /// Whether a part of the path lies outside the plot.
     pub is_clipped: bool = false
+    /// Whether its values grow to the right, and not up.
+    pub is_level: bool = false
+    /// Whether it is a mark of its own, and not the edge of an area.
+    pub is_line: bool = false
 }
 
 pub struct Dot {
@@ -79,6 +83,8 @@ pub struct Line {
     pub y2: f64
     /// The color that the author fixed, or a place in the palette.
     pub fill: Option<sanguine.chart.Fill> = .None
+    /// The mark that the line belongs to. A gridline has none.
+    pub mark: Option<u64> = .None
 }
 
 /// The marks in the order of their paint.
@@ -107,13 +113,20 @@ pub struct Text {
     pub fill: Option<sanguine.chart.Fill> = .None
     /// A box behind the text, before its rotation.
     pub box: Option<Rect> = .None
+    pub box_opacity: f64 = 1.0
 }
 
 /// The way that the legend shows a series.
 @derive(Copy, Eq)
 pub enum Sample { Box, Line, Dot(sanguine.chart.Symbol), Ramp }
 
-pub struct Series { pub name: str, pub fill: sanguine.chart.Fill, pub sample: Sample }
+pub struct Series {
+    pub name: str
+    pub fill: sanguine.chart.Fill
+    pub sample: Sample
+    /// The first mark that shows the series. The legend repeats its look.
+    pub mark: u64
+}
 
 /// A sample of a series beside its name.
 @derive(Copy)
@@ -192,6 +205,9 @@ pub struct Scene {
     /// The names on the base axis, in their first order.
     pub categories: Vec<str>
     pub series: Vec<Series>
+    /// The paint of each mark, apart from its color.
+    pub looks: Vec<sanguine.paint.Look>
+    pub textures: Vec<sanguine.paint.Texture>
     pub grid: Vec<Line>
     pub items: Vec<Item>
     pub swatches: Vec<Swatch>

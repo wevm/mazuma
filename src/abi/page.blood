@@ -11,10 +11,13 @@ priv fn write_page(
     let scene = sanguine.layout.explore(chart, theme)?
     let drawing = theme.draw(scene)
     let out = std.bytes.Bytes.new()
-    out.push_str("<div class=\"sanguine\" style=\"color-scheme:")
+    let own = describe_theme(theme)
+    out.push_str("<div class=\"sanguine")
+    if !own.0.is_empty() { out.push_str(" ${own.0}") }
+    out.push_str("\" style=\"color-scheme:")
     out.push_str(match look { .Auto => "light dark", .Light => "light", .Dark => "dark" })
     out.push_str(";--sg-radius:")
-    sanguine.number.push_px(mut out, chart.corners.card)
+    sanguine.number.push_px(mut out, theme.tooltip.radius ?? theme.card.radius)
     out.push_str("px")
     if !chart.is_fluid {
         out.push_str(";max-width:100%;width:")
@@ -22,7 +25,7 @@ priv fn write_page(
         out.push_str("px")
     }
     out.push_str("\">")
-    push_style(mut out, theme)
+    push_style(mut out, own.1)
     out.push_bytes(sanguine.svg.write(drawing, look))
     out.push_str("<script type=\"application/json\">")
     out.push_bytes(write_data(chart, theme, scene, drawing, look))
@@ -77,10 +80,9 @@ priv fn write_data(
     let plot = scene.plot
     write_pixels(mut w, [plot.x, plot.y, plot.width, plot.height])
     w.key("motion")
-    write_pixels(mut w, [theme.motion.point_s, theme.motion.key_s])
+    write_pixels(mut w, [theme.motion.pointer_s, theme.motion.key_s])
     w.word("label", scene.description)
-    // The title comes first in the picture, and then the style with the dark colors.
-    let first: u64 = if look is .Auto { 2 } else { 1 }
+    let first = sanguine.svg.count_leads(drawing, look)
     write_header(mut w, drawing.header, first)
     w.pair("fluid", if chart.is_fluid { 1.0 } else { 0.0 })
     w.pair("panel", if chart.tooltip.is_hidden { 0.0 } else { 1.0 })
@@ -129,8 +131,8 @@ priv fn write_pixels(mut w: Writer, values: [f64]) {
 /// Writes the color in the light and in the dark.
 priv fn write_paint(mut w: Writer, paint: sanguine.theme.Paint) {
     w.open('[')
-    w.text(color_text(paint.light, paint.light_alpha))
-    w.text(color_text(paint.dark, paint.dark_alpha))
+    w.text(color_text(paint.light, paint.light_opacity))
+    w.text(color_text(paint.dark, paint.dark_opacity))
     w.close(']')
 }
 

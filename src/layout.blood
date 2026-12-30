@@ -45,6 +45,8 @@ priv fn compose(
         plot: EMPTY,
         categories: base_names(plan),
         series: plan.series.clone(),
+        looks: [mark.look.clone() for mark in chart.marks],
+        textures: chart.textures.clone(),
         grid: [], items: [], swatches: [], texts: [], axes: [],
         description: describe(chart, plan)?,
     }
@@ -52,11 +54,12 @@ priv fn compose(
     let frame = Frame { room: label_room(chart, plan, theme)? }
     place_plot(chart, plan, theme, top, mut frame, mut scene)?
     for t in 0..plan.tracks.len() { place_axis(plan, t, frame, theme, mut scene) }
-    let spans: Vec<(u64, u64)> = []
-    for m in 0..chart.marks.len() {
+    settle_gradients(plan, frame, mut scene)
+    let spans = Vec.filled<(u64, u64)>(chart.marks.len(), (0, 0))
+    for m in sanguine.order.rank([(mark.layer, 0.0) for mark in chart.marks]) {
         let first = scene.items.len()
         place_mark(chart, plan, m, frame, theme, mut scene)?
-        spans.push((first, scene.items.len()))
+        spans[m] = (first, scene.items.len())
     }
     settle_labels(theme, mut scene)
     scene.axes = [describe_axis(plan.tracks[t], frame.scales[t]) for t in 0..plan.tracks.len()]
@@ -64,6 +67,31 @@ priv fn compose(
     assert scene.plot.width > 0.0
     assert scene.plot.height > 0.0
     scene
+}
+
+/// Turns the values of a gradient into shares of the plot.
+priv fn settle_gradients(plan: Plan, frame: Frame, mut scene: sanguine.scene.Scene) {
+    assert scene.looks.len() == plan.places.len()
+    let plot = scene.plot
+    for m in 0..scene.looks.len() {
+        let .Some(place) = scene.looks[m].texture else { continue }
+        let .Gradient(gradient) = scene.textures[place].clone() else { continue }
+        if !(gradient.space is .Data) { continue }
+        let track = value_track(plan.places[m])
+        let is_level = plan.tracks[track].is_level
+        let start = if is_level { plot.x } else { plot.y }
+        let length = if is_level { plot.width } else { plot.height }
+        for i in 0..gradient.stops.len() {
+            let share = (frame.scales[track].edge(gradient.stops[i].at) - start) / length
+            gradient.stops[i].at = std.f64.clamp(share, 0.0, 1.0)
+        }
+        let last = gradient.stops.len() - 1
+        // An upright axis grows up, and shares count down.
+        if gradient.stops[0].at > gradient.stops[last].at { gradient.stops.reverse() }
+        gradient.angle = if is_level { 0.0 } else { 90.0 }
+        gradient.space = .Plot
+        scene.textures[place] = .Gradient(gradient)
+    }
 }
 
 priv fn describe_axis(track: Track, scale: sanguine.scale.Scale) -> sanguine.scene.Axis {
@@ -105,10 +133,12 @@ priv fn place_plot(
     chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme, top: f64,
     mut frame: Frame, mut scene: sanguine.scene.Scene,
 ) fails { sanguine.Error } {
-    let pad = theme.metrics.padding
+    let pad = theme.space.padding
     let legend = measure_legend(chart, plan, theme)
-    let sides = Sides { left: pad, right: pad, top, bottom: pad }
-    let gap = theme.metrics.legend_gap
+    // Half of the first label of an upright axis lies above the plot.
+    let above = std.f64.max(top, theme.type_of(.AxisLabel).size / 2.0)
+    let sides = Sides { left: pad, right: pad, top: above, bottom: pad }
+    let gap = theme.space.legend
     match legend.side {
         .Bottom => { if legend.height > 0.0 { sides.bottom += legend.height + gap } }
         .Top => { if legend.height > 0.0 { sides.top += legend.height } }
@@ -173,7 +203,7 @@ priv fn natural_height(plan: Plan, theme: sanguine.theme.Theme, width: f64, rest
     for track in plan.tracks {
         if track.is_level || !(track.kind is .Category) { continue }
         let slots = std.num.max(track.slots.names.len(), 1).to_f64().sqrt()
-        rows = std.f64.max(rows, track.names.names.len().to_f64() * slots * theme.metrics.row)
+        rows = std.f64.max(rows, track.names.names.len().to_f64() * slots * theme.space.row)
     }
     // A narrow chart keeps its marks tall enough to compare them.
     let natural = if rows > 0.0 { std.f64.max(rows, 80.0) + rest }
@@ -228,14 +258,14 @@ priv fn axis_space(track: Track, width: f64, theme: sanguine.theme.Theme) -> f64
             let box = label_box(track, tick.label, band_px(track, width, theme), style)
             tallest = std.f64.max(tallest, box.1)
         }
-        return title + tallest + theme.metrics.label_gap
+        return title + tallest + theme.space.label
     }
     let most = 0.0
     for tick in track.ticks {
-        most = std.f64.max(most, sanguine.text.width(tick.label, style.size, style.weight))
+        most = std.f64.max(most, sanguine.text.width(tick.label, style.face()))
     }
-    if track.kind is .Category { most = std.f64.min(most, (theme.metrics.row * 7.0)) }
-    title + most + theme.metrics.label_gap
+    if track.kind is .Category { most = std.f64.min(most, (theme.space.row * 7.0)) }
+    title + most + theme.space.label
 }
 
 /// Returns the width of one name on a level axis.
@@ -250,7 +280,7 @@ priv fn band_px(track: Track, width: f64, theme: sanguine.theme.Theme) -> f64 {
 priv fn paddings(track: Track, theme: sanguine.theme.Theme) -> (f64, f64) {
     if track.options.padding is .Some(fixed) { return fixed }
     let is_line = track.has_lines && !track.is_value && !track.has_bars && !track.has_spots
-    if is_line { (theme.metrics.inset, theme.metrics.inset) } else { (0.0, 0.0) }
+    if is_line { (theme.space.inset, theme.space.inset) } else { (0.0, 0.0) }
 }
 
 priv fn make_scale(
@@ -287,8 +317,8 @@ priv fn overhangs(plan: Plan, frame: Frame, theme: sanguine.theme.Theme) -> (f64
         if !is_plain || track.ticks.is_empty() || frame.seats[t].space > 0.0 { continue }
         let first = track.ticks[0].label.clone()
         let last = track.ticks[track.ticks.len() - 1].label.clone()
-        let half = sanguine.text.width(first, style.size, style.weight) / 2.0
-        let other = sanguine.text.width(last, style.size, style.weight) / 2.0
+        let half = sanguine.text.width(first, style.face()) / 2.0
+        let other = sanguine.text.width(last, style.face()) / 2.0
         if track.options.is_reversed { let swap = half; half = other; other = swap }
         left = std.f64.max(left, half)
         right = std.f64.max(right, other)
@@ -309,7 +339,7 @@ priv fn turned_room(
         let scale = make_scale(track, plot, theme)
         for tick in track.ticks {
             let at = scale.px(tick.at)
-            let reach = sanguine.text.width(tick.label, style.size, style.weight) * lean(track)
+            let reach = sanguine.text.width(tick.label, style.face()) * lean(track)
             if leans_left(track, frame.seats[t].side) {
                 left = std.f64.max(left, reach + EDGE - at)
             } else {
@@ -357,7 +387,7 @@ priv fn place_header(
     chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme,
     mut scene: sanguine.scene.Scene,
 ) -> f64 fails { sanguine.Error } {
-    let y = theme.metrics.padding
+    let y = theme.space.padding
     let summary = summarize(chart, plan)?
     let caption = if chart.subtitle.is_empty() && summary is .Some(found) {
         found.1.clone()
@@ -367,17 +397,17 @@ priv fn place_header(
     let lines: Vec<(sanguine.scene.Part, str)> = [(.Title, chart.title.clone())]
     if summary is .Some(found) { lines.push((.Summary, found.0.clone())) }
     lines.push((.Caption, caption))
-    let limit = scene.width - theme.metrics.padding * 2.0
+    let limit = scene.width - theme.space.padding * 2.0
     for line in lines {
         if line.1.is_empty() { continue }
         let style = theme.type_of(line.0)
-        let text = sanguine.text.fit(line.1, style.size, style.weight, limit)
+        let text = sanguine.text.fit(style.words(line.1), style.face(), limit)
         // The capitals of the system font reach 0.7 of its size, and this centers them in the line.
         let base = y + style.line / 2.0 + style.size * 0.35
-        scene.texts.push(.{ part: line.0, anchor: .Start, x: theme.metrics.padding, y: base, text })
+        scene.texts.push(.{ part: line.0, anchor: .Start, x: theme.space.padding, y: base, text })
         y += style.line
     }
-    if y == theme.metrics.padding { y } else { y + theme.metrics.header_gap }
+    if y == theme.space.padding { y } else { y + theme.space.header }
 }
 
 /// Returns the key number and its caption.

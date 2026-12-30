@@ -126,5 +126,81 @@
   {
     "name": "vertical-line",
     "args": ["vertical-line.json"]
+  },
+  {
+    "name": "gradients",
+    "args": ["gradients.json"]
+  },
+  {
+    "name": "patterns",
+    "args": ["patterns.json"]
+  },
+  {
+    "name": "paint",
+    "args": ["paint.json"]
+  },
+  {
+    "name": "own-theme",
+    "args": ["own-theme.json"]
+  },
+  {
+    "name": "ink-bars",
+    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "ink"]
+  },
+  {
+    "name": "ink-lines",
+    "args": ["lines.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-dots",
+    "args": ["scatter.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-heatmap",
+    "args": ["heatmap.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-area",
+    "args": ["reference.json", "--theme", "ink"]
+  },
+  {
+    "name": "soft-bars",
+    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "soft"]
+  },
+  {
+    "name": "soft-lines",
+    "args": ["lines.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-dots",
+    "args": ["scatter.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-heatmap",
+    "args": ["heatmap.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-area",
+    "args": ["reference.json", "--theme", "soft"]
+  },
+  {
+    "name": "blueprint-bars",
+    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-lines",
+    "args": ["lines.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-dots",
+    "args": ["scatter.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-heatmap",
+    "args": ["heatmap.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-area",
+    "args": ["reference.json", "--theme", "blueprint"]
   }
 ]

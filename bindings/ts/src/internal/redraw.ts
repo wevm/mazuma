@@ -18,11 +18,13 @@ export async function run(page: Page.Page): Promise<void> {
   const chart = typeof page.chart === 'string' ? page.chart : JSON.stringify(page.chart)
   const width = host.clientWidth
   const template = document.createElement('template')
-  template.innerHTML = Core.draw({ appearance, chart, module, output: 'html', width })
+  template.innerHTML = await Core.drawSoon({ appearance, chart, module, output: 'html', width })
+  if (page.isGone || own !== page.turn) return
   const next = template.content.firstElementChild as HTMLElement
   let root = page.client && Page.find(host)
   if (root) {
     // The element stays, so it keeps the focus.
+    root.className = next.className
     root.style.cssText = next.style.cssText
     root.replaceChildren(...next.children)
   } else {

@@ -10,7 +10,20 @@ import * as View from './internal/view.js'
 import type { Scene } from './scene.js'
 
 export { area, bar, cell, dot, line, rule, text } from './chart.js'
-export type { Area, Axis, Bar, Cell, Chart, Dot, Line, Mark, Row, Rule, Text } from './chart.js'
+export type {
+  Area,
+  Axis,
+  Bar,
+  Cell,
+  Chart,
+  Dot,
+  Gradient,
+  Line,
+  Mark,
+  Row,
+  Rule,
+  Text,
+} from './chart.js'
 export { hydrate, MarkupError } from './client.js'
 export { ChartError, CrashError, LoadError } from './errors.js'
 export type { Active, Item } from './internal/client.js'
@@ -19,6 +32,7 @@ export type { Source } from './internal/core.js'
 export type { View as Instance } from './internal/view.js'
 export * as Scale from './scale.js'
 export type { Scene } from './scene.js'
+export type { Name as ThemeName, Theme } from './theme.js'
 
 export declare namespace render {
   type Options = {

@@ -4,6 +4,19 @@ namespace sanguine.text
 @derive(Copy, Eq)
 pub enum Weight { Regular, Semibold, Bold }
 
+/// How the letters of a font relate to the tables below.
+@derive(Copy)
+pub enum Letters {
+    /// The widths of the system font, multiplied.
+    Scaled(f64)
+    /// One width for every letter, as a share of the size.
+    Fixed(f64)
+}
+
+/// Everything that decides the width of a text.
+@derive(Copy)
+pub struct Face { pub size: f64, pub weight: Weight, pub letters: Letters = Letters.Scaled(1.0) }
+
 /// Widths of San Francisco from the space to the tilde, in thousandths of the font size.
 /// A browser on macOS measured them.
 /// Regular uses 11 px with equal-width digits. Semibold uses 17 px.
@@ -30,22 +43,23 @@ priv const OTHER: f64 = 680.0
 priv const WIDE: f64 = 1050.0
 
 /// Returns the width of a line in pixels.
-pub fn width(line: str, size_px: f64, weight: Weight) -> f64 {
-    assert size_px > 0.0
+pub fn width(line: str, face: Face) -> f64 {
+    assert face.size > 0.0
     let total = 0.0
-    for scalar in line.chars() { total += advance(scalar, weight) }
+    for scalar in line.chars() { total += advance(scalar, face) }
     assert total >= 0.0
-    total * size_px / 1000.0
+    total * face.size / 1000.0
 }
 
 /// Returns the line, or as much of it as fits with an ellipsis.
-pub fn fit(line: str, size_px: f64, weight: Weight, limit_px: f64) -> str {
-    if width(line, size_px, weight) <= limit_px { return line.clone() }
-    let room = limit_px * 1000.0 / size_px - advance(0x2026, weight)
+pub fn fit(line: str, face: Face, limit_px: f64) -> str {
+    assert face.size > 0.0
+    if width(line, face) <= limit_px { return line.clone() }
+    let room = limit_px * 1000.0 / face.size - advance(0x2026, face)
     let used = 0.0
     let end: u64 = 0
     for scalar in line.chars() {
-        used += advance(scalar, weight)
+        used += advance(scalar, face)
         if used > room { break }
         end += scalar_len(scalar)
     }
@@ -54,7 +68,7 @@ pub fn fit(line: str, size_px: f64, weight: Weight, limit_px: f64) -> str {
 }
 
 /// Returns the lines of a text that continues below when it is too wide. A single word stays whole.
-pub fn wrap(line: str, size_px: f64, weight: Weight, limit_px: f64) -> Vec<str> {
+pub fn wrap(line: str, face: Face, limit_px: f64) -> Vec<str> {
     assert limit_px > 0.0
     let lines: Vec<str> = []
     let start: u64 = 0
@@ -67,15 +81,15 @@ pub fn wrap(line: str, size_px: f64, weight: Weight, limit_px: f64) -> Vec<str> 
     for scalar in "${line} ".chars() {
         if scalar == ' ' {
             // The text before this space is one word longer than the last one that fits.
-            if last > start && used * size_px / 1000.0 > limit_px {
+            if last > start && used * face.size / 1000.0 > limit_px {
                 lines.push(line[start..last].clone())
                 start = last + 1
-                used -= kept + advance(scalar, weight)
+                used -= kept + advance(scalar, face)
             }
             last = at
             kept = used
         }
-        used += advance(scalar, weight)
+        used += advance(scalar, face)
         at += scalar_len(scalar)
     }
     assert at == line.len() + 1
@@ -84,21 +98,27 @@ pub fn wrap(line: str, size_px: f64, weight: Weight, limit_px: f64) -> Vec<str> 
     lines
 }
 
-priv fn advance(scalar: u32, weight: Weight) -> f64 {
+priv fn advance(scalar: u32, face: Face) -> f64 {
+    // Every font shows squares for the letters of East Asia, so only the others change.
+    let is_square = scalar >= 0x1100 && scalar != 0x2026 && !(scalar >= 0x1E00 && scalar < 0x2E80)
+    if is_square { return WIDE }
+    match face.letters {
+        .Fixed(em) => if scalar < 32 { 0.0 } else { em * 1000.0 },
+        .Scaled(factor) => letter_width(scalar, face.weight) * factor,
+    }
+}
+
+priv fn letter_width(scalar: u32, weight: Weight) -> f64 {
     if scalar >= 32 && scalar < 127 {
         let index = (scalar - 32).to_u64()
+        assert index < REGULAR.len
+        assert index < SEMIBOLD.len
         return match weight {
             .Regular => REGULAR[index],
             .Semibold | .Bold => SEMIBOLD[index],
         }.to_f64()
     }
-    if scalar < 32 { return 0.0 }
-    let is_gap = scalar >= 0x1E00 && scalar < 0x2E80
-    if scalar >= 0x1100 && scalar != 0x2026 && !is_gap {
-        WIDE
-    } else {
-        OTHER
-    }
+    if scalar < 32 { 0.0 } else { OTHER }
 }
 
 priv fn scalar_len(scalar: u32) -> u64 {

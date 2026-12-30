@@ -28,6 +28,15 @@ for (const item of Charts.cases) {
   pages[`/phone/${item.name}`] = { ...Server.fromBrowser(chart), style }
 }
 
+// A theme picks its fonts, so these pages have a file for each of them.
+const themedStyle = Pixels.themeFonts()
+for (const theme of ['blueprint', 'ink', 'soft'] as const)
+  for (const item of Charts.cases.filter((item) => ['lines', 'stacked'].includes(item.name))) {
+    const page = Server.fromServer(library, { ...Charts.read(item), theme })
+    const body = Pixels.pinFonts(page.body)
+    pages[`/desktop/${theme}-${item.name}`] = { ...page, body, style: themedStyle }
+  }
+
 const approve = process.argv.includes('--approve')
 const server = Server.start(app, pages)
 const browser = await chromium.launch()

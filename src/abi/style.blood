@@ -34,33 +34,128 @@ priv const RULES: [str; 29] = [
     ".sg-callout{background:linear-gradient(var(--sg-fill),var(--sg-fill)) var(--sg-card)}",
 ]
 
-/// Appends the rules with the colors of a theme. Charts on one page share them.
-priv fn push_style(mut out: std.bytes.Bytes, theme: sanguine.theme.Theme) {
-    let inks = theme.inks()
-    out.push_str("<style>.sanguine{position:relative")
-    push_color(mut out, "card", inks.card)
-    push_color(mut out, "label", inks.label)
-    push_color(mut out, "quiet", inks.quiet)
-    push_color(mut out, "line", inks.line)
-    push_color(mut out, "raised", inks.raised)
-    push_color(mut out, "fill", inks.fill)
-    out.push_str(";--sg-veil:")
-    sanguine.number.push_px(mut out, theme.veil)
+/// Appends the rules of the default theme. Charts on one page share them, so another theme adds
+/// its own rules and never changes these. `own` holds the rules of such a theme.
+priv fn push_style(mut out: std.bytes.Bytes, own: str) {
+    let preset = sanguine.theme.Theme.system()
+    out.push_str("<style>.sanguine{position:relative;")
+    push_values(mut out, preset)
+    out.push_byte('}')
+    for rule in RULES { out.push_str(rule) }
+    out.push_str(".sg-panel{font:13px/18px ${preset.fonts.text.css()}}")
+    out.push_str(".sg-panel b{font-family:${preset.fonts.number.css()}}")
+    out.push_str("${own}</style>")
+}
+
+/// Appends the values that the rules read.
+priv fn push_values(mut out: std.bytes.Bytes, theme: sanguine.theme.Theme) {
+    assert theme.hover.veil <= 1.0
+    assert theme.motion.fade_s <= 2.0
+    let colors = theme.colors
+    push_color(mut out, "card", colors.background)
+    push_color(mut out, "label", colors.label)
+    push_color(mut out, "quiet", colors.quiet)
+    push_color(mut out, "line", colors.baseline)
+    push_color(mut out, "raised", theme.tooltip.background)
+    push_color(mut out, "fill", theme.tooltip.highlight)
+    out.push_str("--sg-veil:")
+    sanguine.number.push_px(mut out, theme.hover.veil)
     out.push_str(";--sg-fade:")
     sanguine.number.push_px(mut out, theme.motion.fade_s)
-    out.push_str("s}")
-    for rule in RULES { out.push_str(rule) }
-    out.push_str(".sg-panel{font:13px/18px ${sanguine.svg.fonts(false)}}")
-    out.push_str(".sg-panel b{font-family:${sanguine.svg.fonts(true)}}")
-    out.push_str("</style>")
+    out.push_byte('s')
+}
+
+/// Stands for the class of a theme until its rules are complete.
+priv const CLASS: u8 = 1
+
+/// Returns the class of a theme, and its rules. The name comes from the rules, so one name on a
+/// page always means one look.
+priv fn describe_theme(theme: sanguine.theme.Theme) -> (str, str) {
+    if theme.is_preset { return ("", "") }
+    let rules = std.bytes.Bytes.new()
+    open_rule(mut rules, ".sanguine")
+    push_values(mut rules, theme)
+    open_rule(mut rules, ">.sg-panel")
+    push_type(mut rules, theme, theme.text.tooltip)
+    push_shadow(mut rules, theme.tooltip)
+    open_rule(mut rules, ">.sg-large header")
+    push_type(mut rules, theme, theme.text.tooltip)
+    open_rule(mut rules, ">.sg-panel:not(.sg-large) header")
+    push_type(mut rules, theme, theme.text.tooltip_title)
+    open_rule(mut rules, " b")
+    rules.push_str("font-family:")
+    rules.push_str(theme.fonts.number.css())
+    open_rule(mut rules, " .sg-dim")
+    push_number(mut rules, "opacity:", theme.hover.dim)
+    open_rule(mut rules, " :is(.sg-line,.sg-ring>*)")
+    push_number(mut rules, "stroke-width:", theme.hover.line)
+    rules.push_byte('}')
+    let name = std.bytes.Bytes.from_vec(std.bytes.of_str("sg-"))
+    name.push_hex(sanguine.svg.hash(rules), 16, .Lower)
+    let out = std.bytes.Bytes.new()
+    // The first bracket closes a rule that never opened.
+    for byte in rules.view_of()[1..] {
+        if byte == CLASS { out.push_bytes(name) } else { out.push_byte(byte) }
+    }
+    assert name.len() == 19
+    assert out.byte(0) == '.'
+    (name.to_str() ?? "", out.to_str() ?? "")
+}
+
+/// Closes the last rule, and opens one for a part of the theme.
+priv fn open_rule(mut out: std.bytes.Bytes, part: str) {
+    assert !part.is_empty()
+    out.push_str("}.")
+    out.push_byte(CLASS)
+    out.push_str(part)
+    out.push_byte('{')
+}
+
+priv fn push_number(mut out: std.bytes.Bytes, words: str, value: f64) {
+    assert !words.is_empty()
+    assert value.is_finite()
+    out.push_str(words)
+    sanguine.number.push_px(mut out, value)
+}
+
+@inline(never)
+priv fn push_type(
+    mut out: std.bytes.Bytes, theme: sanguine.theme.Theme, style: sanguine.theme.Type,
+) {
+    assert style.size > 0.0
+    assert style.line > 0.0
+    out.push_str(match style.weight {
+        .Regular => "font:400",
+        .Semibold => "font:600",
+        .Bold => "font:700",
+    })
+    push_number(mut out, " ", style.size)
+    push_number(mut out, "px/", style.line)
+    out.push_str("px ")
+    out.push_str(theme.font(style.font).css())
+    out.push_str(match style.case {
+        .Authored => ";text-transform:none",
+        .Capitalize => ";text-transform:capitalize",
+        .Upper => ";text-transform:uppercase",
+    })
+}
+
+/// Appends the shadow of the tooltip, and the line around it.
+priv fn push_shadow(mut out: std.bytes.Bytes, tooltip: sanguine.theme.Tooltip) {
+    assert tooltip.shadow >= 0.0
+    assert tooltip.edge >= 0.0
+    push_number(mut out, ";box-shadow:0 8px 28px rgb(0 0 0/", tooltip.shadow * 0.13)
+    push_number(mut out, "),0 1px 3px rgb(0 0 0/", tooltip.shadow * 0.13)
+    push_number(mut out, "),inset 0 0 0 ", tooltip.edge)
+    out.push_str("px var(--sg-line)")
 }
 
 /// Appends a color that follows the light or the dark setting of its element.
 priv fn push_color(mut out: std.bytes.Bytes, name: str, paint: sanguine.theme.Paint) {
     assert !name.is_empty()
-    out.push_str(";--sg-${name}:light-dark(")
-    out.push_str(color_text(paint.light, paint.light_alpha))
+    out.push_str("--sg-${name}:light-dark(")
+    out.push_str(color_text(paint.light, paint.light_opacity))
     out.push_byte(',')
-    out.push_str(color_text(paint.dark, paint.dark_alpha))
-    out.push_byte(')')
+    out.push_str(color_text(paint.dark, paint.dark_opacity))
+    out.push_str(");")
 }

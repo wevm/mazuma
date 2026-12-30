@@ -25,6 +25,8 @@
 - [**Axes**](docs/chart.md#axes): linear, log, power, time, and names, and a second axis on the same plot
 - [**Chart files**](#chart-files): data and marks in one JSON file
 - [**Corners**](#corners): square by default, with a radius for bars and card
+- [**Themes**](#themes): four looks, and JSON files for others
+- [**Gradients and patterns**](docs/chart.md#paint): a fill at any angle, or over the values of an axis
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
 - [**CLI**](#cli): an SVG from a file or from standard input
 - [**Web**](#web): [React](#react) components or [vanilla JS](#vanilla-js), with a tooltip
@@ -247,9 +249,24 @@ An SVG follows the light or dark setting of the reader. `--appearance` fixes one
 sanguine draw sales.csv --appearance dark --out sales.svg
 ```
 
+### Themes
+
+`--theme` takes the name of a theme or a [theme file](docs/theme.md). The names are `system`, `ink`, `soft`, and `blueprint`.
+
+```sh
+# Draw the same bars in another look.
+sanguine draw fees.csv --bar fees --fill method --theme ink --out fees.svg
+```
+
+<img alt="Stacked bars in black, red, gray, and ochre on paper" src="docs/ink.svg" width="640">
+
+<img alt="Stacked bars with round corners in pale colors" src="docs/soft.svg" width="640">
+
+<img alt="Stacked bars with patterns in white lines on blue" src="docs/blueprint.svg" width="640">
+
 ### Corners
 
-Corners are square. `--radius` rounds the bars and the card.
+Corners are square in the default theme. `--radius` rounds the bars and the card.
 
 ```sh
 # Round every corner by 6 pixels.

@@ -1,0 +1,18 @@
+{
+  "title": "Profit and Load",
+  "data": [
+    {"month": "Jan", "profit": 12, "load": 62},
+    {"month": "Feb", "profit": 30, "load": 55},
+    {"month": "Mar", "profit": -8, "load": 71},
+    {"month": "Apr", "profit": -26, "load": 80},
+    {"month": "May", "profit": -14, "load": 77},
+    {"month": "Jun", "profit": 6, "load": 64},
+    {"month": "Jul", "profit": 22, "load": 58},
+    {"month": "Aug", "profit": 34, "load": 69}
+  ],
+  "marks": [
+    {"type": "bar", "x": "month", "y": "load", "name": "Load", "fill": {"series": 1, "gradient": {"angle": 45, "stops": [[0,null,1], [1,null,0.35]]}}},
+    {"type": "area", "x": "month", "y": "profit", "name": "Profit", "curve": "monotone", "fill": {"series": 0, "gradient": {"space": "data", "stops": [[-30, "#E5484D",0.8], [0, "#E5484D",0.1], [0, "#30A46C",0.1], [40, "#30A46C",0.8]]}}},
+    {"type": "rule", "y": 0, "dash": false}
+  ]
+}

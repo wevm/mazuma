@@ -24,7 +24,7 @@ type Input = { readonly args: readonly string[]; readonly text: string }
 
 const flags: readonly string[] = [
   '--area', '--bar', '--dot', '--fill', '--label', '--line', '--number', '--percent', '--radius',
-  '--stack', '--subtitle', '--summary', '--title', '--width', '--height', '--x', '--y',
+  '--stack', '--subtitle', '--summary', '--theme', '--title', '--width', '--height', '--x', '--y',
 ]
 
 function makeInput(random: Charts.Random, seeds: readonly Charts.Seed[]): Input {
@@ -34,7 +34,8 @@ function makeInput(random: Charts.Random, seeds: readonly Charts.Seed[]): Input 
     for (let count = random.below(4); count > 0; count -= 1) {
       args.push(random.pick(flags))
       const names = seed.text.split('\n')[0]?.split(',') ?? []
-      const value = random.below(2) === 0 ? random.pick(names) : String(random.pick(Charts.strange))
+      const words = random.below(4) === 0 ? ['blueprint', 'ink', 'soft', 'system'] : names
+      const value = random.below(2) === 0 ? random.pick(words) : String(random.pick(Charts.strange))
       // The operating system allows no zero byte in an argument.
       if (random.below(4) > 0) args.push(value.replaceAll('\u0000', ''))
     }

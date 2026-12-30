@@ -28,7 +28,7 @@ priv fn label_room(
         let .Some(label) = mark.label.clone() else { continue }
         if label.position.is_some() { continue }
         let text = entry_text(chart, plan, i, label)?
-        let width = sanguine.text.width(text, style.size, style.weight) + LABEL_GAP
+        let width = sanguine.text.width(text, style.face()) + LABEL_GAP
         let grows = (entry.to >= entry.from) != plan.tracks[value_track(place)].options.is_reversed
         if place.is_upright { if !grows { room.bottom = style.line } }
         else if grows { room.right = std.f64.max(room.right, width) }
@@ -164,7 +164,7 @@ priv fn label_entry(
         else { if grows { .Right } else { .Left } })
     if is_bar && label.position.is_none() {
         // A label wider than its bar would touch the next one.
-        let width = sanguine.text.width(text, style.size, style.weight)
+        let width = sanguine.text.width(text, style.face())
         let is_alone = plan.tracks[base_track(place)].slots.names.len() <= 1
         let band = if is_alone { step / 0.68 } else { step }
         if place.is_upright && width > band || !place.is_upright && step < style.size { return }
@@ -212,7 +212,7 @@ priv fn label_spot(
     let first = scene.texts.len()
     if mark.kind is .Text(options) && options.max_width is .Some(limit) {
         let style = theme.type_of(part)
-        let lines = sanguine.text.wrap(text, style.size, style.weight, limit)
+        let lines = sanguine.text.wrap(text, style.face(), limit)
         for k in 0..lines.len() {
             let shift = (k.to_f64() - (lines.len().to_f64() - 1.0) / 2.0) * style.line
             let line = sanguine.chart.Label { dy: label.dy + shift, ..label.clone() }
@@ -247,10 +247,28 @@ priv fn label_rule(
     }
     let x = if is_level { std.f64.min(line.x1, line.x2) + 2.0 } else { line.x1 }
     let y = if is_level { line.y1 - LABEL_GAP } else { std.f64.min(line.y1, line.y2) - 6.0 }
-    scene.texts.push(.{
+    let words_at = sanguine.scene.Text {
         part, anchor: if is_level { .Start } else { .Middle }, x: x + label.dx, y: y + label.dy,
         text, rotate: label.rotate,
-    })
+    }
+    push_on_card(words_at, theme, mut scene)
+}
+
+/// Adds a text, and moves it when it would leave the card.
+priv fn push_on_card(
+    move text: sanguine.scene.Text, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    assert scene.width > 0.0
+    assert text.x.is_finite()
+    if text.rotate == 0.0 {
+        let extent = extent_of(text, theme)
+        let left = std.f64.max(2.0 - extent.left, 0.0)
+        text.x += if left > 0.0 { left } else {
+            std.f64.min(scene.width - 2.0 - extent.right, 0.0)
+        }
+        text.y += std.f64.max(-extent.top, 0.0)
+    }
+    scene.texts.push(text)
 }
 
 /// Places a label beside or inside a rectangle.
@@ -286,14 +304,15 @@ priv fn push_label(
     let x = spot.1 + label.dx
     let y = spot.2 + label.dy
     let box: Option<sanguine.scene.Rect> = .None
-    if label.background {
-        let width = sanguine.text.width(text, style.size, style.weight)
+    if label.background.is_some() {
+        let width = sanguine.text.width(text, style.face())
         let start = match spot.0 { .Start => x, .Middle => x - width / 2.0, .End => x - width }
         box = .Some(.{ x: start - 4.0, y: y - rise - 4.0, width: width + 8.0, height: rise + 8.0 })
     }
     scene.texts.push(.{
         part, anchor: spot.0, x, y, text: text.clone(), rotate: label.rotate,
-        behind: if is_outside { .Card } else { behind }, box, is_optional: label.position.is_none(),
+        behind: if is_outside { .Card } else { behind }, box,
+        box_opacity: label.background ?? 1.0, is_optional: label.position.is_none(),
     })
 }
 
@@ -303,7 +322,7 @@ priv struct Extent { left: f64, right: f64, top: f64, low: f64 }
 
 priv fn extent_of(text: sanguine.scene.Text, theme: sanguine.theme.Theme) -> Extent {
     let style = theme.type_of(text.part)
-    let width = sanguine.text.width(text.text, style.size, style.weight)
+    let width = sanguine.text.width(text.text, style.face())
     let left = match text.anchor {
         .Start => text.x,
         .Middle => text.x - width / 2.0,
@@ -332,7 +351,8 @@ priv fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Sce
         if shift == 0.0 { shift = std.f64.min(scene.width - 2.0 - extent.right, 0.0) }
         extent.left += shift
         extent.right += shift
-        if extent.left < 0.0 || extent.top < 0.0 || extent.low > scene.height { continue }
+        if extent.left < 0.0 || extent.right > scene.width { continue }
+        if extent.top < 0.0 || extent.low > scene.height { continue }
         let row = row_of(extent, count)
         let is_free = true
         for near in row - 1..row + 2 {

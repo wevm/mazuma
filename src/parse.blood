@@ -6,6 +6,12 @@ priv const PLANNED: [str; 5] = ["arc", "flow", "funnel", "needle", "tree"]
 /// The largest distance of a pixel option.
 priv const PX_MAX: f64 = 4096.0
 
+/// The largest number of colors in one chart.
+priv const COLORS_MAX: u64 = 64
+
+/// The largest number of a layer.
+priv const LAYER_MAX: f64 = 1e6
+
 /// Reads a chart file. It refuses a key that it does not know, so a mistake never passes unseen.
 pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
     Chart.from_json(sanguine.reader.parse(text)?)?
@@ -14,14 +20,15 @@ pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
 /// Reads a chart from a JSON value.
 pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
     let r = sanguine.reader.Reader.open(value, "", [
-        "axes", "data", "height", "legend", "margin", "marks", "radius", "subtitle", "summary",
-        "title", "tooltip", "width",
+        "axes", "colors", "data", "height", "legend", "margin", "marks", "radius", "subtitle",
+        "summary", "theme", "title", "tooltip", "width",
     ])?
-    let marks = read_marks(r)?
+    let textures: Vec<sanguine.paint.Texture> = []
+    let marks = read_marks(r, mut textures)?
     let data = sanguine.table.Table.new([])?
     if r.json("data") is .Some(rows) { data = sanguine.table.Table.from_json(rows)? }
     else if needs_data(marks) { fail r.refuse("data", "a chart needs data") }
-    let chart = Chart { data, marks, axes: read_axes(r)? }
+    let chart = Chart { data, marks, axes: read_axes(r)?, textures }
     chart.title = r.text("title")? ?? ""
     chart.subtitle = r.text("subtitle")? ?? ""
     if r.text("summary")? is .Some(name) {
@@ -38,6 +45,15 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
     chart.height = r.number("height", SIZE_MIN, SIZE_MAX)?
     chart.legend = read_legend(r)?
     chart.corners = read_corners(r)?
+    chart.colors = read_colors(r)?
+    chart.theme = match r.json("theme") {
+        .None => .Preset,
+        .Some(.Str { value: name }) => {
+            if name == "system" { .Preset } else { .Named(name.clone()) }
+        }
+        .Some(.Object { .. }) => .File(r.json("theme") ?? .Null),
+        .Some(_) => { fail r.refuse("theme", "expected the name of a theme, or a theme") }
+    }
     chart.tooltip = read_tooltip(r)?
     if r.json("margin") is .Some(margin) { chart.margin = .Some(read_margin(margin)?) }
     chart
@@ -48,13 +64,37 @@ priv fn read_corners(r: sanguine.reader.Reader) -> Corners fails { sanguine.Erro
     let .Some(value) = r.json("radius") else { return Corners {} }
     if value is .Number { .. } {
         let all = r.number("radius", 0.0, RADIUS_MAX)? ?? 0.0
-        return Corners { bar: all, card: all }
+        return Corners { bar: .Some(all), card: .Some(all) }
     }
     let own = sanguine.reader.Reader.open(value, "radius", ["bar", "card"])?
     Corners {
-        bar: own.number("bar", 0.0, RADIUS_MAX)? ?? 0.0,
-        card: own.number("card", 0.0, RADIUS_MAX)? ?? 0.0,
+        bar: own.number("bar", 0.0, RADIUS_MAX)?,
+        card: own.number("card", 0.0, RADIUS_MAX)?,
     }
+}
+
+/// Reads colors in place of the palette of the theme.
+priv fn read_colors(
+    r: sanguine.reader.Reader,
+) -> Vec<sanguine.paint.Ink> fails { sanguine.Error } {
+    let .Some(items) = r.list("colors")? else { return [] }
+    if items.is_empty() || items.len() > COLORS_MAX {
+        fail r.refuse("colors", "a chart has 1 to ${COLORS_MAX} colors")
+    }
+    let inks: Vec<sanguine.paint.Ink> = []
+    for i in 0..items.len() {
+        let key = "colors[${i}]"
+        if items[i] is .Str { value: text } {
+            let color = sanguine.paint.read_color(r, key, text)?
+            inks.push(.{ light: color, dark: color })
+            continue
+        }
+        let own = sanguine.reader.Reader.open(items[i], r.place(key), ["color", "dark"])?
+        inks.push(sanguine.paint.read_ink(own)?)
+    }
+    assert inks.len() == items.len()
+    assert inks.len() <= COLORS_MAX
+    inks
 }
 
 priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Error } {
@@ -131,7 +171,9 @@ priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
     }
 }
 
-priv fn read_marks(r: sanguine.reader.Reader) -> Vec<Mark> fails { sanguine.Error } {
+priv fn read_marks(
+    r: sanguine.reader.Reader, mut textures: Vec<sanguine.paint.Texture>,
+) -> Vec<Mark> fails { sanguine.Error } {
     let .Some(items) = r.list("marks")? else {
         fail r.refuse("marks", "a chart needs a list of marks")
     }
@@ -140,15 +182,18 @@ priv fn read_marks(r: sanguine.reader.Reader) -> Vec<Mark> fails { sanguine.Erro
         fail r.refuse("marks", "a chart holds ${MARKS_MAX} marks or fewer")
     }
     let marks: Vec<Mark> = []
-    for i in 0..items.len() { marks.push(read_mark(items[i], "marks[${i}]")?) }
+    for i in 0..items.len() { marks.push(read_mark(items[i], "marks[${i}]", mut textures)?) }
     marks
 }
 
 /// Keys that every mark accepts.
-priv const COMMON: [str; 14] = [
-    "along", "axis", "data", "fill", "format", "name", "offset", "type", "x", "x1", "x2", "y",
-    "y1", "y2",
+priv const COMMON: [str; 15] = [
+    "along", "axis", "data", "fill", "format", "layer", "name", "offset", "type", "x", "x1", "x2",
+    "y", "y1", "y2",
 ]
+
+/// Keys that hold code in TypeScript. A file cannot hold it, and neither can a request.
+priv const CODE: [str; 2] = ["shape", "style"]
 
 /// Returns the keys that belong to one kind of mark.
 priv fn own_keys(kind: str) -> Option<Vec<str>> {
@@ -160,7 +205,7 @@ priv fn own_keys(kind: str) -> Option<Vec<str>> {
         "cell" => .Some(["label"]),
         "dot" => .Some(["label", "size", "size_range", "symbol"]),
         "line" => .Some(["connect", "curve", "label", "points", "stack"]),
-        "rule" => .Some(["cap", "dash", "label"]),
+        "rule" => .Some(["cap", "label"]),
         "text" => .Some([
             "at", "background", "dx", "dy", "max_width", "position", "rotate", "text",
         ]),
@@ -168,7 +213,9 @@ priv fn own_keys(kind: str) -> Option<Vec<str>> {
     }
 }
 
-priv fn read_mark(value: std.json.Value, path: str) -> Mark fails { sanguine.Error } {
+priv fn read_mark(
+    value: std.json.Value, path: str, mut textures: Vec<sanguine.paint.Texture>,
+) -> Mark fails { sanguine.Error } {
     let name = ""
     if value.get_view("type") is .Some(.Str { value: found }) { name = found.clone() }
     let .Some(keys) = own_keys(name) else {
@@ -178,6 +225,12 @@ priv fn read_mark(value: std.json.Value, path: str) -> Mark fails { sanguine.Err
         fail sanguine.reader.refuse("${path}.type", "'${name}' ${reason}, use ${list}")
     }
     for key in COMMON { keys.push(key.clone()) }
+    if name != "text" { for key in sanguine.paint.KEYS { keys.push(key.clone()) } }
+    for key in CODE {
+        if value.get_view(key).is_none() { continue }
+        let reason = "holds code, and only a chart in TypeScript takes it"
+        fail sanguine.reader.refuse("${path}.${key}", "${key} ${reason}")
+    }
     let r = sanguine.reader.Reader.open(value, path, keys)?
     let mark = Mark.new(read_kind(r, name)?)
     mark.x = read_channels(r, "x")?
@@ -189,6 +242,8 @@ priv fn read_mark(value: std.json.Value, path: str) -> Mark fails { sanguine.Err
     read_mark_axes(r, mut mark)?
     if r.json("data") is .Some(rows) { mark.data = .Some(sanguine.table.Table.from_json(rows)?) }
     mark.fill = read_fill(r)?
+    if name != "text" { mark.look = sanguine.paint.Look.read(r, mut textures)? }
+    mark.layer = r.number("layer", -LAYER_MAX, LAYER_MAX)? ?? 0.0
     mark.name = r.text("name")?
     mark.format = r.text("format")?
     mark.label = if name == "text" { .Some(read_label_options(r)?) } else { read_label(r)? }
@@ -215,10 +270,7 @@ priv fn read_kind(r: sanguine.reader.Reader, name: str) -> Kind fails { sanguine
         "cell" => .Cell,
         "dot" => .Dot(read_dot(r)?),
         "line" => .Line(read_line(r)?),
-        "rule" => .Rule(Rule {
-            cap: r.number("cap", 0.0, PX_MAX)? ?? 0.0,
-            is_solid: !(r.flag("dash")? ?? true),
-        }),
+        "rule" => .Rule(Rule { cap: r.number("cap", 0.0, PX_MAX)? ?? 0.0 }),
         _ => .Text(read_text_mark(r)?),
     }
 }
@@ -302,7 +354,7 @@ priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.
         dx: r.number("dx", -PX_MAX, PX_MAX)? ?? 0.0,
         dy: r.number("dy", -PX_MAX, PX_MAX)? ?? 0.0,
         rotate: r.number("rotate", -360.0, 360.0)? ?? 0.0,
-        background: r.flag("background")? ?? false,
+        background: read_background(r)?,
     }
     if r.text("position")? is .Some(name) {
         let .Some(position) = Position.from_name(name) else {
@@ -311,6 +363,16 @@ priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.
         label.position = .Some(position)
     }
     label
+}
+
+/// Reads `true`, or an object with the opacity of the box behind a text.
+priv fn read_background(r: sanguine.reader.Reader) -> Option<f64> fails { sanguine.Error } {
+    if r.json("background") is .Some(.Object { .. }) {
+        let .Some(value) = r.json("background") else { return .None }
+        let own = sanguine.reader.Reader.open(value, r.place("background"), ["opacity"])?
+        return .Some(own.number("opacity", 0.0, 1.0)? ?? 1.0)
+    }
+    if r.flag("background")? ?? false { .Some(1.0) } else { .None }
 }
 
 priv fn read_mark_axes(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.Error } {
@@ -403,28 +465,19 @@ priv fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
         }
         .Some(.Object { .. }) => {
             let .Some(value) = r.json("fill") else { return .Auto }
-            let own = sanguine.reader.Reader.open(value, r.place("fill"), ["color", "series"])?
+            let keys = ["color", "dark", "gradient", "pattern", "series"]
+            let own = sanguine.reader.Reader.open(value, r.place("fill"), keys)?
             if own.number("series", 0.0, 63.0)? is .Some(index) { return .Series(index.to_u64()) }
-            let .Some(color) = parse_color(own.text("color")? ?? "") else {
-                fail own.refuse("color", "expected a color such as \"#0088FF\"")
+            // A texture alone keeps the color that the theme picks.
+            let has_texture = own.json("gradient").is_some() || own.json("pattern").is_some()
+            if has_texture && r.text("type")? == Option.Some("text") {
+                fail r.refuse("fill", "a text has one color, and no gradient or pattern")
             }
-            .Color(color)
+            if has_texture && own.json("color").is_none() { return .Auto }
+            .Color(sanguine.paint.read_ink(own)?)
         }
         .Some(_) => { fail r.refuse("fill", "expected a field, a color, or a series") }
     }
-}
-
-/// Reads `#RRGGBB`.
-priv fn parse_color(text: str) -> Option<u32> {
-    if text.len() != 7 || !text.starts_with("#") { return .None }
-    let total: u32 = 0
-    for i in 1..7 {
-        let digit = std.num.digit_value(text.byte(i))
-        if digit >= 16 { return .None }
-        total = total * 16 + digit.to_u32()
-    }
-    assert total <= 0xFFFFFF
-    .Some(total)
 }
 
 priv fn read_pair(items: [std.json.Value], path: str) -> (f64, f64) fails { sanguine.Error } {

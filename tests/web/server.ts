@@ -72,6 +72,18 @@ globalThis.chart = hydrate(document.querySelector('#chart'), {
   }
 }
 
+/** A page with one chart in the theme ink, and one in soft. */
+export function fromThemes(chart: Chart): Page {
+  return {
+    body: '<main id="ink"></main><main id="soft"></main>',
+    script: `import { mount } from '@wevm/sanguine'
+const chart = ${JSON.stringify(chart)}
+globalThis.charts = ['ink', 'soft'].map((theme) =>
+  mount(document.getElementById(theme), { ...chart, theme }))
+await Promise.all(globalThis.charts.map((chart) => chart.ready))`,
+  }
+}
+
 /** A page with a chart that the browser draws. */
 export function fromBrowser(chart: Chart): Page {
   const data = JSON.stringify(chart).replaceAll('<', '\\u003c')
