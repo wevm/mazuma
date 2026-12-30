@@ -98,6 +98,35 @@
 - **Each runtime dependency must earn its place.** Measure its size and speed before adding it. Prefer a small module in this repository.
 - **Numbers have explicit widths and units.** Use a sized type, such as `u32`. Put the unit in the name, such as `width_px`.
 
+## Design
+
+- **Apple's guidelines shape the default theme.** Read the Human Interface Guidelines on charts, color, typography, motion, and accessibility before visual work. Apply them on every host, not only on Apple platforms.
+- **The data outranks everything around it.** Axes, gridlines, and labels stay thin and gray. Draw three or four gridlines, and place value labels on the trailing edge.
+- **Lead with the answer, then details.** A title and one key number sit above the plot. Interaction adds detail, and never holds the only copy of a fact.
+- **Color never carries meaning by itself.** Add a label, a shape, or a position. Separate touching areas with a gap.
+- **Test each palette for color blindness.** Simulate the three common types in light and dark mode. Apple's blue and indigo almost match under one of them, so the theme does not place them together.
+- **Text meets the contrast minimum everywhere.** Text up to 17 points needs a ratio of 4.5 to 1. Check light, dark, and increased contrast.
+- **Use system fonts and equal-width digits.** Each host draws with the font of its platform. Changing numbers then keep their width. Text is 11 points or larger.
+- **Translucent material stays on floating parts.** A tooltip can blur what is behind it. Marks, axes, and cards stay solid, and the tooltip is solid when a reader reduces transparency.
+- **The whole plot is one target.** A reader does not need to hit a thin bar or a small point. The nearest value responds to a pointer, a finger, or a key.
+- **Review each look on small screens.** Look at real renders in light and dark, at phone and desktop widths. Compare hover, focus, empty, and loading states too.
+
+## Animation
+
+- **Every animation has a stated purpose.** It connects two states, shows a change, or confirms input. Remove an animation that only decorates the data.
+- **Values change now, and positions follow.** Tooltip text shows the new value at once. The tooltip, rule, and points then glide to their place, so motion never delays a reading.
+- **Nothing on screen jumps or restarts.** A new target continues from the current position and speed. Test this with quick changes in the middle of a motion.
+- **Use springs that do not bounce.** Critically damped springs settle without overshoot, so a mark never shows a false value. Bounce is only for a flick that has momentum.
+- **Keep frequent motion short and quiet.** A pointer move settles in about 0.2 seconds, and a key press in about 0.1. A data change settles in under 0.5 seconds. No motion blocks input.
+- **Free scrubbing follows the pointer exactly.** Do not smooth a cursor that reads a continuous line. Smooth it only when it snaps between separate values.
+- **Points travel along the drawn curve.** A point that moves between two values stays on its line. A straight path would show values that do not exist.
+- **Marks keep their identity across updates.** Bars split, merge, and grow from their old shape. The axis moves with them, so the scale stays readable during the change.
+- **Reduced motion keeps fades, not movement.** Follow the setting of the reader on every host. Positions then change at once, and short fades remain.
+- **Charts that keep moving can pause.** A live chart has a visible pause control. It also stops its work while it is off screen.
+- **The theme owns every motion value.** Hosts read response times from the theme, as they read colors. A number in the code of a host is a defect.
+- **Judge motion by frames, not code.** Record positions for each frame, and check overshoot, settle time, and interruption. Then watch it at one fifth of the speed.
+- **Read the design skills before animating.** Load `emil-design-eng` or `apple-design` from `.agents/skills/` first. This file wins where a skill differs.
+
 ## TypeScript
 
 - **Treat strict compiler settings as design constraints.** Keep `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` on. Narrow an indexed read before use, and do not assert past it.
@@ -197,8 +226,10 @@
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
+- **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.
 
 ## Sources
 
 - **Conventions come from four sibling projects.** General rules adapt `AGENTS.md` in wevm/ondine at `51ba8db` and wevm/zyzz at `fdafe6c`. Writing rules adapt wevm/zeptos at `67db6d3` and wevm/zembed at `eafbc1c`.
 - **Blood guidance comes from its own repository.** It adapts the guides and `docs/style.md` in anomalyco/blood at `bcc35df`. A compiler upgrade includes a review of them.
+- **Design rules come from published sources.** They adapt Apple's Human Interface Guidelines, read on 2026-12-30, and emilkowalski/skills at `3ee2f06`. Chart motion draws on benjitaylor/liveline at `0698995`.

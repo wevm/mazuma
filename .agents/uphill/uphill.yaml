@@ -8,6 +8,9 @@ style:
   # Closures shift their numbers with each edit, so the baseline file records no lengths.
   function-lines: { varies: true }
 
+# The design skills are copies of another project's text, so its style is not scored here.
+exclude: [.agents/skills/*]
+
 packs:
   - ./.agents/uphill/packs/blood
   - { pack: wevm/uphill/packs/tigerstyle@be346eff77ac5027a7ffc0d2467e9eb3a93ea573, install: true } # main
