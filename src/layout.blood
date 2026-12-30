@@ -418,7 +418,7 @@ pub fn summarize(
     let last = 0.0
     let place = plan.places[plan.entries[0].mark]
     let base = plan.tracks[base_track(place)]
-    let count = std.num.max(base.keys.names.len(), 1)
+    let count = std.num.max(base.keys.values.len(), 1)
     let end = plan.entries[plan.entries.len() - 1].base
     for entry in plan.entries {
         total += entry.value ?? 0.0

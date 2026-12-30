@@ -14,7 +14,7 @@ pub struct Track {
     /// The names of a category axis.
     names: Index
     /// The distinct positions of bars, lines, and areas.
-    keys: Index
+    keys: Keys
     /// The places of bars beside each other.
     slots: Index
     lo: f64 = std.f64.INFINITY
@@ -53,7 +53,7 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
             }
             plan.tracks.push(Track {
                 options, is_level: name.starts_with("x"), kind: .Category, names: new_index(),
-                keys: new_index(), slots: new_index(),
+                keys: Keys { rest: new_index() }, slots: new_index(),
             })
         }
     }
@@ -256,14 +256,14 @@ pub fn Track.include(mut track: Track, value: f64) {
 /// Finds the smallest distance between two positions. A bar never reaches the next one.
 priv fn find_band(mut plan: Plan, t: u64) {
     if plan.tracks[t].kind is .Category { return }
-    let positions: Vec<(f64, f64)> = []
-    for name in plan.tracks[t].keys.names {
-        positions.push((std.f64.from_bits(std.num.parse_u64(name) ?? 0), 0.0))
+    let values = plan.tracks[t].keys.values.clone()
+    if !plan.tracks[t].keys.is_rising {
+        let order = sanguine.order.rank([(value, 0.0) for value in values])
+        values = [values[place] for place in order]
     }
-    let order = sanguine.order.rank(positions)
     let least = std.f64.INFINITY
-    for i in 1..std.num.max(order.len(), 1) {
-        let gap = positions[order[i]].0 - positions[order[i - 1]].0
+    for i in 1..std.num.max(values.len(), 1) {
+        let gap = values[i] - values[i - 1]
         if gap > 0.0 { least = std.f64.min(least, gap) }
     }
     plan.tracks[t].band = if least.is_finite() { least }

@@ -21,6 +21,53 @@ pub fn place_name(mut index: Index, name: str) -> u64 {
     at
 }
 
+/// Finds places for numbers in their first order. Rows usually rise along the base axis, and a
+/// lookup of text for each of them takes most of the time of a large chart.
+pub struct Keys {
+    values: Vec<f64> = []
+    /// Whether each new number was above the last one.
+    is_rising: bool = true
+    /// The place that the next number probably has. A second series repeats the first one.
+    next: u64 = 0
+    /// The places after a number that fell.
+    rest: Index
+}
+
+pub fn Keys.place(mut keys: Keys, number: f64) -> u64 {
+    assert number.is_finite()
+    let value = number + 0.0
+    let count = keys.values.len()
+    let at = keys.next
+    if keys.is_rising {
+        if at >= count || keys.values[at] != value { at = find_value(keys.values, value) }
+        let is_known = at < count && keys.values[at] == value
+        if is_known || at == count {
+            if !is_known { keys.values.push(value) }
+            keys.next = at + 1
+            return at
+        }
+        keys.is_rising = false
+        for i in 0..count { let _ = place_name(mut keys.rest, key_of(keys.values[i])) }
+    }
+    at = place_name(mut keys.rest, key_of(value))
+    if at == count { keys.values.push(value) }
+    assert keys.values.len() == keys.rest.names.len()
+    at
+}
+
+/// Returns the place of the first number that is not below a value.
+priv fn find_value(values: [f64], value: f64) -> u64 {
+    let low: u64 = 0
+    let high = values.len
+    for _ in 0..64 {
+        if low >= high { break }
+        let middle = (low + high) / 2
+        if values[middle] < value { low = middle + 1 } else { high = middle }
+    }
+    assert low == high
+    low
+}
+
 /// One value of a bar, a line, or an area.
 pub struct Entry {
     mark: u64
@@ -186,13 +233,42 @@ priv fn read_entries(
     let source = find_source(chart, m, plan.places[m])?
     let rows = rows_of(chart, m).len()
     for f in 0..std.num.max(source.values.len(), 1) {
-        for row in 0..rows { read_entry(chart, m, source, f, row, mut plan)? }
+        let owner: Option<Owner> = .None
+        for row in 0..rows { read_entry(chart, m, source, f, row, mut owner, mut plan)? }
     }
+}
+
+/// Where an entry belongs. The rows of a field share it when no column splits them.
+@derive(Copy)
+priv struct Owner { series: u64, slot: u64 = 0, stack: u64 }
+
+/// Finds the series, the stack, and the slot of an entry from their names.
+priv fn find_owner(
+    chart: sanguine.chart.Chart, m: u64, source: Source, field: str, row: u64, mut plan: Plan,
+) -> Owner {
+    assert !field.is_empty()
+    let mark = chart.marks[m]
+    let data = rows_of(chart, m)
+    let base = base_track(plan.places[m])
+    let is_bar = mark.kind is .Bar(_)
+    let name = mark.name.clone() ?? field.clone()
+    if source.values.len() > 1 { name = field.clone() }
+    if source.fill is .Some(column) { name = cell_text(data.cell(column, row)) }
+    let series = add_series(mut plan, mark, m, name, source.fill.is_some())
+    let slot = "${m}\n${field}"
+    let is_split = source.fill.is_some() && !(mark.kind is .Line(_))
+    if source.fill.is_some() && (mark.is_flat || !is_split) { slot = "${m}\n${name}" }
+    if mark.stack is .Some(shared) { slot = "stack\n${shared}" }
+    if source.group is .Some(column) { slot = "${slot}\n${cell_text(data.cell(column, row))}" }
+    let owner = Owner { series, stack: place_name(mut plan.stacks, "${base}\n${slot}") }
+    if is_bar { owner.slot = place_name(mut plan.tracks[base].slots, slot) }
+    owner
 }
 
 /// Reads one value with its series, its stack, and its slot.
 priv fn read_entry(
-    chart: sanguine.chart.Chart, m: u64, source: Source, f: u64, row: u64, mut plan: Plan,
+    chart: sanguine.chart.Chart, m: u64, source: Source, f: u64, row: u64,
+    mut owner: Option<Owner>, mut plan: Plan,
 ) fails { sanguine.Error } {
     assert m < chart.marks.len()
     let mark = chart.marks[m]
@@ -200,10 +276,8 @@ priv fn read_entry(
     let place = plan.places[m]
     let path = "marks[${m}]"
     let base_cell = data.cell(source.base, row)
-    let field = ""
     let entry = Entry { mark: m, series: 0, row, base: 0.0, key: 0 }
     if source.range is .Some(ends) {
-        field = "${channel_name(ends.0)} to ${channel_name(ends.1)}"
         let from = read_channel_value(plan.tracks[value_track(place)], data, ends.0, row, path)?
         let to = read_channel_value(plan.tracks[value_track(place)], data, ends.1, row, path)?
         entry.is_range = true
@@ -214,9 +288,7 @@ priv fn read_entry(
             if mark.kind is .Bar(_) { entry.from = std.f64.min(a, b); entry.to = std.f64.max(a, b) }
         }
     } else {
-        let column = source.values[f]
-        field = data.names()[column].clone()
-        entry.value = read_number(data, column, row, path)?
+        entry.value = read_number(data, source.values[f], row, path)?
     }
     let is_bar = mark.kind is .Bar(_)
     let base_name = data.names()[source.base]
@@ -226,19 +298,19 @@ priv fn read_entry(
     // A name without a value keeps its place, so that names follow the order of the rows.
     if is_bar && entry.value.is_none() { return }
     entry.base = base
-    entry.key = place_name(mut plan.tracks[base_track(place)].keys, key_of(base))
-    let name = mark.name.clone() ?? field.clone()
-    if source.values.len() > 1 { name = field.clone() }
-    if source.fill is .Some(column) { name = cell_text(data.cell(column, row)) }
-    entry.series = add_series(mut plan, mark, m, name, source.fill.is_some())
-    let slot = "${m}\n${field}"
+    entry.key = plan.tracks[across].keys.place(base)
+    if owner.is_none() || source.fill.is_some() || source.group.is_some() {
+        let field = if source.range is .Some(ends) {
+            "${channel_name(ends.0)} to ${channel_name(ends.1)}"
+        } else { data.names()[source.values[f]].clone() }
+        owner = .Some(find_owner(chart, m, source, field, row, mut plan))
+    }
+    let .Some(own) = owner else { return }
+    entry.series = own.series
+    entry.slot = own.slot
+    entry.stack = own.stack
     let is_split = source.fill.is_some() && !(mark.kind is .Line(_))
-    if source.fill.is_some() && (mark.is_flat || !is_split) { slot = "${m}\n${name}" }
-    if mark.stack is .Some(shared) { slot = "stack\n${shared}" }
-    if source.group is .Some(column) { slot = "${slot}\n${cell_text(data.cell(column, row))}" }
     entry.is_stacked = is_bar || mark.stack.is_some() || is_split && !mark.is_flat
-    entry.stack = place_name(mut plan.stacks, "${base_track(place)}\n${slot}")
-    if is_bar { entry.slot = place_name(mut plan.tracks[base_track(place)].slots, slot) }
     plan.entries.push(entry)
 }
 
@@ -361,7 +433,7 @@ priv fn fill_gaps(chart: sanguine.chart.Chart, mut plan: Plan, width: u64) {
 /// Moves each part of a stack to the end of the one before it.
 priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
     let width: u64 = 1
-    for track in plan.tracks { width = std.num.max(width, track.keys.names.len()) }
+    for track in plan.tracks { width = std.num.max(width, track.keys.values.len()) }
     let cells = plan.stacks.names.len() * width
     if cells > ITEMS_MAX * 16 {
         fail refuse("marks", "the chart has too many positions and series")

@@ -131,11 +131,10 @@ priv fn natural_ends(track: Track) -> (f64, f64) {
 /// Returns whether whole numbers on a base axis look like years.
 priv fn is_year_axis(track: Track, data: (f64, f64)) -> bool {
     if data.0 < 1500.0 || data.1 > 2200.0 { return false }
-    for name in track.keys.names {
-        let value = std.f64.from_bits(std.num.parse_u64(name) ?? 0)
+    for value in track.keys.values {
         if value != value.floor() { return false }
     }
-    !track.keys.names.is_empty()
+    !track.keys.values.is_empty()
 }
 
 /// Sets the ticks of a number axis with their labels.
