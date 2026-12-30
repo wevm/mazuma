@@ -7,7 +7,6 @@ style:
   function-lines: { target: 70 }
   line-length:
     "*": { baseline: pass }
-    tests/images/compare.ts: { baseline: fail }
   comment-sentences:
     "*": { baseline: pass }
   blood-indentation:
@@ -38,13 +37,13 @@ correctness:
     src/layout.blood: { baseline: 0.53 }
     src/marks.blood: { baseline: 0.4 }
     src/number.blood: { baseline: 0.83 }
-    src/parse.blood: { baseline: 0.18 }
+    src/parse.blood: { baseline: 0.17 }
     src/plan.blood: { baseline: 0.42 }
     src/scale.blood: { baseline: 1.14 }
     src/svg.blood: { baseline: 0.33 }
     src/table.blood: { baseline: 1 }
     src/text.blood: { baseline: 1 }
-    src/theme.blood: { baseline: 0.67 }
+    src/theme.blood: { baseline: 0.86 }
   compound-assertions:
     "*": { baseline: pass }
   unsafe-services:

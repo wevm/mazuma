@@ -21,6 +21,7 @@
 - [**Stacks and groups**](#stacks-and-groups): one color for each value of a column
 - [**Key numbers**](#key-numbers): a total, an average, or the last value above the chart
 - [**Chart files**](#chart-files): data and marks in one JSON file
+- [**Corners**](#corners): square by default, with a radius for bars and card
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
 - [**Agents**](#agents): a skill and an MCP server from the same command
 
@@ -111,6 +112,15 @@ An SVG follows the light or dark setting of the reader. `--appearance` fixes one
 ```sh
 # Draw for a dark page.
 sanguine draw sales.csv --appearance dark --out sales.svg
+```
+
+### Corners
+
+Corners are square. `--radius` rounds the bars and the card.
+
+```sh
+# Round every corner by 6 pixels.
+sanguine draw fees.csv --bar fees --fill method --radius 6 --out fees.svg
 ```
 
 ### Agents

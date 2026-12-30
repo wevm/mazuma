@@ -16,6 +16,10 @@
     "args": ["quarters.csv", "--title", "Revenue by Quarter", "--subtitle", "Millions of dollars", "--label"]
   },
   {
+    "name": "rounded",
+    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--radius", "6"]
+  },
+  {
     "name": "level",
     "args": ["regions.csv", "--y", "region", "--number", "$", "--title", "Revenue by Region", "--label"]
   },

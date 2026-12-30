@@ -24,7 +24,8 @@ pub fn parse_json(text: str) -> std.json.Value fails { sanguine.Error } {
 /// Reads a chart from a JSON value.
 pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
     check_keys(value, "", [
-        "axes", "data", "height", "legend", "marks", "subtitle", "summary", "title", "width",
+        "axes", "data", "height", "legend", "marks", "radius", "subtitle", "summary", "title",
+        "width",
     ])?
     let .Some(data) = value.get_view("data") else { fail refuse("data", "a chart needs data") }
     let chart = Chart { data: sanguine.table.Table.from_json(data)?, marks: read_marks(value)? }
@@ -43,8 +44,28 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
     }
     chart.width = read_number(value, "", "width")? ?? 640.0
     chart.height = read_number(value, "", "height")?
+    chart.corners = read_corners(value)?
     chart.legend = read_flag(value, "", "legend")? ?? true
     chart
+}
+
+/// Reads one radius for every corner, or one for the bars and one for the card.
+priv fn read_corners(value: std.json.Value) -> Corners fails { sanguine.Error } {
+    let .Some(radius) = value.get_view("radius") else { return Corners {} }
+    if radius is .Number { value: number } {
+        let all = check_radius(finite(number, "radius")?, "radius")?
+        return Corners { bar: all, card: all }
+    }
+    check_keys(radius, "radius", ["bar", "card"])?
+    Corners {
+        bar: check_radius(read_number(radius, "radius", "bar")? ?? 0.0, "radius.bar")?,
+        card: check_radius(read_number(radius, "radius", "card")? ?? 0.0, "radius.card")?,
+    }
+}
+
+priv fn check_radius(radius: f64, path: str) -> f64 fails { sanguine.Error } {
+    if radius < 0.0 || radius > RADIUS_MAX { fail refuse(path, "expected 0 to 100 pixels") }
+    radius
 }
 
 /// Returns the summary with a name that a chart file accepts.

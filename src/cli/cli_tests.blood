@@ -83,6 +83,14 @@ test "a chart file describes its own marks" {
     assert served.out.contains(">-2</text>")
 }
 
+test "corners are square, and the radius option rounds them" {
+    let square = serve(["draw"], SALES)?
+    assert !square.out.contains("A6 6")
+    let round = serve(["draw", "--radius", "6"], SALES)?
+    assert round.out.contains("A6 6")
+    assert round.out.contains("rx=\"6\"")
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], SALES)?
     assert served.exit == 1

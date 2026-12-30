@@ -40,6 +40,8 @@ pub struct Draw {
     pub width: Option<f64>
     /// Height in pixels. Follows the content when it is absent.
     pub height: Option<f64>
+    /// Radius of the corners in pixels. Corners are square when it is absent.
+    pub radius: Option<f64>
     /// Colors: auto follows the light or dark setting of the reader.
     pub appearance: Look = Look.Auto
     /// File to write. Without it, the SVG is the output.
@@ -89,6 +91,12 @@ priv fn render(
     if options.subtitle is .Some(subtitle) { chart.subtitle = subtitle.clone() }
     if options.width is .Some(width) { chart.width = width }
     if options.height is .Some(height) { chart.height = .Some(height) }
+    if options.radius is .Some(radius) {
+        if !(radius >= 0.0 && radius <= sanguine.chart.RADIUS_MAX) {
+            fail refuse("--radius takes 0 to 100 pixels")
+        }
+        chart.corners = sanguine.chart.Corners { bar: radius, card: radius }
+    }
     if options.summary is .Some(summary) {
         chart.summary = match summary { .Average => .Average, .Last => .Last, .Total => .Total }
     }

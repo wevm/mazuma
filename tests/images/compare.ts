@@ -1,4 +1,4 @@
-// Draws each chart with the built command line. It compares a browser render with an approved image.
+// Draws each chart with the built command line, and compares a render with an approved image.
 // Run `bun tests/images/compare.ts`. Add `--approve` to replace the approved images.
 
 import * as fs from 'node:fs'

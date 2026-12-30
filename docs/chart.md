@@ -31,6 +31,7 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 | `summary` | `"average"`, `"last"`, or `"total"`: the key number above the plot | |
 | `width` | 120 to 4096 pixels | 640 |
 | `height` | 120 to 4096 pixels | Follows the content |
+| `radius` | Corners in pixels: a number, or `{ "bar": 6, "card": 20 }` | 0 |
 | `legend` | `false` hides the names of the series | `true` |
 
 ## Bar

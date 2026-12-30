@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="245" viewBox="0 0 640 245" role="img" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
 <title>Revenue by Region, bar chart with 1 series, North America to Middle East and Africa, values from $74,200 to $482,000</title>
 <style>@media (prefers-color-scheme: dark) { .sg-fill-0 { fill: #1C1C1E; fill-opacity: 1 } .sg-stroke-0 { stroke: #1C1C1E; stroke-opacity: 1 } .sg-fill-1 { fill: #48484A; fill-opacity: 1 } .sg-stroke-1 { stroke: #48484A; stroke-opacity: 1 } .sg-fill-2 { fill: #545458; fill-opacity: 0.5 } .sg-stroke-2 { stroke: #545458; stroke-opacity: 0.5 } .sg-fill-3 { fill: #0091FF; fill-opacity: 1 } .sg-stroke-3 { stroke: #0091FF; stroke-opacity: 1 } .sg-fill-4 { fill: #FFFFFF; fill-opacity: 1 } .sg-stroke-4 { stroke: #FFFFFF; stroke-opacity: 1 } .sg-fill-5 { fill: #AEAEB2; fill-opacity: 1 } .sg-stroke-5 { stroke: #AEAEB2; stroke-opacity: 1 } }</style>
-<rect x="0" y="0" width="640" height="245" rx="20" fill="#FFFFFF" class="sg-fill-0"/>
+<rect x="0" y="0" width="640" height="245" rx="0" fill="#FFFFFF" class="sg-fill-0"/>
 <line x1="145.77" y1="64" x2="145.77" y2="204" stroke-width="1" stroke="#C6C6C8" class="sg-stroke-1"/>
 <line x1="354.19" y1="64" x2="354.19" y2="204" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
 <line x1="562.62" y1="64" x2="562.62" y2="204" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
-<path d="M145.77 68.48L542.85 68.48A4.76 4.76 0 0 1 547.61 73.24L547.61 82.76A4.76 4.76 0 0 1 542.85 87.52L145.77 87.52L145.77 68.48Z" fill="#0088FF" class="sg-fill-3"/>
-<path d="M145.77 96.48L466.98 96.48A4.76 4.76 0 0 1 471.74 101.24L471.74 110.76A4.76 4.76 0 0 1 466.98 115.52L145.77 115.52L145.77 96.48Z" fill="#0088FF" class="sg-fill-3"/>
-<path d="M145.77 124.48L364.86 124.48A4.76 4.76 0 0 1 369.62 129.24L369.62 138.76A4.76 4.76 0 0 1 364.86 143.52L145.77 143.52L145.77 124.48Z" fill="#0088FF" class="sg-fill-3"/>
-<path d="M145.77 152.48L242.13 152.48A4.76 4.76 0 0 1 246.89 157.24L246.89 166.76A4.76 4.76 0 0 1 242.13 171.52L145.77 171.52L145.77 152.48Z" fill="#0088FF" class="sg-fill-3"/>
-<path d="M145.77 180.48L202.87 180.48A4.76 4.76 0 0 1 207.63 185.24L207.63 194.76A4.76 4.76 0 0 1 202.87 199.52L145.77 199.52L145.77 180.48Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M145.77 68.48L547.61 68.48L547.61 87.52L145.77 87.52L145.77 68.48Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M145.77 96.48L471.74 96.48L471.74 115.52L145.77 115.52L145.77 96.48Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M145.77 124.48L369.62 124.48L369.62 143.52L145.77 143.52L145.77 124.48Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M145.77 152.48L246.89 152.48L246.89 171.52L145.77 171.52L145.77 152.48Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M145.77 180.48L207.63 180.48L207.63 199.52L145.77 199.52L145.77 180.48Z" fill="#0088FF" class="sg-fill-3"/>
 <text x="20" y="36.95" font-size="17" font-weight="600" fill="#000000" class="sg-fill-4">Revenue by Region</text>
 <text x="145.77" y="221.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$0</text>
 <text x="354.19" y="221.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$250K</text>

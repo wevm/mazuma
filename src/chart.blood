@@ -3,6 +3,7 @@ namespace sanguine.chart
 
 pub const SIZE_MIN: f64 = 120.0
 pub const SIZE_MAX: f64 = 4096.0
+pub const RADIUS_MAX: f64 = 100.0
 pub const MARKS_MAX: u64 = 32
 
 /// How the bars of one stack add up.
@@ -75,6 +76,10 @@ pub struct Axis {
 @derive(Copy, Eq)
 pub enum Summary { Hidden, Average, Last, Total }
 
+/// The radius of the corners in pixels. Corners are square by default.
+@derive(Copy)
+pub struct Corners { pub bar: f64 = 0.0, pub card: f64 = 0.0 }
+
 pub struct Chart {
     pub data: sanguine.table.Table
     pub marks: Vec<Mark>
@@ -86,6 +91,7 @@ pub struct Chart {
     pub width: f64 = 640.0
     /// The height, or `.None` to follow the content.
     pub height: Option<f64> = .None
+    pub corners: Corners = Corners {}
     /// Whether two or more series show a legend.
     pub legend: bool = true
 }

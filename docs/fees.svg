@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 640 384" role="img" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
 <title>Fees by Method, bar chart with 4 series, Nov 9 to Nov 30, values from $480 to $3,188</title>
 <style>@media (prefers-color-scheme: dark) { .sg-fill-0 { fill: #1C1C1E; fill-opacity: 1 } .sg-stroke-0 { stroke: #1C1C1E; stroke-opacity: 1 } .sg-fill-1 { fill: #48484A; fill-opacity: 1 } .sg-stroke-1 { stroke: #48484A; stroke-opacity: 1 } .sg-fill-2 { fill: #545458; fill-opacity: 0.5 } .sg-stroke-2 { stroke: #545458; stroke-opacity: 0.5 } .sg-fill-3 { fill: #0091FF; fill-opacity: 1 } .sg-stroke-3 { stroke: #0091FF; stroke-opacity: 1 } .sg-fill-4 { fill: #FF9230; fill-opacity: 1 } .sg-stroke-4 { stroke: #FF9230; stroke-opacity: 1 } .sg-fill-5 { fill: #00DAC3; fill-opacity: 1 } .sg-stroke-5 { stroke: #00DAC3; stroke-opacity: 1 } .sg-fill-6 { fill: #FF375F; fill-opacity: 1 } .sg-stroke-6 { stroke: #FF375F; stroke-opacity: 1 } .sg-fill-7 { fill: #FFFFFF; fill-opacity: 1 } .sg-stroke-7 { stroke: #FFFFFF; stroke-opacity: 1 } .sg-fill-8 { fill: #AEAEB2; fill-opacity: 1 } .sg-stroke-8 { stroke: #AEAEB2; stroke-opacity: 1 } }</style>
-<rect x="0" y="0" width="640" height="384" rx="20" fill="#FFFFFF" class="sg-fill-0"/>
+<rect x="0" y="0" width="640" height="384" rx="0" fill="#FFFFFF" class="sg-fill-0"/>
 <line x1="20" y1="307" x2="580.36" y2="307" stroke-width="1" stroke="#C6C6C8" class="sg-stroke-1"/>
 <line x1="20" y1="226" x2="580.36" y2="226" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
 <line x1="20" y1="145" x2="580.36" y2="145" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
@@ -9,23 +9,23 @@
 <path d="M62.05 225.68L118.05 225.68L118.05 307L62.05 307L62.05 225.68Z" fill="#0088FF" class="sg-fill-3"/>
 <path d="M62.05 176.1L118.05 176.1L118.05 224.18L62.05 224.18L62.05 176.1Z" fill="#FF8D28" class="sg-fill-4"/>
 <path d="M62.05 139.17L118.05 139.17L118.05 174.6L62.05 174.6L62.05 139.17Z" fill="#00C8B3" class="sg-fill-5"/>
-<path d="M68.05 123.62L112.05 123.62A6 6 0 0 1 118.05 129.62L118.05 137.67L62.05 137.67L62.05 129.62A6 6 0 0 1 68.05 123.62Z" fill="#FF2D55" class="sg-fill-6"/>
+<path d="M62.05 123.62L118.05 123.62L118.05 137.67L62.05 137.67L62.05 123.62Z" fill="#FF2D55" class="sg-fill-6"/>
 <path d="M202.14 236.04L258.14 236.04L258.14 307L202.14 307L202.14 236.04Z" fill="#0088FF" class="sg-fill-3"/>
 <path d="M202.14 188.09L258.14 188.09L258.14 234.54L202.14 234.54L202.14 188.09Z" fill="#FF8D28" class="sg-fill-4"/>
 <path d="M202.14 148.56L258.14 148.56L258.14 186.59L202.14 186.59L202.14 148.56Z" fill="#00C8B3" class="sg-fill-5"/>
-<path d="M208.14 131.39L252.14 131.39A6 6 0 0 1 258.14 137.39L258.14 147.06L202.14 147.06L202.14 137.39A6 6 0 0 1 208.14 131.39Z" fill="#FF2D55" class="sg-fill-6"/>
+<path d="M202.14 131.39L258.14 131.39L258.14 147.06L202.14 147.06L202.14 131.39Z" fill="#FF2D55" class="sg-fill-6"/>
 <path d="M342.23 203.71L398.23 203.71L398.23 307L342.23 307L342.23 203.71Z" fill="#0088FF" class="sg-fill-3"/>
 <path d="M342.23 151.61L398.23 151.61L398.23 202.21L342.23 202.21L342.23 151.61Z" fill="#FF8D28" class="sg-fill-4"/>
 <path d="M342.23 120.83L398.23 120.83L398.23 150.11L342.23 150.11L342.23 120.83Z" fill="#00C8B3" class="sg-fill-5"/>
-<path d="M348.23 97.96L392.23 97.96A6 6 0 0 1 398.23 103.96L398.23 119.33L342.23 119.33L342.23 103.96A6 6 0 0 1 348.23 97.96Z" fill="#FF2D55" class="sg-fill-6"/>
+<path d="M342.23 97.96L398.23 97.96L398.23 119.33L342.23 119.33L342.23 97.96Z" fill="#FF2D55" class="sg-fill-6"/>
 <path d="M482.32 219.52L538.32 219.52L538.32 307L482.32 307L482.32 219.52Z" fill="#0088FF" class="sg-fill-3"/>
 <path d="M482.32 158.61L538.32 158.61L538.32 218.02L482.32 218.02L482.32 158.61Z" fill="#FF8D28" class="sg-fill-4"/>
 <path d="M482.32 123.62L538.32 123.62L538.32 157.11L482.32 157.11L482.32 123.62Z" fill="#00C8B3" class="sg-fill-5"/>
-<path d="M488.32 101.26L532.32 101.26A6 6 0 0 1 538.32 107.26L538.32 122.12L482.32 122.12L482.32 107.26A6 6 0 0 1 488.32 101.26Z" fill="#FF2D55" class="sg-fill-6"/>
-<rect x="20" y="348.5" width="9" height="9" rx="3" fill="#0088FF" class="sg-fill-3"/>
-<rect x="80.85" y="348.5" width="9" height="9" rx="3" fill="#FF8D28" class="sg-fill-4"/>
-<rect x="164.42" y="348.5" width="9" height="9" rx="3" fill="#00C8B3" class="sg-fill-5"/>
-<rect x="234.37" y="348.5" width="9" height="9" rx="3" fill="#FF2D55" class="sg-fill-6"/>
+<path d="M482.32 101.26L538.32 101.26L538.32 122.12L482.32 122.12L482.32 101.26Z" fill="#FF2D55" class="sg-fill-6"/>
+<rect x="20" y="348.5" width="9" height="9" rx="0" fill="#0088FF" class="sg-fill-3"/>
+<rect x="80.85" y="348.5" width="9" height="9" rx="0" fill="#FF8D28" class="sg-fill-4"/>
+<rect x="164.42" y="348.5" width="9" height="9" rx="0" fill="#00C8B3" class="sg-fill-5"/>
+<rect x="234.37" y="348.5" width="9" height="9" rx="0" fill="#FF2D55" class="sg-fill-6"/>
 <text x="20" y="36.95" font-size="17" font-weight="600" fill="#000000" class="sg-fill-7">Fees by Method</text>
 <text x="588.36" y="310.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-8">$0</text>
 <text x="588.36" y="229.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-8">$2.5K</text>

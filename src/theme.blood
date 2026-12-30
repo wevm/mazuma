@@ -62,8 +62,8 @@ pub struct Drawing {
 pub fn Theme.system() -> Theme {
     Theme {
         metrics: Metrics {
-            padding: 20.0, card_radius: 20.0, header_gap: 22.0, label_gap: 8.0, bar_share: 0.68,
-            group_share: 0.76, group_gap: 2.0, stack_gap: 1.5, bar_max: 56.0, bar_radius: 6.0,
+            padding: 20.0, card_radius: 0.0, header_gap: 22.0, label_gap: 8.0, bar_share: 0.68,
+            group_share: 0.76, group_gap: 2.0, stack_gap: 1.5, bar_max: 56.0, bar_radius: 0.0,
             row: 28.0, swatch: 9.0, legend_gap: 14.0,
         },
         background: Paint { light: 0xFFFFFF, dark: 0x1C1C1E },
@@ -79,6 +79,15 @@ pub fn Theme.system() -> Theme {
             Paint { light: 0xFFCC00, dark: 0xFFD600 },
         ],
     }
+}
+
+/// Returns the theme with other corners.
+pub fn Theme.with_corners(move theme: Theme, corners: sanguine.chart.Corners) -> Theme {
+    assert corners.bar >= 0.0
+    assert corners.card >= 0.0
+    theme.metrics.bar_radius = corners.bar
+    theme.metrics.card_radius = corners.card
+    theme
 }
 
 /// Returns the size and weight of a kind of text.
@@ -106,13 +115,15 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
         } else {
             bar.rect.width
         }
-        let radius = std.f64.min(theme.metrics.bar_radius, across * 0.25)
+        let radius = std.f64.min(theme.metrics.bar_radius, across / 2.0)
         shapes.push(.Bar { rect: bar.rect, end: bar.end, radius, paint })
     }
     for line in scene.rules { shapes.push(theme.line(line)) }
     for swatch in scene.swatches {
         let paint = theme.fill(scene.series[swatch.series].fill, swatch.series)
-        shapes.push(.Box { rect: swatch.rect, radius: theme.metrics.swatch / 3.0, paint })
+        // A sample repeats the corners of the bars, as far as its size allows.
+        let radius = std.f64.min(theme.metrics.bar_radius, theme.metrics.swatch / 3.0)
+        shapes.push(.Box { rect: swatch.rect, radius, paint })
     }
     for text in scene.texts {
         let loud = text.part is .Title | .Summary | .RuleLabel | .ValueLabel
