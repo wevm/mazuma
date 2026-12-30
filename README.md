@@ -37,8 +37,8 @@ Read https://github.com/wevm/sanguine#readme, then draw a chart of the data in m
 ## Install
 
 ```sh
-# Build the command line from a clone of this repository.
-blood build sanguine.cli.main --release -o dist/sanguine
+# Install the command line on macOS or Linux.
+curl -fsSL https://github.com/wevm/sanguine/releases/latest/download/install.sh | sh
 ```
 
 ## Usage
