@@ -1,6 +1,6 @@
-// Packs the built programs into the files of a GitHub release.
+// Packs the built programs into the files of a GitHub release of the CLI.
 //
-// Run `bun scripts/release.ts --input programs --output release --version 0.0.1-1`. The input
+// Run `bun scripts/release_cli.ts --input programs --output release --version 0.0.1-1`. The input
 // holds one program for each target. The names, the checksums, and the installer follow the format
 // of incur.
 
@@ -51,10 +51,10 @@ fs.writeFileSync(path.join(output, 'SHA256SUMS'), sums.join(''))
 // then puts the full version in its place.
 if (!/^\d+\.\d+\.\d+(-\d+)?$/.test(version)) throw new Error(`Invalid version: ${version}`)
 const base = version.replace(/-.*/, '')
-let installer = Installer.generate({ name, repository, tag: `v${base}`, version: base }).shell
+let installer = Installer.generate({ name, repository, tag: `cli@${base}`, version: base }).shell
 for (const [line, value] of [
   [`version='${base}'\n`, `version='${version}'\n`],
-  [`tag='v${base}'\n`, `tag='v${version}'\n`],
+  [`tag='cli@${base}'\n`, `tag='cli@${version}'\n`],
 ] as const) {
   if (installer.split(line).length !== 2) throw new Error('The installer of incur changed.')
   installer = installer.replace(line, value)

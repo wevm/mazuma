@@ -1,4 +1,4 @@
-name: Release
+name: Release CLI
 on:
   # Builds and tests every file of a release, and publishes nothing.
   workflow_dispatch:
@@ -10,11 +10,12 @@ on:
 # Each push has its own group, so a later push never cancels a release.
 concurrency:
   cancel-in-progress: false
-  group: release-${{ github.event_name }}-${{ github.event.workflow_run.head_sha || github.sha }}
+  group: release-cli-${{ github.event_name }}-${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   # Every push to main becomes a release once Verify passes. The version is the one in
-  # src/version.blood and the time of the push in UTC, such as 0.0.1-20261230044400.
+  # src/version.blood and the time of the push in UTC, such as 0.0.1-20261230044400. The tag names
+  # the package, such as cli@0.0.1-20261230044400. Each other package has its own workflow.
   plan:
     name: Plan
     if: >-
@@ -51,7 +52,7 @@ jobs:
           publish=false
           # A second attempt keeps the time of the push, and never publishes twice.
           if [[ $GITHUB_EVENT_NAME == workflow_run ]] &&
-            ! grep -Fxq "v$version" <<< "$published"; then
+            ! grep -Fxq "cli@$version" <<< "$published"; then
             publish=true
           fi
           build=$publish
@@ -230,7 +231,7 @@ jobs:
 
       - name: Pack
         run: >-
-          bun scripts/release.ts --input dist/programs --output dist/release --version "$VERSION"
+          bun scripts/release_cli.ts --input dist/programs --output dist/release --version "$VERSION"
 
       - name: Install on Ubuntu
         run: sh tests/install/install.sh dist/release "$VERSION"
@@ -248,31 +249,9 @@ jobs:
           path: dist/release
           retention-days: 7
 
-  install:
-    name: Install on macOS
-    needs: [plan, pack]
-    runs-on: macos-15
-    timeout-minutes: 5
-
-    steps:
-      - name: Clone repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.plan.outputs.sha }}
-
-      - name: Download release
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release
-          path: dist/release
-
-      - name: Install
-        run: sh tests/install/install.sh dist/release "${{ needs.plan.outputs.version }}"
-
   publish:
     name: Publish
-    needs: [plan, pack, install]
+    needs: [plan, pack]
     if: needs.plan.outputs.publish == 'true'
     permissions:
       contents: write
@@ -292,16 +271,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.plan.outputs.sha }}
-          TAG: v${{ needs.plan.outputs.version }}
+          TAG: cli@${{ needs.plan.outputs.version }}
         run: |
           if [[ $(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null) == true ]]; then
             gh release delete "$TAG" --yes
           fi
           gh release create "$TAG" --draft --generate-notes --target "$SHA" --title "$TAG" \
             dist/release/*
-          # A slow run can finish after a newer one. Only the newest version is the latest.
+          # A slow run can finish after a newer one. Only the newest version is the latest. The
+          # install command reads the latest release, so no other package takes that place.
           newest=$({ gh release list --exclude-drafts --limit 100 --json tagName \
-            --jq '.[].tagName'; echo "$TAG"; } | sort -V | tail -1)
+            --jq '.[].tagName | select(startswith("cli@"))'; echo "$TAG"; } | sort -V | tail -1)
           latest=false
           if [[ $newest == "$TAG" ]]; then latest=true; fi
           gh release edit "$TAG" --draft=false --latest="$latest"

@@ -24,7 +24,7 @@ while [ $# -gt 1 ]; do
   shift
 done
 case "$1" in
-  "https://github.com/wevm/sanguine/releases/download/v$VERSION/"*) ;;
+  "https://github.com/wevm/sanguine/releases/download/cli@$VERSION/"*) ;;
   *) echo "unexpected address: $1" >&2; exit 1 ;;
 esac
 cp "$RELEASE/${1##*/}" "$output"
