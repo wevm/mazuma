@@ -241,7 +241,7 @@
 - **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file.
 - **Each package has its own release workflow.** Its tags start with its name, such as `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
 - **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.
-- **The release files follow incur.** `scripts/release_cli.ts` packs them with the installer of `incur`. `tests/install/` runs the installer against local files.
+- **The incur action builds each CLI release.** `release-cli.yml` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
 - **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.
 

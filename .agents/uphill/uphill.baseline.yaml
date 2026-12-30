@@ -54,7 +54,6 @@ correctness:
     bindings/ts/src/react/interactive.tsx: { baseline: 0 }
     bindings/ts/src/scale.ts: { baseline: 0 }
     scripts/generate_abi.ts: { baseline: 0 }
-    scripts/release_cli.ts: { baseline: 0 }
     src/abi/draw.blood: { baseline: 0.67 }
     src/abi/page.blood: { baseline: 0.09 }
     src/abi/scene.blood: { baseline: 0.08 }
