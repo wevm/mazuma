@@ -11,7 +11,13 @@ pub struct Paint {
 }
 
 @derive(Copy)
-pub struct Type { pub size: f64, pub line: f64, pub weight: sanguine.text.Weight }
+pub struct Type {
+    pub size: f64
+    pub line: f64
+    pub weight: sanguine.text.Weight
+    /// Whether the ends of the strokes are round, on hosts that have such a font.
+    pub is_rounded: bool = false
+}
 
 /// Distances in pixels, and the share of a category that its bars fill.
 pub struct Metrics {
@@ -112,7 +118,7 @@ pub fn Theme.with_corners(move theme: Theme, corners: sanguine.chart.Corners) ->
 pub fn Theme.type_of(_theme: Theme, part: sanguine.scene.Part) -> Type {
     match part {
         .Title => Type { size: 17.0, line: 22.0, weight: .Semibold },
-        .Summary => Type { size: 28.0, line: 34.0, weight: .Bold },
+        .Summary => Type { size: 28.0, line: 34.0, weight: .Bold, is_rounded: true },
         .Caption | .LegendLabel => Type { size: 13.0, line: 18.0, weight: .Regular },
         .RuleLabel | .ValueLabel => Type { size: 11.0, line: 13.0, weight: .Semibold },
         .AxisLabel | .AxisTitle | .Baseline | .Grid | .Interval | .Mark | .Rule | .Segment => {

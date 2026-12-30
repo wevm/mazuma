@@ -12,6 +12,8 @@ pub enum Appearance {
 
 priv const FONT_SYSTEM: str = "-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, "
 priv const FONT_FALLBACK: str = "'Helvetica Neue', sans-serif"
+/// Safari knows the first name. Other browsers need the second font on the computer.
+priv const FONT_ROUNDED: str = "ui-rounded, 'SF Pro Rounded', "
 
 /// Writes a drawing as one SVG document.
 pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.bytes.Bytes {
@@ -141,6 +143,9 @@ priv fn push_text(
         .Regular => {}
         .Semibold => { out.push_str(" font-weight=\"600\"") }
         .Bold => { out.push_str(" font-weight=\"700\"") }
+    }
+    if style.is_rounded {
+        out.push_str(" font-family=\"${FONT_ROUNDED}${FONT_SYSTEM}${FONT_FALLBACK}\"")
     }
     match text.anchor {
         .Start => {}

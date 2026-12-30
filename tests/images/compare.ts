@@ -34,7 +34,7 @@ async function render(page: Page, svg: string): Promise<Buffer> {
     const source = `url(data:font/woff2;base64,${data})`
     return `@font-face{font-family:Test;font-weight:${weight};src:${source}}`
   })
-  const style = `${fonts.join('')}body{margin:0}svg{display:block;font-family:Test}`
+  const style = `${fonts.join('')}body{margin:0}svg{display:block}svg,text{font-family:Test}`
   await page.setContent(`<style>${style}</style>${svg}`)
   await page.evaluate(() => document.fonts.ready)
   return page.locator('svg').screenshot({ omitBackground: true })
