@@ -197,10 +197,8 @@ priv fn refit(
     for m in 0..chart.marks.len() {
         let place = plan.places[m]
         if plan.entry_spans[m].0 < plan.entry_spans[m].1 {
-            let is_line = chart.marks[m].kind is .Line(_)
-            let is_bar = chart.marks[m].kind is .Bar(_)
             let value = value_track(place)
-            fit_entries(plan, m, is_line, is_bar, is_snapped, mut ends[value])
+            fit_entries(plan, m, chart.marks[m].kind, is_snapped, mut ends[value])
         }
         for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
             let spot = plan.spots[i]
@@ -235,8 +233,10 @@ priv fn overlaps(track: Track, a: f64, b: f64) -> bool {
 /// Finds the ends of the visible values of one mark. A line counts where it crosses the edge of the
 /// plot, so its axis moves without a jump when a point leaves.
 priv fn fit_entries(
-    plan: Plan, m: u64, is_line: bool, is_bar: bool, is_snapped: bool, mut ends: (f64, f64),
+    plan: Plan, m: u64, kind: sanguine.chart.Kind, is_snapped: bool, mut ends: (f64, f64),
 ) {
+    let is_line = kind is .Line(_)
+    let is_bar = kind is .Bar(_)
     let base = plan.tracks[base_track(plan.places[m])]
     let half = if is_bar { base.band / 2.0 - 1e-9 } else { 0.0 }
     let is_joined = base.is_cut && !is_bar && !(is_snapped && base.kind is .Category)

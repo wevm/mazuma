@@ -39,13 +39,10 @@ priv fn make_probe(
             _ => { find_spots(chart, plan, m, frame, spans[m], is_shared, scene, mut found)? }
         }
     }
-    let is_single = true
-    let values = value_track(place)
-    let stops = group_stops(plan, values, found, is_shared, place.is_upright, scene.plot)?
-    for stop in stops { if stop.readings.len() > 1 { is_single = false } }
+    let stops = group_stops(plan, place, found, is_shared, scene.plot)?
     sanguine.scene.Probe {
         is_level: place.is_upright, is_shared,
-        cursor: choose_cursor(chart, is_shared, is_single && place.is_upright),
+        cursor: choose_cursor(chart, place, stops, is_shared),
         band: frame.scales[base].unit() * plan.tracks[base].band,
         veil: if has_kind(chart, false) { .None } else { .Some(cover_labels(theme, scene)) },
         stops,
@@ -109,12 +106,14 @@ priv fn has_kind(chart: sanguine.chart.Chart, is_bar: bool) -> bool {
 /// Bars show the active position by themselves. A line needs a rule, and so does a single value
 /// above the plot. A rule would cut a bar in two, so a band marks bars with lines.
 priv fn choose_cursor(
-    chart: sanguine.chart.Chart, is_shared: bool, is_single: bool,
+    chart: sanguine.chart.Chart, place: Place, stops: [sanguine.scene.Stop], is_shared: bool,
 ) -> sanguine.chart.Cursor {
     if !(chart.tooltip.cursor is .Auto) { return chart.tooltip.cursor }
     if !is_shared { return .Hidden }
     let has_others = has_kind(chart, false)
     if has_others && has_kind(chart, true) { return .Band }
+    let is_single = place.is_upright
+    for stop in stops { if stop.readings.len() > 1 { is_single = false } }
     if is_single || has_others { .Rule } else { .Hidden }
 }
 
@@ -300,9 +299,10 @@ priv fn axis_name(plan: Plan, t: u64, channels: [sanguine.chart.Channel]) -> str
 
 /// Joins the readings at one position, and sorts the stops along the base axis.
 priv fn group_stops(
-    plan: Plan, values: u64, found: [Found], is_shared: bool, is_level: bool,
-    plot: sanguine.scene.Rect,
+    plan: Plan, place: Place, found: [Found], is_shared: bool, plot: sanguine.scene.Rect,
 ) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+    let values = value_track(place)
+    let is_level = place.is_upright
     let is_cut = false
     for zoomed in plan.zoomed { if zoomed.range != zoomed.full { is_cut = true } }
     let index = new_index()
@@ -320,8 +320,8 @@ priv fn group_stops(
         keys.push((found[group[0]].along, if is_level { at.y } else { at.x }))
     }
     let stops: Vec<sanguine.scene.Stop> = []
-    for place in sanguine.order.rank(keys) {
-        let group = groups[place].clone()
+    for rank in sanguine.order.rank(keys) {
+        let group = groups[rank].clone()
         let first = found[group[0]]
         let readings: Vec<sanguine.scene.Reading> = []
         let is_stack = group.len() > 1 && first.stack.is_some()

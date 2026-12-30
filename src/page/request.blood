@@ -25,7 +25,7 @@ pub fn read_chart(input: [u8]) -> sanguine.chart.Chart fails { sanguine.Error } 
     }
     let rows: Option<sanguine.table.Table> = .None
     if r.remaining() > 0 { rows = .Some(sanguine.table.Table.unpack(input[end + 1 + r.pos()..])?) }
-    let chart = sanguine.chart.Chart.with_rows(value, move rows)?
+    let chart = sanguine.chart.Chart.from_json(value, move rows)?
     if chart.zoom is .Some(own) {
         let zoom = own.clone()
         zoom.base = .None

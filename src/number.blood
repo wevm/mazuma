@@ -24,6 +24,10 @@ pub enum Style {
     Compact
 }
 
+/// What to do with zeros at the end of the decimals.
+@derive(Copy)
+priv enum Zeros { Keep, Drop }
+
 pub struct Format {
     priv prefix: str = ""
     priv suffix: str = ""
@@ -144,9 +148,9 @@ pub fn Format.percent() -> Format { Format { style: .Percent(0) } }
 pub fn Format.text(f: Format, value: f64) -> str {
     assert value.is_finite()
     match f.style {
-        .Plain => f.wrap(value, 1.0, if value.abs() < 1.0 { 6 } else { 2 }, "", true),
-        .Fixed(places) => f.wrap(value, 1.0, places, "", false),
-        .Percent(places) => f.wrap(value * 100.0, 1.0, places, "%", false),
+        .Plain => f.wrap(value, 1.0, if value.abs() < 1.0 { 6 } else { 2 }, "", .Drop),
+        .Fixed(places) => f.wrap(value, 1.0, places, "", .Keep),
+        .Percent(places) => f.wrap(value * 100.0, 1.0, places, "%", .Keep),
         .Compact => f.compact(value, 1),
     }
 }
@@ -164,7 +168,7 @@ pub fn places(value: f64) -> u64 {
 
 /// Returns a value beside others. Every label then shows the same count of decimals.
 pub fn Format.label(f: Format, value: f64, places: u64) -> str {
-    if f.style is .Plain { f.wrap(value, 1.0, places, "", false) } else { f.text(value) }
+    if f.style is .Plain { f.wrap(value, 1.0, places, "", .Keep) } else { f.text(value) }
 }
 
 /// Returns a value for an axis. `places` is the count of decimals that the step of the axis needs.
@@ -174,7 +178,7 @@ pub fn Format.tick(f: Format, value: f64, places: u64) -> str {
         .Plain | .Compact => f.compact(value, places),
         .Percent(least) => {
             let needed = if places > 2 { places - 2 } else { 0 }
-            f.wrap(value * 100.0, 1.0, std.num.max(least, needed), "%", false)
+            f.wrap(value * 100.0, 1.0, std.num.max(least, needed), "%", .Keep)
         }
         .Fixed(_) => f.text(value),
     }
@@ -188,13 +192,15 @@ priv fn Format.compact(f: Format, value: f64, places: u64) -> str {
         unit += 1
     }
     let shown = std.num.min(places + unit * 3, PLACES_MAX)
-    f.wrap(value, scale, shown, UNITS[unit], true)
+    f.wrap(value, scale, shown, UNITS[unit], .Drop)
 }
 
-priv fn Format.wrap(f: Format, value: f64, scale: f64, places: u64, unit: str, trim: bool) -> str {
+priv fn Format.wrap(
+    f: Format, value: f64, scale: f64, places: u64, unit: str, zeros: Zeros,
+) -> str {
     assert scale > 0.0
     let digits = std.bytes.Bytes.new()
-    digits.push_decimal((value / scale).abs(), places, trim, f.grouped)
+    digits.push_decimal((value / scale).abs(), places, zeros, f.grouped)
     let body = digits.to_str() ?? ""
     let sign = if value < 0.0 && has_digit(body) { "-" } else { "" }
     "${sign}${f.prefix}${body}${unit}${f.suffix}"
@@ -213,15 +219,16 @@ priv fn has_digit(body: str) -> bool {
 pub fn push_px(mut out: std.bytes.Bytes, value: f64) {
     assert value.is_finite()
     if value <= -0.005 { out.push_byte('-') }
-    out.push_decimal(value.abs(), 2, true, false)
+    out.push_decimal(value.abs(), 2, .Drop, false)
 }
 
-/// Appends a number that is not negative. `trim` drops zeros at the end of the decimals.
+/// Appends a number that is not negative.
 priv fn std.bytes.Bytes.push_decimal(
-    mut out: std.bytes.Bytes, value: f64, places: u64, trim: bool, grouped: bool,
+    mut out: std.bytes.Bytes, value: f64, places: u64, zeros: Zeros, grouped: bool,
 ) {
     assert value >= 0.0
     assert places <= FRACTION_MAX
+    let trim = zeros is .Drop
     let count = places
     while count > 0 && value * power(count) > EXACT_MAX { count -= 1 }
     let least = if value > 0.0 && value < 1e-6 && trim { true } else { value > EXACT_MAX }
@@ -258,7 +265,7 @@ pub fn push_value(mut out: std.bytes.Bytes, value: f64) {
     if value < 0.0 { out.push_byte('-') }
     let is_far = size > EXACT_MAX || size > 0.0 && size < 1e-6
     if is_far { return out.push_scientific(size, FRACTION_MAX) }
-    out.push_decimal(size, PLACES_MAX, true, false)
+    out.push_decimal(size, PLACES_MAX, .Drop, false)
 }
 
 /// Appends a number as `1.5e-9`, for values that no plain form can show.
@@ -268,7 +275,7 @@ priv fn std.bytes.Bytes.push_scientific(mut out: std.bytes.Bytes, value: f64, pl
     let scale = power(places).to_u64()
     let units = (value / std.f64.pow(10.0, exponent) * power(places) + 0.5).floor().to_u64()
     if units >= scale * 10 { units = scale; exponent += 1.0 }
-    out.push_decimal(units.to_f64() / power(places), places, true, false)
+    out.push_decimal(units.to_f64() / power(places), places, .Drop, false)
     out.push_byte('e')
     out.push_i64(exponent.to_i64())
 }
