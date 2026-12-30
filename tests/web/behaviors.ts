@@ -94,6 +94,17 @@ async function rests(page: Page): Promise<number> {
   })
 }
 
+/** Compares the picture of a chart on the page with one that the library drew in this process. */
+async function matches(page: Page, chart: string, expected: string): Promise<void> {
+  const svg = await page.locator(`${chart}>svg`).first().evaluate((svg) => svg.outerHTML)
+  const parsed = await page.evaluate((text) => {
+    const template = document.createElement('template')
+    template.innerHTML = text
+    return template.content.firstElementChild?.outerHTML
+  }, expected)
+  assert.equal(svg, parsed)
+}
+
 const core = (site: Site) => site.requests.filter((path) => /wasm|core|redraw/.test(path))
 
 /** Records the left edge of the panel for each frame of a move to another value. */
@@ -324,14 +335,7 @@ export const behaviors: readonly Behavior[] = [
         await globalThis.chart.update(next)
         return document.querySelector('.sanguine')?.clientWidth ?? 0
       }, next)
-      const svg = await page.locator('.sanguine>svg').first().evaluate((svg) => svg.outerHTML)
-      const expected = site.render({ ...next, width })
-      const parsed = await page.evaluate((text) => {
-        const template = document.createElement('template')
-        template.innerHTML = text
-        return template.content.firstElementChild?.outerHTML
-      }, expected)
-      assert.equal(svg, parsed)
+      await matches(page, '.sanguine', site.render({ ...next, width }))
       await reads(page, 'Dec$90')
       assert.equal(core(site).filter((path) => path.endsWith('.wasm')).length, 1)
     },
@@ -369,6 +373,14 @@ export const behaviors: readonly Behavior[] = [
       for (const theme of ['ink', 'soft']) {
         await page.locator(`#${theme}`).hover()
         await page.locator(`#${theme} .sanguine.sg-on`).waitFor()
+      }
+      for (const theme of ['ink', 'soft'] as const) {
+        const root = page.locator(`#${theme} .sanguine`)
+        const width = await root.evaluate((element) => element.clientWidth)
+        const expected = site.render({ ...revenue, theme, width })
+        await page.mouse.move(1, 1)
+        await page.locator(`#${theme} .sanguine:not(.sg-on)`).waitFor()
+        await matches(page, `#${theme} .sanguine`, expected)
       }
       const [ink, soft] = await Promise.all(['ink', 'soft'].map(read))
       assert.equal(ink?.card, 'rgb(251, 249, 244)')
