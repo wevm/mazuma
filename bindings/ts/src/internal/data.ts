@@ -59,6 +59,47 @@ export type Round = {
   readonly mark?: number
 }
 
+/** The group of a chart. `at` holds the position of each stop on the base axis. */
+export type Sync = {
+  readonly at: readonly number[]
+  /** The largest distance of a nearest position. */
+  readonly distance?: number
+  readonly group: string
+  readonly match: 'index' | 'nearest' | 'value'
+}
+
+/** What a reader can enlarge. `src/page/zoom.blood` writes it. */
+export type Zoom = {
+  /** The place of an axis in `axes`, its full range, the visible one, and the shortest one. */
+  readonly axes: readonly (readonly [
+    at: number,
+    first: number,
+    last: number,
+    from: number,
+    to: number,
+    least: number,
+  ])[]
+  /** The box of the brush, the width of a handle, and the place of its first shape. */
+  readonly brush?: readonly [
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    handle: number,
+    shape: number,
+  ]
+  /** The gestures: 1 for a drag, 2 for the keys, 4 for a pinch, and 8 for a wheel. */
+  readonly by: number
+  /** The place of each axis that fits the visible rows, and its last ends. */
+  readonly goals: readonly (readonly [at: number, low: number, high: number])[]
+  /** Whether a drag moves the range, and does not select one. */
+  readonly pan: 0 | 1
+  /** The words of the button that shows all the data. They are empty without the button. */
+  readonly reset: string
+  /** Whether a range starts and ends at a row. */
+  readonly snap: 0 | 1
+}
+
 export type Data = {
   /** The row that is active from the start. */
   readonly active?: number
@@ -80,6 +121,8 @@ export type Data = {
   readonly shared: 0 | 1
   readonly size: readonly [width: number, height: number]
   readonly stops: readonly Stop[]
+  readonly sync?: Sync
   /** Whether the other marks step back while one is active. */
   readonly veil: 0 | 1
+  readonly zoom?: Zoom
 }

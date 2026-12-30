@@ -3,9 +3,10 @@ namespace sanguine.abi
 
 /// Turns a chart file into one text.
 ///
-/// `input` can hold two more parts, and `sanguine.page.read_chart` states their form. `theme` holds the file of the theme that the chart names, or nothing. `width_px` is the width of
-/// the container for a chart without its own width, or 0. The function writes nothing when `out` is
-/// too small. It keeps nothing between two calls.
+/// `input` can hold two more parts, and `sanguine.page.read_chart` states their form. `theme` holds
+/// the file of the theme that the chart names, or nothing. `width_px` is the width of the container
+/// for a chart without its own width, or 0. The function writes nothing when `out` is too small. It
+/// keeps nothing between two calls.
 @export("sanguine_draw")
 pub fn draw(
     input: [u8], theme: [u8], output: u32, appearance: u32, width_px: f64, mut out: [u8],

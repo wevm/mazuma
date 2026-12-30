@@ -56,11 +56,8 @@ export function paint(stage: Stage, position: Position): void {
   const low = data.veil && isCallout ? Math.max(cy, top) : y + height
   const down = `M${cx} ${top}V${low}`
   const across = `M${x} ${cy}h${width}`
-  const isCross = cursor === 'cross'
-  const isRule = isCross || cursor === 'rule'
-  set(line, {
-    d: isRule ? (isCross || level ? down : '') + (isCross || !level ? across : '') : '',
-  })
+  const rule = level ? down : across
+  set(line, { d: cursor === 'cross' ? down + across : cursor === 'rule' ? rule : '' })
   const half = data.band / 2
   const area = level
     ? `M${cx - half} ${y}h${data.band}v${height}h${-data.band}`

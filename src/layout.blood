@@ -139,13 +139,7 @@ priv fn place_plot(
     // Half of the first label of an upright axis lies above the plot.
     let above = std.f64.max(top, theme.type_of(.AxisLabel).size / 2.0)
     let sides = Sides { left: pad, right: pad, top: above, bottom: pad }
-    let gap = theme.space.legend
-    match legend.side {
-        .Bottom => { if legend.height > 0.0 { sides.bottom += legend.height + gap } }
-        .Top => { if legend.height > 0.0 { sides.top += legend.height } }
-        .Left => { sides.left += legend.width + gap }
-        .Right => { sides.right += legend.width + gap }
-    }
+    add_legend(legend, theme.space.legend, mut sides)
     // The brush lies between the labels of the axis and the legend.
     if chart.zoom is .Some(zoom) && zoom.has_brush { sides.bottom += BRUSH + theme.space.label }
     if has_top_title(plan) { sides.top += theme.type_of(.AxisTitle).line + 4.0 }
@@ -199,11 +193,20 @@ priv fn place_plot(
     for track in plan.tracks { frame.scales.push(make_scale(track, plot, theme)) }
     place_legend(plan, theme, legend, top, mut scene)
     if chart.zoom is .Some(zoom) {
-        let y = plot.y + plot.height + axes.bottom + theme.space.label
-        // A fixed margin can be too small for the brush, and the brush then stays on the card.
-        y = std.f64.max(std.f64.min(y, scene.height - BRUSH), 0.0)
-        let rect = sanguine.scene.Rect { x: plot.x, y, width: plot.width, height: BRUSH }
-        scene.zoom = .Some(describe_zoom(plan, if zoom.has_brush { .Some(rect) } else { .None }))
+        let below = plot.y + plot.height + axes.bottom + theme.space.label
+        place_zoom(plan, if zoom.has_brush { .Some(below) } else { .None }, mut scene)
+    }
+}
+
+/// Reserves the space of the legend on its side.
+priv fn add_legend(legend: LegendBox, gap: f64, mut sides: Sides) {
+    assert legend.width >= 0.0
+    assert legend.height >= 0.0
+    match legend.side {
+        .Bottom => { if legend.height > 0.0 { sides.bottom += legend.height + gap } }
+        .Top => { if legend.height > 0.0 { sides.top += legend.height } }
+        .Left => { sides.left += legend.width + gap }
+        .Right => { sides.right += legend.width + gap }
     }
 }
 

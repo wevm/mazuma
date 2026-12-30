@@ -20,7 +20,8 @@ priv fn write_zoom(
     for own in zoom.axes {
         w.open('[')
         w.px(own.axis.to_f64())
-        for value in [own.full.0, own.full.1, own.range.0, own.range.1, own.least] { w.value(value) }
+        for ends in [own.full, own.range] { w.value(ends.0); w.value(ends.1) }
+        w.value(own.least)
         w.close(']')
     }
     w.close(']')

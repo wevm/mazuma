@@ -36,6 +36,27 @@ These parts have another look or another place, so no test compares them.
 - The label of `LabelFunnelPositions` with a place in pixels. The format has no such place.
 - The first stop of the keys in a pie with two rings and in a funnel. Sanguine reaches each shape.
 
+## Gestures
+
+`gestures/` holds what a reader sees in five examples after each of 140 steps. The version, the source, the browser, and the date are the same.
+
+A script moved a real mouse in Chromium. It pointed at places in the plot, dragged the handles and the window of the brush, dragged across the plot, and pressed keys on the handles. Most of the drags have random lengths. After each step, the script read the visible rows, the ends of the axes, the place of each mark, and the text of the tooltip from the page.
+
+`gestures.ts` draws the same examples and repeats the steps in Chromium, Firefox, and WebKit. `bindings/ts/src/internal/explore.browser.test.ts` compares the results. The rows, the ends of the axes, and the values of the tooltip are equal. Each mark lies within 1 pixel.
+
+These parts come from the test and not from the library.
+
+- The round end of a value axis. Recharts rounds 275 to 280, and Sanguine rounds it to 300. The page of the test sets `domain` from the visible rows with the rule of Recharts, as an application can.
+- The domains of `HighlightAndZoomLineChart`. The code of the example also computes them.
+- The margins. The width of the labels decides them in Recharts.
+
+These parts have no comparison.
+
+- A wheel and two fingers. Version 3.11.3 has no such gesture. The examples name a component for them, and the package does not export it.
+- The height and the colors of the brush, and the area of a drag.
+- A drag that goes past the end of the brush and comes back. Sanguine keeps the distance between the pointer and the handle, and Recharts moves the handle at once.
+- The tooltip of a chart whose handle has the focus. Recharts keeps an old position there, so the recording takes the focus away after each step.
+
 The example data comes from Recharts. Its license is below.
 
 ```

@@ -177,6 +177,7 @@ priv fn find_entries(
 
 /// Returns whether an item is the bar of an entry.
 priv fn is_bar_of(scene: sanguine.scene.Scene, i: u64, end: u64, entry: Entry) -> bool {
+    assert end <= scene.items.len()
     if i >= end { return false }
     let .Bar(bar) = scene.items[i] else { return false }
     bar.row == entry.row && bar.series == entry.series

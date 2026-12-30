@@ -1,4 +1,5 @@
 /** @module Moves positions without a bounce. A new goal continues from the current speed. */
+import { clamp } from './dom.js'
 
 export type Spring = {
   /** Sets where to go, and how long the way takes in seconds. A time of 0 jumps. */
@@ -24,7 +25,7 @@ export function create(paint: (position: readonly number[]) => void): Spring {
   function step(now: number) {
     // A frame after a pause must not jump ahead. The time of a first frame can lie before the
     // event that asked for it, and the parts must not move back.
-    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.05))
+    const seconds = clamp((now - last) / 1000, 0, 0.05)
     last = now
     let moves = false
     const decay = Math.exp(-rate * seconds)

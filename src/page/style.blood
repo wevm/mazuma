@@ -38,7 +38,7 @@ priv const RULES: [str; 30] = [
 ]
 
 /// The look of the controls for zoom. Only a chart that has zoom carries these rules.
-priv const ZOOM_RULES: [str; 13] = [
+priv const ZOOM_RULES: [str; 16] = [
     ".sg-zoom{position:absolute;inset:0;pointer-events:none}.sg-zoom [hidden]{display:none}",
     ".sg-track,.sg-grip,.sg-area{position:absolute;box-sizing:border-box}",
     ".sg-track{pointer-events:auto;touch-action:none;cursor:grab}.sg-track:active{cursor:grabbing}",
@@ -46,6 +46,10 @@ priv const ZOOM_RULES: [str; 13] = [
     // The mark of the focus lies around the handle, and not around the wide target.
     ".sg-grip:after{content:\"\";position:absolute;left:var(--sg-at);top:50%}",
     ".sg-grip:after{width:9px;height:32px;margin:-16px -4.5px;border-radius:5px}",
+    // A mouse needs less space than a finger, and the window between close handles stays free.
+    ".sg-grip:before{content:\"\";position:absolute;left:var(--sg-at);inset-block:0}",
+    ".sg-grip:before{width:20px;margin-left:-10px}",
+    "@media(pointer:fine){.sg-grip{pointer-events:none}.sg-grip:before{pointer-events:auto}}",
     ".sg-grip:focus-visible:after{box-shadow:0 0 0 2px var(--sg-label)}",
     ".sg-area{background:var(--sg-fill);border:0 solid var(--sg-quiet);border-width:0 1px}",
     ".sg-reset{position:absolute;top:8px;right:12px;padding:5px 12px;border:0;cursor:pointer}",

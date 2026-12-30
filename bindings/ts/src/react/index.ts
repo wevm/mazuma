@@ -18,4 +18,4 @@ export {
   Tooltip,
   Tree,
 } from './chart.js'
-export { useActive, usePlot, useScale } from './interactive.js'
+export { useActive, usePlot, useScale, useZoom } from './interactive.js'

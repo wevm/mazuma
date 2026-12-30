@@ -1,7 +1,10 @@
 /** @module The parts of a drawn chart, and the state of the client. */
+import type { Chart } from '../chart.js'
 import type * as Curve from './curve.js'
 import type { Data, Reading, Stop } from './data.js'
-import type { Page } from './page.js'
+
+/** The chart that a round one draws again, when a reader opens a branch. */
+type Drawer = { chart: Chart | string | undefined; readonly draw: () => Promise<void> }
 
 export type Stage = {
   /** The place of the active stop. */
@@ -20,7 +23,7 @@ export type Stage = {
   /** The active points of lines. */
   points: Element
   readonly root: HTMLElement
-  readonly options?: { readonly page?: Page } | undefined
+  readonly options?: { readonly page?: Drawer } | undefined
   /** The place of the active value in its stop. */
   row: number | null
   svg: SVGSVGElement

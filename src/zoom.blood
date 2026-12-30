@@ -317,10 +317,9 @@ priv fn trim_run(
     run[std.num.max(first, 2) - 2..std.num.min(last + 2, count)].to_vec()
 }
 
-/// Returns what a host needs to move the range.
-priv fn describe_zoom(
-    plan: Plan, rect: Option<sanguine.scene.Rect>,
-) -> sanguine.scene.Zoom {
+/// Adds what a host needs to move the range. `top` is the place of the brush, or `.None` without
+/// one.
+priv fn place_zoom(plan: Plan, top: Option<f64>, mut scene: sanguine.scene.Scene) {
     let zoom = sanguine.scene.Zoom { axes: [] }
     for own in plan.zoomed {
         zoom.axes.push(.{ axis: own.track, full: own.full, range: own.range, least: own.least })
@@ -331,22 +330,35 @@ priv fn describe_zoom(
         let goal = track.goal ?? (track.lo, track.hi)
         zoom.goals.push((t, goal.0, goal.1))
     }
-    if rect is .Some(place) {
-        let own = plan.zoomed[0]
-        let track = plan.tracks[own.track]
-        assert track.is_level
-        let travel = place.width - sanguine.scene.HANDLE
-        let ends = [own.range.0, own.range.1]
-        for i in 0..2 {
-            let share: f64 = if own.full.0 < own.full.1 {
-                sanguine.scale.Scale.new(shape_of(track), own.full.0, own.full.1, 0.0, 1.0)
-                    .share(ends[i])
-            } else { i.to_f64() }
-            ends[i] = place.x + travel * (if track.options.is_reversed { 1.0 - share } else { share })
-        }
-        zoom.brush = .Some(.{ rect: place, from: ends[0], to: ends[1] })
+    if top is .Some(below) {
+        // A fixed margin can be too small for the brush, and the brush then stays on the card.
+        let y = std.f64.max(std.f64.min(below, scene.height - BRUSH), 0.0)
+        let plot = scene.plot
+        let rect = sanguine.scene.Rect { x: plot.x, y, width: plot.width, height: BRUSH }
+        zoom.brush = .Some(make_brush(plan, rect))
     }
-    zoom
+    scene.zoom = .Some(zoom)
+}
+
+/// Returns the brush with its handles at the ends of the range.
+priv fn make_brush(plan: Plan, rect: sanguine.scene.Rect) -> sanguine.scene.Brush {
+    let own = plan.zoomed[0]
+    let track = plan.tracks[own.track]
+    assert track.is_level
+    let travel = rect.width - sanguine.scene.HANDLE
+    assert travel > 0.0
+    let ends = [own.range.0, own.range.1]
+    for i in 0..2 {
+        let share: f64 = i.to_f64()
+        if own.full.0 < own.full.1 {
+            let shape = shape_of(track)
+            let scale = sanguine.scale.Scale.new(shape, own.full.0, own.full.1, 0.0, 1.0)
+            share = scale.share(ends[i])
+        }
+        if track.options.is_reversed { share = 1.0 - share }
+        ends[i] = rect.x + travel * share
+    }
+    .{ rect, from: ends[0], to: ends[1] }
 }
 
 /// Returns the points of a run that change its picture: the first, the lowest, the highest, and the

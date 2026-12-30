@@ -8,7 +8,7 @@ import type * as Core from './internal/core.js'
 import * as Page from './internal/page.js'
 import * as View from './internal/view.js'
 
-export type { Active, Item } from './internal/client.js'
+export type { Active, Item, Zoomed } from './internal/client.js'
 export type { View as Instance } from './internal/view.js'
 
 /** An element that should hold a drawn chart, and does not. */

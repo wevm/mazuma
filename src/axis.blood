@@ -191,7 +191,8 @@ priv fn keep_labels(
             kept[count - 1] = true
             let last = Taken { from: spans[count - 1].0, to: spans[count - 1].1, ..taken }
             for i in 0..count - 1 {
-                if (first + i) % step == 0 && !last.touches(spans[i]) { kept[i] = taken.claim(spans[i]) }
+                let is_next = (first + i) % step == 0
+                if is_next && !last.touches(spans[i]) { kept[i] = taken.claim(spans[i]) }
             }
         }
         .Even => {

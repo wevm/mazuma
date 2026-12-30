@@ -61,6 +61,39 @@ describe.each(Browsers.names)('%s', (browser) => {
   })
 })
 
+describe.each(Browsers.names)('%s with zoom', (browser) => {
+  const zoomed = { ...revenue, zoom: { brush: true } } as const
+
+  test('a chart from the server loads the core with its first gesture', async ({ visit }) => {
+    const options = `{ chart: ${JSON.stringify(zoomed)} }`
+    const { page, requests } = await visit(browser, Site.fromServer(zoomed, options))
+    expect(requests.some((path) => path.endsWith('/zoom.js'))).toBe(true)
+    await Reader.point(page, 0.12, 0.4)
+    await Reader.reads(page, 'Jan$41,200')
+    expect(Reader.core(requests)).toEqual([])
+
+    const box = (await page.locator('.sg-grip').first().boundingBox())!
+    await page.mouse.move(box.x + 22, box.y + 22)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 250, box.y + 22, { steps: 6 })
+    // The handle follows before the core is there.
+    await page.mouse.up()
+    await page.waitForFunction(() => globalThis.chart.zoom()?.isMoving === false)
+    expect(await page.evaluate(() => globalThis.chart.zoom()?.isZoomed)).toBe(true)
+    expect(Reader.wasm(requests)).toHaveLength(1)
+    const names = await page.locator('.sanguine>svg>text').allTextContents()
+    expect(names).not.toContain('Jan')
+    expect(names).toContain('Apr')
+  })
+
+  test('a chart without zoom loads no module for it', async ({ visit }) => {
+    const { requests } = await visit(browser, Site.fromBrowser(revenue))
+    expect(requests.filter((path) => /(brush|explore|gestures|sync|zoom)\.js$/.test(path))).toEqual(
+      [],
+    )
+  })
+})
+
 describe.each(Browsers.names)('%s without straight axes', (browser) => {
   test('a ring from the server answers without the core', async ({ visit }) => {
     const { page, requests } = await visit(browser, Site.fromServer(fees))

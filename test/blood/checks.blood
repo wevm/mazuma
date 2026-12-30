@@ -280,7 +280,8 @@ pub fn range_problem(scene: sanguine.scene.Scene) -> Option<str> {
         if !(own.range.0 >= own.full.0 && own.range.1 <= own.full.1) {
             return .Some("a range leaves the data")
         }
-        if !(own.range.1 - own.range.0 >= own.least - slack) { return .Some("a range is too short") }
+        let span = own.range.1 - own.range.0
+        if span < own.least - slack { return .Some("a range is too short") }
         if !(axis.domain.0 < axis.domain.1) { return .Some("an axis has no length") }
         if axis.domain.0 > own.range.0 + slack || axis.domain.1 < own.range.1 - slack {
             return .Some("an axis does not show its range")

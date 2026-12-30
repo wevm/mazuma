@@ -22,26 +22,37 @@ export declare namespace Chart {
     readonly onClick?: ((active: Client.Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
     readonly onHover?: ((active: Client.Active | null) => void) | undefined
+    /** Runs when the range of a chart with `zoom` changes. */
+    readonly onZoom?: ((zoomed: Client.Zoomed) => void) | undefined
     readonly style?: React.CSSProperties | undefined
   }
 }
 
 /** Draws its marks in the order of its children. */
 export function Chart(props: Chart.Props): React.ReactElement {
-  const { appearance, children, className, id, module, onClick, onHover, style, ...own } = props
+  const { appearance, children, className, id, module, style, zoom, ...rest } = props
+  const { onClick, onHover, onZoom, ...own } = rest
   const { layers, marks, tooltip } = read(children)
   const format: Format.Chart = { ...own, marks, tooltip }
-  const { json, painters } = Custom.split(format)
-  const chart = painters ? format : json
+  const { json: plain, painters } = Custom.split(format)
+  // A new range moves the chart, and any other change draws it again.
+  const { range, ...options } = typeof zoom === 'object' ? zoom : {}
+  const end = (value: unknown) => `${plain.slice(0, -1)},"zoom":${JSON.stringify(value)}}`
+  const json = zoom ? end(options) : plain
+  const chart = painters ? { ...format, zoom } : zoom ? end(zoom) : plain
   // A browser draws after it loads the core. A server draws now.
   const isServer = typeof document === 'undefined'
   const toText = (value: unknown) => {
     return typeof value === 'string' ? value : Markup.toText(value as React.ReactNode)
   }
   const html = isServer ? Render.render({ appearance, as: 'html', chart, module, toText }) : ''
-  const handlers = { ...(onClick && { onClick }), ...(onHover && { onHover }) }
+  const handlers = {
+    ...(onClick && { onClick }),
+    ...(onHover && { onHover }),
+    ...(onZoom && { onZoom }),
+  }
   return (
-    <Interactive {...{ appearance, chart, className, html, id, json, style }} {...handlers}>
+    <Interactive {...{ appearance, chart, className, html, id, json, range, style }} {...handlers}>
       {layers.length > 0 ? layers : undefined}
     </Interactive>
   )

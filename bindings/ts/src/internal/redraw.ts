@@ -1,8 +1,13 @@
 /** @module Draws a chart of the page again. A chart from a server loads this module on demand. */
+import * as Attach from './attach.js'
 import * as Core from './core.js'
 import type * as Custom from './custom.js'
 import * as Page from './page.js'
 import * as Render from './render.js'
+
+// The frames of a moving chart need these. One file then has the core and its helpers.
+export { draw, isReady, loadFor, pack, prepare } from './core.js'
+export { apply, read, split } from './custom.js'
 
 /** Draws the chart, and keeps the focus and the active position. */
 export async function run(page: Page.Page): Promise<void> {
@@ -27,7 +32,8 @@ export async function run(page: Page.Page): Promise<void> {
   const onSlots = (found: readonly Custom.Slot[]) => {
     slots = found
   }
-  const drawing = { appearance, as: 'html', chart, module, onSlots, toText, width } as const
+  const { view } = page
+  const drawing = { appearance, as: 'html', chart, module, onSlots, toText, view, width } as const
   template.innerHTML = Render.render(drawing)
   const next = template.content.firstElementChild as HTMLElement
   let root = page.client && Page.find(host)
@@ -35,11 +41,12 @@ export async function run(page: Page.Page): Promise<void> {
     // The element stays, so it keeps the focus.
     root.className = next.className
     root.style.cssText = next.style.cssText
-    root.replaceChildren(...next.children)
+    // The parts of zoom come after the others. They stay, so a finger does not lose its handle.
+    ;[...next.children].forEach((child, i) => root!.children[i]!.replaceWith(child))
   } else {
     root = next
     host.replaceChildren(root)
   }
   host.style.aspectRatio = ''
-  Page.attach(page, root, slots)
+  Attach.attach(page, root, slots)
 }

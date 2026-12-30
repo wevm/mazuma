@@ -7,6 +7,7 @@ import type { Data } from './data.js'
 import * as Dom from './dom.js'
 import * as Panel from './panel.js'
 import * as Place from './place.js'
+import type * as Spot from './spot.js'
 import * as Spring from './spring.js'
 import * as Stage from './stage.js'
 import * as Target from './target.js'
@@ -39,6 +40,20 @@ export type Active = {
   readonly y: number
 }
 
+/**
+ * The range that a chart shows. A category axis counts its names from 0, and a time axis has
+ * milliseconds since 1970.
+ */
+export type Zoomed = {
+  /** Whether a gesture or a motion still changes the range. */
+  readonly isMoving: boolean
+  /** Whether the chart shows a part of its data. */
+  readonly isZoomed: boolean
+  /** The ends of the axis, when it zooms. */
+  readonly x?: readonly [from: number, to: number]
+  readonly y?: readonly [from: number, to: number]
+}
+
 export type Client = {
   readonly active: () => Active | null
   readonly data: () => Data
@@ -47,6 +62,8 @@ export type Client = {
   readonly refresh: () => void
   /** Moves to a position, or away from the chart with `null`. */
   readonly select: (index: number | null) => void
+  /** The state for the modules that load later. */
+  readonly state: State
 }
 
 export declare namespace attach {
@@ -54,7 +71,9 @@ export declare namespace attach {
     /** Runs on a click, a tap, Enter, or Space at an active position. */
     readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
-    readonly onHover?: ((active: Active | null) => void) | undefined
+    onHover?: ((active: Active | null) => void) | undefined
+    /** Runs when the range of a chart with `zoom` changes. */
+    readonly onZoom?: ((zoomed: Zoomed) => void) | undefined
   }
 }
 
@@ -70,7 +89,7 @@ type State = Stage.Stage & {
   /** Whether the last move came from a key. */
   isKey: boolean
   /** What `way` answers for: a position with all of its values, one mark, or a round chart. */
-  kind?: number
+  kind?: number | undefined
   /** The target of a call to `select` before the module has loaded. */
   next: Target.Target | null
   readonly options: attach.Options
@@ -200,8 +219,10 @@ function equip(state: State, run: () => void): void {
   if (state.kind !== kind) state.way = kind ? undefined : plane
   state.kind = kind
   if (state.way) return run()
-  const load: Promise<Stage.Way> = round ? import('./round.js') : import('./spot.js')
-  load.then((way) => {
+  // A round chart shares a part of the module for single marks, and adds its own.
+  const load: Promise<typeof Spot> = import('./spot.js')
+  const ready: Promise<Stage.Way> = load.then((spot) => (round ? spot.loadRound() : spot))
+  ready.then((way) => {
     // New data can have another kind again.
     if (state.kind !== kind) return
     state.way = way
@@ -269,5 +290,6 @@ export function attach(root: HTMLElement, options: attach.Options = {}): Client 
       state.pointer = undefined
       select(index, state.data.motion[1])
     },
+    state,
   }
 }

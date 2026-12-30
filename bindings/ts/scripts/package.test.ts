@@ -47,6 +47,15 @@ test.for([
     target: 4_096,
   },
   {
+    budget: 13_500,
+    code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
+    core: undefined,
+    // A chart with zoom or with a link loads these modules after its picture.
+    later: ['explore', 'zoom'],
+    name: 'client with zoom',
+    target: 8_192,
+  },
+  {
     budget: 202_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
@@ -59,13 +68,14 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
+    // A page with a pie loads one more module before its first drawing.
+    later: ['round'],
     name: 'mount with a pie',
     target: 25_600,
   },
 ])('a page that uses $name downloads $budget bytes or fewer', async (entry, { annotate }) => {
   const name = `size-${entry.name.replaceAll(' ', '-')}`
-  // A page with a pie loads one more module before its first drawing.
-  const later = entry.core === 'round' ? ['round'] : []
+  const { later = [] } = entry
   const { code } = await Bundle.bundle({ code: entry.code, later, name })
   const size = compress(code) + (entry.core ? compress(read(`${entry.core}.wasm`)) : 0)
   await annotate(`${entry.name}: ${size} bytes with gzip. The target is ${entry.target}.`)

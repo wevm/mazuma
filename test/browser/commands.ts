@@ -11,6 +11,8 @@ declare module 'vitest/browser' {
   interface BrowserCommands {
     /** Clicks at a share of the width and the height of an element. */
     readonly clickAt: (selector: string, x: number, y: number) => Promise<void>
+    /** Does what a mouse does, in pixels from the corner of an element. */
+    readonly mouse: (selector: string, actions: readonly MouseAction[]) => Promise<void>
     /** Returns the errors that the page reported since the last call. */
     readonly problems: () => Promise<readonly string[]>
     /** Moves the pointer to a share of the width and the height of an element. */
@@ -25,6 +27,12 @@ declare module 'vitest/browser' {
     readonly tap: (selector: string, x: number, y: number) => Promise<void>
   }
 }
+
+/** One action of a mouse, or of a key that a reader holds. */
+export type MouseAction =
+  | readonly ['down' | 'up']
+  | readonly ['move' | 'wheel', x: number, y: number]
+  | readonly ['press' | 'release', key: string]
 
 export type Media = {
   readonly colorScheme?: 'dark' | 'light' | null
@@ -48,6 +56,23 @@ const point: BrowserCommand<[string, number, number]> = async (context, selector
 
 const clickAt: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
   await context.page.mouse.click(...(await find(context, selector, x, y)))
+}
+
+const mouse: BrowserCommand<[string, readonly MouseAction[]]> = async (
+  context,
+  selector,
+  actions,
+) => {
+  const { keyboard, mouse } = context.page
+  const [left, top] = await find(context, selector, 0, 0)
+  for (const [kind, x, y] of actions) {
+    if (kind === 'down') await mouse.down()
+    if (kind === 'move') await mouse.move(left + Number(x), top + Number(y))
+    if (kind === 'press') await keyboard.down(String(x))
+    if (kind === 'release') await keyboard.up(String(x))
+    if (kind === 'up') await mouse.up()
+    if (kind === 'wheel') await mouse.wheel(Number(x), Number(y))
+  }
 }
 
 const tap: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
@@ -79,4 +104,4 @@ const reset: BrowserCommand<[]> = async ({ page }) => {
 
 const setMedia: BrowserCommand<[Media]> = ({ page }, options) => page.emulateMedia(options)
 
-export const commands = { clickAt, point, problems, renderChart, reset, setMedia, tap }
+export const commands = { clickAt, mouse, point, problems, renderChart, reset, setMedia, tap }

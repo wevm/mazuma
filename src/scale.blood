@@ -142,7 +142,10 @@ pub fn Scale.edge(s: Scale, value: f64) -> f64 {
 }
 
 /// Returns the share of the scale before a value. It has no limits.
-pub fn Scale.share(s: Scale, value: f64) -> f64 { (s.shape.bend(value) - s.lo) / (s.hi - s.lo) }
+pub fn Scale.share(s: Scale, value: f64) -> f64 {
+    assert s.lo < s.hi
+    (s.shape.bend(value) - s.lo) / (s.hi - s.lo)
+}
 
 /// Returns the value at a share of the scale.
 pub fn Scale.value(s: Scale, share: f64) -> f64 {
@@ -177,6 +180,7 @@ priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
 
 /// Moves a value back from the space of `bend`.
 priv fn Shape.straighten(shape: Shape, value: f64) -> f64 {
+    assert !value.is_nan()
     match shape {
         .Linear => value,
         .Log => std.f64.pow(10.0, value),

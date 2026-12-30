@@ -74,14 +74,14 @@ A chart can show a part of its data. A reader changes the part with a pointer, a
 | `brush` | `true` shows the whole x axis below the plot, with two handles | `false` |
 | `refit` | `true` fits the value axes to the visible rows | `true` |
 | `snap` | `true` starts and ends a range at a row | `false` |
-| `by` | The gestures: a list of `"drag"`, `"keys"`, `"pinch"`, and `"wheel"` | All of them |
+| `by` | The gestures: a list of `"drag"`, `"keys"`, `"pinch"`, and `"wheel"` | Each gesture |
 | `drag` | `"select"` enlarges the area of a drag. `"pan"` moves the range | `"select"` |
 | `reset` | `false`, or the words of the button that shows all the data | `"Reset"` |
 
-An end is a value of the axis, a date, or `null` for the end of the data. On an axis with names, it is a name, or a number that counts the names from 0. The part between two names is also valid.
+An end is a value of the axis, a date, or `null` for the end of the data. On an axis with names, an end is a name or a number. The number counts the names from 0, and a place between two names is valid.
 
 - An end outside of the data moves to the nearest end of the data.
-- A range that lies beside the data shows all of it.
+- A range beside the data shows the whole chart.
 - A range that is too short becomes longer. It shows one bar, two points of a line, or the distance between two rows.
 - Every axis with the same direction shows the same share, such as `x` and `x2`.
 - A `domain` with fixed numbers stays the same with `refit`. `"data"` follows the visible rows.

@@ -35,13 +35,14 @@ The marks are `Arc`, `Area`, `Bar`, `Cell`, `Dot`, `Flow`, `Funnel`, `Line`, `Ne
 
 ### Hooks
 
-Other children lie on top of the chart. Three hooks work in them.
+Other children lie on top of the chart. Four hooks work in them.
 
 | Hook | Result |
 |---|---|
 | `useActive()` | The position that the reader points at, or `null` |
 | `usePlot()` | The area of the marks, in pixels of the chart |
 | `useScale('x')` | The scale of an axis. `px` turns a value into pixels, and `invert` does the opposite |
+| `useZoom()` | The visible range, and a function that moves it, as in [Zoom](#zoom) |
 
 ```tsx
 // Write the active month in the corner of the chart.
@@ -79,8 +80,99 @@ await chart.ready
 | `ready` | Resolves after the first drawing |
 | `select(index)` | Moves to a position, or away with `null` |
 | `update(chart)` | Draws new data |
+| `zoom(range)` | Moves to a range, or shows all the data with `null`. Without an argument, it returns the visible range |
 
-The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`.
+The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`. `onZoom` receives each new range.
+
+### Zoom
+
+A chart with [`zoom`](../../docs/chart.md#zoom) shows a part of its data. A chart without this key loads no code for it.
+
+```ts
+// Show the last weeks of a year, and write the visible part below the chart.
+import { line, mount } from '@wevm/sanguine'
+
+const visits = Array.from({ length: 365 }, (_, day) => ({
+  day: new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10),
+  visits: Math.round(900 + 300 * Math.sin(day / 20)),
+}))
+const chart = mount(
+  document.querySelector('#visits')!,
+  {
+    data: visits,
+    marks: [line({ x: 'day', y: 'visits' })],
+    zoom: { brush: true, range: ['2026-11-01', null] },
+  },
+  {
+    onZoom: ({ x = [0, 0] }) => {
+      const [from, to] = x.map((time) => new Date(time).toLocaleDateString())
+      document.querySelector('#range')!.textContent = `${from} to ${to}`
+    },
+  },
+)
+document.querySelector('#all')!.addEventListener('click', () => chart.zoom(null))
+```
+
+| Gesture | Result |
+|---|---|
+| Drag across the plot | Enlarges the area. Escape stops the drag |
+| Drag with Shift | Moves the range. `"drag": "pan"` swaps the two drags |
+| Wheel with Control or Command, or a pinch on a trackpad | Enlarges the value below the pointer |
+| Wheel to the side, or with Shift | Moves the range |
+| Two fingers | Enlarge and move the range |
+| Handles of the brush, or the part between them | Change the range, or move it |
+| Double click, or the button | Shows all the data |
+
+A page always scrolls over a chart. A plain wheel and one finger never change the range. A wheel to the side scrolls the page when the range is at its end.
+
+The visible range is an object with `x`, `y`, `isZoomed`, and `isMoving`. A time axis has milliseconds since 1970. An axis with names counts them from 0. `isMoving` is true during a gesture and the motion after it.
+
+In React, `<Chart>` takes `zoom` and `onZoom`. An application can keep the range in its state, and pass it as `zoom.range`. New data keeps the range that a reader chose. A new `range` replaces it.
+
+```tsx
+// Hold the range of a chart in the state of an application.
+import * as React from 'react'
+import { Chart, Line } from '@wevm/sanguine/react'
+import type { Range } from '@wevm/sanguine'
+
+export function Visits(props: { data: { day: string; visits: number }[] }) {
+  const [range, setRange] = React.useState<Range>()
+  return (
+    <Chart data={props.data} onZoom={({ x }) => setRange(x)} zoom={{ brush: true, range }}>
+      <Line x="day" y="visits" />
+    </Chart>
+  )
+}
+```
+
+A chart from a server needs its `chart` in the options of `hydrate`. The first gesture loads the core, because each range has its own ticks, labels, and marks. The handles of the brush follow the pointer before the core arrives.
+
+### Linked Charts
+
+Charts with the same [`sync`](../../docs/chart.md#linked-charts) share the active position. Charts that also have `zoom` share the visible range. With `zoom: { by: [] }`, a chart has no gestures and only follows.
+
+```ts
+// Show the price above the volume of the same days.
+import { bar, line, mount } from '@wevm/sanguine'
+
+const data = [
+  { day: '2026-12-01', price: 184, volume: 5200 },
+  { day: '2026-12-02', price: 191, volume: 7100 },
+  { day: '2026-12-03', price: 187, volume: 4800 },
+]
+mount(document.querySelector('#price')!, {
+  data,
+  marks: [line({ x: 'day', y: 'price' })],
+  sync: 'share',
+  zoom: { brush: true },
+})
+mount(document.querySelector('#volume')!, {
+  data,
+  marks: [bar({ x: 'day', y: 'volume' })],
+  sync: 'share',
+  zoom: { by: [] },
+})
+```
 
 ### Trees
 
@@ -197,6 +289,17 @@ The chart is one stop for the Tab key, and it has the title as its name.
 | Home and End | Moves to the first or the last position |
 | Escape | Hides the tooltip |
 
+A chart with [`zoom`](#zoom) takes more keys. The two handles of the brush are sliders, and the Tab key reaches them after the chart.
+
+| Key | Result |
+|---|---|
+| Plus and minus | Shows less or more around the active position |
+| 0 | Shows all the data |
+| Shift with an arrow | Moves the range |
+| Arrows on a handle | Move it by one name, or by a hundredth of the axis |
+| Page up and page down on a handle | Move it by ten steps |
+| Home and End on a handle | Move it as far as possible |
+
 Charts without straight axes change some of these keys.
 
 | Key | Result |
@@ -208,7 +311,7 @@ Charts without straight axes change some of these keys.
 
 The tooltip of a slice, a cell, or another single shape lies beside the shape. When no side has space, it takes the nearest free place in the card. On a card without a free place, it covers as little of the shape as possible.
 
-A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip jumps to its place.
+A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip and a new range jump to their place.
 
 ## Functions
 

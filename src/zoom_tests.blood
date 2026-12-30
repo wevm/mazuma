@@ -67,16 +67,23 @@ priv fn read(text: str) -> sanguine.scene.Scene fails { sanguine.Error } {
     sanguine.layout.arrange(chart, sanguine.theme.Theme.system())?
 }
 
-const ROWS: str = "\"data\":[{\"m\":\"Jan\",\"a\":900},{\"m\":\"Feb\",\"a\":12},{\"m\":\"Mar\",\"a\":15},{\"m\":\"Apr\",\"a\":18},{\"m\":\"May\",\"a\":700}]"
+/// Returns the data of five months as a part of a chart file.
+priv fn rows() -> str {
+    let months: Vec<(str, u64)> = [
+        ("Jan", 900), ("Feb", 12), ("Mar", 15), ("Apr", 18), ("May", 700),
+    ]
+    let list: Vec<str> = ["{\"m\":\"${month.0}\",\"a\":${month.1}}" for month in months]
+    "\"data\":[${std.text.join(list, ",")}]"
+}
 
 test "the value axis fits the visible rows" {
     let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"m\",\"y\":\"a\"}]"
-    let scene = read("{${ROWS},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}}")?
+    let scene = read("{${rows()},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}}")?
     let bars: u64 = 0
     for item in scene.items { if item is .Bar(_) { bars += 1 } }
     assert bars == 3
     assert scene.axes[1].domain.1 == 20.0
-    let still = read("{${ROWS},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"],\"refit\":false}}")?
+    let still = read("{${rows()},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"],\"refit\":false}}")?
     assert still.axes[1].domain.1 == 1000.0
 }
 
@@ -84,7 +91,7 @@ test "a snapped range ends its line at the last visible name" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     for is_snapped in [false, true] {
         let zoom = "\"zoom\":{\"range\":[\"Apr\",\"Feb\"],\"snap\":${is_snapped}}"
-        let scene = read("{${ROWS},${marks},${zoom}}")?
+        let scene = read("{${rows()},${marks},${zoom}}")?
         let points: u64 = 0
         for item in scene.items { if item is .Path(path) { points = path.segments.len() } }
         // A range without this option also draws the way to the names beside it.
@@ -106,7 +113,7 @@ test "a mistake in a range names its place" {
         ("{\"speed\":1}", "zoom.speed"),
     ]
     for case in cases {
-        let .Err(problem) = try read("{${ROWS},${marks},\"zoom\":${case.0}}") else {
+        let .Err(problem) = try read("{${rows()},${marks},\"zoom\":${case.0}}") else {
             std.r#test.fail_msg("${case.0} has no mistake")
             return
         }

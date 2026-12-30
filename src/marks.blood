@@ -114,6 +114,8 @@ priv fn place_bars(
 priv fn visible_part(
     base: Track, near: f64, width: f64, plot: sanguine.scene.Rect,
 ) -> Option<(f64, f64)> {
+    assert near.is_finite()
+    assert width > 0.0
     if !base.is_cut { return .Some((near, width)) }
     let start = if base.is_level { plot.x } else { plot.y }
     let length = if base.is_level { plot.width } else { plot.height }

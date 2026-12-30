@@ -6,10 +6,13 @@
 import { clamp } from './dom.js'
 import type { Position } from './place.js'
 import { findRoom, neighbor } from './room.js'
-import { type Stage, stop } from './stage.js'
+import { type Stage, stop, type Way } from './stage.js'
 import { distance, nearest, type Target, toDrawing } from './target.js'
 
 export { paint } from './place.js'
+
+/** Loads what a chart without straight axes adds. */
+export const loadRound = (): Promise<Way> => import('./round.js')
 
 /** The whole chart is one target: the nearest mark answers a pointer at any place. */
 export function fromPoint(stage: Stage, event: MouseEvent): Target {

@@ -397,6 +397,44 @@ type Sides = {
   readonly top?: number | undefined
 }
 
+/** One end of a range: a value of the axis, a name, or `null` for the end of the data. */
+export type RangeEnd = Date | null | number | string
+
+/** Two ends in any order. On a category axis, a number counts the names from 0. */
+export type Range = readonly [RangeEnd, RangeEnd]
+
+export type Ranges = { readonly x?: Range | undefined; readonly y?: Range | undefined }
+
+/** What a reader can enlarge. */
+export type Zoom = {
+  /** The axes that zoom. Without it, the base axis zooms, or both axes of a scatter chart. */
+  readonly axis?: 'x' | 'xy' | 'y' | undefined
+  /** Whether a brush below the plot shows the range. @default false */
+  readonly brush?: boolean | undefined
+  /** The gestures. A list without one of them turns it off. @default all of them */
+  readonly by?: readonly ('drag' | 'keys' | 'pinch' | 'wheel')[] | undefined
+  /** What a drag of a mouse does. With Shift, it does the other one. @default 'select' */
+  readonly drag?: 'pan' | 'select' | undefined
+  /** The part that the chart shows first. */
+  readonly range?: Range | Ranges | undefined
+  /** Whether the value axes fit the visible rows. @default true */
+  readonly refit?: boolean | undefined
+  /** Whether a button shows all the data again, or the words of the button. @default true */
+  readonly reset?: boolean | string | undefined
+  /** Whether a range starts and ends at a row. @default false */
+  readonly snap?: boolean | undefined
+}
+
+/** A link to other charts of the page. */
+export type Sync = {
+  /** The charts with the same name move together. */
+  readonly group: string
+  /** How a chart finds the position of another one. @default 'index' */
+  readonly match?: 'index' | 'nearest' | 'value' | undefined
+  /** The largest distance of a nearest position, in units of the axis. */
+  readonly max_distance?: number | undefined
+}
+
 /** A chart: the same keys as a chart file. */
 export type Chart = {
   readonly axes?: Readonly<Record<string, Axis>> | undefined
@@ -412,6 +450,7 @@ export type Chart = {
   readonly marks: readonly Mark[]
   readonly radius?: number | { readonly bar?: number; readonly card?: number } | undefined
   readonly subtitle?: string | undefined
+  readonly sync?: string | Sync | undefined
   readonly summary?: 'average' | 'last' | 'total' | undefined
   /** The name of a theme, or a theme. @default 'system' */
   readonly theme?: Name | Theme | undefined
@@ -419,6 +458,8 @@ export type Chart = {
   readonly tooltip?: boolean | Tooltip | undefined
   /** Pixels. Without a width, a chart fills its container. */
   readonly width?: number | undefined
+  /** What a reader can enlarge. @default false */
+  readonly zoom?: boolean | Zoom | undefined
 }
 
 export function arc<const options extends Arc>(options: options) {

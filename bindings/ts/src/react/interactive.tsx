@@ -2,7 +2,7 @@
 /** @module The part of a chart that runs in the browser, and the hooks that read it. */
 import * as React from 'react'
 import * as Dom from 'react-dom'
-import type { Chart } from '../chart.js'
+import type { Chart, Range, Ranges } from '../chart.js'
 import type * as Client from '../internal/client.js'
 import type * as Core from '../internal/core.js'
 import type * as Custom from '../internal/custom.js'
@@ -37,8 +37,10 @@ export declare namespace Interactive {
     readonly className?: string | undefined
     readonly html: string
     readonly id?: string | undefined
-    /** The JSON of the chart. A new one draws the chart again. */
+    /** The JSON of the chart, without its range. A new one draws the chart again. */
     readonly json: string
+    /** The range of the zoom. A new one moves the chart. */
+    readonly range?: Range | Ranges | undefined
     readonly style?: React.CSSProperties | undefined
   }
 }
@@ -64,7 +66,7 @@ function describe(chart: Chart | string, slots: readonly Slot[]): string {
 
 /** Keeps the chart in the element `host`, and returns what the last drawing left there. */
 function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement | null>) {
-  const { appearance, chart, html, json } = props
+  const { appearance, chart, html, json, range } = props
   const drawn = React.useRef({ chart, json, looks: '' })
   const latest = React.useRef(props)
   // The marks with functions. A picture from a server does not list them.
@@ -101,8 +103,14 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
       onClick: onClick && ((...event) => latest.current.onClick?.(...event)),
       onDraw: (found) => keep(() => view, found),
       onHover: children || onClick || onHover ? follow : undefined,
+      onZoom: (zoomed) => {
+        latest.current.onZoom?.(zoomed)
+        if (latest.current.children) show(view)
+      },
       toText: () => '',
     })
+    // The module for zoom arrives after the picture, and it knows the range.
+    view.ready.then(() => view.zoom() && show(view), reportError)
     return view.destroy
   }, [appearance, html])
 
@@ -111,9 +119,18 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
     if (!state || last.chart === chart) return
     // An application writes new functions in each render, so their results decide.
     drawn.current = { ...last, chart, json }
-    if (last.json === json && slots && describe(chart, slots) === last.looks) return
+    const isPlain = typeof chart === 'string'
+    if (last.json === json && (isPlain || (slots && describe(chart, slots) === last.looks))) return
     state.view.update(chart).catch(reportError)
   }, [chart, json, slots, state])
+
+  const goal = JSON.stringify(range ?? null)
+  const moved = React.useRef(goal)
+  useDrawing(() => {
+    if (!state || moved.current === goal) return
+    moved.current = goal
+    state.view.zoom(range ?? null)
+  }, [goal, state])
   return { slots, state }
 }
 
@@ -147,6 +164,12 @@ export function Interactive(props: Interactive.Props): React.ReactElement {
       )}
     </div>
   )
+}
+
+/** Returns the range that the chart shows, and a function that moves it. */
+export function useZoom(): readonly [Client.Zoomed | undefined, View.View['zoom']] {
+  const { view } = useState()
+  return [view.zoom(), view.zoom]
 }
 
 function useState(): State {

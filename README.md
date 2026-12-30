@@ -21,6 +21,7 @@
 - [**Lines and areas**](#lines-and-areas): dates, gaps, curves, and streams
 - [**Layers**](#layers): dots, cells, rules, and text on the same plot
 - [**Round charts**](#round-charts): pies, rings, gauges, and radars, with labels that move apart
+- [**Zoom and linked charts**](bindings/ts/README.md#zoom): a brush, a wheel, two fingers, or keys, and charts that move together
 - [**Trees and flows**](#trees-and-flows): treemaps that open on a click, sunbursts, funnels, and Sankey diagrams
 - [**Stacks and groups**](#stacks-and-groups): one color for each value of a column
 - [**Key numbers**](#key-numbers): a total, an average, or the last value above the chart

@@ -44,15 +44,19 @@ export type {
   Needle,
   Network,
   Node,
+  Range,
+  Ranges,
   Row,
   Rule,
   Style,
+  Sync,
   Text,
   Tree,
+  Zoom,
 } from './chart.js'
 export { hydrate, MarkupError } from './client.js'
 export { ChartError, CrashError, LoadError } from './errors.js'
-export type { Active, Item } from './internal/client.js'
+export type { Active, Item, Zoomed } from './internal/client.js'
 export { load } from './internal/core.js'
 export type { Source } from './internal/core.js'
 export type { View as Instance } from './internal/view.js'
@@ -104,5 +108,5 @@ export declare namespace mount {
 /** Draws a chart in an element of the page, and follows the width of the element. */
 export function mount(element: HTMLElement, chart: Chart, options: mount.Options = {}): View.View {
   element.replaceChildren()
-  return View.create(element, { ...options, chart }, Redraw.run)
+  return View.create(element, { ...options, chart }, Redraw)
 }
