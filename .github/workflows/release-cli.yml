@@ -26,7 +26,7 @@ jobs:
     steps:
       # A commit of main, until the tag v1 holds the support for Blood.
       - name: Build and release
-        uses: wevm/incur/release@6b646c97ac1cf1b05489da9dbe8ee32daa617e47
+        uses: wevm/incur/release@f201a4177e5446dbbb295dd0616ef20d7dff2986
         with:
           entry: sanguine.cli.main
           publish: ${{ github.event_name != 'workflow_dispatch' }}
