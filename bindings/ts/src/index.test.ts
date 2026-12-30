@@ -58,6 +58,13 @@ test('a compiled core draws the bytes of the core that the library loads', () =>
   expect(render(revenue, { module })).toBe(render(revenue))
 })
 
+test.each([1e-9, -2.5e-7, 1e16, 9.007e15])('the tooltip receives the value %s', (value) => {
+  const chart = { data: [{ month: 'Jan', sales: value }], marks: [bar({ x: 'month', y: 'sales' })] }
+  const html = render(chart, { as: 'html' })
+  const numbers = html.match(/-?\d+(\.\d+)?(e-?\d+)?/g)?.map(Number)
+  expect(numbers).toContain(value)
+})
+
 test('a mistake in a chart names its place', () => {
   const data = [{ month: 'Jan', sales: 1 }]
   const mistakes = [

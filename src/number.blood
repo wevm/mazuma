@@ -4,6 +4,9 @@ namespace sanguine.number
 /// Decimals beyond this count hold noise from binary fractions.
 priv const PLACES_MAX: u64 = 12
 
+/// The decimals of a number with an exponent. With the digit before them, a double keeps them all.
+priv const FRACTION_MAX: u64 = 14
+
 /// Above this limit, a scaled number loses whole units.
 priv const EXACT_MAX: f64 = 9e15
 
@@ -218,7 +221,7 @@ priv fn std.bytes.Bytes.push_decimal(
     mut out: std.bytes.Bytes, value: f64, places: u64, trim: bool, grouped: bool,
 ) {
     assert value >= 0.0
-    assert places <= PLACES_MAX
+    assert places <= FRACTION_MAX
     let count = places
     while count > 0 && value * power(count) > EXACT_MAX { count -= 1 }
     let least = if value > 0.0 && value < 1e-6 && trim { true } else { value > EXACT_MAX }
@@ -253,7 +256,8 @@ pub fn push_value(mut out: std.bytes.Bytes, value: f64) {
     assert value.is_finite()
     let size = value.abs()
     if value < 0.0 { out.push_byte('-') }
-    if size > EXACT_MAX || size > 0.0 && size < 1e-6 { return out.push_scientific(size, 14) }
+    let is_far = size > EXACT_MAX || size > 0.0 && size < 1e-6
+    if is_far { return out.push_scientific(size, FRACTION_MAX) }
     out.push_decimal(size, PLACES_MAX, true, false)
 }
 
