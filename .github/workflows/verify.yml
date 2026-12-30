@@ -66,6 +66,9 @@ jobs:
       - name: Build
         run: blood build sanguine.cli.main --release -o dist/sanguine
 
+      - name: Check the rules of the themes
+        run: bun tests/themes/rules.ts
+
       - name: Compare images
         run: bun tests/images/compare.ts
 

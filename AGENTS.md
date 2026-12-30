@@ -232,6 +232,7 @@
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`, and tests replace its host services.
 - **The theme files live in `themes/`.** `scripts/generate_themes.ts` copies them to each host after a change. The `sanguine.theme` namespace reads a theme and paints with it. `src/themes/` holds the files for the command line and the server.
+- **The theme rules live in `tests/themes/`.** `rules.ts` draws each theme in light and dark. It checks contrast, color blindness, and the size of the text.
 - **The approved images live in `tests/images/`.** `cases.json` lists the charts, and `compare.ts` compares them in Chromium. Look at each new image before the `--approve` option replaces an old one.
 - **The fuzzers live in `tests/fuzz/`.** They change the charts of the image tests at random. `fuzz.ts` feeds the command line, and `server.ts` feeds the server. `cases/` holds each input that once failed.
 - **The WebAssembly host lives in `src/abi/`.** It is the `sanguine.abi` package. It exports one function, and it writes the SVG, the HTML, or the scene. The style of the tooltip is part of it.

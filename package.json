@@ -9,6 +9,7 @@
     "test:images": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/images/compare.ts",
     "test:recharts": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/recharts/compare.ts",
     "test:server": "blood build sanguine.cli.main --release -o dist/sanguine && bun run --cwd bindings/ts build && bun tests/server/parity.ts && bun tests/server/native.ts && bun tests/server/browser.ts && bun tests/fuzz/server.ts",
+    "test:themes": "blood build sanguine.cli.main --release -o dist/sanguine && bun scripts/generate_themes.ts --check && bun tests/themes/rules.ts",
     "test:web": "bun run --cwd bindings/ts build && bun tests/web/browser.ts && bun tests/web/images.ts && bun tests/web/size.ts"
   },
   "devDependencies": {
