@@ -65,6 +65,8 @@ pub struct Drawing {
     pub places: Vec<Option<u64>> = []
     /// The texts above the plot, with their places in `shapes`.
     pub header: Vec<(sanguine.scene.Part, u64)> = []
+    /// The first shape of the brush in `shapes`: the track, the window, and the two handles.
+    pub brush: Option<u64> = .None
     /// The definition for the bodies of each mark and series that has one.
     priv known: Vec<Known> = []
 }
@@ -114,6 +116,28 @@ pub fn Theme.close(theme: Theme, scene: sanguine.scene.Scene, mut drawing: Drawi
             drawing.header.push((text.part, drawing.shapes.len()))
         }
         theme.draw_text(scene, text, mut drawing)
+    }
+    if scene.zoom is .Some(zoom) && zoom.brush is .Some(brush) {
+        theme.draw_brush(brush, mut drawing)
+    }
+}
+
+/// Paints the brush in the quiet color, because it is a control and no data.
+priv fn Theme.draw_brush(theme: Theme, brush: sanguine.scene.Brush, mut drawing: Drawing) {
+    let width = sanguine.scene.HANDLE
+    let rect = brush.rect
+    assert rect.height > 0.0
+    drawing.brush = .Some(drawing.shapes.len())
+    let radius = std.f64.min(theme.bar.radius, rect.height / 4.0)
+    let quiet = theme.colors.quiet
+    push_box(mut drawing, rect, radius, .Flat(fade(quiet, 0.08)), .None)
+    let left = std.f64.min(brush.from, brush.to)
+    let right = std.f64.max(brush.from, brush.to) + width
+    let window = sanguine.scene.Rect { x: left, width: right - left, ..rect }
+    push_box(mut drawing, window, radius, .Flat(fade(quiet, 0.16)), .None)
+    for x in [brush.from, brush.to] {
+        let handle = sanguine.scene.Rect { x, width, ..rect }
+        push_box(mut drawing, handle, std.f64.min(radius, width / 2.0), .Flat(quiet), .None)
     }
 }
 

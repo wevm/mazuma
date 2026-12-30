@@ -45,7 +45,8 @@ pub fn place_problem(scene: sanguine.scene.Scene) -> Option<str> {
             .Path(path) => {
                 let is_held = true
                 for point in ends_of(path) { if !holds(plot, point) { is_held = false } }
-                is_held
+                // The theme cuts such a path at the edge of the plot.
+                is_held || path.is_clipped
             }
         }
         if !is_inside { return .Some("an item leaves the plot") }
@@ -260,5 +261,38 @@ pub fn text_problem(
         }
         labels.push(extent)
     }
+    .None
+}
+
+/// Returns whether a chart shows a part of an axis.
+pub fn is_cut(scene: sanguine.scene.Scene) -> bool {
+    let .Some(zoom) = scene.zoom else { return false }
+    for own in zoom.axes { if own.range != own.full { return true } }
+    false
+}
+
+/// Checks that each range lies in the data, and that the brush shows it.
+pub fn range_problem(scene: sanguine.scene.Scene) -> Option<str> {
+    let .Some(zoom) = scene.zoom else { return .Some("the scene has no zoom") }
+    for own in zoom.axes {
+        let axis = scene.axes[own.axis]
+        let slack = (own.full.1 - own.full.0) * 1e-9
+        if !(own.range.0 >= own.full.0 && own.range.1 <= own.full.1) {
+            return .Some("a range leaves the data")
+        }
+        if !(own.range.1 - own.range.0 >= own.least - slack) { return .Some("a range is too short") }
+        if !(axis.domain.0 < axis.domain.1) { return .Some("an axis has no length") }
+        if axis.domain.0 > own.range.0 + slack || axis.domain.1 < own.range.1 - slack {
+            return .Some("an axis does not show its range")
+        }
+    }
+    let .Some(brush) = zoom.brush else { return .None }
+    let right = brush.rect.x + brush.rect.width - sanguine.scene.HANDLE
+    for at in [brush.from, brush.to] {
+        if !(at >= brush.rect.x - SLACK && at <= right + SLACK) {
+            return .Some("a handle leaves the brush")
+        }
+    }
+    if brush.rect.y + brush.rect.height > scene.height + SLACK { return .Some("the brush is cut") }
     .None
 }

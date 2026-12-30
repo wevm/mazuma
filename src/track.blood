@@ -4,6 +4,7 @@ namespace sanguine.layout
 pub enum Kind { Category, Number(sanguine.scale.Shape), Time }
 
 /// A value with its label on an axis.
+@derive(Eq)
 pub struct Tick { at: f64, label: str }
 
 /// One axis in use, with its options and the range of its data.
@@ -32,6 +33,16 @@ pub struct Track {
     /// The space of one bar on the axis, in units of the axis.
     band: f64 = 1.0
     ticks: Vec<Tick> = []
+    /// Whether the chart has zoom. The space for the labels then holds still.
+    can_zoom: bool = false
+    /// Whether a reader moves the ends of the axis. The visible rows then do not.
+    is_held: bool = false
+    /// Whether the axis shows a part of its values.
+    is_cut: bool = false
+    /// The ticks before the last change. Their labels keep their space.
+    spare: Vec<Tick> = []
+    /// The ends that the axis moves to, while a host moves it.
+    goal: Option<(f64, f64)> = .None
 }
 
 priv fn path_of(track: Track) -> str { "axes.${track.options.name}" }

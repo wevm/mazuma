@@ -15,11 +15,14 @@ pub struct Picture {
     pub extra: str = ""
 }
 
-/// Writes the chart in one element. The JSON in it holds data only, and no browser runs it.
+/// Writes the chart in one element. The JSON in it holds data only, and no browser runs it. A
+/// frame of a moving chart is not `complete`: it is the picture and the data for the next frame.
 pub fn write_page(
     chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, look: sanguine.svg.Appearance,
+    is_complete: bool,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
-    let scene = sanguine.layout.explore(chart, theme)?
+    let scene = if is_complete { sanguine.layout.explore(chart, theme)? }
+        else { sanguine.layout.arrange(chart, theme)? }
     let drawing = theme.draw(scene)
     let first = sanguine.svg.count_leads(drawing, look)
     let is_veiled = scene.probe is .Some(probe) && probe.veil.is_some()
@@ -32,7 +35,11 @@ pub fn write_page(
             _ => place,
         })
     }
-    write_picture(chart, theme, look, Picture { scene, drawing, places })
+    let picture = Picture { scene, drawing, places }
+    if is_complete { return write_picture(chart, theme, look, picture) }
+    let out = sanguine.svg.write(picture.drawing, look)
+    out.push_bytes(write_data(chart, theme, picture, look))
+    out
 }
 
 /// Writes a picture with its data.
@@ -43,7 +50,7 @@ pub fn write_picture(
     let out = std.bytes.Bytes.new()
     let own = describe_theme(theme)
     push_head(mut out, chart, theme, look, own.0)
-    push_style(mut out, own.1)
+    push_style(mut out, own.1, chart.zoom.is_some())
     out.push_bytes(sanguine.svg.write(picture.drawing, look))
     out.push_str("<script type=\"application/json\">")
     out.push_bytes(write_data(chart, theme, picture, look))
@@ -112,17 +119,27 @@ priv fn write_data(
 ) -> std.bytes.Bytes {
     let w = Writer.new()
     let scene = picture.scene
-    let .Some(probe) = scene.probe else { return w.finish() }
+    let first = sanguine.svg.count_leads(picture.drawing, look)
     w.open('{')
     w.key("size")
     write_pixels(mut w, [scene.width, scene.height])
     w.key("plot")
     let plot = scene.plot
     write_pixels(mut w, [plot.x, plot.y, plot.width, plot.height])
+    if chart.zoom is .Some(options) && scene.zoom is .Some(zoom) {
+        write_zoom(mut w, options, zoom, picture.drawing.brush, first)
+    }
+    let .Some(probe) = scene.probe else {
+        w.key("axes")
+        write_axes(mut w, scene.axes)
+        w.close('}')
+        return w.finish()
+    }
+    if chart.sync is .Some(sync) { write_sync(mut w, sync, probe.stops) }
     w.key("motion")
     write_pixels(mut w, [theme.motion.pointer_s, theme.motion.key_s])
     w.word("label", scene.description)
-    write_header(mut w, picture.drawing.header, sanguine.svg.count_leads(picture.drawing, look))
+    write_header(mut w, picture.drawing.header, first)
     w.pair("fluid", if chart.is_fluid { 1.0 } else { 0.0 })
     w.pair("panel", if chart.tooltip.is_hidden { 0.0 } else { 1.0 })
     w.pair("level", if probe.is_level { 1.0 } else { 0.0 })

@@ -1,0 +1,63 @@
+{
+  "title": "Customers",
+  "data": [
+    {"week": "W1", "new": 40, "lost": -23},
+    {"week": "W2", "new": 55, "lost": -20},
+    {"week": "W3", "new": 64, "lost": -12},
+    {"week": "W4", "new": 66, "lost": -6},
+    {"week": "W5", "new": 58, "lost": -6},
+    {"week": "W6", "new": 46, "lost": -12},
+    {"week": "W7", "new": 31, "lost": -20},
+    {"week": "W8", "new": 21, "lost": -23},
+    {"week": "W9", "new": 18, "lost": -19},
+    {"week": "W10", "new": 24, "lost": -12},
+    {"week": "W11", "new": 37, "lost": -6},
+    {"week": "W12", "new": 52, "lost": -6},
+    {"week": "W13", "new": 65, "lost": -12},
+    {"week": "W14", "new": 70, "lost": -20},
+    {"week": "W15", "new": 67, "lost": -23},
+    {"week": "W16", "new": 56, "lost": -19},
+    {"week": "W17", "new": 42, "lost": -12},
+    {"week": "W18", "new": 29, "lost": -6},
+    {"week": "W19", "new": 23, "lost": -6},
+    {"week": "W20", "new": 25, "lost": -12},
+    {"week": "W21", "new": 35, "lost": -20},
+    {"week": "W22", "new": 49, "lost": -23},
+    {"week": "W23", "new": 64, "lost": -19},
+    {"week": "W24", "new": 73, "lost": -12},
+    {"week": "W25", "new": 74, "lost": -6},
+    {"week": "W26", "new": 66, "lost": -6},
+    {"week": "W27", "new": 53, "lost": -13},
+    {"week": "W28", "new": 39, "lost": -20},
+    {"week": "W29", "new": 29, "lost": -23},
+    {"week": "W30", "new": 27, "lost": -19},
+    {"week": "W31", "new": 33, "lost": -11},
+    {"week": "W32", "new": 46, "lost": -6},
+    {"week": "W33", "new": 61, "lost": -6},
+    {"week": "W34", "new": 74, "lost": -13},
+    {"week": "W35", "new": 79, "lost": -20},
+    {"week": "W36", "new": 75, "lost": -23},
+    {"week": "W37", "new": 64, "lost": -19},
+    {"week": "W38", "new": 50, "lost": -11},
+    {"week": "W39", "new": 37, "lost": -6},
+    {"week": "W40", "new": 31, "lost": -6}
+  ],
+  "marks": [
+    {
+      "type": "bar",
+      "x": "week",
+      "y": [
+        "new",
+        "lost"
+      ],
+      "stack": true
+    }
+  ],
+  "zoom": {
+    "brush": true,
+    "range": [
+      "W12",
+      "W21"
+    ]
+  }
+}

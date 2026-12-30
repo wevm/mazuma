@@ -61,12 +61,14 @@ priv fn place_bars(
             if entry.from != 0.0 && entry.is_stacked { continue }
             let near = across.px(entry.base) + slots.start + entry.slot.to_f64() * slots.step
             let plot = scene.plot
+            let shown = visible_part(base, near, slots.width, plot)
+            let .Some(part) = shown else { continue }
             let rect = sanguine.scene.Rect {
-                x: plot.x, y: near, width: plot.width, height: slots.width,
+                x: plot.x, y: part.0, width: plot.width, height: part.1,
             }
             if place.is_upright {
                 rect = sanguine.scene.Rect {
-                    x: near, y: plot.y, width: slots.width, height: plot.height,
+                    x: part.0, y: plot.y, width: part.1, height: plot.height,
                 }
             }
             scene.items.push(.Backdrop(rect))
@@ -87,12 +89,13 @@ priv fn place_bars(
             to = from + (if is_back { bar.min_length } else { -bar.min_length })
         }
         let near = across.px(entry.base) + slots.start + entry.slot.to_f64() * slots.step
+        let .Some(part) = visible_part(base, near, slots.width, scene.plot) else { continue }
         let low = std.f64.min(from, to)
         let length = (to - from).abs()
         let rect = if place.is_upright {
-            sanguine.scene.Rect { x: near, y: low, width: slots.width, height: length }
+            sanguine.scene.Rect { x: part.0, y: low, width: part.1, height: length }
         } else {
-            sanguine.scene.Rect { x: low, y: near, width: length, height: slots.width }
+            sanguine.scene.Rect { x: low, y: part.0, width: length, height: part.1 }
         }
         scene.items.push(.Bar(.{
             mark: m, series: entry.series, category: entry.key, row: entry.row,
@@ -104,6 +107,20 @@ priv fn place_bars(
             label_entry(chart, plan, i, rect, slots.step, theme, mut scene)?
         }
     }
+}
+
+/// Returns the start and the width of the part of a bar inside the plot, when its axis shows a part
+/// of its values. A bar beside the plot has none.
+priv fn visible_part(
+    base: Track, near: f64, width: f64, plot: sanguine.scene.Rect,
+) -> Option<(f64, f64)> {
+    if !base.is_cut { return .Some((near, width)) }
+    let start = if base.is_level { plot.x } else { plot.y }
+    let length = if base.is_level { plot.width } else { plot.height }
+    let from = std.f64.max(near, start)
+    let to = std.f64.min(near + width, start + length)
+    // A sliver of a bar would look like a mistake.
+    if to - from < 0.05 { .None } else { .Some((from, to - from)) }
 }
 
 priv fn has_stack(plan: Plan, span: (u64, u64)) -> bool {
@@ -134,8 +151,20 @@ priv fn place_lines(
         if groups[series].is_empty() { order.push(series) }
         groups[series].push(i)
     }
+    let is_trimmed = plan.tracks[base_track(plan.places[m])].is_cut
+    let is_snapped = chart.zoom is .Some(zoom) && zoom.is_snapped
+    let is_moving = chart.zoom is .Some(zoom) && zoom.is_moving
     for series in order {
         let runs = split_runs(plan, groups[series], options.connect)
+        if is_trimmed {
+            let curve = options.curve ?? .Monotone
+            let kept = [trim_run(plan, run, curve, is_snapped) for run in runs]
+            runs = [run for run in move kept if !run.is_empty()]
+        }
+        if is_moving && !(is_area && has_layers(plan, span)) {
+            let across = frame.scales[base_track(plan.places[m])]
+            runs = [thin_run(plan, run, across) for run in runs]
+        }
         if !runs.is_empty() { place_runs(plan, m, runs, options, is_area, frame, theme, mut scene) }
         place_points(plan, groups[series], options, is_area, frame, theme, mut scene)
         for i in groups[series] {

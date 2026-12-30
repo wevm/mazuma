@@ -1,0 +1,53 @@
+/// Reads a chart, and what a host adds to it while a reader moves its range.
+namespace sanguine.page
+
+/// The parts after a chart file do not have the form that this file describes.
+priv const BROKEN: str = "the parts after the chart are not complete"
+
+/// Reads the input of a drawing: a chart file, and what a host can add after a zero byte. JSON never
+/// holds such a byte.
+///
+/// The added part has numbers with the lowest byte first. Four doubles are the ends of the x range
+/// and the y range, and NaN is an open end. One byte counts the axes on their way to new ends. Each
+/// of them has a byte with its place in `axes`, and two doubles. The packed rows come last. Without
+/// them, the chart has its own data.
+pub fn read_chart(input: [u8]) -> sanguine.chart.Chart fails { sanguine.Error } {
+    let end = input.len
+    for i in 0..input.len { if input[i] == 0 { end = i; break } }
+    let value = sanguine.reader.parse(read_text(input[..end], "chart")?)?
+    if end == input.len { return sanguine.chart.Chart.from_json(value)? }
+    let r = std.bytes.Reader.new(input[end + 1..])
+    let ends = [read_double(mut r)? for _ in 0..4]
+    let shown: Vec<(u64, f64, f64)> = []
+    for _ in 0..(r.u8() ?? 0) {
+        let axis = (r.u8() ?? 0).to_u64()
+        shown.push((axis, read_double(mut r)?, read_double(mut r)?))
+    }
+    let rows: Option<sanguine.table.Table> = .None
+    if r.remaining() > 0 { rows = .Some(sanguine.table.Table.unpack(input[end + 1 + r.pos()..])?) }
+    let chart = sanguine.chart.Chart.with_rows(value, move rows)?
+    if chart.zoom is .Some(own) {
+        let zoom = own.clone()
+        zoom.base = .None
+        zoom.x = range_of(ends[0], ends[1])
+        zoom.y = range_of(ends[2], ends[3])
+        zoom.shown = shown
+        chart.zoom = .Some(zoom)
+    }
+    chart
+}
+
+priv fn read_double(mut r: std.bytes.Reader) -> f64 fails { sanguine.Error } {
+    let .Some(bits) = r.u64_le() else { fail sanguine.reader.refuse("view", BROKEN) }
+    std.f64.from_bits(bits)
+}
+
+/// Returns a range between two numbers, or `.None` when both ends are open.
+priv fn range_of(from: f64, to: f64) -> Option<sanguine.chart.Range> {
+    if from.is_nan() && to.is_nan() { return .None }
+    .Some(.{ from: edge_of(from), to: edge_of(to) })
+}
+
+priv fn edge_of(value: f64) -> sanguine.chart.Edge {
+    if value.is_finite() { .Number(value) } else { .Open }
+}

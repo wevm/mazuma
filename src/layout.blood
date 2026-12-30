@@ -39,6 +39,7 @@ priv fn compose(
     check_size(chart)?
     let plan = read_plan(chart)?
     make_domains(chart, mut plan)?
+    apply_zoom(chart, mut plan)?
     let scene = sanguine.scene.Scene {
         width: chart.width,
         height: chart.height ?? 0.0,
@@ -145,6 +146,8 @@ priv fn place_plot(
         .Left => { sides.left += legend.width + gap }
         .Right => { sides.right += legend.width + gap }
     }
+    // The brush lies between the labels of the axis and the legend.
+    if chart.zoom is .Some(zoom) && zoom.has_brush { sides.bottom += BRUSH + theme.space.label }
     if has_top_title(plan) { sides.top += theme.type_of(.AxisTitle).line + 4.0 }
     let axes = Sides {}
     for t in 0..plan.tracks.len() {
@@ -195,6 +198,13 @@ priv fn place_plot(
     scene.plot = plot
     for track in plan.tracks { frame.scales.push(make_scale(track, plot, theme)) }
     place_legend(plan, theme, legend, top, mut scene)
+    if chart.zoom is .Some(zoom) {
+        let y = plot.y + plot.height + axes.bottom + theme.space.label
+        // A fixed margin can be too small for the brush, and the brush then stays on the card.
+        y = std.f64.max(std.f64.min(y, scene.height - BRUSH), 0.0)
+        let rect = sanguine.scene.Rect { x: plot.x, y, width: plot.width, height: BRUSH }
+        scene.zoom = .Some(describe_zoom(plan, if zoom.has_brush { .Some(rect) } else { .None }))
+    }
 }
 
 /// Returns a height for a chart without one. Names beside the plot need one row each.
@@ -251,21 +261,29 @@ priv fn axis_space(track: Track, width: f64, theme: sanguine.theme.Theme) -> f64
     let style = theme.type_of(.AxisLabel)
     let title = if track.options.title.is_empty() { 0.0 } else { style.line + 4.0 }
     if !track.is_level && !track.options.is_title_turned { title = 0.0 }
-    if track.options.is_hidden || track.options.is_inside || track.ticks.is_empty() { return title }
+    let labels = kept_ticks(track)
+    if track.options.is_hidden || track.options.is_inside || labels.is_empty() { return title }
     if track.is_level {
         let tallest = style.line
-        for tick in track.ticks {
+        for tick in labels {
             let box = label_box(track, tick.label, band_px(track, width, theme), style)
             tallest = std.f64.max(tallest, box.1)
         }
         return title + tallest + theme.space.label
     }
     let most = 0.0
-    for tick in track.ticks {
+    for tick in labels {
         most = std.f64.max(most, sanguine.text.width(tick.label, style.face()))
     }
     if track.kind is .Category { most = std.f64.min(most, (theme.space.row * 7.0)) }
     title + most + theme.space.label
+}
+
+/// Returns every tick whose label needs space, with the ones from before a zoom.
+priv fn kept_ticks(track: Track) -> Vec<Tick> {
+    let ticks = track.ticks.clone()
+    for tick in track.spare { ticks.push(tick.clone()) }
+    ticks
 }
 
 /// Returns the width of one name on a level axis.
@@ -320,6 +338,13 @@ priv fn overhangs(plan: Plan, frame: Frame, theme: sanguine.theme.Theme) -> (f64
         let half = sanguine.text.width(first, style.face()) / 2.0
         let other = sanguine.text.width(last, style.face()) / 2.0
         if track.options.is_reversed { let swap = half; half = other; other = swap }
+        if track.can_zoom {
+            // Any label can reach an end, and the plot must not move when it does.
+            for tick in kept_ticks(track) {
+                half = std.f64.max(half, sanguine.text.width(tick.label, style.face()) / 2.0)
+            }
+            other = half
+        }
         left = std.f64.max(left, half)
         right = std.f64.max(right, other)
     }

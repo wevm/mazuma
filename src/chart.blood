@@ -262,6 +262,74 @@ pub struct Tooltip {
     pub is_hidden: bool = false
 }
 
+/// The directions that a reader can enlarge.
+@derive(Copy, Eq)
+pub enum Ways {
+    /// The base axis, or both directions for a chart without one.
+    Auto
+    X
+    Y
+    Both
+}
+
+/// The gestures that change the range.
+@derive(Copy)
+pub struct Gestures {
+    pub drag: bool = true
+    pub keys: bool = true
+    pub pinch: bool = true
+    pub wheel: bool = true
+}
+
+/// One end of a range.
+@derive(Eq)
+pub enum Edge {
+    /// The end of the data.
+    Open
+    /// A value, or the place of a name on a category axis, from 0.
+    Number(f64)
+    /// A name or a date.
+    Text(str)
+}
+
+@derive(Eq)
+pub struct Range { pub from: Edge, pub to: Edge }
+
+/// What a reader can enlarge, and the part of the data that the chart shows first.
+pub struct Zoom {
+    pub ways: Ways = Ways.Auto
+    pub by: Gestures = Gestures {}
+    /// Whether a drag moves the range. It selects a new one without this.
+    pub is_pan: bool = false
+    pub has_brush: bool = false
+    /// The words of the button that shows all the data. An empty text hides it.
+    pub reset: str = "Reset"
+    /// Whether the other axes fit the visible rows.
+    pub is_refit: bool = true
+    /// Whether a range starts and ends at a row.
+    pub is_snapped: bool = false
+    /// A range for the base axis, before the layout knows its direction.
+    pub base: Option<Range> = .None
+    pub x: Option<Range> = .None
+    pub y: Option<Range> = .None
+    /// The places of other axes, and their ends on the way to new ones. No chart file has them.
+    pub shown: Vec<(u64, f64, f64)> = []
+    /// Whether this is one frame of a moving chart. A long line then has fewer points.
+    pub is_moving: bool = false
+}
+
+/// How two charts of a group find the same position.
+@derive(Copy, Eq)
+pub enum Match { Index, Nearest, Value }
+
+/// Joins the active position and the range of every chart in a group.
+pub struct Sync {
+    pub group: str = ""
+    pub reach: Match = Match.Index
+    /// The largest distance of a nearest position, in units of the axis.
+    pub distance: Option<f64> = .None
+}
+
 /// Fixed distances from the edges of the chart to the plot.
 @derive(Copy)
 pub struct Margin { pub top: f64, pub right: f64, pub bottom: f64, pub left: f64 }
@@ -287,6 +355,8 @@ pub struct Chart {
     /// The gradients and the patterns of the marks.
     pub textures: Vec<sanguine.paint.Texture> = []
     pub tooltip: Tooltip = Tooltip {}
+    pub zoom: Option<Zoom> = .None
+    pub sync: Option<Sync> = .None
 }
 
 /// Returns a mark without positions.

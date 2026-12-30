@@ -179,6 +179,8 @@ pub struct Reading {
 pub struct Stop {
     pub at: sanguine.curve.Point
     pub title: str
+    /// The position on the base axis in units of the data. Linked charts compare it.
+    pub value: f64 = 0.0
     /// The sum of a stack.
     pub total: Option<str> = .None
     pub readings: Vec<Reading>
@@ -198,6 +200,37 @@ pub struct Probe {
     pub stops: Vec<Stop>
 }
 
+/// An axis that a reader can enlarge. On a category axis, the values are the places of the names.
+@derive(Copy)
+pub struct Zoomed {
+    /// The place of the axis in `axes`.
+    pub axis: u64
+    pub full: (f64, f64)
+    /// The part that the chart shows.
+    pub range: (f64, f64)
+    /// The shortest part that a gesture leaves.
+    pub least: f64
+}
+
+/// The whole x axis below the plot, with a handle at each end of the visible part.
+@derive(Copy)
+pub struct Brush {
+    pub rect: Rect
+    /// The left sides of the two handles.
+    pub from: f64
+    pub to: f64
+}
+
+/// The width of a handle of the brush.
+pub const HANDLE: f64 = 5.0
+
+pub struct Zoom {
+    pub axes: Vec<Zoomed>
+    pub brush: Option<Brush> = .None
+    /// The place of each axis that fits the visible rows, and its last ends.
+    pub goals: Vec<(u64, f64, f64)> = []
+}
+
 pub struct Scene {
     pub width: f64
     pub height: f64
@@ -215,6 +248,7 @@ pub struct Scene {
     pub axes: Vec<Axis>
     /// Only `explore` in the layout fills it.
     pub probe: Option<Probe> = .None
+    pub zoom: Option<Zoom> = .None
     /// One sentence for a reader who does not see the chart.
     pub description: str
 }

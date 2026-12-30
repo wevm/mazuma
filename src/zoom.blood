@@ -1,0 +1,380 @@
+/// Shows a part of an axis, and fits the other axes to what is left.
+namespace sanguine.layout
+
+/// The smallest part of a value axis that a chart shows.
+priv const LEAST_SHARE: f64 = 0.001
+
+/// The smallest part of a base axis. Two rows can have almost the same position.
+priv const LEAST_BASE_SHARE: f64 = 1e-5
+
+/// The height of the brush.
+priv const BRUSH: f64 = 28.0
+
+/// An axis that a reader can enlarge. On a category axis, the values are the places of the names.
+@derive(Copy)
+pub struct Zoomed {
+    track: u64
+    full: (f64, f64)
+    range: (f64, f64)
+    /// The shortest range.
+    least: f64
+}
+
+/// Moves the axes that zoom to their range, and fits the others to the visible rows.
+priv fn apply_zoom(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+    let .Some(zoom) = chart.zoom else { return }
+    assert plan.tracks.len() > 0
+    let main = main_mark(chart) ?? 0
+    let place = plan.places[main]
+    let is_both = zoom.ways is .Both || zoom.ways is .Auto && !has_base(chart, plan, main)
+    let is_auto = zoom.ways is .Auto && !is_both
+    let base_is_level = base_track(place) == place.x
+    let is_level = is_both || zoom.ways is .X || is_auto && base_is_level
+    let is_upright = is_both || zoom.ways is .Y || is_auto && !base_is_level
+    if zoom.has_brush && !is_level {
+        fail refuse("zoom.brush", "a brush moves the x axis, and only the y axis zooms")
+    }
+    if zoom.base.is_some() && is_both {
+        fail refuse("zoom.range", "expected an object with x and y")
+    }
+    if zoom.x.is_some() && !is_level { fail refuse("zoom.range.x", "the x axis does not zoom") }
+    if zoom.y.is_some() && !is_upright { fail refuse("zoom.range.y", "the y axis does not zoom") }
+    for t in 0..plan.tracks.len() { plan.tracks[t].can_zoom = true }
+    if is_level {
+        let range = if zoom.x.is_some() { zoom.x.clone() } else { zoom.base.clone() }
+        show_range(mut plan, place.x, range, zoom.is_snapped, chart.width)?
+    }
+    if is_upright {
+        let range = if zoom.y.is_some() { zoom.y.clone() } else { zoom.base.clone() }
+        show_range(mut plan, place.y, range, zoom.is_snapped, chart.width)?
+    }
+    if zoom.is_refit { refit(chart, mut plan, zoom.is_snapped)? }
+    for shown in zoom.shown { show_ends(mut plan, shown) }
+}
+
+/// Moves one axis to a range. Every other axis of its direction shows the same share.
+priv fn show_range(
+    mut plan: Plan, t: u64, range: Option<sanguine.chart.Range>, is_snapped: bool, width: f64,
+) fails { sanguine.Error } {
+    let track = plan.tracks[t].clone()
+    for other in 0..plan.tracks.len() {
+        if plan.tracks[other].is_level == track.is_level { plan.tracks[other].is_held = true }
+    }
+    let is_named = track.kind is .Category
+    let last = std.num.max(track.names.names.len(), 1).to_f64() - 1.0
+    let full: (f64, f64) = if is_named { (0.0, last) } else { (track.lo, track.hi) }
+    let zoomed = Zoomed { track: t, full, range: full, least: least_span(track, is_snapped) }
+    if range is .Some(wanted) { zoomed.range = settle_range(track, wanted, zoomed, is_snapped)? }
+    assert zoomed.range.0 >= full.0
+    assert zoomed.range.1 <= full.1
+    plan.zoomed.push(zoomed)
+    if zoomed.range == full { return }
+    // Bars need half of a position on each side, and lines need none.
+    let lo = zoomed.range.0 + track.lo - full.0
+    let hi = zoomed.range.1 + track.hi - full.1
+    if lo >= hi { lo -= 0.5; hi += 0.5 }
+    let scale = sanguine.scale.Scale.new(shape_of(track), track.lo, track.hi, 0.0, 1.0)
+    let share = (scale.share(lo), scale.share(hi))
+    let is_level = track.is_level
+    for other in 0..plan.tracks.len() {
+        if plan.tracks[other].is_level != is_level { continue }
+        if other == t { cut_track(mut plan.tracks[t], lo, hi, width)?; continue }
+        let own = plan.tracks[other]
+        let map = sanguine.scale.Scale.new(shape_of(own), own.lo, own.hi, 0.0, 1.0)
+        cut_track(mut plan.tracks[other], map.value(share.0), map.value(share.1), width)?
+    }
+}
+
+priv fn shape_of(track: Track) -> sanguine.scale.Shape {
+    if track.kind is .Number(shape) { shape } else { sanguine.scale.Shape.Linear }
+}
+
+/// Returns the shortest range of an axis. A line needs two names, and a bar stands alone.
+priv fn least_span(track: Track, is_snapped: bool) -> f64 {
+    if track.kind is .Category {
+        let is_pair = track.lo == 0.0 && track.names.names.len() > 1 && !is_snapped
+        return if is_pair { 1.0 } else { 0.0 }
+    }
+    let span = track.hi - track.lo
+    assert span > 0.0
+    if track.is_value { return span * LEAST_SHARE }
+    std.f64.clamp(track.band, span * LEAST_BASE_SHARE, span)
+}
+
+/// Returns the part of a range that the axis has. A range beside the data changes nothing.
+priv fn settle_range(
+    track: Track, wanted: sanguine.chart.Range, zoomed: Zoomed, is_snapped: bool,
+) -> (f64, f64) fails { sanguine.Error } {
+    let full = zoomed.full
+    let first = find_edge(track, wanted.from, full.0)?
+    let second = find_edge(track, wanted.to, full.1)?
+    let lo = std.f64.min(first, second)
+    let hi = std.f64.max(first, second)
+    if hi < full.0 || lo > full.1 { return full }
+    lo = std.f64.max(lo, full.0)
+    hi = std.f64.min(hi, full.1)
+    // An end past the last row stays open, because bars need space beside it.
+    if is_snapped && lo > full.0 { lo = nearest_row(track, lo) }
+    if is_snapped && hi < full.1 { hi = nearest_row(track, hi) }
+    if hi - lo < zoomed.least {
+        lo = std.f64.clamp((lo + hi - zoomed.least) / 2.0, full.0, full.1 - zoomed.least)
+        hi = std.f64.min(lo + zoomed.least, full.1)
+    }
+    let margin = (full.1 - full.0) * 1e-9
+    if lo - full.0 <= margin && full.1 - hi <= margin { return full }
+    (lo, hi)
+}
+
+/// Returns the value at one end of a range.
+priv fn find_edge(
+    track: Track, edge: sanguine.chart.Edge, open: f64,
+) -> f64 fails { sanguine.Error } {
+    match edge {
+        .Open => open,
+        .Number(value) => value,
+        .Text(text) => {
+            if track.kind is .Category {
+                if track.names.places.lookup(text) is .Some(at) { return at.to_f64() }
+                fail refuse("zoom.range", "'${text}' is not a name on this axis")
+            }
+            if track.kind is .Time && sanguine.date.parse(text) is .Some(time) { return time }
+            let wanted = if track.kind is .Time { "date" } else { "number" }
+            fail refuse("zoom.range", "'${text}' is not a ${wanted}")
+        }
+    }
+}
+
+/// Returns the position of the row that is nearest to a value.
+priv fn nearest_row(track: Track, value: f64) -> f64 {
+    if track.kind is .Category { return value.round() }
+    let best = value
+    let least = std.f64.INFINITY
+    for at in track.keys.values {
+        let distance = (at - value).abs()
+        if distance < least { best = at; least = distance }
+    }
+    std.f64.clamp(best, track.lo, track.hi)
+}
+
+/// Gives an axis new ends, and ticks between them. The space of its labels stays.
+priv fn cut_track(mut track: Track, lo: f64, hi: f64, width: f64) fails { sanguine.Error } {
+    assert lo < hi
+    track.is_cut = true
+    if track.kind is .Category {
+        track.lo = lo
+        track.hi = hi
+        let ticks = [tick.clone() for tick in track.ticks if tick.at >= lo && tick.at <= hi]
+        track.spare = track.ticks
+        track.ticks = ticks
+        return
+    }
+    track.options.lo = .Fixed(lo)
+    track.options.hi = .Fixed(hi)
+    renew_ends(mut track, width)?
+}
+
+/// Finds the ends and the ticks of an axis again.
+priv fn renew_ends(mut track: Track, width: f64) fails { sanguine.Error } {
+    track.spare = track.ticks
+    track.ticks = []
+    match track.kind {
+        .Category => {}
+        .Number(shape) => { number_domain(mut track, shape, width)? }
+        .Time => { time_domain(mut track, width)? }
+    }
+    assert track.lo < track.hi
+}
+
+/// Fits the value axes to the visible rows. An axis without a visible row keeps its ends.
+priv fn refit(
+    chart: sanguine.chart.Chart, mut plan: Plan, is_snapped: bool,
+) fails { sanguine.Error } {
+    let is_cut = false
+    for track in plan.tracks { if track.is_cut { is_cut = true } }
+    if !is_cut { return }
+    let none = (std.f64.INFINITY, std.f64.NEG_INFINITY)
+    let ends = Vec.filled<(f64, f64)>(plan.tracks.len(), none)
+    for m in 0..chart.marks.len() {
+        let place = plan.places[m]
+        if plan.entry_spans[m].0 < plan.entry_spans[m].1 {
+            let is_line = chart.marks[m].kind is .Line(_)
+            let is_bar = chart.marks[m].kind is .Bar(_)
+            let value = value_track(place)
+            fit_entries(plan, m, is_line, is_bar, is_snapped, mut ends[value])
+        }
+        for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+            let spot = plan.spots[i]
+            let is_seen = overlaps(plan.tracks[place.x], spot.x1, spot.x2)
+                && overlaps(plan.tracks[place.y], spot.y1, spot.y2)
+            if !is_seen { continue }
+            for value in [spot.x1, spot.x2] { widen(mut ends[place.x], value) }
+            for value in [spot.y1, spot.y2] { widen(mut ends[place.y], value) }
+        }
+    }
+    for t in 0..plan.tracks.len() {
+        let track = plan.tracks[t]
+        if track.is_held || !track.is_value || track.kind is .Category { continue }
+        if ends[t].0 > ends[t].1 { continue }
+        plan.tracks[t].lo = ends[t].0
+        plan.tracks[t].hi = ends[t].1
+        renew_ends(mut plan.tracks[t], chart.width)?
+    }
+}
+
+priv fn widen(mut ends: (f64, f64), value: f64) {
+    if !value.is_finite() { return }
+    ends = (std.f64.min(ends.0, value), std.f64.max(ends.1, value))
+}
+
+/// Returns whether a part of a span is visible. An infinite span always is.
+priv fn overlaps(track: Track, a: f64, b: f64) -> bool {
+    if !track.is_cut { return true }
+    std.f64.max(a, b) >= track.lo && std.f64.min(a, b) <= track.hi
+}
+
+/// Finds the ends of the visible values of one mark. A line counts where it crosses the edge of the
+/// plot, so its axis moves without a jump when a point leaves.
+priv fn fit_entries(
+    plan: Plan, m: u64, is_line: bool, is_bar: bool, is_snapped: bool, mut ends: (f64, f64),
+) {
+    let base = plan.tracks[base_track(plan.places[m])]
+    let half = if is_bar { base.band / 2.0 - 1e-9 } else { 0.0 }
+    let is_joined = base.is_cut && !is_bar && !(is_snapped && base.kind is .Category)
+    let before = Vec.filled<Option<u64>>(plan.series.len(), .None)
+    for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
+        let entry = plan.entries[i]
+        if entry.value.is_none() { before[entry.series] = .None; continue }
+        let has_from = !is_line || entry.is_stacked
+        if !base.is_cut || entry.base + half >= base.lo && entry.base - half <= base.hi {
+            widen(mut ends, entry.to)
+            if has_from { widen(mut ends, entry.from) }
+        }
+        if is_joined && before[entry.series] is .Some(last) {
+            let other = plan.entries[last]
+            for edge in [base.lo, base.hi] {
+                let share = (edge - other.base) / (entry.base - other.base)
+                if !(share > 0.0 && share < 1.0) { continue }
+                widen(mut ends, other.to + (entry.to - other.to) * share)
+                if has_from { widen(mut ends, other.from + (entry.from - other.from) * share) }
+            }
+        }
+        before[entry.series] = .Some(i)
+    }
+}
+
+/// Moves an axis to ends on the way to its own. The ticks already have their last values.
+priv fn show_ends(mut plan: Plan, shown: (u64, f64, f64)) {
+    let lo = shown.1
+    let hi = shown.2
+    // A host can send the ends of an older chart.
+    if shown.0 >= plan.tracks.len() || !(lo.is_finite() && hi.is_finite() && lo < hi) { return }
+    let kind = plan.tracks[shown.0].kind
+    if kind is .Category || kind is .Number(.Log) && lo <= 0.0 { return }
+    if plan.tracks[shown.0].is_held { return }
+    show_track(mut plan.tracks[shown.0], lo, hi)
+}
+
+priv fn show_track(mut track: Track, lo: f64, hi: f64) {
+    assert lo < hi
+    track.goal = .Some((track.lo, track.hi))
+    track.lo = lo
+    track.hi = hi
+    let ticks = [tick.clone() for tick in track.ticks if tick.at >= lo && tick.at <= hi]
+    for tick in track.ticks { track.spare.push(tick.clone()) }
+    track.ticks = ticks
+}
+
+/// Returns the part of a run that the plot shows, with the neighbors that shape a curve.
+priv fn trim_run(
+    plan: Plan, run: [u64], curve: sanguine.curve.Curve, is_snapped: bool,
+) -> Vec<u64> {
+    assert run.len > 0
+    let track = plan.tracks[base_track(plan.places[plan.entries[run[0]].mark])]
+    if !track.is_cut { return run.to_vec() }
+    if is_snapped && track.kind is .Category {
+        // The names outside a snapped range are not there, so no line leads to them.
+        return [i for i in run if overlaps(track, plan.entries[i].base, plan.entries[i].base)]
+    }
+    let is_local = curve is .Linear | .Monotone | .Cardinal(_) | .Step | .StepBefore | .StepAfter
+        | .BumpX | .BumpY
+    if !is_local { return run.to_vec() }
+    let count = run.len
+    let is_rising = plan.entries[run[count - 1]].base >= plan.entries[run[0]].base
+    let first = count
+    let last: u64 = 0
+    for k in 0..count {
+        let base = plan.entries[run[k]].base
+        if k > 0 {
+            let other = plan.entries[run[k - 1]].base
+            if is_rising != (base >= other) && base != other { return run.to_vec() }
+        }
+        let is_begun = if is_rising { base >= track.lo } else { base <= track.hi }
+        let is_open = if is_rising { base <= track.hi } else { base >= track.lo }
+        if is_begun && first == count { first = k }
+        if is_open { last = k + 1 }
+    }
+    // A cubic between two points depends on one more point on each side.
+    run[std.num.max(first, 2) - 2..std.num.min(last + 2, count)].to_vec()
+}
+
+/// Returns what a host needs to move the range.
+priv fn describe_zoom(
+    plan: Plan, rect: Option<sanguine.scene.Rect>,
+) -> sanguine.scene.Zoom {
+    let zoom = sanguine.scene.Zoom { axes: [] }
+    for own in plan.zoomed {
+        zoom.axes.push(.{ axis: own.track, full: own.full, range: own.range, least: own.least })
+    }
+    for t in 0..plan.tracks.len() {
+        let track = plan.tracks[t]
+        if track.is_held || !track.is_value || track.kind is .Category { continue }
+        let goal = track.goal ?? (track.lo, track.hi)
+        zoom.goals.push((t, goal.0, goal.1))
+    }
+    if rect is .Some(place) {
+        let own = plan.zoomed[0]
+        let track = plan.tracks[own.track]
+        assert track.is_level
+        let travel = place.width - sanguine.scene.HANDLE
+        let ends = [own.range.0, own.range.1]
+        for i in 0..2 {
+            let share: f64 = if own.full.0 < own.full.1 {
+                sanguine.scale.Scale.new(shape_of(track), own.full.0, own.full.1, 0.0, 1.0)
+                    .share(ends[i])
+            } else { i.to_f64() }
+            ends[i] = place.x + travel * (if track.options.is_reversed { 1.0 - share } else { share })
+        }
+        zoom.brush = .Some(.{ rect: place, from: ends[0], to: ends[1] })
+    }
+    zoom
+}
+
+/// Returns the points of a run that change its picture: the first, the lowest, the highest, and the
+/// last one in each column of a pixel. A frame of a moving chart needs no more. See Jugel et al.,
+/// "M4: A Visualization-Oriented Time Series Data Aggregation", 2014.
+priv fn thin_run(plan: Plan, run: [u64], scale: sanguine.scale.Scale) -> Vec<u64> {
+    let ends = scale.range()
+    if run.len.to_f64() < (ends.1 - ends.0).abs() * 4.0 { return run.to_vec() }
+    let kept: Vec<u64> = []
+    let start: u64 = 0
+    while start < run.len {
+        let column = scale.px(plan.entries[run[start]].base).floor()
+        let least = start
+        let most = start
+        let end = start
+        while end < run.len && scale.px(plan.entries[run[end]].base).floor() == column {
+            if plan.entries[run[end]].to < plan.entries[run[least]].to { least = end }
+            if plan.entries[run[end]].to > plan.entries[run[most]].to { most = end }
+            end += 1
+        }
+        assert end > start
+        let last: Option<u64> = .None
+        for k in [start, std.num.min(least, most), std.num.max(least, most), end - 1] {
+            if last != Option.Some(k) { kept.push(run[k]) }
+            last = .Some(k)
+        }
+        start = end
+    }
+    assert kept.len() <= run.len
+    kept
+}

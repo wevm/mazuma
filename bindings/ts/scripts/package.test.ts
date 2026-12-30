@@ -47,7 +47,7 @@ test.for([
     target: 4_096,
   },
   {
-    budget: 186_000,
+    budget: 202_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     core: 'sanguine',
@@ -55,7 +55,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 222_000,
+    budget: 228_000,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -72,10 +72,10 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 292,000 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 299,000 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(292_000)
+  expect(size).toBeLessThanOrEqual(299_000)
 })
 
 test.for(['round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {

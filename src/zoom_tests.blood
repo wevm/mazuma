@@ -1,0 +1,115 @@
+namespace sanguine.layout
+
+test "ten thousand random ranges keep every mark and label in its place" {
+    let drawn: u64 = 0
+    let cut: u64 = 0
+    let seen: Vec<str> = []
+    for seed in 0..CHARTS {
+        let random = std.rand.seeded(seed)
+        let case = sanguine.testing.random_chart(mut random)?
+        // A legend beside a low plot can touch a long name below the plot, also without zoom.
+        if case.chart.legend is .Left | .Right { case.chart.legend = .Auto }
+        case.chart.zoom = .Some(.{})
+        let .Ok(whole) = try sanguine.layout.arrange(case.chart, case.theme) else { continue }
+        case.chart.zoom = .Some(sanguine.testing.random_zoom(whole, mut random))
+        match try sanguine.layout.arrange(case.chart, case.theme) {
+            .Err(problem) => {
+                // The labels of a part can need more space than the ones of the whole chart.
+                let is_small = problem.path == "width" || problem.path == "height"
+                if !is_small { seen.push("seed ${seed}: ${problem.text()}") }
+            }
+            .Ok(scene) => {
+                drawn += 1
+                if sanguine.testing.is_cut(scene) { cut += 1 }
+                let problems = [
+                    sanguine.testing.range_problem(scene),
+                    sanguine.testing.place_problem(scene),
+                    sanguine.testing.overlap_problem(scene),
+                    sanguine.testing.scale_problem(case, scene),
+                    sanguine.testing.text_problem(scene, case.theme),
+                ]
+                for problem in problems {
+                    if problem is .Some(text) { seen.push("seed ${seed}: ${text}") }
+                }
+            }
+        }
+    }
+    if !seen.is_empty() { std.r#test.fail_msg(std.text.join(seen, "\n")) }
+    assert drawn > CHARTS * 8 / 10
+    assert cut > CHARTS / 2
+}
+
+test "a range over all the data draws the chart without a range" {
+    for seed in 0..CHARTS / 10 {
+        let random = std.rand.seeded(seed)
+        let case = sanguine.testing.random_chart(mut random)?
+        case.chart.zoom = .Some(.{})
+        let .Ok(scene) = try sanguine.layout.arrange(case.chart, case.theme) else { continue }
+        let whole = sanguine.draw(case.chart, case.theme, .Light)?
+        for range in sanguine.testing.wide_ranges() {
+            let zoom = sanguine.chart.Zoom { is_snapped: random.below(2) == 0 }
+            sanguine.testing.set_ranges(mut zoom, scene, [range.clone(), range.clone()])
+            case.chart.zoom = .Some(zoom)
+            match try sanguine.draw(case.chart, case.theme, .Light) {
+                .Err(problem) => { std.r#test.fail_msg("seed ${seed}: ${problem.text()}") }
+                .Ok(same) => {
+                    if same.view_of() != whole.view_of() {
+                        std.r#test.fail_msg("seed ${seed}: another picture")
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn read(text: str) -> sanguine.scene.Scene fails { sanguine.Error } {
+    let chart = sanguine.chart.Chart.parse(text)?
+    sanguine.layout.arrange(chart, sanguine.theme.Theme.system())?
+}
+
+const ROWS: str = "\"data\":[{\"m\":\"Jan\",\"a\":900},{\"m\":\"Feb\",\"a\":12},{\"m\":\"Mar\",\"a\":15},{\"m\":\"Apr\",\"a\":18},{\"m\":\"May\",\"a\":700}]"
+
+test "the value axis fits the visible rows" {
+    let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"m\",\"y\":\"a\"}]"
+    let scene = read("{${ROWS},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}}")?
+    let bars: u64 = 0
+    for item in scene.items { if item is .Bar(_) { bars += 1 } }
+    assert bars == 3
+    assert scene.axes[1].domain.1 == 20.0
+    let still = read("{${ROWS},${marks},\"zoom\":{\"range\":[\"Feb\",\"Apr\"],\"refit\":false}}")?
+    assert still.axes[1].domain.1 == 1000.0
+}
+
+test "a snapped range ends its line at the last visible name" {
+    let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
+    for is_snapped in [false, true] {
+        let zoom = "\"zoom\":{\"range\":[\"Apr\",\"Feb\"],\"snap\":${is_snapped}}"
+        let scene = read("{${ROWS},${marks},${zoom}}")?
+        let points: u64 = 0
+        for item in scene.items { if item is .Path(path) { points = path.segments.len() } }
+        // A range without this option also draws the way to the names beside it.
+        assert points == (if is_snapped { 3 } else { 5 })
+        assert scene.axes[0].domain == (1.0, 3.0)
+    }
+}
+
+test "a mistake in a range names its place" {
+    let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
+    let cases = [
+        ("{\"range\":[\"Jan\",\"Dec\"]}", "zoom.range"),
+        ("{\"range\":[1]}", "zoom.range"),
+        ("{\"range\":{\"y\":[1,2]}}", "zoom.range.y"),
+        ("{\"axis\":\"y\",\"brush\":true}", "zoom.brush"),
+        ("{\"by\":[\"shake\"]}", "zoom.by"),
+        ("{\"axis\":\"z\"}", "zoom.axis"),
+        ("{\"axis\":\"xy\",\"range\":[1,2]}", "zoom.range"),
+        ("{\"speed\":1}", "zoom.speed"),
+    ]
+    for case in cases {
+        let .Err(problem) = try read("{${ROWS},${marks},\"zoom\":${case.0}}") else {
+            std.r#test.fail_msg("${case.0} has no mistake")
+            return
+        }
+        assert problem.path == case.1
+    }
+}

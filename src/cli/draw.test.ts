@@ -19,7 +19,7 @@ describe.concurrent.each(Charts.cases)('$name', (item) => {
     const style = item.args.includes('--theme') ? themed : plain
     await page.setContent(`<style>${style}</style>${Fonts.pin(svg)}`)
     await Fonts.load(page)
-    const image = await page.locator('svg').screenshot({ omitBackground: true })
+    const image = await page.locator('body>svg').screenshot({ omitBackground: true })
     expect(image).toMatchImage(`${item.name}-${look}`)
   })
 })

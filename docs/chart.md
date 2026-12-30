@@ -37,6 +37,8 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 | `radius` | Corners in pixels: a number, or `{ "bar": 6, "card": 20 }` | Follows the theme |
 | `legend` | `false` hides the names of the series | `true` |
 | `tooltip` | `false`, or an object with the keys below. A picture ignores it | `true` |
+| `zoom` | `true`, or an object with the keys of [Zoom](#zoom) | `false` |
+| `sync` | The name of a group, or an object with the keys of [Linked Charts](#linked-charts) | |
 
 ## Tooltip
 
@@ -47,6 +49,58 @@ A chart on a web page shows the values at the pointer. These keys change it.
 | `mode` | `"shared"` shows every value at a position. `"mark"` shows the nearest one | Follows the marks |
 | `cursor` | `"rule"`, `"band"`, `"cross"`, or `false`: the sign at the position | Follows the marks |
 | `active` | The number of the row that is active from the start, from 0 | |
+
+## Zoom
+
+A chart can show a part of its data. A reader changes the part with a pointer, a finger, or a key on a web page. A picture shows the part in `range`.
+
+```json
+{
+  "data": [
+    { "month": "Jan", "revenue": 41200 },
+    { "month": "Feb", "revenue": 38900 },
+    { "month": "Mar", "revenue": 52300 },
+    { "month": "Apr", "revenue": 49800 }
+  ],
+  "marks": [{ "type": "bar", "x": "month", "y": "revenue" }],
+  "zoom": { "brush": true, "range": ["Feb", "Mar"] }
+}
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `axis` | `"x"`, `"y"`, or `"xy"`: the axes that zoom | The base axis. Both axes for dots and cells |
+| `range` | Two ends in any order, or an object with `x` and `y` for two axes | All the data |
+| `brush` | `true` shows the whole x axis below the plot, with two handles | `false` |
+| `refit` | `true` fits the value axes to the visible rows | `true` |
+| `snap` | `true` starts and ends a range at a row | `false` |
+| `by` | The gestures: a list of `"drag"`, `"keys"`, `"pinch"`, and `"wheel"` | All of them |
+| `drag` | `"select"` enlarges the area of a drag. `"pan"` moves the range | `"select"` |
+| `reset` | `false`, or the words of the button that shows all the data | `"Reset"` |
+
+An end is a value of the axis, a date, or `null` for the end of the data. On an axis with names, it is a name, or a number that counts the names from 0. The part between two names is also valid.
+
+- An end outside of the data moves to the nearest end of the data.
+- A range that lies beside the data shows all of it.
+- A range that is too short becomes longer. It shows one bar, two points of a line, or the distance between two rows.
+- Every axis with the same direction shows the same share, such as `x` and `x2`.
+- A `domain` with fixed numbers stays the same with `refit`. `"data"` follows the visible rows.
+- Totals, stacks, colors, and the legend count all the rows.
+- A line runs on to the edge of the plot. With `snap`, it ends at the last visible name.
+
+A chart without straight axes has no zoom.
+
+## Linked Charts
+
+Charts with the same `sync` move together on a web page. When a reader points at one of them, the others show the same position. When a reader changes the range of one, the others with `zoom` follow. A picture ignores `sync`.
+
+| Key | Value | Default |
+|---|---|---|
+| `group` | The name of the group | Required |
+| `match` | `"index"` compares the number of the row. `"value"` compares the position. `"nearest"` takes the nearest position | `"index"` |
+| `max_distance` | The largest distance for `"nearest"`, in units of the axis. A date counts in milliseconds | No limit |
+
+`"sync": "sales"` is short for `"sync": { "group": "sales" }`. With `"nearest"`, a name that is a date or a number has the place of that value.
 
 ## Bar
 

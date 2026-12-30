@@ -32,6 +32,9 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
         let .Some(rows) = r.json("data") else { fail r.refuse("data", "a chart needs data") }
         data = sanguine.table.Table.from_json(rows)?
     }
+    if r.json("zoom").is_some() {
+        fail r.refuse("zoom", "a chart without straight axes has no zoom")
+    }
     let base = sanguine.chart.Chart.frame(r, data, bases, textures)?
     assert base.marks.len() == marks.len()
     Chart { base, marks, polar }

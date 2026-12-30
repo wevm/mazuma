@@ -390,5 +390,29 @@
   {
     "name": "blueprint-flow",
     "args": ["flow.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "zoom-line",
+    "args": ["zoom-line.json"]
+  },
+  {
+    "name": "zoom-bars",
+    "args": ["zoom-bars.json"]
+  },
+  {
+    "name": "zoom-scatter",
+    "args": ["zoom-scatter.json"]
+  },
+  {
+    "name": "ink-zoom-line",
+    "args": ["zoom-line.json", "--theme", "ink"]
+  },
+  {
+    "name": "soft-zoom-line",
+    "args": ["zoom-line.json", "--theme", "soft"]
+  },
+  {
+    "name": "blueprint-zoom-line",
+    "args": ["zoom-line.json", "--theme", "blueprint"]
   }
 ]

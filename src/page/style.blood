@@ -37,9 +37,27 @@ priv const RULES: [str; 30] = [
     ".sg-callout{background:linear-gradient(var(--sg-fill),var(--sg-fill)) var(--sg-card)}",
 ]
 
+/// The look of the controls for zoom. Only a chart that has zoom carries these rules.
+priv const ZOOM_RULES: [str; 13] = [
+    ".sg-zoom{position:absolute;inset:0;pointer-events:none}.sg-zoom [hidden]{display:none}",
+    ".sg-track,.sg-grip,.sg-area{position:absolute;box-sizing:border-box}",
+    ".sg-track{pointer-events:auto;touch-action:none;cursor:grab}.sg-track:active{cursor:grabbing}",
+    ".sg-grip{top:0;height:100%;width:44px;cursor:ew-resize;outline:none}",
+    // The mark of the focus lies around the handle, and not around the wide target.
+    ".sg-grip:after{content:\"\";position:absolute;left:var(--sg-at);top:50%}",
+    ".sg-grip:after{width:9px;height:32px;margin:-16px -4.5px;border-radius:5px}",
+    ".sg-grip:focus-visible:after{box-shadow:0 0 0 2px var(--sg-label)}",
+    ".sg-area{background:var(--sg-fill);border:0 solid var(--sg-quiet);border-width:0 1px}",
+    ".sg-reset{position:absolute;top:8px;right:12px;padding:5px 12px;border:0;cursor:pointer}",
+    ".sg-reset{pointer-events:auto;border-radius:999px;color:var(--sg-label);font:inherit}",
+    ".sg-reset{background:linear-gradient(var(--sg-fill),var(--sg-fill)) var(--sg-card)}",
+    ".sg-reset:focus-visible{outline:2px solid var(--sg-label)}",
+    ".sg-reset:after{content:\"\";position:absolute;inset:-8px}",
+]
+
 /// Appends the rules of the default theme. Charts on one page share them, so another theme adds
 /// its own rules and never changes these. `own` holds the rules of such a theme.
-priv fn push_style(mut out: std.bytes.Bytes, own: str) {
+priv fn push_style(mut out: std.bytes.Bytes, own: str, has_zoom: bool) {
     let preset = sanguine.theme.Theme.system()
     out.push_str("<style>.sanguine{position:relative;")
     push_values(mut out, preset)
@@ -47,6 +65,10 @@ priv fn push_style(mut out: std.bytes.Bytes, own: str) {
     for rule in RULES { out.push_str(rule) }
     out.push_str(".sg-panel{font:13px/18px ${preset.fonts.text.css()}}")
     out.push_str(".sg-panel b{font-family:${preset.fonts.number.css()}}")
+    if has_zoom {
+        for rule in ZOOM_RULES { out.push_str(rule) }
+        out.push_str(".sg-zoom{font:13px/18px ${preset.fonts.text.css()}}")
+    }
     out.push_str("${own}</style>")
 }
 

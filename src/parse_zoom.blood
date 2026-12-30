@@ -1,0 +1,115 @@
+/// Reads what a reader can enlarge, and which charts move together.
+namespace sanguine.chart
+
+/// The keys of the options for zoom.
+priv const ZOOM_KEYS: [str; 8] = [
+    "axis", "brush", "by", "drag", "range", "refit", "reset", "snap",
+]
+
+/// Reads `true`, or the options for zoom.
+pub fn read_zoom(r: sanguine.reader.Reader) -> Option<Zoom> fails { sanguine.Error } {
+    let .Some(value) = r.json("zoom") else { return .None }
+    if value is .Bool { value: is_on } { return if is_on { .Some(Zoom {}) } else { .None } }
+    let own = sanguine.reader.Reader.open(value, "zoom", ZOOM_KEYS)?
+    let zoom = Zoom {
+        has_brush: own.flag("brush")? ?? false,
+        is_pan: own.choice("drag", ["pan", "select"])? == Option.Some(0),
+        is_refit: own.flag("refit")? ?? true,
+        is_snapped: own.flag("snap")? ?? false,
+    }
+    if own.json("reset") is .Some(.Str { value: words }) { zoom.reset = words.clone() }
+    else if own.flag("reset")? == Option.Some(false) { zoom.reset = "" }
+    zoom.ways = match own.choice("axis", ["x", "xy", "y"])? {
+        .None => .Auto,
+        .Some(0) => .X,
+        .Some(1) => .Both,
+        .Some(_) => .Y,
+    }
+    if zoom.has_brush && zoom.ways is .Y {
+        fail own.refuse("brush", "a brush moves the x axis, and zoom has the y axis only")
+    }
+    if own.list("by")? is .Some(items) { zoom.by = read_gestures(own, items)? }
+    if own.json("range") is .Some(range) { read_ranges(range, own.place("range"), mut zoom)? }
+    .Some(zoom)
+}
+
+/// Reads the names of the gestures that change the range.
+priv fn read_gestures(
+    r: sanguine.reader.Reader, names: [std.json.Value],
+) -> Gestures fails { sanguine.Error } {
+    let by = Gestures { drag: false, keys: false, pinch: false, wheel: false }
+    for value in names {
+        let name = if value is .Str { value: text } { text.clone() } else { "" }
+        match name {
+            "drag" => { by.drag = true }
+            "keys" => { by.keys = true }
+            "pinch" => { by.pinch = true }
+            "wheel" => { by.wheel = true }
+            _ => { fail r.refuse("by", "expected a list of: drag, keys, pinch, wheel") }
+        }
+    }
+    by
+}
+
+/// Reads one range for the axis that zooms, or one for each direction.
+priv fn read_ranges(
+    value: std.json.Value, path: str, mut zoom: Zoom,
+) fails { sanguine.Error } {
+    if value is .List { items } {
+        let range = Option.Some(read_range(items.view_of(), path)?)
+        match zoom.ways {
+            .Both => { fail sanguine.reader.refuse(path, "expected an object with x and y") }
+            .Y => { zoom.y = range }
+            .X => { zoom.x = range }
+            .Auto => { zoom.base = range }
+        }
+        return
+    }
+    let r = sanguine.reader.Reader.open(value, path, ["x", "y"])?
+    if r.list("x")? is .Some(items) { zoom.x = .Some(read_range(items, r.place("x"))?) }
+    if r.list("y")? is .Some(items) { zoom.y = .Some(read_range(items, r.place("y"))?) }
+}
+
+/// Reads two ends of a range. The order does not matter.
+pub fn read_range(items: [std.json.Value], path: str) -> Range fails { sanguine.Error } {
+    if items.len != 2 { fail sanguine.reader.refuse(path, "expected two ends") }
+    Range { from: read_edge(items[0], path)?, to: read_edge(items[1], path)? }
+}
+
+priv fn read_edge(value: std.json.Value, path: str) -> Edge fails { sanguine.Error } {
+    match value {
+        .Null => .Open,
+        .Number { value: number } => {
+            let at = sanguine.reader.to_number(number)
+            // An infinite end is an open one, and so is every number past the largest cell.
+            if at.abs() <= sanguine.table.NUMBER_MAX { .Number(at) } else { .Open }
+        }
+        .Str { value: text } => {
+            sanguine.reader.check_length(path, "", text)?
+            .Text(text.clone())
+        }
+        _ => { fail sanguine.reader.refuse(path, "expected a name, a number, a date, or null") }
+    }
+}
+
+/// Reads the name of a group, or the options of a link between charts.
+pub fn read_sync(r: sanguine.reader.Reader) -> Option<Sync> fails { sanguine.Error } {
+    let .Some(value) = r.json("sync") else { return .None }
+    let sync = Sync {}
+    if value is .Str { value: group } { sync.group = group.clone() }
+    else {
+        let own = sanguine.reader.Reader.open(value, "sync", ["group", "match", "max_distance"])?
+        sync.group = own.text("group")? ?? ""
+        sync.reach = match own.choice("match", ["index", "nearest", "value"])? {
+            .None | .Some(0) => .Index,
+            .Some(1) => .Nearest,
+            .Some(_) => .Value,
+        }
+        sync.distance = own.number("max_distance", 0.0, sanguine.table.NUMBER_MAX)?
+        if sync.distance.is_some() && !(sync.reach is .Nearest) {
+            fail own.refuse("max_distance", "only a match of nearest has a distance")
+        }
+    }
+    if sync.group.is_empty() { fail r.refuse("sync", "expected the name of a group") }
+    .Some(sync)
+}

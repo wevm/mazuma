@@ -1,0 +1,123 @@
+{
+  "title": "Price and Weight",
+  "axes": {
+    "x": {
+      "title": "Weight (kg)"
+    },
+    "y": {
+      "title": "Price"
+    }
+  },
+  "data": [
+    {"weight": 60.0, "price": 88.0, "kind": "A"},
+    {"weight": 69.2, "price": 70.0, "kind": "B"},
+    {"weight": 77.3, "price": 33.0, "kind": "A"},
+    {"weight": 83.6, "price": 12.2, "kind": "B"},
+    {"weight": 87.2, "price": 27.2, "kind": "A"},
+    {"weight": 87.9, "price": 63.8, "kind": "B"},
+    {"weight": 85.4, "price": 87.4, "kind": "A"},
+    {"weight": 80.2, "price": 75.5, "kind": "B"},
+    {"weight": 72.7, "price": 39.5, "kind": "A"},
+    {"weight": 63.9, "price": 13.4, "kind": "B"},
+    {"weight": 54.6, "price": 22.0, "kind": "A"},
+    {"weight": 45.9, "price": 57.2, "kind": "B"},
+    {"weight": 38.7, "price": 85.5, "kind": "A"},
+    {"weight": 33.9, "price": 80.2, "kind": "B"},
+    {"weight": 32.0, "price": 46.3, "kind": "A"},
+    {"weight": 33.2, "price": 15.9, "kind": "B"},
+    {"weight": 37.3, "price": 17.8, "kind": "A"},
+    {"weight": 43.9, "price": 50.3, "kind": "B"},
+    {"weight": 52.3, "price": 82.5, "kind": "A"},
+    {"weight": 61.6, "price": 83.9, "kind": "B"},
+    {"weight": 70.6, "price": 53.2, "kind": "A"},
+    {"weight": 78.5, "price": 19.5, "kind": "B"},
+    {"weight": 84.4, "price": 14.7, "kind": "A"},
+    {"weight": 87.5, "price": 43.4, "kind": "B"},
+    {"weight": 87.7, "price": 78.3, "kind": "A"},
+    {"weight": 84.7, "price": 86.4, "kind": "B"},
+    {"weight": 79.1, "price": 60.0, "kind": "A"},
+    {"weight": 71.3, "price": 24.1, "kind": "B"},
+    {"weight": 62.3, "price": 12.7, "kind": "A"},
+    {"weight": 53.1, "price": 36.7, "kind": "B"},
+    {"weight": 44.6, "price": 73.3, "kind": "A"},
+    {"weight": 37.8, "price": 87.8, "kind": "B"},
+    {"weight": 33.4, "price": 66.5, "kind": "A"},
+    {"weight": 32.0, "price": 29.6, "kind": "B"},
+    {"weight": 33.7, "price": 12.0, "kind": "A"},
+    {"weight": 38.3, "price": 30.5, "kind": "B"},
+    {"weight": 45.2, "price": 67.4, "kind": "A"},
+    {"weight": 53.8, "price": 87.9, "kind": "B"},
+    {"weight": 63.1, "price": 72.4, "kind": "A"},
+    {"weight": 72.1, "price": 35.7, "kind": "B"},
+    {"weight": 79.7, "price": 12.5, "kind": "A"},
+    {"weight": 85.1, "price": 24.9, "kind": "B"},
+    {"weight": 87.8, "price": 61.0, "kind": "A"},
+    {"weight": 87.4, "price": 86.7, "kind": "B"},
+    {"weight": 84.0, "price": 77.6, "kind": "A"},
+    {"weight": 77.9, "price": 42.3, "kind": "B"},
+    {"weight": 69.9, "price": 14.3, "kind": "A"},
+    {"weight": 60.8, "price": 20.1, "kind": "B"},
+    {"weight": 51.6, "price": 54.3, "kind": "A"},
+    {"weight": 43.3, "price": 84.4, "kind": "B"},
+    {"weight": 36.8, "price": 81.9, "kind": "A"},
+    {"weight": 33.0, "price": 49.2, "kind": "B"},
+    {"weight": 32.1, "price": 17.3, "kind": "A"},
+    {"weight": 34.2, "price": 16.4, "kind": "B"},
+    {"weight": 39.3, "price": 47.3, "kind": "A"},
+    {"weight": 46.6, "price": 80.8, "kind": "B"},
+    {"weight": 55.4, "price": 85.1, "kind": "A"},
+    {"weight": 64.7, "price": 56.1, "kind": "B"},
+    {"weight": 73.4, "price": 21.3, "kind": "A"},
+    {"weight": 80.7, "price": 13.7, "kind": "B"},
+    {"weight": 85.8, "price": 40.5, "kind": "A"},
+    {"weight": 87.9, "price": 76.3, "kind": "B"},
+    {"weight": 87.0, "price": 87.2, "kind": "A"},
+    {"weight": 83.1, "price": 62.8, "kind": "B"},
+    {"weight": 76.7, "price": 26.3, "kind": "A"},
+    {"weight": 68.4, "price": 12.3, "kind": "B"},
+    {"weight": 59.2, "price": 34.0, "kind": "A"},
+    {"weight": 50.1, "price": 70.9, "kind": "B"},
+    {"weight": 42.1, "price": 88.0, "kind": "A"},
+    {"weight": 36.0, "price": 69.1, "kind": "B"},
+    {"weight": 32.6, "price": 32.1, "kind": "A"},
+    {"weight": 32.2, "price": 12.1, "kind": "B"},
+    {"weight": 34.9, "price": 28.0, "kind": "A"},
+    {"weight": 40.4, "price": 64.8, "kind": "B"},
+    {"weight": 48.0, "price": 87.6, "kind": "A"},
+    {"weight": 56.9, "price": 74.7, "kind": "B"},
+    {"weight": 66.2, "price": 38.4, "kind": "A"},
+    {"weight": 74.8, "price": 13.1, "kind": "B"},
+    {"weight": 81.8, "price": 22.8, "kind": "A"},
+    {"weight": 86.3, "price": 58.2, "kind": "B"},
+    {"weight": 88.0, "price": 85.9, "kind": "A"},
+    {"weight": 86.6, "price": 79.5, "kind": "B"},
+    {"weight": 82.2, "price": 45.2, "kind": "A"},
+    {"weight": 75.4, "price": 15.4, "kind": "B"},
+    {"weight": 66.9, "price": 18.4, "kind": "A"},
+    {"weight": 57.6, "price": 51.3, "kind": "B"},
+    {"weight": 48.6, "price": 83.0, "kind": "A"},
+    {"weight": 40.9, "price": 83.4, "kind": "B"},
+    {"weight": 35.2, "price": 52.1, "kind": "A"},
+    {"weight": 32.3, "price": 18.8, "kind": "B"}
+  ],
+  "marks": [
+    {
+      "type": "dot",
+      "x": "weight",
+      "y": "price",
+      "fill": "kind"
+    }
+  ],
+  "zoom": {
+    "range": {
+      "x": [
+        45,
+        70
+      ],
+      "y": [
+        20,
+        70
+      ]
+    }
+  }
+}

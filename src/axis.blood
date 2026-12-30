@@ -112,6 +112,8 @@ priv fn choose_labels(
         else {
             step = std.num.max((needed / band).ceil().to_u64(), 1)
             if track.is_level { step = std.num.max(step, (count + 6) / 7) }
+            // Each step then keeps the labels of the next one, so no label changes its place.
+            if track.is_cut { step = round_up(step) }
         }
     }
     let chosen: Vec<Tick> = []
@@ -143,12 +145,24 @@ priv fn choose_labels(
     chosen
 }
 
+/// Returns the next power of two.
+priv fn round_up(step: u64) -> u64 {
+    assert step >= 1
+    let power: u64 = 1
+    for _ in 0..64 { if power >= step { break }; power *= 2 }
+    power
+}
+
 /// Applies the mode of an axis: which labels stay when they do not all fit.
 priv fn keep_labels(
     track: Track, scale: sanguine.scale.Scale, boxes: [(f64, f64)], step: u64, edges: (f64, f64),
 ) -> Vec<bool> {
     assert step >= 1
     let count = boxes.len
+    // A name keeps or loses its label by its place among all names, so that a pan moves the labels.
+    let is_list = track.is_cut && track.kind is .Category
+    let first: u64 = if is_list { track.ticks[0].at.to_u64() } else { 0 }
+    let after: u64 = if is_list { track.names.names.len() - first - count } else { 0 }
     let kept = Vec.filled<bool>(count, false)
     let gap = track.options.min_gap ?? (if track.is_level { 4.0 } else { 0.0 })
     let taken = Taken { is_level: track.is_level, gap }
@@ -158,11 +172,11 @@ priv fn keep_labels(
         spans.push(taken.span(at, boxes[i]))
     }
     match track.options.labeling {
-        .All => { for i in 0..count { kept[i] = i % step == 0 } }
+        .All => { for i in 0..count { kept[i] = (first + i) % step == 0 } }
         // Names shorten later, so the ones that a short list keeps always fit.
         .Auto | .Start | .Wrap => {
             for i in 0..count {
-                if i % step != 0 { continue }
+                if (first + i) % step != 0 { continue }
                 let is_whole = step == 1 && is_short_list(track, count)
                 kept[i] = is_whole || taken.claim(spans[i])
             }
@@ -170,14 +184,14 @@ priv fn keep_labels(
         .End => {
             for k in 0..count {
                 let i = count - 1 - k
-                if k % step == 0 { kept[i] = taken.claim(spans[i]) }
+                if (after + k) % step == 0 { kept[i] = taken.claim(spans[i]) }
             }
         }
         .Both => {
             kept[count - 1] = true
             let last = Taken { from: spans[count - 1].0, to: spans[count - 1].1, ..taken }
             for i in 0..count - 1 {
-                if i % step == 0 && !last.touches(spans[i]) { kept[i] = taken.claim(spans[i]) }
+                if (first + i) % step == 0 && !last.touches(spans[i]) { kept[i] = taken.claim(spans[i]) }
             }
         }
         .Even => {
@@ -185,13 +199,13 @@ priv fn keep_labels(
             while every < count {
                 let trial = Taken { is_level: track.is_level, gap }
                 for i in 0..count {
-                    if i % every == 0 && !trial.claim(spans[i]) { break }
+                    if (first + i) % every == 0 && !trial.claim(spans[i]) { break }
                 } else {
                     break
                 }
                 every += 1
             }
-            for i in 0..count { kept[i] = i % every == 0 }
+            for i in 0..count { kept[i] = (first + i) % every == 0 }
         }
     }
     // A wide number near the side of a small card has no space, and it cannot move.

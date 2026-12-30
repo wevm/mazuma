@@ -6,6 +6,8 @@ priv struct Found {
     /// The pixel on the base axis.
     along: f64
     title: str
+    /// The position on the base axis in units of the data.
+    value: f64
     /// The stack that holds the value, when its parts add up.
     stack: Option<u64> = .None
     readings: Vec<sanguine.scene.Reading>
@@ -38,7 +40,8 @@ priv fn make_probe(
         }
     }
     let is_single = true
-    let stops = group_stops(plan, value_track(place), found, is_shared, place.is_upright)?
+    let values = value_track(place)
+    let stops = group_stops(plan, values, found, is_shared, place.is_upright, scene.plot)?
     for stop in stops { if stop.readings.len() > 1 { is_single = false } }
     sanguine.scene.Probe {
         is_level: place.is_upright, is_shared,
@@ -131,6 +134,7 @@ priv fn find_entries(
         if scene.items[i] is .Path(path) { paths[path.series] = .Some(i) }
     }
     let across = frame.scales[base_track(place)]
+    let base = plan.tracks[base_track(place)]
     let next = items.0
     for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
         let entry = plan.entries[i]
@@ -139,6 +143,8 @@ priv fn find_entries(
         if is_bar {
             // The bars of a mark come after its backdrops, in the order of the entries.
             while next < items.1 && !(scene.items[next] is .Bar(_)) { next += 1 }
+            // A bar outside a range has no item.
+            if base.is_cut && !is_bar_of(scene, next, items.1, entry) { continue }
             assert next < items.1
             item = .Some(next)
             if scene.items[next] is .Bar(bar) {
@@ -154,9 +160,11 @@ priv fn find_entries(
         }
         if !is_bar && !holds(scene.plot, at) { item = .None }
         let along = across.px(entry.base)
-        if !is_inside(scene.plot, along, place.is_upright) { continue }
+        // The middle of a bar can lie past the edge that cuts it.
+        let is_part = is_bar && base.is_cut
+        if !is_part && !is_inside(scene.plot, along, place.is_upright) { continue }
         found.push(Found {
-            along, title: position_name(plan.tracks[base_track(place)], entry.base),
+            along, title: position_name(base, entry.base), value: entry.base,
             stack: if entry.is_stacked && !entry.is_range { .Some(entry.stack) } else { .None },
             readings: [sanguine.scene.Reading {
                 mark: m, series: .Some(entry.series), row: entry.row,
@@ -165,6 +173,13 @@ priv fn find_entries(
             }],
         })
     }
+}
+
+/// Returns whether an item is the bar of an entry.
+priv fn is_bar_of(scene: sanguine.scene.Scene, i: u64, end: u64, entry: Entry) -> bool {
+    if i >= end { return false }
+    let .Bar(bar) = scene.items[i] else { return false }
+    bar.row == entry.row && bar.series == entry.series
 }
 
 pub fn read_format(
@@ -233,19 +248,22 @@ priv fn describe_spot(
     let mark = chart.marks[spot.mark]
     let place = plan.places[spot.mark]
     let format = read_format(chart, plan, spot.mark)?
-    let x = position_text(plan, place.x, (spot.x1 + spot.x2) / 2.0)?
-    let y = position_text(plan, place.y, (spot.y1 + spot.y2) / 2.0)?
+    let across = (spot.x1 + spot.x2) / 2.0
+    let along_y = (spot.y1 + spot.y2) / 2.0
+    let x = position_text(plan, place.x, across)?
+    let y = position_text(plan, place.y, along_y)?
+    let center = if place.is_upright { across } else { along_y }
     if mark.kind is .Cell {
         if spot.value is .Some(value) {
             reading.text = format.label(value, place.decimals)
         }
         let title = if y.is_empty() { x } else if x.is_empty() { y } else { "${x}, ${y}" }
-        return Found { along, title, readings: [reading] }
+        return Found { along, title, value: center, readings: [reading] }
     }
     if is_shared {
         reading.text = if place.is_upright { y.clone() } else { x.clone() }
         let title = if place.is_upright { x } else { y }
-        return Found { along, title, readings: [reading] }
+        return Found { along, title, value: center, readings: [reading] }
     }
     let title = ""
     if plan.series.len() > 1 && spot.series is .Some(s) { title = plan.series[s].name.clone() }
@@ -262,7 +280,7 @@ priv fn describe_spot(
         second.value = size
         readings.push(second)
     }
-    Found { along, title, readings }
+    Found { along, title, value: center, readings }
 }
 
 /// Returns the words for a position on any axis.
@@ -282,7 +300,10 @@ priv fn axis_name(plan: Plan, t: u64, channels: [sanguine.chart.Channel]) -> str
 /// Joins the readings at one position, and sorts the stops along the base axis.
 priv fn group_stops(
     plan: Plan, values: u64, found: [Found], is_shared: bool, is_level: bool,
+    plot: sanguine.scene.Rect,
 ) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+    let is_cut = false
+    for zoomed in plan.zoomed { if zoomed.range != zoomed.full { is_cut = true } }
     let index = new_index()
     let groups: Vec<Vec<u64>> = []
     for i in 0..found.len {
@@ -310,7 +331,9 @@ priv fn group_stops(
         let at = first.readings[0].at
         if is_shared && is_level { at.x = first.along }
         if is_shared && !is_level { at.y = first.along }
-        let stop = sanguine.scene.Stop { at, title: first.title.clone(), readings: [] }
+        if is_cut { at = keep_inside(plot, at) }
+        let value = first.value
+        let stop = sanguine.scene.Stop { at, title: first.title.clone(), value, readings: [] }
         if is_stack {
             // The words have the order of the parts, from the top of the stack.
             if is_level { readings.reverse() }

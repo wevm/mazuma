@@ -12,6 +12,10 @@ export const output = {
   scene: 2,
   /** The output is a list of the marks: the place, the color, and the geometry of each one. */
   marks: 3,
+  /** The output is the rows of the data as bytes. A host sends them back in place of the JSON. */
+  rows: 4,
+  /** The output is HTML without the values that a reader can point at. It is faster to make. */
+  frame: 5,
 } as const
 
 export const appearance = {

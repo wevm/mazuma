@@ -124,6 +124,8 @@ pub struct Plan {
     /// The tracks of each mark, and whether its values grow along the vertical axis.
     places: Vec<Place> = []
     shades: Vec<Option<(f64, f64)>> = []
+    /// The axes that a reader can enlarge: the level one, and then the upright one.
+    zoomed: Vec<Zoomed> = []
 }
 
 @derive(Copy)

@@ -214,3 +214,55 @@ pub fn long_chart(rows: u64) -> sanguine.chart.Chart fails { sanguine.Error } {
     text.data = .Some(note)
     sanguine.chart.Chart { data: table, marks: [bar, text] }
 }
+
+/// Returns a random part of a chart. `whole` is the chart without a range.
+pub fn random_zoom(whole: sanguine.scene.Scene, mut random: std.rand.Rng) -> sanguine.chart.Zoom {
+    let zoom = sanguine.chart.Zoom {
+        is_refit: random.below(4) > 0, is_snapped: random.below(3) == 0,
+        is_moving: random.below(3) == 0,
+    }
+    let .Some(found) = whole.zoom else { return zoom }
+    // Only the x axis has a brush.
+    let is_level = whole.axes[found.axes[0].axis].name.starts_with("x")
+    zoom.has_brush = is_level && random.below(2) == 0
+    let ranges: Vec<sanguine.chart.Range> = []
+    for own in found.axes {
+        let span = own.full.1 - own.full.0
+        // Some ends lie outside of the data, and some ranges have no length.
+        let first = own.full.0 + span * random.range_f64(-0.3, 1.3)
+        let last = own.full.0 + span * random.range_f64(-0.3, 1.3)
+        if random.below(8) == 0 { last = first }
+        let from = if random.below(8) == 0 { sanguine.chart.Edge.Open } else {
+            sanguine.chart.Edge.Number(first)
+        }
+        ranges.push(.{ from, to: .Number(last) })
+    }
+    set_ranges(mut zoom, whole, ranges)
+    if zoom.is_moving {
+        for goal in found.goals {
+            let size = goal.2 - goal.1
+            zoom.shown.push((goal.0, goal.1, goal.2 + size * random.range_f64(0.0, 1.0)))
+        }
+    }
+    zoom
+}
+
+/// Gives each axis that zooms its range. `whole` lists these axes.
+pub fn set_ranges(
+    mut zoom: sanguine.chart.Zoom, whole: sanguine.scene.Scene, ranges: [sanguine.chart.Range],
+) {
+    let .Some(found) = whole.zoom else { return }
+    assert found.axes.len() <= ranges.len
+    for i in 0..found.axes.len() {
+        let is_level = whole.axes[found.axes[i].axis].name.starts_with("x")
+        if is_level { zoom.x = .Some(ranges[i].clone()) } else { zoom.y = .Some(ranges[i].clone()) }
+    }
+}
+
+/// Returns ranges that hold every position of a chart.
+pub fn wide_ranges() -> Vec<sanguine.chart.Range> {
+    [
+        .{ from: .Open, to: .Open }, .{ from: .Number(-1e30), to: .Number(1e30) },
+        .{ from: .Number(1e30), to: .Number(-1e30) }, .{ from: .Number(1e29), to: .Number(1e30) },
+    ]
+}
