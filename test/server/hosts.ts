@@ -15,6 +15,7 @@ export type Host = {
 }
 
 const folder = path.join(app, 'server')
+const signals = ['SIGINT', 'SIGTERM'] as const
 
 /** Runs a command, and waits until it prints its address. */
 async function start(
@@ -35,13 +36,19 @@ async function start(
   const kill = () => {
     if (child.exitCode === null && child.pid) process.kill(-child.pid, 'SIGTERM')
   }
+  // A failed test or an interrupt ends this process early, and no server may outlive it.
+  const end = () => {
+    kill()
+    process.exit(1)
+  }
+  process.on('exit', kill)
+  for (const signal of signals) process.once(signal, end)
   const stop = () => {
     process.off('exit', kill)
+    for (const signal of signals) process.off(signal, end)
     kill()
     return exited
   }
-  // A failed test ends this process early, and no server may outlive it.
-  process.on('exit', kill)
   let output = ''
   const found = Promise.withResolvers<string>()
   // The pipes stay open, because a full pipe would stop the server.

@@ -20,12 +20,21 @@ function run(command: readonly [string, ...string[]]): void {
 const args = process.argv.slice(2)
 const options = args.filter((arg) => arg !== '--no-build')
 const words = options.filter((arg) => !arg.startsWith('-'))
-const list = ['ls-files', '-co', '--exclude-standard', '*_tests.blood']
-const listed = childProcess.execFileSync('git', list, { cwd: root, encoding: 'utf8' })
-const named = listed.split('\n').filter((file) => words.some((word) => file.includes(word)))
 
+/** Returns the test files with one of the words in their path. */
+function find(...patterns: readonly string[]): readonly string[] {
+  const list = ['ls-files', '--cached', '--others', '--exclude-standard', ...patterns]
+  const files = childProcess.execFileSync('git', list, { cwd: root, encoding: 'utf8' })
+  return files.split('\n').filter((file) => words.some((word) => file.includes(word)))
+}
+
+const blood = find('*_tests.blood')
 if (options.length === 0) run(['blood', 'test'])
-else if (named.length > 0) run(['blood', 'test', ...named])
-if (options.length === args.length) run(['bun', 'run', 'build'])
-const isBloodAlone = named.length > 0 ? ['--passWithNoTests'] : []
-run([path.join(root, 'node_modules/.bin/vitest'), 'run', ...isBloodAlone, ...options])
+else if (blood.length > 0) run(['blood', 'test', ...blood])
+
+// Blood tests need no build of the command or of the package.
+const isBloodAlone = blood.length > 0 && find('*.test.ts', '*.test.tsx').length === 0
+if (!isBloodAlone) {
+  if (options.length === args.length) run(['bun', 'run', 'build'])
+  run([path.join(root, 'node_modules/.bin/vitest'), 'run', ...options])
+}

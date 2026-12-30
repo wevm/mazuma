@@ -234,7 +234,7 @@
 ## Layout
 
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
-- **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`, and tests replace its host services.
+- **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`. `testing.blood` replaces its host services in a test, and no build contains this file.
 - **The theme files live in `themes/`.** `scripts/generate_themes.ts` copies them to each host after a change. The `sanguine.theme` namespace reads a theme and paints with it. `src/themes/` holds the files for the command line and the server.
 - **The theme rules live beside the themes.** `themes/themes.test.ts` draws each theme in light and dark. It checks contrast, color blindness, and the size of the text.
 - **The approved images lie beside their tests.** `src/cli/draw.images/` holds the charts of the command line, and `panel.images/` holds the tooltips. `test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
