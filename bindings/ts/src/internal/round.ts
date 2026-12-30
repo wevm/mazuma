@@ -149,8 +149,6 @@ export function lift(stage: Stage): void {
   set(lifted, { 'font-family': svg.getAttribute('font-family')! })
   if (!data.veil)
     for (const { style } of lifted.children as unknown as SVGElement[]) {
-      // The rules of a dark page are stronger than the color of the ring.
-      style.stroke = 'var(--sg-label)'
       // A copy would cover the labels, so its line alone shows it. A point covers the cursor.
       if (data.cursor !== 'rule') style.fill = 'none'
     }

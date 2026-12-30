@@ -12,7 +12,8 @@ priv const RULES: [str; 29] = [
     ".sg-veil{fill:var(--sg-card);opacity:var(--sg-veil)}",
     ".sg-band{fill:var(--sg-fill)}",
     ".sg-line{fill:none;stroke:var(--sg-line);stroke-width:1.5}",
-    ".sg-ring>*{stroke:var(--sg-label);stroke-width:1.5}",
+    // The dark colors of a picture have rules of one class, so the color of the ring needs two.
+    ".sg-ring>*{stroke-width:1.5}.sg-cursor>.sg-ring>*{stroke:var(--sg-label)}",
     ".sg-dim{opacity:.55}",
     ".sg-points{stroke:var(--sg-card);stroke-width:2.5;paint-order:stroke}",
     ".sg-voice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}",

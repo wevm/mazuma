@@ -140,3 +140,18 @@ test('the nearest dot answers a pointer and the arrow keys', async () => {
   await Reader.reads('Blueheight190weight95')
   expect(document.querySelectorAll('.sg-ring>circle')).toHaveLength(1)
 })
+
+test('the active dot has a ring in the color of the text, in light and in dark', async () => {
+  for (const [colorScheme, color] of [
+    ['light', 'rgb(0, 0, 0)'],
+    ['dark', 'rgb(255, 255, 255)'],
+  ] as const) {
+    await commands.setMedia({ colorScheme })
+    if (colorScheme === 'light') await Reader.serve(people)
+    await Reader.point(0.99, 0.05)
+    await Reader.reads('Blueheight190weight95')
+    const ring = getComputedStyle(Reader.find('.sg-ring>circle'))
+    expect(ring.stroke).toBe(color)
+    expect(ring.strokeWidth).toBe('1.5px')
+  }
+})
