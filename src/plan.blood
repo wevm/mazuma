@@ -80,7 +80,15 @@ priv struct Plan {
 }
 
 @derive(Copy)
-priv struct Place { x: u64, y: u64, is_upright: bool }
+priv struct Place {
+    x: u64
+    y: u64
+    is_upright: bool
+    /// Whether a label shows the value of its own part, and not the sum of a stack.
+    is_own: bool = false
+    /// The largest count of decimals among the labels of the mark.
+    decimals: u64 = 0
+}
 
 /// Returns the axis that holds the values, or the one that holds their positions.
 priv fn value_track(p: Place) -> u64 { if p.is_upright { p.y } else { p.x } }
@@ -112,6 +120,10 @@ priv fn make_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } 
         fail refuse("marks", "a chart holds ${SERIES_MAX} series or fewer")
     }
     stack(chart, mut plan)?
+    for m in 0..chart.marks.len() {
+        plan.places[m].is_own = is_placed(chart.marks[m]) || !(chart.marks[m].kind is .Bar(_))
+        plan.places[m].decimals = count_places(plan, m, plan.places[m].is_own)
+    }
     measure(chart, mut plan)
     plan
 }
@@ -401,10 +413,15 @@ priv fn move_baselines(
 /// Graphs: Geometry and Aesthetics", 2008.
 priv fn wiggle(plan: Plan, s: u64, width: u64, mut shifts: Vec<f64>) {
     assert s < plan.stacks.names.len()
-    let layers = plan.series.len()
+    // The layer of a series is the count of series before it that have a part in this stack.
+    let places = Vec.filled<u64>(plan.series.len() + 1, 0)
+    for entry in plan.entries { if entry.stack == s { places[entry.series + 1] = 1 } }
+    for i in 1..places.len() { places[i] += places[i - 1] }
+    let layers = places[plan.series.len()]
     let values = Vec.filled<f64>(layers * width, 0.0)
     for entry in plan.entries {
-        if entry.stack == s { values[entry.series * width + entry.key] = entry.value ?? 0.0 }
+        if entry.stack != s { continue }
+        values[places[entry.series] * width + entry.key] = entry.value ?? 0.0
     }
     let baseline = 0.0
     for k in 1..width {

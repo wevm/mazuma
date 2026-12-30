@@ -86,6 +86,45 @@ test "a narrow chart keeps short names whole and marks tall" {
     assert scene.plot.height >= 160.0
 }
 
+/// Returns the time of one drawing in nanoseconds. The fastest of three runs has the least noise.
+priv fn time_of(chart: sanguine.chart.Chart) -> u64 fails { sanguine.Error } {
+    let least = std.u64.MAX
+    for _ in 0..3 {
+        let start = std.perf.now_ns()
+        let svg = sanguine.draw(chart, .Auto)?
+        assert !svg.is_empty()
+        least = std.num.min(least, std.perf.now_ns() - start)
+    }
+    least
+}
+
+/// Returns bars with a label on each, and one text that wraps over many lines.
+priv fn make_long(rows: u64) -> sanguine.chart.Chart fails { sanguine.Error } {
+    let table = sanguine.table.Table.new(["name", "value"])?
+    for i in 0..rows { table.push_row([.Text("name ${i}"), .Number((i % 97).to_f64())])? }
+    let bar = sanguine.chart.Mark.new(.Bar(.{}))
+    bar.x = [.Field("name")]
+    bar.y = [.Field("value")]
+    bar.label = .Some(sanguine.chart.Label {})
+    let words = std.bytes.Bytes.new()
+    for _ in 0..rows * 4 { words.push_str("word ") }
+    let note = sanguine.table.Table.new(["name", "value", "note"])?
+    note.push_row([.Text("name 0"), .Number(1.0), .Text(words.to_str() ?? "")])?
+    let options = sanguine.chart.Text { text: .Some(.Field("note")), max_width: .Some(4e3) }
+    let text = sanguine.chart.Mark.new(.Text(options))
+    text.x = [.Field("name")]
+    text.y = [.Field("value")]
+    text.data = .Some(note)
+    sanguine.chart.Chart { data: table, marks: [bar, text] }
+}
+
+test "labels and long texts take time in proportion to their count" {
+    let small = time_of(make_long(1_000)?)?
+    let large = time_of(make_long(16_000)?)?
+    // Linear work takes 16 times as long, and a repeated scan takes 256 times as long.
+    if large > small * 64 { std.r#test.fail_msg("${small} ns grew to ${large} ns") }
+}
+
 /// Parses the document, and returns the number of elements at its root.
 priv fn count_roots(svg: [u8]) -> u64 fails { xml.Error } {
     let scanner = xml.Scanner.new()

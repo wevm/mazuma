@@ -66,6 +66,17 @@ test "the out option writes the SVG to a file and reports its path" {
     assert served.out.contains("\"bytes\": ${served.file.len()}")
 }
 
+test "a text above the limit fails, because each row of a label repeats it" {
+    let long = "0123456789".repeat(101)
+    let data = r#""data":[{"k":"a","v":1,"t":"T"}]"#.replace("T", long)
+    for part in ["\"label\":\"${long}\"", r#""label":"{t}""#] {
+        let mark = r#"{"type":"bar","x":"k","y":"v",PART}"#.replace("PART", part)
+        let served = serve(["draw"], "{${data},\"marks\":[${mark}]}")?
+        assert served.exit == 1
+        assert served.out.contains("marks[0].label: a text holds 1000 bytes or fewer")
+    }
+}
+
 test "a quoted name keeps its comma" {
     let served = serve(["draw", "--y", "city"], "city,people\n\"Portland, Maine\",68408\n")?
     assert served.exit == 0

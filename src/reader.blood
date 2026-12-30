@@ -1,6 +1,10 @@
 /// Reads values from JSON, and names the place of each mistake.
 namespace sanguine.reader
 
+/// The largest text in a chart file, in bytes. Cells of the data hold more. A label repeats its
+/// text for each row, so a long one would make a drawing far larger than its chart.
+pub const TEXT_MAX: u64 = 1000
+
 /// An object in a chart file, with its place.
 pub struct Reader { priv value: std.json.Value, priv path: str }
 
@@ -14,15 +18,18 @@ pub fn parse(text: str) -> std.json.Value fails { sanguine.Error } {
     }
 }
 
-/// Opens an object. A key outside `known` is a mistake.
+/// Opens an object. A key outside `known` is a mistake, and so is a long text.
 pub fn Reader.open(
     value: std.json.Value, path: str, known: [str],
 ) -> Reader fails { sanguine.Error } {
     assert known.len > 0
-    let .Object { keys, .. } = value else { fail refuse(path, "expected an object") }
-    for key in keys.view_of() {
-        if holds(known, key) { continue }
-        fail refuse(join(path, key), "unknown key, expected one of: ${list(known)}")
+    let .Object { keys, values } = value else { fail refuse(path, "expected an object") }
+    assert keys.len() == values.len()
+    for i in 0..keys.len() {
+        if !holds(known, keys[i]) {
+            fail refuse(join(path, keys[i]), "unknown key, expected one of: ${list(known)}")
+        }
+        if values[i] is .Str { value: text } { check_length(path, keys[i], text)? }
     }
     Reader { value: value.clone(), path: path.clone() }
 }
@@ -114,6 +121,12 @@ pub fn to_number(value: std.json.Number) -> f64 {
 pub fn refuse(path: str, message: str) -> sanguine.Error {
     assert !message.is_empty()
     sanguine.Error { path: path.clone(), message: message.clone() }
+}
+
+/// Refuses a text at a key when it is longer than the limit.
+pub fn check_length(path: str, key: str, text: str) fails { sanguine.Error } {
+    if text.len() <= TEXT_MAX { return }
+    fail refuse(join(path, key), "a text holds ${TEXT_MAX} bytes or fewer")
 }
 
 /// Returns whether a list holds a name.

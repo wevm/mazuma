@@ -44,7 +44,7 @@ priv fn label_value(entry: Entry, is_own: bool) -> f64 {
 }
 
 /// Returns the largest count of decimals among the labels of a mark.
-priv fn label_places(plan: Plan, m: u64, is_own: bool) -> u64 {
+priv fn count_places(plan: Plan, m: u64, is_own: bool) -> u64 {
     let most: u64 = 0
     for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
         let entry = plan.entries[i]
@@ -68,13 +68,12 @@ priv fn entry_text(
 ) -> str fails { sanguine.Error } {
     let entry = plan.entries[i]
     let place = plan.places[entry.mark]
-    let is_own = is_placed(chart.marks[entry.mark]) || !(chart.marks[entry.mark].kind is .Bar(_))
     let words = Words {
         name: plan.series[entry.series].name.clone(),
         category: position_name(plan.tracks[base_track(place)], entry.base),
-        value: label_value(entry, is_own),
+        value: label_value(entry, place.is_own),
         share: entry.share,
-        places: label_places(plan, entry.mark, is_own),
+        places: place.decimals,
     }
     fill_template(chart, plan, entry.mark, entry.row, label.text, words)?
 }
@@ -89,18 +88,19 @@ priv fn fill_template(
     let format = own ?? value_format(plan, value_track(plan.places[m]))?
     if template.is_empty() { return format.label(words.value, words.places) }
     let out = ""
-    let rest = template.clone()
+    let start: u64 = 0
     for _ in 0..64 {
-        let .Some(open) = find_byte(rest, '{') else { break }
-        out.push(rest[0..open])
-        let .Some(length) = find_byte(rest[open..], '}') else {
+        let .Some(before) = find_byte(template[start..], '{') else { break }
+        let open = start + before
+        out.push(template[start..open])
+        let .Some(length) = find_byte(template[open..], '}') else {
             fail refuse("${path}.label", "a brace opens and does not close")
         }
-        let key = rest[open + 1..open + length].clone()
-        out.push(template_value(chart, m, row, key, format, words)?)
-        rest = rest[open + length + 1..].clone()
+        out.push(template_value(chart, m, row, template[open + 1..open + length], format, words)?)
+        start = open + length + 1
     }
-    out.push(rest)
+    out.push(template[start..])
+    sanguine.reader.check_length(path, "label", out)?
     out
 }
 
@@ -199,7 +199,7 @@ priv fn label_spot(
             category,
             value: spot.value ?? 0.0,
             share: spot.shade ?? 0.0,
-            places: label_places(plan, spot.mark, true),
+            places: place.decimals,
         }
         text = fill_template(chart, plan, spot.mark, spot.row, label.text, words)?
     }

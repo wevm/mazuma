@@ -18,14 +18,14 @@ A chart file is JSON. It holds the data and a list of marks. Sanguine paints the
 }
 ```
 
-An unknown key is an error. The message names its place, such as `marks[0].colour`.
+An unknown key is an error. The message names its place, such as `marks[0].colour`. A text outside `data` holds 1,000 bytes or fewer, and so does each label.
 
 ## Chart
 
 | Key | Value | Default |
 |---|---|---|
 | `data` | List of objects. Each value is text, a number, a boolean, or null | Required |
-| `marks` | List of 1 to 32 marks | Required |
+| `marks` | List of 1 to 256 marks | Required |
 | `axes` | `x` and `y`, each with the keys below | |
 | `title`, `subtitle` | Text above the plot | |
 | `summary` | `"average"`, `"last"`, or `"total"`: the key number above the plot | |

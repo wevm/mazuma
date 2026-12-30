@@ -23,6 +23,7 @@ pub fn Table.new(names: [str]) -> Table fails { sanguine.Error } {
     if names.len() > COLUMNS_MAX { fail refuse("data has more than ${COLUMNS_MAX} columns") }
     let table = Table { names: [], columns: [] }
     for name in names {
+        sanguine.reader.check_length("data", "", name)?
         if table.find(name) is .Some(_) { fail refuse("data has two columns named '${name}'") }
         table.names.push(name.clone())
         table.columns.push([])

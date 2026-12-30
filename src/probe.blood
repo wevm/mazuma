@@ -123,7 +123,7 @@ priv fn find_entries(
     assert m < plan.entry_spans.len()
     let place = plan.places[m]
     let format = read_format(chart, plan, m)?
-    let places = label_places(plan, m, true)
+    let places = count_places(plan, m, true)
     let is_bar = chart.marks[m].kind is .Bar(_)
     let paths = Vec.filled<Option<u64>>(plan.series.len(), .None)
     for i in items.0..items.1 {
@@ -237,7 +237,7 @@ priv fn describe_spot(
     let y = position_text(plan, place.y, (spot.y1 + spot.y2) / 2.0)?
     if mark.kind is .Cell {
         if spot.value is .Some(value) {
-            reading.text = format.label(value, label_places(plan, spot.mark, true))
+            reading.text = format.label(value, place.decimals)
         }
         let title = if y.is_empty() { x } else if x.is_empty() { y } else { "${x}, ${y}" }
         return Found { along, title, readings: [reading] }

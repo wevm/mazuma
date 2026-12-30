@@ -59,15 +59,26 @@ pub fn wrap(line: str, size_px: f64, weight: Weight, limit_px: f64) -> Vec<str> 
     let lines: Vec<str> = []
     let start: u64 = 0
     let last: u64 = 0
-    for at in 0..line.len() + 1 {
-        if at < line.len() && line.byte(at) != ' ' { continue }
-        // The text before this space is one word longer than the last one that fits.
-        if last > start && width(line[start..at], size_px, weight) > limit_px {
-            lines.push(line[start..last].clone())
-            start = last + 1
+    let at: u64 = 0
+    // The widths from the start of the line to this letter, and to the last space.
+    let used = 0.0
+    let kept = 0.0
+    // The space at the end closes the last word.
+    for scalar in "${line} ".chars() {
+        if scalar == ' ' {
+            // The text before this space is one word longer than the last one that fits.
+            if last > start && used * size_px / 1000.0 > limit_px {
+                lines.push(line[start..last].clone())
+                start = last + 1
+                used -= kept + advance(scalar, weight)
+            }
+            last = at
+            kept = used
         }
-        last = at
+        used += advance(scalar, weight)
+        at += scalar_len(scalar)
     }
+    assert at == line.len() + 1
     lines.push(line[start..].clone())
     assert !lines.is_empty()
     lines
