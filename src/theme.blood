@@ -117,7 +117,7 @@ pub fn Theme.with_corners(move theme: Theme, corners: sanguine.chart.Corners) ->
 /// Returns the size and weight of a kind of text.
 pub fn Theme.type_of(_theme: Theme, part: sanguine.scene.Part) -> Type {
     match part {
-        .Title => Type { size: 17.0, line: 22.0, weight: .Semibold },
+        .Title => Type { size: 17.0, line: 22.0, weight: .Regular },
         .Summary => Type { size: 28.0, line: 34.0, weight: .Bold, is_rounded: true },
         .Caption | .LegendLabel => Type { size: 13.0, line: 18.0, weight: .Regular },
         .RuleLabel | .ValueLabel => Type { size: 11.0, line: 13.0, weight: .Semibold },
@@ -241,7 +241,7 @@ priv fn Theme.draw_text(
     theme: Theme, scene: sanguine.scene.Scene, text: sanguine.scene.Text, mut shapes: Vec<Shape>,
 ) {
     let is_label = text.part is .RuleLabel | .ValueLabel
-    let is_loud = is_label || text.part is .Title | .Summary
+    let is_loud = is_label || text.part is .Summary
     let paint = if is_loud { theme.label } else { theme.quiet }
     let halo: Option<Paint> = if is_label { .Some(theme.background) } else { .None }
     if text.behind is .Series { index, shade } {

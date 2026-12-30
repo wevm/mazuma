@@ -1,7 +1,7 @@
 <h1 align="center">sanguine</h1>
 
 <p align="center">
-  Headless charts in Blood. One core draws every chart.
+  Tiny chart engine, in Blood.
 </p>
 
 <p align="center">

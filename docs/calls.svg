@@ -91,7 +91,7 @@
 <rect x="105.63" y="301.5" width="14" height="9" rx="0" fill="#70BCFF" class="sg-fill-0C5E9C-1000"/>
 <rect x="119.63" y="301.5" width="14" height="9" rx="0" fill="#38A2FF" class="sg-fill-0677CE-1000"/>
 <rect x="133.63" y="301.5" width="14" height="9" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
-<text x="20" y="36.95" font-size="17" font-weight="600" fill="#000000" class="sg-fill-FFFFFF-1000">Calls by Hour</text>
+<text x="20" y="36.95" font-size="17" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Calls by Hour</text>
 <text x="20" y="310.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">calls</text>
 <text x="56.09" y="310.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">27</text>
 <text x="152.63" y="310.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">106</text>

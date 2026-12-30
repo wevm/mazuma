@@ -10,7 +10,7 @@
 <path d="M145.77 124.48L369.62 124.48L369.62 143.52L145.77 143.52L145.77 124.48Z" fill="#0088FF" class="sg-fill-3"/>
 <path d="M145.77 152.48L246.89 152.48L246.89 171.52L145.77 171.52L145.77 152.48Z" fill="#0088FF" class="sg-fill-3"/>
 <path d="M145.77 180.48L207.63 180.48L207.63 199.52L145.77 199.52L145.77 180.48Z" fill="#0088FF" class="sg-fill-3"/>
-<text x="20" y="36.95" font-size="17" font-weight="600" fill="#000000" class="sg-fill-4">Revenue by Region</text>
+<text x="20" y="36.95" font-size="17" fill="#6C6C70" class="sg-fill-5">Revenue by Region</text>
 <text x="145.77" y="221.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$0</text>
 <text x="354.19" y="221.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$250K</text>
 <text x="562.62" y="221.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$500K</text>
