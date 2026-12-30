@@ -20,14 +20,9 @@ pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
     Chart.from_json(sanguine.reader.parse(text)?)?
 }
 
-/// Reads a chart from a JSON value.
-pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
-    Chart.with_rows(value, .None)?
-}
-
 /// Reads a chart from a JSON value. `rows` replaces its data.
-pub fn Chart.with_rows(
-    value: std.json.Value, move rows: Option<sanguine.table.Table>,
+pub fn Chart.from_json(
+    value: std.json.Value, move rows: Option<sanguine.table.Table> = .None,
 ) -> Chart fails { sanguine.Error } {
     let r = sanguine.reader.Reader.open(value, "", KEYS)?
     let textures: Vec<sanguine.paint.Texture> = []
