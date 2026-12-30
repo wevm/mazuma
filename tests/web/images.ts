@@ -51,7 +51,8 @@ for (const [address, width] of Object.keys(pages).map((address) => {
     const viewport = { height: 600, width }
     const page = await browser.newPage({ colorScheme, deviceScaleFactor: 2, viewport })
     await page.goto(new URL(address, server.url).href, { waitUntil: 'networkidle' })
-    await page.evaluate(() => document.fonts.ready)
+    // The tooltip can be the first text in a font, and its width decides its place.
+    await page.evaluate(() => Promise.all([...document.fonts].map((font) => font.load())))
     const box = await page.locator('.sanguine').boundingBox()
     if (!box) throw new Error(`${address} holds no chart.`)
     await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.6)
