@@ -1,0 +1,13 @@
+{
+  "title": "Orders by Region",
+  "data": [
+    { "region": "Americas", "orders": 48 },
+    { "region": "Europe", "orders": 32 },
+    { "region": "Asia", "orders": 20 }
+  ],
+  "marks": [
+    { "type": "arc", "value": "orders", "outer": 0.5, "label": { "position": "inside", "text": "{name}" } },
+    { "type": "arc", "data": [{ "region": "US", "orders": 36 }, { "region": "Brazil", "orders": 12 }, { "region": "Germany", "orders": 18 }, { "region": "France", "orders": 14 }, { "region": "Japan", "orders": 20 }], "value": "orders", "inner": 0.55, "outer": 0.8, "gap": 2, "label": "{name} {value}" }
+  ],
+  "width": 480
+}

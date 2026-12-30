@@ -1,0 +1,13 @@
+{
+  "title": "Budget",
+  "data": [
+    { "part": "People and contractors", "cost": 62 },
+    { "part": "Rent and equipment", "cost": 21 },
+    { "part": "Travel", "cost": 9 },
+    { "part": "Everything else", "cost": 8 }
+  ],
+  "marks": [
+    { "type": "arc", "value": "cost", "inner": 0.5 }
+  ],
+  "width": 300
+}

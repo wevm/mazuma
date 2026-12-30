@@ -1,0 +1,16 @@
+{
+  "title": "Company",
+  "data": {
+    "name": "Company",
+    "children": [
+      { "name": "Engineering", "children": [{ "name": "Frontend", "value": 25 }, { "name": "Backend", "children": [{ "name": "API", "value": 12 }, { "name": "Data", "value": 8 }] }, { "name": "QA", "value": 15 }] },
+      { "name": "Sales", "children": [{ "name": "Direct", "value": 25 }, { "name": "Partners", "value": 15 }] },
+      { "name": "Marketing", "children": [{ "name": "Content", "value": 18 }, { "name": "Ads", "value": 12 }] },
+      { "name": "Support", "value": 20 }
+    ]
+  },
+  "marks": [
+    { "type": "tree", "layout": "sunburst" }
+  ],
+  "width": 480
+}

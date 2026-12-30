@@ -1,0 +1,14 @@
+{
+  "title": "Fees by Method",
+  "summary": "total",
+  "data": [
+    { "method": "Card", "fees": 41200 },
+    { "method": "Bank", "fees": 18900 },
+    { "method": "Wallet", "fees": 12300 },
+    { "method": "Cash", "fees": 5200 }
+  ],
+  "marks": [
+    { "type": "arc", "value": "fees", "inner": 0.62, "format": "$," }
+  ],
+  "width": 480
+}

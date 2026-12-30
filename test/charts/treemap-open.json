@@ -1,0 +1,15 @@
+{
+  "title": "Bundle Size",
+  "data": {
+    "name": "app",
+    "children": [
+      { "name": "react", "children": [{ "name": "dom", "value": 130 }, { "name": "core", "value": 9 }, { "name": "scheduler", "value": 6 }] },
+      { "name": "charts", "children": [{ "name": "scale", "value": 22 }, { "name": "layout", "value": 41 }, { "name": "paint", "value": 18 }, { "name": "svg", "value": 27 }] },
+      { "name": "app", "children": [{ "name": "routes", "value": 35 }, { "name": "forms", "value": 24 }, { "name": "auth", "value": 12 }, { "name": "home", "value": 16 }] }
+    ]
+  },
+  "marks": [
+    { "type": "tree", "drill": true, "root": [1] }
+  ],
+  "width": 480
+}

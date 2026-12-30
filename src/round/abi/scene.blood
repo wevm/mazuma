@@ -1,0 +1,121 @@
+/// The scene of a round chart as JSON, for a program that paints its own chart.
+namespace sanguine.round.abi
+
+priv fn write_scene(scene: sanguine.round.Scene) -> std.bytes.Bytes {
+    let w = sanguine.page.Writer.new()
+    sanguine.page.open_scene(mut w, scene.base)
+    for item in scene.items { write_item(mut w, item) }
+    sanguine.page.close_scene(mut w, scene.base)
+    w.finish()
+}
+
+/// Writes the marks for a host that replaces some of them. `place` is the place of the shape among
+/// the elements of the picture.
+priv fn write_marks(
+    chart: sanguine.round.Chart, theme: sanguine.theme.Theme, look: sanguine.svg.Appearance,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scene = sanguine.round.arrange(chart, theme)?
+    let drawing = sanguine.round.draw_scene(theme, scene)
+    let first = sanguine.svg.count_leads(drawing, look)
+    let w = sanguine.page.Writer.new()
+    w.open('[')
+    for i in 0..scene.items.len() {
+        let .Some(place) = drawing.places[i] else { continue }
+        let owner: Option<(u64, Option<u64>)> = .None
+        if scene.items[i] is .Plain(plain) { owner = sanguine.page.owner_of(plain) }
+        else if scene.items[i].fact() is .Some(fact) {
+            owner = .Some((fact.mark, .Some(fact.series)))
+        }
+        let .Some(found) = owner else { continue }
+        assert found.0 < chart.marks.len()
+        w.open('{')
+        w.pair("place", (place + first).to_f64())
+        w.pair("mark", found.0.to_f64())
+        if found.1 is .Some(series) { w.word("name", scene.base.series[series].name) }
+        w.key("color")
+        sanguine.page.write_paint(mut w, sanguine.round.item_color(theme, scene, scene.items[i]))
+        w.key("item")
+        write_item(mut w, scene.items[i])
+        w.close('}')
+    }
+    w.close(']')
+    w.finish()
+}
+
+priv fn write_item(mut w: sanguine.page.Writer, item: sanguine.round.Item) {
+    if item is .Plain(plain) { return sanguine.page.write_item(mut w, plain) }
+    w.open('{')
+    w.word("type", match item {
+        .Band(_) => "link",
+        .Block(_) => "node",
+        .Frame(_) => "ring",
+        .Piece(_) => "slice",
+        .Plain(_) => "",
+        .Pointer(_) => "needle",
+        .Stage(_) => "stage",
+        .Track(_) => "track",
+    })
+    if item.fact() is .Some(fact) { write_fact(mut w, fact) }
+    match item {
+        .Band(band) => {
+            w.pair("width", band.width)
+            for part in [
+                ("x1", band.from.x), ("y1", band.from.y), ("x2", band.to.x), ("y2", band.to.y),
+            ] { w.pair(part.0, part.1) }
+            write_outline(mut w, band.path())
+        }
+        .Block(block) => {
+            sanguine.page.write_rect(mut w, block.rect)
+            w.pair("depth", block.depth.to_f64())
+            w.pair("branch", if block.is_branch { 1.0 } else { 0.0 })
+        }
+        .Frame(segments) => { write_outline(mut w, segments) }
+        .Piece(piece) => {
+            sanguine.page.write_shade(mut w, piece.shade)
+            write_slice(mut w, piece.slice)
+            write_outline(mut w, piece.slice.outline(piece.gap, piece.radius))
+        }
+        .Plain(_) => {}
+        .Pointer(pointer) => {
+            for part in [
+                ("x", pointer.center.x), ("y", pointer.center.y), ("tip_x", pointer.tip.x),
+                ("tip_y", pointer.tip.y),
+            ] { w.pair(part.0, part.1) }
+            write_outline(mut w, pointer.outline())
+        }
+        .Stage(stage) => {
+            for part in [
+                ("x", stage.middle), ("y", stage.y), ("height", stage.height),
+                ("upper", stage.upper), ("lower", stage.lower),
+            ] { w.pair(part.0, part.1) }
+            write_outline(mut w, stage.outline())
+        }
+        .Track(slice) => { write_slice(mut w, slice) }
+    }
+    w.close('}')
+}
+
+priv fn write_fact(mut w: sanguine.page.Writer, fact: sanguine.round.Fact) {
+    w.pair("mark", fact.mark.to_f64())
+    w.pair("series", fact.series.to_f64())
+    w.pair("row", fact.row.to_f64())
+    w.word("label", fact.name)
+    w.key("value")
+    w.value(fact.value)
+    w.key("share")
+    w.value(fact.share)
+}
+
+/// Writes the center, the two radii, and the two angles.
+priv fn write_slice(mut w: sanguine.page.Writer, slice: sanguine.round.Slice) {
+    for part in [
+        ("x", slice.center.x), ("y", slice.center.y), ("inner", slice.inner),
+        ("outer", slice.outer), ("start", slice.start), ("end", slice.end),
+    ] { w.pair(part.0, part.1) }
+}
+
+priv fn write_outline(mut w: sanguine.page.Writer, segments: [sanguine.curve.Segment]) {
+    let out = std.bytes.Bytes.new()
+    sanguine.svg.push_segments(mut out, segments)
+    w.word("d", out.to_str() ?? "")
+}

@@ -234,13 +234,14 @@
 ## Layout
 
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
+- **Charts without straight axes live in `src/round/`.** The namespace `sanguine.round` is a part of the core. It lays out circles, funnels, trees, and flows, and it uses the axes, labels, and paint of the core. The command line and the server hold both parts.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`. `testing.blood` replaces its host services in a test, and no build contains this file.
 - **The theme files live in `themes/`.** `scripts/generate_themes.ts` copies them to each host after a change. The `sanguine.theme` namespace reads a theme and paints with it. `src/themes/` holds the files for the command line and the server.
 - **The theme rules live beside the themes.** `themes/themes.test.ts` draws each theme in light and dark. It checks contrast, color blindness, and the size of the text.
 - **The approved images lie beside their tests.** `src/cli/draw.images/` holds the charts of the command line, and `panel.images/` holds the tooltips. `test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
 - **The tools for tests live in `test/`.** `browsers.ts` opens whole pages, and `browser/` serves the tests inside a page. `fuzz/`, `server/`, and `recharts/` hold generators, hosts, and recordings. `blood/` is the package `sanguine.testing`, and no build contains it.
 - **Each test project has one CI job.** `vitest.config.ts` puts each file into `core`, `server`, `web`, or `browser`. The job Web runs the last two. `core` takes every file that no other project names.
-- **The WebAssembly host lives in `src/abi/`.** It is the `sanguine.abi` package. It exports one function. `src/page/` writes the SVG, the HTML, and the scene, and the style of the tooltip is part of it.
+- **The WebAssembly host lives in `src/abi/`.** It is the `sanguine.abi` package. It exports one function for charts with straight axes. `src/round/abi/` exports the same function for the others, so a page loads one of the two files. `src/page/` writes the SVG, the HTML, and the scene for both. The style of the tooltip is part of it.
 - **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers. `src/cli/serve.blood` is its native host, and `src/server/abi/` exports it for the handler in TypeScript.
 - **The web package lives in `bindings/ts/`.** `bun run build` compiles the core and packs the library. `src/internal/abi.ts` and `server_abi.ts` come from `scripts/generate_abi.ts`. The server has its own `.wasm` file, and browsers never load it.
 - **The web package proves its own contents.** `scripts/package.test.ts` checks the packed files and the size budgets. `src/index.test.ts` compares the library with the command line. `src/react/` holds the tests for React.

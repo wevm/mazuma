@@ -98,7 +98,35 @@ priv fn render(
     options: Draw,
 ) -> std.bytes.Bytes needs { std.sys.Fs, std.sys.Stdio } fails { sanguine.Error, std.sys.IoError } {
     let input = read_input(options)?
+    let appearance = match options.appearance {
+        .Auto => sanguine.svg.Appearance.Auto,
+        .Light => sanguine.svg.Appearance.Light,
+        .Dark => sanguine.svg.Appearance.Dark,
+    }
+    if input.trim().starts_with("{") {
+        if has_mark_options(options) {
+            let marks = "--x, --y, --bar, --fill, or --number"
+            fail refuse("a chart file describes its own marks, so it takes no ${marks}")
+        }
+        let value = sanguine.reader.parse(input)?
+        if sanguine.round.claims(value) {
+            let round = sanguine.round.Chart.from_json(value)?
+            let theme = frame_chart(options, mut round.base)?
+            return sanguine.round.draw(round, theme, appearance)?
+        }
+        let chart = sanguine.chart.Chart.from_json(value)?
+        let theme = frame_chart(options, mut chart)?
+        return sanguine.draw(chart, theme, appearance)?
+    }
     let chart = make_chart(options, input)?
+    let theme = frame_chart(options, mut chart)?
+    sanguine.draw(chart, theme, appearance)?
+}
+
+/// Puts the options around the marks on a chart, and returns its theme.
+priv fn frame_chart(
+    options: Draw, mut chart: sanguine.chart.Chart,
+) -> sanguine.theme.Theme needs { std.sys.Fs } fails { sanguine.Error } {
     if options.title is .Some(title) { chart.title = title.clone() }
     if options.subtitle is .Some(subtitle) { chart.subtitle = subtitle.clone() }
     if options.width is .Some(width) { chart.width = width }
@@ -112,14 +140,8 @@ priv fn render(
     if options.summary is .Some(summary) {
         chart.summary = match summary { .Average => .Average, .Last => .Last, .Total => .Total }
     }
-    let appearance = match options.appearance {
-        .Auto => sanguine.svg.Appearance.Auto,
-        .Light => sanguine.svg.Appearance.Light,
-        .Dark => sanguine.svg.Appearance.Dark,
-    }
     if options.theme is .Some(name) { chart.theme = read_theme(name)? }
-    let theme = sanguine.theme_of(chart, sanguine.themes.find)?
-    sanguine.draw(chart, theme, appearance)?
+    sanguine.theme_of(chart, sanguine.themes.find)?
 }
 
 /// Returns the theme with a name, or the one in a file.
@@ -155,17 +177,9 @@ priv fn read_input(
     }
 }
 
-/// Reads a chart file as it is. For plain data, the options describe one bar mark.
+/// Makes a chart from plain data. The options describe its marks.
 priv fn make_chart(options: Draw, input: str) -> sanguine.chart.Chart fails { sanguine.Error } {
-    let head = input.trim()
-    if head.starts_with("{") {
-        if has_mark_options(options) {
-            let marks = "--x, --y, --bar, --fill, or --number"
-            fail refuse("a chart file describes its own marks, so it takes no ${marks}")
-        }
-        return sanguine.chart.Chart.parse(input)?
-    }
-    let data = if head.starts_with("[") {
+    let data = if input.trim().starts_with("[") {
         sanguine.table.Table.from_json(sanguine.reader.parse(input)?)?
     } else {
         parse_csv(input)?

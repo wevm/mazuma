@@ -1,0 +1,327 @@
+/// Places a flow: nodes in columns, and links as wide as their amounts.
+///
+/// The method is that of d3-sankey. Each node moves toward the weighted middle of its neighbors,
+/// from the right to the left and back, and nodes that overlap then move apart.
+namespace sanguine.round
+
+/// The number of passes. Each one moves the nodes by a little less.
+priv const PASSES: u64 = 32
+priv const COOLING: f64 = 0.99
+
+/// A node on its way to a place.
+@derive(Copy)
+priv struct Berth { column: u64, value: f64, y: f64 = 0.0, height: f64 = 0.0 }
+
+/// The links at each node, as two lists for all nodes.
+priv struct Ties {
+    /// The part of `links` that belongs to each node, and one more end.
+    spans: Vec<u64>
+    links: Vec<u64>
+}
+
+/// Names the series of a flow, and returns its nodes as parts.
+priv fn name_nodes(
+    chart: Chart, m: u64, flow: Flow, mut stock: Stock,
+) -> Vec<Part> fails { sanguine.Error } {
+    let mark = chart.base.marks[m]
+    let is_split = mark.fill is .Field(_)
+    let berths = settle_columns(flow, m)?
+    let shared = mark.name.clone() ?? ""
+    let parts: Vec<Part> = []
+    for node in 0..flow.names.len() {
+        let name = if is_split { flow.names[node] } else { shared }
+        let series = sanguine.layout.add_series(mut stock.plan, mark, m, name, is_split)
+        if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
+            let most = sanguine.layout.SERIES_MAX
+            fail sanguine.reader.refuse("marks[${m}]", "a chart holds ${most} series or fewer")
+        }
+        let value = berths[node].value
+        let own = flow.names[node].clone()
+        parts.push(Part { name: own, value, weight: value, row: node, series })
+    }
+    parts
+}
+
+/// Lists the links that leave each node, or the links that reach it.
+priv fn tie(flow: Flow, is_source: bool) -> Ties {
+    let count = flow.names.len()
+    let spans = Vec.filled<u64>(count + 1, 0)
+    for link in flow.links {
+        let node = if is_source { link.from } else { link.to }
+        spans[node + 1] += 1
+    }
+    for node in 0..count { spans[node + 1] += spans[node] }
+    let next = [spans[node] for node in 0..count]
+    let links = Vec.filled<u64>(flow.links.len(), 0)
+    for i in 0..flow.links.len() {
+        let node = if is_source { flow.links[i].from } else { flow.links[i].to }
+        links[next[node]] = i
+        next[node] += 1
+    }
+    assert spans[count] == flow.links.len()
+    Ties { spans, links }
+}
+
+/// Finds the column of each node: the longest way to it. A node on a loop has none, and Kahn's
+/// method never reaches it.
+priv fn settle_columns(flow: Flow, m: u64) -> Vec<Berth> fails { sanguine.Error } {
+    let count = flow.names.len()
+    let berths = Vec.filled<Berth>(count, Berth { column: 0, value: 0.0 })
+    let ins = Vec.filled<f64>(count, 0.0)
+    let outs = Vec.filled<f64>(count, 0.0)
+    let waits = Vec.filled<u64>(count, 0)
+    for link in flow.links {
+        outs[link.from] += link.value
+        ins[link.to] += link.value
+        waits[link.to] += 1
+    }
+    let queue = [node for node in 0..count if waits[node] == 0]
+    let leaving = tie(flow, true)
+    let at: u64 = 0
+    let last: u64 = 0
+    while at < queue.len() {
+        assert at < count
+        let node = queue[at]
+        at += 1
+        berths[node].value = std.f64.max(ins[node], outs[node])
+        last = std.num.max(last, berths[node].column)
+        for k in leaving.spans[node]..leaving.spans[node + 1] {
+            let to = flow.links[leaving.links[k]].to
+            berths[to].column = std.num.max(berths[to].column, berths[node].column + 1)
+            waits[to] -= 1
+            if waits[to] == 0 { queue.push(to) }
+        }
+    }
+    if at < count {
+        // A node after the loop waits too. The way back from it ends inside the loop.
+        let before = Vec.filled<u64>(count, 0)
+        let stuck: u64 = 0
+        for link in flow.links {
+            if waits[link.from] > 0 { before[link.to] = link.from; stuck = link.from }
+        }
+        for _ in 0..count { stuck = before[stuck] }
+        let name = flow.names[stuck]
+        fail sanguine.reader.refuse("marks[${m}]", "the flow goes in a circle through '${name}'")
+    }
+    if flow.is_justified {
+        for node in 0..count {
+            let is_end = leaving.spans[node] == leaving.spans[node + 1]
+            if is_end { berths[node].column = last }
+        }
+    }
+    berths
+}
+
+/// Moves the nodes to their heights. The time is a fixed number of passes over links and nodes.
+priv fn settle_heights(
+    flow: Flow, height: f64, gap: f64, mut berths: Vec<Berth>,
+) -> f64 {
+    let columns: Vec<Vec<u64>> = []
+    for node in 0..berths.len() {
+        while columns.len() <= berths[node].column { columns.push([]) }
+        columns[berths[node].column].push(node)
+    }
+    let space = gap
+    for column in columns {
+        // A crowded column has thinner gaps, and half of the height stays for the nodes.
+        if column.len() < 2 { continue }
+        space = std.f64.min(space, height / 2.0 / (column.len() - 1).to_f64())
+    }
+    let unit = std.f64.INFINITY
+    for column in columns {
+        let total = 0.0
+        for node in column { total += berths[node].value }
+        let room = height - space * (std.num.max(column.len(), 1) - 1).to_f64()
+        if total > 0.0 { unit = std.f64.min(unit, room / total) }
+    }
+    if !unit.is_finite() { unit = 0.0 }
+    for column in columns {
+        for k in 0..column.len() {
+            berths[column[k]].y = k.to_f64()
+            berths[column[k]].height = berths[column[k]].value * unit
+        }
+    }
+    let leaving = tie(flow, true)
+    let coming = tie(flow, false)
+    part_columns(columns, height, space, mut berths)
+    let pull = 1.0
+    for _ in 0..PASSES {
+        pull *= COOLING
+        for k in 0..columns.len() {
+            pull_column(flow, columns[columns.len() - 1 - k], leaving, true, pull, mut berths)
+        }
+        part_columns(columns, height, space, mut berths)
+        for column in columns { pull_column(flow, column, coming, false, pull, mut berths) }
+        part_columns(columns, height, space, mut berths)
+    }
+    unit
+}
+
+/// Moves each node of a column toward the weighted middle of its neighbors on one side.
+priv fn pull_column(
+    flow: Flow, column: [u64], ties: Ties, is_source: bool, pull: f64, mut berths: Vec<Berth>,
+) {
+    assert pull <= 1.0
+    for node in column {
+        let total = 0.0
+        let weighted = 0.0
+        for k in ties.spans[node]..ties.spans[node + 1] {
+            let link = flow.links[ties.links[k]]
+            let other = berths[if is_source { link.to } else { link.from }]
+            total += link.value
+            weighted += (other.y + other.height / 2.0) * link.value
+        }
+        if total <= 0.0 { continue }
+        let middle = berths[node].y + berths[node].height / 2.0
+        berths[node].y += (weighted / total - middle) * pull
+    }
+}
+
+/// Moves the nodes of each column apart: down from the top first, and then up from the bottom.
+priv fn part_columns(
+    columns: [Vec<u64>], height: f64, gap: f64, mut berths: Vec<Berth>,
+) {
+    for column in columns {
+        let order = sanguine.order.rank([(berths[node].y, 0.0) for node in column])
+        let next = 0.0
+        for place in order {
+            let node = column[place]
+            berths[node].y = std.f64.max(berths[node].y, next)
+            next = berths[node].y + berths[node].height + gap
+        }
+        let limit = height
+        for k in 0..order.len() {
+            let node = column[order[order.len() - 1 - k]]
+            let over = berths[node].y + berths[node].height - limit
+            if over <= 0.0 { break }
+            berths[node].y -= over
+            limit = berths[node].y - gap
+        }
+    }
+}
+
+/// Returns the distance from the top of a node to each of its links, on one side. The links have
+/// the order of their other ends, so that they do not cross near the node.
+priv fn stack_links(
+    flow: Flow, berths: [Berth], unit: f64, is_source: bool,
+) -> Vec<f64> {
+    let ties = tie(flow, is_source)
+    let tops = Vec.filled<f64>(flow.links.len(), 0.0)
+    for node in 0..berths.len {
+        let own = ties.links[ties.spans[node]..ties.spans[node + 1]].to_vec()
+        let keys: Vec<(f64, f64)> = []
+        for i in own {
+            let other = if is_source { flow.links[i].to } else { flow.links[i].from }
+            keys.push((berths[other].y, 0.0))
+        }
+        let at: f64 = 0.0
+        for place in sanguine.order.rank(keys) {
+            tops[own[place]] = at
+            at += flow.links[own[place]].value * unit
+        }
+    }
+    tops
+}
+
+/// Places the links first, and the nodes above them.
+priv fn place_flow(
+    chart: Chart, stock: Stock, m: u64, flow: Flow, theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let plot = scene.base.plot
+    if flow.names.is_empty() { return }
+    let berths = settle_columns(flow, m)?
+    let unit = settle_heights(flow, plot.height, flow.node_gap, mut berths)
+    let last: u64 = 0
+    for berth in berths { last = std.num.max(last, berth.column) }
+    let wide = std.f64.min(flow.node_width, plot.width / (last + 1).to_f64() / 2.0)
+    let step = if last > 0 { (plot.width - wide) / last.to_f64() } else { 0.0 }
+    let parts = stock.parts[m]
+    let starts = stack_links(flow, berths, unit, true)
+    let ends = stack_links(flow, berths, unit, false)
+    for i in 0..flow.links.len() {
+        let link = flow.links[i]
+        if link.value <= 0.0 { continue }
+        let width = link.value * unit
+        let from = sanguine.curve.Point {
+            x: plot.x + berths[link.from].column.to_f64() * step + wide,
+            y: plot.y + berths[link.from].y + starts[i] + width / 2.0,
+        }
+        let to = sanguine.curve.Point {
+            x: plot.x + berths[link.to].column.to_f64() * step,
+            y: plot.y + berths[link.to].y + ends[i] + width / 2.0,
+        }
+        let name = "${flow.names[link.from]} → ${flow.names[link.to]}"
+        let whole = berths[link.from].value
+        scene.items.push(.Band(Band {
+            fact: Fact {
+                mark: m, series: parts[link.from].series, row: link.row, name,
+                value: link.value, share: if whole > 0.0 { link.value / whole } else { 0.0 },
+            },
+            from, to, width,
+            bends: (from.x + (to.x - from.x) * flow.curve, to.x - (to.x - from.x) * flow.curve),
+        }))
+    }
+    for node in 0..berths.len() {
+        let berth = berths[node]
+        let rect = sanguine.scene.Rect {
+            x: plot.x + berth.column.to_f64() * step, y: plot.y + berth.y, width: wide,
+            height: berth.height,
+        }
+        let fact = Fact {
+            mark: m, series: parts[node].series, row: node, name: flow.names[node].clone(),
+            value: berth.value,
+        }
+        scene.items.push(.Block(Block { fact, rect }))
+    }
+    if stock.words[m] is .Some(label) {
+        let edge = plot.x + last.to_f64() * step
+        label_nodes(chart, label, m, edge, step - wide, flow.node_gap, theme, mut scene)?
+    }
+}
+
+/// Labels the nodes of a mark. The largest ones come first, and a label that would cover another
+/// one is absent. `edge` is the last column, and `room` is the space between two columns.
+priv fn label_nodes(
+    chart: Chart, label: Label, m: u64, edge: f64, room: f64, gap: f64,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let blocks: Vec<Block> = []
+    for item in scene.items {
+        if item is .Block(block) && block.fact.mark == m { blocks.push(block.clone()) }
+    }
+    for i in sanguine.order.rank([(-block.fact.value, block.rect.y) for block in blocks]) {
+        let block = blocks[i]
+        // Words at the last column stand on its left, because the card ends there.
+        let is_left = room > 0.0 && block.rect.x > edge - 0.5
+        let space = if room > 0.0 { room } else { scene.base.plot.width - block.rect.width }
+        label_node(chart, label, block, is_left, space, gap, theme, mut scene)?
+    }
+}
+
+/// Writes the name and the amount beside a node. A long name ends before the next column.
+priv fn label_node(
+    chart: Chart, label: Label, block: Block, is_left: bool, room: f64, gap: f64,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let fact = block.fact
+    let rect = block.rect
+    let number = format_of(chart, fact.mark)?.text(fact.value)
+    let away = label.offset ?? 6.0
+    let x = if is_left { rect.x - away } else { rect.x + rect.width + away }
+    let y = rect.y + rect.height / 2.0
+    let anchor: sanguine.scene.Anchor = if is_left { .End } else { .Start }
+    let face = theme.type_of(.ValueLabel).face()
+    let space = room - away - 4.0
+    let tail = if fact.name.is_empty() { number.clone() } else { " ${number}" }
+    let words = shorten(fact.name, tail, face, space)
+    if !label.text.is_empty() {
+        words = sanguine.text.fit(word_lines(chart, label, fact, number)?[0].1, face, space)
+    }
+    // Without one letter of its name, a number would belong to any node.
+    if words == " ${number}" || sanguine.text.width(words, face) > space { return }
+    let lines: Vec<(sanguine.scene.Part, str)> = [(.ValueLabel, words)]
+    // Nodes without a gap leave no space for every name.
+    if lines_height(lines, theme) > rect.height + gap || lines[0].1.is_empty() { return }
+    push_lines(lines, x + label.dx, y + label.dy, anchor, .Card, theme, mut scene)
+    scene.base.texts[scene.base.texts.len() - 1].is_optional = true
+}

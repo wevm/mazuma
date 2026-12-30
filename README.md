@@ -13,13 +13,15 @@
 </p>
 
 > [!NOTE]
-> Sanguine is at an early stage. The command line, the web, and a server draw charts. Round marks and Apple platforms come later.
+> Sanguine is at an early stage. The command line, the web, and a server draw charts. Apple platforms come later.
 
 ## Features
 
 - [**Bars**](#bars): upright or level, from every number column of the data
 - [**Lines and areas**](#lines-and-areas): dates, gaps, curves, and streams
 - [**Layers**](#layers): dots, cells, rules, and text on the same plot
+- [**Round charts**](#round-charts): pies, rings, gauges, and radars, with labels that move apart
+- [**Trees and flows**](#trees-and-flows): treemaps that open on a click, sunbursts, funnels, and Sankey diagrams
 - [**Stacks and groups**](#stacks-and-groups): one color for each value of a column
 - [**Key numbers**](#key-numbers): a total, an average, or the last value above the chart
 - [**Axes**](docs/chart.md#axes): linear, log, power, time, and names, and a second axis on the same plot
@@ -208,6 +210,34 @@ A [chart file](docs/chart.md) puts two marks or more on one plot. This one draws
 Cells draw a heatmap from two columns with names and one with numbers.
 
 <img alt="Heatmap of the calls in each hour of a week" src="docs/calls.svg" width="640">
+
+### Round Charts
+
+An `arc` mark draws a pie, a ring, or a gauge. [Polar axes](docs/chart.md#polar-axes) turn areas into a radar, and bars into rings.
+
+```json
+{
+  "title": "Fees by Method",
+  "summary": "total",
+  "data": [
+    { "method": "Card", "fees": 41200 },
+    { "method": "Bank", "fees": 18900 },
+    { "method": "Wallet", "fees": 12300 },
+    { "method": "Cash", "fees": 5200 }
+  ],
+  "marks": [{ "type": "arc", "value": "fees", "inner": 0.62, "format": "$," }]
+}
+```
+
+<img alt="Ring with the fees of four payment methods, and their total in the middle" src="docs/ring.svg" width="480">
+
+### Trees and Flows
+
+A `tree` mark takes nested data, and a `flow` mark takes links between two names. The [reference](docs/chart.md#round-charts) describes both, and the `funnel` mark.
+
+<img alt="Treemap with the size of each module in three packages" src="docs/treemap.svg" width="480">
+
+<img alt="Payments that move from three methods to three results" src="docs/flow.svg" width="640">
 
 ### Key Numbers
 

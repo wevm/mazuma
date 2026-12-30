@@ -1,0 +1,498 @@
+/// Places the nodes of a tree: rectangles in rectangles, or rings around rings.
+namespace sanguine.round
+
+/// The height of the name above a branch.
+priv const HEADER: f64 = 20.0
+
+/// The height of the names of the open branches.
+priv const TRAIL: f64 = 24.0
+
+/// The numbers of a tree that both layouts need.
+pub struct Shoots {
+    /// The node above each node. The root is its own parent.
+    pub parents: Vec<u64>
+    /// The place of each node among its siblings.
+    pub places: Vec<u64>
+    pub sums: Vec<f64>
+    /// The series of each node.
+    pub series: Vec<u64>
+}
+
+/// Returns the nodes right below a node.
+pub fn Nodes.children(nodes: Nodes, node: u64) -> Vec<u64> {
+    assert node < nodes.ends.len()
+    let found: Vec<u64> = []
+    let at = node + 1
+    while at < nodes.ends[node] {
+        found.push(at)
+        assert nodes.ends[at] > at
+        at = nodes.ends[at]
+    }
+    found
+}
+
+pub fn Nodes.is_branch(nodes: Nodes, node: u64) -> bool { nodes.ends[node] > node + 1 }
+
+/// Finds the parents, and adds up the values from the last leaf to the root. A treemap has no space
+/// for a value that its children lack. A sunburst shows it as a gap.
+priv fn grow(tree: Tree) -> Shoots {
+    let nodes = tree.nodes
+    let count = nodes.names.len()
+    assert count > 0
+    let parents = Vec.filled<u64>(count, 0)
+    let places = Vec.filled<u64>(count, 0)
+    for node in 0..count {
+        let place: u64 = 0
+        for child in nodes.children(node) {
+            parents[child] = node
+            places[child] = place
+            place += 1
+        }
+    }
+    let below = Vec.filled<f64>(count, 0.0)
+    let sums = Vec.filled<f64>(count, 0.0)
+    for k in 0..count {
+        let node = count - 1 - k
+        let own = nodes.values[node] ?? 0.0
+        sums[node] = own
+        if nodes.is_branch(node) {
+            let is_open = tree.layout is .Sunburst && own > below[node]
+            sums[node] = if is_open { own } else { below[node] }
+        }
+        if node > 0 { below[parents[node]] += sums[node] }
+    }
+    Shoots { parents, places, sums, series: [] }
+}
+
+/// Names the series of a tree, and returns the parts of its root.
+priv fn name_branches(
+    chart: Chart, m: u64, tree: Tree, mut stock: Stock,
+) -> Vec<Part> fails { sanguine.Error } {
+    let shoots = grow(tree)
+    let _ = paint_nodes(chart, m, tree, shoots, mut stock)?
+    let parts: Vec<Part> = []
+    for node in tree.nodes.children(0) {
+        let value = shoots.sums[node]
+        parts.push(Part {
+            name: tree.nodes.names[node].clone(), value, weight: value, row: node, series: 0,
+        })
+    }
+    parts
+}
+
+/// Returns the series of each node. Every branch of the root has a color, and its nodes share it.
+priv fn paint_nodes(
+    chart: Chart, m: u64, tree: Tree, shoots: Shoots, mut stock: Stock,
+) -> Vec<u64> fails { sanguine.Error } {
+    let mark = chart.base.marks[m]
+    let nodes = tree.nodes
+    let first = nodes.children(0)
+    let is_flat = true
+    for node in first { if nodes.is_branch(node) { is_flat = false } }
+    // The palette repeats after a few colors, so colors cannot tell this many branches apart.
+    if first.len() > sanguine.layout.SERIES_MAX { is_flat = true }
+    let shared = mark.name.clone() ?? ""
+    let series = Vec.filled<u64>(nodes.names.len(), 0)
+    let words = Vec.filled<str>(nodes.names.len(), "")
+    for node in 1..nodes.names.len() {
+        let parent = shoots.parents[node]
+        match mark.fill {
+            .Auto => {
+                if parent > 0 { series[node] = series[parent]; continue }
+                let name = if is_flat { shared } else { nodes.names[node] }
+                series[node] = sanguine.layout.add_series(mut stock.plan, mark, m, name, !is_flat)
+            }
+            .Field(_) => {
+                let own = nodes.groups[node].clone()
+                words[node] = if own.is_empty() { words[parent].clone() } else { own }
+                series[node] = sanguine.layout.add_series(
+                    mut stock.plan, mark, m, words[node], true,
+                )
+            }
+            .Color(_) | .Series(_) => {
+                series[node] = sanguine.layout.add_series(mut stock.plan, mark, m, shared, false)
+            }
+        }
+        if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
+            let most = sanguine.layout.SERIES_MAX
+            fail sanguine.reader.refuse("marks[${m}]", "a chart holds ${most} series or fewer")
+        }
+    }
+    series
+}
+
+/// Returns the node that fills the plot.
+priv fn open_node(tree: Tree, m: u64) -> u64 fails { sanguine.Error } {
+    let node: u64 = 0
+    for place in tree.root {
+        let below = tree.nodes.children(node)
+        if place >= below.len() || !tree.nodes.is_branch(below[place]) {
+            fail sanguine.reader.refuse("marks[${m}].root", "the data has no branch at this place")
+        }
+        node = below[place]
+    }
+    node
+}
+
+/// Returns the way from the root to a node.
+priv fn way_to(shoots: Shoots, node: u64) -> Vec<u64> {
+    let way: Vec<u64> = []
+    let at = node
+    for _ in 0..DEPTH_MAX + 1 {
+        if at == 0 { break }
+        way.push(shoots.places[at])
+        at = shoots.parents[at]
+    }
+    assert at == 0
+    way.reverse()
+    way
+}
+
+/// Returns the children of a node that have a size. A sorted tree has the largest one first.
+priv fn ordered(tree: Tree, shoots: Shoots, node: u64) -> Vec<u64> {
+    let known = [child for child in tree.nodes.children(node) if shoots.sums[child] > 0.0]
+    if !tree.is_sorted { return known }
+    [known[place] for place in sanguine.order.rank([(-shoots.sums[child], 0.0) for child in known])]
+}
+
+/// Places the names of the open branches above the marks. A click on one of them goes back to it.
+priv fn place_trail(
+    tree: Tree, shoots: Shoots, node: u64, theme: sanguine.theme.Theme, mut scene: Scene,
+) {
+    let style = theme.type_of(.LegendLabel)
+    let x = scene.base.plot.x
+    let y = scene.base.plot.y + style.line / 2.0
+    let way = way_to(shoots, node)
+    let at: u64 = 0
+    for k in 0..way.len() + 1 {
+        if k > 0 { at = tree.nodes.children(at)[way[k - 1]] }
+        let name = tree.nodes.names[at].clone()
+        if name.is_empty() { name = if k == 0 { "All" } else { "…" } }
+        let is_last = k == way.len()
+        let width = sanguine.text.width(name, style.face())
+        let part = if is_last { sanguine.scene.Part.ValueLabel } else {
+            sanguine.scene.Part.LegendLabel
+        }
+        scene.base.texts.push(.{
+            part, anchor: .Start, x, y: y + style.size * 0.35, text: name,
+        })
+        if !is_last {
+            let rect = sanguine.scene.Rect {
+                x: x - 4.0, y: y - 12.0, width: width + 8.0, height: 24.0,
+            }
+            scene.doors.push(Door { rect, root: way[0..k].to_vec() })
+            scene.base.texts.push(.{
+                part: .LegendLabel, anchor: .Start, x: x + width + 7.0, y: y + style.size * 0.35,
+                text: "›",
+            })
+        }
+        x += width + 20.0
+    }
+}
+
+/// Places a treemap. Every node lies inside the rectangle of the node above it.
+priv fn place_treemap(
+    chart: Chart, stock: Stock, m: u64, tree: Tree, theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let shoots = grow(tree)
+    // The series exist already, so this finds them again and adds none.
+    let known = Stock { plan: sanguine.layout.empty_plan() }
+    shoots.series = paint_nodes(chart, m, tree, shoots, mut known)?
+    let node = open_node(tree, m)?
+    let area = scene.base.plot
+    if tree.has_drill {
+        place_trail(tree, shoots, node, theme, mut scene)
+        area.y += TRAIL
+        area.height -= TRAIL
+    }
+    if area.height < PLOT_MIN || shoots.sums[node] <= 0.0 { return }
+    let nodes = tree.nodes
+    let rects = Vec.filled<sanguine.scene.Rect>(nodes.names.len(), area)
+    let depth = nodes.depths[node]
+    for at in node..nodes.ends[node] {
+        let level = nodes.depths[at] - depth
+        let is_open = nodes.is_branch(at) && level < (tree.depth ?? DEPTH_MAX + 1)
+        if level > (tree.depth ?? DEPTH_MAX) { continue }
+        if at > node && shoots.sums[at] <= 0.0 { rects[at].width = 0.0 }
+        let rect = rects[at]
+        if rect.width <= 0.0 || rect.height <= 0.0 {
+            for child in nodes.children(at) { rects[child].width = 0.0 }
+            continue
+        }
+        let inside = rect
+        if at > node {
+            let has_header = tree.has_header && is_open && level == 1
+            let block = Block {
+                fact: Fact {
+                    mark: m, series: shoots.series[at], row: at, name: nodes.names[at].clone(),
+                    value: shoots.sums[at], share: shoots.sums[at] / shoots.sums[node],
+                },
+                rect, depth: level, is_branch: is_open,
+            }
+            if has_header && rect.height > HEADER * 2.5 && rect.width > 48.0 {
+                head_block(block, theme, mut scene)
+                inside.y += HEADER
+                inside.height -= HEADER
+            }
+            if !is_open && stock.words[m] is .Some(label) {
+                label_block(chart, label, block, theme, mut scene)?
+            }
+            scene.items.push(.Block(block))
+            scene.branches.push(if nodes.is_branch(at) && tree.has_drill { way_to(shoots, at) }
+                else { [] })
+        }
+        if !is_open { continue }
+        if at > node { inside = shrink(inside, tree.padding ?? 0.0) }
+        let below = ordered(tree, shoots, at)
+        let sizes = [shoots.sums[child] for child in below]
+        let own = squarify(sizes, inside, tree.aspect)
+        // A wider space separates the branches of the root.
+        let gap = tree.gap ?? (if at == node && tree.has_header { theme.cell.gap * 2.0 } else {
+            theme.cell.gap
+        })
+        for child in nodes.children(at) { rects[child].width = 0.0 }
+        for k in 0..below.len() { rects[below[k]] = part_rect(own[k], inside, gap) }
+    }
+}
+
+priv fn shrink(rect: sanguine.scene.Rect, padding: f64) -> sanguine.scene.Rect {
+    assert padding >= 0.0
+    let side = std.f64.min(padding, std.f64.min(rect.width, rect.height) / 2.0)
+    .{
+        x: rect.x + side, y: rect.y + side, width: rect.width - side * 2.0,
+        height: rect.height - side * 2.0,
+    }
+}
+
+/// Takes half of the gap from each side that touches another node.
+priv fn part_rect(
+    rect: sanguine.scene.Rect, outer: sanguine.scene.Rect, gap: f64,
+) -> sanguine.scene.Rect {
+    assert gap >= 0.0
+    let half = gap / 2.0
+    let left = if rect.x > outer.x + 0.01 { half } else { 0.0 }
+    let top = if rect.y > outer.y + 0.01 { half } else { 0.0 }
+    let is_right = rect.x + rect.width < outer.x + outer.width - 0.01
+    let is_low = rect.y + rect.height < outer.y + outer.height - 0.01
+    let right = if is_right { half } else { 0.0 }
+    let low = if is_low { half } else { 0.0 }
+    .{
+        x: rect.x + left, y: rect.y + top,
+        width: std.f64.max(rect.width - left - right, 0.0),
+        height: std.f64.max(rect.height - top - low, 0.0),
+    }
+}
+
+/// The share of the space that rounding can take from the later rows of a treemap.
+priv const ROUNDING: f64 = 0.05
+
+/// Divides a rectangle among sizes, in their order.
+///
+/// Each row takes sizes as long as its worst ratio of sides does not grow. See Bruls, Huizing, and
+/// van Wijk, "Squarified Treemaps", 2000. Each size enters a row at most twice, so the time is
+/// linear. The edges lie on whole pixels from the corner, so that they stay sharp.
+pub fn squarify(
+    sizes: [f64], area: sanguine.scene.Rect, aspect: f64,
+) -> Vec<sanguine.scene.Rect> {
+    assert aspect > 0.0
+    let rects: Vec<sanguine.scene.Rect> = []
+    let total = 0.0
+    for size in sizes { total += size }
+    if total <= 0.0 || sizes.len == 0 { return rects }
+    let unit = area.width * area.height / total
+    let rest = area
+    let first: u64 = 0
+    while first < sizes.len {
+        // Whole pixels take a little from the later rows. The sizes left over then share the rest.
+        let left = if total > 0.0 { rest.width * rest.height / total } else { unit }
+        if (left / unit - 1.0).abs() > ROUNDING { unit = left }
+        let side = std.f64.min(rest.width, rest.height)
+        let sum = 0.0
+        let least = std.f64.INFINITY
+        let most = 0.0
+        let best = std.f64.INFINITY
+        let end = first
+        while end < sizes.len {
+            let size = sizes[end] * unit
+            let next = (sum + size, std.f64.min(least, size), std.f64.max(most, size))
+            let score = worst(next.0, next.1, next.2, side, aspect)
+            if end > first && !(score <= best) { break }
+            best = score
+            sum = next.0
+            least = next.1
+            most = next.2
+            end += 1
+        }
+        let is_last = end == sizes.len
+        for size in sizes[first..end] { total -= size }
+        rest = place_row([size * unit for size in sizes[first..end]], sum, rest, is_last, mut rects)
+        first = end
+    }
+    assert rects.len() == sizes.len
+    rects
+}
+
+/// Returns the worst ratio of sides in a row, seen from the ratio that the layout aims for.
+priv fn worst(sum: f64, least: f64, most: f64, side: f64, aspect: f64) -> f64 {
+    let square = side * side * aspect
+    if sum <= 0.0 || square <= 0.0 { return std.f64.INFINITY }
+    std.f64.max(square * most / (sum * sum), sum * sum / (square * least))
+}
+
+/// Places a row along the shorter side, and returns what is left of the area.
+priv fn place_row(
+    areas: [f64], sum: f64, rest: sanguine.scene.Rect, is_last: bool,
+    mut rects: Vec<sanguine.scene.Rect>,
+) -> sanguine.scene.Rect {
+    assert areas.len > 0
+    let is_level = rest.width <= rest.height
+    let side = if is_level { rest.width } else { rest.height }
+    let other = if is_level { rest.height } else { rest.width }
+    let depth = if side > 0.0 { (sum / side).round() } else { 0.0 }
+    if is_last || depth > other { depth = other }
+    let at = 0.0
+    for i in 0..areas.len {
+        let length = 0.0
+        if depth > 0.0 { length = std.f64.min((areas[i] / depth).round(), side - at) }
+        if i + 1 == areas.len { length = side - at }
+        rects.push(if is_level {
+            .{ x: rest.x + at, y: rest.y, width: length, height: depth }
+        } else {
+            .{ x: rest.x, y: rest.y + at, width: depth, height: length }
+        })
+        at += length
+    }
+    if is_level {
+        return .{ x: rest.x, y: rest.y + depth, width: rest.width, height: rest.height - depth }
+    }
+    .{ x: rest.x + depth, y: rest.y, width: rest.width - depth, height: rest.height }
+}
+
+/// Writes the name of a branch above its children.
+priv fn head_block(block: Block, theme: sanguine.theme.Theme, mut scene: Scene) {
+    let style = theme.type_of(.ValueLabel)
+    let rect = block.rect
+    let name = sanguine.text.fit(block.fact.name, style.face(), rect.width - 8.0)
+    if name.is_empty() { return }
+    scene.base.texts.push(.{
+        part: .ValueLabel, anchor: .Start, x: rect.x + 1.0,
+        y: rect.y + HEADER / 2.0 + style.size * 0.35 - 1.0, text: name,
+    })
+}
+
+/// Writes the name of a leaf in its corner, with its value below when there is space.
+priv fn label_block(
+    chart: Chart, label: Label, block: Block, theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let style = theme.type_of(.ValueLabel)
+    let rect = block.rect
+    let room = rect.width - 12.0
+    if room < 18.0 || rect.height < style.line + 6.0 { return }
+    let number = format_of(chart, block.fact.mark)?.text(block.fact.value)
+    let words: Vec<str> = [block.fact.name.clone(), number]
+    if !label.text.is_empty() { words = [word_lines(chart, label, block.fact, "")?[0].1.clone()] }
+    let behind = sanguine.scene.Behind.Series { index: block.fact.series, shade: .None }
+    let y = rect.y + 5.0 + label.dy
+    for k in 0..words.len() {
+        if y + style.line > rect.y + rect.height - 2.0 { break }
+        let text = sanguine.text.fit(words[k], style.face(), room)
+        // A few letters say less than an empty rectangle, and a part of a number is wrong.
+        let is_cut = text != words[k]
+        if is_cut && (k > 0 || text.len() < 6) { return }
+        scene.base.texts.push(.{
+            part: .ValueLabel, anchor: .Start, x: rect.x + 6.0 + label.dx,
+            y: y + style.line / 2.0 + style.size * 0.35, text, behind,
+        })
+        y += style.line + 1.0
+    }
+}
+
+/// Places a sunburst. Each ring holds one level, and a node lies in the angle of its parent.
+priv fn place_sunburst(
+    chart: Chart, stock: Stock, m: u64, tree: Tree, area: sanguine.scene.Rect,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let shoots = grow(tree)
+    let known = Stock { plan: sanguine.layout.empty_plan() }
+    shoots.series = paint_nodes(chart, m, tree, shoots, mut known)?
+    let node = open_node(tree, m)?
+    let space = area
+    if tree.has_drill {
+        place_trail(tree, shoots, node, theme, mut scene)
+        space.y += TRAIL
+        space.height = std.f64.max(space.height - TRAIL, 1.0)
+    }
+    let nodes = tree.nodes
+    let total = shoots.sums[node]
+    if total <= 0.0 { return }
+    let fit = fit_circle(tree.circle, space)
+    let inner = tree.circle.inner * fit.1
+    let outer = (tree.circle.outer ?? 1.0) * fit.1
+    scene.center = fit.0
+    scene.reach = outer
+    let depth = nodes.depths[node]
+    let rings: u64 = 1
+    for at in node + 1..nodes.ends[node] { rings = std.num.max(rings, nodes.depths[at] - depth) }
+    rings = std.num.min(rings, tree.depth ?? DEPTH_MAX)
+    let gap = tree.gap ?? theme.cell.gap
+    let between = std.f64.min(tree.padding ?? gap, (outer - inner) / rings.to_f64() / 2.0)
+    let thick = (outer - inner - between * (rings - 1).to_f64()) / rings.to_f64()
+    let sweep = tree.circle.end - tree.circle.start
+    let starts = Vec.filled<f64>(nodes.names.len(), tree.circle.start)
+    for at in node..nodes.ends[node] {
+        let level = nodes.depths[at] - depth
+        let from = starts[at]
+        if level > rings { continue }
+        for child in ordered(tree, shoots, at) {
+            starts[child] = from
+            from += sweep * shoots.sums[child] / total
+        }
+        if at == node || shoots.sums[at] <= 0.0 { continue }
+        let near = inner + (thick + between) * (level - 1).to_f64()
+        let share = shoots.sums[at] / total
+        let slice = Slice {
+            center: fit.0, inner: near, outer: near + thick, start: starts[at],
+            end: starts[at] + sweep * share,
+        }
+        let piece = Piece {
+            fact: Fact {
+                mark: m, series: shoots.series[at], row: at, name: nodes.names[at].clone(),
+                value: shoots.sums[at], share,
+            },
+            // The rings become paler, so that a node and its children stay apart.
+            slice, gap, shade: .Some(std.f64.max(1.0 - 0.22 * (level - 1).to_f64(), 0.3)),
+        }
+        if stock.words[m] is .Some(label) { label_piece(chart, label, piece, theme, mut scene)? }
+        scene.items.push(.Piece(piece))
+        scene.branches.push(if nodes.is_branch(at) && tree.has_drill { way_to(shoots, at) }
+            else { [] })
+    }
+}
+
+/// Writes the name of a slice, when one direction has the space for it.
+priv fn label_piece(
+    chart: Chart, label: Label, piece: Piece, theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let slice = piece.slice
+    let style = theme.type_of(.ValueLabel)
+    let text = piece.fact.name.clone()
+    if !label.text.is_empty() { text = word_lines(chart, label, piece.fact, "")?[0].1.clone() }
+    if text.is_empty() { return }
+    let at = slice.heart()
+    let behind = sanguine.scene.Behind.Series { index: piece.fact.series, shade: piece.shade }
+    let width = sanguine.text.width(text, style.face())
+    // Level words are the easiest to read. A long name follows its ring, or its radius.
+    let middle = slice.middle()
+    let turns = [0.0f64, upright(90.0 - middle), upright(-middle)]
+    let found: Option<f64> = .None
+    for turn in turns {
+        if found.is_none() && fits_slice(slice, width, style.line, turn) { found = .Some(turn) }
+    }
+    let .Some(turn) = found else { return }
+    let angle = turn * std.f64.PI / 180.0
+    scene.base.texts.push(.{
+        part: .ValueLabel, anchor: .Middle, rotate: turn, text, behind,
+        x: at.x - angle.sin() * style.size * 0.35 + label.dx,
+        y: at.y + angle.cos() * style.size * 0.35 + label.dy,
+    })
+}

@@ -1,0 +1,234 @@
+/// Compares the scene of a round, nested, or flow chart with the data of its chart.
+namespace sanguine.testing.round
+
+/// The largest error of a pixel after rounding in doubles.
+priv const SLACK: f64 = 0.01
+
+/// Returns the first broken rule of a scene.
+pub fn find_problem(
+    case: Case, scene: sanguine.round.Scene, theme: sanguine.theme.Theme,
+) -> Option<str> {
+    if find_far_item(scene) is .Some(problem) { return .Some(problem) }
+    if find_text_problem(scene, theme) is .Some(problem) { return .Some(problem) }
+    match case.kind {
+        .Flow => check_flow(case, scene),
+        .Funnel => check_funnel(case, scene),
+        .Pie => check_pie(case, scene),
+        .Polar => .None,
+        .Sunburst => check_sunburst(case, scene),
+        .Treemap => check_treemap(case, scene),
+    }
+}
+
+priv fn segments_of(item: sanguine.round.Item) -> Vec<sanguine.curve.Segment> {
+    match item {
+        .Block(block) => {
+            let rect = block.rect
+            [
+                .Move(.{ x: rect.x, y: rect.y }),
+                .Line(.{ x: rect.x + rect.width, y: rect.y + rect.height }),
+            ]
+        }
+        .Frame(path) => path.clone(),
+        .Piece(piece) => piece.slice.outline(piece.gap, piece.radius),
+        .Pointer(pointer) => pointer.outline(),
+        .Stage(stage) => stage.outline(),
+        .Track(slice) => slice.outline(0.0, 0.0),
+        .Band(band) => band.path(),
+        .Plain(plain) => if plain is .Path(path) { path.segments.clone() } else { [] },
+    }
+}
+
+/// Checks that every item lies inside the plot.
+priv fn find_far_item(scene: sanguine.round.Scene) -> Option<str> {
+    let plot = scene.base.plot
+    for i in 0..scene.items.len() {
+        for segment in segments_of(scene.items[i]) {
+            let point = match segment {
+                .Move(to) | .Line(to) | .Cubic { to, .. } => to,
+                .Close => { continue }
+            }
+            let is_wide = point.x >= plot.x - SLACK && point.x <= plot.x + plot.width + SLACK
+            let is_tall = point.y >= plot.y - SLACK && point.y <= plot.y + plot.height + SLACK
+            // A comparison with NaN is false, so a lost number fails here too.
+            if !(is_wide && is_tall) { return .Some("item ${i} leaves the plot") }
+        }
+    }
+    .None
+}
+
+/// Returns the box around a level text.
+priv fn box_of(text: sanguine.scene.Text, theme: sanguine.theme.Theme) -> sanguine.scene.Rect {
+    let style = theme.type_of(text.part)
+    let width = sanguine.text.width(text.text, style.face())
+    let left = match text.anchor {
+        .Start => text.x, .Middle => text.x - width / 2.0, .End => text.x - width,
+    }
+    .{ x: left, y: text.y - style.size * 0.7, width, height: style.size * 0.7 }
+}
+
+/// Checks that every level text lies on the card, and that no text covers another one.
+priv fn find_text_problem(scene: sanguine.round.Scene, theme: sanguine.theme.Theme) -> Option<str> {
+    let boxes: Vec<sanguine.scene.Rect> = []
+    for text in scene.base.texts {
+        if text.rotate != 0.0 || text.part is .Title { continue }
+        let box = box_of(text, theme)
+        let is_wide = box.x >= -1.0 && box.x + box.width <= scene.base.width + 1.0
+        let is_tall = box.y >= -1.0 && box.y + box.height <= scene.base.height + 1.0
+        if !(is_wide && is_tall) { return .Some("'${text.text}' leaves the card") }
+        for other in boxes {
+            let across = std.f64.min(box.x + box.width, other.x + other.width)
+                - std.f64.max(box.x, other.x)
+            let down = std.f64.min(box.y + box.height, other.y + other.height)
+                - std.f64.max(box.y, other.y)
+            if across > 1.0 && down > 1.0 { return .Some("'${text.text}' covers another text") }
+        }
+        boxes.push(box)
+    }
+    .None
+}
+
+priv fn total_of(values: [f64]) -> f64 {
+    let total = 0.0
+    for value in values { total += value }
+    total
+}
+
+/// Checks that each slice has its share of the circle, and that the slices follow each other.
+priv fn check_pie(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+    let total = total_of(case.values)
+    let least = std.f64.INFINITY
+    let last: Option<f64> = .None
+    let turned: f64 = 0.0
+    let ratio: Option<f64> = .None
+    for item in scene.items {
+        let .Piece(piece) = item else { continue }
+        let slice = piece.slice
+        let value = case.values[piece.fact.row]
+        if (piece.fact.share - value / total).abs() > 1e-9 { return .Some("a share is wrong") }
+        let sweep = slice.sweep().abs()
+        if last is .Some(end) && (slice.start - end) * slice.sweep() < -1e-6 {
+            return .Some("two slices overlap")
+        }
+        last = .Some(slice.end)
+        turned += sweep
+        least = std.f64.min(least, sweep)
+        if value > total * 1e-6 {
+            let own = sweep / value * total
+            if ratio is .Some(first) && (own / first - 1.0).abs() > 1e-6 {
+                return .Some("an angle is not in proportion")
+            }
+            ratio = .Some(own)
+        }
+    }
+    if turned > 360.0 + 1e-6 { return .Some("the slices pass the whole circle") }
+    if total > 0.0 && !(least >= 0.0) { return .Some("a pie with values has no slice") }
+    .None
+}
+
+/// Checks that each stage is as wide as its value, and lies below the stage before it.
+priv fn check_funnel(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+    let most = 0.0
+    for value in case.values { most = std.f64.max(most, value) }
+    let spans: Vec<(f64, f64)> = []
+    for item in scene.items {
+        let .Stage(stage) = item else { continue }
+        let wide = std.f64.max(stage.upper, stage.lower)
+        if stage.fact.value > most * (1.0 + 1e-9) { return .Some("a stage is too large") }
+        if wide > scene.base.plot.width + SLACK { return .Some("a stage is too wide") }
+        for span in spans {
+            let shared = std.f64.min(span.1, stage.y + stage.height) - std.f64.max(span.0, stage.y)
+            if shared > SLACK { return .Some("two stages overlap") }
+        }
+        spans.push((stage.y, stage.y + stage.height))
+    }
+    .None
+}
+
+/// Checks that no two leaves overlap, and that a child lies inside its branch.
+priv fn check_treemap(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+    let blocks: Vec<sanguine.round.Block> = []
+    for item in scene.items { if item is .Block(block) { blocks.push(block.clone()) } }
+    if blocks.is_empty() { return .Some("the tree has no node") }
+    let shown = 0.0
+    for i in 0..blocks.len() {
+        let a = blocks[i].rect
+        if !blocks[i].is_branch { shown += blocks[i].fact.value }
+        for j in 0..i {
+            let b = blocks[j].rect
+            let across = std.f64.min(a.x + a.width, b.x + b.width) - std.f64.max(a.x, b.x)
+            let down = std.f64.min(a.y + a.height, b.y + b.height) - std.f64.max(a.y, b.y)
+            if across <= SLACK || down <= SLACK { continue }
+            let is_inside = blocks[j].is_branch && across >= a.width - SLACK
+                && down >= a.height - SLACK
+            if !is_inside { return .Some("two nodes overlap") }
+        }
+    }
+    // A node without space for one pixel is absent, so the sum can only be smaller.
+    if shown > total_of(case.values) * (1.0 + 1e-9) { return .Some("a value counts twice") }
+    .None
+}
+
+/// Checks that the slices of one ring never overlap, and that each one has its share.
+priv fn check_sunburst(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+    let total = total_of(case.values)
+    let pieces: Vec<sanguine.round.Piece> = []
+    for item in scene.items { if item is .Piece(piece) { pieces.push(piece.clone()) } }
+    for i in 0..pieces.len() {
+        let a = pieces[i].slice
+        if (a.sweep().abs() - 360.0 * pieces[i].fact.value / total).abs() > 1e-6 {
+            return .Some("an angle is not in proportion")
+        }
+        for j in 0..i {
+            let b = pieces[j].slice
+            let deep = std.f64.min(a.outer, b.outer) - std.f64.max(a.inner, b.inner)
+            let wide = std.f64.min(std.f64.max(a.start, a.end), std.f64.max(b.start, b.end))
+                - std.f64.max(std.f64.min(a.start, a.end), std.f64.min(b.start, b.end))
+            if deep > SLACK && wide > 1e-6 { return .Some("two slices overlap") }
+        }
+    }
+    .None
+}
+
+/// Checks the heights, the columns, and the ends of the links.
+priv fn check_flow(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+    let blocks: Vec<sanguine.round.Block> = []
+    let bands: Vec<sanguine.round.Band> = []
+    for item in scene.items {
+        match item {
+            .Block(block) => { blocks.push(block.clone()) }
+            .Band(band) => { bands.push(band.clone()) }
+            _ => {}
+        }
+    }
+    if bands.len() != case.links.len() { return .Some("a link is absent") }
+    let ratio: f64 = 0.0
+    for band in bands {
+        if band.from.x >= band.to.x { return .Some("a link leads back") }
+        let own = band.width / band.fact.value
+        if ratio > 0.0 && (own / ratio - 1.0).abs() > 1e-6 { return .Some("a width is wrong") }
+        ratio = own
+        let half = band.width / 2.0
+        let ends: u64 = 0
+        for block in blocks {
+            let rect = block.rect
+            let is_start = (rect.x + rect.width - band.from.x).abs() < SLACK
+                && band.from.y - half >= rect.y - SLACK
+                && band.from.y + half <= rect.y + rect.height + SLACK
+            let is_end = (rect.x - band.to.x).abs() < SLACK && band.to.y - half >= rect.y - SLACK
+                && band.to.y + half <= rect.y + rect.height + SLACK
+            if is_start || is_end { ends += 1 }
+        }
+        if ends != 2 { return .Some("a link touches ${ends} nodes") }
+    }
+    for i in 0..blocks.len() {
+        let a = blocks[i].rect
+        for j in 0..i {
+            let b = blocks[j].rect
+            if (a.x - b.x).abs() > SLACK { continue }
+            let shared = std.f64.min(a.y + a.height, b.y + b.height) - std.f64.max(a.y, b.y)
+            if shared > SLACK { return .Some("two nodes overlap") }
+        }
+    }
+    .None
+}

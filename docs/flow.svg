@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="414" viewBox="0 0 640 414" role="img" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
+<title>Payments, flow chart with 8 parts, the largest is Accepted with 830</title>
+<style>@media (prefers-color-scheme: dark) { .sg-fill-1C1C1E-1000 { fill: #1C1C1E; fill-opacity: 1 } .sg-stroke-1C1C1E-1000 { stroke: #1C1C1E; stroke-opacity: 1 } .sg-fill-0091FF-420 { fill: #0091FF; fill-opacity: 0.42 } .sg-stroke-0091FF-420 { stroke: #0091FF; stroke-opacity: 0.42 } .sg-fill-0091FF-1000 { fill: #0091FF; fill-opacity: 1 } .sg-stroke-0091FF-1000 { stroke: #0091FF; stroke-opacity: 1 } .sg-fill-FFFFFF-1000 { fill: #FFFFFF; fill-opacity: 1 } .sg-stroke-FFFFFF-1000 { stroke: #FFFFFF; stroke-opacity: 1 } }</style>
+<rect x="0" y="0" width="640" height="414" rx="0" fill="#FFFFFF" class="sg-fill-1C1C1E-1000"/>
+<path d="M30 136.77C221.67 136.77 221.67 149.21 413.33 149.21" stroke-width="145.53" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M30 219.93C123.33 219.93 123.33 233.83 216.67 233.83" stroke-width="20.79" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M30 282.71C221.67 282.71 221.67 282.62 413.33 282.62" stroke-width="72.77" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M30 357.62C221.67 357.62 221.67 341.53 413.33 341.53" stroke-width="45.05" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M30 387.07C123.33 387.07 123.33 251.16 216.67 251.16" stroke-width="13.86" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M226.67 235.57C320 235.57 320 234.11 413.33 234.11" stroke-width="24.26" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M226.67 252.89C418.33 252.89 418.33 388.8 610 388.8" stroke-width="10.4" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M423.33 211.59C516.67 211.59 516.67 199.14 610 199.14" stroke-width="270.28" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<path d="M423.33 355.39C516.67 355.39 516.67 358.94 610 358.94" stroke-width="17.33" stroke="#0088FF" stroke-opacity="0.3" fill="none" stroke-linejoin="round" class="sg-stroke-0091FF-420"/>
+<rect x="20" y="64" width="10" height="166.33" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="413.33" y="76.45" width="10" height="287.6" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="216.67" y="223.44" width="10" height="34.65" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="20" y="246.33" width="10" height="72.77" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="20" y="335.09" width="10" height="58.91" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="610" y="383.6" width="10" height="10.4" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="610" y="64" width="10" height="270.28" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<rect x="610" y="350.28" width="10" height="17.33" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
+<text x="20" y="36.95" font-size="17" fill="#000000" class="sg-fill-FFFFFF-1000">Payments</text>
+<text x="429.33" y="224.1" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Accepted 830</text>
+<text x="604" y="202.99" font-size="11" font-weight="600" text-anchor="end" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Settled 780</text>
+<text x="36" y="151.01" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Card 480</text>
+<text x="36" y="286.56" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Wallet 210</text>
+<text x="36" y="368.4" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Bank 170</text>
+<text x="232.67" y="244.62" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Review 100</text>
+<text x="604" y="362.79" font-size="11" font-weight="600" text-anchor="end" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Refunded 50</text>
+<text x="604" y="392.65" font-size="11" font-weight="600" text-anchor="end" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Refused 30</text>
+</svg>

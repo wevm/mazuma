@@ -202,5 +202,193 @@
   {
     "name": "blueprint-area",
     "args": ["reference.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "pie",
+    "args": ["pie.json"]
+  },
+  {
+    "name": "donut",
+    "args": ["donut.json"]
+  },
+  {
+    "name": "gauge",
+    "args": ["gauge.json"]
+  },
+  {
+    "name": "radar",
+    "args": ["radar.json"]
+  },
+  {
+    "name": "rings",
+    "args": ["rings.json"]
+  },
+  {
+    "name": "rose",
+    "args": ["rose.json"]
+  },
+  {
+    "name": "funnel",
+    "args": ["funnel.json"]
+  },
+  {
+    "name": "treemap",
+    "args": ["treemap.json"]
+  },
+  {
+    "name": "sunburst",
+    "args": ["sunburst.json"]
+  },
+  {
+    "name": "flow",
+    "args": ["flow.json"]
+  },
+  {
+    "name": "pie-crowded",
+    "args": ["pie-crowded.json"]
+  },
+  {
+    "name": "pie-legend",
+    "args": ["pie-legend.json"]
+  },
+  {
+    "name": "pie-rings",
+    "args": ["pie-rings.json"]
+  },
+  {
+    "name": "treemap-open",
+    "args": ["treemap-open.json"]
+  },
+  {
+    "name": "treemap-flat",
+    "args": ["treemap-flat.json"]
+  },
+  {
+    "name": "flow-graph",
+    "args": ["flow-graph.json"]
+  },
+  {
+    "name": "funnel-point",
+    "args": ["funnel-point.json"]
+  },
+  {
+    "name": "ink-pie",
+    "args": ["pie.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-donut",
+    "args": ["donut.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-gauge",
+    "args": ["gauge.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-radar",
+    "args": ["radar.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-rings",
+    "args": ["rings.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-rose",
+    "args": ["rose.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-funnel",
+    "args": ["funnel.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-treemap",
+    "args": ["treemap.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-sunburst",
+    "args": ["sunburst.json", "--theme", "ink"]
+  },
+  {
+    "name": "ink-flow",
+    "args": ["flow.json", "--theme", "ink"]
+  },
+  {
+    "name": "soft-pie",
+    "args": ["pie.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-donut",
+    "args": ["donut.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-gauge",
+    "args": ["gauge.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-radar",
+    "args": ["radar.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-rings",
+    "args": ["rings.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-rose",
+    "args": ["rose.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-funnel",
+    "args": ["funnel.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-treemap",
+    "args": ["treemap.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-sunburst",
+    "args": ["sunburst.json", "--theme", "soft"]
+  },
+  {
+    "name": "soft-flow",
+    "args": ["flow.json", "--theme", "soft"]
+  },
+  {
+    "name": "blueprint-pie",
+    "args": ["pie.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-donut",
+    "args": ["donut.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-gauge",
+    "args": ["gauge.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-radar",
+    "args": ["radar.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-rings",
+    "args": ["rings.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-rose",
+    "args": ["rose.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-funnel",
+    "args": ["funnel.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-treemap",
+    "args": ["treemap.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-sunburst",
+    "args": ["sunburst.json", "--theme", "blueprint"]
+  },
+  {
+    "name": "blueprint-flow",
+    "args": ["flow.json", "--theme", "blueprint"]
   }
 ]

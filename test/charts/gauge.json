@@ -1,0 +1,13 @@
+{
+  "title": "Storage",
+  "data": [
+    { "kind": "Photos", "size": 48 },
+    { "kind": "Apps", "size": 31 },
+    { "kind": "Free", "size": 49 }
+  ],
+  "marks": [
+    { "type": "arc", "value": "size", "start": 180, "end": 0, "inner": 0.6 },
+    { "type": "needle", "value": 79, "start": 180, "end": 0, "name": "Used" }
+  ],
+  "width": 480
+}

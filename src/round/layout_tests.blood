@@ -1,0 +1,107 @@
+namespace sanguine.round
+
+/// The random charts of each kind.
+priv const CHARTS: u64 = 2_000
+
+priv const PIE: str = "{\"type\":\"arc\",\"value\":\"v\",\"names\":\"n\"}"
+
+priv const FLOW: str = "{\"type\":\"flow\",\"source\":\"s\",\"target\":\"t\",\"value\":\"v\"}"
+
+/// Fails when a chart draws, or when the message for it has other words.
+priv fn check_refusal(data: str, mark: str, words: str) needs { std.test.Asserts } {
+    let found = sanguine.testing.round.refusal(data, mark)
+    if !found.contains(words) { std.r#test.fail_msg("expected '${words}', found '${found}'") }
+}
+
+test "random charts of each kind keep every mark and label in its place" {
+    for kind in sanguine.testing.round.KINDS {
+        let drawn: u64 = 0
+        let seen: Vec<str> = []
+        for seed in 0..CHARTS {
+            let random = std.rand.seeded(seed)
+            let case = sanguine.testing.round.random_case(kind, mut random)
+            let theme = sanguine.testing.random_theme(mut random)?
+            match try arrange(sanguine.testing.round.read(case.text)?, theme) {
+                .Err(problem) => {
+                    // A small chart can lack the space for its labels.
+                    let is_small = problem.path == "width" || problem.path == "height"
+                    if !is_small { seen.push("seed ${seed}: ${problem.text()}") }
+                }
+                .Ok(scene) => {
+                    drawn += 1
+                    let problem = sanguine.testing.round.find_problem(case, scene, theme)
+                    if problem is .Some(text) { seen.push("seed ${seed}: ${text}") }
+                }
+            }
+            if seen.len() > 8 { break }
+        }
+        if !seen.is_empty() { std.r#test.fail_msg(std.text.join(seen, "\n")) }
+        assert drawn > CHARTS * 8 / 10
+    }
+}
+
+test "the nodes of a treemap fill the plot, and each one has its share" {
+    let mark = r#"{"type":"tree","gap":0,"header":false}"#
+    for count in [1u64, 2, 7, 40] {
+        let rows = sanguine.testing.round.random_rows(count, .Treemap)
+        let scene = sanguine.testing.round.arrange(rows, mark)?
+        let whole = scene.base.plot.width * scene.base.plot.height
+        let filled = 0.0
+        for item in scene.items {
+            let .Block(block) = item else { continue }
+            let area = block.rect.width * block.rect.height
+            filled += area
+            // The edges lie on whole pixels, so an area can miss a pixel along each side.
+            let slack = (block.rect.width + block.rect.height) * 2.0
+            assert (area - block.fact.share * whole).abs() < slack
+        }
+        assert (filled / whole - 1.0).abs() < 1e-9
+    }
+}
+
+test "a tree and a flow refuse more than their limits" {
+    let deep = "{\"value\":1}"
+    for _ in 0..DEPTH_MAX { deep = "{\"children\":[${deep}]}" }
+    assert sanguine.testing.round.refusal(deep, "{\"type\":\"tree\"}") == ""
+    check_refusal("{\"children\":[${deep}]}", "{\"type\":\"tree\"}", "32 levels or fewer")
+    let nodes = std.text.join(["{\"value\":1}" for _ in 0..NODES_MAX], ",")
+    check_refusal("[${nodes}]", "{\"type\":\"tree\"}", "10000 nodes or fewer")
+    let links = std.text.join(["{\"s\":\"a\",\"t\":\"b\",\"v\":1}" for _ in 0..LINKS_MAX + 1], ",")
+    check_refusal("[${links}]", FLOW, "20000 links or fewer")
+}
+
+priv fn row(s: str, t: str) -> str { "{\"s\":\"${s}\",\"t\":\"${t}\",\"v\":1}" }
+
+test "a flow that goes in a circle names a node of the circle" {
+    let ring: Vec<str> = [row("start", "b"), row("b", "c"), row("c", "b"), row("c", "end")]
+    let found = sanguine.testing.round.refusal("[${std.text.join(ring, ",")}]", FLOW)
+    assert found.contains("goes in a circle through 'b'") || found.contains("through 'c'")
+    check_refusal("[${row("a", "a")}]", FLOW, "through 'a'")
+}
+
+test "parts below zero and unknown nodes fail with their place" {
+    check_refusal("[{\"n\":\"a\",\"v\":-1}]", PIE, "'v' holds parts, and row 1 is below zero")
+    check_refusal("[{\"name\":\"a\",\"value\":-1}]", "{\"type\":\"tree\"}", "data[0].value")
+    check_refusal("[{\"s\":\"a\",\"t\":\"b\",\"v\":-2}]", FLOW, "data[0].v")
+    let graph = "{\"nodes\":[{\"name\":\"a\"}],\"links\":[{\"s\":\"a\",\"t\":\"z\",\"v\":1}]}"
+    check_refusal(graph, FLOW, "no node 'z', the data has: a")
+    let index = "{\"nodes\":[{\"name\":\"a\"}],\"links\":[{\"s\":0,\"t\":3,\"v\":1}]}"
+    check_refusal(index, FLOW, "data.links[0].t")
+    check_refusal("[]", "{\"type\":\"tree\",\"root\":[4]}", "marks[0].root")
+    check_refusal("[{\"n\":\"a\",\"v\":1e400}]", PIE, "row 1 holds a number outside")
+}
+
+test "one whole slice, and a pie of zeros, have a full circle" {
+    let one = sanguine.testing.round.arrange("[{\"n\":\"a\",\"v\":7},{\"n\":\"b\",\"v\":0}]", PIE)?
+    let count: u64 = 0
+    for item in one.items {
+        let .Piece(piece) = item else { continue }
+        count += 1
+        assert piece.fact.share == 1.0
+        assert (piece.slice.sweep().abs() - 360.0).abs() < 1e-9
+    }
+    assert count == 1
+    let none = sanguine.testing.round.arrange("[{\"n\":\"a\",\"v\":0}]", PIE)?
+    assert none.items.len() == 1
+    assert none.items[0] is .Track(_)
+}

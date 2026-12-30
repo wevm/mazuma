@@ -1,0 +1,13 @@
+{
+  "title": "Checkout",
+  "data": [
+    { "step": "Visit", "people": 5200 },
+    { "step": "Cart", "people": 2900 },
+    { "step": "Address", "people": 1900 },
+    { "step": "Pay", "people": 1400 }
+  ],
+  "marks": [
+    { "type": "funnel", "value": "people" }
+  ],
+  "width": 480
+}

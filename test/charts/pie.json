@@ -1,0 +1,15 @@
+{
+  "title": "Visits by Source",
+  "data": [
+    { "source": "Direct", "visits": 4200 },
+    { "source": "Search", "visits": 3100 },
+    { "source": "Social", "visits": 1800 },
+    { "source": "Email", "visits": 900 },
+    { "source": "Referral", "visits": 400 },
+    { "source": "Ads", "visits": 260 }
+  ],
+  "marks": [
+    { "type": "arc", "value": "visits" }
+  ],
+  "width": 480
+}

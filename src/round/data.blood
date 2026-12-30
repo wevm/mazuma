@@ -1,0 +1,249 @@
+/// Reads trees and flows from the data of a chart.
+namespace sanguine.round
+
+/// The largest number of nodes that one message lists.
+priv const LIST_MAX: u64 = 8
+
+/// The names of the fields of a node.
+priv struct Fields { name: str, value: str, group: Option<str> }
+
+/// One list of children that the walk is inside of.
+priv struct Level { items: Vec<std.json.Value>, next: u64 = 0, node: u64 }
+
+/// Returns the data of a mark, or the data of the chart.
+priv fn find_data(
+    chart: sanguine.reader.Reader, r: sanguine.reader.Reader,
+) -> (std.json.Value, str) fails { sanguine.Error } {
+    if r.json("data") is .Some(own) { return (own, r.place("data")) }
+    let .Some(shared) = chart.json("data") else {
+        fail chart.refuse("data", "a chart needs data")
+    }
+    (shared, "data")
+}
+
+priv fn read_tree(
+    chart: sanguine.reader.Reader, r: sanguine.reader.Reader, fill: sanguine.chart.Fill,
+) -> Tree fails { sanguine.Error } {
+    let data = find_data(chart, r)?
+    let group: Option<str> = .None
+    if fill is .Field(name) { group = .Some(name.clone()) }
+    let fields = Fields {
+        name: r.text("names")? ?? "name", value: r.text("value")? ?? "value", group,
+    }
+    let is_sunburst = r.choice("layout", ["treemap", "sunburst"])? == Option.Some(1)
+    let circle = read_circle(r)?
+    if is_sunburst && r.json("inner").is_none() { circle.inner = 0.25 }
+    let root: Vec<u64> = []
+    for item in r.list("root")? ?? [] {
+        let expected = "expected the places of the open branches, such as [0, 2]"
+        let .Number { value } = item else { fail r.refuse("root", expected) }
+        let at = sanguine.reader.to_number(value)
+        if !(at >= 0.0 && at < NODES_MAX.to_f64()) { fail r.refuse("root", expected) }
+        if root.len() == DEPTH_MAX { fail r.refuse("root", expected) }
+        root.push(at.to_u64())
+    }
+    let depth: Option<u64> = .None
+    if r.number("depth", 1.0, DEPTH_MAX.to_f64())? is .Some(levels) {
+        depth = .Some(levels.to_u64())
+    }
+    Tree {
+        circle, depth, layout: if is_sunburst { .Sunburst } else { .Treemap },
+        nodes: read_nodes(data.0, data.1, fields)?,
+        gap: r.number("gap", 0.0, 100.0)?, padding: r.number("padding", 0.0, 100.0)?,
+        aspect: r.number("aspect", 0.1, 10.0)? ?? 1.5, has_header: r.flag("header")? ?? true,
+        is_sorted: r.flag("sort")? ?? true, has_drill: r.flag("drill")? ?? false, root,
+    }
+}
+
+/// Walks the tree in the order of its text. The first node is the root. A list has a root without
+/// a name. Each level copies its children once, so the work grows with the nodes and the levels.
+priv fn read_nodes(
+    data: std.json.Value, path: str, fields: Fields,
+) -> Nodes fails { sanguine.Error } {
+    let nodes = Nodes {}
+    let first: Vec<std.json.Value> = []
+    if data is .List { items } {
+        push_node(mut nodes, std.json.object().finish(), 0, path, fields)?
+        first = items.view_of().to_vec()
+    } else {
+        push_node(mut nodes, data, 0, path, fields)?
+        first = children_of(data, path)?
+    }
+    let levels: Vec<Level> = [Level { items: first, node: 0 }]
+    // Every step adds a node or closes one.
+    for _ in 0..NODES_MAX * 2 + 1 {
+        if levels.is_empty() { break }
+        let top = levels.len() - 1
+        if levels[top].next == levels[top].items.len() {
+            nodes.ends[levels[top].node] = nodes.names.len()
+            levels.truncate(top)
+            continue
+        }
+        let item = levels[top].items[levels[top].next].clone()
+        levels[top].next += 1
+        let place = place_of(levels, path, data is .List { .. })
+        if nodes.names.len() == NODES_MAX {
+            fail sanguine.reader.refuse(path, "a tree holds ${NODES_MAX} nodes or fewer")
+        }
+        let at = nodes.names.len()
+        push_node(mut nodes, item, levels.len(), place, fields)?
+        let below = children_of(item, place)?
+        if below.is_empty() { continue }
+        if levels.len() == DEPTH_MAX {
+            fail sanguine.reader.refuse(place, "a tree has ${DEPTH_MAX} levels or fewer")
+        }
+        levels.push(Level { items: below, node: at })
+    }
+    assert levels.is_empty()
+    assert nodes.ends[0] == nodes.names.len()
+    nodes
+}
+
+/// Returns the place of the current node, such as `data.children[2]`.
+priv fn place_of(levels: [Level], path: str, is_list: bool) -> str {
+    assert levels.len > 0
+    let place = path.clone()
+    for i in 0..levels.len {
+        assert levels[i].next > 0
+        if i > 0 || !is_list { place.push(".children") }
+        place.push("[${levels[i].next - 1}]")
+    }
+    place
+}
+
+priv fn children_of(
+    item: std.json.Value, path: str,
+) -> Vec<std.json.Value> fails { sanguine.Error } {
+    match item.get_view("children") {
+        .None | .Some(.Null) => [],
+        .Some(.List { items }) => items.view_of().to_vec(),
+        .Some(_) => { fail sanguine.reader.refuse("${path}.children", "expected a list") }
+    }
+}
+
+priv fn push_node(
+    mut nodes: Nodes, item: std.json.Value, depth: u64, path: str, fields: Fields,
+) fails { sanguine.Error } {
+    assert depth <= DEPTH_MAX
+    if !(item is .Object { .. }) { fail sanguine.reader.refuse(path, "expected an object") }
+    nodes.names.push(read_word(item, fields.name, path)?)
+    nodes.values.push(read_amount(item, fields.value, path)?)
+    nodes.depths.push(depth)
+    nodes.ends.push(nodes.names.len())
+    let group = ""
+    if fields.group is .Some(key) { group = read_word(item, key, path)? }
+    nodes.groups.push(group)
+    assert nodes.names.len() == nodes.ends.len()
+}
+
+/// Returns the text of a field, or an empty one without it.
+priv fn read_word(item: std.json.Value, key: str, path: str) -> str fails { sanguine.Error } {
+    match item.get_view(key) {
+        .None | .Some(.Null) => "",
+        .Some(.Str { value }) => {
+            sanguine.reader.check_length(path, key, value)?
+            value.clone()
+        }
+        .Some(.Number { value }) => {
+            let out = std.bytes.Bytes.new()
+            let number = sanguine.reader.to_number(value)
+            if !(number.abs() <= sanguine.table.NUMBER_MAX) {
+                fail sanguine.reader.refuse("${path}.${key}", "the number is too large")
+            }
+            sanguine.number.push_value(mut out, number)
+            out.to_str() ?? ""
+        }
+        .Some(_) => { fail sanguine.reader.refuse("${path}.${key}", "expected text") }
+    }
+}
+
+/// Returns the size of a part. A part of a whole is never negative.
+priv fn read_amount(
+    item: std.json.Value, key: str, path: str,
+) -> Option<f64> fails { sanguine.Error } {
+    match item.get_view(key) {
+        .None | .Some(.Null) => .None,
+        .Some(.Number { value }) => {
+            let amount = sanguine.reader.to_number(value)
+            if !(amount >= 0.0 && amount <= sanguine.table.NUMBER_MAX) {
+                fail sanguine.reader.refuse("${path}.${key}", "expected a number of 0 or more")
+            }
+            .Some(amount)
+        }
+        .Some(_) => { fail sanguine.reader.refuse("${path}.${key}", "expected a number") }
+    }
+}
+
+priv fn read_flow(
+    chart: sanguine.reader.Reader, r: sanguine.reader.Reader,
+) -> Flow fails { sanguine.Error } {
+    let data = find_data(chart, r)?
+    let keys = [
+        r.text("source")? ?? "source", r.text("target")? ?? "target", r.text("value")? ?? "value",
+    ]
+    let flow = Flow {
+        names: [], links: [], node_width: r.number("node_width", 1.0, 200.0)? ?? 10.0,
+        node_gap: r.number("node_gap", 0.0, 400.0)? ?? 16.0,
+        curve: r.number("curve", 0.0, 1.0)? ?? 0.5,
+        is_justified: r.choice("align", ["justify", "start"])? != Option.Some(1),
+    }
+    let places: Map<str, u64> = Map.new()
+    let path = data.1
+    let rows: Vec<std.json.Value> = []
+    let is_open = false
+    if data.0 is .List { items } {
+        // Rows alone name the nodes in their first order.
+        rows = items.view_of().to_vec()
+        is_open = true
+    } else {
+        let own = sanguine.reader.Reader.open(data.0, path, ["links", "nodes"])?
+        let nodes = own.list("nodes")? ?? []
+        for i in 0..nodes.len() {
+            let name = read_word(nodes[i], r.text("names")? ?? "name", "${path}.nodes[${i}]")?
+            if places.lookup(name).is_none() { places.insert(name.clone(), i) }
+            flow.names.push(name)
+        }
+        rows = own.list("links")? ?? []
+        path = "${path}.links"
+    }
+    if rows.len() > LINKS_MAX {
+        fail sanguine.reader.refuse(path, "a flow holds ${LINKS_MAX} links or fewer")
+    }
+    for i in 0..rows.len() {
+        let place = "${path}[${i}]"
+        let from = find_node(rows[i], keys[0], place, mut flow, mut places, is_open)?
+        let to = find_node(rows[i], keys[1], place, mut flow, mut places, is_open)?
+        let value = read_amount(rows[i], keys[2], place)? ?? 0.0
+        flow.links.push(Link { from, to, value, row: i })
+    }
+    if flow.names.len() > NODES_MAX {
+        fail sanguine.reader.refuse(data.1, "a flow holds ${NODES_MAX} nodes or fewer")
+    }
+    flow
+}
+
+/// Returns the node at one end of a link: a name, or a place in the list of nodes.
+priv fn find_node(
+    link: std.json.Value, key: str, path: str, mut flow: Flow, mut places: Map<str, u64>,
+    is_open: bool,
+) -> u64 fails { sanguine.Error } {
+    if !(link is .Object { .. }) { fail sanguine.reader.refuse(path, "expected an object") }
+    if !is_open && link.get_view(key) is .Some(.Number { value }) {
+        let at = sanguine.reader.to_number(value)
+        if at >= 0.0 && at < flow.names.len().to_f64() && at == at.floor() { return at.to_u64() }
+        let most = flow.names.len()
+        fail sanguine.reader.refuse("${path}.${key}", "the data has ${most} nodes, from 0")
+    }
+    let name = read_word(link, key, path)?
+    if name.is_empty() { fail sanguine.reader.refuse("${path}.${key}", "expected a node") }
+    if places.lookup(name) is .Some(at) { return at }
+    if !is_open {
+        let known = std.num.min(flow.names.len(), LIST_MAX)
+        let list = std.text.join(flow.names[0..known].to_vec(), ", ")
+        fail sanguine.reader.refuse("${path}.${key}", "no node '${name}', the data has: ${list}")
+    }
+    let at = flow.names.len()
+    places.insert(name.clone(), at)
+    flow.names.push(name)
+    at
+}

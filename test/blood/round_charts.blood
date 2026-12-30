@@ -1,0 +1,205 @@
+/// Random round, nested, and flow charts from a seed. A chart keeps the facts that its checks
+/// count from.
+namespace sanguine.testing.round
+
+/// The kinds of charts without straight axes.
+@derive(Copy, Eq)
+pub enum Kind { Flow, Funnel, Pie, Polar, Sunburst, Treemap }
+
+/// The kinds in the order of their names.
+pub const KINDS: [Kind; 6] = [
+    .Flow, .Funnel, .Pie, .Polar, .Sunburst, .Treemap,
+]
+
+/// A chart file, and what the generator put into it.
+pub struct Case {
+    kind: Kind = Kind.Pie
+    text: str
+    /// The values in the order of the data. A flow lists its links, and a tree its leaves.
+    values: Vec<f64>
+    /// The ends of each link.
+    links: Vec<(u64, u64)> = []
+}
+
+/// Returns a chart file of one kind with random data, sizes, and options.
+pub fn random_case(kind: Kind, mut random: std.rand.Rng) -> Case {
+    let case = match kind {
+        .Flow => make_flow(mut random),
+        .Funnel | .Pie => make_parts(kind, mut random),
+        .Polar => make_polar(mut random),
+        .Sunburst | .Treemap => make_tree(kind, mut random),
+    }
+    let frame: Vec<str> = ["\"width\":${random.range_f64(260.0, 1200.0)}"]
+    if random.below(3) == 0 { frame.push("\"height\":${random.range_f64(220.0, 900.0)}") }
+    if random.below(2) == 0 { frame.push("\"title\":\"A & B < C\"") }
+    if random.below(4) == 0 { frame.push("\"legend\":\"top\"") }
+    case.kind = kind
+    case.text = "{${std.text.join(frame, ",")},${case.text}}"
+    case
+}
+
+/// Returns an amount of any size. One in eight is zero.
+priv fn make_value(size: f64, mut random: std.rand.Rng) -> f64 {
+    if random.below(8) == 0 { 0.0 } else { random.range_f64(0.0, size) }
+}
+
+priv fn make_name(index: u64, mut random: std.rand.Rng) -> str {
+    let words = ["Q", "North ", "<b>", "Übergröße ", "東京 ", "a & b ", "The Middle East and Africa "]
+    "${words[random.below(words.len)]}${index}"
+}
+
+priv fn make_parts(kind: Kind, mut random: std.rand.Rng) -> Case {
+    let rows: Vec<str> = []
+    let values: Vec<f64> = []
+    let size = std.f64.pow(10.0, random.range_f64(-6.0, 12.0))
+    for i in 0..1 + random.below(if random.below(6) == 0 { 60 } else { 9 }) {
+        let value = make_value(size, mut random)
+        values.push(value)
+        rows.push("{\"n\":\"${make_name(i, mut random)}\",\"v\":${value}}")
+    }
+    let options: Vec<str> = []
+    if random.below(3) == 0 { options.push("\"gap\":${random.range_f64(0.0, 6.0)}") }
+    if kind is .Pie {
+        if random.below(2) == 0 { options.push("\"inner\":${random.range_f64(0.0, 0.95)}") }
+        if random.below(3) == 0 { options.push("\"sort\":true") }
+        if random.below(3) == 0 {
+            let start = random.range_f64(-360.0, 360.0)
+            options.push("\"start\":${start},\"end\":${start + random.range_f64(20.0, 360.0)}")
+        }
+        if random.below(3) == 0 { options.push("\"label\":\"{name} {percent}\"") }
+    } else {
+        if random.below(2) == 0 { options.push("\"end\":\"point\"") }
+        if random.below(2) == 0 { options.push("\"direction\":\"up\"") }
+    }
+    let name = if kind is .Pie { "arc" } else { "funnel" }
+    let more = std.text.join([",${option}" for option in options], "")
+    let mark = "{\"type\":\"${name}\",\"value\":\"v\",\"names\":\"n\"${more}}"
+    Case { text: "\"data\":[${std.text.join(rows, ",")}],\"marks\":[${mark}]", values }
+}
+
+/// Returns a chart with an angle and a radius: a radar, rings, or slices that grow outward.
+priv fn make_polar(mut random: std.rand.Rng) -> Case {
+    let rows: Vec<str> = []
+    let values: Vec<f64> = []
+    let size = std.f64.pow(10.0, random.range_f64(-3.0, 9.0))
+    for i in 0..3 + random.below(12) {
+        let value = make_value(size, mut random)
+        let other = make_value(size, mut random)
+        values.push(value)
+        values.push(other)
+        rows.push("{\"n\":\"${make_name(i, mut random)}\",\"v\":${value},\"w\":${other}}")
+    }
+    let is_ring = random.below(3) == 0
+    let kind = if is_ring { "bar" } else { ["area", "bar", "line"][random.below(3)] }
+    let stack = if random.below(2) == 0 { ",\"stack\":true" } else { "" }
+    let circle = if random.below(2) == 0 { "" } else {
+        ",\"start\":180,\"end\":${random.range_f64(-179.0, 100.0)}"
+    }
+    let both = r#"["v","w"]"#
+    let ends = if is_ring { (both, r#""n""#, "y") } else { (r#""n""#, both, "x") }
+    let more = if kind == "line" { "" } else { stack }
+    let mark = "{\"type\":\"${kind}\",\"x\":${ends.0},\"y\":${ends.1}${more}}"
+    let polar = "{\"type\":\"polar\",\"angle\":\"${ends.2}\"${circle}}"
+    let data = std.text.join(rows, ",")
+    Case { text: "\"coordinates\":${polar},\"data\":[${data}],\"marks\":[${mark}]", values }
+}
+
+/// Returns a tree. Each step adds a leaf to a random node, so branches have any depth.
+priv fn make_tree(kind: Kind, mut random: std.rand.Rng) -> Case {
+    let count = 2 + random.below(40)
+    let parents: Vec<u64> = [0]
+    let depths: Vec<u64> = [0]
+    for i in 1..count {
+        let parent = random.below(i)
+        if depths[parent] >= 6 { parent = 0 }
+        parents.push(parent)
+        depths.push(depths[parent] + 1)
+    }
+    let below = Vec.filled<Vec<str>>(count, [])
+    let values: Vec<f64> = []
+    // A node comes after its parent, so the way back meets every child before its parent.
+    for back in 0..count {
+        let i = count - 1 - back
+        let children = below[i].clone()
+        let head = "{\"name\":\"${make_name(i, mut random)}\""
+        let text = if children.is_empty() {
+            let value = random.range_f64(1.0, 1000.0)
+            values.push(value)
+            "${head},\"value\":${value}}"
+        } else { "${head},\"children\":[${std.text.join(children, ",")}]}" }
+        if i == 0 { below[0] = [text] } else { below[parents[i]].push(text) }
+    }
+    let layout = if kind is .Treemap { "treemap" } else { "sunburst" }
+    let mark = "{\"type\":\"tree\",\"layout\":\"${layout}\",\"depth\":32}"
+    Case { text: "\"data\":${below[0][0]},\"marks\":[${mark}]", values }
+}
+
+/// Returns a flow. A link leads to a later node only, so there is no circle.
+priv fn make_flow(mut random: std.rand.Rng) -> Case {
+    let count = 2 + random.below(14)
+    let links: Vec<(u64, u64)> = []
+    let rows: Vec<str> = []
+    let values: Vec<f64> = []
+    let names = [make_name(i, mut random) for i in 0..count]
+    for _ in 0..1 + random.below(24) {
+        let from = random.below(count - 1)
+        let to = from + 1 + random.below(count - from - 1)
+        let value = random.range_f64(1.0, 100.0)
+        links.push((from, to))
+        values.push(value)
+        rows.push("{\"s\":\"${names[from]}\",\"t\":\"${names[to]}\",\"v\":${value}}")
+    }
+    let align = if random.below(2) == 0 { ",\"align\":\"start\"" } else { "" }
+    let mark = "{\"type\":\"flow\",\"source\":\"s\",\"target\":\"t\",\"value\":\"v\"${align}}"
+    Case { text: "\"data\":[${std.text.join(rows, ",")}],\"marks\":[${mark}]", values, links }
+}
+
+/// Returns many rows for a mark of one kind.
+pub fn random_rows(count: u64, kind: Kind) -> str {
+    let rows: Vec<str> = []
+    for i in 0..count {
+        let value = 1 + i * 7919 % 97
+        rows.push(match kind {
+            // Links between five columns, with many links at each node.
+            .Flow => {
+                let from = i % (count / 2 + 1)
+                "{\"s\":\"${from}\",\"t\":\"${from + 1 + i * 31 % 40}\",\"v\":${value}}"
+            }
+            .Sunburst | .Treemap => "{\"name\":\"n${i}\",\"value\":${value}}",
+            _ => "{\"n\":\"n${i}\",\"v\":${value}}",
+        })
+    }
+    "[${std.text.join(rows, ",")}]"
+}
+
+/// Reads a chart file.
+pub fn read(text: str) -> sanguine.round.Chart fails { sanguine.Error } {
+    sanguine.round.Chart.from_json(sanguine.reader.parse(text)?)?
+}
+
+/// Returns a chart with one mark.
+pub fn chart_of(data: str, mark: str) -> sanguine.round.Chart fails { sanguine.Error } {
+    read("{\"data\":${data},\"marks\":[${mark}]}")?
+}
+
+/// Lays out a chart with one mark.
+pub fn arrange(data: str, mark: str) -> sanguine.round.Scene fails { sanguine.Error } {
+    sanguine.round.arrange(chart_of(data, mark)?, sanguine.theme.Theme.system())?
+}
+
+/// Returns the message for a chart that the core refuses, or no text for a valid one.
+pub fn refusal(data: str, mark: str) -> str {
+    match try arrange(data, mark) { .Err(problem) => problem.text(), .Ok(_) => "" }
+}
+
+/// Returns the time of one drawing in nanoseconds. The fastest of three runs has the least noise.
+pub fn time_of(data: str, mark: str) -> u64 fails { sanguine.Error } {
+    let chart = chart_of(data, mark)?
+    let least = std.u64.MAX
+    for _ in 0..3 {
+        let start = std.perf.now_ns()
+        assert !sanguine.round.draw(chart, sanguine.theme.Theme.system(), .Auto)?.is_empty()
+        least = std.num.min(least, std.perf.now_ns() - start)
+    }
+    least
+}

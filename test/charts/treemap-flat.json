@@ -1,0 +1,18 @@
+{
+  "title": "Languages",
+  "data": [
+    { "name": "TypeScript", "value": 420 },
+    { "name": "Rust", "value": 260 },
+    { "name": "Go", "value": 190 },
+    { "name": "Python", "value": 160 },
+    { "name": "Swift", "value": 90 },
+    { "name": "Kotlin", "value": 70 },
+    { "name": "Zig", "value": 34 },
+    { "name": "Shell", "value": 18 },
+    { "name": "Lua", "value": 9 }
+  ],
+  "marks": [
+    { "type": "tree" }
+  ],
+  "width": 342
+}

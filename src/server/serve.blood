@@ -104,9 +104,19 @@ priv fn read_source(query: str) -> Vec<u8> fails { Refusal } {
     std.bytes.of_str(text)
 }
 
-priv fn draw(chart: sanguine.chart.Chart) -> std.bytes.Bytes fails { sanguine.Error } {
-    let theme = sanguine.theme_of(chart, sanguine.themes.find)?
-    sanguine.draw(chart, theme, .Auto)?
+/// A chart of either library.
+priv enum Chart { Plane(sanguine.chart.Chart), Round(sanguine.round.Chart) }
+
+priv fn draw(chart: Chart) -> std.bytes.Bytes fails { sanguine.Error } {
+    match chart {
+        .Plane(plane) => {
+            sanguine.draw(plane, sanguine.theme_of(plane, sanguine.themes.find)?, .Auto)?
+        }
+        .Round(round) => {
+            let theme = sanguine.theme_of(round.base, sanguine.themes.find)?
+            sanguine.round.draw(round, theme, .Auto)?
+        }
+    }
 }
 
 /// Draws a chart from a request, within every limit.
@@ -124,20 +134,29 @@ priv fn draw_limited(input: [u8]) -> std.bytes.Bytes fails { Refusal } {
 /// Reads a chart, and counts its values before any work with them.
 priv fn read_chart(
     input: [u8], points_max: Option<u64>,
-) -> sanguine.chart.Chart fails { Refusal } {
+) -> Chart fails { Refusal } {
     let text = try { std.text.from_utf8_slice(input)? } catch {
         std.Malformed { .. } => { fail refuse(400, "the chart is not UTF-8 text") }
     }
-    let chart = try { sanguine.chart.Chart.parse(text)? } catch {
+    let chart = try { parse(text)? } catch {
         sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
     }
     let .Some(most) = points_max else { return chart }
-    let count = sanguine.layout.count_values(chart)
+    let count = match chart {
+        .Plane(plane) => sanguine.layout.count_values(plane),
+        .Round(round) => round.count_values(),
+    }
     if count > most {
         let message = "the marks read ${count} values, and this server draws ${most} or fewer"
         fail Refusal { status: 413, message, path: "marks" }
     }
     chart
+}
+
+priv fn parse(text: str) -> Chart fails { sanguine.Error } {
+    let value = sanguine.reader.parse(text)?
+    if sanguine.round.claims(value) { return .Round(sanguine.round.Chart.from_json(value)?) }
+    .Plane(sanguine.chart.Chart.from_json(value)?)
 }
 
 /// Removes the body of a reply to `HEAD`. The headers stay the same as for `GET`.

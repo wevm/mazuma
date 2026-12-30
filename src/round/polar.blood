@@ -1,0 +1,502 @@
+/// Places lines, areas, and bars on an angle and a radius.
+namespace sanguine.round
+
+/// The space between the rim and the names around it.
+priv const RIM: f64 = 9.0
+
+/// The largest share of the width that names take on each side.
+priv const NAMES_MAX: f64 = 0.28
+
+/// Names beside the first end of each ring need an open part of the circle, in degrees.
+priv const OPEN_MIN: f64 = 40.0
+
+/// The most points of a line that show a dot.
+priv const DOTS_MAX: u64 = 24
+
+/// How values become places. One track gives the angle, and the other one gives the radius.
+priv struct Wheel {
+    center: sanguine.curve.Point
+    inner: f64
+    outer: f64
+    start: f64
+    end: f64
+    /// The tracks of the angle and of the radius.
+    angle: u64
+    radius: u64
+    /// Whether lines alone use the angle, so that its last name lies at its end.
+    is_tight: bool
+}
+
+priv fn Wheel.sweep(w: Wheel) -> f64 { w.end - w.start }
+
+/// Returns whether the circle closes, so that the first name follows the last one.
+priv fn Wheel.is_whole(w: Wheel) -> bool { w.sweep().abs() >= FULL }
+
+/// Returns the space of one position: degrees around the circle, or pixels along the radius.
+priv fn Wheel.band(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool) -> f64 {
+    let track = plan.tracks[if is_angle { w.angle } else { w.radius }]
+    let length = if is_angle { w.sweep().abs() } else { w.outer - w.inner }
+    if track.kind is .Category {
+        let count = std.num.max(track.names.names.len(), 1).to_f64()
+        if is_angle && w.is_tight && !w.is_whole() { return length / std.f64.max(count - 1.0, 1.0) }
+        return length / count
+    }
+    assert track.hi > track.lo
+    length * track.band / (track.hi - track.lo)
+}
+
+/// Returns the place of a value on one of the two axes.
+priv fn Wheel.place(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool, value: f64) -> f64 {
+    let track = plan.tracks[if is_angle { w.angle } else { w.radius }]
+    let ends = if is_angle { (w.start, w.end) } else { (w.inner, w.outer) }
+    let is_back = track.options.is_reversed
+    if track.kind is .Category {
+        let band = w.band(plan, is_angle)
+        if is_angle {
+            let sign: f64 = if w.sweep() > 0.0 { 1.0 } else { -1.0 }
+            if w.is_whole() { return w.start + (if is_back { -sign } else { sign }) * value * band }
+            let shift = if w.is_tight { 0.0 } else { 0.5 }
+            let at = (value + shift) * band
+            return if is_back { w.end - sign * at } else { w.start + sign * at }
+        }
+        // The first name is the outermost ring. The names then read down beside their rings.
+        let at = (value + 0.5) * band
+        return if is_back { w.inner + at } else { w.outer - at }
+    }
+    let shape = if track.kind is .Number(own) { own } else { sanguine.scale.Shape.Linear }
+    if is_back { ends = (ends.1, ends.0) }
+    sanguine.scale.Scale.new(shape, track.lo, track.hi, ends.0, ends.1).edge(value)
+}
+
+/// Finds the center and the radii, and draws the grid and the marks.
+priv fn place_polar(
+    chart: Chart, stock: Stock, polar: Polar, theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let plan = stock.plan
+    if plan.tracks.len() != 2 {
+        fail sanguine.reader.refuse("marks", "polar axes are x and y, and there are no others")
+    }
+    let is_first_x = plan.tracks[0].is_level
+    let angle: u64 = if is_first_x == polar.is_x_angle { 0 } else { 1 }
+    for m in 0..chart.marks.len() {
+        if !(chart.base.marks[m].kind is .Area(_) | .Line(_)) { continue }
+        if sanguine.layout.base_track(plan.places[m]) != angle {
+            let reason = "a line runs around the circle, so its names lie on the angle"
+            fail sanguine.reader.refuse("marks[${m}]", reason)
+        }
+    }
+    let area = name_area(plan, angle, theme, scene.base.plot)
+    let fit = fit_circle(polar.circle, if polar.circle.outer.is_some() { scene.base.plot }
+        else { area })
+    let track = plan.tracks[angle]
+    let wheel = Wheel {
+        center: fit.0, inner: polar.circle.inner * fit.1,
+        outer: (polar.circle.outer ?? 1.0) * fit.1, start: polar.circle.start,
+        end: polar.circle.end, angle, radius: 1 - angle,
+        is_tight: track.has_lines && !track.has_bars,
+    }
+    scene.center = wheel.center
+    scene.reach = wheel.outer
+    place_grid(plan, wheel, polar, theme, mut scene)
+    for m in sanguine.order.rank([(mark.layer, 0.0) for mark in chart.base.marks]) {
+        match chart.base.marks[m].kind {
+            .Area(line) => {
+                place_loops(stock, m, line, true, wheel, theme, mut scene)
+            }
+            .Bar(bar) => { place_rings(chart, stock, m, bar, wheel, theme, mut scene)? }
+            .Line(line) => {
+                place_loops(stock, m, line, false, wheel, theme, mut scene)
+            }
+            .Cell | .Dot(_) | .Rule(_) | .Text(_) => {
+                if chart.marks[m].shape is .Text(words) {
+                    place_words(chart, m, words, wheel.center, theme, mut scene)
+                }
+            }
+        }
+    }
+}
+
+/// Returns the plot without the space of the names around the rim.
+priv fn name_area(
+    plan: sanguine.layout.Plan, angle: u64, theme: sanguine.theme.Theme,
+    plot: sanguine.scene.Rect,
+) -> sanguine.scene.Rect {
+    let track = plan.tracks[angle]
+    if track.options.is_hidden { return plot }
+    let style = theme.type_of(.AxisLabel)
+    let most = 0.0
+    for tick in track.ticks {
+        most = std.f64.max(most, sanguine.text.width(tick.label, style.face()))
+    }
+    let side = std.f64.min(most, plot.width * NAMES_MAX) + RIM
+    let rise = std.f64.min(style.line + RIM - 3.0, plot.height * 0.2)
+    .{
+        x: plot.x + side, y: plot.y + rise, width: std.f64.max(plot.width - side * 2.0, 1.0),
+        height: std.f64.max(plot.height - rise * 2.0, 1.0),
+    }
+}
+
+/// Draws the rings, the spokes, and the names at their ends.
+priv fn place_grid(
+    plan: sanguine.layout.Plan, w: Wheel, polar: Polar, theme: sanguine.theme.Theme,
+    mut scene: Scene,
+) {
+    let around = plan.tracks[w.angle]
+    let along = plan.tracks[w.radius]
+    let is_round = around.has_bars || along.has_bars || !(around.kind is .Category) || !w.is_whole()
+    let angles = [w.place(plan, true, tick.at) for tick in around.ticks]
+    if !(along.kind is .Category) && (along.options.grid ?? true) {
+        for tick in along.ticks {
+            let radius = w.place(plan, false, tick.at)
+            if radius <= 0.5 { continue }
+            let path: Vec<sanguine.curve.Segment> = []
+            if is_round {
+                if w.is_whole() { push_circle(mut path, w.center, radius, false) }
+                else {
+                    path.push(.Move(sanguine.round.polar(w.center, radius, w.start)))
+                    push_arc(mut path, w.center, radius, w.start, w.end)
+                }
+            } else {
+                for i in 0..angles.len() {
+                    let at = sanguine.round.polar(w.center, radius, angles[i])
+                    path.push(if i == 0 { .Move(at) } else { .Line(at) })
+                }
+                path.push(.Close)
+            }
+            if angles.len() > 2 || is_round { scene.items.push(.Frame(path)) }
+        }
+    }
+    // The spokes of values are a grid, and the spokes of names lead to them.
+    if around.options.grid ?? !(along.kind is .Category && around.kind is .Category) {
+        for angle in angles {
+            let from = sanguine.round.polar(w.center, w.inner, angle)
+            let to = sanguine.round.polar(w.center, w.outer, angle)
+            scene.base.grid.push(.{ part: .Grid, x1: from.x, y1: from.y, x2: to.x, y2: to.y })
+        }
+    }
+    if !around.options.is_hidden { name_rim(plan, w, angles, theme, mut scene) }
+    if along.options.is_hidden { return }
+    if along.kind is .Category { name_rings(plan, w, theme, mut scene) }
+    else {
+        // The values stand between the first bar and the last one.
+        let band = if around.has_bars { w.band(plan, true) } else { 0.0 }
+        let sign: f64 = if w.sweep() > 0.0 { 1.0 } else { -1.0 }
+        let angle = polar.label_angle ?? (w.start - sign * band / 2.0)
+        name_radius(plan, w, angle, band * (1.0 - theme.bar.share), theme, mut scene)
+    }
+}
+
+/// Writes the names or the values around the rim.
+priv fn name_rim(
+    plan: sanguine.layout.Plan, w: Wheel, angles: [f64], theme: sanguine.theme.Theme,
+    mut scene: Scene,
+) {
+    let style = theme.type_of(.AxisLabel)
+    let ticks = plan.tracks[w.angle].ticks
+    assert ticks.len() == angles.len
+    let limit = scene.base.plot.width * NAMES_MAX
+    for i in 0..ticks.len() {
+        // The two ends of a whole circle are one place, and the first label has it.
+        let is_closed = i + 1 == ticks.len() && i > 0 && w.is_whole()
+        if is_closed && (angles[i] - angles[0]).abs() >= FULL { continue }
+        let at = sanguine.round.polar(w.center, w.outer + RIM, angles[i])
+        let lean = sanguine.round.polar(.{ x: 0.0, y: 0.0 }, 1.0, angles[i])
+        let anchor: sanguine.scene.Anchor = if lean.x > 0.1 { .Start }
+            else if lean.x < -0.1 { .End } else { .Middle }
+        let text = sanguine.text.fit(ticks[i].label, style.face(), limit)
+        scene.base.texts.push(.{
+            part: .AxisLabel, anchor, x: at.x,
+            y: at.y + lean.y * style.line * 0.35 + style.size * 0.35, text, is_optional: true,
+        })
+    }
+}
+
+/// Writes the values of the rings along one spoke. `room` is the degrees between two bars there.
+priv fn name_radius(
+    plan: sanguine.layout.Plan, w: Wheel, angle: f64, room: f64, theme: sanguine.theme.Theme,
+    mut scene: Scene,
+) {
+    let style = theme.type_of(.AxisLabel)
+    for tick in plan.tracks[w.radius].ticks {
+        let radius = w.place(plan, false, tick.at)
+        if radius < style.size { continue }
+        let at = sanguine.round.polar(w.center, radius, angle)
+        if room == 0.0 {
+            scene.base.texts.push(.{
+                part: .AxisLabel, anchor: .Start, x: at.x + 4.0, y: at.y - 3.0,
+                text: tick.label.clone(), is_optional: true, behind: .Marks,
+            })
+            continue
+        }
+        // Between two bars, a value needs the space that they leave at its ring.
+        let width = sanguine.text.width(tick.label, style.face())
+        if radius * room * std.f64.PI / 180.0 < width + 6.0 { continue }
+        scene.base.texts.push(.{
+            part: .AxisLabel, anchor: .Middle, x: at.x, y: at.y + style.size * 0.35,
+            text: tick.label.clone(), is_optional: true, behind: .Marks,
+        })
+    }
+}
+
+/// Writes the name of each ring in front of its first end. A closed circle has no space there.
+priv fn name_rings(
+    plan: sanguine.layout.Plan, w: Wheel, theme: sanguine.theme.Theme, mut scene: Scene,
+) {
+    if 360.0 - w.sweep().abs() < OPEN_MIN { return }
+    let style = theme.type_of(.AxisLabel)
+    let sign: f64 = if w.sweep() > 0.0 { 1.0 } else { -1.0 }
+    for tick in plan.tracks[w.radius].ticks {
+        let radius = w.place(plan, false, tick.at)
+        // The words lie on the tangent, on the side where no bar is.
+        let at = aside(w.center, radius, w.start, -sign * 7.0)
+        let lean = at.x - sanguine.round.polar(w.center, radius, w.start).x
+        let anchor: sanguine.scene.Anchor = if lean > 1.0 { .Start } else if lean < -1.0 { .End }
+            else { .Middle }
+        let room = if lean < 0.0 { at.x - 4.0 } else { scene.base.width - at.x - 4.0 }
+        let text = sanguine.text.fit(tick.label, style.face(), std.f64.max(room, 1.0))
+        scene.base.texts.push(.{
+            part: .AxisLabel, anchor, x: at.x, y: at.y + style.size * 0.35, text,
+            is_optional: true,
+        })
+    }
+}
+
+/// Returns the fact of a value.
+priv fn entry_fact(plan: sanguine.layout.Plan, i: u64) -> Fact {
+    let entry = plan.entries[i]
+    let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
+    Fact {
+        mark: entry.mark, series: entry.series, row: entry.row,
+        name: sanguine.layout.position_name(base, entry.base), value: entry.value ?? 0.0,
+        share: std.f64.max(entry.share, 0.0),
+    }
+}
+
+/// Places the bars of a mark: rings that grow around the circle, or slices that grow outward.
+priv fn place_rings(
+    chart: Chart, stock: Stock, m: u64, bar: sanguine.chart.Bar, w: Wheel,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let plan = stock.plan
+    let base = sanguine.layout.base_track(plan.places[m])
+    let is_ring = base == w.radius
+    if !is_ring && bar.size.is_some() {
+        let reason = "a bar that grows from the center takes width, a share of its angle"
+        fail sanguine.reader.refuse("marks[${m}].size", reason)
+    }
+    let band = w.band(plan, !is_ring)
+    // Both kinds divide their band in the same way. An angle counts degrees in place of pixels.
+    let line = sanguine.scale.Scale.new(.Linear, 0.0, 1.0, 0.0, band / plan.tracks[base].band)
+    let look = theme.bar
+    if !is_ring { look.group_gap = 0.0; look.max_width = 360.0 }
+    let slots = sanguine.layout.divide_band(plan.tracks[base], line, bar, look)
+    let span = plan.entry_spans[m]
+    if bar.background {
+        for i in span.0..span.1 {
+            let entry = plan.entries[i]
+            if entry.from != 0.0 && entry.is_stacked { continue }
+            let at = w.place(plan, !is_ring, entry.base)
+            let whole = bar_slice(w, is_ring, at, slots, entry.slot, w.start, w.end)
+            if !is_ring { whole.inner = w.inner; whole.outer = w.outer }
+            scene.items.push(.Track(whole))
+        }
+    }
+    for i in span.0..span.1 {
+        let entry = plan.entries[i]
+        let at = w.place(plan, !is_ring, entry.base)
+        let from = w.place(plan, is_ring, entry.from)
+        let to = w.place(plan, is_ring, entry.to)
+        let slice = bar_slice(w, is_ring, at, slots, entry.slot, from, to)
+        let is_inner = entry.from != 0.0 && !entry.is_range
+        if !is_ring {
+            slice.inner = std.f64.min(from, to)
+            slice.outer = std.f64.max(from, to)
+            let gap = std.f64.min(theme.bar.stack_gap, (slice.outer - slice.inner) / 2.0)
+            if is_inner && bar.gap.is_none() { slice.inner += gap }
+        }
+        lengthen(mut slice, entry.value ?? 0.0, bar.min_length, is_ring)
+        let is_part = is_inner || !entry.is_outer
+        let has_gap = bar.gap.is_none() && (is_ring && is_part || !is_ring && slots.step > 0.0
+            && plan.tracks[base].slots.names.len() > 1)
+        let radius = bar.radius ?? (if is_part { 0.0 } else { theme.bar.radius })
+        let piece = Piece {
+            fact: entry_fact(plan, i), slice, gap: if has_gap { theme.bar.stack_gap } else { 0.0 },
+            radius,
+        }
+        if stock.words[m] is .Some(label) {
+            label_bar(chart, stock, label, piece, is_ring, theme, mut scene)?
+        }
+        scene.items.push(.Piece(piece))
+    }
+}
+
+/// Returns the slice of a bar in its slot. The first slot of a ring is the outermost one.
+priv fn bar_slice(
+    w: Wheel, is_ring: bool, at: f64, slots: sanguine.layout.Slots, slot: u64, from: f64, to: f64,
+) -> Slice {
+    let near = slots.start + slot.to_f64() * slots.step
+    if is_ring {
+        let outer = std.f64.max(at - near, 0.0)
+        let inner = std.f64.max(outer - slots.width, 0.0)
+        return Slice { center: w.center, inner, outer, start: from, end: to }
+    }
+    let sign: f64 = if w.sweep() > 0.0 { 1.0 } else { -1.0 }
+    Slice {
+        center: w.center, inner: 0.0, outer: 0.0, start: at + sign * near,
+        end: at + sign * (near + slots.width),
+    }
+}
+
+/// Gives a short bar its smallest length in pixels. A value of zero has no bar.
+priv fn lengthen(mut slice: Slice, value: f64, least: f64, is_ring: bool) {
+    if value == 0.0 || least <= 0.0 { return }
+    if !is_ring { slice.outer = std.f64.max(slice.outer, slice.inner + least); return }
+    let middle = std.f64.max((slice.inner + slice.outer) / 2.0, 1.0)
+    let turn = std.f64.min(least / middle * 180.0 / std.f64.PI, 360.0)
+    if slice.sweep().abs() >= turn { return }
+    slice.end = slice.start + if slice.sweep() > 0.0 { turn } else { -turn }
+}
+
+/// Labels a bar. Words on a ring follow its direction.
+priv fn label_bar(
+    chart: Chart, stock: Stock, label: Label, piece: Piece, is_ring: bool,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let m = piece.fact.mark
+    let places = stock.plan.places[m].decimals
+    let format = sanguine.layout.read_format(chart.base, stock.plan, m)?
+    let text = format.label(piece.fact.value, places)
+    if !label.text.is_empty() {
+        let words = sanguine.layout.Words {
+            name: stock.plan.series[piece.fact.series].name.clone(),
+            category: piece.fact.name.clone(), value: piece.fact.value, share: piece.fact.share,
+            places,
+        }
+        text = sanguine.layout.fill_template(
+            chart.base, m, piece.fact.row, label.text, format, words,
+        )?
+    }
+    let style = theme.type_of(.ValueLabel)
+    let slice = piece.slice
+    let behind = sanguine.scene.Behind.Series { index: piece.fact.series, shade: .None }
+    let is_inside = label.place is .Inside | .InsideEnd | .InsideStart | .Center
+    let half = sanguine.text.width(text, style.face()) / 2.0
+    let away = label.offset ?? 6.0
+    if !is_ring {
+        let far = slice.outer + away + style.line / 2.0
+        if is_inside { far = (slice.inner + slice.outer) / 2.0 }
+        let at = polar(slice.center, far, slice.middle())
+        push_lines(
+            [(.ValueLabel, text)], at.x + label.dx, at.y + label.dy, .Middle,
+            if is_inside { behind } else { .Card }, theme, mut scene,
+        )
+        return
+    }
+    let sign: f64 = if slice.sweep() >= 0.0 { 1.0 } else { -1.0 }
+    let middle = std.f64.max((slice.inner + slice.outer) / 2.0, 1.0)
+    let turn = (away + half) / middle * 180.0 / std.f64.PI * sign
+    let angle = match label.place {
+        .InsideStart => slice.start + turn,
+        .InsideEnd => slice.end - turn,
+        .Center | .Inside => slice.middle(),
+        .Auto | .Box(_) | .End | .Outside => slice.end + turn,
+    }
+    // The words lie on the tangent, and they never stand on their heads.
+    let lean = upright(90.0 - angle)
+    let bend = lean * std.f64.PI / 180.0
+    let at = polar(slice.center, middle, angle)
+    scene.base.texts.push(.{
+        part: .ValueLabel, anchor: .Middle, x: at.x - bend.sin() * style.size * 0.35 + label.dx,
+        y: at.y + bend.cos() * style.size * 0.35 + label.dy, text, rotate: lean,
+        behind: if is_inside { behind } else { .Card },
+    })
+}
+
+/// Places the lines and the areas of a mark, one loop for each series.
+priv fn place_loops(
+    stock: Stock, m: u64, options: sanguine.chart.Line, is_area: bool, w: Wheel,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) {
+    let plan = stock.plan
+    let span = plan.entry_spans[m]
+    let order: Vec<u64> = []
+    let groups: Vec<Vec<u64>> = [[] for _ in 0..plan.series.len()]
+    let is_stacked = false
+    for i in span.0..span.1 {
+        let series = plan.entries[i].series
+        if groups[series].is_empty() { order.push(series) }
+        groups[series].push(i)
+        if plan.entries[i].is_stacked && plan.entries[i].from != 0.0 { is_stacked = true }
+    }
+    for series in order {
+        let runs = sanguine.layout.split_runs(plan, groups[series], options.connect)
+        if runs.is_empty() { continue }
+        let known: u64 = 0
+        for run in runs { known += run.len() }
+        // A loop without a gap returns to its first point.
+        let is_loop = w.is_whole() && runs.len() == 1
+            && (known == groups[series].len() || options.connect)
+        let top: Vec<sanguine.curve.Segment> = []
+        let inside: Vec<sanguine.curve.Segment> = []
+        for run in runs {
+            let tops = [loop_point(plan, w, i, true) for i in run]
+            let lows = [loop_point(plan, w, i, false) for i in run]
+            push_loop(mut top, tops, is_loop)
+            if is_area { push_inside(mut inside, tops, lows, is_loop) }
+        }
+        let has_edge = !is_area || (options.edge ?? true)
+        if is_area && !inside.is_empty() {
+            let paint: sanguine.scene.Paint = if is_stacked { .Solid } else { .Wash }
+            scene.items.push(.Plain(.Path(.{ mark: m, series, paint, segments: inside })))
+        }
+        if has_edge {
+            scene.items.push(.Plain(.Path(.{
+                mark: m, series, paint: .Stroke, segments: top, is_line: !is_area,
+            })))
+        }
+        if options.points is .Hidden || known > DOTS_MAX && !(options.points is .All) { continue }
+        for run in runs {
+            for i in run {
+                scene.items.push(.Plain(.Dot(.{
+                    mark: m, series: .Some(series), row: plan.entries[i].row,
+                    center: loop_point(plan, w, i, true), diameter: theme.dot.size * 0.8,
+                    symbol: sanguine.layout.series_symbol(series),
+                })))
+            }
+        }
+    }
+}
+
+priv fn loop_point(
+    plan: sanguine.layout.Plan, w: Wheel, i: u64, is_end: bool,
+) -> sanguine.curve.Point {
+    let entry = plan.entries[i]
+    let radius = w.place(plan, false, if is_end { entry.to } else { entry.from })
+    polar(w.center, radius, w.place(plan, true, entry.base))
+}
+
+priv fn push_loop(
+    mut path: Vec<sanguine.curve.Segment>, points: [sanguine.curve.Point], is_loop: bool,
+) {
+    assert points.len > 0
+    path.push(.Move(points[0]))
+    for point in points[1..] { path.push(.Line(point)) }
+    if is_loop { path.push(.Close) }
+}
+
+/// Adds the area between a line and its base. The base of a loop turns the other way, so that the
+/// middle stays open.
+priv fn push_inside(
+    mut path: Vec<sanguine.curve.Segment>, tops: [sanguine.curve.Point],
+    move lows: Vec<sanguine.curve.Point>, is_loop: bool,
+) {
+    assert tops.len == lows.len()
+    let is_point = true
+    for low in lows { if low != lows[0] { is_point = false } }
+    push_loop(mut path, tops, is_loop)
+    if is_loop && is_point { return }
+    lows.reverse()
+    if is_loop { push_loop(mut path, lows, true); return }
+    for low in lows { path.push(.Line(low)) }
+    path.push(.Close)
+}

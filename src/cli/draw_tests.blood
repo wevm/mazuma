@@ -216,6 +216,56 @@ test "a mark in a higher layer lies above the marks after it" {
     }
 }
 
+test "a chart file draws slices with their names and shares" {
+    let data = r#""data":[{"way":"Card","fees":30},{"way":"Bank","fees":10}]"#
+    let arc = r#"{"type":"arc","value":"fees","inner":0.6}"#
+    let served = serve(["draw"], "{${data},\"summary\":\"total\",\"marks\":[${arc}]}")?
+    assert served.exit == 0
+    for words in [">Card</text>", ">75%</text>", ">25%</text>", ">40</text>", ">Total</text>"] {
+        assert served.out.contains(words)
+    }
+}
+
+test "a chart file draws a tree and a flow from nested data" {
+    let web = r#"{"name":"web","children":[{"name":"react","value":2}]}"#
+    let data = "{\"name\":\"app\",\"children\":[{\"name\":\"core\",\"value\":3},${web}]}"
+    let nested = serve(["draw"], "{\"data\":${data},\"marks\":[{\"type\":\"tree\"}]}")?
+    assert nested.exit == 0
+    assert nested.out.contains(">react</text>")
+    let flow = r#"{"data":[{"source":"Card","target":"Paid","value":4}],"marks":[{"type":"flow"}]}"#
+    let moved = serve(["draw"], flow)?
+    assert moved.exit == 0
+    assert moved.out.contains(">Card 4</text>")
+}
+
+test "a flow that returns to its start fails and names a node of the circle" {
+    let rows = r#"[{"source":"a","target":"b","value":1},{"source":"b","target":"a","value":1}]"#
+    let served = serve(["draw"], "{\"data\":${rows},\"marks\":[{\"type\":\"flow\"}]}")?
+    assert served.exit == 1
+    assert served.out.contains("marks[0]: the flow goes in a circle through")
+}
+
+test "bars and slices do not share one chart, and a part is never negative" {
+    let data = r#""data":[{"k":"a","v":-2}]"#
+    let arc = r#"{"type":"arc","value":"v"}"#
+    let bar = r#"{"type":"bar","x":"k","y":"v"}"#
+    let mixed = serve(["draw"], "{${data},\"marks\":[${arc},${bar}]}")?
+    assert mixed.exit == 1
+    assert mixed.out.contains("marks[1].type: 'bar' does not fit beside round marks")
+    let below = serve(["draw"], "{${data},\"marks\":[${arc}]}")?
+    assert below.exit == 1
+    assert below.out.contains("column 'v' holds parts, and row 1 is below zero")
+}
+
+test "polar axes turn an area into a radar with its names around it" {
+    let data = r#""data":[{"k":"Speed","v":4},{"k":"Range","v":5},{"k":"Price","v":3}]"#
+    let area = r#"{"type":"area","x":"k","y":"v"}"#
+    let polar = r#""coordinates":{"type":"polar"}"#
+    let served = serve(["draw"], "{${polar},${data},\"marks\":[${area}]}")?
+    assert served.exit == 0
+    for name in ["Speed", "Range", "Price"] { assert served.out.contains(">${name}</text>") }
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1

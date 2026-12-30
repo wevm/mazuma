@@ -1,0 +1,462 @@
+/// Places the marks that have no straight axes.
+namespace sanguine.round
+
+/// The smallest side of the area that holds the marks.
+priv const PLOT_MIN: f64 = 16.0
+
+/// The smallest radius of a pie with labels around it. A smaller one has a legend.
+priv const WORDS_MIN: f64 = 56.0
+
+/// The largest radius of a circle in a chart without a height.
+priv const REACH_MAX: f64 = 150.0
+
+/// One part of a whole, or one stage of a process.
+pub struct Part {
+    pub name: str
+    pub value: f64
+    /// The amount that sets the angle.
+    pub weight: f64
+    /// The share of the radius, when a field sets it.
+    pub outer: Option<f64> = .None
+    pub row: u64
+    pub series: u64
+}
+
+/// The values of a chart in units of the data. It holds no pixels.
+pub struct Stock {
+    pub plan: sanguine.layout.Plan
+    /// The parts of each mark. A mark that has no parts keeps an empty list.
+    pub parts: Vec<Vec<Part>> = []
+    /// The words of each mark, or `.None` when it shows none.
+    pub words: Vec<Option<Label>> = []
+}
+
+/// Places every part of a chart.
+pub fn arrange(chart: Chart, theme: sanguine.theme.Theme) -> Scene fails { sanguine.Error } {
+    compose(chart, theme, false)?
+}
+
+/// Places every part of a chart, and collects the values that a reader can point at.
+pub fn explore(chart: Chart, theme: sanguine.theme.Theme) -> Scene fails { sanguine.Error } {
+    compose(chart, theme, true)?
+}
+
+priv fn compose(
+    chart: Chart, theme: sanguine.theme.Theme, has_probe: bool,
+) -> Scene fails { sanguine.Error } {
+    sanguine.layout.check_size(chart.base)?
+    let stock = take_stock(chart)?
+    settle_words(chart, theme, mut stock)?
+    let scene = Scene {
+        base: .{
+            width: chart.base.width, height: chart.base.height ?? 0.0,
+            plot: .{ x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, categories: [],
+            series: stock.plan.series.clone(),
+            looks: [mark.look.clone() for mark in chart.base.marks],
+            textures: chart.base.textures.clone(), grid: [], items: [], swatches: [], texts: [],
+            axes: [], description: describe(chart, stock)?,
+        },
+        center: .{ x: 0.0, y: 0.0 },
+    }
+    let key = summarize(chart, stock)?
+    // A ring has space for the key number in its middle.
+    let is_inside = key.is_some() && has_hole(chart)
+    let above: Option<(str, str)> = if is_inside { .None } else { key.clone() }
+    let top = sanguine.layout.place_header(chart.base, above, theme, mut scene.base)
+    place_plot(chart, stock, theme, top, mut scene)?
+    if chart.polar is .Some(polar) { place_polar(chart, stock, polar, theme, mut scene)? }
+    else { place_marks(chart, stock, theme, mut scene)? }
+    if is_inside && key is .Some(found) { place_key(chart, found, theme, mut scene) }
+    sanguine.layout.settle_labels(theme, mut scene.base)
+    if has_probe {
+        let probe = make_probe(chart, stock, mut scene)?
+        scene.base.probe = .Some(probe)
+    }
+    assert scene.base.plot.width > 0.0
+    assert scene.base.items.is_empty()
+    scene
+}
+
+/// Reads the values of each mark, and names the series.
+priv fn take_stock(chart: Chart) -> Stock fails { sanguine.Error } {
+    if chart.polar.is_some() {
+        let plan = sanguine.layout.read_plan(chart.base)?
+        sanguine.layout.make_domains(chart.base, mut plan)?
+        return Stock { plan, parts: [[] for _ in 0..chart.marks.len()] }
+    }
+    let stock = Stock { plan: sanguine.layout.empty_plan() }
+    for m in 0..chart.marks.len() {
+        let parts = match chart.marks[m].shape {
+            .Arc(arc) => read_parts(chart, m, arc.value, arc.weight, arc.outer, true, mut stock)?,
+            .Flow(flow) => name_nodes(chart, m, flow, mut stock)?,
+            .Funnel(funnel) => {
+                read_parts(chart, m, funnel.value, .None, .None, false, mut stock)?
+            }
+            .Tree(tree) => name_branches(chart, m, tree, mut stock)?,
+            .Needle(_) | .Plain | .Text(_) => [],
+        }
+        stock.parts.push(parts)
+    }
+    if stock.plan.series.is_empty() {
+        let _ = sanguine.layout.add_series(mut stock.plan, chart.base.marks[0], 0, "", false)
+    }
+    assert stock.parts.len() == chart.marks.len()
+    stock
+}
+
+/// Reads the rows of a pie or of a funnel. With `is_split`, each name has its own color.
+priv fn read_parts(
+    chart: Chart, m: u64, value: str, weight: Option<str>, outer: Option<str>, is_split: bool,
+    mut stock: Stock,
+) -> Vec<Part> fails { sanguine.Error } {
+    assert m < chart.base.marks.len()
+    let mark = chart.base.marks[m]
+    let data = sanguine.layout.rows_of(chart.base, m)
+    let path = "marks[${m}]"
+    let column = sanguine.layout.find_column(data, value, "${path}.value")?
+    let names = find_names(data, mark, column, path)?
+    let fields: Vec<Option<u64>> = []
+    for name in [weight.clone(), outer.clone()] {
+        fields.push(if name is .Some(own) {
+            .Some(sanguine.layout.find_column(data, own, path)?)
+        } else { .None })
+    }
+    let is_own = if mark.fill is .Auto { is_split } else { mark.fill is .Field(_) }
+    let shared = mark.name.clone() ?? value.clone()
+    let parts: Vec<Part> = []
+    for row in 0..data.len() {
+        let amount = read_part(data, column, row, "${path}.value")?
+        let share: Option<f64> = .None
+        if fields[1] is .Some(own) { share = .Some(read_part(data, own, row, "${path}.outer")?) }
+        if share is .Some(found) && found > 2.0 {
+            fail sanguine.reader.refuse("${path}.outer", "a share of the radius is 2 or less")
+        }
+        let name = "${row + 1}"
+        if names is .Some(own) { name = sanguine.layout.cell_text(data.cell(own, row)) }
+        let label = if is_own { name } else { shared }
+        let series = sanguine.layout.add_series(mut stock.plan, mark, m, label, is_own)
+        let angle = amount
+        if fields[0] is .Some(own) { angle = read_part(data, own, row, "${path}.weight")? }
+        parts.push(Part { name, value: amount, weight: angle, outer: share, row, series })
+    }
+    if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
+        let most = sanguine.layout.SERIES_MAX
+        fail sanguine.reader.refuse(path, "a chart holds ${most} series or fewer")
+    }
+    parts
+}
+
+/// Returns the column with the names: the one that the author names, or the first text.
+priv fn find_names(
+    data: sanguine.table.Table, mark: sanguine.chart.Mark, value: u64, path: str,
+) -> Option<u64> fails { sanguine.Error } {
+    if mark.group is .Some(name) {
+        return .Some(sanguine.layout.find_column(data, name, "${path}.names")?)
+    }
+    if mark.fill is .Field(name) {
+        return .Some(sanguine.layout.find_column(data, name, "${path}.fill")?)
+    }
+    for column in 0..data.names().len {
+        if column != value && data.is_text(column) { return .Some(column) }
+    }
+    .None
+}
+
+/// Returns the size of a part. An empty cell has no size.
+priv fn read_part(
+    data: sanguine.table.Table, column: u64, row: u64, path: str,
+) -> f64 fails { sanguine.Error } {
+    let amount = sanguine.layout.read_number(data, column, row, path)? ?? 0.0
+    if amount < 0.0 {
+        let name = data.names()[column]
+        let reason = "column '${name}' holds parts, and row ${row + 1} is below zero"
+        fail sanguine.reader.refuse(path, reason)
+    }
+    amount
+}
+
+/// Decides which marks show their labels. Labels around a small pie would leave it no space.
+priv fn settle_words(
+    chart: Chart, theme: sanguine.theme.Theme, mut stock: Stock,
+) fails { sanguine.Error } {
+    for m in 0..chart.marks.len() {
+        let words: Option<Label> = match chart.marks[m].words {
+            .Hidden => .None,
+            .Shown(label) => .Some(copy_label(label)),
+            .Auto => match chart.marks[m].shape {
+                .Arc(_) => {
+                    let label = Label { place: .Outside }
+                    let side = label_width(chart, stock, m, label, theme)? + LEADER
+                    let limit = chart.base.width - theme.space.padding * 2.0
+                    if limit / 2.0 - side >= WORDS_MIN { .Some(label) } else { .None }
+                }
+                .Flow(_) | .Funnel(_) | .Tree(_) => .Some(Label {}),
+                .Needle(_) | .Plain | .Text(_) => .None,
+            }
+        }
+        stock.words.push(words)
+    }
+    assert stock.words.len() == chart.marks.len()
+}
+
+priv fn copy_label(label: Label) -> Label {
+    Label {
+        text: label.text.clone(), place: label.place, offset: label.offset, dx: label.dx,
+        dy: label.dy,
+    }
+}
+
+/// Returns whether the legend names what the labels do not.
+priv fn choose_legend(chart: Chart, stock: Stock) -> sanguine.chart.Legend {
+    if !(chart.base.legend is .Auto) || chart.polar.is_some() { return chart.base.legend }
+    for m in 0..chart.marks.len() {
+        if chart.marks[m].shape is .Arc(_) && stock.words[m].is_none() { return .Auto }
+    }
+    .Hidden
+}
+
+/// Decides the area for the marks.
+priv fn place_plot(
+    chart: Chart, stock: Stock, theme: sanguine.theme.Theme, top: f64, mut scene: Scene,
+) fails { sanguine.Error } {
+    let pad = theme.space.padding
+    let gap = theme.space.legend
+    let legend = sanguine.layout.measure_legend(
+        choose_legend(chart, stock), chart.base.width, stock.plan, theme,
+    )
+    let left = pad
+    let right = pad
+    let above = top
+    let below = pad
+    match legend.side {
+        .Bottom => { if legend.height > 0.0 { below += legend.height + gap } }
+        .Top => { above += legend.height }
+        .Left => { left += legend.width + gap }
+        .Right => { right += legend.width + gap }
+    }
+    let is_beside = legend.side is .Left | .Right
+    let width = chart.base.width - left - right
+    let natural = above + below + natural_height(chart, stock, width)
+    if is_beside { natural = std.f64.max(natural, top + legend.height + pad) }
+    scene.base.height = chart.base.height ?? std.f64.min(natural, sanguine.chart.SIZE_MAX)
+    let plot = sanguine.scene.Rect {
+        x: left, y: above, width, height: scene.base.height - above - below,
+    }
+    if chart.base.margin is .Some(margin) {
+        plot = .{
+            x: margin.left, y: margin.top, width: scene.base.width - margin.left - margin.right,
+            height: scene.base.height - margin.top - margin.bottom,
+        }
+    }
+    if plot.width < PLOT_MIN {
+        fail sanguine.reader.refuse("width", "the chart is too narrow for its labels")
+    }
+    if is_beside && legend.height > scene.base.height - top - pad {
+        fail sanguine.reader.refuse("height", "the chart is too low for its legend")
+    }
+    if plot.height < PLOT_MIN {
+        fail sanguine.reader.refuse("height", "the chart is too low for its labels")
+    }
+    scene.base.plot = plot
+    sanguine.layout.place_legend(stock.plan, theme, legend, top, mut scene.base)
+}
+
+/// The height of one stage of a funnel.
+priv const STAGE: f64 = 52.0
+
+/// Returns the height of the marks in a chart without one.
+priv fn natural_height(chart: Chart, stock: Stock, width: f64) -> f64 {
+    let circle = std.f64.min(width, REACH_MAX * 2.0)
+    if chart.polar.is_some() { return std.f64.min(width, REACH_MAX * 2.0 + 40.0) }
+    let most = 0.0
+    for m in 0..chart.marks.len() {
+        most = std.f64.max(most, match chart.marks[m].shape {
+            .Arc(arc) => circle * flatness(arc.circle) + 20.0,
+            .Flow(_) => width * 0.55,
+            .Funnel(_) => std.num.max(stock.parts[m].len(), 1).to_f64() * STAGE,
+            .Needle(needle) => circle * flatness(needle.circle),
+            .Plain | .Text(_) => 0.0,
+            .Tree(tree) => if tree.layout is .Treemap { width * 0.6 } else { circle * 1.2 },
+        })
+    }
+    std.f64.max(most, 80.0)
+}
+
+/// Returns the height of a part of a circle, as a share of its width.
+priv fn flatness(circle: Circle) -> f64 {
+    let box = bounds(circle)
+    std.f64.min((box.3 - box.2) / (box.1 - box.0), 1.0)
+}
+
+/// Returns the sides of a part of the unit circle with its center: left, right, low, and high.
+priv fn bounds(circle: Circle) -> (f64, f64, f64, f64) {
+    let origin = sanguine.curve.Point { x: 0.0, y: 0.0 }
+    let least = std.f64.min(circle.start, circle.end)
+    let most = std.f64.max(circle.start, circle.end)
+    let angles: Vec<f64> = [least, most]
+    // The circle is widest and highest at each quarter that the part covers.
+    let quarter = (least / 90.0).ceil() * 90.0
+    for i in 0..5u64 {
+        let angle = quarter + i.to_f64() * 90.0
+        if angle < most { angles.push(angle) }
+    }
+    let box = (0.0, 0.0, 0.0, 0.0)
+    for angle in angles {
+        let at = polar(origin, 1.0, angle)
+        box.0 = std.f64.min(box.0, at.x)
+        box.1 = std.f64.max(box.1, at.x)
+        box.2 = std.f64.min(box.2, -at.y)
+        box.3 = std.f64.max(box.3, -at.y)
+    }
+    assert box.0 <= box.1
+    assert box.2 <= box.3
+    box
+}
+
+/// Returns the center of a circle, and the radius that its shares count from.
+priv fn fit_circle(circle: Circle, area: sanguine.scene.Rect) -> (sanguine.curve.Point, f64) {
+    assert area.width > 0.0
+    if circle.center is .Some(center) {
+        let at = sanguine.curve.Point {
+            x: area.x + area.width * center.0, y: area.y + area.height * center.1,
+        }
+        return (at, std.f64.min(area.width, area.height) / 2.0)
+    }
+    let box = bounds(circle)
+    let wide = std.f64.max(box.1 - box.0, 1e-3)
+    let high = std.f64.max(box.3 - box.2, 1e-3)
+    let reach = std.f64.min(area.width / wide, area.height / high)
+    let at = sanguine.curve.Point {
+        x: area.x + (area.width - wide * reach) / 2.0 - box.0 * reach,
+        y: area.y + (area.height - high * reach) / 2.0 + box.3 * reach,
+    }
+    (at, reach)
+}
+
+/// Places the marks from the lowest layer to the highest one.
+priv fn place_marks(
+    chart: Chart, stock: Stock, theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let area = circle_area(chart, stock, theme, scene)?
+    for m in sanguine.order.rank([(mark.layer, 0.0) for mark in chart.base.marks]) {
+        match chart.marks[m].shape {
+            .Arc(arc) => { place_arc(chart, stock, m, arc, area, theme, mut scene)? }
+            .Flow(flow) => { place_flow(chart, stock, m, flow, theme, mut scene)? }
+            .Funnel(funnel) => { place_funnel(chart, stock, m, funnel, theme, mut scene)? }
+            .Needle(needle) => { place_needle(chart, stock, m, needle, area, mut scene)? }
+            .Plain => {}
+            .Text(words) => {
+                let fit = fit_circle(main_circle(chart), area)
+                place_words(chart, m, words, fit.0, theme, mut scene)
+            }
+            .Tree(tree) => {
+                if tree.layout is .Sunburst {
+                    place_sunburst(chart, stock, m, tree, area, theme, mut scene)?
+                } else { place_treemap(chart, stock, m, tree, theme, mut scene)? }
+            }
+        }
+    }
+}
+
+/// Returns the circle of the first mark that has one.
+priv fn main_circle(chart: Chart) -> Circle {
+    if chart.polar is .Some(polar) { return polar.circle }
+    for mark in chart.marks {
+        match mark.shape {
+            .Arc(arc) => { return arc.circle }
+            .Tree(tree) => { return tree.circle }
+            .Flow(_) | .Funnel(_) | .Needle(_) | .Plain | .Text(_) => {}
+        }
+    }
+    Circle {}
+}
+
+/// Returns whether the middle of the chart is open.
+priv fn has_hole(chart: Chart) -> bool {
+    for mark in chart.marks {
+        if mark.shape is .Arc(arc) { return arc.circle.inner >= 0.5 && arc.outer.is_none() }
+    }
+    false
+}
+
+/// Returns the plot without the space of the labels around the circles.
+priv fn circle_area(
+    chart: Chart, stock: Stock, theme: sanguine.theme.Theme, scene: Scene,
+) -> sanguine.scene.Rect fails { sanguine.Error } {
+    let area = scene.base.plot
+    let side = 0.0
+    let line = theme.type_of(.AxisLabel).line
+    let away = LEADER
+    for m in 0..chart.marks.len() {
+        let .Arc(arc) = chart.marks[m].shape else { continue }
+        let .Some(label) = stock.words[m] else { continue }
+        // A fixed radius leaves the space for its labels to the author.
+        if !(label.place is .Auto | .Outside) || arc.circle.outer.is_some() { continue }
+        side = std.f64.max(side, label_width(chart, stock, m, label, theme)? + LEADER)
+    }
+    if side == 0.0 { return area }
+    side = std.f64.min(side, area.width * 0.36)
+    let rise = std.f64.min(line + away, area.height * 0.2)
+    .{
+        x: area.x + side, y: area.y + rise, width: area.width - side * 2.0,
+        height: area.height - rise * 2.0,
+    }
+}
+
+/// Returns the key number and its caption.
+priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { sanguine.Error } {
+    if chart.base.summary is .Hidden { return .None }
+    if chart.polar.is_some() { return sanguine.layout.summarize(chart.base, stock.plan)? }
+    for m in 0..chart.marks.len() {
+        let parts = stock.parts[m]
+        if parts.is_empty() || chart.marks[m].shape is .Flow(_) { continue }
+        let format = format_of(chart, m)?
+        let total = 0.0
+        for part in parts { total += part.value }
+        let last = parts[parts.len() - 1]
+        return .Some(match chart.base.summary {
+            .Average => (format.text(total / parts.len().to_f64()), "Average"),
+            .Last => (format.text(last.value), last.name.clone()),
+            .Total | .Hidden => (format.text(total), "Total"),
+        })
+    }
+    .None
+}
+
+/// Returns the format of the values of a mark.
+priv fn format_of(chart: Chart, m: u64) -> sanguine.number.Format fails { sanguine.Error } {
+    let own = sanguine.layout.parse_format(chart.base.marks[m].format, "marks[${m}].format")?
+    own ?? sanguine.number.Format.plain()
+}
+
+/// Returns one sentence that says what the chart holds.
+priv fn describe(chart: Chart, stock: Stock) -> str fails { sanguine.Error } {
+    let kind = if chart.polar is .Some(polar) {
+        if polar.is_x_angle { "radar chart" } else { "radial bar chart" }
+    } else { "chart" }
+    let largest: Option<(str, str)> = .None
+    let count: u64 = 0
+    for m in 0..chart.marks.len() {
+        kind = match chart.marks[m].shape {
+            .Arc(arc) => if arc.circle.inner > 0.0 { "donut chart" } else { "pie chart" },
+            .Flow(_) => "flow chart",
+            .Funnel(_) => "funnel chart",
+            .Tree(tree) => if tree.layout is .Treemap { "treemap" } else { "sunburst chart" },
+            .Needle(_) | .Plain | .Text(_) => { continue }
+        }
+        let parts = stock.parts[m]
+        count = parts.len()
+        if count == 0 { break }
+        let best: u64 = 0
+        for i in 1..count { if parts[i].value > parts[best].value { best = i } }
+        largest = .Some((parts[best].name.clone(), format_of(chart, m)?.text(parts[best].value)))
+        break
+    }
+    let title = chart.base.title
+    let subject = if title.is_empty() { sanguine.layout.capitalize(kind) } else {
+        "${title}, ${kind}"
+    }
+    if chart.polar.is_some() { return "${subject} with ${stock.plan.series.len()} series" }
+    let .Some(found) = largest else { return "${subject} without data" }
+    "${subject} with ${count} parts, the largest is ${found.0} with ${found.1}"
+}

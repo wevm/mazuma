@@ -1,0 +1,174 @@
+/// What a chart of this library draws and where, without colors.
+namespace sanguine.round
+
+/// What every item says about the data.
+pub struct Fact {
+    pub mark: u64
+    pub series: u64
+    /// The place in the data, from 0. A tree counts its nodes in the order of its text. A flow
+    /// counts its nodes and its links apart.
+    pub row: u64
+    pub name: str
+    pub value: f64
+    /// The share of the whole, from 0 to 1.
+    pub share: f64 = 0.0
+}
+
+/// A slice of a pie, of a ring, or of a sunburst.
+pub struct Piece {
+    pub fact: Fact
+    pub slice: Slice
+    /// The space to the next slice in pixels.
+    pub gap: f64 = 0.0
+    pub radius: f64 = 0.0
+    /// The place of the color between the palest one, 0, and the strongest one, 1.
+    pub shade: Option<f64> = .None
+}
+
+/// A node of a treemap, or of a flow.
+pub struct Block {
+    pub fact: Fact
+    pub rect: sanguine.scene.Rect
+    /// The number of levels above the node.
+    pub depth: u64 = 0
+    pub is_branch: bool = false
+}
+
+/// A stage of a funnel. It is symmetric about the middle.
+pub struct Stage {
+    pub fact: Fact
+    pub middle: f64
+    pub y: f64
+    pub height: f64
+    /// The widths at the top and at the bottom.
+    pub upper: f64
+    pub lower: f64
+}
+
+/// A link of a flow.
+pub struct Band {
+    pub fact: Fact
+    pub from: sanguine.curve.Point
+    pub to: sanguine.curve.Point
+    /// The x of the two control points.
+    pub bends: (f64, f64)
+    pub width: f64
+}
+
+pub struct Pointer {
+    pub fact: Fact
+    pub center: sanguine.curve.Point
+    pub tip: sanguine.curve.Point
+}
+
+/// The items in the order of their paint.
+pub enum Item {
+    Band(Band)
+    Block(Block)
+    /// A ring or a polygon of the grid.
+    Frame(Vec<sanguine.curve.Segment>)
+    Piece(Piece)
+    /// An item that the core also draws.
+    Plain(sanguine.scene.Item)
+    Pointer(Pointer)
+    Stage(Stage)
+    /// A pale ring behind a bar.
+    Track(Slice)
+}
+
+/// Where a click leads in a tree.
+pub struct Door {
+    pub rect: sanguine.scene.Rect
+    pub root: Vec<u64>
+}
+
+/// How a pointer finds its stop.
+@derive(Copy, Eq)
+pub enum Aim {
+    /// The shape below the pointer, or the nearest one.
+    Shape
+    /// The nearest angle.
+    Angle
+    /// The nearest radius.
+    Radius
+}
+
+pub struct Scene {
+    /// The frame, the texts, and the stops. Its list of items is empty.
+    pub base: sanguine.scene.Scene
+    pub items: Vec<Item> = []
+    pub aim: Aim = Aim.Shape
+    /// The center and the largest radius of the circle. The radius is 0 without one.
+    pub center: sanguine.curve.Point
+    pub reach: f64 = 0.0
+    /// The branches above the open one. A click on a name closes the ones below it.
+    pub doors: Vec<Door> = []
+    /// The branch that each stop opens. It is empty for a leaf.
+    pub branches: Vec<Vec<u64>> = []
+}
+
+/// Returns what an item says about the data.
+pub fn Item.fact(item: Item) -> Option<Fact> {
+    match item {
+        .Band(band) => .Some(band.fact.clone()),
+        .Block(block) => .Some(block.fact.clone()),
+        .Frame(_) | .Plain(_) | .Track(_) => .None,
+        .Piece(piece) => .Some(piece.fact.clone()),
+        .Pointer(pointer) => .Some(pointer.fact.clone()),
+        .Stage(stage) => .Some(stage.fact.clone()),
+    }
+}
+
+/// Returns the point that a tooltip names.
+pub fn Item.heart(item: Item) -> sanguine.curve.Point {
+    match item {
+        .Band(band) => .{ x: (band.from.x + band.to.x) / 2.0, y: (band.from.y + band.to.y) / 2.0 },
+        .Block(block) => {
+            let rect = block.rect
+            .{ x: rect.x + rect.width / 2.0, y: rect.y + rect.height / 2.0 }
+        }
+        .Piece(piece) => piece.slice.heart(),
+        .Pointer(pointer) => pointer.tip,
+        .Stage(stage) => .{ x: stage.middle, y: stage.y + stage.height / 2.0 },
+        .Frame(_) | .Plain(_) | .Track(_) => .{ x: 0.0, y: 0.0 },
+    }
+}
+
+/// Returns the line in the middle of a band. The band is as wide as its amount on the whole way.
+pub fn Band.path(band: Band) -> Vec<sanguine.curve.Segment> {
+    assert band.width >= 0.0
+    let a = sanguine.curve.Point { x: band.bends.0, y: band.from.y }
+    let b = sanguine.curve.Point { x: band.bends.1, y: band.to.y }
+    [.Move(band.from), .Cubic { a, b, to: band.to }]
+}
+
+pub fn Stage.outline(stage: Stage) -> Vec<sanguine.curve.Segment> {
+    assert stage.height >= 0.0
+    let low = stage.y + stage.height
+    let points = [
+        sanguine.curve.Point { x: stage.middle - stage.upper / 2.0, y: stage.y },
+        .{ x: stage.middle + stage.upper / 2.0, y: stage.y },
+        .{ x: stage.middle + stage.lower / 2.0, y: low },
+        .{ x: stage.middle - stage.lower / 2.0, y: low },
+    ]
+    let path: Vec<sanguine.curve.Segment> = [.Move(points[0])]
+    for point in points[1..] { path.push(.Line(point)) }
+    path.push(.Close)
+    path
+}
+
+/// The largest part of a needle, at its center.
+priv const PIVOT: f64 = 5.0
+
+/// Returns the outline of a needle: a drop from its center to its tip.
+pub fn Pointer.outline(pointer: Pointer) -> Vec<sanguine.curve.Segment> {
+    let found = from_point(pointer.center, pointer.tip)
+    let path: Vec<sanguine.curve.Segment> = []
+    let size = std.f64.min(PIVOT, found.1)
+    if size <= 0.0 { return path }
+    path.push(.Move(polar(pointer.center, size, found.0 + 90.0)))
+    push_arc(mut path, pointer.center, size, found.0 + 90.0, found.0 + 270.0)
+    path.push(.Line(pointer.tip))
+    path.push(.Close)
+    path
+}

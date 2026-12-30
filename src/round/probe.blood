@@ -1,0 +1,160 @@
+/// Collects the values that a reader can point at.
+namespace sanguine.round
+
+/// Returns the word for the value of a mark.
+priv fn measure_of(chart: Chart, m: u64) -> str {
+    if chart.base.marks[m].name is .Some(name) { return name.clone() }
+    match chart.marks[m].shape {
+        .Arc(arc) => arc.value.clone(),
+        .Funnel(funnel) => funnel.value.clone(),
+        .Flow(_) | .Needle(_) | .Plain | .Text(_) | .Tree(_) => "Value",
+    }
+}
+
+priv fn make_probe(
+    chart: Chart, stock: Stock, mut scene: Scene,
+) -> sanguine.scene.Probe fails { sanguine.Error } {
+    let plot = scene.base.plot
+    let veil: Option<sanguine.scene.Rect> = .Some(.{
+        x: plot.x - 1.0, y: plot.y - 1.0, width: plot.width + 2.0, height: plot.height + 2.0,
+    })
+    let is_shared = chart.polar.is_some() && !(chart.base.tooltip.reach is .Mark)
+    let stops: Vec<sanguine.scene.Stop> = []
+    let has_bars = false
+    for mark in chart.base.marks { if mark.kind is .Bar(_) { has_bars = true } }
+    if chart.polar is .Some(polar) {
+        if !has_bars { veil = .None }
+        if is_shared { scene.aim = if is_angle_base(stock, polar) { .Angle } else { .Radius } }
+        stops = polar_stops(chart, stock, is_shared, scene)?
+    } else {
+        for mark in chart.marks {
+            // A ring marks one rectangle among many. A veil over all others would flicker.
+            if mark.shape is .Tree(tree) && tree.layout is .Treemap { veil = .None }
+        }
+        stops = shape_stops(chart, mut scene)?
+    }
+    let cursor = chart.base.tooltip.cursor
+    if cursor is .Auto { cursor = if scene.aim is .Angle && !has_bars { .Rule } else { .Hidden } }
+    sanguine.scene.Probe { is_level: true, is_shared, cursor, band: 0.0, veil, stops }
+}
+
+priv fn is_angle_base(stock: Stock, polar: Polar) -> bool {
+    assert stock.plan.places.len() > 0
+    let base = sanguine.layout.base_track(stock.plan.places[0])
+    stock.plan.tracks[base].is_level == polar.is_x_angle
+}
+
+/// Makes a stop for each item with a value.
+priv fn shape_stops(
+    chart: Chart, mut scene: Scene,
+) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+    let stops: Vec<sanguine.scene.Stop> = []
+    let branches: Vec<Vec<u64>> = []
+    let shape: u64 = 0
+    for i in 0..scene.items.len() {
+        let item = scene.items[i]
+        let own: Vec<u64> = []
+        if item is .Block(_) | .Piece(_) && shape < scene.branches.len() {
+            own = scene.branches[shape].clone()
+            shape += 1
+        }
+        if item is .Pointer(_) { continue }
+        let .Some(fact) = item.fact() else { continue }
+        // A branch lies behind its children. Its name above them is all that a pointer meets.
+        let at = item.heart()
+        let reading = sanguine.scene.Reading {
+            mark: fact.mark, series: .Some(fact.series), row: fact.row,
+            name: .Some(measure_of(chart, fact.mark)), value: fact.value,
+            text: format_of(chart, fact.mark)?.text(fact.value), at, item: .Some(i),
+        }
+        let readings: Vec<sanguine.scene.Reading> = [reading]
+        if !(item is .Band(_)) && !(chart.marks[fact.mark].shape is .Flow(_)) {
+            readings.push(.{
+                mark: fact.mark, series: .Some(fact.series), row: fact.row, name: .Some("Share"),
+                value: fact.share, text: percent_text(fact.share), at,
+            })
+        }
+        stops.push(.{ at, title: fact.name.clone(), readings })
+        branches.push(own)
+    }
+    scene.branches = branches
+    stops
+}
+
+/// Makes a stop for each position around the circle or along the radius.
+priv fn polar_stops(
+    chart: Chart, stock: Stock, is_shared: bool, scene: Scene,
+) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+    let plan = stock.plan
+    let stops: Vec<sanguine.scene.Stop> = []
+    let index = sanguine.layout.new_index()
+    let sums: Vec<f64> = []
+    let stacks: Vec<Option<u64>> = []
+    let shapes = item_places(plan, scene)
+    for i in 0..plan.entries.len() {
+        let entry = plan.entries[i]
+        let .Some(value) = entry.value else { continue }
+        let .Some(item) = shapes[i] else { continue }
+        let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
+        let format = sanguine.layout.read_format(chart.base, plan, entry.mark)?
+        let places = plan.places[entry.mark].decimals
+        let at = match scene.items[item] {
+            .Plain(.Dot(dot)) => dot.center,
+            _ => scene.items[item].heart(),
+        }
+        let key = if is_shared { "${entry.key}" } else { "${i}" }
+        let place = sanguine.layout.place_name(mut index, key)
+        if place == stops.len() {
+            let title = sanguine.layout.position_name(base, entry.base)
+            stops.push(.{ at, title, readings: [] })
+            sums.push(0.0)
+            stacks.push(if entry.is_stacked { .Some(entry.stack) } else { .None })
+        }
+        if stacks[place] != Option.Some(entry.stack) { stacks[place] = .None }
+        sums[place] += value
+        stops[place].readings.push(.{
+            mark: entry.mark, series: .Some(entry.series), row: entry.row, value,
+            text: format.label(value, places), at, item: .Some(item),
+        })
+    }
+    for place in 0..stops.len() {
+        if stacks[place].is_none() || stops[place].readings.len() < 2 { continue }
+        let mark = stops[place].readings[0].mark
+        let format = sanguine.layout.read_format(chart.base, plan, mark)?
+        stops[place].total = .Some(format.text(sums[place]))
+    }
+    stops
+}
+
+/// Returns the item of each value: its bar, or the dot of its line.
+priv fn item_places(plan: sanguine.layout.Plan, scene: Scene) -> Vec<Option<u64>> {
+    let found = Vec.filled<Option<u64>>(plan.entries.len(), .None)
+    let next = [span.0 for span in plan.entry_spans]
+    let paths = Vec.filled<Option<u64>>(plan.series.len() * plan.entry_spans.len(), .None)
+    let width = plan.series.len()
+    let dots: Map<str, u64> = Map.new()
+    for i in 0..scene.items.len() {
+        match scene.items[i] {
+            .Piece(piece) => {
+                let m = piece.fact.mark
+                assert next[m] < plan.entry_spans[m].1
+                found[next[m]] = .Some(i)
+                next[m] += 1
+            }
+            .Plain(.Dot(dot)) => {
+                let .Some(series) = dot.series else { continue }
+                dots.insert("${dot.mark} ${series} ${dot.row}", i)
+            }
+            .Plain(.Path(path)) => { paths[path.mark * width + path.series] = .Some(i) }
+            _ => {}
+        }
+    }
+    for i in 0..plan.entries.len() {
+        let entry = plan.entries[i]
+        if found[i].is_some() || entry.value.is_none() { continue }
+        found[i] = if dots.lookup("${entry.mark} ${entry.series} ${entry.row}") is .Some(dot) {
+            .Some(dot)
+        } else { paths[entry.mark * width + entry.series] }
+    }
+    found
+}

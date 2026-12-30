@@ -1,0 +1,14 @@
+{
+  "title": "Weekly Goals",
+  "data": [
+    { "goal": "Move", "done": 82 },
+    { "goal": "Exercise", "done": 64 },
+    { "goal": "Stand", "done": 91 }
+  ],
+  "coordinates": { "type": "polar", "angle": "y" },
+  "axes": { "y": { "domain": [0, 100], "hidden": true, "grid": false } },
+  "marks": [
+    { "type": "bar", "x": "goal", "y": "done", "background": true, "label": true }
+  ],
+  "width": 480
+}

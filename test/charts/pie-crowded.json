@@ -1,0 +1,24 @@
+{
+  "title": "Time by Task",
+  "data": [
+    { "name": "Item 1", "value": 320 },
+    { "name": "Item 2", "value": 240 },
+    { "name": "Item 3", "value": 180 },
+    { "name": "Item 4", "value": 90 },
+    { "name": "Item 5", "value": 60 },
+    { "name": "Item 6", "value": 40 },
+    { "name": "Item 7", "value": 22 },
+    { "name": "Item 8", "value": 12 },
+    { "name": "Item 9", "value": 9 },
+    { "name": "Item 10", "value": 8 },
+    { "name": "Item 11", "value": 7 },
+    { "name": "Item 12", "value": 5 },
+    { "name": "Item 13", "value": 4 },
+    { "name": "Item 14", "value": 3 },
+    { "name": "Item 15", "value": 2 }
+  ],
+  "marks": [
+    { "type": "arc", "value": "value", "names": "name", "sort": true }
+  ],
+  "width": 480
+}

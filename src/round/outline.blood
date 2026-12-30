@@ -1,0 +1,197 @@
+/// Outlines around a center: arcs, rings, and slices.
+///
+/// Angles are degrees, and they grow against the clock from the right, as in mathematics.
+namespace sanguine.round
+
+/// The largest part of an arc that one cubic curve draws. Its error is 0.003% of the radius.
+priv const ARC_MAX: f64 = 60.0
+
+/// A sweep above this angle is a whole ring.
+priv const FULL: f64 = 359.99
+
+/// A part of a ring.
+@derive(Copy, Eq)
+pub struct Slice {
+    pub center: sanguine.curve.Point
+    pub inner: f64
+    pub outer: f64
+    pub start: f64
+    pub end: f64
+}
+
+/// Returns the point at an angle and a distance from a center.
+pub fn polar(center: sanguine.curve.Point, radius: f64, angle: f64) -> sanguine.curve.Point {
+    assert angle.is_finite()
+    let turn = angle * std.f64.PI / 180.0
+    .{ x: center.x + radius * turn.cos(), y: center.y - radius * turn.sin() }
+}
+
+/// Returns the angle and the distance of a point.
+pub fn from_point(center: sanguine.curve.Point, at: sanguine.curve.Point) -> (f64, f64) {
+    let dx = at.x - center.x
+    let dy = center.y - at.y
+    let radius = std.f64.hypot(dx, dy)
+    assert radius >= 0.0
+    if radius == 0.0 { return (0.0, 0.0) }
+    (std.f64.atan2(dy, dx) * 180.0 / std.f64.PI, radius)
+}
+
+pub fn Slice.sweep(slice: Slice) -> f64 { slice.end - slice.start }
+
+pub fn Slice.middle(slice: Slice) -> f64 { (slice.start + slice.end) / 2.0 }
+
+/// Returns the point in the middle of a slice.
+pub fn Slice.heart(slice: Slice) -> sanguine.curve.Point {
+    polar(slice.center, (slice.inner + slice.outer) / 2.0, slice.middle())
+}
+
+/// Appends an arc that starts at the current point.
+pub fn push_arc(
+    mut path: Vec<sanguine.curve.Segment>, center: sanguine.curve.Point, radius: f64, start: f64,
+    end: f64,
+) {
+    assert radius >= 0.0
+    let sweep = end - start
+    assert sweep.abs() <= 720.0
+    if radius == 0.0 || sweep == 0.0 { return }
+    let count = (sweep.abs() / ARC_MAX).ceil().to_u64()
+    let step = sweep / count.to_f64()
+    let turn = step * std.f64.PI / 180.0
+    // The controls lie on the tangents, at the distance that puts the middle on the circle.
+    let reach = 4.0 / 3.0 * (turn / 4.0).sin() / (turn / 4.0).cos() * radius
+    for i in 0..count {
+        let from = start + step * i.to_f64()
+        let to = if i + 1 == count { end } else { from + step }
+        path.push(.Cubic {
+            a: aside(center, radius, from, reach), b: aside(center, radius, to, -reach),
+            to: polar(center, radius, to),
+        })
+    }
+}
+
+/// Returns the point at a distance along the tangent of a circle, or across a line from its center.
+priv fn aside(
+    center: sanguine.curve.Point, radius: f64, angle: f64, distance: f64,
+) -> sanguine.curve.Point {
+    let base = polar(center, radius, angle)
+    let turn = angle * std.f64.PI / 180.0
+    .{ x: base.x - distance * turn.sin(), y: base.y - distance * turn.cos() }
+}
+
+/// Appends a circle. The inside of a ring turns the other way, so that it stays open.
+pub fn push_circle(
+    mut path: Vec<sanguine.curve.Segment>, center: sanguine.curve.Point, radius: f64, is_hole: bool,
+) {
+    assert radius >= 0.0
+    if radius == 0.0 { return }
+    path.push(.Move(polar(center, radius, 90.0)))
+    push_arc(mut path, center, radius, 90.0, if is_hole { 450.0 } else { -270.0 })
+    path.push(.Close)
+}
+
+/// One round corner of a slice, seen from its edge.
+@derive(Copy)
+priv struct Corner {
+    /// The angle from the edge to the point where the corner meets the arc.
+    turn: f64
+    /// The distance along the edge to the point where the corner meets it.
+    along: f64
+}
+
+/// Returns the outline of a slice.
+///
+/// `gap` is the space to the next slice in pixels. Both edges move by half of it, so the space has
+/// the same width near the center and at the rim. `radius` rounds the corners, as far as they fit.
+pub fn Slice.outline(slice: Slice, gap: f64, radius: f64) -> Vec<sanguine.curve.Segment> {
+    assert slice.outer >= slice.inner
+    assert slice.inner >= 0.0
+    let path: Vec<sanguine.curve.Segment> = []
+    let sweep = slice.sweep().abs()
+    if slice.outer <= 0.0 || sweep == 0.0 { return path }
+    if sweep >= FULL {
+        push_circle(mut path, slice.center, slice.outer, false)
+        push_circle(mut path, slice.center, slice.inner, true)
+        return path
+    }
+    let sign: f64 = if slice.end > slice.start { 1.0 } else { -1.0 }
+    let sine = if sweep >= 180.0 { 1.0 } else { (sweep * std.f64.PI / 360.0).sin() }
+    // A thin slice keeps half of its width, so that a small value never disappears.
+    let half = std.f64.min(gap, slice.outer * sine) / 2.0
+    let most = std.f64.min(radius, (slice.outer - slice.inner) / 2.0)
+    let outer = fit(slice.outer, half, sine, most, false)
+    let c = slice.center
+    let edges = [(slice.start, sign), (slice.end, -sign)]
+    path.push(.Move(aside(c, outer.along, edges[0].0, half * sign)))
+    push_bend(mut path, c, slice.outer, outer, edges[0], half, true)
+    let turn = outer.turn * sign
+    push_arc(mut path, c, slice.outer, slice.start + turn, slice.end - turn)
+    push_bend(mut path, c, slice.outer, outer, edges[1], half, false)
+    let is_pointed = slice.inner <= 0.0 || half >= slice.inner * sine
+    if is_pointed {
+        // Both edges meet where each of them is half of the gap away.
+        let far = if half == 0.0 { 0.0 } else { std.f64.min(half / opening(sweep), gap * 2.0) }
+        path.push(.Line(polar(c, std.f64.max(far, 0.0), slice.middle())))
+        path.push(.Close)
+        return path
+    }
+    let inner = fit(slice.inner, half, sine, most, true)
+    path.push(.Line(aside(c, inner.along, edges[1].0, half * -sign)))
+    push_bend(mut path, c, slice.inner, inner, edges[1], half, true)
+    let back = inner.turn * sign
+    push_arc(mut path, c, slice.inner, slice.end - back, slice.start + back)
+    push_bend(mut path, c, slice.inner, inner, edges[0], half, false)
+    path.push(.Close)
+    path
+}
+
+priv fn opening(sweep: f64) -> f64 {
+    std.f64.max((sweep * std.f64.PI / 360.0).sin(), 1e-3)
+}
+
+/// Finds the corner that touches the arc and the edge. `half` is the distance of the edge from the
+/// line to the center. The circle of a corner lies inside the outer arc and outside the inner one.
+priv fn fit(arc: f64, half: f64, sine: f64, radius: f64, is_inner: bool) -> Corner {
+    assert arc > 0.0
+    assert half >= 0.0
+    let room = arc * sine - half
+    let limit = radius
+    let share = if is_inner { 1.0 - sine } else { 1.0 + sine }
+    if sine < 1.0 { limit = std.f64.min(radius, room / share) }
+    let size = std.f64.max(limit, 0.0)
+    let distance = if is_inner { arc + size } else { arc - size }
+    let across = std.f64.min(half + size, distance)
+    let along = (distance * distance - across * across).sqrt()
+    let turn = if distance > 0.0 { std.f64.asin(across / distance) } else { 0.0 }
+    Corner { turn: turn * 180.0 / std.f64.PI, along }
+}
+
+/// Appends the curve of a corner. `edge` holds the angle of its edge, and the way into the slice.
+priv fn push_bend(
+    mut path: Vec<sanguine.curve.Segment>, c: sanguine.curve.Point, arc: f64, corner: Corner,
+    edge: (f64, f64), half: f64, is_to_arc: bool,
+) {
+    assert edge.1.abs() == 1.0
+    let on_edge = aside(c, corner.along, edge.0, half * edge.1)
+    let angle = edge.0 + corner.turn * edge.1
+    let on_arc = polar(c, arc, angle)
+    let from = if is_to_arc { on_edge } else { on_arc }
+    let to = if is_to_arc { on_arc } else { on_edge }
+    if std.f64.hypot(to.x - from.x, to.y - from.y) < 1e-6 { return }
+    // The circle of the corner touches the arc here, so its center lies on the same line.
+    let own = polar(c, middle_distance(corner, half, arc), angle)
+    let start = from_point(own, from)
+    let end = from_point(own, to)
+    let turn = end.0 - start.0
+    if turn > 180.0 { turn -= 360.0 }
+    if turn < -180.0 { turn += 360.0 }
+    push_arc(mut path, own, start.1, start.0, start.0 + turn)
+}
+
+/// Returns the distance from the center of the chart to the center of a corner.
+priv fn middle_distance(corner: Corner, half: f64, arc: f64) -> f64 {
+    let sine = (corner.turn * std.f64.PI / 180.0).sin()
+    let cosine = (corner.turn * std.f64.PI / 180.0).cos()
+    assert half >= 0.0
+    if cosine <= 1e-9 { return if sine > 0.0 { half / sine } else { arc } }
+    corner.along / cosine
+}

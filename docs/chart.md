@@ -24,9 +24,10 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 
 | Key | Value | Default |
 |---|---|---|
-| `data` | List of objects. Each value is text, a number, a boolean, or null | Required |
+| `data` | List of objects. Each value is text, a number, a boolean, or null. A [tree](#tree) and a [flow](#flow) also take an object | Required |
 | `marks` | List of 1 to 256 marks | Required |
 | `axes` | `x` and `y`, each with the keys below | |
+| `coordinates` | An angle and a radius in place of straight axes, as in [Polar Axes](#polar-axes) | |
 | `title`, `subtitle` | Text above the plot | |
 | `summary` | `"average"`, `"last"`, or `"total"`: the key number above the plot | |
 | `width` | 40 to 4096 pixels | 640 |
@@ -118,6 +119,152 @@ The names are `checkers`, `cross`, `diagonal`, `dots`, `grid`, `level`, and `wav
 ## Rule
 
 A rule is a line across the plot. It has `x` or `y`, and an optional `label`. Use a number for a value, or `{ "value": "Mar" }` for a category.
+
+## Round Charts
+
+These marks need no axes. A chart holds one or more of them, and no bars or lines beside them. No part of a whole is negative, so a number below zero is an error.
+
+A mark takes the keys of [Paint](#paint), `format`, `layer`, `name`, and its own `data`. `names` is the field with the names. Without it, the first column with text has them.
+
+### Arc
+
+An arc mark draws a pie, a ring, or a gauge. Each row becomes a slice.
+
+```json
+{
+  "title": "Fees by Method",
+  "summary": "total",
+  "data": [
+    { "method": "Card", "fees": 41200 },
+    { "method": "Bank", "fees": 18900 },
+    { "method": "Wallet", "fees": 12300 }
+  ],
+  "marks": [{ "type": "arc", "value": "fees", "inner": 0.62 }]
+}
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `value` | The field with the numbers. A chart holds 256 slices or fewer | Required |
+| `inner` | The hole, as a share of the radius. From 0.5, the key number stands in it | 0 |
+| `outer` | The rim as a share of the radius, or a field with the share of each slice | 1 |
+| `start`, `end` | Degrees against the clock from the right | 90 to -270 |
+| `center` | Two shares of the plot, such as `[0.5, 1]` | The middle |
+| `weight` | A field that sets the angle in place of `value` | |
+| `gap` | Degrees between two slices | A gap in pixels from the theme |
+| `radius` | Round corners in pixels | Follows the theme |
+| `sort` | `true` puts the largest slice first | `false` |
+
+A needle points at one value of a gauge. It takes `value` and `domain`, and the keys of the circle: `start`, `end`, `inner`, `outer`, and `center`. Without `domain`, its scale is the sum of the first arc.
+
+### Funnel
+
+Each row becomes a stage that is as wide as its value. The percentage of a stage counts from the first one.
+
+| Key | Value | Default |
+|---|---|---|
+| `value` | The field with the numbers | Required |
+| `end` | `"flat"` or `"point"`: the shape of the last stage | `"flat"` |
+| `direction` | `"down"` or `"up"` | `"down"` |
+| `gap` | Pixels between two stages | Follows the theme |
+| `width` | The share of the plot that the widest stage fills | 1 |
+
+### Tree
+
+A tree mark reads nested data. A node holds `name` with `value` or `children`. A list of nodes is a tree without a name.
+
+```json
+{
+  "title": "Bundle Size",
+  "data": {
+    "name": "app",
+    "children": [
+      { "name": "react", "children": [{ "name": "dom", "value": 130 }, { "name": "core", "value": 9 }] },
+      { "name": "charts", "value": 108 }
+    ]
+  },
+  "marks": [{ "type": "tree", "drill": true }]
+}
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `layout` | `"treemap"` or `"sunburst"` | `"treemap"` |
+| `value`, `names` | The fields of a node | `"value"`, `"name"` |
+| `depth` | The number of levels to show, from 1 to 32 | All |
+| `root` | The branch that fills the plot, as a place in each list, such as `[0, 2]` | `[]` |
+| `drill` | `true` opens a branch on a click, and shows the way back above the plot | `false` |
+| `sort` | `false` keeps the order of the data | `true` |
+| `gap`, `padding` | Pixels between two nodes, and between a branch and its children | Follow the theme |
+| `header` | `false` hides the names of the branches below the root | `true` |
+| `aspect` | The width of a node for each pixel of its height that the layout aims for | 1.5 |
+
+A sunburst also takes the keys of the circle. A tree holds 10,000 nodes or fewer in 32 levels.
+
+### Flow
+
+A flow mark draws amounts that move between nodes, as in a Sankey diagram. Each row is a link.
+
+```json
+{
+  "title": "Payments",
+  "data": [
+    { "source": "Card", "target": "Accepted", "value": 420 },
+    { "source": "Bank", "target": "Accepted", "value": 130 },
+    { "source": "Accepted", "target": "Settled", "value": 550 }
+  ],
+  "marks": [{ "type": "flow" }]
+}
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `source`, `target`, `value` | The fields of a link | The same names |
+| `align` | `"start"` keeps a node beside the one before it. `"justify"` moves the last nodes to the end | `"justify"` |
+| `node_width`, `node_gap` | Pixels | 10 and 16 |
+| `curve` | How far a link stays level, from 0 to 1 | 0.5 |
+
+The data can also be `{ "nodes": [...], "links": [...] }`. A link then names its nodes, or holds their places in the list. A flow that returns to a node is an error that names the node. A flow holds 10,000 nodes and 20,000 links or fewer.
+
+### Polar Axes
+
+`coordinates` turns the axes of areas, bars, and lines into an angle and a radius.
+
+```json
+{
+  "title": "Skills",
+  "coordinates": { "type": "polar" },
+  "data": [
+    { "skill": "Speed", "a": 80, "b": 60 },
+    { "skill": "Range", "a": 90, "b": 50 },
+    { "skill": "Price", "a": 60, "b": 72 }
+  ],
+  "marks": [{ "type": "area", "x": "skill", "y": ["a", "b"] }]
+}
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `type` | `"polar"` | Required |
+| `angle` | The axis that runs around the circle: `"x"` for a radar or a rose, `"y"` for rings | `"x"` |
+| `start`, `end`, `inner`, `outer`, `center` | As in [Arc](#arc) | A whole circle. Rings have 270 degrees and an `inner` of 0.25 |
+| `label_angle` | The angle of the numbers on the radius | The start |
+
+Lines between two points are straight. Dots, cells, and rules have no polar form.
+
+### Labels
+
+`label` is `true`, `false`, a template, or an object. Pies, funnels, trees, and flows have labels without it.
+
+| Key | Value |
+|---|---|
+| `text` | A template with `{name}`, `{value}`, `{percent}`, or a field, such as `"{name} {percent}"` |
+| `position` | `"outside"`, `"inside"`, `"center"`, `"end"`, `"inside_start"`, or `"inside_end"`. A funnel also takes the places of a bar |
+| `offset`, `dx`, `dy` | Pixels |
+
+A label that has no space moves, and a line leads to its slice. The smallest slices lose their labels first. A pie that is too narrow for labels has a legend instead.
+
+A `text` mark writes words in the middle of the circle: `{ "type": "text", "text": { "value": "65%" } }`.
 
 ## Axes
 

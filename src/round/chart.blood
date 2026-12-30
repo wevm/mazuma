@@ -1,0 +1,198 @@
+/// Charts without straight axes: slices, rings, funnels, trees, and flows.
+namespace sanguine.round
+
+/// The largest number of nodes in a tree or in a flow.
+pub const NODES_MAX: u64 = 10_000
+
+/// The largest number of links in a flow.
+pub const LINKS_MAX: u64 = 20_000
+
+/// The largest number of levels below the root of a tree.
+pub const DEPTH_MAX: u64 = 32
+
+/// The marks that this library draws in addition to those of the core.
+pub const KINDS: [str; 5] = ["arc", "flow", "funnel", "needle", "tree"]
+
+/// The place of a label in a slice, in a ring, or in a stage.
+@derive(Copy, Eq)
+pub enum Place {
+    Auto
+    /// A place that a rectangle has.
+    Box(sanguine.chart.Position)
+    /// The middle of the whole circle.
+    Center
+    /// Past the end of a bar.
+    End
+    Inside
+    InsideEnd
+    InsideStart
+    /// Past the rim, with a line to the slice when the label moves.
+    Outside
+}
+
+pub struct Label {
+    /// A template such as `{name} {percent}`. An empty one takes the words of the mark.
+    pub text: str = ""
+    pub place: Place = Place.Auto
+    /// The distance from the shape in pixels.
+    pub offset: Option<f64> = .None
+    pub dx: f64 = 0.0
+    pub dy: f64 = 0.0
+}
+
+/// Whether a mark writes its labels. Its kind decides when the author does not.
+pub enum Words { Auto, Hidden, Shown(Label) }
+
+/// The part of the circle that a mark fills.
+@derive(Copy)
+pub struct Circle {
+    /// Degrees against the clock from the right. The default starts at the top, and runs with it.
+    pub start: f64 = 90.0
+    pub end: f64 = -270.0
+    /// Shares of the largest radius that fits.
+    pub inner: f64 = 0.0
+    pub outer: Option<f64> = .None
+    /// Shares of the width and of the height of the plot. Without it, the part fills the plot.
+    pub center: Option<(f64, f64)> = .None
+}
+
+/// The slices of a whole, as in a pie.
+pub struct Arc {
+    pub circle: Circle
+    pub value: str
+    /// The field that sets the angle, when `value` sets the radius.
+    pub weight: Option<str> = .None
+    /// The field with the share of the radius of each slice.
+    pub outer: Option<str> = .None
+    /// Degrees between two slices. Without it, the theme sets a gap in pixels.
+    pub gap: Option<f64> = .None
+    pub radius: Option<f64> = .None
+    pub is_sorted: bool = false
+}
+
+/// A pointer to one value of a circle.
+pub struct Needle {
+    pub circle: Circle
+    pub value: f64
+    pub domain: Option<(f64, f64)> = .None
+}
+
+/// The stages of a process. Each one is as wide as its value.
+pub struct Funnel {
+    pub value: str
+    /// Whether the last stage ends in a point.
+    pub is_pointed: bool = false
+    /// Whether the first stage lies at the bottom.
+    pub is_rising: bool = false
+    pub gap: Option<f64> = .None
+    /// The share of the plot that the widest stage fills.
+    pub width: f64 = 1.0
+}
+
+@derive(Copy, Eq)
+pub enum Layout { Sunburst, Treemap }
+
+/// The nodes of a tree. A node comes before its children, and its first child follows it.
+pub struct Nodes {
+    pub names: Vec<str> = []
+    /// The value in the data, or `.None` without one.
+    pub values: Vec<Option<f64>> = []
+    pub depths: Vec<u64> = []
+    /// The place after the last node below each one. The next sibling is there.
+    pub ends: Vec<u64> = []
+    /// The words that decide the color, when the mark names a field for it.
+    pub groups: Vec<str> = []
+}
+
+pub struct Tree {
+    pub circle: Circle
+    pub layout: Layout
+    pub nodes: Nodes
+    /// The space between two nodes in pixels.
+    pub gap: Option<f64> = .None
+    /// The space between a branch and its children in pixels.
+    pub padding: Option<f64> = .None
+    /// The number of levels to show, or `.None` for all of them.
+    pub depth: Option<u64> = .None
+    /// The ratio of width to height that the layout aims for.
+    pub aspect: f64 = 1.5
+    pub has_header: bool = true
+    pub is_sorted: bool = true
+    /// Whether a click opens a branch.
+    pub has_drill: bool = false
+    /// The branch that fills the plot, as the places of its ancestors among their siblings.
+    pub root: Vec<u64> = []
+}
+
+@derive(Copy)
+pub struct Link { pub from: u64, pub to: u64, pub value: f64, pub row: u64 }
+
+/// Amounts that move between nodes.
+pub struct Flow {
+    pub names: Vec<str>
+    pub links: Vec<Link>
+    pub node_width: f64 = 10.0
+    pub node_gap: f64 = 16.0
+    /// How far each link stays level, from 0 to 1.
+    pub curve: f64 = 0.5
+    /// Whether a node without a next one moves to the last column.
+    pub is_justified: bool = true
+}
+
+pub enum Shape {
+    Arc(Arc)
+    Flow(Flow)
+    Funnel(Funnel)
+    Needle(Needle)
+    /// A mark of the core on polar axes.
+    Plain
+    /// Words in the middle of the circle.
+    Text(str)
+    Tree(Tree)
+}
+
+pub struct Mark { pub shape: Shape, pub words: Words = Words.Auto }
+
+/// How two axes become an angle and a radius.
+pub struct Polar {
+    pub circle: Circle
+    /// Whether the axis `x` runs around the circle. Otherwise, `y` does.
+    pub is_x_angle: bool = true
+    /// The angle of the labels on the radius, or `.None` for the start.
+    pub label_angle: Option<f64> = .None
+}
+
+/// A chart. `base` holds the frame and the paint, with one mark for each of `marks`.
+pub struct Chart {
+    pub base: sanguine.chart.Chart
+    pub marks: Vec<Mark>
+    pub polar: Option<Polar> = .None
+}
+
+/// Returns whether a chart file needs this library.
+pub fn claims(value: std.json.Value) -> bool {
+    if value.get_view("coordinates").is_some() { return true }
+    let .Some(.List { items }) = value.get_view("marks") else { return false }
+    for mark in items.view_of() {
+        if mark.get_view("type") is .Some(.Str { value: kind }) {
+            if sanguine.reader.holds(KINDS, kind) { return true }
+        }
+    }
+    false
+}
+
+/// Returns the largest number of values that the marks read. It takes no layout work.
+pub fn Chart.count_values(chart: Chart) -> u64 {
+    assert chart.marks.len() == chart.base.marks.len()
+    if chart.polar.is_some() { return sanguine.layout.count_values(chart.base) }
+    let total: u64 = 0
+    for m in 0..chart.marks.len() {
+        total += match chart.marks[m].shape {
+            .Arc(_) | .Funnel(_) => sanguine.layout.rows_of(chart.base, m).len(),
+            .Flow(flow) => flow.names.len() + flow.links.len(),
+            .Needle(_) | .Plain | .Text(_) => 1,
+            .Tree(tree) => tree.nodes.names.len(),
+        }
+    }
+    total
+}

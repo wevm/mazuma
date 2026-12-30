@@ -1,0 +1,18 @@
+{
+  "title": "Wind",
+  "data": [
+    { "d": "N", "calm": 12, "fresh": 8, "strong": 3 },
+    { "d": "NE", "calm": 9, "fresh": 11, "strong": 4 },
+    { "d": "E", "calm": 15, "fresh": 9, "strong": 2 },
+    { "d": "SE", "calm": 7, "fresh": 6, "strong": 1 },
+    { "d": "S", "calm": 18, "fresh": 12, "strong": 5 },
+    { "d": "SW", "calm": 11, "fresh": 7, "strong": 2 },
+    { "d": "W", "calm": 14, "fresh": 10, "strong": 3 },
+    { "d": "NW", "calm": 8, "fresh": 5, "strong": 1 }
+  ],
+  "coordinates": { "type": "polar" },
+  "marks": [
+    { "type": "bar", "x": "d", "y": ["calm", "fresh", "strong"], "stack": true }
+  ],
+  "width": 480
+}

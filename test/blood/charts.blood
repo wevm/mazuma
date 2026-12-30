@@ -34,7 +34,7 @@ pub fn random_chart(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
     let is_plain = size > 1.0 && size < PLAIN_MAX && random.below(3) == 0
     let case = Case {
         chart: .{ data: table, marks: [] }, base, is_level, is_log, is_signed, is_plain, fields,
-        theme: make_theme(mut random)?,
+        theme: random_theme(mut random)?,
     }
     let count = 1 + random.below(3)
     for _ in 0..count { case.chart.marks.push(make_mark(case, mut random)) }
@@ -43,7 +43,7 @@ pub fn random_chart(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
 }
 
 /// Returns the default theme, or one with random fonts, sizes, and gaps.
-priv fn make_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sanguine.Error } {
+pub fn random_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sanguine.Error } {
     if random.below(2) == 0 { return sanguine.theme.Theme.system() }
     let letters = if random.below(2) == 0 { "letter" } else { "stretch" }
     let width = random.range_f64(0.5, 1.5)

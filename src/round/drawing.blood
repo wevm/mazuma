@@ -1,0 +1,149 @@
+/// Paints a scene with a theme.
+namespace sanguine.round
+
+/// The opacity of a link that takes the color of its source.
+priv const BAND: f64 = 0.3
+
+/// Paints a scene. The frame around the marks is that of the core.
+pub fn draw_scene(theme: sanguine.theme.Theme, scene: Scene) -> sanguine.theme.Drawing {
+    let drawing = theme.open(scene.base)
+    for item in scene.items {
+        let at = drawing.shapes.len()
+        draw_item(theme, scene.base, item, mut drawing)
+        drawing.places.push(if drawing.shapes.len() > at { .Some(at) } else { .None })
+    }
+    theme.close(scene.base, mut drawing)
+    assert drawing.places.len() == scene.items.len()
+    drawing
+}
+
+priv fn draw_item(
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, item: Item,
+    mut drawing: sanguine.theme.Drawing,
+) {
+    match item {
+        .Band(band) => { draw_band(theme, scene, band, mut drawing) }
+        .Block(block) => { draw_block(theme, scene, block, mut drawing) }
+        .Frame(segments) => {
+            let pen = sanguine.theme.Pen {
+                paint: .Flat(theme.colors.grid), width: theme.grid.width, dash: theme.grid.dash,
+            }
+            push_path(segments, .None, .Some(pen), mut drawing)
+        }
+        .Piece(piece) => { draw_piece(theme, scene, piece, mut drawing) }
+        .Plain(plain) => { theme.draw_item(scene, plain, mut drawing) }
+        .Pointer(pointer) => {
+            let fill = scene.series[pointer.fact.series].fill
+            let color = theme.colors.label
+            if pointer.fact.series < scene.series.len() && is_fixed(fill) {
+                color = theme.series(scene, pointer.fact.series)
+            }
+            let pen = sanguine.theme.Pen { paint: .Flat(theme.colors.background), width: 2.0 }
+            push_path(pointer.outline(), .Some(.Flat(color)), .Some(pen), mut drawing)
+        }
+        .Stage(stage) => { draw_body(theme, scene, stage.fact, stage.outline(), mut drawing) }
+        .Track(slice) => {
+            let paint = sanguine.theme.fade(theme.colors.quiet, 0.12)
+            push_path(slice.outline(0.0, theme.bar.radius), .Some(.Flat(paint)), .None, mut drawing)
+        }
+    }
+}
+
+priv fn is_fixed(fill: sanguine.chart.Fill) -> bool { fill is .Color(_) | .Series(_) }
+
+priv fn push_path(
+    segments: [sanguine.curve.Segment], paint: Option<sanguine.theme.Fill>,
+    move pen: Option<sanguine.theme.Pen>, mut drawing: sanguine.theme.Drawing,
+) {
+    if segments.len == 0 { return }
+    drawing.shapes.push(.Path { segments: segments.to_vec(), paint, pen, clip: .None })
+}
+
+/// Paints a solid shape in the color of its series.
+priv fn draw_body(
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, fact: Fact,
+    segments: [sanguine.curve.Segment], mut drawing: sanguine.theme.Drawing,
+) {
+    let paint = theme.body(scene, fact.mark, fact.series, mut drawing)
+    push_path(segments, .Some(paint), theme.edge(scene, fact.mark, fact.series), mut drawing)
+}
+
+priv fn draw_piece(
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, piece: Piece,
+    mut drawing: sanguine.theme.Drawing,
+) {
+    let fact = piece.fact
+    let segments = piece.slice.outline(piece.gap, piece.radius)
+    let is_pale = piece.shade is .Some(shade) && shade < 1.0
+    if !is_pale { return draw_body(theme, scene, fact, segments, mut drawing) }
+    let look = scene.looks[fact.mark]
+    let color = sanguine.theme.color_of(theme, scene, fact.series, piece.shade)
+    let strength = look.opacity * (look.fill_opacity ?? 1.0)
+    let paint = sanguine.theme.Fill.Flat(sanguine.theme.veil(color, strength))
+    if look.texture.is_none() && theme.pattern_of(scene, fact.series) is .Some(pattern) {
+        let tile = sanguine.theme.tile_def(pattern, color, strength)
+        paint = .Defined(sanguine.theme.place_def(mut drawing, tile))
+    }
+    push_path(segments, .Some(paint), theme.edge(scene, fact.mark, fact.series), mut drawing)
+}
+
+/// Paints a node. A branch of a treemap is a pale area behind its children.
+priv fn draw_block(
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, block: Block,
+    mut drawing: sanguine.theme.Drawing,
+) {
+    let fact = block.fact
+    let rect = block.rect
+    let look = scene.looks[fact.mark]
+    let radius = std.f64.min(theme.bar.radius, std.f64.min(rect.width, rect.height) / 2.0)
+    if block.is_branch {
+        let color = sanguine.theme.color_of(theme, scene, fact.series, .Some(0.0))
+        let paint = sanguine.theme.veil(color, look.opacity * (look.fill_opacity ?? 1.0))
+        return sanguine.theme.push_box(mut drawing, rect, radius, .Flat(paint), .None)
+    }
+    let paint = theme.body(scene, fact.mark, fact.series, mut drawing)
+    let pen = theme.edge(scene, fact.mark, fact.series)
+    sanguine.theme.push_box(mut drawing, rect, radius, paint, pen)
+}
+
+/// Paints a link. It is pale, so that links that cross stay visible.
+priv fn draw_band(
+    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, band: Band,
+    mut drawing: sanguine.theme.Drawing,
+) {
+    let look = scene.looks[band.fact.mark]
+    let color = theme.series(scene, band.fact.series)
+    let paint = sanguine.theme.fade(color, BAND)
+    if look.fill_opacity is .Some(opacity) { paint = sanguine.theme.veil(color, opacity) }
+    paint = sanguine.theme.veil(paint, look.opacity)
+    let pen = sanguine.theme.Pen { paint: .Flat(paint), width: band.width, ends: .Flat }
+    push_path(band.path(), .None, .Some(pen), mut drawing)
+}
+
+/// Returns the color of an item, for a host that paints it.
+pub fn item_color(theme: sanguine.theme.Theme, scene: Scene, item: Item) -> sanguine.theme.Paint {
+    match item {
+        .Frame(_) => theme.colors.grid,
+        .Plain(plain) => theme.item_color(scene.base, plain),
+        .Track(_) => sanguine.theme.fade(theme.colors.quiet, 0.12),
+        .Piece(piece) => {
+            sanguine.theme.color_of(theme, scene.base, piece.fact.series, piece.shade)
+        }
+        .Band(_) | .Block(_) | .Pointer(_) | .Stage(_) => {
+            let series: u64 = 0
+            if item.fact() is .Some(fact) { series = fact.series }
+            theme.series(scene.base, series)
+        }
+    }
+}
+
+/// Draws a chart as SVG in a theme.
+pub fn draw(
+    chart: Chart, theme: sanguine.theme.Theme, appearance: sanguine.svg.Appearance,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scene = arrange(chart, theme)?
+    let out = sanguine.svg.write(draw_scene(theme, scene), appearance)
+    assert !out.is_empty()
+    assert out.byte(0) == '<'
+    out
+}

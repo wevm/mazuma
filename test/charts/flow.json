@@ -1,0 +1,18 @@
+{
+  "title": "Payments",
+  "data": [
+    { "source": "Card", "target": "Accepted", "value": 420 },
+    { "source": "Card", "target": "Review", "value": 60 },
+    { "source": "Wallet", "target": "Accepted", "value": 210 },
+    { "source": "Bank", "target": "Accepted", "value": 130 },
+    { "source": "Bank", "target": "Review", "value": 40 },
+    { "source": "Review", "target": "Accepted", "value": 70 },
+    { "source": "Review", "target": "Refused", "value": 30 },
+    { "source": "Accepted", "target": "Settled", "value": 780 },
+    { "source": "Accepted", "target": "Refunded", "value": 50 }
+  ],
+  "marks": [
+    { "type": "flow", "source": "source", "target": "target", "value": "value" }
+  ],
+  "width": 640
+}

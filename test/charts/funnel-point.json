@@ -1,0 +1,13 @@
+{
+  "title": "Pipeline",
+  "data": [
+    { "stage": "Leads", "deals": 900 },
+    { "stage": "Calls", "deals": 610 },
+    { "stage": "Offers", "deals": 260 },
+    { "stage": "Won", "deals": 120 }
+  ],
+  "marks": [
+    { "type": "funnel", "value": "deals", "end": "point", "fill": "stage", "label": { "position": "center", "text": "{name} {percent}" } }
+  ],
+  "width": 342
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Skills",
+  "data": [
+    { "name": "Speed", "A": 80, "B": 60 },
+    { "name": "Power", "A": 65, "B": 85 },
+    { "name": "Range", "A": 90, "B": 50 },
+    { "name": "Safety", "A": 70, "B": 75 },
+    { "name": "Comfort", "A": 55, "B": 80 },
+    { "name": "Price", "A": 60, "B": 72 }
+  ],
+  "coordinates": { "type": "polar" },
+  "marks": [
+    { "type": "area", "x": "name", "y": ["A", "B"] }
+  ],
+  "width": 480
+}

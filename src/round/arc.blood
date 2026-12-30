@@ -1,0 +1,206 @@
+/// Slices, needles, and the stages of a funnel.
+namespace sanguine.round
+
+priv fn weight_of(parts: [Part]) -> f64 {
+    let total = 0.0
+    for part in parts { total += part.weight }
+    assert total >= 0.0
+    total
+}
+
+/// Places the slices of a pie. A part of zero has a name and no slice.
+priv fn place_arc(
+    chart: Chart, stock: Stock, m: u64, arc: Arc, area: sanguine.scene.Rect,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) fails { sanguine.Error } {
+    let circle = arc.circle
+    let own = if circle.outer.is_some() || circle.center.is_some() { scene.base.plot } else { area }
+    let fit = fit_circle(circle, own)
+    let inner = circle.inner * fit.1
+    let outer = (circle.outer ?? 1.0) * fit.1
+    let parts = stock.parts[m]
+    let total = weight_of(parts)
+    scene.center = fit.0
+    scene.reach = std.f64.max(scene.reach, outer)
+    let sweep = circle.end - circle.start
+    let sign: f64 = if sweep > 0.0 { 1.0 } else { -1.0 }
+    if total <= 0.0 {
+        // An empty ring shows the space of data that is still to come.
+        let whole = Slice { center: fit.0, inner, outer, start: circle.start, end: circle.end }
+        scene.items.push(.Track(whole))
+        return
+    }
+    let count: f64 = 0.0
+    for part in parts { if part.weight > 0.0 { count += 1.0 } }
+    // A whole circle has a gap after its last slice, and a part of a circle has none.
+    let gaps = if sweep.abs() >= 360.0 { count } else { count - 1.0 }
+    let gap = 0.0
+    if count > 1.0 { gap = std.f64.min(arc.gap ?? 0.0, sweep.abs() / 2.0 / gaps) }
+    let room = sweep.abs() - gap * gaps
+    let at = circle.start
+    let first = scene.items.len()
+    let order = [i for i in 0..parts.len()]
+    if arc.is_sorted { order = sanguine.order.rank([(-part.weight, 0.0) for part in parts]) }
+    for i in order {
+        let part = parts[i]
+        if part.weight <= 0.0 { continue }
+        let share = part.weight / total
+        let end = at + sign * share * room
+        let rim = if part.outer is .Some(own_share) { own_share * fit.1 } else { outer }
+        let slice = Slice {
+            center: fit.0, inner: std.f64.min(inner, rim), outer: rim, start: at, end,
+        }
+        let fact = Fact {
+            mark: m, series: part.series, row: part.row, name: part.name.clone(),
+            value: part.value, share,
+        }
+        scene.items.push(.Piece(Piece {
+            fact, slice, gap: if arc.gap.is_none() { theme.bar.stack_gap } else { 0.0 },
+            radius: arc.radius ?? theme.bar.radius,
+        }))
+        at = end + sign * gap
+    }
+    if stock.words[m] is .Some(label) { label_slices(chart, label, first, theme, mut scene)? }
+}
+
+/// Places a needle on the scale of the first pie, or on a scale of its own.
+priv fn place_needle(
+    chart: Chart, stock: Stock, m: u64, needle: Needle, area: sanguine.scene.Rect, mut scene: Scene,
+) fails { sanguine.Error } {
+    let domain = needle.domain
+    let whole: f64 = 0.0
+    for parts in stock.parts { if whole == 0.0 { whole = weight_of(parts) } }
+    if domain.is_none() && whole > 0.0 { domain = .Some((0.0, whole)) }
+    let .Some(ends) = domain else {
+        let reason = "a needle needs two ends, or a pie with values"
+        fail sanguine.reader.refuse("marks[${m}].domain", reason)
+    }
+    let circle = needle.circle
+    let fit = fit_circle(circle, if circle.center.is_some() { scene.base.plot } else { area })
+    let share = std.f64.clamp((needle.value - ends.0) / (ends.1 - ends.0), 0.0, 1.0)
+    let angle = circle.start + (circle.end - circle.start) * share
+    let name = chart.base.marks[m].name.clone() ?? ""
+    let fact = Fact { mark: m, series: 0, row: 0, name, value: needle.value, share }
+    let tip = polar(fit.0, (circle.outer ?? 0.8) * fit.1, angle)
+    scene.items.push(.Pointer(Pointer { fact, center: fit.0, tip }))
+}
+
+/// The smallest space between a stage and its words.
+priv const WORDS_GAP: f64 = 14.0
+
+/// Places the stages of a funnel, with their words in a column beside them.
+priv fn place_funnel(
+    chart: Chart, stock: Stock, m: u64, funnel: Funnel, theme: sanguine.theme.Theme,
+    mut scene: Scene,
+) fails { sanguine.Error } {
+    let parts = stock.parts[m]
+    let count = parts.len()
+    if count == 0 { return }
+    let most = 0.0
+    for part in parts { most = std.f64.max(most, part.value) }
+    let plot = scene.base.plot
+    let facts: Vec<Fact> = []
+    let lines: Vec<Vec<(sanguine.scene.Part, str)>> = []
+    let side = 0.0
+    let format = format_of(chart, m)?
+    for part in parts {
+        // The share of a stage counts from the first one, because the first one is the whole.
+        let share = if parts[0].value > 0.0 { part.value / parts[0].value } else { 0.0 }
+        let fact = Fact {
+            mark: m, series: part.series, row: part.row, name: part.name.clone(),
+            value: part.value, share,
+        }
+        let words: Vec<(sanguine.scene.Part, str)> = []
+        if stock.words[m] is .Some(label) {
+            words = word_lines(chart, label, fact, format.text(part.value))?
+            if label.place is .Auto { side = std.f64.max(side, lines_width(words, theme)) }
+        }
+        facts.push(fact)
+        lines.push(words)
+    }
+    if side > 0.0 { side = std.f64.min(side + WORDS_GAP * 2.0, plot.width / 2.0) }
+    let width = (plot.width - side) * funnel.width
+    let middle = plot.x + (plot.width - side) / 2.0
+    let row = plot.height / count.to_f64()
+    let gap = std.f64.min(funnel.gap ?? theme.bar.stack_gap, row / 2.0)
+    for i in 0..count {
+        let last = if funnel.is_pointed { 0.0 } else { parts[i].value }
+        let next = if i + 1 < count { parts[i + 1].value } else { last }
+        let wide = if most > 0.0 { parts[i].value / most * width } else { 0.0 }
+        let thin = if most > 0.0 { next / most * width } else { 0.0 }
+        // The edge keeps its slope, so the gap does not bend the funnel.
+        let cut = if i + 1 < count { gap } else { 0.0 }
+        let end = thin + (wide - thin) * cut / row
+        let place = if funnel.is_rising { count - 1 - i } else { i }
+        let y = plot.y + row * place.to_f64() + if funnel.is_rising { cut } else { 0.0 }
+        let stage = Stage {
+            fact: copy_fact(facts[i]), middle, y, height: row - cut,
+            upper: if funnel.is_rising { end } else { wide },
+            lower: if funnel.is_rising { wide } else { end },
+        }
+        if stock.words[m] is .Some(label) {
+            let room = std.f64.max(side - WORDS_GAP * 2.0, 0.0)
+            label_stage(label, stage, lines[i], room, theme, mut scene)
+        }
+        scene.items.push(.Stage(stage))
+    }
+}
+
+priv fn copy_fact(fact: Fact) -> Fact { Fact { name: fact.name.clone(), ..fact } }
+
+/// Labels one stage. A thin line leads from a narrow stage to its words. `room` is the width of
+/// the column for them at the right of the plot.
+priv fn label_stage(
+    label: Label, stage: Stage, lines: [(sanguine.scene.Part, str)], room: f64,
+    theme: sanguine.theme.Theme, mut scene: Scene,
+) {
+    let y = stage.y + stage.height / 2.0
+    let edge = stage.middle + (stage.upper + stage.lower) / 4.0
+    let spot: Option<sanguine.chart.Position> = if label.place is .Box(own) { .Some(own) }
+        else if label.place is .Center | .Inside { .Some(.Center) } else { .None }
+    if spot is .Some(position) {
+        let wide = std.f64.max(stage.upper, stage.lower)
+        let rect = sanguine.scene.Rect {
+            x: stage.middle - wide / 2.0, y: stage.y, width: wide, height: stage.height,
+        }
+        // Words beside a stage start at its slanted edge, and not at its widest point.
+        if position is .Left | .Right | .InsideLeft | .InsideRight {
+            rect.width = (stage.upper + stage.lower) / 2.0
+            rect.x = stage.middle - rect.width / 2.0
+        }
+        if position is .InsideTopLeft | .InsideTopRight | .Top | .InsideTop {
+            rect.width = stage.upper
+            rect.x = stage.middle - stage.upper / 2.0
+        }
+        if position is .InsideBottomLeft | .InsideBottomRight | .Bottom | .InsideBottom {
+            rect.width = stage.lower
+            rect.x = stage.middle - stage.lower / 2.0
+        }
+        let own = sanguine.chart.Label {
+            position: .Some(position), dx: label.dx, dy: label.dy,
+        }
+        // Words that are wider than the stage need a color for the card as well.
+        let style = theme.type_of(.ValueLabel)
+        let steep = (stage.upper - stage.lower).abs() * style.line / stage.height / 2.0
+        let space = (stage.upper + stage.lower) / 2.0 - steep
+        let behind = sanguine.scene.Behind.Series { index: stage.fact.series, shade: .None }
+        if sanguine.text.width(lines[0].1, style.face()) > space { behind = .Card }
+        sanguine.layout.push_label(
+            own, position, lines[0].1, rect, behind, .ValueLabel, label.offset ?? 5.0, theme,
+            mut scene.base,
+        )
+        return
+    }
+    if lines_height(lines, theme) > stage.height + 6.0 { return }
+    let column = scene.base.plot.x + scene.base.plot.width - room
+    if column - edge > WORDS_GAP * 2.0 {
+        scene.base.grid.push(.{
+            part: .Grid, x1: edge + 6.0, y1: y, x2: column - 6.0, y2: y,
+        })
+    }
+    let short = [
+        (line.0, sanguine.text.fit(line.1, theme.type_of(line.0).face(), room + 0.5))
+        for line in lines
+    ]
+    push_lines(short, column + label.dx, y + label.dy, .Start, .Card, theme, mut scene)
+}

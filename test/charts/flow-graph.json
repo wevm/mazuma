@@ -1,0 +1,9 @@
+{
+  "title": "Energy",
+  "data": { "nodes": [{ "name": "Solar" }, { "name": "Wind" }, { "name": "Gas" }, { "name": "Grid" }, { "name": "Homes" }, { "name": "Industry" }, { "name": "Loss" }], "links": [{ "source": 0, "target": 3, "value": 30 }, { "source": 1, "target": 3, "value": 42 }, { "source": 2, "target": 3, "value": 28 }, { "source": 2, "target": 5, "value": 12 }, { "source": 3, "target": 4, "value": 46 }, { "source": 3, "target": 5, "value": 38 }, { "source": 3, "target": 6, "value": 16 }] },
+  "marks": [
+    { "type": "flow", "align": "start", "node_gap": 28 }
+  ],
+  "width": 480,
+  "height": 320
+}
