@@ -10,5 +10,5 @@
     "target": "ESNext",
     "types": ["bun"]
   },
-  "include": [".agents/uphill/packs", "tests"]
+  "include": [".agents/uphill/packs", "scripts", "tests"]
 }

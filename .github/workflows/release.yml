@@ -1,0 +1,285 @@
+name: Release
+on:
+  # Builds and tests every file of a release, and publishes nothing.
+  workflow_dispatch:
+  workflow_run:
+    branches: [main]
+    types: [completed]
+    workflows: [Verify]
+
+# A later run never cancels a release that started.
+concurrency:
+  cancel-in-progress: false
+  group: release
+
+jobs:
+  # The version in src/version.blood decides. A version without a release starts one, once Verify
+  # passes on main. Version 0.0.0 means that no release exists yet.
+  plan:
+    name: Plan
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Compare versions
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^pub const VERSION: str = "\(.*\)"$/\1/p' src/version.blood)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.draft | not) | .tag_name')
+          publish=false
+          if [[ $GITHUB_EVENT_NAME == workflow_run && $version != 0.0.0 ]] &&
+            ! grep -Fxq "v$version" <<< "$published"; then
+            publish=true
+          fi
+          build=$publish
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then build=true; fi
+          {
+            echo "build=$build"
+            echo "publish=$publish"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "version=$version"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Install Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@5e39bf1df33b6f948a10ad29dc8060682bf0233d # v0.0.26
+
+      # Static programs run on every distribution. The musl package for the other chip comes from
+      # its own archive, because the runner lists packages for one chip only.
+      - name: Install musl
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends gcc-aarch64-linux-gnu lld qemu-user
+          package=pool/universe/m/musl/musl-dev_1.2.4-2
+          curl -fsSL --retry 3 -o x64.deb "https://archive.ubuntu.com/ubuntu/${package}_amd64.deb"
+          curl -fsSL --retry 3 -o arm64.deb \
+            "https://ports.ubuntu.com/ubuntu-ports/${package}_arm64.deb"
+          sha256sum --check --strict <<'EOF'
+          4b451ecb6a0f8469883058cf22a807f3bd9cc16d115cc08b7efc35fe8eb44db2  x64.deb
+          56e4fa8e6fcd2825ca9e262e8807d2038d4a0e91274bd51fce1653b219f5ae92  arm64.deb
+          EOF
+          dpkg-deb -x x64.deb "$RUNNER_TEMP/musl"
+          dpkg-deb -x arm64.deb "$RUNNER_TEMP/musl"
+          rm x64.deb arm64.deb
+          # Clang finds the runtime of GCC for the runner, and not for the other chip.
+          runtime=$(dirname "$(aarch64-linux-gnu-gcc -print-libgcc-file-name)")
+          mkdir "$RUNNER_TEMP/arm64"
+          printf '#!/bin/sh\nexec /usr/bin/clang -B%s -L%s "$@"\n' "$runtime" "$runtime" \
+            > "$RUNNER_TEMP/arm64/clang"
+          chmod +x "$RUNNER_TEMP/arm64/clang"
+          echo "BLOOD_MUSL_SYSROOT=$RUNNER_TEMP/musl" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          mkdir -p dist/programs
+          blood build sanguine.cli.main --release --target x86_64-unknown-linux-musl \
+            -o dist/programs/sanguine-linux-x64
+          BLOOD_CC="$RUNNER_TEMP/arm64/clang" blood build sanguine.cli.main --release \
+            --target aarch64-unknown-linux-musl -o dist/programs/sanguine-linux-arm64
+
+      - name: Run
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          file dist/programs/*
+          test "$(dist/programs/sanguine-linux-x64 --version)" = "$VERSION"
+          test "$(qemu-aarch64 dist/programs/sanguine-linux-arm64 --version)" = "$VERSION"
+          chart=tests/images/charts/lines.json
+          dist/programs/sanguine-linux-x64 draw "$chart" > x64.svg
+          qemu-aarch64 dist/programs/sanguine-linux-arm64 draw "$chart" > arm64.svg
+          cmp x64.svg arm64.svg
+          sha256sum x64.svg
+
+      - name: Upload programs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: programs-linux
+          path: dist/programs
+          retention-days: 1
+
+  macos:
+    name: macOS
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: macos-15
+    timeout-minutes: 15
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Install Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@5e39bf1df33b6f948a10ad29dc8060682bf0233d # v0.0.26
+
+      - name: Build
+        run: |
+          mkdir -p dist/programs
+          for chip in arm64 x64; do
+            blood build sanguine.cli.main --release --target "macos-$chip" \
+              -o "dist/programs/sanguine-darwin-$chip"
+          done
+
+      - name: Run
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          file dist/programs/*
+          test "$(dist/programs/sanguine-darwin-arm64 --version)" = "$VERSION"
+          chart=tests/images/charts/lines.json
+          dist/programs/sanguine-darwin-arm64 draw "$chart" > arm64.svg
+          # Rosetta runs the program for Intel.
+          arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+          test "$(dist/programs/sanguine-darwin-x64 --version)" = "$VERSION"
+          dist/programs/sanguine-darwin-x64 draw "$chart" > x64.svg
+          cmp arm64.svg x64.svg
+          shasum -a 256 arm64.svg
+
+      - name: Upload programs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: programs-macos
+          path: dist/programs
+          retention-days: 1
+
+  pack:
+    name: Pack
+    needs: [plan, linux, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Install Bun
+        uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
+        with:
+          bun-version: 1.4.4
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Download programs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          merge-multiple: true
+          path: dist/programs
+          pattern: programs-*
+
+      - name: Pack
+        run: >-
+          bun scripts/release.ts --input dist/programs --output dist/release --version "$VERSION"
+
+      - name: Install on Ubuntu
+        run: sh tests/install/install.sh dist/release "$VERSION"
+
+      - name: Install on Alpine
+        run: >-
+          docker run --rm --volume "$PWD:/repo:ro" --workdir /repo alpine:3.22
+          sh tests/install/install.sh dist/release "$VERSION"
+
+      - name: Upload release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: release
+          path: dist/release
+          retention-days: 7
+
+  install:
+    name: Install on macOS
+    needs: [plan, pack]
+    runs-on: macos-15
+    timeout-minutes: 5
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Download release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: dist/release
+
+      - name: Install
+        run: sh tests/install/install.sh dist/release "${{ needs.plan.outputs.version }}"
+
+  publish:
+    name: Publish
+    needs: [plan, pack, install]
+    if: needs.plan.outputs.publish == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Download release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: dist/release
+
+      # A draft holds every file before anyone sees the release. A second attempt starts again.
+      - name: Publish
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          TAG: v${{ needs.plan.outputs.version }}
+        run: |
+          if [[ $(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null) == true ]]; then
+            gh release delete "$TAG" --yes
+          fi
+          gh release create "$TAG" --draft --generate-notes --target "$SHA" --title "$TAG" \
+            dist/release/*
+          gh release edit "$TAG" --draft=false --latest
+
+permissions:
+  contents: read

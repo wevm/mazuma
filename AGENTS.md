@@ -232,6 +232,8 @@
 - **The approved images live in `tests/images/`.** `cases.json` lists the charts, and `compare.ts` compares them in Chromium. Look at each new image before the `--approve` option replaces an old one.
 - **The chart fuzzer lives in `tests/fuzz/`.** It changes the charts of the image tests at random. `cases/` holds each input that once failed.
 - **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file.
+- **A new version number starts a release.** Change `src/version.blood` on `main`. When Verify passes, `release.yml` builds, tests, and publishes the programs. A manual run does the same without publishing.
+- **The release files follow incur.** `scripts/release.ts` packs them with the installer of `incur`. `tests/install/` runs the installer against local files.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
 - **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.
 

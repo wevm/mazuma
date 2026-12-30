@@ -29,6 +29,7 @@ correctness:
     "*": { target: 2 }
     ".agents/uphill/packs/blood/metrics/blood.ts": { baseline: 0.4 }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: 0.3 }
+    scripts/release.ts: { baseline: 0 }
     src/axis.blood: { baseline: 0.23 }
     src/chart.blood: { baseline: 0 }
     src/cli/csv.blood: { baseline: 0.5 }
