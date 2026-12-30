@@ -100,6 +100,21 @@ priv fn rows_of(chart: sanguine.chart.Chart, mark: u64) -> view sanguine.table.T
     if chart.marks[mark].data is .Some(own) { own } else { chart.data }
 }
 
+/// Returns the largest number of values that the marks read. It takes no layout work.
+pub fn count_values(chart: sanguine.chart.Chart) -> u64 {
+    assert chart.marks.len() <= sanguine.chart.MARKS_MAX
+    let total: u64 = 0
+    for m in 0..chart.marks.len() {
+        let mark = chart.marks[m]
+        let rows = if is_fixed(mark) { 1 } else { rows_of(chart, m).len() }
+        let fields = std.num.max(std.num.max(mark.x.len(), mark.y.len()), 1)
+        assert fields > 0
+        // Every factor has a limit in the format, so the product stays far below 2^64.
+        total += rows * fields
+    }
+    total
+}
+
 /// Reads the values of every mark, and stacks them.
 priv fn make_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
     let plan = Plan { names: new_index(), stacks: new_index() }

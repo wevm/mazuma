@@ -112,6 +112,31 @@ hydrate(document.querySelector('#visits')!)
 
 `layout` returns the marks, the axes, and the text without colors.
 
+## Images
+
+`sanguine/server` answers web requests with images. `fetch` takes a `Request` and returns a `Response`. The [server guide](../../docs/server.md) describes the addresses, the limits, and named charts.
+
+```ts
+// Serve charts with Bun, and print the address of one.
+import { bar } from 'sanguine'
+import { Handler } from 'sanguine/server'
+
+const server = Bun.serve({ fetch: Handler.create().fetch, port: 3000 })
+console.log(
+  Handler.address(
+    { data: [{ month: 'Jan', revenue: 41200 }], marks: [bar({ x: 'month', y: 'revenue' })] },
+    { base: server.url },
+  ),
+)
+```
+
+| Function | Purpose |
+|---|---|
+| `Handler.create({ charts, module })` | Makes a handler. `charts` holds the named charts |
+| `Handler.address(chart, { base, module })` | Returns the address of an image that holds the chart |
+
+The tests run the handler in workerd, Node, Bun, and Hono. They do not cover Deno and Next.js.
+
 ## Loading
 
 Node, Bun, and Deno read the core from the package at the first call. A browser needs `load` before `render` or `layout`. `mount` loads the core by itself.
@@ -120,6 +145,8 @@ Node, Bun, and Deno read the core from the package at the first call. A browser 
 |---|---|
 | `url` | The address of `sanguine.wasm`, for a page that serves it from another place |
 | `module` | A compiled core, for a host that cannot compile at runtime |
+
+`sanguine/server` takes `module` only. Its file is `sanguine/server.wasm`. A browser never downloads it.
 
 ```ts
 // Draw in a Cloudflare Worker.

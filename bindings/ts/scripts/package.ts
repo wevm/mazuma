@@ -25,10 +25,11 @@ fs.rmSync(output, { force: true, recursive: true })
 fs.mkdirSync(stage, { recursive: true })
 const compiler = path.join(root, 'node_modules/.bin/tsc')
 run([compiler, '--noEmit', 'false', '--outDir', path.join(stage, 'dist')], folder)
-fs.copyFileSync(
-  path.join(folder, 'src/internal/sanguine.wasm'),
-  path.join(stage, 'dist/internal/sanguine.wasm'),
-)
+for (const name of ['sanguine.wasm', 'server.wasm'])
+  fs.copyFileSync(
+    path.join(folder, 'src/internal', name),
+    path.join(stage, 'dist/internal', name),
+  )
 for (const name of ['LICENSE', 'README.md'])
   fs.copyFileSync(path.join(name === 'LICENSE' ? root : folder, name), path.join(stage, name))
 

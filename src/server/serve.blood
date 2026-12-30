@@ -1,0 +1,155 @@
+/// Turns a request into a reply. It keeps nothing between two requests, and it opens no address.
+namespace sanguine.server
+
+/// What a host does next.
+pub enum Step {
+    /// Send this reply.
+    Answer(Reply)
+    /// Read the body, and call `answer_body`.
+    Body
+    /// Make the chart at this place among the names, and call `answer_chart`.
+    Chart(u64)
+}
+
+/// What an address stands for.
+priv enum Route { Chart(u64), Payload(str), Source(str) }
+
+/// Reads the method and the address: the path with its query, as the request has it.
+/// `names` holds the charts of the application, and a name comes before a payload.
+pub fn start(method: str, address: str, names: [str]) -> Step {
+    for name in names { assert is_name(name) }
+    let route = try { find_route(address, names)? } catch {
+        problem => { return .Answer(answer_refusal(method, problem)) }
+    }
+    let is_get = method == "GET" || method == "HEAD"
+    if method == "POST" && route is .Source(_) { return .Body }
+    if !is_get {
+        let allow = if route is .Source(_) { "GET, HEAD, POST" } else { "GET, HEAD" }
+        let message = "this address takes ${allow}"
+        return .Answer(answer_refusal(method, Refusal { status: 405, message, allow }))
+    }
+    match route {
+        .Chart(place) => .Chart(place),
+        .Payload(payload) => {
+            let drawn = try { draw_limited(unpack(payload)?)? } catch {
+                problem => { return .Answer(answer_refusal(method, problem)) }
+            }
+            .Answer(finish(method, make_image(FOREVER, drawn)))
+        }
+        .Source(query) => {
+            let drawn = try { draw_limited(read_source(query)?)? } catch {
+                problem => { return .Answer(answer_refusal(method, problem)) }
+            }
+            .Answer(finish(method, make_image(FOREVER, drawn)))
+        }
+    }
+}
+
+/// Returns whether an address can hold a name without an escape. See RFC 3986, section 2.3.
+pub fn is_name(name: str) -> bool {
+    for byte in std.bytes.of_str(name) {
+        let is_word = std.text.is_ascii_digit(byte) || (byte | 32) >= 'a' && (byte | 32) <= 'z'
+        let is_mark = byte == '-' || byte == '.' || byte == '_' || byte == '~'
+        if !is_word && !is_mark { return false }
+    }
+    !name.is_empty()
+}
+
+/// Refuses a body that is too large. A host can do this before the body arrives.
+pub fn refuse_body() -> Reply {
+    make_problem(refuse(413, "a body holds ${LIMIT_BODY} bytes or fewer"))
+}
+
+/// Draws the chart in a body.
+pub fn answer_body(body: [u8]) -> Reply {
+    if body.len() > LIMIT_BODY.to_u64() { return refuse_body() }
+    let svg = try { draw_limited(body)? } catch { problem => { return make_problem(problem) } }
+    make_image("no-store", svg)
+}
+
+/// Draws a chart of the application. A mistake in it belongs to the application, and not to the
+/// reader. The failure then names the mistake, and the host reports it.
+pub fn answer_chart(method: str, chart: [u8], max_age_s: f64) -> Reply fails { sanguine.Error } {
+    let cache = cache_text(max_age_s)?
+    let svg = try { sanguine.draw(read_chart(chart, .None)?, .Auto)? } catch {
+        Refusal { message, path, .. } => { fail sanguine.Error { path, message } }
+        sanguine.Error { path, message } => { fail sanguine.Error { path, message } }
+    }
+    finish(method, make_image(cache, svg))
+}
+
+/// Finds what the last part of the path names. An application can then use any path in front.
+priv fn find_route(address: str, names: [str]) -> Route fails { Refusal } {
+    if address.len() > LIMIT_ADDRESS.to_u64() {
+        fail refuse(414, "an address holds ${LIMIT_ADDRESS} bytes or fewer, use POST /svg")
+    }
+    let bytes = std.bytes.of_str(address)
+    let mark = std.bytes.find_byte(bytes, 0, bytes.len(), '?')
+    let first: u64 = 0
+    for i in 0..mark { if bytes[i] == '/' { first = i + 1 } }
+    let part = address[first..mark]
+    if part == "svg" { return .Source(address[std.num.min(mark + 1, address.len())..].clone()) }
+    if !part.ends_with(".svg") { fail refuse_address() }
+    let name = part[0..part.len() - 4]
+    for i in 0..names.len { if names[i] == name { return .Chart(i) } }
+    .Payload(name.clone())
+}
+
+/// Returns the chart in the query. Forms and scripts write the same encoding.
+priv fn read_source(query: str) -> Vec<u8> fails { Refusal } {
+    let text = try { std.url.query_param(query, "source")? } catch {
+        std.NotFound {} => { fail refuse(400, "the query needs the chart in source") }
+        std.Malformed { .. } => { fail refuse(400, "the query is not percent-encoded text") }
+    }
+    std.bytes.of_str(text)
+}
+
+/// Draws a chart from a request, within every limit.
+priv fn draw_limited(input: [u8]) -> std.bytes.Bytes fails { Refusal } {
+    let chart = read_chart(input, .Some(LIMIT_POINTS.to_u64()))?
+    let svg = try { sanguine.draw(chart, .Auto)? } catch {
+        sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
+    }
+    if svg.len() > LIMIT_IMAGE.to_u64() {
+        fail refuse(413, "an image holds ${LIMIT_IMAGE} bytes or fewer")
+    }
+    svg
+}
+
+/// Reads a chart, and counts its values before any work with them.
+priv fn read_chart(
+    input: [u8], points_max: Option<u64>,
+) -> sanguine.chart.Chart fails { Refusal } {
+    let text = try { std.text.from_utf8_slice(input)? } catch {
+        std.Malformed { .. } => { fail refuse(400, "the chart is not UTF-8 text") }
+    }
+    let chart = try { sanguine.chart.Chart.parse(text)? } catch {
+        sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
+    }
+    let .Some(most) = points_max else { return chart }
+    let count = sanguine.layout.count_values(chart)
+    if count > most {
+        let message = "the marks read ${count} values, and this server draws ${most} or fewer"
+        fail Refusal { status: 413, message, path: "marks" }
+    }
+    chart
+}
+
+/// Removes the body of a reply to `HEAD`. The headers stay the same as for `GET`.
+priv fn finish(method: str, move reply: Reply) -> Reply {
+    if method == "HEAD" { reply.body.clear() }
+    reply
+}
+
+priv fn answer_refusal(method: str, refusal: Refusal) -> Reply {
+    finish(method, make_problem(refusal))
+}
+
+priv fn refuse(status: u16, message: str) -> Refusal {
+    assert status >= 400
+    Refusal { status, message: message.clone() }
+}
+
+priv fn refuse_address() -> Refusal {
+    refuse(404, "no chart has this address, use /<name>.svg, /<payload>.svg, or /svg")
+}

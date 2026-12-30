@@ -77,4 +77,11 @@ for (const entry of entries) {
       `The budget is ${entry.budget}. Code: ${code.length} bytes.`,
   )
 }
+
+// A browser never downloads this file.
+const serverBudget = 205_000
+const server = compress(fs.readFileSync(path.join(target, 'dist/internal/server.wasm')))
+if (server > serverBudget) failures += 1
+const verdict = server > serverBudget ? 'FAIL' : 'ok'
+console.log(`${verdict} server: ${server} bytes with gzip. The budget is ${serverBudget}.`)
 process.exit(failures > 0 ? 1 : 0)

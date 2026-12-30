@@ -6,10 +6,14 @@ namespace sanguine.cli
 pub enum Sanguine {
     /// Draw a chart as SVG from data or from a chart file.
     Draw(Draw)
+    /// Serve charts as images over HTTP.
+    Serve(Serve)
 }
 
 /// Runs the invocation that the process arguments hold, and returns its exit code.
-pub fn run() -> u8 needs { incur.Host } fails { std.NotFound } {
+pub fn run() -> u8 needs {
+    incur.Host, std.sys.Net, std.sys.Poll, std.sys.Signals
+} fails { std.NotFound } {
     assert !sanguine.VERSION.is_empty()
     let cli = incur.Cli.new("sanguine", incur.Options {
         description: .Some("Draw charts from data."),
@@ -27,9 +31,20 @@ pub fn run() -> u8 needs { incur.Host } fails { std.NotFound } {
             incur.Example.new("sales.csv --bar revenue --fill region", "Stack the regions"),
         ]
     })?
+    cli.configure("serve", { mut command =>
+        // The command runs until a signal stops it, so an agent would wait without an end.
+        command.mcp = .None
+        command.examples = [
+            incur.Example.new("--port 3000", "Serve on this computer"),
+            incur.Example.new("--host 0.0.0.0", "Serve every network of this computer"),
+        ]
+    })?
     cli.serve({ mut c => match incur.Commands.read<Sanguine>(c, c.route) {
         .Draw(options) => draw(c, options),
+        .Serve(options) => listen(c, options),
     } })
 }
 
-pub fn main() -> u8 needs { incur.Host } fails { std.NotFound } { run()? }
+pub fn main() -> u8 needs {
+    incur.Host, std.sys.Net, std.sys.Poll, std.sys.Signals
+} fails { std.NotFound } { run()? }

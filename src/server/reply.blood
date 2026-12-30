@@ -1,0 +1,79 @@
+namespace sanguine.server
+
+/// What a host sends back.
+pub struct Reply {
+    pub status: u16
+    /// Names in lowercase, in the order of the alphabet. They include the length of the body.
+    pub headers: Vec<(str, str)>
+    /// The body is empty for a `HEAD` request.
+    pub body: std.bytes.Bytes
+}
+
+/// A request that the server does not answer with an image.
+pub struct Refusal {
+    status: u16
+    message: str
+    /// The place in the chart, such as `marks[0].y`.
+    path: str = ""
+    /// The methods of the address, when the method is the mistake.
+    allow: str = ""
+}
+
+/// The text of a refusal, as JSON.
+@derive(std.Json)
+priv struct Problem { message: str, path: str }
+
+/// No browser runs a script, loads a file, or sends a form for a reply. The style of a chart holds
+/// its dark colors, so inline styles stay possible.
+priv const POLICY: str = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+
+/// A chart in an address never changes. A cache can keep it for one year, the most that HTTP has.
+priv const FOREVER: str = "public, max-age=31536000, immutable"
+
+/// The largest age that an application can choose, in seconds.
+priv const AGE_MAX_S: f64 = 31_536_000.0
+
+priv fn make_reply(
+    status: u16, kind: str, cache: str, allow: str, move body: std.bytes.Bytes,
+) -> Reply {
+    assert status >= 200
+    assert status < 600
+    let headers: Vec<(str, str)> = []
+    if !allow.is_empty() { headers.push(("allow", allow.clone())) }
+    headers.push(("cache-control", cache.clone()))
+    headers.push(("content-length", "${body.len()}"))
+    headers.push(("content-security-policy", POLICY.clone()))
+    headers.push(("content-type", kind.clone()))
+    headers.push(("x-content-type-options", "nosniff"))
+    Reply { status, headers, body }
+}
+
+priv fn make_image(cache: str, move svg: std.bytes.Bytes) -> Reply {
+    assert !svg.is_empty()
+    make_reply(200, "image/svg+xml", cache, "", svg)
+}
+
+/// Turns a refusal into a reply. No cache keeps it, because a new version can accept the request.
+priv fn make_problem(refusal: Refusal) -> Reply {
+    assert refusal.status >= 400
+    let text = problem_text(refusal.message, refusal.path)
+    make_reply(refusal.status, "application/json", "no-store", refusal.allow, text)
+}
+
+/// Writes a mistake as JSON.
+pub fn problem_text(message: str, path: str) -> std.bytes.Bytes {
+    assert !message.is_empty()
+    let out = std.bytes.Bytes.new()
+    out.push_str(std.json.encode(Problem { message: message.clone(), path: path.clone() }))
+    out
+}
+
+/// Returns the header for the age that an application chose. Without one, no cache keeps the image,
+/// because it can belong to one reader.
+priv fn cache_text(max_age_s: f64) -> str fails { sanguine.Error } {
+    if !(max_age_s >= 0.0 && max_age_s <= AGE_MAX_S) {
+        fail sanguine.Error { path: "maxAge", message: "expected 0 to 31536000 seconds" }
+    }
+    let age_s = max_age_s.to_u64()
+    if age_s == 0 { "no-store" } else { "public, max-age=${age_s}" }
+}

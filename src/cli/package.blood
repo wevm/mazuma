@@ -2,9 +2,10 @@
 Package {
     name: "sanguine.cli"
     entry: "sanguine.cli.main"
-    caps: [.Clock, .Env, .Fs, .Process, .Random, .Stdio]
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
+        Dep { name: "sanguine.server", source: .Path { path: "../server" }, caps: [] }
         // Unreleased. This is a commit of wevm/incur#378. Use the release tag when it exists.
         Dep {
             name: "incur"
@@ -16,5 +17,10 @@ Package {
             caps: [.Clock, .Env, .Fs, .Process, .Random, .Stdio]
         }
         Dep { name: "csv", source: .Blood }
+        Dep {
+            name: "http"
+            source: .Blood
+            caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+        }
     ]
 }

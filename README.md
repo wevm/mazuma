@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> · <a href="#quick-prompt">Quick Prompt</a> · <a href="#install">Install</a> · <a href="#usage">Usage</a> · <a href="#web">Web</a> · <a href="#walkthrough">Walkthrough</a> · <a href="docs/chart.md">Chart Files</a>
+  <a href="#features">Features</a> · <a href="#quick-prompt">Quick Prompt</a> · <a href="#install">Install</a> · <a href="#usage">Usage</a> · <a href="#web">Web</a> · <a href="#server">Server</a> · <a href="#walkthrough">Walkthrough</a> · <a href="docs/chart.md">Chart Files</a>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Sanguine is at an early stage. The command line and the web draw charts. npm does not have the web package yet. Round marks and Apple platforms come later.
+> Sanguine is at an early stage. The command line, the web, and a server draw charts. npm does not have the web package yet. Round marks and Apple platforms come later.
 
 ## Features
 
@@ -27,6 +27,7 @@
 - [**Corners**](#corners): square by default, with a radius for bars and card
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
 - [**Web**](#web): React components, a tooltip, and charts that a server draws
+- [**Server**](#server): images from a web address, in a Worker or from the command line
 - [**Agents**](#agents): a skill and an MCP server from the same command
 
 ## Quick Prompt
@@ -81,6 +82,28 @@ export function Revenue() {
 ```
 
 A chart from a server shows its tooltip with a small client. The browser loads the core only for new data or a new width.
+
+## Server
+
+The [server](docs/server.md) returns charts as images for a README, an email, or a dashboard.
+
+```ts
+// Serve charts from a Cloudflare Worker.
+import { Handler } from 'sanguine/server'
+import module from 'sanguine/server.wasm'
+
+export default Handler.create({ module })
+```
+
+The command line has the same server.
+
+```sh
+# Draw a chart that a program sends.
+sanguine serve --port 3000 &
+curl --data @chart.json http://127.0.0.1:3000/svg
+```
+
+The address of an image can also hold the whole chart. The server limits every request, and it opens no address from one.
 
 ## Walkthrough
 

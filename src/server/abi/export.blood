@@ -1,0 +1,76 @@
+/// The exports of the server.
+namespace sanguine.server.abi
+
+/// Answers one step of a request.
+///
+/// `names` holds the charts of the application with a line for each. `input` holds the body or the
+/// chart, and `max_age_s` belongs to the chart. The function keeps nothing between two calls.
+@export("sanguine_serve")
+pub fn serve(
+    step: u32, method: [u8], address: [u8], names: [u8], input: [u8], max_age_s: f64,
+    mut out: [u8], mut length: u32,
+) -> u32 {
+    let verb = std.text.from_utf8_slice(method) ?? ""
+    let place = std.text.from_utf8_slice(address) ?? ""
+    if step == sanguine.server.STEP_BODY {
+        return write_reply(sanguine.server.answer_body(input), mut out, mut length)
+    }
+    if step == sanguine.server.STEP_CHART {
+        let reply = try { sanguine.server.answer_chart(verb, input, max_age_s)? } catch {
+            sanguine.Error { path, message } => {
+                return write_mistake(message, path, mut out, mut length)
+            }
+        }
+        return write_reply(reply, mut out, mut length)
+    }
+    assert step == sanguine.server.STEP_START
+    let list: Vec<str> = []
+    if names.len > 0 { list = (std.text.from_utf8_slice(names) ?? "").split("\n") }
+    for name in list {
+        if sanguine.server.is_name(name) { continue }
+        let message = "the name '${name}' holds more than letters, digits, and - . _ ~"
+        return write_mistake(message, "charts", mut out, mut length)
+    }
+    match sanguine.server.start(verb, place, list) {
+        .Answer(reply) => write_reply(reply, mut out, mut length),
+        .Body => sanguine.server.STATUS_BODY,
+        .Chart(found) => {
+            length = found.to_u32()
+            sanguine.server.STATUS_CHART
+        }
+    }
+}
+
+/// Writes the payload of a chart, for an address that the server draws.
+@export("sanguine_pack")
+pub fn pack(input: [u8], mut out: [u8], mut length: u32) -> u32 {
+    let payload = try { sanguine.server.pack(input)? } catch {
+        sanguine.server.Refusal { message, path, .. } => {
+            return write_mistake(message, path, mut out, mut length)
+        }
+    }
+    write(std.bytes.of_str(payload), sanguine.server.STATUS_OK, mut out, mut length)
+}
+
+priv fn write_reply(reply: sanguine.server.Reply, mut out: [u8], mut length: u32) -> u32 {
+    let text = std.bytes.Bytes.new()
+    text.push_u64(reply.status.to_u64())
+    for header in reply.headers { text.push_str("\n${header.0}: ${header.1}") }
+    text.push_str("\n\n")
+    text.push_bytes(reply.body)
+    write(text, sanguine.server.STATUS_OK, mut out, mut length)
+}
+
+priv fn write_mistake(message: str, path: str, mut out: [u8], mut length: u32) -> u32 {
+    let text = sanguine.server.problem_text(message, path)
+    write(text, sanguine.server.STATUS_INVALID, mut out, mut length)
+}
+
+/// Copies the text when it fits, and returns the status.
+priv fn write(text: [u8], status: u32, mut out: [u8], mut length: u32) -> u32 {
+    assert text.len() <= std.i32.MAX.to_u64()
+    length = text.len().to_u32()
+    if text.len() > out.len { return sanguine.server.STATUS_GROW }
+    for i in 0..text.len() { out[i] = text[i] }
+    status
+}

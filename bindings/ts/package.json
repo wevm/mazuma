@@ -35,7 +35,9 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./react": "./src/react/index.ts",
-    "./sanguine.wasm": "./src/internal/sanguine.wasm"
+    "./sanguine.wasm": "./src/internal/sanguine.wasm",
+    "./server": "./src/server.ts",
+    "./server.wasm": "./src/internal/server.wasm"
   },
   "engines": {
     "node": ">=22.3"

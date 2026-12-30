@@ -1,0 +1,138 @@
+namespace sanguine.cli
+
+/// The time for a whole request, and for a pause in it. A slow client then loses its connection.
+priv const REQUEST_MS: u64 = 10_000
+priv const PAUSE_MS: u64 = 5_000
+priv const REPLY_MS: u64 = 15_000
+priv const DRAIN_MS: u64 = 3_000
+
+/// The most connections at one time. Each one can hold a whole body in memory.
+priv const CONNECTIONS_MAX: u64 = 128
+
+/// The most requests on one connection. A client then opens a new one.
+priv const REQUESTS_MAX: u64 = 1_000
+
+/// The largest block that a client usually sends at once, in bytes.
+priv const BLOCK: u64 = 65_536
+
+/// Space for the headers of a request beside its address, in bytes.
+priv const HEADERS_MAX: u64 = 16_384
+priv const HEADER_COUNT_MAX: u64 = 64
+
+/// The input of `serve`.
+@derive(incur.Commands)
+pub struct Serve {
+    /// Port to listen on. Port 0 takes a free one.
+    pub port: u64 = 3000
+    /// IP address to listen on. Only this computer can reach the default.
+    pub host: str = "127.0.0.1"
+}
+
+/// Hands each request to the shared server, and writes its reply.
+@derive(Copy)
+priv struct Drawer {}
+
+impl http.Handler for Drawer {
+    /// Answers before the body when the body changes nothing. Such a reply closes the connection.
+    fn check_head(
+        mut h: Self, head: http.RequestHead, rx: [u8], date: [u8], mut tx: std.bytes.Bytes,
+    ) -> bool {
+        if head.content_length == 0 && !head.chunked { return true }
+        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx), []) {
+            .Answer(reply) => reply,
+            .Body => {
+                if head.content_length <= sanguine.server.LIMIT_BODY.to_u64() { return true }
+                sanguine.server.refuse_body()
+            }
+            .Chart(_) => { return true }
+        }
+        write_reply(reply, date, true, mut tx)
+        false
+    }
+
+    fn handle(
+        mut h: Self, request: http.WireRequest, rx: [u8], date: [u8], close: bool,
+        mut tx: std.bytes.Bytes,
+    ) {
+        let head = request.head
+        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx), []) {
+            .Answer(reply) => reply,
+            .Body => {
+                let first = request.body.off.to_u64()
+                sanguine.server.answer_body(rx[first..first + request.body.len.to_u64()])
+            }
+            .Chart(_) => { return }
+        }
+        write_reply(reply, date, close, mut tx)
+    }
+}
+
+/// Returns the path with its query. A request to a proxy also names the host in front of them.
+priv fn address_of(head: http.RequestHead, rx: [u8]) -> str {
+    let first = head.target.off.to_u64()
+    let last = first + head.target.len.to_u64()
+    if head.authority.len > 0 { first = (head.authority.off + head.authority.len).to_u64() }
+    assert first <= last
+    std.text.from_utf8_slice(rx[first..last]) ?? ""
+}
+
+priv fn write_reply(
+    reply: sanguine.server.Reply, date: [u8], close: bool, mut tx: std.bytes.Bytes,
+) {
+    let writer = http.begin_response(mut tx, reply.status, date)
+    for header in reply.headers {
+        let is_written = http.push_header(mut tx, writer, header.0, header.1)
+        assert is_written
+    }
+    if close { let _ = http.push_header(mut tx, writer, "connection", "close") }
+    http.finish_headers(mut tx, writer)
+    tx.push_bytes(reply.body)
+}
+
+/// Serves until the process receives a signal to stop.
+priv fn listen(
+    c: incur.Context, options: Serve,
+) -> incur.Outcome needs {
+    std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Signals, std.sys.Stdio
+} {
+    if options.port > 65_535 { return c.error("INVALID_PORT", "--port takes 0 to 65535") }
+    let address = try { std.sys.SocketAddr.parse_ip(options.host, options.port.to_u16())? } catch {
+        std.Malformed { .. } => {
+            return c.error("INVALID_HOST", "--host takes an IP address, such as 127.0.0.1")
+        }
+    }
+    try { serve_on(address)? } catch {
+        std.sys.IoError { .. } => {
+            return c.error("ADDRESS_UNAVAILABLE", "cannot listen on ${address.text()}")
+        }
+    }
+    incur.Outcome.none()
+}
+
+priv fn serve_on(
+    address: std.sys.SocketAddr,
+) needs {
+    std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Signals, std.sys.Stdio
+} fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(address, .{})?
+    defer { std.sys.Net.close(listener) ?? () }
+    let signals = std.sys.Signals.open([.Int, .Term])?
+    defer { signals.close() ?? () }
+    let port = std.sys.Net.local_port(listener)?
+    std.sys.Stdio.eprintln("Listening on http://${address.with_port(port).text()}")
+    let config = http.Config {
+        // The chart server refuses a body that is one block too long, and names the limit.
+        max_body: sanguine.server.LIMIT_BODY.to_u64() + BLOCK,
+        max_head: sanguine.server.LIMIT_ADDRESS.to_u64() + HEADERS_MAX,
+        max_headers: HEADER_COUNT_MAX,
+        idle_ms: REQUEST_MS,
+        read_progress_ms: PAUSE_MS,
+        write_ms: REPLY_MS,
+        // A client that still sends a large body can then read the refusal.
+        linger_max_bytes: sanguine.server.LIMIT_BODY.to_u64() * 8,
+        max_requests: REQUESTS_MAX,
+    }
+    let options = http.ServeOptions { config, max_conns: CONNECTIONS_MAX, drain_ms: DRAIN_MS }
+    let drawer = Drawer {}
+    http.serve_on_signals_handler_plain(listener, mut drawer, signals, options)?
+}

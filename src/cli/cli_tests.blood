@@ -20,8 +20,9 @@ priv layer Arguments(argv: Vec<str>): std.sys.Env {
 /// Runs one invocation on host services that a test controls.
 priv fn serve(argv: Vec<str>, input: str = "") -> Served fails { std.Malformed, std.NotFound } {
     provide {
-        Arguments(argv), incur.Fetch.None, incur.Updater.None, std.sys.Clock.Fixed, std.sys.MemFs,
-        std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture,
+        Arguments(argv), incur.Fetch.None, incur.Updater.None, std.sim.SimTapeStore,
+        std.sim.SimClockStore, std.sim.SimNetStore, std.sim.NetEnv, std.sys.MemFs,
+        std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Signals.Test, std.sys.Stdio.Capture,
     } {
         std.sys.Stdio.Capture.feed_text(input)
         let exit = run()?
@@ -40,6 +41,15 @@ test "an unknown command fails and names itself" {
     let served = serve(["paint"])?
     assert served.exit == 1
     assert served.out.contains("'paint' is not a command for 'sanguine'")
+}
+
+test "serve refuses a port and a host that no server can use" {
+    let port = serve(["serve", "--port", "70000"])?
+    assert port.exit == 1
+    assert port.out.contains("--port takes 0 to 65535")
+    let host = serve(["serve", "--host", "example.com"])?
+    assert host.exit == 1
+    assert host.out.contains("--host takes an IP address")
 }
 
 test "an agent opens a session over MCP" {
@@ -175,6 +185,8 @@ test "an agent finds the draw command over MCP, and must name a file" {
     let call = "{${version},\"id\":2,\"method\":\"tools/call\",\"params\":${params}}"
     let served = serve(["--mcp"], "${open_session()}${list}\n${call}\n")?
     assert served.out.contains("\"name\":\"draw\"")
+    // A server would never return, so an agent cannot start one.
+    assert !served.out.contains("\"name\":\"serve\"")
     assert served.out.contains("over MCP, draw needs a file")
 }
 
