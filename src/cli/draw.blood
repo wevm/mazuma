@@ -14,12 +14,19 @@ pub enum KeyNumber { Average, Last, Total }
 pub struct Draw {
     /// Data as CSV, TSV, or JSON, or a chart file. Reads standard input when it is absent.
     @incur.Commands(arg: true) pub file: Option<str>
-    /// Column that names the bars from left to right. Defaults to the first column.
+    /// Column with the positions from left to right. Defaults to the first column.
     pub x: Option<str>
-    /// Column that names the bars from top to bottom. The bars then grow to the right.
+    /// Column with the positions from top to bottom. The values then grow to the right.
     pub y: Option<str>
-    /// Column with the length of the bars, repeatable. Defaults to every number column.
+    /// Column to draw as bars, repeatable. Without a mark, every number column becomes bars, or
+    /// lines when the positions are dates.
     pub bar: Vec<str> = []
+    /// Column to draw as a line, repeatable.
+    pub line: Vec<str> = []
+    /// Column to draw as an area, repeatable.
+    pub area: Vec<str> = []
+    /// Column to draw as dots, repeatable.
+    pub dot: Vec<str> = []
     /// Column that splits each bar into colors.
     pub fill: Option<str>
     /// Put the parts beside each other instead of on top of each other.
@@ -134,58 +141,87 @@ priv fn make_chart(options: Draw, input: str) -> sanguine.chart.Chart fails { sa
         return sanguine.chart.Chart.parse(input)?
     }
     let data = if head.starts_with("[") {
-        sanguine.table.Table.from_json(sanguine.chart.parse_json(input)?)?
+        sanguine.table.Table.from_json(sanguine.reader.parse(input)?)?
     } else {
         parse_csv(input)?
     }
     if data.len() == 0 { fail refuse("the data has no rows") }
-    let bar = make_bar(options, data)?
-    let chart = sanguine.chart.Chart { data, marks: [.Bar(bar)] }
+    let marks = make_marks(options, data)?
+    let chart = sanguine.chart.Chart { data, marks }
     if options.number is .Some(pattern) {
-        let .Some(format) = sanguine.number.Format.parse(pattern) else {
+        if sanguine.number.Format.parse(pattern) is .None {
             fail refuse("--number takes a pattern such as \"$$\", \".1%\", or \",.2f\"")
         }
-        if options.y.is_some() {
-            chart.x.format = .Some(format)
-        } else {
-            chart.y.format = .Some(format)
-        }
+        let name = if options.y.is_some() { "x" } else { "y" }
+        chart.axes.push(sanguine.chart.Axis { name, format: .Some(pattern.clone()) })
     }
     chart
 }
 
 priv fn has_mark_options(options: Draw) -> bool {
+    let columns = options.bar.len() + options.line.len() + options.area.len() + options.dot.len()
     let names = options.x.is_some() || options.y.is_some() || options.fill.is_some()
     let flags = options.side || options.stack || options.label
-    names || flags || options.number.is_some() || !options.bar.is_empty()
+    names || flags || options.number.is_some() || columns > 0
 }
 
-/// The first column names the bars, and each number column after it becomes one series.
-priv fn make_bar(
-    options: Draw,
-    data: sanguine.table.Table,
-) -> sanguine.chart.Bar fails { sanguine.Error } {
+/// Makes one mark for each kind that the options name.
+priv fn make_marks(
+    options: Draw, data: sanguine.table.Table,
+) -> Vec<sanguine.chart.Mark> fails { sanguine.Error } {
     if options.x.is_some() && options.y.is_some() { fail refuse("use --x or --y, and not both") }
     let names = data.names()
     assert names.len > 0
-    let category = options.x.clone() ?? options.y.clone() ?? names[0].clone()
-    let values = options.bar.clone()
-    if values.is_empty() {
-        for i in 0..names.len {
-            let is_used = names[i] == category || options.fill == Option.Some(names[i].clone())
-            if !is_used && data.is_numeric(i) { values.push(names[i].clone()) }
-        }
+    let base = options.x.clone() ?? options.y.clone() ?? names[0].clone()
+    let line = sanguine.chart.Line {}
+    let marks: Vec<sanguine.chart.Mark> = []
+    if !options.area.is_empty() { marks.push(make_mark(options, .Area(line), base, options.area)) }
+    if !options.bar.is_empty() {
+        marks.push(make_mark(options, .Bar(sanguine.chart.Bar {}), base, options.bar))
+    }
+    if !options.line.is_empty() { marks.push(make_mark(options, .Line(line), base, options.line)) }
+    if !options.dot.is_empty() {
+        let dot = sanguine.chart.Dot { size_range: (6.0, 40.0) }
+        marks.push(make_mark(options, .Dot(dot), base, options.dot))
+    }
+    if !marks.is_empty() { return marks }
+    let values: Vec<str> = []
+    for i in 0..names.len {
+        let is_used = names[i] == base || options.fill == Option.Some(names[i].clone())
+        if !is_used && data.is_numeric(i) { values.push(names[i].clone()) }
     }
     if values.is_empty() {
-        let have = std.text.join(names.to_vec(), ", ")
-        fail refuse("no number column for the bars, the data has: ${have}")
+        let list = std.text.join(names.to_vec(), ", ")
+        fail refuse("no number column to draw, the data has: ${list}")
     }
-    let bar = sanguine.chart.Bar { label: options.label, flat: options.side }
-    if options.stack { bar.stack = .Some("stack") }
-    if options.fill is .Some(name) { bar.fill = .Field(name.clone()) }
-    if options.y.is_some() { bar.y = [category]; bar.x = values }
-    else { bar.x = [category]; bar.y = values }
-    bar
+    // A change over time reads best as a line.
+    let is_time = data.find(base) is .Some(column) && data.is_dates(column) && options.y.is_none()
+    let kind = if is_time { sanguine.chart.Kind.Line(line) } else {
+        sanguine.chart.Kind.Bar(sanguine.chart.Bar {})
+    }
+    [make_mark(options, kind, base, values)]
+}
+
+/// Describes one mark with the positions and the values of the options.
+priv fn make_mark(
+    options: Draw, move kind: sanguine.chart.Kind, base: str, values: [str],
+) -> sanguine.chart.Mark {
+    assert values.len > 0
+    let mark = sanguine.chart.Mark.new(kind)
+    let fields = [sanguine.chart.Channel.Field(name.clone()) for name in values]
+    let bases: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Field(base.clone())]
+    if options.y.is_some() {
+        mark.y = bases
+        mark.x = fields
+    } else {
+        mark.x = bases
+        mark.y = fields
+    }
+    mark.is_flat = options.side
+    if options.stack { mark.stack = .Some("stack") }
+    if options.label { mark.label = .Some(sanguine.chart.Label {}) }
+    if options.fill is .Some(name) { mark.fill = .Field(name.clone()) }
+    mark
 }
 
 priv fn refuse(message: str) -> sanguine.Error {

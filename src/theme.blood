@@ -25,9 +25,14 @@ pub struct Metrics {
     pub stack_gap: f64
     pub bar_max: f64
     pub bar_radius: f64
+    pub cell_gap: f64
     pub row: f64
     pub swatch: f64
     pub legend_gap: f64
+    pub line: f64
+    pub dot: f64
+    /// The space before the first point of a line and after the last one.
+    pub inset: f64
 }
 
 pub struct Theme {
@@ -40,10 +45,22 @@ pub struct Theme {
     priv palette: Vec<Paint>
 }
 
+/// The line around a shape.
+@derive(Copy)
+pub struct Pen { pub paint: Paint, pub width: f64, pub is_dashed: bool = false }
+
 pub enum Shape {
     Box { rect: sanguine.scene.Rect, radius: f64, paint: Paint }
     Bar { rect: sanguine.scene.Rect, end: sanguine.scene.End, radius: f64, paint: Paint }
-    Line { line: sanguine.scene.Line, width: f64, dash: bool, paint: Paint }
+    Circle { center: sanguine.curve.Point, radius: f64, paint: Paint, pen: Option<Pen> }
+    Line { line: sanguine.scene.Line, pen: Pen }
+    Path {
+        segments: Vec<sanguine.curve.Segment>
+        paint: Option<Paint>
+        pen: Option<Pen>
+        /// The area that cuts the path, or `.None` to show all of it.
+        clip: Option<sanguine.scene.Rect>
+    }
     /// `halo` separates text from the marks behind it.
     Text { text: sanguine.scene.Text, style: Type, paint: Paint, halo: Option<Paint> }
 }
@@ -64,7 +81,8 @@ pub fn Theme.system() -> Theme {
         metrics: Metrics {
             padding: 20.0, card_radius: 0.0, header_gap: 22.0, label_gap: 8.0, bar_share: 0.68,
             group_share: 0.76, group_gap: 2.0, stack_gap: 1.5, bar_max: 56.0, bar_radius: 0.0,
-            row: 28.0, swatch: 9.0, legend_gap: 14.0,
+            cell_gap: 2.0, row: 28.0, swatch: 9.0, legend_gap: 14.0, line: 2.0, dot: 8.0,
+            inset: 5.0,
         },
         background: Paint { light: 0xFFFFFF, dark: 0x1C1C1E },
         label: Paint { light: 0x000000, dark: 0xFFFFFF },
@@ -97,7 +115,9 @@ pub fn Theme.type_of(_theme: Theme, part: sanguine.scene.Part) -> Type {
         .Summary => Type { size: 28.0, line: 34.0, weight: .Bold },
         .Caption | .LegendLabel => Type { size: 13.0, line: 18.0, weight: .Regular },
         .RuleLabel | .ValueLabel => Type { size: 11.0, line: 13.0, weight: .Semibold },
-        .AxisLabel | .Baseline | .Grid | .Rule => Type { size: 11.0, line: 13.0, weight: .Regular },
+        .AxisLabel | .AxisTitle | .Baseline | .Grid | .Interval | .Mark | .Rule | .Segment => {
+            Type { size: 11.0, line: 13.0, weight: .Regular }
+        }
     }
 }
 
@@ -107,31 +127,9 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: scene.width, height: scene.height }
     shapes.push(.Box { rect: card, radius: theme.metrics.card_radius, paint: theme.background })
     for line in scene.grid { shapes.push(theme.line(line)) }
-    for bar in scene.bars {
-        if bar.rect.width <= 0.0 || bar.rect.height <= 0.0 { continue }
-        let paint = theme.fill(scene.series[bar.series].fill, bar.series)
-        let across = if bar.end is .Left | .Right | .Horizontal {
-            bar.rect.height
-        } else {
-            bar.rect.width
-        }
-        let radius = std.f64.min(theme.metrics.bar_radius, across / 2.0)
-        shapes.push(.Bar { rect: bar.rect, end: bar.end, radius, paint })
-    }
-    for line in scene.rules { shapes.push(theme.line(line)) }
-    for swatch in scene.swatches {
-        let paint = theme.fill(scene.series[swatch.series].fill, swatch.series)
-        // A sample repeats the corners of the bars, as far as its size allows.
-        let radius = std.f64.min(theme.metrics.bar_radius, theme.metrics.swatch / 3.0)
-        shapes.push(.Box { rect: swatch.rect, radius, paint })
-    }
-    for text in scene.texts {
-        let loud = text.part is .Title | .Summary | .RuleLabel | .ValueLabel
-        let is_label = text.part is .RuleLabel | .ValueLabel
-        let halo: Option<Paint> = if is_label { .Some(theme.background) } else { .None }
-        let paint = if loud { theme.label } else { theme.quiet }
-        shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })
-    }
+    for item in scene.items { theme.draw_item(scene, item, mut shapes) }
+    for swatch in scene.swatches { theme.draw_swatch(scene, swatch, mut shapes) }
+    for text in scene.texts { theme.draw_text(scene, text, mut shapes) }
     assert !shapes.is_empty()
     Drawing {
         width: scene.width,
@@ -141,30 +139,200 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     }
 }
 
-priv fn Theme.line(theme: Theme, line: sanguine.scene.Line) -> Shape {
-    match line.part {
-        .Rule => .Line { line, width: 1.5, dash: true, paint: theme.label },
-        .Baseline => .Line { line, width: 1.0, dash: false, paint: theme.baseline },
-        _ => .Line { line, width: 1.0, dash: false, paint: theme.grid },
+priv fn Theme.draw_item(
+    theme: Theme, scene: sanguine.scene.Scene, item: sanguine.scene.Item, mut shapes: Vec<Shape>,
+) {
+    match item {
+        .Backdrop(rect) => {
+            shapes.push(.Box { rect, radius: 0.0, paint: fade(theme.quiet, 0.12) })
+        }
+        .Bar(bar) => {
+            if bar.rect.width <= 0.0 || bar.rect.height <= 0.0 { return }
+            let paint = theme.fill(scene.series[bar.series].fill, bar.series, .None)
+            let is_level = bar.end is .Left | .Right | .Horizontal
+            let across = if is_level { bar.rect.height } else { bar.rect.width }
+            let radius = std.f64.min(bar.radius ?? theme.metrics.bar_radius, across / 2.0)
+            shapes.push(.Bar { rect: bar.rect, end: bar.end, radius, paint })
+        }
+        .Cell(cell) => {
+            let paint = if cell.series is .Some(series) {
+                theme.fill(scene.series[series].fill, series, cell.shade)
+            } else {
+                fade(theme.quiet, 0.14)
+            }
+            let side = std.f64.min(cell.rect.width, cell.rect.height)
+            let radius = std.f64.min(theme.metrics.bar_radius, side / 2.0)
+            shapes.push(.Box { rect: cell.rect, radius, paint })
+        }
+        .Dot(dot) => {
+            let paint = if dot.series is .Some(series) {
+                theme.fill(scene.series[series].fill, series, dot.shade)
+            } else {
+                theme.label
+            }
+            // An edge in the color of the card separates points that touch.
+            let pen: Option<Pen> = if dot.diameter >= 5.0 {
+                .Some(.{ paint: theme.background, width: 1.0 })
+            } else {
+                .None
+            }
+            push_symbol(mut shapes, dot.symbol, dot.center, dot.diameter, paint, pen)
+        }
+        .Line(line) => { shapes.push(theme.line(line)) }
+        .Path(path) => { theme.draw_path(scene, path, mut shapes) }
     }
 }
 
+priv fn Theme.draw_path(
+    theme: Theme, scene: sanguine.scene.Scene, path: sanguine.scene.Path, mut shapes: Vec<Shape>,
+) {
+    let color = theme.fill(scene.series[path.series].fill, path.series, .None)
+    let paint: Option<Paint> = match path.paint {
+        .Stroke => .None,
+        .Wash => .Some(fade(color, 0.16)),
+        .Solid => .Some(color),
+    }
+    let pen: Option<Pen> = match path.paint {
+        .Stroke => .Some(.{ paint: color, width: theme.metrics.line }),
+        .Wash => .None,
+        // A thin line in the color of the card separates the layers of a stack.
+        .Solid => .Some(.{ paint: theme.background, width: 1.0 }),
+    }
+    let clip: Option<sanguine.scene.Rect> = if path.is_clipped { .Some(scene.plot) } else { .None }
+    shapes.push(.Path { segments: path.segments.clone(), paint, pen, clip })
+}
+
+priv fn Theme.draw_swatch(
+    theme: Theme,
+    scene: sanguine.scene.Scene,
+    swatch: sanguine.scene.Swatch,
+    mut shapes: Vec<Shape>,
+) {
+    let rect = swatch.rect
+    let paint = theme.fill(scene.series[swatch.series].fill, swatch.series, swatch.shade)
+    let center = sanguine.curve.Point {
+        x: rect.x + rect.width / 2.0,
+        y: rect.y + rect.height / 2.0,
+    }
+    match swatch.sample {
+        .Box => {
+            // A sample repeats the corners of the bars, as far as its size allows.
+            let radius = std.f64.min(theme.metrics.bar_radius, rect.width / 3.0)
+            shapes.push(.Box { rect, radius, paint })
+        }
+        .Ramp => { shapes.push(.Box { rect, radius: 0.0, paint }) }
+        .Dot(symbol) => { push_symbol(mut shapes, symbol, center, rect.width, paint, .None) }
+        .Line => {
+            let line = sanguine.scene.Line {
+                part: .Mark, x1: rect.x, y1: center.y, x2: rect.x + rect.width, y2: center.y,
+            }
+            shapes.push(.Line { line, pen: .{ paint, width: theme.metrics.line } })
+        }
+    }
+}
+
+priv fn Theme.draw_text(
+    theme: Theme, scene: sanguine.scene.Scene, text: sanguine.scene.Text, mut shapes: Vec<Shape>,
+) {
+    let is_label = text.part is .RuleLabel | .ValueLabel
+    let is_loud = is_label || text.part is .Title | .Summary
+    let paint = if is_loud { theme.label } else { theme.quiet }
+    let halo: Option<Paint> = if is_label { .Some(theme.background) } else { .None }
+    if text.behind is .Series { index, shade } {
+        paint = contrast(theme.fill(scene.series[index].fill, index, shade))
+        halo = .None
+    }
+    if text.box is .Some(rect) {
+        shapes.push(.Box { rect, radius: 3.0, paint: theme.background })
+        paint = theme.label
+        halo = .None
+    }
+    if text.fill is .Some(fill) { paint = theme.fill(fill, 0, .None) }
+    shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })
+}
+
+priv fn push_symbol(
+    mut shapes: Vec<Shape>, symbol: sanguine.chart.Symbol, center: sanguine.curve.Point,
+    diameter: f64, paint: Paint, pen: Option<Pen>,
+) {
+    if symbol is .Circle {
+        shapes.push(.Circle { center, radius: diameter / 2.0, paint, pen })
+        return
+    }
+    let segments = sanguine.symbol.outline(symbol, center, diameter)
+    shapes.push(.Path { segments, paint: .Some(paint), pen, clip: .None })
+}
+
+priv fn Theme.line(theme: Theme, line: sanguine.scene.Line) -> Shape {
+    let pen = match line.part {
+        .Rule => Pen { paint: theme.label, width: 1.5, is_dashed: true },
+        // The range of a value often crosses a bar, so it needs the strongest color.
+        .Interval => Pen { paint: theme.label, width: 1.5 },
+        .Segment => Pen { paint: theme.quiet, width: 1.5 },
+        .Baseline => Pen { paint: theme.baseline, width: 1.0 },
+        _ => Pen { paint: theme.grid, width: 1.0 },
+    }
+    if line.fill is .Some(fill) { pen.paint = theme.fill(fill, 0, .None) }
+    .Line { line: line.clone(), pen }
+}
+
 /// Returns the color of a series. After the last color, the palette repeats in a lighter tint.
-priv fn Theme.fill(theme: Theme, fill: sanguine.chart.Fill, series: u64) -> Paint {
+/// A shade moves the color toward the card, and the palest shade stays visible.
+priv fn Theme.fill(
+    theme: Theme, fill: sanguine.chart.Fill, series: u64, shade: Option<f64>,
+) -> Paint {
     let index = match fill {
-        .Color(color) => { return Paint { light: color, dark: color } }
+        .Color(color) => { return theme.tint(.{ light: color, dark: color }, shade) }
         .Series(fixed) => fixed,
         .Auto | .Field(_) => series,
     }
     let count = theme.palette.len()
     assert count > 0
-    let paint = theme.palette[index % count]
     let round = std.num.min(index / count, 3)
-    let share = 1.0 - round.to_f64() * 0.28
+    let paint = theme.palette[index % count]
+    if round > 0 {
+        let share = 1.0 - round.to_f64() * 0.28
+        paint.light = mix(theme.background.light, paint.light, share)
+        paint.dark = mix(theme.background.dark, paint.dark, share)
+    }
+    theme.tint(paint, shade)
+}
+
+priv fn Theme.tint(theme: Theme, paint: Paint, shade: Option<f64>) -> Paint {
+    let .Some(value) = shade else { return paint }
+    let share = 0.12 + std.f64.clamp(value, 0.0, 1.0) * 0.88
     Paint {
         light: mix(theme.background.light, paint.light, share),
         dark: mix(theme.background.dark, paint.dark, share),
     }
+}
+
+priv fn fade(paint: Paint, alpha: f64) -> Paint {
+    Paint { light_alpha: alpha, dark_alpha: alpha * 1.4, ..paint }
+}
+
+/// Returns black or white, whichever is easier to read on a color.
+priv fn contrast(paint: Paint) -> Paint {
+    Paint { light: ink(paint.light), dark: ink(paint.dark) }
+}
+
+priv fn ink(color: u32) -> u32 {
+    // At this luminance, black and white have the same contrast under WCAG 2.
+    if luminance(color) > 0.179 { 0x000000 } else { 0xFFFFFF }
+}
+
+priv fn luminance(color: u32) -> f64 {
+    let total = 0.0
+    let weights = [0.2126f64, 0.7152, 0.0722]
+    for i in 0..3 {
+        let shift = (16 - i * 8).to_u32()
+        let share = (color >> shift & 0xFF).to_f64() / 255.0
+        let linear = share / 12.92
+        if share > 0.040_45 { linear = std.f64.pow((share + 0.055) / 1.055, 2.4) }
+        total += weights[i] * linear
+    }
+    assert total >= 0.0
+    total
 }
 
 /// Mixes two colors. A share of one returns `over`.

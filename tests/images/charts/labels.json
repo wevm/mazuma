@@ -1,0 +1,1 @@
+{"title": "Plan Mix", "data": [{"q": "Q1", "free": 33, "pro": 26, "team": 12}, {"q": "Q2", "free": 36, "pro": 32, "team": 14}, {"q": "Q3", "free": 39, "pro": 38, "team": 16}, {"q": "Q4", "free": 42, "pro": 44, "team": 18}], "marks": [{"type": "bar", "x": "q", "y": ["free", "pro", "team"], "stack": true, "label": {"text": "{value}", "position": "center"}}]}

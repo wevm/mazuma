@@ -43,25 +43,41 @@ priv struct Pen { appearance: Appearance, paints: Vec<sanguine.theme.Paint> }
 priv fn collect(shapes: [sanguine.theme.Shape]) -> Vec<sanguine.theme.Paint> {
     let paints: Vec<sanguine.theme.Paint> = []
     for shape in shapes {
-        let used = match shape {
-            .Box { paint, .. } | .Bar { paint, .. } | .Line { paint, .. } => (paint, paint),
-            .Text { paint, halo, .. } => (paint, halo ?? paint),
+        match shape {
+            .Box { paint, .. } | .Bar { paint, .. } => { add(mut paints, paint) }
+            .Circle { paint, pen, .. } => {
+                add(mut paints, paint)
+                if pen is .Some(edge) { add(mut paints, edge.paint) }
+            }
+            .Line { pen, .. } => { add(mut paints, pen.paint) }
+            .Path { paint, pen, .. } => {
+                if paint is .Some(inside) { add(mut paints, inside) }
+                if pen is .Some(edge) { add(mut paints, edge.paint) }
+            }
+            .Text { paint, halo, .. } => {
+                add(mut paints, paint)
+                if halo is .Some(edge) { add(mut paints, edge) }
+            }
         }
-        if !paints.contains(used.0) { paints.push(used.0) }
-        if !paints.contains(used.1) { paints.push(used.1) }
     }
     paints
+}
+
+priv fn add(mut paints: Vec<sanguine.theme.Paint>, paint: sanguine.theme.Paint) {
+    if !paints.contains(paint) { paints.push(paint) }
 }
 
 /// Writes the dark colors. A rule in CSS wins over the attribute with the light color.
 priv fn push_style(mut out: std.bytes.Bytes, paints: [sanguine.theme.Paint]) {
     out.push_str("<style>@media (prefers-color-scheme: dark) {")
-    for i in 0..paints.len() {
+    for paint in paints {
         for property in ["fill", "stroke"] {
-            out.push_str(" .sg-${property}-${i} { ${property}: #")
-            out.push_hex(paints[i].dark.to_u64(), 6, .Upper)
+            out.push_str(" .")
+            push_name(mut out, property, paint)
+            out.push_str(" { ${property}: #")
+            out.push_hex(paint.dark.to_u64(), 6, .Upper)
             out.push_str("; ${property}-opacity: ")
-            sanguine.number.push_px(mut out, paints[i].dark_alpha)
+            sanguine.number.push_px(mut out, paint.dark_alpha)
             out.push_str(" }")
         }
     }
@@ -85,15 +101,25 @@ priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: P
             out.push_byte('"')
             push_paint(mut out, "fill", paint, pen, "")
         }
-        .Line { line, width, dash, paint } => {
+        .Circle { center, radius, paint, pen: edge } => {
+            out.push_str("<circle")
+            push_attribute(mut out, "cx", center.x)
+            push_attribute(mut out, "cy", center.y)
+            push_attribute(mut out, "r", radius)
+            let extra = push_pen(mut out, edge, pen)
+            push_paint(mut out, "fill", paint, pen, extra)
+        }
+        .Line { line, pen: edge } => {
             out.push_str("<line")
             push_attribute(mut out, "x1", line.x1)
             push_attribute(mut out, "y1", line.y1)
             push_attribute(mut out, "x2", line.x2)
             push_attribute(mut out, "y2", line.y2)
-            push_attribute(mut out, "stroke-width", width)
-            if dash { out.push_str(" stroke-dasharray=\"4 3\"") }
-            push_paint(mut out, "stroke", paint, pen, "")
+            push_class(mut out, push_pen(mut out, .Some(edge), pen))
+        }
+        .Path { segments, paint, pen: edge, clip } => {
+            push_path(mut out, segments, paint, edge, clip, pen)
+            return
         }
         .Text { text, style, paint, halo } => {
             push_text(mut out, text, style, paint, halo, pen)
@@ -121,6 +147,15 @@ priv fn push_text(
         .Middle => { out.push_str(" text-anchor=\"middle\"") }
         .End => { out.push_str(" text-anchor=\"end\"") }
     }
+    if text.rotate != 0.0 {
+        out.push_str(" transform=\"rotate(")
+        for part in [text.rotate, text.x] {
+            sanguine.number.push_px(mut out, part)
+            out.push_byte(' ')
+        }
+        sanguine.number.push_px(mut out, text.y)
+        out.push_str(")\"")
+    }
     // Digits of equal width keep the values of an axis in line.
     if text.part is .AxisLabel { out.push_str(" style=\"font-variant-numeric: tabular-nums\"") }
     let extra = ""
@@ -132,6 +167,66 @@ priv fn push_text(
     out.push_byte('>')
     push_escaped(mut out, text.text)
     out.push_str("</text>\n")
+}
+
+/// Writes the line around a shape, and returns its class.
+priv fn push_pen(
+    mut out: std.bytes.Bytes, edge: Option<sanguine.theme.Pen>, pen: Pen,
+) -> str {
+    let .Some(line) = edge else { return "" }
+    push_attribute(mut out, "stroke-width", line.width)
+    if line.is_dashed { out.push_str(" stroke-dasharray=\"4 3\"") }
+    push_color(mut out, "stroke", line.paint, pen)
+}
+
+/// Writes a path. A nested document cuts what lies outside the plot, and it needs no identifier.
+priv fn push_path(
+    mut out: std.bytes.Bytes, segments: [sanguine.curve.Segment],
+    paint: Option<sanguine.theme.Paint>, edge: Option<sanguine.theme.Pen>,
+    clip: Option<sanguine.scene.Rect>, pen: Pen,
+) {
+    if segments.len == 0 { return }
+    if clip is .Some(rect) {
+        out.push_str("<svg")
+        push_attribute(mut out, "x", rect.x)
+        push_attribute(mut out, "y", rect.y)
+        push_attribute(mut out, "width", rect.width)
+        push_attribute(mut out, "height", rect.height)
+        out.push_str(" viewBox=\"")
+        for side in [rect.x, rect.y, rect.width] {
+            sanguine.number.push_px(mut out, side)
+            out.push_byte(' ')
+        }
+        sanguine.number.push_px(mut out, rect.height)
+        out.push_str("\">")
+    }
+    out.push_str("<path d=\"")
+    for segment in segments { push_segment(mut out, segment) }
+    out.push_byte('"')
+    let extra = push_pen(mut out, edge, pen)
+    if paint is .Some(inside) { push_paint(mut out, "fill", inside, pen, extra) }
+    else {
+        out.push_str(" fill=\"none\" stroke-linejoin=\"round\" stroke-linecap=\"round\"")
+        push_class(mut out, extra)
+    }
+    out.push_str(if clip.is_some() { "/></svg>\n" } else { "/>\n" })
+}
+
+priv fn push_segment(mut out: std.bytes.Bytes, segment: sanguine.curve.Segment) {
+    match segment {
+        .Move(to) => { push_point(mut out, 'M', to.x, to.y) }
+        .Line(to) => { push_point(mut out, 'L', to.x, to.y) }
+        .Cubic { a, b, to } => {
+            push_point(mut out, 'C', a.x, a.y)
+            push_point(mut out, ' ', b.x, b.y)
+            push_point(mut out, ' ', to.x, to.y)
+        }
+        .Close => { out.push_byte('Z') }
+    }
+}
+
+priv fn push_class(mut out: std.bytes.Bytes, name: str) {
+    if !name.is_empty() { out.push_str(" class=\"${name}\"") }
 }
 
 /// Writes a bar as a path. Only its free end has round corners.
@@ -210,8 +305,19 @@ priv fn push_color(
     let alpha = if is_dark { paint.dark_alpha } else { paint.light_alpha }
     if alpha < 1.0 { push_attribute(mut out, "${property}-opacity", alpha) }
     if !(pen.appearance is .Auto) { return "" }
-    for i in 0..pen.paints.len() { if pen.paints[i] == paint { return "sg-${property}-${i}" } }
-    ""
+    assert pen.paints.contains(paint)
+    let name = std.bytes.Bytes.with_capacity(24)
+    push_name(mut name, property, paint)
+    name.to_str() ?? ""
+}
+
+/// Writes the name of the class for a dark color. Charts on one page share their classes, so the
+/// name must say everything that the class does.
+priv fn push_name(mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint) {
+    out.push_str("sg-${property}-")
+    out.push_hex(paint.dark.to_u64(), 6, .Upper)
+    out.push_byte('-')
+    out.push_str("${(paint.dark_alpha * 1000.0).round().to_u64()}")
 }
 
 /// Writes text from the author. XML forbids most control characters, so a space replaces them.

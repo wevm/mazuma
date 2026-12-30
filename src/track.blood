@@ -1,0 +1,274 @@
+namespace sanguine.layout
+
+@derive(Copy)
+priv enum Kind { Category, Number(sanguine.scale.Shape), Time }
+
+/// A value with its label on an axis.
+priv struct Tick { at: f64, label: str }
+
+/// One axis in use, with its options and the range of its data.
+priv struct Track {
+    options: sanguine.chart.Axis
+    is_level: bool
+    kind: Kind
+    /// The names of a category axis.
+    names: Index
+    /// The distinct positions of bars, lines, and areas.
+    keys: Index
+    /// The places of bars beside each other.
+    slots: Index
+    lo: f64 = std.f64.INFINITY
+    hi: f64 = std.f64.NEG_INFINITY
+    /// Whether a mark without a base axis has a position here.
+    has_points: bool = false
+    /// Whether the marks measure a length from zero.
+    needs_zero: bool = false
+    /// Whether the axis measures values. Its ends then take round values.
+    is_value: bool = false
+    is_percent: bool = false
+    has_bars: bool = false
+    has_lines: bool = false
+    has_spots: bool = false
+    /// The space of one bar on the axis, in units of the axis.
+    band: f64 = 1.0
+    ticks: Vec<Tick> = []
+}
+
+priv fn path_of(track: Track) -> str { "axes.${track.options.name}" }
+
+/// Makes one track for each axis that a mark uses, and finds the axes of each mark.
+priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+    let names = new_index()
+    for mark in chart.marks {
+        for name in [mark.axis_x.clone(), mark.axis_y.clone()] {
+            let at = place_name(mut names, name)
+            if at < plan.tracks.len() { continue }
+            let options = if chart.axis(name) is .Some(i) {
+                chart.axes[i].clone()
+            } else {
+                sanguine.chart.Axis { name: name.clone() }
+            }
+            if options.name != "x" && options.name != "y" && chart.axis(name).is_none() {
+                fail refuse("axes", "a mark uses the axis '${name}', and axes does not list it")
+            }
+            plan.tracks.push(Track {
+                options, is_level: name.starts_with("x"), kind: .Category, names: new_index(),
+                keys: new_index(), slots: new_index(),
+            })
+        }
+    }
+    for axis in chart.axes {
+        if names.places.lookup(axis.name).is_none() {
+            fail refuse("axes.${axis.name}", "no mark uses this axis")
+        }
+    }
+    for m in 0..chart.marks.len() {
+        let mark = chart.marks[m]
+        let is_upright = grows_up(chart, m)?
+        let x = place_name(mut names, mark.axis_x)
+        let y = place_name(mut names, mark.axis_y)
+        plan.places.push(.{ x, y, is_upright })
+    }
+    for t in 0..plan.tracks.len() { plan.tracks[t].kind = find_kind(chart, plan, t)? }
+    check_directions(chart, plan)?
+}
+
+/// Every bar on one base axis grows the same way.
+priv fn check_directions(chart: sanguine.chart.Chart, plan: Plan) fails { sanguine.Error } {
+    for m in 0..chart.marks.len() {
+        if !(chart.marks[m].kind is .Area(_) | .Bar(_) | .Line(_)) { continue }
+        let place = plan.places[m]
+        if plan.tracks[value_track(place)].kind is .Category {
+            let kind = chart.marks[m].kind.name()
+            fail refuse("marks[${m}]", "${kind} needs numbers on one axis")
+        }
+        for other in 0..m {
+            if !(chart.marks[other].kind is .Bar(_)) { continue }
+            if !(chart.marks[m].kind is .Bar(_)) { continue }
+            if plan.places[other].is_upright != place.is_upright {
+                fail refuse("marks[${m}]", "every bar grows along the same axis")
+            }
+        }
+    }
+}
+
+/// Returns whether the values of a mark grow along the vertical axis.
+priv fn grows_up(chart: sanguine.chart.Chart, m: u64) -> bool fails { sanguine.Error } {
+    let mark = chart.marks[m]
+    let data = rows_of(chart, m)
+    let path = "marks[${m}]"
+    if mark.is_upright is .Some(fixed) { return fixed }
+    if mark.y1.is_some() && mark.x1.is_none() { return true }
+    if mark.x1.is_some() && mark.y1.is_none() { return false }
+    if mark.y.len() > 1 { return true }
+    if mark.x.len() > 1 { return false }
+    if mark.x.len() != 1 || mark.y.len() != 1 { return true }
+    if chart.axis(mark.axis_y) is .Some(i) && chart.axes[i].kind is .Category { return false }
+    if chart.axis(mark.axis_x) is .Some(i) && chart.axes[i].kind is .Category { return true }
+    let .Field(x_name) = mark.x[0] else { return true }
+    let .Field(y_name) = mark.y[0] else { return true }
+    let x = find_column(data, x_name, "${path}.x")?
+    let y = find_column(data, y_name, "${path}.y")?
+    // A column that mixes numbers and text fails later, with the cell that is wrong.
+    data.is_numeric(y) || !data.is_text(y) || data.is_text(x)
+}
+
+/// Decides what an axis holds from the columns on it.
+priv fn find_kind(
+    chart: sanguine.chart.Chart, plan: Plan, t: u64,
+) -> Kind fails { sanguine.Error } {
+    let options = plan.tracks[t].options
+    match options.kind {
+        .Category => { return .Category }
+        .Linear => { return .Number(.Linear) }
+        .Log => { return .Number(.Log) }
+        .Power => { return .Number(.Power(options.exponent)) }
+        .Time => { return .Time }
+        .Auto => {}
+    }
+    let texts: u64 = 0
+    let dates: u64 = 0
+    let numbers: u64 = 0
+    let is_named = false
+    for m in 0..chart.marks.len() {
+        let mark = chart.marks[m]
+        let place = plan.places[m]
+        if place.x != t && place.y != t { continue }
+        let channels = if place.x == t { mark.x.clone() } else { mark.y.clone() }
+        let ends = if place.x == t { [mark.x1.clone(), mark.x2.clone()] }
+        else { [mark.y1.clone(), mark.y2.clone()] }
+        for end in ends { if end is .Some(channel) { channels.push(channel.clone()) } }
+        let data = rows_of(chart, m)
+        for channel in channels {
+            match channel {
+                .Number(_) => { numbers += 1 }
+                .Text(text) => {
+                    if sanguine.date.parse(text).is_some() { dates += 1 } else { texts += 1 }
+                }
+                .Field(name) => {
+                    let column = find_column(data, name, "marks[${m}]")?
+                    if data.is_dates(column) { dates += 1 }
+                    else if data.is_numeric(column) { numbers += 1 }
+                    else if !data.is_blank(column) { texts += 1 }
+                }
+            }
+        }
+        // A bar on numbers names each of them, as in one bar for each year.
+        if mark.kind is .Bar(_) && base_track(place) == t { is_named = true }
+        if mark.kind is .Cell && mark.x1.is_none() && mark.y1.is_none() { is_named = true }
+    }
+    if texts > 0 { return .Category }
+    if dates > 0 { return .Time }
+    if is_named { .Category } else { .Number(.Linear) }
+}
+
+/// Returns the position of a cell on an axis. An empty cell has none, except for a category.
+priv fn find_place(
+    mut track: Track, cell: sanguine.table.Cell, name: str, row: u64, path: str,
+) -> Option<f64> fails { sanguine.Error } {
+    if track.kind is .Category {
+        return .Some(place_name(mut track.names, cell_text(cell)).to_f64())
+    }
+    match cell {
+        .Empty => .None,
+        .Number(value) => .Some(value),
+        .Text(text) => {
+            let time: Option<f64> = .None
+            if track.kind is .Time { time = sanguine.date.parse(text) }
+            if time.is_some() { return time }
+            let wanted = if track.kind is .Time { "dates" } else { "numbers" }
+            let where = "row ${row + 1} has '${text}'"
+            fail refuse(path, "column '${name}' needs ${wanted}, ${where}")
+        }
+    }
+}
+
+/// Finds the range of each axis, and the space of its bars.
+priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
+    for m in 0..chart.marks.len() {
+        let mark = chart.marks[m]
+        let place = plan.places[m]
+        let is_entry = mark.kind is .Area(_) | .Bar(_) | .Line(_)
+        let is_line = mark.kind is .Line(_)
+        if is_entry {
+            let v = value_track(place)
+            let b = base_track(place)
+            plan.tracks[v].is_value = true
+            if mark.offset is .Percent { plan.tracks[v].is_percent = true }
+            if mark.kind is .Bar(_) { plan.tracks[b].has_bars = true }
+            if !(mark.kind is .Bar(_)) { plan.tracks[b].has_lines = true }
+            for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
+                let entry = plan.entries[i]
+                let from = entry.from
+                let to = entry.to
+                let base = entry.base
+                let is_range = entry.is_range
+                let is_missing = entry.value.is_none()
+                plan.tracks[b].include(base)
+                if is_missing { continue }
+                plan.tracks[v].include(to)
+                if !is_line || entry_is_stacked(plan, i) { plan.tracks[v].include(from) }
+                if !is_line && !is_range { plan.tracks[v].needs_zero = true }
+            }
+            continue
+        }
+        if mark.kind is .Dot(_) {
+            for t in [place.x, place.y] { plan.tracks[t].has_points = true }
+        }
+        if mark.kind is .Cell && !is_fixed(mark) {
+            for t in [place.x, place.y] { plan.tracks[t].has_spots = true }
+        }
+        if mark.kind is .Rule(_) | .Cell | .Text(_) {
+            for t in [place.x, place.y] {
+                if plan.tracks[t].hi < plan.tracks[t].lo && !(plan.tracks[t].kind is .Category) {
+                    plan.tracks[t].has_points = true
+                }
+            }
+        }
+        for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+            let spot = plan.spots[i]
+            let xs = (spot.x1, spot.x2)
+            let ys = (spot.y1, spot.y2)
+            for value in [xs.0, xs.1] {
+                if value.is_finite() { plan.tracks[place.x].include(value) }
+            }
+            for value in [ys.0, ys.1] {
+                if value.is_finite() { plan.tracks[place.y].include(value) }
+            }
+        }
+    }
+    for t in 0..plan.tracks.len() {
+        // A dot on the base of a line marks a position. A dot alone shows a value on both axes.
+        let is_base = plan.tracks[t].has_lines || plan.tracks[t].has_bars
+        if plan.tracks[t].has_points && !is_base { plan.tracks[t].is_value = true }
+        find_band(mut plan, t)
+    }
+}
+
+priv fn entry_is_stacked(plan: Plan, i: u64) -> bool { plan.entries[i].is_stacked }
+
+priv fn Track.include(mut track: Track, value: f64) {
+    assert value.is_finite()
+    track.lo = std.f64.min(track.lo, value)
+    track.hi = std.f64.max(track.hi, value)
+}
+
+/// Finds the smallest distance between two positions. A bar never reaches the next one.
+priv fn find_band(mut plan: Plan, t: u64) {
+    if plan.tracks[t].kind is .Category { return }
+    let positions: Vec<f64> = []
+    for name in plan.tracks[t].keys.names {
+        positions.push(std.f64.from_bits(std.num.parse_u64(name) ?? 0))
+    }
+    positions.sort_by { (a: f64, b: f64) -> Ordering =>
+        if a < b { .Less } else if a > b { .Greater } else { .Equal }
+    }
+    let least = std.f64.INFINITY
+    for i in 1..std.num.max(positions.len(), 1) {
+        let gap = positions[i] - positions[i - 1]
+        if gap > 0.0 { least = std.f64.min(least, gap) }
+    }
+    plan.tracks[t].band = if least.is_finite() { least }
+    else if plan.tracks[t].kind is .Time { sanguine.date.DAY } else { 1.0 }
+    assert plan.tracks[t].band > 0.0
+}

@@ -53,6 +53,25 @@ pub fn fit(line: str, size_px: f64, weight: Weight, limit_px: f64) -> str {
     if end == 0 { "" } else { "${line[0..end].trim()}…" }
 }
 
+/// Returns the lines of a text that continues below when it is too wide. A single word stays whole.
+pub fn wrap(line: str, size_px: f64, weight: Weight, limit_px: f64) -> Vec<str> {
+    assert limit_px > 0.0
+    let lines: Vec<str> = []
+    let current = ""
+    for word in line.split(" ") {
+        let longer = if current.is_empty() { word.clone() } else { "${current} ${word}" }
+        if !current.is_empty() && width(longer, size_px, weight) > limit_px {
+            lines.push(current.clone())
+            current = word.clone()
+        } else {
+            current = longer
+        }
+    }
+    lines.push(current)
+    assert !lines.is_empty()
+    lines
+}
+
 priv fn advance(scalar: u32, weight: Weight) -> f64 {
     if scalar >= 32 && scalar < 127 {
         let index = (scalar - 32).to_u64()

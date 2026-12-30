@@ -85,6 +85,13 @@ pub fn Table.is_numeric(table: Table, column: u64) -> bool {
     numbers > 0
 }
 
+/// Returns whether every cell of a column is empty.
+pub fn Table.is_blank(table: Table, column: u64) -> bool {
+    assert column < table.columns.len()
+    for cell in table.columns[column] { if !(cell is .Empty) { return false } }
+    true
+}
+
 /// Returns whether a column holds text and nothing else. Empty cells do not count.
 pub fn Table.is_text(table: Table, column: u64) -> bool {
     assert column < table.columns.len()
@@ -93,6 +100,17 @@ pub fn Table.is_text(table: Table, column: u64) -> bool {
         match cell { .Text(_) => { texts += 1 }, .Number(_) => { return false }, .Empty => {} }
     }
     texts > 0
+}
+
+/// Returns whether a column holds dates and nothing else. Empty cells do not count.
+pub fn Table.is_dates(table: Table, column: u64) -> bool {
+    assert column < table.columns.len()
+    let count: u64 = 0
+    for cell in table.columns[column] {
+        let is_date = if cell is .Text(text) { sanguine.date.parse(text).is_some() } else { false }
+        if is_date { count += 1 } else if !(cell is .Empty) { return false }
+    }
+    count > 0
 }
 
 /// Reads a JSON list of objects. Columns keep the order in which their keys first appear.

@@ -67,6 +67,12 @@ jobs:
       - name: Compare images
         run: bun tests/images/compare.ts
 
+      - name: Compare positions with Recharts
+        run: bun tests/recharts/compare.ts
+
+      - name: Fuzz the command line
+        run: bun tests/fuzz/fuzz.ts --runs 20000
+
   uphill:
     name: Uphill
     permissions:

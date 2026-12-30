@@ -1,0 +1,58 @@
+{
+ "title": "Deals by Channel",
+ "subtitle": "Largest first",
+ "data": [
+  {
+   "n": "North American Partners",
+   "v": 42
+  },
+  {
+   "n": "European Resellers Group",
+   "v": 31
+  },
+  {
+   "n": "Asia Pacific Direct",
+   "v": 27
+  },
+  {
+   "n": "Latin America Channel",
+   "v": 18
+  },
+  {
+   "n": "Middle East and Africa",
+   "v": 12
+  },
+  {
+   "n": "Online",
+   "v": 9
+  },
+  {
+   "n": "Events",
+   "v": 6
+  },
+  {
+   "n": "Referrals",
+   "v": 4
+  }
+ ],
+ "marks": [
+  {
+   "type": "bar",
+   "x": "n",
+   "y": "v",
+   "label": true
+  }
+ ],
+ "axes": {
+  "x": {
+   "rotate": -45
+  },
+  "y": {
+   "side": "left",
+   "title": {
+    "text": "Deals",
+    "rotate": true
+   }
+  }
+ }
+}

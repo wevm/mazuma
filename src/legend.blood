@@ -1,0 +1,148 @@
+namespace sanguine.layout
+
+/// The height of one row.
+priv const ROW: f64 = 22.0
+
+/// The colors of a ramp, and the width of each.
+priv const RAMP_STEPS: u64 = 5
+priv const RAMP_STEP: f64 = 14.0
+
+/// The space of the legend, and the place of each series in it.
+priv struct LegendBox {
+    side: sanguine.chart.Side
+    width: f64 = 0.0
+    height: f64 = 0.0
+    places: Vec<(f64, f64)> = []
+}
+
+/// Returns the space for one series: its sample, a gap, and its name.
+priv fn entry_width(plan: Plan, i: u64, theme: sanguine.theme.Theme, limit: f64) -> f64 {
+    let style = theme.type_of(.LegendLabel)
+    let sample = sample_width(plan.series[i].sample, theme)
+    let room = limit - sample - 6.0
+    let name = sanguine.text.fit(plan.series[i].name, style.size, style.weight, room)
+    let width = sample + 6.0 + sanguine.text.width(name, style.size, style.weight)
+    if plan.series[i].sample is .Ramp {
+        let ends = ramp_ends(plan, i)
+        for end in [ends.0.clone(), ends.1.clone()] {
+            width += sanguine.text.width(end, style.size, style.weight) + 6.0
+        }
+    }
+    width
+}
+
+priv fn sample_width(sample: sanguine.scene.Sample, theme: sanguine.theme.Theme) -> f64 {
+    match sample {
+        .Box | .Dot(_) => theme.metrics.swatch,
+        .Line => theme.metrics.swatch + 5.0,
+        .Ramp => RAMP_STEP * RAMP_STEPS.to_f64(),
+    }
+}
+
+/// Returns the values at the two ends of a ramp.
+priv fn ramp_ends(plan: Plan, series: u64) -> (str, str) {
+    let format = sanguine.number.Format.plain()
+    for i in 0..plan.spots.len() {
+        if plan.spots[i].series != Option.Some(series) { continue }
+        if plan.shades[plan.spots[i].mark] is .Some(range) {
+            return (format.text(range.0), format.text(range.1))
+        }
+    }
+    ("", "")
+}
+
+/// Measures the legend. One series alone needs none, because the title names it.
+priv fn measure_legend(
+    chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme,
+) -> LegendBox {
+    let count = plan.series.len()
+    let side = match chart.legend {
+        .Auto | .Bottom | .Hidden => sanguine.chart.Side.Bottom,
+        .Left => sanguine.chart.Side.Left,
+        .Right => sanguine.chart.Side.Right,
+        .Top => sanguine.chart.Side.Top,
+    }
+    let legend = LegendBox { side }
+    let has_ramp = false
+    for series in plan.series { if series.sample is .Ramp { has_ramp = true } }
+    let is_shown = if chart.legend is .Auto { count >= 2 || has_ramp } else { count >= 1 }
+    if chart.legend is .Hidden || !is_shown { return legend }
+    let is_column = side is .Left | .Right
+    let limit = chart.width - theme.metrics.padding * 2.0
+    if is_column { limit *= 0.4 }
+    let x: f64 = 0.0
+    let y: f64 = 0.0
+    for i in 0..count {
+        let width = entry_width(plan, i, theme, limit)
+        if !is_column && x > 0.0 && x + width > limit { x = 0.0; y += ROW }
+        legend.places.push((x, y))
+        legend.width = std.f64.max(legend.width, width)
+        if is_column { y += ROW } else { x += width + 16.0 }
+    }
+    legend.height = if is_column { y } else { y + ROW }
+    assert legend.places.len() == count
+    legend
+}
+
+/// Places the samples and the names of the series.
+priv fn place_legend(
+    plan: Plan, theme: sanguine.theme.Theme, legend: LegendBox, top: f64,
+    mut scene: sanguine.scene.Scene,
+) {
+    if legend.places.is_empty() { return }
+    let pad = theme.metrics.padding
+    let style = theme.type_of(.LegendLabel)
+    let start = match legend.side {
+        .Bottom => (pad, scene.height - pad - legend.height),
+        .Left => (pad, scene.plot.y),
+        .Right => (scene.width - pad - legend.width, scene.plot.y),
+        .Top => (pad, top - ROW * 0.4),
+    }
+    let limit = scene.width - pad * 2.0
+    if legend.side is .Left | .Right { limit = legend.width }
+    for i in 0..legend.places.len() {
+        let x = start.0 + legend.places[i].0
+        let middle = start.1 + legend.places[i].1 + ROW / 2.0
+        let sample = plan.series[i].sample
+        let width = sample_width(sample, theme)
+        let base = middle + style.size * 0.35
+        let room = limit - width - 6.0
+        let name = sanguine.text.fit(plan.series[i].name, style.size, style.weight, room)
+        if sample is .Ramp { place_ramp(plan, i, x, middle, name, theme, mut scene); continue }
+        // A line shows the symbol at its end, and the legend repeats it.
+        let shown = sample
+        if sample is .Line { shown = sanguine.scene.Sample.Dot(series_symbol(i)) }
+        let side = theme.metrics.swatch
+        let rect = sanguine.scene.Rect { x, y: middle - side / 2.0, width: side, height: side }
+        scene.swatches.push(.{ series: i, rect, sample: shown })
+        let left = x + side + 6.0
+        scene.texts.push(.{ part: .LegendLabel, anchor: .Start, x: left, y: base, text: name })
+    }
+    assert scene.swatches.len() >= legend.places.len()
+}
+
+/// Places a row of shades between its smallest and its largest value.
+priv fn place_ramp(
+    plan: Plan, i: u64, x: f64, middle: f64, name: str, theme: sanguine.theme.Theme,
+    mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(.LegendLabel)
+    let ends = ramp_ends(plan, i)
+    let base = middle + style.size * 0.35
+    let at = x
+    scene.texts.push(.{ part: .LegendLabel, anchor: .Start, x: at, y: base, text: name.clone() })
+    at += sanguine.text.width(name, style.size, style.weight) + 8.0
+    scene.texts.push(.{ part: .LegendLabel, anchor: .Start, x: at, y: base, text: ends.0.clone() })
+    at += sanguine.text.width(ends.0, style.size, style.weight) + 5.0
+    for step in 0..RAMP_STEPS {
+        let shade = step.to_f64() / (RAMP_STEPS - 1).to_f64()
+        let side = theme.metrics.swatch
+        let rect = sanguine.scene.Rect {
+            x: at, y: middle - side / 2.0, width: RAMP_STEP, height: side,
+        }
+        scene.swatches.push(.{ series: i, rect, sample: .Ramp, shade: .Some(shade) })
+        at += RAMP_STEP
+    }
+    let last = ends.1.clone()
+    scene.texts.push(.{ part: .LegendLabel, anchor: .Start, x: at + 5.0, y: base, text: last })
+}

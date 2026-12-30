@@ -1,0 +1,229 @@
+namespace sanguine.layout
+
+/// Decides the ends and the ticks of every axis.
+priv fn make_domains(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+    for t in 0..plan.tracks.len() {
+        match plan.tracks[t].kind {
+            .Category => { category_domain(mut plan.tracks[t])? }
+            .Number(shape) => { number_domain(mut plan.tracks[t], shape, chart.width)? }
+            .Time => { time_domain(mut plan.tracks[t], chart.width)? }
+        }
+        assert plan.tracks[t].lo < plan.tracks[t].hi
+    }
+    let is_grid_taken = false
+    for t in 0..plan.tracks.len() {
+        // The names of a category axis already lead the eye to their marks.
+        let is_measured = plan.tracks[t].is_value && !(plan.tracks[t].kind is .Category)
+        let is_first = is_measured && !(plan.tracks[t].is_level && is_grid_taken)
+        if plan.tracks[t].options.grid.is_none() {
+            // A second axis has other values, and its lines would mix with those of the first.
+            let is_main = plan.tracks[t].options.name == "x" || plan.tracks[t].options.name == "y"
+            plan.tracks[t].options.grid = .Some(is_first && is_main)
+        }
+        if is_first { is_grid_taken = true }
+    }
+}
+
+priv fn category_domain(mut track: Track) fails { sanguine.Error } {
+    let options = track.options
+    let is_open = options.lo is .Auto && options.hi is .Auto
+    if !is_open || options.tick_step.is_some() || !options.tick_values.is_empty() {
+        fail refuse(path_of(track), "an axis with names takes no domain and no ticks")
+    }
+    let count = track.names.names.len()
+    let last = std.num.max(count, 1).to_f64() - 1.0
+    track.band = 1.0
+    // Lines start at the edge of the plot. Every other mark needs space around its name.
+    let is_tight = is_line_axis(track) && count > 1
+    track.lo = if is_tight { 0.0 } else { -0.5 }
+    track.hi = if is_tight { last } else { last + 0.5 }
+    for i in 0..count { track.ticks.push(.{ at: i.to_f64(), label: track.names.names[i].clone() }) }
+}
+
+/// Returns whether nothing but lines and areas uses the axis as a base.
+priv fn is_line_axis(track: Track) -> bool {
+    track.has_lines && !track.has_bars && !track.has_spots
+}
+
+/// Returns one end of an axis in units of the data.
+priv fn resolve_end(end: sanguine.chart.End, data: f64) -> Option<f64> {
+    match end {
+        .Auto => .None,
+        .Data { times, add } => .Some(data * times + add),
+        .Fixed(value) => .Some(value),
+    }
+}
+
+priv fn number_domain(
+    mut track: Track, shape: sanguine.scale.Shape, width: f64,
+) fails { sanguine.Error } {
+    let is_empty = track.lo > track.hi
+    if is_empty { track.lo = if shape is .Log { 1.0 } else { 0.0 }; track.hi = track.lo + 1.0 }
+    let data = (track.lo, track.hi)
+    let fixed_lo = resolve_end(track.options.lo, data.0)
+    let fixed_hi = resolve_end(track.options.hi, data.1)
+    if shape is .Log {
+        if track.needs_zero {
+            fail refuse(path_of(track), "a log axis has no zero, use dots or a line")
+        }
+        if (fixed_lo ?? data.0) <= 0.0 {
+            fail refuse(path_of(track), "a log axis needs values above zero")
+        }
+        let cover = sanguine.scale.log_cover(data.0, std.f64.max(data.1, data.0))
+        track.lo = fixed_lo ?? cover.0
+        track.hi = fixed_hi ?? cover.1
+        if track.lo >= track.hi { return fail_empty(track)? }
+        let ticks = sanguine.scale.log_ticks(track.lo, track.hi, track.options.ticks ?? 4)
+        name_numbers(mut track, ticks, .None)?
+        return
+    }
+    let ends = natural_ends(track)
+    let intervals = track.options.ticks ?? base_ticks(track, width)
+    let is_round = track.is_value && !(is_year_axis(track, data))
+    let cover = sanguine.scale.Ticks.cover(ends.0, ends.1, intervals)
+    let auto = if is_round { (cover.value(0), cover.value(cover.len() - 1)) } else { ends }
+    track.lo = fixed_lo ?? auto.0
+    track.hi = fixed_hi ?? auto.1
+    if !track.is_value && track.has_bars {
+        track.lo = fixed_lo ?? track.lo - track.band / 2.0
+        track.hi = fixed_hi ?? track.hi + track.band / 2.0
+    }
+    if track.lo >= track.hi { return fail_empty(track)? }
+    let ticks = sanguine.scale.Ticks.within(track.lo, track.hi, intervals)
+    let values = [ticks.value(i) for i in 0..ticks.len()]
+    name_numbers(mut track, values, .Some(ticks.places()))?
+}
+
+priv fn fail_empty(track: Track) fails { sanguine.Error } {
+    fail refuse("${path_of(track)}.domain", "the data lies outside the domain")
+}
+
+/// Returns the number of steps for an axis that names positions. A wide chart has more.
+priv fn base_ticks(track: Track, width: f64) -> u64 {
+    if !track.is_level || track.needs_zero { return 3 }
+    std.f64.clamp((width / 110.0).floor(), 2.0, 8.0).to_u64()
+}
+
+/// Returns the range of the data, with zero when the marks measure from it.
+priv fn natural_ends(track: Track) -> (f64, f64) {
+    let lo = track.lo
+    let hi = track.hi
+    if track.is_percent {
+        // Values of zero alone still need an axis with a length.
+        let low: f64 = if lo < 0.0 { -1.0 } else { 0.0 }
+        let high: f64 = if hi > 0.0 || low == 0.0 { 1.0 } else { 0.0 }
+        // Another mark on the axis can hold values past a share of 100%.
+        return (std.f64.min(low, lo), std.f64.max(high, hi))
+    }
+    // Zero costs little space when the values reach far past it, and it makes sizes comparable.
+    let is_near = track.is_value && (lo > 0.0 && lo <= hi * 0.4 || hi < 0.0 && hi >= lo * 0.4)
+    if track.options.has_zero ?? (track.needs_zero || is_near) {
+        lo = std.f64.min(lo, 0.0)
+        hi = std.f64.max(hi, 0.0)
+    }
+    // Doubles cannot tell ticks apart when the span is tiny beside the values.
+    let size = std.f64.max(lo.abs(), hi.abs())
+    if hi - lo > size * 1e-9 { return (lo, hi) }
+    if size == 0.0 { return (0.0, 1.0) }
+    (lo - size * 0.1, hi + size * 0.1)
+}
+
+/// Returns whether whole numbers on a base axis look like years.
+priv fn is_year_axis(track: Track, data: (f64, f64)) -> bool {
+    if data.0 < 1500.0 || data.1 > 2200.0 { return false }
+    for name in track.keys.names {
+        let value = std.f64.from_bits(std.num.parse_u64(name) ?? 0)
+        if value != value.floor() { return false }
+    }
+    !track.keys.names.is_empty()
+}
+
+/// Sets the ticks of a number axis with their labels.
+priv fn name_numbers(
+    mut track: Track, ticks: [f64], places: Option<u64>,
+) fails { sanguine.Error } {
+    let values: Vec<f64> = ticks.to_vec()
+    let decimals = places
+    if !track.options.tick_values.is_empty() {
+        values = [v for v in track.options.tick_values if v >= track.lo && v <= track.hi]
+        decimals = .None
+    } else if track.options.tick_step is .Some(step) {
+        values = steps_between(track, step)?
+        decimals = .None
+    }
+    let preset = if track.is_percent {
+        sanguine.number.Format.percent()
+    } else {
+        sanguine.number.Format.plain()
+    }
+    let is_year = is_year_axis(track, (track.lo, track.hi)) && track.options.format.is_none()
+    let format = parse_format(track.options.format, "${path_of(track)}.format")? ?? preset
+    for value in values {
+        let needed = decimals ?? sanguine.number.places(value)
+        let label = if is_year { plain_text(value) } else { format.tick(value, needed) }
+        track.ticks.push(.{ at: value, label })
+    }
+    assert track.ticks.len() == values.len()
+}
+
+/// Returns the multiples of a step inside the domain.
+priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { sanguine.Error } {
+    assert step > 0.0
+    let first = (track.lo / step - 1e-9).ceil()
+    let last = (track.hi / step + 1e-9).floor()
+    if last - first > 1000.0 {
+        fail refuse("${path_of(track)}.tick_step", "the step makes more than 1000 ticks")
+    }
+    let values: Vec<f64> = []
+    for i in 0..std.f64.max(last - first + 1.0, 0.0).to_u64() {
+        values.push((first + i.to_f64()) * step)
+    }
+    values
+}
+
+/// Reads a number pattern, and reports its place when it is wrong.
+priv fn parse_format(
+    pattern: Option<str>, path: str,
+) -> Option<sanguine.number.Format> fails { sanguine.Error } {
+    let .Some(text) = pattern.clone() else { return .None }
+    let .Some(format) = sanguine.number.Format.parse(text) else {
+        fail refuse(path, "expected a pattern such as \"$$,.2f\", \".0%\", or \"~s\"")
+    }
+    .Some(format)
+}
+
+priv fn time_domain(mut track: Track, width: f64) fails { sanguine.Error } {
+    if track.lo > track.hi { track.lo = 0.0; track.hi = sanguine.date.DAY }
+    let is_known = track.lo >= sanguine.date.TIME_MIN && track.hi <= sanguine.date.TIME_MAX
+    if !is_known { fail refuse(path_of(track), "a time axis holds the years 1 to 9999") }
+    let lo = track.lo
+    let hi = track.hi
+    if track.has_bars {
+        lo -= track.band / 2.0
+        hi += track.band / 2.0
+    } else if lo == hi {
+        lo -= sanguine.date.DAY / 2.0
+        hi += sanguine.date.DAY / 2.0
+    }
+    track.lo = resolve_end(track.options.lo, track.lo) ?? lo
+    track.hi = resolve_end(track.options.hi, track.hi) ?? hi
+    if track.lo >= track.hi { return fail_empty(track)? }
+    let count = track.options.ticks ?? std.f64.clamp((width / 100.0).floor(), 2.0, 8.0).to_u64()
+    // Labels between two values of the data would name times that the chart does not show.
+    let times = sanguine.date.ticks(track.lo, track.hi, count, track.band)
+    if times.is_empty() { times = sanguine.date.ticks(track.lo, track.hi, count, 0.0) }
+    if !track.options.tick_values.is_empty() {
+        times = [v for v in track.options.tick_values if v >= track.lo && v <= track.hi]
+    }
+    let labels = sanguine.date.labels(times)
+    for i in 0..times.len() {
+        let label = labels[i].clone()
+        if track.options.format is .Some(pattern) {
+            let .Some(text) = sanguine.date.format(times[i], pattern) else {
+                fail refuse("${path_of(track)}.format", "expected a pattern such as \"%b %d\"")
+            }
+            label = text
+        }
+        track.ticks.push(.{ at: times[i], label })
+    }
+}

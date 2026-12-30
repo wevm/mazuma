@@ -1,241 +1,493 @@
 namespace sanguine.layout
 
-/// The width of one bar, and the distances from the start of its category.
-@derive(Copy)
-priv struct Slots { band: f64, start: f64, width: f64, step: f64 }
+/// Places the items of one mark.
+priv fn place_mark(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
+    mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert m < chart.marks.len()
+    assert plan.places.len() == chart.marks.len()
+    match chart.marks[m].kind {
+        .Area(options) => { place_lines(chart, plan, m, options, true, frame, theme, mut scene)? }
+        .Bar(options) => { place_bars(chart, plan, m, options, frame, theme, mut scene)? }
+        .Cell => { place_cells(chart, plan, m, frame, theme, mut scene)? }
+        .Dot(dot) => { place_dots(chart, plan, m, dot, frame, theme, mut scene)? }
+        .Line(options) => { place_lines(chart, plan, m, options, false, frame, theme, mut scene)? }
+        .Rule(options) => { place_rules(chart, plan, m, options, frame, theme, mut scene)? }
+        .Text(_) => { place_texts(chart, plan, m, frame, theme, mut scene)? }
+    }
+}
 
+/// The width of one bar, and the distances from the middle of its position.
+@derive(Copy)
+priv struct Slots { start: f64, width: f64, step: f64 }
+
+/// Divides the space of a position among the bars beside each other.
 priv fn make_slots(
-    plan: Plan,
-    plot: sanguine.scene.Rect,
+    track: Track, scale: sanguine.scale.Scale, bar: sanguine.chart.Bar,
     metrics: sanguine.theme.Metrics,
 ) -> Slots {
-    let count = std.num.max(plan.categories.len(), 1).to_f64()
-    let slots = plan.slots.to_f64()
-    let band = (if plan.vertical { plot.width } else { plot.height }) / count
-    let inner = band * (if plan.slots > 1 { metrics.group_share } else { metrics.bar_share })
-    let gap = if inner / slots > metrics.group_gap * 3.0 { metrics.group_gap } else { 0.0 }
-    let width = std.f64.min((inner - gap * (slots - 1.0)) / slots, metrics.bar_max)
-    let used = width * slots + gap * (slots - 1.0)
+    let count = std.num.max(track.slots.names.len(), 1).to_f64()
+    let band = scale.unit() * track.band
+    let share = bar.width ?? (if count > 1.0 { metrics.group_share } else { metrics.bar_share })
+    let inner = band * share
+    let gap = bar.gap ?? 0.0
+    if bar.gap.is_none() && inner / count > metrics.group_gap * 3.0 { gap = metrics.group_gap }
+    if gap * (count - 1.0) >= inner { gap = 0.0 }
+    let width = (inner - gap * (count - 1.0)) / count
+    if bar.width.is_none() { width = std.f64.min(width, metrics.bar_max) }
+    width = bar.size ?? width
+    let used = width * count + gap * (count - 1.0)
     assert width > 0.0
-    assert used <= band
-    Slots { band, start: (band - used) / 2.0, width, step: width + gap }
+    Slots { start: -used / 2.0, width, step: width + gap }
 }
 
 /// Places one bar for each value.
 priv fn place_bars(
-    chart: sanguine.chart.Chart, plan: Plan, axis: ValueAxis, theme: sanguine.theme.Theme,
-    mut scene: sanguine.scene.Scene,
-) {
-    let slots = make_slots(plan, scene.plot, theme.metrics)
-    let format = value_format(chart, plan)
-    let places = label_places(plan)
-    let scale = value_scale(plan, axis, scene.plot)
-    for entry in plan.entries {
-        let from = scale.px(entry.from)
-        let to = scale.px(entry.to)
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, bar: sanguine.chart.Bar, frame: Frame,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert m < plan.entry_spans.len()
+    let place = plan.places[m]
+    let base = plan.tracks[base_track(place)]
+    let across = frame.scales[base_track(place)]
+    let along = frame.scales[value_track(place)]
+    let slots = make_slots(base, across, bar, theme.metrics)
+    let span = plan.entry_spans[m]
+    if bar.background {
+        for i in span.0..span.1 {
+            let entry = plan.entries[i]
+            // The parts of a stack share one backdrop.
+            if entry.from != 0.0 && entry.is_stacked { continue }
+            let near = across.px(entry.base) + slots.start + entry.slot.to_f64() * slots.step
+            let plot = scene.plot
+            let rect = sanguine.scene.Rect {
+                x: plot.x, y: near, width: plot.width, height: slots.width,
+            }
+            if place.is_upright {
+                rect = sanguine.scene.Rect {
+                    x: near, y: plot.y, width: slots.width, height: plot.height,
+                }
+            }
+            scene.items.push(.Backdrop(rect))
+        }
+    }
+    let shares_stack = has_stack(plan, span)
+    for i in span.0..span.1 {
+        let entry = plan.entries[i]
+        let from = along.edge(entry.from)
+        let to = along.edge(entry.to)
         // The gap between two parts of a stack comes from the part that lies further out.
-        if entry.from != 0.0 && !entry.is_range {
+        if entry.from != 0.0 && !entry.is_range && bar.gap.is_none() {
             let gap = std.f64.min(theme.metrics.stack_gap, (to - from).abs() / 2.0)
             from += if to > from { gap } else { -gap }
         }
-        let across = entry.category.to_f64() * slots.band
-            + slots.start
-            + entry.slot.to_f64() * slots.step
-        let near = std.f64.min(from, to)
-        let length = (to - from).abs()
-        let rect = if plan.vertical {
-            sanguine.scene.Rect {
-                x: scene.plot.x + across,
-                y: near,
-                width: slots.width,
-                height: length,
-            }
-        } else {
-            sanguine.scene.Rect {
-                x: near,
-                y: scene.plot.y + across,
-                width: length,
-                height: slots.width,
-            }
+        if (to - from).abs() < bar.min_length && (entry.value ?? 0.0) != 0.0 {
+            let is_back = if to == from { !place.is_upright } else { to > from }
+            to = from + (if is_back { bar.min_length } else { -bar.min_length })
         }
-        scene.bars.push(.{
-            mark: entry.mark, series: entry.series, category: entry.category, row: entry.row,
-            value: entry.value,
-            from: entry.from,
-            to: entry.to,
-            rect,
-            end: end_of(entry, plan.vertical),
-        })
-        if chart.marks[entry.mark] is .Bar(bar) && bar.label && entry.is_outer {
-            let text = format.label(label_value(entry), places)
-            place_value(plan, entry, rect, slots, theme, text, mut scene)
+        let near = across.px(entry.base) + slots.start + entry.slot.to_f64() * slots.step
+        let low = std.f64.min(from, to)
+        let length = (to - from).abs()
+        let rect = if place.is_upright {
+            sanguine.scene.Rect { x: near, y: low, width: slots.width, height: length }
+        } else {
+            sanguine.scene.Rect { x: low, y: near, width: length, height: slots.width }
+        }
+        scene.items.push(.Bar(.{
+            mark: m, series: entry.series, category: entry.key, row: entry.row,
+            value: entry.value ?? 0.0, from: entry.from, to: entry.to, rect,
+            end: end_of(entry, place.is_upright), radius: bar.radius,
+        }))
+        let is_named = entry.is_outer || !shares_stack || is_placed(chart.marks[m])
+        if is_named && !(plan.tracks[value_track(place)].is_percent && !is_placed(chart.marks[m])) {
+            label_entry(chart, plan, i, rect, slots.step, theme, mut scene)?
         }
     }
 }
 
-priv fn end_of(entry: Entry, vertical: bool) -> sanguine.scene.End {
-    if entry.is_range { return if vertical { .Vertical } else { .Horizontal } }
+priv fn has_stack(plan: Plan, span: (u64, u64)) -> bool {
+    for i in span.0..span.1 {
+        if !plan.entries[i].is_outer || plan.entries[i].from != 0.0 { return true }
+    }
+    false
+}
+
+priv fn end_of(entry: Entry, is_upright: bool) -> sanguine.scene.End {
+    if entry.is_range { return if is_upright { .Vertical } else { .Horizontal } }
     if !entry.is_outer { return .Closed }
     let grows = entry.to >= entry.from
-    if vertical { if grows { .Top } else { .Bottom } } else { if grows { .Right } else { .Left } }
+    if is_upright { if grows { .Top } else { .Bottom } } else { if grows { .Right } else { .Left } }
 }
 
-/// Writes the value past the end of a bar. A stack shows its sum.
-/// A label wider than its bar stays out.
-priv fn place_value(
-    plan: Plan, entry: Entry, rect: sanguine.scene.Rect, slots: Slots, theme: sanguine.theme.Theme,
-    text: str, mut scene: sanguine.scene.Scene,
-) {
-    let style = theme.type_of(.ValueLabel)
-    if plan.is_percent { return }
-    let width = sanguine.text.width(text, style.size, style.weight)
-    let grows = entry.to >= entry.from
-    if plan.vertical {
-        if width > (if plan.slots > 1 { slots.step } else { slots.band }) { return }
-        let y = if grows {
-            rect.y - LABEL_GAP
-        } else {
-            rect.y + rect.height + LABEL_GAP + style.size * 0.7
-        }
-        let x = rect.x + rect.width / 2.0
-        scene.texts.push(.{ part: .ValueLabel, anchor: .Middle, x, y, text: text.clone() })
-        return
+/// Places the lines of a mark, one for each series, and the area below each of them.
+priv fn place_lines(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, options: sanguine.chart.Line, is_area: bool,
+    frame: Frame, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert m < plan.entry_spans.len()
+    let span = plan.entry_spans[m]
+    let order: Vec<u64> = []
+    let groups: Vec<Vec<u64>> = [[] for _ in 0..plan.series.len()]
+    for i in span.0..span.1 {
+        let series = plan.entries[i].series
+        if groups[series].is_empty() { order.push(series) }
+        groups[series].push(i)
     }
-    if slots.step < style.size { return }
-    let y = rect.y + rect.height / 2.0 + style.size * 0.35
-    let past = if grows { rect.x + rect.width + LABEL_GAP } else { rect.x - LABEL_GAP }
-    scene.texts.push(.{
-        part: .ValueLabel,
-        anchor: if grows { .Start } else { .End },
-        x: past,
-        y,
-        text: text.clone(),
+    for series in order {
+        let runs = split_runs(plan, groups[series], options.connect)
+        if !runs.is_empty() { place_runs(plan, m, runs, options, is_area, frame, theme, mut scene) }
+        place_points(plan, groups[series], options, is_area, frame, theme, mut scene)
+        for i in groups[series] {
+            if plan.entries[i].value.is_none() { continue }
+            let at = entry_point(plan, i, frame, true)
+            if !holds(scene.plot, at) { continue }
+            let half = theme.metrics.dot / 2.0
+            let rect = sanguine.scene.Rect {
+                x: at.x - half, y: at.y - half, width: half * 2.0, height: half * 2.0,
+            }
+            label_entry(chart, plan, i, rect, 0.0, theme, mut scene)?
+        }
+    }
+}
+
+/// Splits the points of a series at each missing value.
+priv fn split_runs(plan: Plan, group: [u64], is_joined: bool) -> Vec<Vec<u64>> {
+    let runs: Vec<Vec<u64>> = []
+    let run: Vec<u64> = []
+    for i in group {
+        if plan.entries[i].value.is_some() { run.push(i); continue }
+        if !is_joined && !run.is_empty() { runs.push(run); run = [] }
+    }
+    if !run.is_empty() { runs.push(run) }
+    runs
+}
+
+/// Returns the pixel of one end of an entry.
+priv fn entry_point(plan: Plan, i: u64, frame: Frame, is_end: bool) -> sanguine.curve.Point {
+    assert i < plan.entries.len()
+    let entry = plan.entries[i]
+    let place = plan.places[entry.mark]
+    let across = frame.scales[base_track(place)].px(entry.base)
+    let value = if is_end { entry.to } else { entry.from }
+    let scale = frame.scales[value_track(place)]
+    // The base of an area stops at the edge of the plot, as on an axis without zero.
+    let along = if is_end || entry.is_range { scale.px(value) } else { scale.edge(value) }
+    if place.is_upright { .{ x: across, y: along } } else { .{ x: along, y: across } }
+}
+
+priv fn holds(plot: sanguine.scene.Rect, at: sanguine.curve.Point) -> bool {
+    let is_level = at.x >= plot.x - 0.01 && at.x <= plot.x + plot.width + 0.01
+    is_level && at.y >= plot.y - 0.01 && at.y <= plot.y + plot.height + 0.01
+}
+
+/// The outlines of a series. One path holds every run, so a series stays one shape.
+priv struct Outline {
+    inside: Vec<sanguine.curve.Segment> = []
+    top: Vec<sanguine.curve.Segment> = []
+    low: Vec<sanguine.curve.Segment> = []
+}
+
+/// Adds one run to the outlines. The base runs backward, so a step before becomes a step after.
+priv fn Outline.add(
+    mut outline: Outline, tops: [sanguine.curve.Point], move lows: Vec<sanguine.curve.Point>,
+    curve: sanguine.curve.Curve, is_turned: bool,
+) {
+    assert tops.len == lows.len()
+    let top = sanguine.curve.draw(tops, curve, is_turned)
+    for segment in sanguine.curve.draw(lows, curve, is_turned) { outline.low.push(segment) }
+    lows.reverse()
+    let back: sanguine.curve.Curve = match curve {
+        .StepAfter => .StepBefore,
+        .StepBefore => .StepAfter,
+        _ => curve,
+    }
+    for segment in top { outline.inside.push(segment) }
+    for segment in sanguine.curve.draw(lows, back, is_turned) {
+        outline.inside.push(if segment is .Move(to) { .Line(to) } else { segment })
+    }
+    outline.inside.push(.Close)
+    for segment in top { outline.top.push(segment) }
+}
+
+/// Places the area and the line of one series. A gap in the data splits them into runs.
+priv fn place_runs(
+    plan: Plan, m: u64, runs: [Vec<u64>], options: sanguine.chart.Line, is_area: bool, frame: Frame,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    assert runs.len > 0
+    assert !runs[0].is_empty()
+    let first = plan.entries[runs[0][0]]
+    let is_stacked = is_area && has_layers(plan, plan.entry_spans[m])
+    let has_edge = !is_area || (options.edge ?? !is_stacked)
+    let is_clipped = false
+    let outline = Outline {}
+    let lone: Vec<u64> = []
+    for run in runs {
+        let tops = [entry_point(plan, i, frame, true) for i in run]
+        let lows = [entry_point(plan, i, frame, false) for i in run]
+        for point in tops { if !holds(scene.plot, point) { is_clipped = true } }
+        if is_area { for point in lows { if !holds(scene.plot, point) { is_clipped = true } } }
+        if run.len() == 1 { lone.push(run[0]) }
+        else { outline.add(tops, lows, options.curve ?? .Monotone, !plan.places[m].is_upright) }
+    }
+    let series = first.series
+    if is_area && !outline.inside.is_empty() {
+        let paint = if is_stacked { sanguine.scene.Paint.Solid } else { sanguine.scene.Paint.Wash }
+        let segments = outline.inside.clone()
+        scene.items.push(.Path(.{ mark: m, series, paint, segments, is_clipped }))
+    }
+    if has_edge && !outline.top.is_empty() {
+        if is_area && first.is_range {
+            let segments = outline.low.clone()
+            scene.items.push(.Path(.{ mark: m, series, paint: .Stroke, segments, is_clipped }))
+        }
+        let segments = outline.top.clone()
+        scene.items.push(.Path(.{ mark: m, series, paint: .Stroke, segments, is_clipped }))
+    }
+    // A lone point has no line, and a small dot keeps it visible.
+    for i in lone {
+        let center = entry_point(plan, i, frame, true)
+        if !holds(scene.plot, center) { continue }
+        scene.items.push(.Dot(.{
+            mark: m, series: .Some(series), row: plan.entries[i].row, center,
+            diameter: theme.metrics.line * 2.0, symbol: .Circle,
+        }))
+    }
+}
+
+/// Returns whether areas lie on top of each other.
+priv fn has_layers(plan: Plan, span: (u64, u64)) -> bool {
+    for i in span.0..span.1 {
+        let entry = plan.entries[i]
+        if entry.is_stacked && !entry.is_outer { return true }
+        if entry.is_stacked && entry.from != 0.0 { return true }
+    }
+    false
+}
+
+/// Returns the symbol of a series. Lines keep different symbols, because color alone is not enough.
+priv fn series_symbol(index: u64) -> sanguine.chart.Symbol {
+    match index % 4 { 0 => .Circle, 1 => .Square, 2 => .Diamond, _ => .Triangle }
+}
+
+/// Marks the last point of a line, or each of its points.
+priv fn place_points(
+    plan: Plan, group: [u64], options: sanguine.chart.Line, is_area: bool, frame: Frame,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    let known = [i for i in group if plan.entries[i].value.is_some()]
+    if known.is_empty() || options.points is .Hidden { return }
+    let is_all = options.points is .All
+    if !is_all && is_area { return }
+    for k in 0..known.len() {
+        if !is_all && k + 1 != known.len() { continue }
+        let entry = plan.entries[known[k]]
+        let center = entry_point(plan, known[k], frame, true)
+        if !holds(scene.plot, center) { continue }
+        scene.items.push(.Dot(.{
+            mark: entry.mark, series: .Some(entry.series), row: entry.row, center,
+            diameter: if is_all { theme.metrics.dot * 0.8 } else { theme.metrics.dot },
+            symbol: series_symbol(entry.series),
+        }))
+    }
+}
+
+/// Returns the pixels of an item. An infinite end reaches the edge of the plot.
+priv fn spot_ends(plan: Plan, spot: Spot, frame: Frame, plot: sanguine.scene.Rect) -> Pair {
+    let place = plan.places[spot.mark]
+    let x = frame.scales[place.x]
+    let y = frame.scales[place.y]
+    Pair {
+        a: .{
+            x: if spot.x1.is_finite() { x.px(spot.x1) } else { plot.x },
+            y: if spot.y1.is_finite() { y.px(spot.y1) } else { plot.y },
+        },
+        b: .{
+            x: if spot.x2.is_finite() { x.px(spot.x2) } else { plot.x + plot.width },
+            y: if spot.y2.is_finite() { y.px(spot.y2) } else { plot.y + plot.height },
+        },
+    }
+}
+
+@derive(Copy)
+priv struct Pair { a: sanguine.curve.Point, b: sanguine.curve.Point }
+
+/// Returns the part of a rectangle inside the plot, or `.None` when nothing is left.
+priv fn cut(pair: Pair, plot: sanguine.scene.Rect) -> Option<sanguine.scene.Rect> {
+    let left = std.f64.max(std.f64.min(pair.a.x, pair.b.x), plot.x)
+    let right = std.f64.min(std.f64.max(pair.a.x, pair.b.x), plot.x + plot.width)
+    let top = std.f64.max(std.f64.min(pair.a.y, pair.b.y), plot.y)
+    let low = std.f64.min(std.f64.max(pair.a.y, pair.b.y), plot.y + plot.height)
+    if right < left || low < top { return .None }
+    .Some(.{ x: left, y: top, width: right - left, height: low - top })
+}
+
+priv fn place_cells(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
+    mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert m < plan.spot_spans.len()
+    let mark = chart.marks[m]
+    let place = plan.places[m]
+    for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+        let spot = plan.spots[i]
+        let ends = spot_ends(plan, spot, frame, scene.plot)
+        let .Some(rect) = cut(ends, scene.plot) else { continue }
+        // A small gap separates the cells of a grid. A range keeps its exact ends.
+        if !mark.x.is_empty() && plan.tracks[place.x].kind is .Category {
+            let gap = std.f64.min(theme.metrics.cell_gap, rect.width * 0.2)
+            rect.x += gap / 2.0
+            rect.width -= gap
+        }
+        if !mark.y.is_empty() && plan.tracks[place.y].kind is .Category {
+            let gap = std.f64.min(theme.metrics.cell_gap, rect.height * 0.2)
+            rect.y += gap / 2.0
+            rect.height -= gap
+        }
+        let cell = sanguine.scene.Cell {
+            mark: m, series: spot.series, row: spot.row, rect, shade: spot.shade,
+        }
+        scene.items.push(.Cell(cell))
+        label_spot(chart, plan, i, rect, .Center, theme, mut scene)?
+    }
+}
+
+priv fn place_dots(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, dot: sanguine.chart.Dot, frame: Frame,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert m < plan.spot_spans.len()
+    let span = plan.spot_spans[m]
+    let least = std.f64.INFINITY
+    let most = std.f64.NEG_INFINITY
+    for i in span.0..span.1 {
+        if plan.spots[i].size is .Some(size) {
+            least = std.f64.min(least, size)
+            most = std.f64.max(most, size)
+        }
+    }
+    for i in span.0..span.1 {
+        let spot = plan.spots[i]
+        let center = spot_ends(plan, spot, frame, scene.plot).a
+        if !holds(scene.plot, center) { continue }
+        let diameter = theme.metrics.dot
+        if dot.size is .Some(.Number(fixed)) { diameter = fixed }
+        if spot.size is .Some(size) {
+            // The area of a dot grows with its value, because readers compare areas.
+            let share = if most > least { (size - least) / (most - least) } else { 1.0 }
+            let small = dot.size_range.0 * dot.size_range.0
+            let large = dot.size_range.1 * dot.size_range.1
+            diameter = (small + (large - small) * share).sqrt()
+        }
+        scene.items.push(.Dot(.{
+            mark: m, series: spot.series, row: spot.row, center, diameter,
+            symbol: dot.symbol ?? .Circle, shade: spot.shade,
+        }))
+        let half = diameter / 2.0
+        let rect = sanguine.scene.Rect {
+            x: center.x - half, y: center.y - half, width: diameter, height: diameter,
+        }
+        label_spot(chart, plan, i, rect, .Top, theme, mut scene)?
+    }
+}
+
+/// Places reference lines, and segments between two values.
+/// Returns the color of a mark without a series, or .None for the color of the theme.
+priv fn fixed_fill(mark: sanguine.chart.Mark) -> Option<sanguine.chart.Fill> {
+    match mark.fill {
+        .Auto | .Field(_) => .None,
+        .Color(_) | .Series(_) => .Some(mark.fill.clone()),
+    }
+}
+
+priv fn place_rules(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, rule: sanguine.chart.Rule, frame: Frame,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert m < plan.spot_spans.len()
+    let plot = scene.plot
+    let fill = fixed_fill(chart.marks[m])
+    for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+        let spot = plan.spots[i]
+        let ends = spot_ends(plan, spot, frame, plot)
+        let is_full = !spot.x1.is_finite() || !spot.y1.is_finite()
+        let is_level = !spot.x1.is_finite() || spot.y1 == spot.y2 && spot.x1 != spot.x2
+        if is_full && !holds(plot, .{ x: ends.a.x, y: ends.a.y }) { continue }
+        let part = sanguine.scene.Part.Segment
+        if rule.cap > 0.0 { part = sanguine.scene.Part.Interval }
+        if is_full && !rule.is_solid { part = sanguine.scene.Part.Rule }
+        let line = sanguine.scene.Line {
+            part, fill: fill.clone(), x1: ends.a.x, y1: ends.a.y, x2: ends.b.x, y2: ends.b.y,
+        }
+        if !is_full {
+            // A segment past the edge ends there.
+            let .Some(kept) = clip_segment(line, plot) else { continue }
+            line = kept
+        }
+        scene.items.push(.Line(line.clone()))
+        if rule.cap > 0.0 && !is_full {
+            for end in [(line.x1, line.y1), (line.x2, line.y2)] {
+                let half = rule.cap / 2.0
+                let across: (f64, f64) = if is_level { (0.0, half) } else { (half, 0.0) }
+                scene.items.push(.Line(.{
+                    part, fill: fill.clone(), x1: end.0 - across.0, y1: end.1 - across.1,
+                    x2: end.0 + across.0, y2: end.1 + across.1,
+                }))
+            }
+        }
+        label_rule(chart, plan, i, line, is_level, theme, mut scene)?
+    }
+}
+
+/// Cuts a segment at the edges of the plot. See Liang and Barsky, 1984.
+priv fn clip_segment(
+    line: sanguine.scene.Line, plot: sanguine.scene.Rect,
+) -> Option<sanguine.scene.Line> {
+    let dx = line.x2 - line.x1
+    let dy = line.y2 - line.y1
+    let first = 0.0
+    let last = 1.0
+    let edges = [
+        (-dx, line.x1 - plot.x), (dx, plot.x + plot.width - line.x1),
+        (-dy, line.y1 - plot.y), (dy, plot.y + plot.height - line.y1),
+    ]
+    for side in edges {
+        if side.0 == 0.0 { if side.1 < -0.01 { return .None }; continue }
+        let at = side.1 / side.0
+        if side.0 < 0.0 { first = std.f64.max(first, at) } else { last = std.f64.min(last, at) }
+    }
+    if first > last { return .None }
+    .Some(sanguine.scene.Line {
+        part: line.part, fill: line.fill.clone(),
+        x1: line.x1 + dx * first, y1: line.y1 + dy * first,
+        x2: line.x1 + dx * last, y2: line.y1 + dy * last,
     })
 }
 
-/// Places the reference lines and their labels.
-priv fn place_rules(
-    chart: sanguine.chart.Chart, plan: Plan, axis: ValueAxis, mut scene: sanguine.scene.Scene,
+priv fn place_texts(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
+    mut scene: sanguine.scene.Scene,
 ) fails { sanguine.Error } {
-    let plot = scene.plot
-    let scale = value_scale(plan, axis, plot)
-    let count = std.num.max(plan.categories.len(), 1).to_f64()
-    for m in 0..chart.marks.len() {
-        let .Rule(rule) = chart.marks[m] else { continue }
-        let path = "marks[${m}].${if rule.on_x { "x" } else { "y" }}"
-        let on_category = rule.on_x == plan.vertical
-        let at = 0.0
-        if on_category {
-            let index = find_category(rule.at, plan.categories, path)?
-            let band = (if plan.vertical { plot.width } else { plot.height }) / count
-            at = (if plan.vertical { plot.x } else { plot.y }) + (index.to_f64() + 0.5) * band
-        } else {
-            let .Number(value) = rule.at else {
-                fail refuse(path, "a rule on this axis needs a number")
-            }
-            if value < axis.lo || value > axis.hi { continue }
-            at = scale.px(value)
+    let .Text(text) = chart.marks[m].kind else { return }
+    let span = plan.spot_spans[m]
+    let chosen: Option<u64> = .None
+    for i in span.0..span.1 {
+        let value = plan.spots[i].value ?? 0.0
+        let best = if chosen is .Some(found) { plan.spots[found].value ?? 0.0 } else { value }
+        let is_better = match text.at {
+            .Each => false,
+            .First => chosen.is_none(),
+            .Last => true,
+            .Max => chosen.is_none() || value > best,
+            .Min => chosen.is_none() || value < best,
         }
-        scene.rules.push(line_across(!rule.on_x, .Rule, at, plot))
-        let .Some(label) = rule.label.clone() else { continue }
-        if rule.on_x {
-            scene.texts.push(.{
-                part: .RuleLabel,
-                anchor: .Middle,
-                x: at,
-                y: plot.y - 6.0,
-                text: label,
-            })
-        } else {
-            scene.texts.push(.{
-                part: .RuleLabel,
-                anchor: .Start,
-                x: plot.x + 2.0,
-                y: at - 5.0,
-                text: label,
-            })
-        }
+        if is_better { chosen = .Some(i) }
     }
-}
-
-priv fn find_category(
-    at: sanguine.chart.Channel, categories: [str], path: str,
-) -> u64 fails { sanguine.Error } {
-    let name = match at {
-        .Text(text) => text.clone(),
-        .Number(value) => cell_text(.Number(value)),
-        .Field(field) => { fail refuse(path, "use {\"value\": \"${field}\"} to name a category") }
+    for i in span.0..span.1 {
+        if !(text.at is .Each) && chosen != Option.Some(i) { continue }
+        let ends = spot_ends(plan, plan.spots[i], frame, scene.plot)
+        let .Some(rect) = cut(ends, scene.plot) else { continue }
+        label_spot(chart, plan, i, rect, .Center, theme, mut scene)?
     }
-    for i in 0..categories.len() { if categories[i] == name { return i } }
-    fail refuse(path, "no category '${name}'")
-}
-
-/// The names of the series in rows, each with its place.
-priv fn legend_places(plan: Plan, theme: sanguine.theme.Theme, limit: f64) -> Vec<(f64, u64)> {
-    let style = theme.type_of(.LegendLabel)
-    let places: Vec<(f64, u64)> = []
-    let x: f64 = 0.0
-    let row: u64 = 0
-    for series in plan.series {
-        let name = sanguine.text.fit(series.name, style.size, style.weight, limit - 15.0)
-        let width = theme.metrics.swatch + 6.0 + sanguine.text.width(name, style.size, style.weight)
-        if x > 0.0 && x + width > limit { x = 0.0; row += 1 }
-        places.push((x, row))
-        x += width + 16.0
-    }
-    assert places.len() == plan.series.len()
-    places
-}
-
-/// Returns the height of the legend, or 0 without one.
-priv fn measure_legend(
-    chart: sanguine.chart.Chart,
-    plan: Plan,
-    theme: sanguine.theme.Theme,
-) -> f64 {
-    if !chart.legend || plan.series.len() < 2 { return 0.0 }
-    let places = legend_places(plan, theme, chart.width - theme.metrics.padding * 2.0)
-    let rows = places[places.len() - 1].1 + 1
-    rows.to_f64() * 22.0
-}
-
-priv fn place_legend(
-    plan: Plan, theme: sanguine.theme.Theme, top: f64, mut scene: sanguine.scene.Scene,
-) {
-    let style = theme.type_of(.LegendLabel)
-    let limit = scene.width - theme.metrics.padding * 2.0
-    let places = legend_places(plan, theme, limit)
-    let side = theme.metrics.swatch
-    for i in 0..places.len() {
-        let middle = top + places[i].1.to_f64() * 22.0 + 11.0
-        let x = theme.metrics.padding + places[i].0
-        let rect = sanguine.scene.Rect { x, y: middle - side / 2.0, width: side, height: side }
-        scene.swatches.push(.{ series: i, rect })
-        let text = sanguine.text.fit(plan.series[i].name, style.size, style.weight, limit - 15.0)
-        let y = middle + style.size * 0.35
-        scene.texts.push(.{ part: .LegendLabel, anchor: .Start, x: x + side + 6.0, y, text })
-    }
-    assert scene.swatches.len() == plan.series.len()
-}
-
-/// Returns one sentence that says what the chart holds.
-priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str {
-    let count = plan.categories.len()
-    let subject = if chart.title.is_empty() { "Bar chart" } else { "${chart.title}, bar chart" }
-    if plan.entries.is_empty() { return "${subject} without data" }
-    let format = if plan.is_percent {
-        sanguine.number.Format.plain()
-    } else {
-        value_format(chart, plan)
-    }
-    let least = plan.entries[0].value
-    let most = plan.entries[0].value
-    for entry in plan.entries {
-        least = std.f64.min(least, entry.value)
-        most = std.f64.max(most, entry.value)
-    }
-    let span = "values from ${format.text(least)} to ${format.text(most)}"
-    let first = plan.categories[0]
-    let last = plan.categories[count - 1]
-    "${subject} with ${plan.series.len()} series, ${first} to ${last}, ${span}"
 }

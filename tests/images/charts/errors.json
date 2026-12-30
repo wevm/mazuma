@@ -1,0 +1,1 @@
+{"title": "Latency", "data": [{"r": "iad", "ms": 42, "lo": 36, "hi": 48}, {"r": "lhr", "ms": 58, "lo": 49, "hi": 67}, {"r": "syd", "ms": 91, "lo": 77, "hi": 105}, {"r": "nrt", "ms": 77, "lo": 69, "hi": 85}], "marks": [{"type": "bar", "x": "r", "y": "ms", "width": 0.5}, {"type": "rule", "x": "r", "y1": "lo", "y2": "hi", "cap": 8, "dash": false}]}

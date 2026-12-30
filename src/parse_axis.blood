@@ -1,0 +1,167 @@
+namespace sanguine.chart
+
+/// Reads the axes. A name that starts with `x` is level, and one that starts with `y` is upright.
+priv fn read_axes(r: sanguine.reader.Reader) -> Vec<Axis> fails { sanguine.Error } {
+    let axes: Vec<Axis> = []
+    let .Some(value) = r.json("axes") else { return axes }
+    let .Object { keys, values } = value else { fail r.refuse("axes", "expected an object") }
+    if keys.len() > AXES_MAX { fail r.refuse("axes", "a chart holds ${AXES_MAX} axes or fewer") }
+    for i in 0..keys.len() {
+        let name = keys[i].clone()
+        if !name.starts_with("x") && !name.starts_with("y") {
+            fail r.refuse("axes.${name}", "the name of an axis starts with x or y")
+        }
+        axes.push(read_axis(values[i], name)?)
+    }
+    assert axes.len() == keys.len()
+    assert axes.len() <= AXES_MAX
+    axes
+}
+
+priv fn read_axis(value: std.json.Value, name: str) -> Axis fails { sanguine.Error } {
+    let r = sanguine.reader.Reader.open(value, "axes.${name}", [
+        "domain", "every", "exponent", "format", "grid", "hidden", "inside", "labels", "min_gap",
+        "padding", "reverse", "rotate", "side", "size", "tick_step", "ticks", "title", "type",
+        "zero",
+    ])?
+    let axis = Axis { name: name.clone(), kind: read_type(r)? }
+    axis.format = r.text("format")?
+    axis.grid = r.flag("grid")?
+    axis.is_hidden = r.flag("hidden")? ?? false
+    axis.is_inside = r.flag("inside")? ?? false
+    axis.is_reversed = r.flag("reverse")? ?? false
+    axis.has_zero = r.flag("zero")?
+    axis.exponent = r.number("exponent", 0.01, 10.0)? ?? 0.5
+    axis.min_gap = r.number("min_gap", 0.0, PX_MAX)?
+    axis.rotate = r.number("rotate", -90.0, 90.0)? ?? 0.0
+    axis.size = r.number("size", 0.0, PX_MAX)?
+    axis.tick_step = r.number("tick_step", 1e-100, 1e100)?
+    if r.number("every", 1.0, 1000.0)? is .Some(count) { axis.every = .Some(count.to_u64()) }
+    axis.side = read_side(r, name)?
+    axis.labeling = read_labeling(r)?
+    read_domain(r, mut axis)?
+    read_ticks(r, mut axis)?
+    read_title(r, mut axis)?
+    read_padding(r, mut axis)?
+    assert axis.name == name
+    assert axis.rotate >= -90.0
+    assert axis.rotate <= 90.0
+    axis
+}
+
+priv fn read_type(r: sanguine.reader.Reader) -> Type fails { sanguine.Error } {
+    match r.text("type")? ?? "auto" {
+        "auto" => .Auto,
+        "category" => .Category,
+        "linear" => .Linear,
+        "log" => .Log,
+        "power" => .Power,
+        "time" => .Time,
+        _ => { fail r.refuse("type", "expected category, linear, log, power, or time") }
+    }
+}
+
+priv fn read_side(r: sanguine.reader.Reader, name: str) -> Option<Side> fails { sanguine.Error } {
+    let .Some(side) = r.text("side")? else { return .None }
+    // The caller accepts only names that start with x or y.
+    assert name.starts_with("x") || name.starts_with("y")
+    let is_level = name.starts_with("x")
+    if is_level && side == "bottom" { return .Some(.Bottom) }
+    if is_level && side == "top" { return .Some(.Top) }
+    if !is_level && side == "left" { return .Some(.Left) }
+    if !is_level && side == "right" { return .Some(.Right) }
+    if is_level { fail r.refuse("side", "expected top or bottom") }
+    fail r.refuse("side", "expected left or right")
+}
+
+priv fn read_labeling(r: sanguine.reader.Reader) -> Labeling fails { sanguine.Error } {
+    match r.text("labels")? ?? "auto" {
+        "all" => .All,
+        "auto" => .Auto,
+        "end" => .End,
+        "even" => .Even,
+        "start" => .Start,
+        "start_end" => .Both,
+        "wrap" => .Wrap,
+        _ => { fail r.refuse("labels", "expected all, start, end, start_end, even, or wrap") }
+    }
+}
+
+priv fn read_domain(r: sanguine.reader.Reader, mut axis: Axis) fails { sanguine.Error } {
+    let .Some(items) = r.list("domain")? else { return }
+    if items.len() != 2 { fail r.refuse("domain", "expected two ends, such as [0, \"auto\"]") }
+    axis.lo = read_end(items[0], r)?
+    axis.hi = read_end(items[1], r)?
+    if axis.lo is .Fixed(lo) && axis.hi is .Fixed(hi) && lo >= hi {
+        fail r.refuse("domain", "the first end must be below the second")
+    }
+}
+
+/// Reads one end: a number, a date, `null`, `"auto"`, `"data"`, or a change to the data.
+priv fn read_end(
+    value: std.json.Value, r: sanguine.reader.Reader,
+) -> End fails { sanguine.Error } {
+    let kinds = "expected a number, a date, \"auto\", or \"data\""
+    match value {
+        .Null => .Auto,
+        .Number { value: number } => {
+            let end = sanguine.reader.to_number(number)
+            if !(end.abs() <= sanguine.table.NUMBER_MAX) {
+                fail r.refuse("domain", "the number is too large")
+            }
+            .Fixed(end)
+        }
+        .Str { value: text } => {
+            if text == "auto" { return .Auto }
+            if text == "data" { return .Data { times: 1.0, add: 0.0 } }
+            let .Some(time) = sanguine.date.parse(text) else { fail r.refuse("domain", kinds) }
+            .Fixed(time)
+        }
+        .Object { .. } => {
+            let own = sanguine.reader.Reader.open(value, r.place("domain"), ["add", "times"])?
+            .Data {
+                times: own.number("times", -1e6, 1e6)? ?? 1.0,
+                add: own.number("add", -1e100, 1e100)? ?? 0.0,
+            }
+        }
+        _ => { fail r.refuse("domain", kinds) }
+    }
+}
+
+priv fn read_ticks(r: sanguine.reader.Reader, mut axis: Axis) fails { sanguine.Error } {
+    if r.json("ticks") is .Some(.List { items }) {
+        if items.len() > 1000 { fail r.refuse("ticks", "an axis holds 1000 ticks or fewer") }
+        for item in items.view_of() {
+            let time: Option<f64> = match item {
+                .Number { value } => .Some(sanguine.reader.to_number(value)),
+                .Str { value } => sanguine.date.parse(value),
+                _ => .None,
+            }
+            let .Some(at) = time else { fail r.refuse("ticks", "expected numbers or dates") }
+            if !at.is_finite() { fail r.refuse("ticks", "the number is too large") }
+            axis.tick_values.push(at)
+        }
+        return
+    }
+    if r.number("ticks", 1.0, 100.0)? is .Some(count) { axis.ticks = .Some(count.to_u64()) }
+}
+
+priv fn read_title(r: sanguine.reader.Reader, mut axis: Axis) fails { sanguine.Error } {
+    let .Some(value) = r.json("title") else { return }
+    if value is .Str { value: text } { axis.title = text.clone(); return }
+    let own = sanguine.reader.Reader.open(value, r.place("title"), ["rotate", "text"])?
+    axis.title = own.text("text")? ?? ""
+    axis.is_title_turned = own.flag("rotate")? ?? false
+}
+
+priv fn read_padding(r: sanguine.reader.Reader, mut axis: Axis) fails { sanguine.Error } {
+    if r.json("padding") is .Some(.List { items }) {
+        let ends = read_pair(items.view_of(), r.place("padding"))?
+        if !(ends.0 >= 0.0 && ends.1 >= 0.0 && ends.0 + ends.1 <= PX_MAX) {
+            fail r.refuse("padding", "expected two distances in pixels")
+        }
+        axis.padding = .Some(ends)
+        return
+    }
+    if r.number("padding", 0.0, PX_MAX)? is .Some(all) { axis.padding = .Some((all, all)) }
+}

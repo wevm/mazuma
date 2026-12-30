@@ -11,6 +11,7 @@ pub enum End { Closed, Top, Right, Bottom, Left, Vertical, Horizontal }
 pub struct Bar {
     pub mark: u64
     pub series: u64
+    /// The position of the bar among the values of its base axis, from 0.
     pub category: u64
     /// The row of the data, from 0.
     pub row: u64
@@ -20,15 +21,75 @@ pub struct Bar {
     pub to: f64
     pub rect: Rect
     pub end: End
+    /// The radius that the mark fixes, or `.None` for the radius of the theme.
+    pub radius: Option<f64> = .None
+}
+
+/// The way that a path takes its color.
+@derive(Copy, Eq)
+pub enum Paint {
+    /// A line.
+    Stroke
+    /// A pale area below a line.
+    Wash
+    /// A solid area, as in a stack.
+    Solid
+}
+
+pub struct Path {
+    pub mark: u64
+    pub series: u64
+    pub paint: Paint
+    pub segments: Vec<sanguine.curve.Segment>
+    /// Whether a part of the path lies outside the plot.
+    pub is_clipped: bool = false
+}
+
+pub struct Dot {
+    pub mark: u64
+    /// The series that gives the color. A mark without data has none.
+    pub series: Option<u64>
+    pub row: u64
+    pub center: sanguine.curve.Point
+    pub diameter: f64
+    pub symbol: sanguine.chart.Symbol
+    /// The place of a value between the palest color, 0, and the strongest, 1.
+    pub shade: Option<f64> = .None
+}
+
+pub struct Cell {
+    pub mark: u64
+    pub series: Option<u64>
+    pub row: u64
+    pub rect: Rect
+    pub shade: Option<f64> = .None
 }
 
 @derive(Copy, Eq)
 pub enum Part {
-    AxisLabel, Baseline, Caption, Grid, LegendLabel, Rule, RuleLabel, Summary, Title, ValueLabel,
+    AxisLabel, AxisTitle, Baseline, Caption, Grid, Interval, LegendLabel, Mark, Rule, RuleLabel,
+    Segment, Summary, Title, ValueLabel,
 }
+
+pub struct Line {
+    pub part: Part
+    pub x1: f64
+    pub y1: f64
+    pub x2: f64
+    pub y2: f64
+    /// The color that the author fixed, or a place in the palette.
+    pub fill: Option<sanguine.chart.Fill> = .None
+}
+
+/// The marks in the order of their paint.
+pub enum Item { Backdrop(Rect), Bar(Bar), Cell(Cell), Dot(Dot), Line(Line), Path(Path) }
 
 @derive(Copy, Eq)
 pub enum Anchor { Start, Middle, End }
+
+/// The mark that lies behind a text.
+@derive(Copy, Eq)
+pub enum Behind { Card, Series { index: u64, shade: Option<f64> } }
 
 pub struct Text {
     pub part: Part
@@ -37,26 +98,41 @@ pub struct Text {
     /// The baseline of the letters.
     pub y: f64
     pub text: str
+    /// Degrees around the point of the text, clockwise.
+    pub rotate: f64 = 0.0
+    pub behind: Behind = Behind.Card
+    /// Whether the chart leaves the text out when it would cover another one.
+    pub is_optional: bool = false
+    /// The color that the author fixed, or a place in the palette.
+    pub fill: Option<sanguine.chart.Fill> = .None
+    /// A box behind the text, before its rotation.
+    pub box: Option<Rect> = .None
 }
 
-@derive(Copy)
-pub struct Line { pub part: Part, pub x1: f64, pub y1: f64, pub x2: f64, pub y2: f64 }
+/// The way that the legend shows a series.
+@derive(Copy, Eq)
+pub enum Sample { Box, Line, Dot(sanguine.chart.Symbol), Ramp }
 
-pub struct Series { pub name: str, pub fill: sanguine.chart.Fill }
+pub struct Series { pub name: str, pub fill: sanguine.chart.Fill, pub sample: Sample }
 
-/// A sample of a series color beside its name.
+/// A sample of a series beside its name.
 @derive(Copy)
-pub struct Swatch { pub series: u64, pub rect: Rect }
+pub struct Swatch {
+    pub series: u64
+    pub rect: Rect
+    pub sample: Sample
+    pub shade: Option<f64> = .None
+}
 
 pub struct Scene {
     pub width: f64
     pub height: f64
     pub plot: Rect
+    /// The names on the base axis, in their first order.
     pub categories: Vec<str>
     pub series: Vec<Series>
     pub grid: Vec<Line>
-    pub bars: Vec<Bar>
-    pub rules: Vec<Line>
+    pub items: Vec<Item>
     pub swatches: Vec<Swatch>
     pub texts: Vec<Text>
     /// One sentence for a reader who does not see the chart.

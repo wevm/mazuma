@@ -1,0 +1,182 @@
+namespace sanguine.layout
+
+/// The two positions of an item on one axis, as channels.
+priv struct Ends { first: Option<sanguine.chart.Channel>, last: Option<sanguine.chart.Channel> }
+
+/// Reads the items of a dot, a cell, a rule, or a text.
+priv fn read_spots(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { sanguine.Error } {
+    assert m < chart.marks.len()
+    assert m < plan.places.len()
+    let mark = chart.marks[m]
+    let data = rows_of(chart, m)
+    let path = "marks[${m}]"
+    check_spot(mark, path)?
+    let fill: Option<u64> = .None
+    if mark.fill is .Field(name) { fill = .Some(find_column(data, name, "${path}.fill")?) }
+    let is_shaded = fill is .Some(column) && data.is_numeric(column) && !(mark.kind is .Text(_))
+    if is_shaded { plan.shades[m] = find_range(data, fill ?? 0) }
+    let rows = if is_fixed(mark) { 1 } else { data.len() }
+    let steps = std.num.max(std.num.max(mark.x.len(), mark.y.len()), 1)
+    for step in 0..steps {
+        let xs = pick_ends(mark.x, mark.x1, mark.x2, step)
+        let ys = pick_ends(mark.y, mark.y1, mark.y2, step)
+        for row in 0..rows {
+            let spot = Spot { mark: m, row, x1: 0.0, x2: 0.0, y1: 0.0, y2: 0.0 }
+            let is_cell = mark.kind is .Cell
+            let across = read_ends(mut plan, plan.places[m].x, data, xs, row, is_cell, path)?
+            let down = read_ends(mut plan, plan.places[m].y, data, ys, row, is_cell, path)?
+            let .Some(x) = across else { continue }
+            let .Some(y) = down else { continue }
+            spot.x1 = x.0
+            spot.x2 = x.1
+            spot.y1 = y.0
+            spot.y2 = y.1
+            read_details(chart, m, mut plan, mut spot, step, fill, is_shaded)?
+            plan.spots.push(spot)
+        }
+    }
+}
+
+priv fn check_spot(mark: sanguine.chart.Mark, path: str) fails { sanguine.Error } {
+    let kind = mark.kind.name()
+    if mark.kind is .Rule(_) | .Text(_) && mark.fill is .Field(_) {
+        fail refuse("${path}.fill", "a ${kind} takes a color or a series, and no field")
+    }
+    let has_x = !mark.x.is_empty() || mark.x1.is_some()
+    let has_y = !mark.y.is_empty() || mark.y1.is_some()
+    if mark.x1.is_some() != mark.x2.is_some() { fail refuse(path, "x1 and x2 belong together") }
+    if mark.y1.is_some() != mark.y2.is_some() { fail refuse(path, "y1 and y2 belong together") }
+    if !mark.x.is_empty() && mark.x1.is_some() { fail refuse(path, "use x, or x1 with x2") }
+    if !mark.y.is_empty() && mark.y1.is_some() { fail refuse(path, "use y, or y1 with y2") }
+    if mark.kind is .Dot(_) | .Text(_) {
+        if !has_x || !has_y { fail refuse(path, "${kind} needs x and y") }
+    }
+    if !has_x && !has_y { fail refuse(path, "${kind} needs x or y") }
+    let is_full = !mark.x.is_empty() && !mark.y.is_empty()
+    if mark.kind is .Rule(_) && is_full {
+        fail refuse(path, "a rule needs a direction: x, y, x with y1 and y2, or y with x1 and x2")
+    }
+    assert has_x || has_y
+    assert mark.x1.is_some() == mark.x2.is_some()
+    assert mark.y1.is_some() == mark.y2.is_some()
+}
+
+/// Returns the channels of one step through a list of fields.
+priv fn pick_ends(
+    list: [sanguine.chart.Channel], first: Option<sanguine.chart.Channel>,
+    last: Option<sanguine.chart.Channel>, step: u64,
+) -> Ends {
+    // The check of the mark accepts only a pair of ends.
+    assert first.is_some() == last.is_some()
+    if list.len == 0 { return Ends { first: first.clone(), last: last.clone() } }
+    let channel = list[std.num.min(step, list.len - 1)]
+    Ends { first: .Some(channel.clone()), last: .None }
+}
+
+/// Returns the two positions of an item. Without channels, the item spans the plot.
+priv fn read_ends(
+    mut plan: Plan, t: u64, data: sanguine.table.Table, ends: Ends, row: u64, is_cell: bool,
+    path: str,
+) -> Option<(f64, f64)> fails { sanguine.Error } {
+    assert t < plan.tracks.len()
+    let .Some(first) = ends.first.clone() else {
+        return .Some((std.f64.NEG_INFINITY, std.f64.INFINITY))
+    }
+    let .Some(from) = find_position(mut plan, t, data, first, row, path)? else { return .None }
+    let .Some(last) = ends.last.clone() else {
+        // A cell fills the space of its category.
+        let half = if is_cell && plan.tracks[t].kind is .Category { 0.5 } else { 0.0 }
+        return .Some((from - half, from + half))
+    }
+    let .Some(to) = find_position(mut plan, t, data, last, row, path)? else { return .None }
+    if is_cell && plan.tracks[t].kind is .Category {
+        return .Some((std.f64.min(from, to) - 0.5, std.f64.max(from, to) + 0.5))
+    }
+    .Some((from, to))
+}
+
+priv fn find_position(
+    mut plan: Plan, t: u64, data: sanguine.table.Table, channel: sanguine.chart.Channel, row: u64,
+    path: str,
+) -> Option<f64> fails { sanguine.Error } {
+    assert t < plan.tracks.len()
+    if channel is .Field(name) {
+        let column = find_column(data, name, path)?
+        return find_place(mut plan.tracks[t], data.cell(column, row), name, row, path)?
+    }
+    if plan.tracks[t].kind is .Category {
+        let name = match channel { .Number(value) => plain_text(value), _ => channel_name(channel) }
+        let found = plan.tracks[t].names.places.lookup(name)
+        if found is .Some(at) { return .Some(at.to_f64()) }
+        fail refuse(path, "no category '${name}'")
+    }
+    read_channel_value(plan.tracks[t], data, channel, row, path)?
+}
+
+/// Reads the color, the size, and the text of an item.
+priv fn read_details(
+    chart: sanguine.chart.Chart, m: u64, mut plan: Plan, mut spot: Spot, step: u64,
+    fill: Option<u64>, is_shaded: bool,
+) fails { sanguine.Error } {
+    assert m < chart.marks.len()
+    assert m < plan.places.len()
+    let mark = chart.marks[m]
+    let data = rows_of(chart, m)
+    let path = "marks[${m}]"
+    let values = if plan.places[m].is_upright { mark.y.clone() } else { mark.x.clone() }
+    let y = if plan.places[m].is_upright { spot.y1 } else { spot.x1 }
+    let is_category = plan.tracks[value_track(plan.places[m])].kind is .Category
+    if y.is_finite() && !is_category { spot.value = .Some(y) }
+    if mark.kind is .Dot(dot) && dot.size is .Some(.Field(name)) {
+        spot.size = read_number(data, find_column(data, name, "${path}.size")?, spot.row, path)?
+        if spot.size.is_none() { spot.size = .Some(0.0) }
+    }
+    if mark.kind is .Text(text) && text.text is .Some(channel) {
+        match channel {
+            .Text(words) => { spot.text = words.clone() }
+            .Number(value) => { spot.value = .Some(value) }
+            .Field(name) => {
+                match data.cell(find_column(data, name, "${path}.text")?, spot.row) {
+                    .Empty => { spot.value = .None }
+                    .Number(value) => { spot.value = .Some(value) }
+                    .Text(words) => { spot.text = words.clone() }
+                }
+            }
+        }
+    }
+    let has_color = mark.kind is .Cell | .Dot(_)
+    if !has_color || is_fixed(mark) && mark.fill is .Auto { return }
+    let name = mark.name.clone() ?? mark.kind.name()
+    if step < values.len() && values[step] is .Field(field) {
+        name = if values.len() > 1 { field.clone() } else { mark.name.clone() ?? field.clone() }
+    }
+    if fill is .Some(column) {
+        if is_shaded {
+            name = data.names()[column].clone()
+            let number = read_number(data, column, spot.row, path)?
+            if number is .Some(value) && plan.shades[m] is .Some(range) {
+                let span = range.1 - range.0
+                spot.shade = .Some(if span > 0.0 { (value - range.0) / span } else { 1.0 })
+                if mark.kind is .Cell { spot.value = .Some(value) }
+            }
+        } else {
+            name = cell_text(data.cell(column, spot.row))
+        }
+    }
+    let is_field = fill.is_some() && !is_shaded
+    let series = add_series(mut plan, mark, m, name, is_field)
+    if is_shaded { plan.series[series].sample = .Ramp }
+    spot.series = .Some(series)
+}
+
+priv fn find_range(data: sanguine.table.Table, column: u64) -> Option<(f64, f64)> {
+    let lo = std.f64.INFINITY
+    let hi = std.f64.NEG_INFINITY
+    for row in 0..data.len() {
+        if data.cell(column, row) is .Number(value) {
+            lo = std.f64.min(lo, value)
+            hi = std.f64.max(hi, value)
+        }
+    }
+    if lo <= hi { .Some((lo, hi)) } else { .None }
+}

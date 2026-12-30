@@ -1,0 +1,314 @@
+namespace sanguine.layout
+
+/// The space that the last label of an axis used. Labels arrive in order, up or down.
+@derive(Copy)
+priv struct Taken {
+    is_level: bool
+    gap: f64
+    from: f64 = std.f64.INFINITY
+    to: f64 = std.f64.NEG_INFINITY
+}
+
+/// Returns the space of a label along its axis.
+priv fn Taken.span(taken: Taken, at: f64, box: (f64, f64)) -> (f64, f64) {
+    let half = (if taken.is_level { box.0 } else { box.1 }) / 2.0
+    (at - half, at + half + taken.gap)
+}
+
+priv fn Taken.touches(taken: Taken, span: (f64, f64)) -> bool {
+    span.0 < taken.to && taken.from < span.1
+}
+
+/// Claims the space of a label. It returns false when the label touches the last one.
+priv fn Taken.claim(mut taken: Taken, span: (f64, f64)) -> bool {
+    assert span.0 < span.1
+    if taken.touches(span) { return false }
+    taken.from = span.0
+    taken.to = span.1
+    true
+}
+
+/// Returns the lines of a label. Only the wrap mode has more than one.
+priv fn label_lines(
+    track: Track, label: str, limit: f64, style: sanguine.theme.Type,
+) -> Vec<str> {
+    if !(track.options.labeling is .Wrap) || !track.is_level { return [label.clone()] }
+    sanguine.text.wrap(label, style.size, style.weight, std.f64.max(limit - 4.0, 8.0))
+}
+
+/// Returns the width and the height of a label, after its rotation.
+priv fn label_box(track: Track, label: str, limit: f64, style: sanguine.theme.Type) -> (f64, f64) {
+    let lines = label_lines(track, label, limit, style)
+    let width = 0.0
+    for line in lines {
+        width = std.f64.max(width, sanguine.text.width(line, style.size, style.weight))
+    }
+    let height = style.line * lines.len().to_f64()
+    if track.options.rotate == 0.0 { return (width, height) }
+    let angle = track.options.rotate.abs() * std.f64.PI / 180.0
+    // Labels at an angle lie beside each other, so only their height counts along the axis.
+    let along = std.f64.min(width, style.line / std.f64.max(angle.sin(), 0.05))
+    (along, width * angle.sin() + style.size * angle.cos())
+}
+
+/// Places the gridlines, the labels, and the title of one axis.
+priv fn place_axis(
+    plan: Plan, t: u64, frame: Frame, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    let track = plan.tracks[t]
+    let scale = frame.scales[t]
+    for tick in track.ticks {
+        let at = scale.px(tick.at)
+        let is_zero = tick.at == 0.0 && track.is_value && track.kind is .Number(_)
+        let part = if is_zero { sanguine.scene.Part.Baseline } else { sanguine.scene.Part.Grid }
+        // The first axis of values keeps its zero line without a grid.
+        let is_drawn = track.options.grid ?? false
+        let is_main = track.options.name == "x" || track.options.name == "y"
+        if is_drawn || is_zero && is_main && !track.options.is_hidden {
+            scene.grid.push(line_across(!track.is_level, part, at, scene.plot))
+        }
+    }
+    if !track.options.is_hidden && !track.ticks.is_empty() {
+        let labels = choose_labels(track, frame.seats[t], scale, theme, scene)
+        for label in labels {
+            place_axis_label(track, frame.seats[t], label, scale, theme, mut scene)
+        }
+    }
+    if !track.options.title.is_empty() { place_axis_title(track, frame.seats[t], theme, mut scene) }
+}
+
+/// Returns a line through the plot at one value.
+priv fn line_across(
+    is_level: bool, part: sanguine.scene.Part, at: f64, plot: sanguine.scene.Rect,
+) -> sanguine.scene.Line {
+    assert at.is_finite()
+    if is_level {
+        .{ part, x1: plot.x, y1: at, x2: plot.x + plot.width, y2: at }
+    } else {
+        .{ part, x1: at, y1: plot.y, x2: at, y2: plot.y + plot.height }
+    }
+}
+
+/// Picks the ticks that show a label, with the text that fits.
+priv fn choose_labels(
+    track: Track, seat: Seat, scale: sanguine.scale.Scale, theme: sanguine.theme.Theme,
+    scene: sanguine.scene.Scene,
+) -> Vec<Tick> {
+    let style = theme.type_of(.AxisLabel)
+    let count = track.ticks.len()
+    let length = if track.is_level { scene.plot.width } else { scene.plot.height }
+    let band = if track.kind is .Category { scale.unit() } else { length / count.to_f64() }
+    let step = track.options.every ?? 1
+    let limit = if track.is_level { scene.plot.width } else { theme.metrics.row * 7.0 }
+    let boxes = [label_box(track, tick.label, band, style) for tick in track.ticks]
+    let needed = 0.0
+    for box in boxes { needed = std.f64.max(needed, if track.is_level { box.0 } else { box.1 }) }
+    needed += track.options.min_gap ?? (if track.is_level { 4.0 } else { 0.0 })
+    let is_auto = track.options.labeling is .Auto && track.options.every.is_none()
+    if is_auto && track.kind is .Category && needed > band {
+        // A short list names things, and each name matters. A long list is usually a sequence.
+        let is_short = track.is_level && count <= 12 && band >= 36.0 && track.options.rotate == 0.0
+        if is_short { limit = band - 4.0 }
+        else {
+            step = std.num.max((needed / band).ceil().to_u64(), 1)
+            if track.is_level { step = std.num.max(step, (count + 6) / 7) }
+        }
+    }
+    let chosen: Vec<Tick> = []
+    let edges = (theme.metrics.padding, scene.width - theme.metrics.padding)
+    let is_kept = keep_labels(track, scale, boxes, step, edges)
+    for i in 0..count {
+        if !is_kept[i] { continue }
+        let tick = track.ticks[i]
+        let room = limit
+        if is_short_list(track, count) {
+            // The first and the last name move onto the card, so they have less space.
+            let at = scale.px(tick.at)
+            let left = std.f64.max(at - band / 2.0, edges.0)
+            let right = std.f64.min(at + band / 2.0, edges.1)
+            room = std.f64.min(limit, right - left - 4.0)
+        }
+        if track.is_level && track.options.rotate != 0.0 {
+            let at = scale.px(tick.at)
+            let far = if leans_left(track, seat.side) { at } else { scene.width - at }
+            room = (far - EDGE + 1.0) / std.f64.max(lean(track), 0.01)
+        }
+        let text = if track.options.labeling is .Wrap && track.options.rotate == 0.0 {
+            tick.label.clone()
+        } else {
+            sanguine.text.fit(tick.label, style.size, style.weight, room)
+        }
+        if !text.is_empty() { chosen.push(.{ at: tick.at, label: text }) }
+    }
+    chosen
+}
+
+/// Applies the mode of an axis: which labels stay when they do not all fit.
+priv fn keep_labels(
+    track: Track, scale: sanguine.scale.Scale, boxes: [(f64, f64)], step: u64, edges: (f64, f64),
+) -> Vec<bool> {
+    assert step >= 1
+    let count = boxes.len
+    let kept = Vec.filled<bool>(count, false)
+    let gap = track.options.min_gap ?? (if track.is_level { 4.0 } else { 0.0 })
+    let taken = Taken { is_level: track.is_level, gap }
+    let spans: Vec<(f64, f64)> = []
+    for i in 0..count {
+        let at = move_inside(track, scale.px(track.ticks[i].at), boxes[i].0 / 2.0, edges)
+        spans.push(taken.span(at, boxes[i]))
+    }
+    match track.options.labeling {
+        .All => { for i in 0..count { kept[i] = i % step == 0 } }
+        // Names shorten later, so the ones that a short list keeps always fit.
+        .Auto | .Start | .Wrap => {
+            for i in 0..count {
+                if i % step == 0 { kept[i] = is_short_list(track, count) || taken.claim(spans[i]) }
+            }
+        }
+        .End => {
+            for k in 0..count {
+                let i = count - 1 - k
+                if k % step == 0 { kept[i] = taken.claim(spans[i]) }
+            }
+        }
+        .Both => {
+            kept[count - 1] = true
+            let last = Taken { from: spans[count - 1].0, to: spans[count - 1].1, ..taken }
+            for i in 0..count - 1 {
+                if i % step == 0 && !last.touches(spans[i]) { kept[i] = taken.claim(spans[i]) }
+            }
+        }
+        .Even => {
+            let every = step
+            while every < count {
+                let trial = Taken { is_level: track.is_level, gap }
+                for i in 0..count {
+                    if i % every == 0 && !trial.claim(spans[i]) { break }
+                } else {
+                    break
+                }
+                every += 1
+            }
+            for i in 0..count { kept[i] = i % every == 0 }
+        }
+    }
+    kept
+}
+
+/// Moves the middle of a label so that its ends stay between the edges of the card.
+priv fn move_inside(track: Track, at: f64, half: f64, edges: (f64, f64)) -> f64 {
+    // A number has its label exactly at its place, and the layout keeps space for the outer ones.
+    let is_exact = track.is_value && !(track.kind is .Category)
+    if track.options.is_inside || !track.is_level || is_exact { return at }
+    let lowest = edges.0 + half
+    std.f64.clamp(at, lowest, std.f64.max(edges.1 - half, lowest))
+}
+
+/// Returns whether the names of an axis shorten until they fit.
+priv fn is_short_list(track: Track, count: u64) -> bool {
+    let is_auto = track.options.labeling is .Auto && track.options.rotate == 0.0
+    is_auto && track.is_level && track.kind is .Category && count <= 12
+}
+
+priv fn place_axis_label(
+    track: Track, seat: Seat, tick: Tick, scale: sanguine.scale.Scale, theme: sanguine.theme.Theme,
+    mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(.AxisLabel)
+    let plot = scene.plot
+    let gap = theme.metrics.label_gap
+    let at = scale.px(tick.at)
+    let inside: f64 = if track.options.is_inside { -1.0 } else { 1.0 }
+    let label = sanguine.scene.Text {
+        part: .AxisLabel, anchor: .Middle, x: at, y: at + style.size * 0.35,
+        text: tick.label.clone(), rotate: track.options.rotate,
+    }
+    match seat.side {
+        .Right => {
+            label.anchor = if inside > 0.0 { .Start } else { .End }
+            label.x = plot.x + plot.width + (seat.offset + gap) * inside
+        }
+        .Left => {
+            label.anchor = if inside > 0.0 { .End } else { .Start }
+            label.x = plot.x - (seat.offset + gap) * inside
+        }
+        .Bottom | .Top => { place_level_label(track, seat, label, scale, theme, mut scene); return }
+    }
+    // A label inside the plot sits on its gridline.
+    if inside < 0.0 { label.y = at - 4.0 }
+    scene.texts.push(label)
+}
+
+/// Places a label below or above the plot, with every line of a wrapped name.
+priv fn place_level_label(
+    track: Track, seat: Seat, move label: sanguine.scene.Text, scale: sanguine.scale.Scale,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(.AxisLabel)
+    let plot = scene.plot
+    let gap = theme.metrics.label_gap
+    let is_below = seat.side is .Bottom
+    let edge = if is_below { plot.y + plot.height } else { plot.y }
+    let away = seat.offset + gap
+    if track.options.is_inside { away = -gap }
+    let rises = !is_below != track.options.is_inside
+    let y = if is_below { edge + away + style.size * 0.85 } else { edge - away - style.size * 0.15 }
+    if track.options.is_inside {
+        if is_below {
+            y = edge - gap
+        } else {
+            y = edge + gap + style.size * 0.7
+        }
+    }
+    if label.rotate != 0.0 {
+        // The end of the text that lies next to the axis touches its tick.
+        label.anchor = if leans_left(track, seat.side) { .End } else { .Start }
+        label.y = if rises { y } else { y - style.size * 0.35 }
+        scene.texts.push(label)
+        return
+    }
+    let band = if track.kind is .Category { scale.unit() } else { plot.width }
+    let lines = label_lines(track, label.text, band, style)
+    if rises { y -= style.line * (lines.len().to_f64() - 1.0) }
+    for line in lines {
+        let half = sanguine.text.width(line, style.size, style.weight) / 2.0
+        let edges = (theme.metrics.padding, scene.width - theme.metrics.padding)
+        let x = move_inside(track, label.x, half, edges)
+        scene.texts.push(.{ part: .AxisLabel, anchor: .Middle, x, y, text: line.clone() })
+        y += style.line
+    }
+}
+
+/// Places the title of an axis. An upright axis has it on top of its labels, where it reads level.
+priv fn place_axis_title(
+    track: Track, seat: Seat, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(.AxisTitle)
+    let plot = scene.plot
+    let title = sanguine.scene.Text {
+        part: .AxisTitle, anchor: .Middle, x: plot.x + plot.width / 2.0, y: 0.0,
+        text: track.options.title.clone(),
+    }
+    let far = seat.offset + seat.space
+    match seat.side {
+        .Bottom => { title.y = plot.y + plot.height + far - style.size * 0.25 }
+        .Top => { title.y = plot.y - far + style.size * 0.8 }
+        .Left | .Right => {
+            let is_left = seat.side is .Left
+            if track.options.is_title_turned {
+                title.rotate = -90.0
+                title.y = plot.y + plot.height / 2.0
+                if is_left {
+                    title.x = plot.x - far + style.size * 0.8
+                } else {
+                    title.x = plot.x + plot.width + far
+                }
+            } else {
+                title.anchor = if is_left { .Start } else { .End }
+                title.x = if is_left { plot.x - far } else { plot.x + plot.width + far }
+                title.y = plot.y - style.line
+            }
+        }
+    }
+    scene.texts.push(title)
+}

@@ -26,5 +26,101 @@
   {
     "name": "signed",
     "args": ["accounts.json"]
+  },
+  {
+    "name": "band",
+    "args": ["band.json"]
+  },
+  {
+    "name": "bars-text",
+    "args": ["bars-text.json"]
+  },
+  {
+    "name": "before-after",
+    "args": ["before-after.json"]
+  },
+  {
+    "name": "errors",
+    "args": ["errors.json"]
+  },
+  {
+    "name": "gaps-curves",
+    "args": ["gaps-curves.json"]
+  },
+  {
+    "name": "heatmap",
+    "args": ["heatmap.json"]
+  },
+  {
+    "name": "labels",
+    "args": ["labels.json"]
+  },
+  {
+    "name": "lines",
+    "args": ["lines.json"]
+  },
+  {
+    "name": "log",
+    "args": ["log.json"]
+  },
+  {
+    "name": "lollipop",
+    "args": ["lollipop.json"]
+  },
+  {
+    "name": "percent-area",
+    "args": ["percent-area.json"]
+  },
+  {
+    "name": "positions",
+    "args": ["positions.json"]
+  },
+  {
+    "name": "reference",
+    "args": ["reference.json"]
+  },
+  {
+    "name": "reversed",
+    "args": ["reversed.json"]
+  },
+  {
+    "name": "rotate-wrap",
+    "args": ["rotate-wrap.json"]
+  },
+  {
+    "name": "scatter",
+    "args": ["scatter.json"]
+  },
+  {
+    "name": "stack-area",
+    "args": ["stack-area.json"]
+  },
+  {
+    "name": "stream",
+    "args": ["stream.json"]
+  },
+  {
+    "name": "symbols",
+    "args": ["symbols.json"]
+  },
+  {
+    "name": "time-bars",
+    "args": ["time-bars.json"]
+  },
+  {
+    "name": "time",
+    "args": ["time.json"]
+  },
+  {
+    "name": "turned",
+    "args": ["turned.json"]
+  },
+  {
+    "name": "two-axes",
+    "args": ["two-axes.json"]
+  },
+  {
+    "name": "vertical-line",
+    "args": ["vertical-line.json"]
   }
 ]

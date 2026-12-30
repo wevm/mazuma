@@ -1,0 +1,1 @@
+{"title": "Long Names", "data": [{"n": "North American Partners", "v": 42}, {"n": "European Resellers Group", "v": 31}, {"n": "Asia Pacific Direct", "v": 27}, {"n": "Latin America Channel", "v": 18}, {"n": "Middle East and Africa", "v": 12}], "marks": [{"type": "bar", "x": "n", "y": "v"}], "axes": {"x": {"labels": "wrap"}, "y": {"title": "Deals"}}}

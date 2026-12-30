@@ -1,0 +1,356 @@
+namespace sanguine.layout
+
+/// The distance between a mark and its label.
+priv const LABEL_GAP: f64 = 5.0
+
+/// Space for the labels of values past the ends of the bars.
+@derive(Copy)
+priv struct Room { left: f64 = 0.0, right: f64 = 0.0, bottom: f64 = 0.0 }
+
+/// Returns whether the author chose the place of the labels.
+priv fn is_placed(mark: sanguine.chart.Mark) -> bool {
+    let .Some(label) = mark.label else { return false }
+    label.position.is_some() || !label.text.is_empty()
+}
+
+/// Measures the value labels past the bars. A label above a bar uses the gap below the header.
+priv fn label_room(
+    chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme,
+) -> Room fails { sanguine.Error } {
+    let style = theme.type_of(.ValueLabel)
+    let room = Room {}
+    for i in 0..plan.entries.len() {
+        let entry = plan.entries[i]
+        let mark = chart.marks[entry.mark]
+        let place = plan.places[entry.mark]
+        if !(mark.kind is .Bar(_)) || !entry.is_outer { continue }
+        if plan.tracks[value_track(place)].is_percent { continue }
+        let .Some(label) = mark.label.clone() else { continue }
+        if label.position.is_some() { continue }
+        let text = entry_text(chart, plan, i, label)?
+        let width = sanguine.text.width(text, style.size, style.weight) + LABEL_GAP
+        let grows = (entry.to >= entry.from) != plan.tracks[value_track(place)].options.is_reversed
+        if place.is_upright { if !grows { room.bottom = style.line } }
+        else if grows { room.right = std.f64.max(room.right, width) }
+        else { room.left = std.f64.max(room.left, width) }
+    }
+    assert room.right >= 0.0
+    room
+}
+
+/// A range shows its length, and a stack shows its sum. Its inner parts show their own value.
+priv fn label_value(entry: Entry, is_own: bool) -> f64 {
+    if entry.is_range || is_own || !entry.is_stacked { entry.value ?? 0.0 } else { entry.to }
+}
+
+/// Returns the largest count of decimals among the labels of a mark.
+priv fn label_places(plan: Plan, m: u64, is_own: bool) -> u64 {
+    let most: u64 = 0
+    for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
+        let entry = plan.entries[i]
+        if entry.value.is_none() || !entry.is_outer && !is_own { continue }
+        most = std.num.max(most, sanguine.number.places(label_value(entry, is_own)))
+    }
+    for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+        if plan.spots[i].value is .Some(value) {
+            most = std.num.max(most, sanguine.number.places(value))
+        }
+    }
+    most
+}
+
+/// The words that a template can name.
+priv struct Words { name: str, category: str, value: f64, share: f64, places: u64 }
+
+/// Returns the text beside a bar or a point of a line.
+priv fn entry_text(
+    chart: sanguine.chart.Chart, plan: Plan, i: u64, label: sanguine.chart.Label,
+) -> str fails { sanguine.Error } {
+    let entry = plan.entries[i]
+    let place = plan.places[entry.mark]
+    let is_own = is_placed(chart.marks[entry.mark]) || !(chart.marks[entry.mark].kind is .Bar(_))
+    let words = Words {
+        name: plan.series[entry.series].name.clone(),
+        category: position_name(plan.tracks[base_track(place)], entry.base),
+        value: label_value(entry, is_own),
+        share: entry.share,
+        places: label_places(plan, entry.mark, is_own),
+    }
+    fill_template(chart, plan, entry.mark, entry.row, label.text, words)?
+}
+
+/// Replaces each name in braces. An empty template writes the value.
+priv fn fill_template(
+    chart: sanguine.chart.Chart, plan: Plan, m: u64, row: u64, template: str, words: Words,
+) -> str fails { sanguine.Error } {
+    let path = "marks[${m}]"
+    let own = parse_format(chart.marks[m].format, "${path}.format")?
+    let format = own ?? value_format(plan, value_track(plan.places[m]))?
+    if template.is_empty() { return format.label(words.value, words.places) }
+    let out = ""
+    let rest = template.clone()
+    for _ in 0..64 {
+        let .Some(open) = find_text(rest, "{") else { break }
+        out.push(rest[0..open])
+        let .Some(length) = find_text(rest[open..].clone(), "}") else {
+            fail refuse("${path}.label", "a brace opens and does not close")
+        }
+        let key = rest[open + 1..open + length].clone()
+        out.push(template_value(chart, m, row, key, format, words)?)
+        rest = rest[open + length + 1..].clone()
+    }
+    out.push(rest)
+    out
+}
+
+priv fn find_text(text: str, part: str) -> Option<u64> {
+    try { .Some(text.find(part)?) } catch { std.NotFound { .. } => .None }
+}
+
+/// Returns one value of a template, such as `value` or `price:$,.2f`.
+priv fn template_value(
+    chart: sanguine.chart.Chart, m: u64, row: u64, key: str, format: sanguine.number.Format,
+    words: Words,
+) -> str fails { sanguine.Error } {
+    let path = "marks[${m}].label"
+    let name = key.clone()
+    let own = format.clone()
+    let is_formatted = false
+    if find_text(key, ":") is .Some(at) {
+        name = key[0..at].clone()
+        own = parse_format(.Some(key[at + 1..].clone()), path)? ?? format.clone()
+        is_formatted = true
+    }
+    match name {
+        "category" => words.category.clone(),
+        "name" => words.name.clone(),
+        "percent" => {
+            let share = if is_formatted { own.clone() } else { sanguine.number.Format.percent() }
+            share.text(words.share)
+        }
+        "value" => {
+            if is_formatted { own.text(words.value) } else { own.label(words.value, words.places) }
+        }
+        _ => {
+            let data = rows_of(chart, m)
+            let column = find_column(data, name, path)?
+            match data.cell(column, row) {
+                .Empty => "",
+                .Number(value) => own.text(value),
+                .Text(text) => text.clone(),
+            }
+        }
+    }
+}
+
+/// Labels a bar or a point of a line.
+priv fn label_entry(
+    chart: sanguine.chart.Chart, plan: Plan, i: u64, rect: sanguine.scene.Rect, step: f64,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert i < plan.entries.len()
+    let entry = plan.entries[i]
+    let mark = chart.marks[entry.mark]
+    let .Some(label) = mark.label.clone() else { return }
+    let place = plan.places[entry.mark]
+    let text = entry_text(chart, plan, i, label)?
+    let style = theme.type_of(.ValueLabel)
+    let grows = (entry.to >= entry.from) != plan.tracks[value_track(place)].options.is_reversed
+    let is_bar = mark.kind is .Bar(_)
+    let position = label.position ?? (if !is_bar { .Top }
+        else if place.is_upright { if grows { .Top } else { .Bottom } }
+        else { if grows { .Right } else { .Left } })
+    if is_bar && label.position.is_none() {
+        // A label wider than its bar would touch the next one.
+        let width = sanguine.text.width(text, style.size, style.weight)
+        let is_alone = plan.tracks[base_track(place)].slots.names.len() <= 1
+        let band = if is_alone { step / 0.68 } else { step }
+        if place.is_upright && width > band || !place.is_upright && step < style.size { return }
+    }
+    let behind = sanguine.scene.Behind.Series { index: entry.series, shade: .None }
+    if !is_bar { behind = .Card }
+    push_label(label, position, text, rect, behind, .ValueLabel, theme, mut scene)
+}
+
+/// Labels a dot, a cell, or the place of a text mark.
+priv fn label_spot(
+    chart: sanguine.chart.Chart, plan: Plan, i: u64, rect: sanguine.scene.Rect,
+    preset: sanguine.chart.Position, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert i < plan.spots.len()
+    let spot = plan.spots[i]
+    let mark = chart.marks[spot.mark]
+    let .Some(label) = mark.label.clone() else { return }
+    let text = spot.text.clone()
+    if text.is_empty() {
+        if spot.value.is_none() && label.text.is_empty() { return }
+        let place = plan.places[spot.mark]
+        let at = if place.is_upright { spot.x1 } else { spot.y1 }
+        if mark.kind is .Cell && at.is_finite() {
+            let far = if place.is_upright { spot.x2 } else { spot.y2 }
+            at = (at + far) / 2.0
+        }
+        let category = ""
+        if at.is_finite() { category = position_name(plan.tracks[base_track(place)], at) }
+        let words = Words {
+            name: if spot.series is .Some(s) { plan.series[s].name.clone() } else { "" },
+            category,
+            value: spot.value ?? 0.0,
+            share: spot.shade ?? 0.0,
+            places: label_places(plan, spot.mark, true),
+        }
+        text = fill_template(chart, plan, spot.mark, spot.row, label.text, words)?
+    }
+    let behind = sanguine.scene.Behind.Card
+    if mark.kind is .Cell && spot.series is .Some(index) {
+        behind = .Series { index, shade: spot.shade }
+    }
+    let position = label.position ?? preset
+    let part = sanguine.scene.Part.ValueLabel
+    let first = scene.texts.len()
+    if mark.kind is .Text(options) && options.max_width is .Some(limit) {
+        let style = theme.type_of(part)
+        let lines = sanguine.text.wrap(text, style.size, style.weight, limit)
+        for k in 0..lines.len() {
+            let shift = (k.to_f64() - (lines.len().to_f64() - 1.0) / 2.0) * style.line
+            let line = sanguine.chart.Label { dy: label.dy + shift, ..label.clone() }
+            push_label(line, position, lines[k], rect, behind, part, theme, mut scene)
+        }
+    } else { push_label(label, position, text, rect, behind, part, theme, mut scene) }
+    if mark.kind is .Text(_) {
+        for k in first..scene.texts.len() { scene.texts[k].fill = fixed_fill(mark) }
+    }
+}
+
+/// Labels a reference line.
+/// The label sits at the start of a level line.
+/// The label sits on top of an upright line.
+priv fn label_rule(
+    chart: sanguine.chart.Chart, plan: Plan, i: u64, line: sanguine.scene.Line, is_level: bool,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    assert i < plan.spots.len()
+    let spot = plan.spots[i]
+    let .Some(label) = chart.marks[spot.mark].label.clone() else { return }
+    let words = Words { name: "", category: "", value: spot.value ?? 0.0, share: 0.0, places: 2 }
+    let text = fill_template(chart, plan, spot.mark, spot.row, label.text, words)?
+    let part = sanguine.scene.Part.RuleLabel
+    if label.position is .Some(position) {
+        let rect = sanguine.scene.Rect {
+            x: std.f64.min(line.x1, line.x2), y: std.f64.min(line.y1, line.y2),
+            width: (line.x2 - line.x1).abs(), height: (line.y2 - line.y1).abs(),
+        }
+        push_label(label, position, text, rect, .Card, part, theme, mut scene)
+        return
+    }
+    let x = if is_level { std.f64.min(line.x1, line.x2) + 2.0 } else { line.x1 }
+    let y = if is_level { line.y1 - LABEL_GAP } else { std.f64.min(line.y1, line.y2) - 6.0 }
+    scene.texts.push(.{
+        part, anchor: if is_level { .Start } else { .Middle }, x: x + label.dx, y: y + label.dy,
+        text, rotate: label.rotate,
+    })
+}
+
+/// Places a label beside or inside a rectangle.
+priv fn push_label(
+    label: sanguine.chart.Label, position: sanguine.chart.Position, text: str,
+    rect: sanguine.scene.Rect, behind: sanguine.scene.Behind, part: sanguine.scene.Part,
+    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(part)
+    let rise = style.size * 0.7
+    let middle = rect.y + rect.height / 2.0 + rise / 2.0
+    let left = rect.x + LABEL_GAP
+    let right = rect.x + rect.width - LABEL_GAP
+    let top = rect.y + LABEL_GAP + rise
+    let low = rect.y + rect.height - LABEL_GAP
+    let center = rect.x + rect.width / 2.0
+    let spot: (sanguine.scene.Anchor, f64, f64) = match position {
+        .Top => (.Middle, center, rect.y - LABEL_GAP),
+        .Bottom => (.Middle, center, rect.y + rect.height + LABEL_GAP + rise),
+        .Left => (.End, rect.x - LABEL_GAP, middle),
+        .Right => (.Start, rect.x + rect.width + LABEL_GAP, middle),
+        .Center => (.Middle, center, middle),
+        .InsideTop => (.Middle, center, top),
+        .InsideBottom => (.Middle, center, low),
+        .InsideLeft => (.Start, left, middle),
+        .InsideRight => (.End, right, middle),
+        .InsideTopLeft => (.Start, left, top),
+        .InsideTopRight => (.End, right, top),
+        .InsideBottomLeft => (.Start, left, low),
+        .InsideBottomRight => (.End, right, low),
+    }
+    let is_outside = position is .Top | .Bottom | .Left | .Right
+    let x = spot.1 + label.dx
+    let y = spot.2 + label.dy
+    let box: Option<sanguine.scene.Rect> = .None
+    if label.background {
+        let width = sanguine.text.width(text, style.size, style.weight)
+        let start = match spot.0 { .Start => x, .Middle => x - width / 2.0, .End => x - width }
+        box = .Some(.{ x: start - 4.0, y: y - rise - 4.0, width: width + 8.0, height: rise + 8.0 })
+    }
+    scene.texts.push(.{
+        part, anchor: spot.0, x, y, text: text.clone(), rotate: label.rotate,
+        behind: if is_outside { .Card } else { behind }, box, is_optional: label.position.is_none(),
+    })
+}
+
+/// The space of a text on the card.
+@derive(Copy)
+priv struct Extent { left: f64, right: f64, top: f64, low: f64 }
+
+priv fn extent_of(text: sanguine.scene.Text, theme: sanguine.theme.Theme) -> Extent {
+    let style = theme.type_of(text.part)
+    let width = sanguine.text.width(text.text, style.size, style.weight)
+    let left = match text.anchor {
+        .Start => text.x,
+        .Middle => text.x - width / 2.0,
+        .End => text.x - width,
+    }
+    Extent { left, right: left + width, top: text.y - style.size * 0.75, low: text.y }
+}
+
+/// The height of one row of texts. A text touches its own row and the ones beside it.
+priv const LABEL_ROW: f64 = 16.0
+
+/// Moves labels onto the card, and leaves out each one that would cover another text.
+priv fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene) {
+    let count = (scene.height / LABEL_ROW).ceil().to_u64() + 3
+    let rows = Vec.filled<Vec<Extent>>(count, [])
+    for text in scene.texts {
+        if text.is_optional || text.rotate != 0.0 { continue }
+        let extent = extent_of(text, theme)
+        rows[row_of(extent, count)].push(extent)
+    }
+    let kept: Vec<sanguine.scene.Text> = []
+    for text in scene.texts {
+        if !text.is_optional || text.rotate != 0.0 { kept.push(text.clone()); continue }
+        let extent = extent_of(text, theme)
+        let shift = std.f64.max(2.0 - extent.left, 0.0)
+        if shift == 0.0 { shift = std.f64.min(scene.width - 2.0 - extent.right, 0.0) }
+        extent.left += shift
+        extent.right += shift
+        if extent.left < 0.0 || extent.top < 0.0 || extent.low > scene.height { continue }
+        let row = row_of(extent, count)
+        let is_free = true
+        for near in row - 1..row + 2 {
+            for other in rows[near] { if covers(extent, other) { is_free = false } }
+        }
+        if !is_free { continue }
+        rows[row].push(extent)
+        let moved = text.clone()
+        moved.x += shift
+        kept.push(moved)
+    }
+    scene.texts = kept
+}
+
+priv fn row_of(extent: Extent, count: u64) -> u64 {
+    assert count >= 3
+    let row = std.f64.clamp((extent.low / LABEL_ROW).floor(), 0.0, count.to_f64() - 3.0)
+    row.to_u64() + 1
+}
+
+priv fn covers(a: Extent, b: Extent) -> bool {
+    a.left < b.right + 2.0 && b.left < a.right + 2.0 && a.top < b.low && b.top < a.low
+}

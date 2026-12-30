@@ -1,0 +1,76 @@
+{
+ "title": "Payment Mix",
+ "data": [
+  {
+   "m": "Jan",
+   "card": 30,
+   "bank": 22,
+   "wallet": 8,
+   "cash": 14
+  },
+  {
+   "m": "Feb",
+   "card": 33,
+   "bank": 23,
+   "wallet": 12,
+   "cash": 13
+  },
+  {
+   "m": "Mar",
+   "card": 36,
+   "bank": 24,
+   "wallet": 16,
+   "cash": 12
+  },
+  {
+   "m": "Apr",
+   "card": 39,
+   "bank": 25,
+   "wallet": 20,
+   "cash": 11
+  },
+  {
+   "m": "May",
+   "card": 42,
+   "bank": 26,
+   "wallet": 24,
+   "cash": 10
+  },
+  {
+   "m": "Jun",
+   "card": 45,
+   "bank": 27,
+   "wallet": 28,
+   "cash": 9
+  },
+  {
+   "m": "Jul",
+   "card": 48,
+   "bank": 28,
+   "wallet": 32,
+   "cash": 8
+  },
+  {
+   "m": "Aug",
+   "card": 51,
+   "bank": 29,
+   "wallet": 36,
+   "cash": 7
+  }
+ ],
+ "legend": "right",
+ "marks": [
+  {
+   "type": "area",
+   "x": "m",
+   "y": [
+    "card",
+    "bank",
+    "wallet",
+    "cash"
+   ],
+   "stack": true,
+   "offset": "percent"
+  }
+ ]
+}

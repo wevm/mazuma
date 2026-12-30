@@ -1,0 +1,167 @@
+{
+ "height": 460,
+ "marks": [
+  {
+   "type": "cell",
+   "x1": 2.5,
+   "x2": 7.5,
+   "y1": 2.5,
+   "y2": 7.5,
+   "label": {
+    "text": "top",
+    "position": "top"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 12.5,
+   "x2": 17.5,
+   "y1": 2.5,
+   "y2": 7.5,
+   "label": {
+    "text": "bottom",
+    "position": "bottom"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 22.5,
+   "x2": 27.5,
+   "y1": 2.5,
+   "y2": 7.5,
+   "label": {
+    "text": "left",
+    "position": "left"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 32.5,
+   "x2": 37.5,
+   "y1": 2.5,
+   "y2": 7.5,
+   "label": {
+    "text": "right",
+    "position": "right"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 42.5,
+   "x2": 47.5,
+   "y1": 2.5,
+   "y2": 7.5,
+   "label": {
+    "text": "center",
+    "position": "center"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 2.5,
+   "x2": 7.5,
+   "y1": 12.5,
+   "y2": 17.5,
+   "label": {
+    "text": "in top",
+    "position": "inside_top"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 12.5,
+   "x2": 17.5,
+   "y1": 12.5,
+   "y2": 17.5,
+   "label": {
+    "text": "in bottom",
+    "position": "inside_bottom"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 22.5,
+   "x2": 27.5,
+   "y1": 12.5,
+   "y2": 17.5,
+   "label": {
+    "text": "in left",
+    "position": "inside_left"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 32.5,
+   "x2": 37.5,
+   "y1": 12.5,
+   "y2": 17.5,
+   "label": {
+    "text": "in right",
+    "position": "inside_right"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 42.5,
+   "x2": 47.5,
+   "y1": 12.5,
+   "y2": 17.5,
+   "label": {
+    "text": "in top left",
+    "position": "inside_top_left"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 2.5,
+   "x2": 7.5,
+   "y1": 22.5,
+   "y2": 27.5,
+   "label": {
+    "text": "in top right",
+    "position": "inside_top_right"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 12.5,
+   "x2": 17.5,
+   "y1": 22.5,
+   "y2": 27.5,
+   "label": {
+    "text": "in bottom left",
+    "position": "inside_bottom_left"
+   }
+  },
+  {
+   "type": "cell",
+   "x1": 22.5,
+   "x2": 27.5,
+   "y1": 22.5,
+   "y2": 27.5,
+   "label": {
+    "text": "in bottom right",
+    "position": "inside_bottom_right"
+   }
+  }
+ ],
+ "axes": {
+  "x": {
+   "domain": [
+    0,
+    50
+   ],
+   "hidden": true,
+   "grid": false
+  },
+  "y": {
+   "domain": [
+    0,
+    30
+   ],
+   "hidden": true,
+   "grid": false,
+   "reverse": true
+  }
+ }
+}

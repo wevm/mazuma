@@ -1,16 +1,22 @@
 namespace sanguine.layout
 
 /// The smallest side of the area that holds the marks.
-priv const PLOT_MIN: f64 = 40.0
+priv const PLOT_MIN: f64 = 16.0
 
-/// The value axis: its ends, and the values that it names.
-priv struct ValueAxis {
-    lo: f64
-    hi: f64
-    ticks: Vec<f64> = []
-    labels: Vec<str> = []
-    is_hidden: bool = false
-    has_grid: bool = true
+/// Space on the four sides of the plot.
+@derive(Copy)
+priv struct Sides { left: f64 = 0.0, right: f64 = 0.0, top: f64 = 0.0, bottom: f64 = 0.0 }
+
+/// The place of one axis: its side, and its distance from the plot.
+@derive(Copy)
+priv struct Seat { side: sanguine.chart.Side, offset: f64 = 0.0, space: f64 = 0.0 }
+
+/// Everything that places marks: the scales and the seats of the axes.
+priv struct Frame {
+    scales: Vec<sanguine.scale.Scale> = []
+    seats: Vec<Seat> = []
+    /// Space below the plot for the labels of bars that hang down.
+    room: Room
 }
 
 /// Places every part of a chart.
@@ -19,27 +25,24 @@ pub fn arrange(
 ) -> sanguine.scene.Scene fails { sanguine.Error } {
     check_size(chart)?
     let plan = make_plan(chart)?
-    let axis = make_axis(chart, plan)?
+    make_domains(chart, mut plan)?
     let scene = sanguine.scene.Scene {
         width: chart.width,
         height: chart.height ?? 0.0,
         plot: EMPTY,
-        categories: plan.categories.clone(),
-        series: plan.series.clone(), grid: [], bars: [], rules: [], swatches: [], texts: [],
-        description: describe(chart, plan),
+        categories: base_names(plan),
+        series: plan.series.clone(),
+        grid: [], items: [], swatches: [], texts: [],
+        description: describe(chart, plan)?,
     }
-    let top = place_header(chart, plan, theme, mut scene)
-    let legend = measure_legend(chart, plan, theme)
-    place_plot(chart, plan, axis, theme, top, legend, mut scene)?
-    place_value_axis(plan, axis, theme, mut scene)
-    place_categories(chart, plan, theme, mut scene)
-    place_bars(chart, plan, axis, theme, mut scene)
-    place_rules(chart, plan, axis, mut scene)?
-    if legend > 0.0 {
-        let y = scene.height - theme.metrics.padding - legend
-        place_legend(plan, theme, y, mut scene)
-    }
-    assert scene.bars.len() == plan.entries.len()
+    let top = place_header(chart, plan, theme, mut scene)?
+    let frame = Frame { room: label_room(chart, plan, theme)? }
+    place_plot(chart, plan, theme, top, mut frame, mut scene)?
+    for t in 0..plan.tracks.len() { place_axis(plan, t, frame, theme, mut scene) }
+    for m in 0..chart.marks.len() { place_mark(chart, plan, m, frame, theme, mut scene)? }
+    settle_labels(theme, mut scene)
+    assert scene.plot.width > 0.0
+    assert scene.plot.height > 0.0
     scene
 }
 
@@ -62,81 +65,264 @@ priv fn is_size(px: f64) -> bool {
     px >= sanguine.chart.SIZE_MIN && px <= sanguine.chart.SIZE_MAX
 }
 
-/// Chooses the ends of the value axis. Bars measure a length, so their axis includes zero.
-priv fn make_axis(chart: sanguine.chart.Chart, plan: Plan) -> ValueAxis fails { sanguine.Error } {
-    let options = if plan.vertical { chart.y } else { chart.x }
-    let path = if plan.vertical { "axes.y" } else { "axes.x" }
-    let x_path = if plan.vertical { "axes.x" } else { "axes.y" }
-    let category_axis = if plan.vertical { chart.x } else { chart.y }
-    check_category_axis(category_axis, x_path)?
-    let ends = value_ends(chart, plan)
-    let intervals = options.ticks ?? 3
-    let cover = sanguine.scale.Ticks.cover(ends.0, ends.1, intervals)
-    let axis = ValueAxis {
-        lo: options.lo ?? cover.value(0),
-        hi: options.hi ?? cover.value(cover.len() - 1),
-        is_hidden: options.hidden,
-        has_grid: options.grid ?? true,
+/// Decides the area for the marks, and the seat and the scale of each axis.
+priv fn place_plot(
+    chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme, top: f64,
+    mut frame: Frame, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    let pad = theme.metrics.padding
+    let legend = measure_legend(chart, plan, theme)
+    let sides = Sides { left: pad, right: pad, top, bottom: pad }
+    let gap = theme.metrics.legend_gap
+    match legend.side {
+        .Bottom => { if legend.height > 0.0 { sides.bottom += legend.height + gap } }
+        .Top => { if legend.height > 0.0 { sides.top += legend.height } }
+        .Left => { sides.left += legend.width + gap }
+        .Right => { sides.right += legend.width + gap }
     }
-    if axis.lo >= axis.hi { fail refuse("${path}.domain", "the data lies outside the domain") }
-    let ticks = sanguine.scale.Ticks.within(axis.lo, axis.hi, intervals)
-    let preset = if plan.is_percent {
-        sanguine.number.Format.percent()
-    } else {
-        sanguine.number.Format.plain()
+    if has_top_title(plan) { sides.top += theme.type_of(.AxisTitle).line + 4.0 }
+    let axes = Sides {}
+    for t in 0..plan.tracks.len() {
+        frame.seats.push(Seat { side: choose_side(plan, t, frame.seats) })
     }
-    let format = options.format.clone() ?? preset
-    for i in 0..ticks.len() {
-        axis.ticks.push(ticks.value(i))
-        axis.labels.push(format.tick(ticks.value(i), ticks.places()))
+    for t in 0..plan.tracks.len() {
+        if !plan.tracks[t].is_level { seat_axis(plan, t, 0.0, theme, mut frame, mut axes) }
     }
-    assert axis.ticks.len() == axis.labels.len()
-    axis
+    axes.left += frame.room.left
+    let over = overhangs(plan, frame, theme)
+    // The first label may use the padding of the card, because the labels of the names end there.
+    axes.left = std.f64.max(axes.left, over.0 - pad)
+    axes.right = std.f64.max(axes.right, over.1)
+    axes.right = std.f64.max(axes.right, frame.room.right)
+    let plot = sanguine.scene.Rect {
+        x: sides.left + axes.left, y: 0.0,
+        width: scene.width - sides.left - axes.left - sides.right - axes.right, height: 0.0,
+    }
+    if chart.margin is .Some(margin) {
+        plot.x = margin.left
+        plot.width = scene.width - margin.left - margin.right
+    }
+    else {
+        let turned = turned_room(plan, frame, plot, scene.width, theme)
+        plot.x += turned.0
+        plot.width -= turned.0 + turned.1
+    }
+    if plot.width < PLOT_MIN { fail refuse("width", "the chart is too narrow for its labels") }
+    axes.bottom += frame.room.bottom
+    for t in 0..plan.tracks.len() {
+        if plan.tracks[t].is_level { seat_axis(plan, t, plot.width, theme, mut frame, mut axes) }
+    }
+    plot.y = sides.top + axes.top
+    let rest = plot.y + sides.bottom + axes.bottom
+    let least = if legend.side is .Left | .Right { top + legend.height + pad } else { 0.0 }
+    let natural = std.f64.max(natural_height(plan, theme, scene.width, rest), least)
+    scene.height = chart.height ?? natural
+    plot.height = scene.height - rest
+    if chart.margin is .Some(margin) {
+        plot.y = margin.top
+        plot.height = scene.height - margin.top - margin.bottom
+    }
+    let is_beside = legend.side is .Left | .Right
+    if is_beside && legend.height > scene.height - top - pad {
+        fail refuse("height", "the chart is too low for its legend")
+    }
+    if plot.height < PLOT_MIN { fail refuse("height", "the chart is too low for its labels") }
+    scene.plot = plot
+    for track in plan.tracks { frame.scales.push(make_scale(track, plot, theme)) }
+    place_legend(plan, theme, legend, top, mut scene)
 }
 
-priv fn check_category_axis(axis: sanguine.chart.Axis, path: str) fails { sanguine.Error } {
-    let is_plain = axis.lo.is_none() && axis.hi.is_none() && axis.ticks.is_none()
-    if is_plain && axis.format.is_none() && axis.grid.is_none() { return }
-    fail refuse(path, "a category axis takes hidden, and the other keys need numbers")
+/// Returns a height for a chart without one. Names beside the plot need one row each.
+priv fn natural_height(plan: Plan, theme: sanguine.theme.Theme, width: f64, rest: f64) -> f64 {
+    let rows = 0.0
+    for track in plan.tracks {
+        if track.is_level || !(track.kind is .Category) { continue }
+        let slots = std.num.max(track.slots.names.len(), 1).to_f64().sqrt()
+        rows = std.f64.max(rows, track.names.names.len().to_f64() * slots * theme.metrics.row)
+    }
+    let natural = if rows > 0.0 { std.f64.max(rows, 80.0) + rest } else { width * 0.6 }
+    let least = std.f64.min(rest + 80.0, sanguine.chart.SIZE_MAX)
+    std.f64.clamp(natural, least, sanguine.chart.SIZE_MAX)
 }
 
-/// Returns a range that holds every bar and every rule.
-priv fn value_ends(chart: sanguine.chart.Chart, plan: Plan) -> (f64, f64) {
-    let lo = std.f64.INFINITY
-    let hi = std.f64.NEG_INFINITY
-    for entry in plan.entries {
-        lo = std.f64.min(lo, std.f64.min(entry.from, entry.to))
-        hi = std.f64.max(hi, std.f64.max(entry.from, entry.to))
-        if !entry.is_range { lo = std.f64.min(lo, 0.0); hi = std.f64.max(hi, 0.0) }
-    }
-    for mark in chart.marks {
-        if mark is .Rule(rule) && rule.on_x != plan.vertical && rule.at is .Number(value) {
-            lo = std.f64.min(lo, value)
-            hi = std.f64.max(hi, value)
+/// Returns the side of an axis. A second axis takes the side opposite to the first one.
+priv fn choose_side(plan: Plan, t: u64, seats: [Seat]) -> sanguine.chart.Side {
+    let track = plan.tracks[t]
+    if track.options.side is .Some(side) { return side }
+    for i in 0..seats.len {
+        if plan.tracks[i].is_level != track.is_level { continue }
+        return match seats[i].side {
+            .Bottom => .Top,
+            .Top => .Bottom,
+            .Left => .Right,
+            .Right => .Left,
         }
     }
-    if lo > hi { return (0.0, 1.0) }
-    if plan.is_percent {
-        // Values of zero alone still need an axis with a length.
-        let low: f64 = if lo < 0.0 { -1.0 } else { 0.0 }
-        return (low, if hi > 0.0 || low == 0.0 { 1.0 } else { 0.0 })
+    if track.is_level { return .Bottom }
+    // Value labels at the end of the plot lie next to the most recent values.
+    if track.kind is .Category { .Left } else { .Right }
+}
+
+/// Reserves the space of one axis past the ones that already sit on its side.
+priv fn seat_axis(
+    plan: Plan, t: u64, width: f64, theme: sanguine.theme.Theme, mut frame: Frame, mut axes: Sides,
+) {
+    let track = plan.tracks[t]
+    let space = axis_space(track, width, theme)
+    frame.seats[t].space = space
+    match frame.seats[t].side {
+        .Left => { frame.seats[t].offset = axes.left; axes.left += space }
+        .Right => { frame.seats[t].offset = axes.right; axes.right += space }
+        .Top => { frame.seats[t].offset = axes.top; axes.top += space }
+        .Bottom => { frame.seats[t].offset = axes.bottom; axes.bottom += space }
     }
-    // Doubles cannot tell ticks apart when the span is tiny beside the values.
-    let size = std.f64.max(lo.abs(), hi.abs())
-    if hi - lo > size * 1e-9 { return (lo, hi) }
-    if size == 0.0 { return (0.0, 1.0) }
-    (lo - size * 0.1, hi + size * 0.1)
+    assert space >= 0.0
+}
+
+/// Returns the space that an axis needs beside the plot.
+priv fn axis_space(track: Track, width: f64, theme: sanguine.theme.Theme) -> f64 {
+    if track.options.size is .Some(size) { return size }
+    let style = theme.type_of(.AxisLabel)
+    let title = if track.options.title.is_empty() { 0.0 } else { style.line + 4.0 }
+    if !track.is_level && !track.options.is_title_turned { title = 0.0 }
+    if track.options.is_hidden || track.options.is_inside || track.ticks.is_empty() { return title }
+    if track.is_level {
+        let tallest = style.line
+        for tick in track.ticks {
+            let box = label_box(track, tick.label, band_px(track, width, theme), style)
+            tallest = std.f64.max(tallest, box.1)
+        }
+        return title + tallest + theme.metrics.label_gap
+    }
+    let most = 0.0
+    for tick in track.ticks {
+        most = std.f64.max(most, sanguine.text.width(tick.label, style.size, style.weight))
+    }
+    if track.kind is .Category { most = std.f64.min(most, (theme.metrics.row * 7.0)) }
+    title + most + theme.metrics.label_gap
+}
+
+/// Returns the width of one name on a level axis.
+priv fn band_px(track: Track, width: f64, theme: sanguine.theme.Theme) -> f64 {
+    let pads = paddings(track, theme)
+    let room = std.f64.max(width - pads.0 - pads.1, 1.0)
+    if track.kind is .Category { return room * track.band / (track.hi - track.lo) }
+    room / std.num.max(track.ticks.len(), 1).to_f64()
+}
+
+/// Returns the space before the first value and after the last one.
+priv fn paddings(track: Track, theme: sanguine.theme.Theme) -> (f64, f64) {
+    if track.options.padding is .Some(fixed) { return fixed }
+    let is_line = track.has_lines && !track.is_value && !track.has_bars && !track.has_spots
+    if is_line { (theme.metrics.inset, theme.metrics.inset) } else { (0.0, 0.0) }
+}
+
+priv fn make_scale(
+    track: Track, plot: sanguine.scene.Rect, theme: sanguine.theme.Theme,
+) -> sanguine.scale.Scale {
+    let shape = if track.kind is .Number(found) { found } else { sanguine.scale.Shape.Linear }
+    let pads = paddings(track, theme)
+    let length = if track.is_level { plot.width } else { plot.height }
+    if pads.0 + pads.1 > length - 1.0 { pads = (0.0, 0.0) }
+    let start = if track.is_level { plot.x } else { plot.y }
+    // Values grow up, and names read down.
+    let is_down = !track.is_level && !(track.kind is .Category)
+    let from = start + pads.0
+    let to = start + length - pads.1
+    if is_down { from = start + length - pads.0; to = start + pads.1 }
+    if track.options.is_reversed {
+        let first = from
+        from = to
+        to = first
+    }
+    sanguine.scale.Scale.new(shape, track.lo, track.hi, from, to)
+}
+
+/// Returns the space past the two ends of a level axis of values.
+/// Half of each outer label needs this space.
+priv fn overhangs(plan: Plan, frame: Frame, theme: sanguine.theme.Theme) -> (f64, f64) {
+    let style = theme.type_of(.AxisLabel)
+    let left = 0.0
+    let right = 0.0
+    for t in 0..plan.tracks.len() {
+        let track = plan.tracks[t]
+        let is_exact = track.is_value && !(track.kind is .Category)
+        let is_plain = track.is_level && is_exact && !track.options.is_hidden
+        if !is_plain || track.ticks.is_empty() || frame.seats[t].space > 0.0 { continue }
+        let first = track.ticks[0].label.clone()
+        let last = track.ticks[track.ticks.len() - 1].label.clone()
+        let half = sanguine.text.width(first, style.size, style.weight) / 2.0
+        let other = sanguine.text.width(last, style.size, style.weight) / 2.0
+        if track.options.is_reversed { let swap = half; half = other; other = swap }
+        left = std.f64.max(left, half)
+        right = std.f64.max(right, other)
+    }
+    (left, right)
+}
+
+/// Returns the space that labels at an angle need past the two sides of the plot.
+priv fn turned_room(
+    plan: Plan, frame: Frame, plot: sanguine.scene.Rect, width: f64, theme: sanguine.theme.Theme,
+) -> (f64, f64) {
+    let style = theme.type_of(.AxisLabel)
+    let left = 0.0
+    let right = 0.0
+    for t in 0..plan.tracks.len() {
+        let track = plan.tracks[t]
+        if !track.is_level || track.options.rotate == 0.0 || track.options.is_hidden { continue }
+        let scale = make_scale(track, plot, theme)
+        for tick in track.ticks {
+            let at = scale.px(tick.at)
+            let reach = sanguine.text.width(tick.label, style.size, style.weight) * lean(track)
+            if leans_left(track, frame.seats[t].side) {
+                left = std.f64.max(left, reach + EDGE - at)
+            } else {
+                right = std.f64.max(right, at + reach + EDGE - width)
+            }
+        }
+    }
+    // The plot keeps most of the card, and longer names become shorter.
+    (std.f64.min(left, width / 4.0), std.f64.min(right, width / 4.0))
+}
+
+/// The smallest distance from a turned label to the edge of the card.
+priv const EDGE: f64 = 6.0
+
+/// Returns the share of its length that a turned label covers from side to side.
+priv fn lean(track: Track) -> f64 {
+    assert track.options.rotate.abs() <= 90.0
+    (track.options.rotate * std.f64.PI / 180.0).cos()
+}
+
+/// Returns whether the labels of a level axis start on the left of their ticks.
+priv fn leans_left(track: Track, side: sanguine.chart.Side) -> bool {
+    let rises = (side is .Top) != track.options.is_inside
+    (track.options.rotate < 0.0) != rises
+}
+
+priv fn has_top_title(plan: Plan) -> bool {
+    for track in plan.tracks {
+        let options = track.options
+        if !track.is_level && !options.title.is_empty() && !options.is_title_turned { return true }
+    }
+    false
+}
+
+/// Returns the names on the first base axis.
+priv fn base_names(plan: Plan) -> Vec<str> {
+    for track in plan.tracks {
+        if track.kind is .Category { return track.names.names.clone() }
+    }
+    []
 }
 
 /// Places the title, the key number, and its caption. It returns the space that they use.
 priv fn place_header(
-    chart: sanguine.chart.Chart,
-    plan: Plan,
-    theme: sanguine.theme.Theme,
+    chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme,
     mut scene: sanguine.scene.Scene,
-) -> f64 {
+) -> f64 fails { sanguine.Error } {
     let y = theme.metrics.padding
-    let summary = summarize(chart, plan)
+    let summary = summarize(chart, plan)?
     let caption = if chart.subtitle.is_empty() && summary is .Some(found) {
         found.1.clone()
     } else {
@@ -159,20 +345,21 @@ priv fn place_header(
 }
 
 /// Returns the key number and its caption.
-priv fn summarize(chart: sanguine.chart.Chart, plan: Plan) -> Option<(str, str)> {
-    let count = plan.categories.len()
+priv fn summarize(
+    chart: sanguine.chart.Chart, plan: Plan,
+) -> Option<(str, str)> fails { sanguine.Error } {
     if chart.summary is .Hidden || plan.entries.is_empty() { return .None }
     let total = 0.0
     let last = 0.0
+    let place = plan.places[plan.entries[0].mark]
+    let base = plan.tracks[base_track(place)]
+    let count = std.num.max(base.keys.names.len(), 1)
+    let end = plan.entries[plan.entries.len() - 1].base
     for entry in plan.entries {
-        total += entry.value
-        if entry.category + 1 == count { last += entry.value }
+        total += entry.value ?? 0.0
+        if entry.key + 1 == count { last += entry.value ?? 0.0; end = entry.base }
     }
-    let format = if plan.is_percent {
-        sanguine.number.Format.plain()
-    } else {
-        value_format(chart, plan)
-    }
+    let format = value_format(plan, value_track(place))?
     match chart.summary {
         .Average => {
             let average = total / count.to_f64()
@@ -180,247 +367,68 @@ priv fn summarize(chart: sanguine.chart.Chart, plan: Plan) -> Option<(str, str)>
             if average.abs() >= 1000.0 { average = (average + 0.5).floor() }
             .Some((format.text(average), "Average"))
         }
-        .Last => .Some((format.text(last), plan.categories[count - 1].clone())),
+        .Last => .Some((format.text(last), position_name(base, end))),
         .Total | .Hidden => .Some((format.text(total), "Total")),
     }
 }
 
-/// Decides the area for the marks. Without a height, bars that lie down get one row each.
-priv fn place_plot(
-    chart: sanguine.chart.Chart, plan: Plan, axis: ValueAxis, theme: sanguine.theme.Theme, top: f64,
-    legend: f64, mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
-    let metrics = theme.metrics
-    let style = theme.type_of(.AxisLabel)
-    let value_width = if axis.is_hidden {
-        0.0
-    } else {
-        widest(axis.labels, style) + metrics.label_gap
-    }
-    let below = if legend > 0.0 { legend + metrics.legend_gap } else { 0.0 }
-    let plot = sanguine.scene.Rect { x: metrics.padding, y: top, width: 0.0, height: 0.0 }
-    let right = metrics.padding
-    let names_hidden = if plan.vertical { chart.x.hidden } else { chart.y.hidden }
-    let foot = metrics.label_gap + style.line
-    let room = label_room(chart, plan, theme)
-    if plan.vertical {
-        right += value_width
-        if names_hidden { foot = 0.0 }
-        foot += room.below
-    } else {
-        let limit = (scene.width - metrics.padding * 2.0) * 0.4
-        if !names_hidden {
-            let names = std.f64.min(widest(plan.categories, style), limit)
-            plot.x += names + metrics.label_gap
+/// Returns the words for a position on a base axis.
+priv fn position_name(track: Track, at: f64) -> str {
+    match track.kind {
+        .Category => {
+            let index = at.to_u64()
+            if index < track.names.names.len() { track.names.names[index].clone() } else { "" }
         }
-        if axis.is_hidden { foot = 0.0 }
-        // A centered label at the end of the axis reaches past the plot.
-        right += std.f64.max(std.f64.max(value_width - metrics.label_gap, 0.0) / 2.0, room.above)
-        plot.x += room.below
+        .Number(_) => plain_text(at),
+        .Time => {
+            let pattern = if at == (at / sanguine.date.DAY).floor() * sanguine.date.DAY {
+                "%b %e, %Y"
+            } else {
+                "%b %e, %Y, %H:%M"
+            }
+            sanguine.date.format(at, pattern) ?? ""
+        }
     }
-    let rest = top + foot + below + metrics.padding
-    let slots = std.num.max(plan.slots, 1).to_f64().sqrt()
-    let rows = plan.categories.len().to_f64() * slots * metrics.row
-    let natural = if plan.vertical { scene.width * 0.6 } else { std.f64.max(rows, 80.0) + rest }
-    scene.height = chart.height ?? std.f64.clamp(natural, rest + 80.0, sanguine.chart.SIZE_MAX)
-    plot.width = scene.width - plot.x - right
-    plot.height = scene.height - rest
-    if plot.width < PLOT_MIN { fail refuse("width", "the chart is too narrow for its labels") }
-    if plot.height < PLOT_MIN { fail refuse("height", "the chart is too low for its labels") }
-    scene.plot = plot
 }
 
-/// Returns a step that leaves about seven names on a level axis.
-priv fn sparse_step(plan: Plan, count: u64) -> u64 {
-    if plan.vertical { (count + 6) / 7 } else { 1 }
+/// Returns the format of a value axis for text. A percent axis holds shares, and values stay plain.
+priv fn value_format(plan: Plan, t: u64) -> sanguine.number.Format fails { sanguine.Error } {
+    let track = plan.tracks[t]
+    if track.is_percent { return sanguine.number.Format.plain() }
+    if track.kind is .Time { return sanguine.number.Format.plain() }
+    let found = parse_format(track.options.format, "${path_of(track)}.format")?
+    found ?? sanguine.number.Format.plain()
 }
 
-/// Space for the labels of values past the ends of the bars.
-@derive(Copy)
-priv struct Room { above: f64, below: f64 }
-
-/// Measures the value labels. A label above a bar that stands up uses the gap below the header.
-priv fn label_room(chart: sanguine.chart.Chart, plan: Plan, theme: sanguine.theme.Theme) -> Room {
-    let style = theme.type_of(.ValueLabel)
-    let room = Room { above: 0.0, below: 0.0 }
-    if plan.is_percent { return room }
-    let format = value_format(chart, plan)
-    let places = label_places(plan)
+/// Returns one sentence that says what the chart holds.
+priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str fails { sanguine.Error } {
+    let kind = if chart.marks.len() == 1 { "${chart.marks[0].kind.name()} chart" } else { "chart" }
+    let first = chart.marks[0].kind.name()
+    for mark in chart.marks { if mark.kind is .Bar(_) { first = "bar" } }
+    if chart.marks.len() > 1 && first != "rule" { kind = "${first} chart" }
+    let subject = if chart.title.is_empty() {
+        "${kind[0..1].upper()}${kind[1..]}"
+    } else {
+        "${chart.title}, ${kind}"
+    }
+    let least = std.f64.INFINITY
+    let most = std.f64.NEG_INFINITY
+    let ends: Option<(u64, f64, f64)> = .None
     for entry in plan.entries {
-        let is_labeled = if chart.marks[entry.mark] is .Bar(bar) { bar.label } else { false }
-        if !is_labeled || !entry.is_outer { continue }
-        let text = format.label(label_value(entry), places)
-        let width = sanguine.text.width(text, style.size, style.weight) + LABEL_GAP
-        let size = if plan.vertical { style.line } else { width }
-        if entry.to >= entry.from { room.above = std.f64.max(room.above, size) }
-        else { room.below = std.f64.max(room.below, size) }
+        let .Some(value) = entry.value else { continue }
+        least = std.f64.min(least, value)
+        most = std.f64.max(most, value)
+        if ends is .None { ends = .Some((entry.mark, entry.base, entry.base)) }
+        else if ends is .Some(found) { ends = .Some((found.0, found.1, entry.base)) }
     }
-    assert room.above >= 0.0
-    room
-}
-
-priv const LABEL_GAP: f64 = 5.0
-
-/// A range shows its length, and a stack shows its sum.
-priv fn label_value(entry: Entry) -> f64 { if entry.is_range { entry.value } else { entry.to } }
-
-/// Returns the largest count of decimals among the labels.
-priv fn label_places(plan: Plan) -> u64 {
-    let most: u64 = 0
-    for entry in plan.entries {
-        if entry.is_outer { most = std.num.max(most, sanguine.number.places(label_value(entry))) }
+    let .Some(range) = ends else {
+        if plan.spots.is_empty() { return "${subject} without data" }
+        return "${subject} with ${plan.spots.len()} items"
     }
-    most
-}
-
-/// Returns the format of the value axis.
-priv fn value_format(chart: sanguine.chart.Chart, plan: Plan) -> sanguine.number.Format {
-    let axis = if plan.vertical { chart.y.format.clone() } else { chart.x.format.clone() }
-    axis ?? sanguine.number.Format.plain()
-}
-
-priv fn widest(labels: [str], style: sanguine.theme.Type) -> f64 {
-    let most = 0.0
-    for label in labels {
-        most = std.f64.max(most, sanguine.text.width(label, style.size, style.weight))
-    }
-    assert most >= 0.0
-    most
-}
-
-priv fn value_scale(
-    plan: Plan,
-    axis: ValueAxis,
-    plot: sanguine.scene.Rect,
-) -> sanguine.scale.Linear {
-    assert plot.width > 0.0
-    assert plot.height > 0.0
-    if plan.vertical {
-        sanguine.scale.Linear.new(axis.lo, axis.hi, plot.y + plot.height, plot.y)
-    } else {
-        sanguine.scale.Linear.new(axis.lo, axis.hi, plot.x, plot.x + plot.width)
-    }
-}
-
-/// Places the gridlines and the names of the values. The line at zero is the baseline.
-priv fn place_value_axis(
-    plan: Plan, axis: ValueAxis, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
-) {
-    let plot = scene.plot
-    let scale = value_scale(plan, axis, plot)
-    let style = theme.type_of(.AxisLabel)
-    let taken = Taken { is_level: !plan.vertical }
-    for i in 0..axis.ticks.len() {
-        let at = scale.px(axis.ticks[i])
-        let is_zero = axis.ticks[i] == 0.0
-        let part = if is_zero { sanguine.scene.Part.Baseline } else { sanguine.scene.Part.Grid }
-        if axis.has_grid || is_zero { scene.grid.push(line_across(plan.vertical, part, at, plot)) }
-        if axis.is_hidden { continue }
-        let label = sanguine.scene.Text {
-            part: .AxisLabel, anchor: .Start, x: plot.x + plot.width + theme.metrics.label_gap,
-            y: at + style.size * 0.35, text: axis.labels[i].clone(),
-        }
-        if !plan.vertical {
-            label.anchor = .Middle
-            label.x = at
-            label.y = plot.y + plot.height + theme.metrics.label_gap + style.size * 0.85
-        }
-        if taken.claim(label, style) { scene.texts.push(label) }
-    }
-}
-
-/// The space that the last label of an axis used. Labels arrive in order, up or down.
-@derive(Copy)
-priv struct Taken { is_level: bool, from: f64 = std.f64.INFINITY, to: f64 = std.f64.NEG_INFINITY }
-
-/// Claims the space of a label. It returns false when the label touches the last one.
-priv fn Taken.claim(
-    mut taken: Taken,
-    label: sanguine.scene.Text,
-    style: sanguine.theme.Type,
-) -> bool {
-    let from = label.y - style.size * 0.75
-    let to = label.y + style.size * 0.25
-    if taken.is_level {
-        let width = sanguine.text.width(label.text, style.size, style.weight)
-        from = match label.anchor {
-            .Start => label.x,
-            .Middle => label.x - width / 2.0,
-            .End => label.x - width,
-        }
-        to = from + width + 4.0
-    }
-    assert from < to
-    if from < taken.to && taken.from < to { return false }
-    taken.from = from
-    taken.to = to
-    true
-}
-
-/// Returns a line through the plot at one value.
-priv fn line_across(
-    is_level: bool, part: sanguine.scene.Part, at: f64, plot: sanguine.scene.Rect,
-) -> sanguine.scene.Line {
-    assert at.is_finite()
-    if is_level {
-        .{ part, x1: plot.x, y1: at, x2: plot.x + plot.width, y2: at }
-    } else {
-        .{ part, x1: at, y1: plot.y, x2: at, y2: plot.y + plot.height }
-    }
-}
-
-/// Places the names of the categories. When they do not fit, names shorten or some stay out.
-priv fn place_categories(
-    chart: sanguine.chart.Chart,
-    plan: Plan,
-    theme: sanguine.theme.Theme,
-    mut scene: sanguine.scene.Scene,
-) {
-    let count = plan.categories.len()
-    if count == 0 || (if plan.vertical { chart.x.hidden } else { chart.y.hidden }) { return }
-    let plot = scene.plot
-    let style = theme.type_of(.AxisLabel)
-    let band = (if plan.vertical { plot.width } else { plot.height }) / count.to_f64()
-    let needed = if plan.vertical {
-        widest(plan.categories, style) + theme.metrics.label_gap
-    } else {
-        style.line
-    }
-    let limit = if plan.vertical {
-        plot.width
-    } else {
-        plot.x - theme.metrics.padding - theme.metrics.label_gap
-    }
-    let room = label_room(chart, plan, theme)
-    let foot = scene.height - plot.y - plot.height - room.below
-    if !plan.vertical { limit -= room.below }
-    let step: u64 = 1
-    if needed > band {
-        // A short list names things, and each name matters. A long list is usually a sequence.
-        if plan.vertical && count <= 12 && band >= 36.0 { limit = band - 4.0 }
-        else { step = std.num.max((needed / band).ceil().to_u64(), sparse_step(plan, count)) }
-    }
-    let taken = Taken { is_level: plan.vertical }
-    for i in 0..count {
-        if i % step != 0 { continue }
-        let name = sanguine.text.fit(plan.categories[i], style.size, style.weight, limit)
-        if name.is_empty() { continue }
-        let middle = (i.to_f64() + 0.5) * band
-        if plan.vertical {
-            let half = sanguine.text.width(name, style.size, style.weight) / 2.0
-            let lowest = theme.metrics.padding + half
-            let highest = std.f64.max(scene.width - theme.metrics.padding - half, lowest)
-            let x = std.f64.clamp(plot.x + middle, lowest, highest)
-            let low = scene.height - foot
-            let y = low + theme.metrics.label_gap + style.size * 0.85
-            let label = sanguine.scene.Text { part: .AxisLabel, anchor: .Middle, x, y, text: name }
-            if taken.claim(label, style) { scene.texts.push(label) }
-        } else {
-            let y = plot.y + middle + style.size * 0.35
-            let x = plot.x - room.below - theme.metrics.label_gap
-            let label = sanguine.scene.Text { part: .AxisLabel, anchor: .End, x, y, text: name }
-            if taken.claim(label, style) { scene.texts.push(label) }
-        }
-    }
-    assert step >= 1
+    let place = plan.places[range.0]
+    let format = value_format(plan, value_track(place))?
+    let base = plan.tracks[base_track(place)]
+    let span = "values from ${format.text(least)} to ${format.text(most)}"
+    let names = "${position_name(base, range.1)} to ${position_name(base, range.2)}"
+    "${subject} with ${plan.series.len()} series, ${names}, ${span}"
 }

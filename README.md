@@ -13,13 +13,16 @@
 </p>
 
 > [!NOTE]
-> Sanguine is at an early stage. The command line draws bars and rules as SVG. Other marks, the web, and Apple platforms come later.
+> Sanguine is at an early stage. The command line draws charts as SVG. Round marks, the web, and Apple platforms come later.
 
 ## Features
 
 - [**Bars**](#bars): upright or level, from every number column of the data
+- [**Lines and areas**](#lines-and-areas): dates, gaps, curves, and streams
+- [**Layers**](#layers): dots, cells, rules, and text on the same plot
 - [**Stacks and groups**](#stacks-and-groups): one color for each value of a column
 - [**Key numbers**](#key-numbers): a total, an average, or the last value above the chart
+- [**Axes**](docs/chart.md#axes): linear, log, power, time, and names, and a second axis on the same plot
 - [**Chart files**](#chart-files): data and marks in one JSON file
 - [**Corners**](#corners): square by default, with a radius for bars and card
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
@@ -73,6 +76,48 @@ sanguine draw fees.csv --bar fees --fill method --title 'Fees by Method' --numbe
 ```
 
 <img alt="Stacked bars with the fees of four payment methods" src="docs/fees.svg" width="640">
+
+### Lines and Areas
+
+A first column with dates becomes a line. `--line`, `--area`, `--dot`, and `--bar` choose the mark for a column.
+
+```sh
+# Draw a line for each number column.
+sanguine draw visits.csv --title Visits --subtitle 'Per day' --out visits.svg
+
+# Draw one column as an area, with its last value above the chart.
+sanguine draw visits.csv --area visits --title Visits --summary last --out visits.svg
+```
+
+<img alt="Two lines with the visits and the signups of four months" src="docs/visits.svg" width="640">
+
+### Layers
+
+A [chart file](docs/chart.md) puts two marks or more on one plot. This one draws a range, its average, and a limit.
+
+```json
+{
+  "title": "Latency",
+  "subtitle": "Milliseconds, with the range of one day",
+  "data": [
+    { "region": "Virginia", "average": 42, "low": 36, "high": 48 },
+    { "region": "London", "average": 58, "low": 49, "high": 67 },
+    { "region": "Sydney", "average": 91, "low": 77, "high": 105 },
+    { "region": "Tokyo", "average": 77, "low": 69, "high": 85 }
+  ],
+  "marks": [
+    { "type": "rule", "y": "region", "x1": "low", "x2": "high", "cap": 8, "dash": false },
+    { "type": "dot", "y": "region", "x": "average", "size": 12 },
+    { "type": "rule", "x": 80, "label": "Limit" }
+  ]
+}
+```
+
+<img alt="Dots with the latency of four regions, their range, and a limit" src="docs/latency.svg" width="640">
+
+Cells draw a heatmap from two columns with names and one with numbers.
+
+<img alt="Heatmap of the calls in each hour of a week" src="docs/calls.svg" width="640">
 
 ### Key Numbers
 

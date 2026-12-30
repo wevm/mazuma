@@ -83,6 +83,51 @@ test "a chart file describes its own marks" {
     assert served.out.contains(">-2</text>")
 }
 
+test "a first column with dates becomes a line, and a gap in the data breaks it" {
+    let days = "day,visits\n2026-01-01,5\n2026-01-02,7\n2026-01-03,\n2026-01-04,6\n2026-01-05,9\n"
+    let served = serve(["draw"], days)?
+    assert served.exit == 0
+    assert served.out.contains(">Jan 1</text>")
+    // One path holds the line. It starts once, and once more after the gap.
+    let path = served.out.split("fill=\"none\"")[0].split("<path d=\"")[1].clone()
+    std.r#test.assert_eq("pieces", count(path, "M"), 2)
+}
+
+test "each option for a mark draws its columns with that mark" {
+    let served = serve(["draw", "--bar", "revenue", "--line", "cost"], SALES)?
+    assert served.exit == 0
+    std.r#test.assert_eq("lines", count(served.out, "fill=\"none\""), 1)
+    let dots = serve(["draw", "--x", "revenue", "--dot", "cost"], SALES)?
+    assert dots.exit == 0
+    // Three dots, and none in a legend, because one series needs no legend.
+    std.r#test.assert_eq("dots", count(dots.out, "<circle"), 3)
+}
+
+test "a log axis has powers of ten, and refuses zero" {
+    let marks = r#""marks":[{"type":"line","x":"k","y":"v"}],"axes":{"y":{"type":"log"}}"#
+    let rows = r#"{"data":[{"k":"a","v":1},{"k":"b","v":1000}],"#
+    let served = serve(["draw"], "${rows}${marks}}")?
+    assert served.exit == 0
+    for label in ["1", "10", "100", "1K"] { assert served.out.contains(">${label}</text>") }
+    let zero = serve(["draw"], "${rows.replace("1000", "0")}${marks}}")?
+    assert zero.exit == 1
+    assert zero.out.contains("a log axis needs values above zero")
+}
+
+test "two charts on one page keep their own dark colors" {
+    // The drawings share one page, so the name of a class must mean one color.
+    let bars = serve(["draw"], SALES)?
+    let line = serve(["draw", "--line", "cost"], SALES)?
+    let shared: u64 = 0
+    for rule in line.out.split(" .sg-")[1..] {
+        let name = rule.split(" ")[0].clone()
+        if !bars.out.contains(".sg-${name} {") { continue }
+        shared += 1
+        assert bars.out.contains(".sg-${rule.split("}")[0]}}")
+    }
+    assert shared > 0
+}
+
 test "corners are square, and the radius option rounds them" {
     let square = serve(["draw"], SALES)?
     assert !square.out.contains("A6 6")

@@ -1,0 +1,85 @@
+{
+ "title": "Search Rank",
+ "subtitle": "Position 1 is the best",
+ "data": [
+  {
+   "week": "2026-10-01",
+   "docs": 9,
+   "blog": 4
+  },
+  {
+   "week": "2026-10-08",
+   "docs": 8,
+   "blog": 5
+  },
+  {
+   "week": "2026-10-15",
+   "docs": 8,
+   "blog": 5
+  },
+  {
+   "week": "2026-10-22",
+   "docs": 6,
+   "blog": 7
+  },
+  {
+   "week": "2026-11-01",
+   "docs": 5,
+   "blog": 8
+  },
+  {
+   "week": "2026-11-08",
+   "docs": 5,
+   "blog": 6
+  },
+  {
+   "week": "2026-11-15",
+   "docs": 3,
+   "blog": 6
+  },
+  {
+   "week": "2026-11-22",
+   "docs": 2,
+   "blog": 9
+  },
+  {
+   "week": "2026-12-01",
+   "docs": 2,
+   "blog": 7
+  },
+  {
+   "week": "2026-12-08",
+   "docs": 1,
+   "blog": 8
+  }
+ ],
+ "legend": "top",
+ "marks": [
+  {
+   "type": "line",
+   "x": "week",
+   "y": [
+    "docs",
+    "blog"
+   ],
+   "points": true,
+   "curve": "linear",
+   "label": true
+  }
+ ],
+ "axes": {
+  "y": {
+   "reverse": true,
+   "domain": [
+    1,
+    10
+   ],
+   "ticks": [
+    1,
+    4,
+    7,
+    10
+   ]
+  }
+ }
+}

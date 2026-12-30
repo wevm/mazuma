@@ -1,0 +1,274 @@
+/// Lines through points. The curves match those of d3-shape, which most chart libraries use.
+namespace sanguine.curve
+
+@derive(Copy, Eq)
+pub struct Point { pub x: f64, pub y: f64 }
+
+/// One step of a path.
+@derive(Copy, Eq)
+pub enum Segment {
+    Move(Point)
+    Line(Point)
+    /// A cubic curve with two control points.
+    Cubic { a: Point, b: Point, to: Point }
+    Close
+}
+
+@derive(Copy, Eq)
+pub enum Curve {
+    Linear
+    LinearClosed
+    /// A smooth line that never passes a peak or a valley of the data.
+    Monotone
+    Natural
+    Basis
+    BasisClosed
+    BasisOpen
+    /// A smooth line with a tension from 0 to 1. A tension of 1 is straight.
+    Cardinal(f64)
+    Step
+    StepBefore
+    StepAfter
+    BumpX
+    BumpY
+}
+
+/// Returns the curve with a name that a chart file accepts.
+pub fn Curve.from_name(name: str) -> Option<Curve> {
+    match name {
+        "linear" => .Some(.Linear),
+        "linear_closed" => .Some(.LinearClosed),
+        "monotone" => .Some(.Monotone),
+        "natural" => .Some(.Natural),
+        "basis" => .Some(.Basis),
+        "basis_closed" => .Some(.BasisClosed),
+        "basis_open" => .Some(.BasisOpen),
+        "cardinal" => .Some(.Cardinal(0.0)),
+        "step" => .Some(.Step),
+        "step_before" => .Some(.StepBefore),
+        "step_after" => .Some(.StepAfter),
+        "bump_x" => .Some(.BumpX),
+        "bump_y" => .Some(.BumpY),
+        _ => .None,
+    }
+}
+
+/// Draws a line through points. `is_upright` states that the points run down the plot.
+pub fn draw(points: [Point], curve: Curve, is_upright: bool) -> Vec<Segment> {
+    let path: Vec<Segment> = []
+    if points.len == 0 { return path }
+    if points.len == 1 { return [.Move(points[0])] }
+    // Two points have no bend, so a line says the same with less.
+    let is_plain = points.len == 2 && curve is .Monotone | .Cardinal(_)
+    if is_plain { push_linear(mut path, points); return path }
+    match curve {
+        .Linear => { push_linear(mut path, points) }
+        .LinearClosed => { push_linear(mut path, points); path.push(.Close) }
+        .Monotone => { push_monotone(mut path, points, is_upright) }
+        .Natural => { push_natural(mut path, points) }
+        .Basis => { push_basis(mut path, points) }
+        .BasisClosed => { push_basis_closed(mut path, points) }
+        .BasisOpen => { push_basis_open(mut path, points) }
+        .Cardinal(tension) => { push_cardinal(mut path, points, (1.0 - tension) / 6.0) }
+        .Step => { push_step(mut path, points, 0.5, is_upright) }
+        .StepBefore => { push_step(mut path, points, 0.0, is_upright) }
+        .StepAfter => { push_step(mut path, points, 1.0, is_upright) }
+        .BumpX => { push_bump(mut path, points, true) }
+        .BumpY => { push_bump(mut path, points, false) }
+    }
+    assert path.len() >= 1
+    path
+}
+
+/// Swaps the axes. A curve that runs down the plot is a level curve on its side.
+priv fn flip(point: Point) -> Point { Point { x: point.y, y: point.x } }
+
+priv fn middle(a: Point, b: Point, share: f64) -> Point {
+    assert share.is_finite()
+    Point { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share }
+}
+
+priv fn push_linear(mut path: Vec<Segment>, points: [Point]) {
+    path.push(.Move(points[0]))
+    for point in points[1..] { path.push(.Line(point)) }
+}
+
+priv fn push_step(mut path: Vec<Segment>, points: [Point], share: f64, is_upright: bool) {
+    path.push(.Move(points[0]))
+    for i in 1..points.len {
+        let from = points[i - 1]
+        let to = points[i]
+        if is_upright {
+            let y = from.y + (to.y - from.y) * share
+            path.push(.Line(.{ x: from.x, y }))
+            path.push(.Line(.{ x: to.x, y }))
+        } else {
+            let x = from.x + (to.x - from.x) * share
+            path.push(.Line(.{ x, y: from.y }))
+            path.push(.Line(.{ x, y: to.y }))
+        }
+    }
+    path.push(.Line(points[points.len - 1]))
+}
+
+priv fn push_bump(mut path: Vec<Segment>, points: [Point], is_level: bool) {
+    path.push(.Move(points[0]))
+    for i in 1..points.len {
+        let from = points[i - 1]
+        let to = points[i]
+        let half = middle(from, to, 0.5)
+        let a = Point { x: from.x, y: half.y }
+        let b = Point { x: to.x, y: half.y }
+        if is_level {
+            a = Point { x: half.x, y: from.y }
+            b = Point { x: half.x, y: to.y }
+        }
+        path.push(.Cubic { a, b, to })
+    }
+}
+
+/// Limits each slope, so that the line stays between its two points. See Steffen, "A Simple Method
+/// for Monotonic Interpolation in One Dimension", 1990.
+priv fn push_monotone(mut path: Vec<Segment>, points: [Point], is_upright: bool) {
+    let level: Vec<Point> = [if is_upright { flip(point) } else { point } for point in points]
+    let slopes = monotone_slopes(level)
+    assert slopes.len() == points.len
+    path.push(.Move(points[0]))
+    for i in 1..level.len() {
+        let from = level[i - 1]
+        let to = level[i]
+        let third = (to.x - from.x) / 3.0
+        let a = Point { x: from.x + third, y: from.y + third * slopes[i - 1] }
+        let b = Point { x: to.x - third, y: to.y - third * slopes[i] }
+        if is_upright { path.push(.Cubic { a: flip(a), b: flip(b), to: flip(to) }) }
+        else { path.push(.Cubic { a, b, to }) }
+    }
+}
+
+priv fn monotone_slopes(points: [Point]) -> Vec<f64> {
+    let count = points.len
+    assert count >= 2
+    let slopes = Vec.filled<f64>(count, 0.0)
+    for i in 1..count - 1 {
+        let h0 = points[i].x - points[i - 1].x
+        let h1 = points[i + 1].x - points[i].x
+        let s0 = ratio(points[i].y - points[i - 1].y, h0)
+        let s1 = ratio(points[i + 1].y - points[i].y, h1)
+        let p = ratio(s0 * h1 + s1 * h0, h0 + h1)
+        let limit = std.f64.min(s0.abs(), std.f64.min(s1.abs(), 0.5 * p.abs()))
+        slopes[i] = (sign(s0) + sign(s1)) * limit
+    }
+    let first = ratio(points[1].y - points[0].y, points[1].x - points[0].x)
+    let last = count - 1
+    let end = ratio(points[last].y - points[last - 1].y, points[last].x - points[last - 1].x)
+    if count == 2 { slopes[0] = first; slopes[1] = first; return slopes }
+    slopes[0] = (3.0 * first - slopes[1]) / 2.0
+    slopes[last] = (3.0 * end - slopes[last - 1]) / 2.0
+    slopes
+}
+
+priv fn sign(value: f64) -> f64 { if value < 0.0 { -1.0 } else { 1.0 } }
+
+/// Two points at one position have no slope.
+priv fn ratio(over: f64, under: f64) -> f64 { if under == 0.0 { 0.0 } else { over / under } }
+
+/// Solves for control points with a continuous second derivative.
+priv fn push_natural(mut path: Vec<Segment>, points: [Point]) {
+    if points.len == 2 { return push_linear(mut path, points) }
+    let xs = natural_controls([point.x for point in points])
+    let ys = natural_controls([point.y for point in points])
+    path.push(.Move(points[0]))
+    for i in 1..points.len {
+        let a = Point { x: xs.0[i - 1], y: ys.0[i - 1] }
+        let b = Point { x: xs.1[i - 1], y: ys.1[i - 1] }
+        path.push(.Cubic { a, b, to: points[i] })
+    }
+}
+
+priv fn natural_controls(values: [f64]) -> (Vec<f64>, Vec<f64>) {
+    let count = values.len - 1
+    assert count >= 2
+    let a = Vec.filled<f64>(count, 1.0)
+    let b = Vec.filled<f64>(count, 4.0)
+    let r = Vec.filled<f64>(count, 0.0)
+    a[0] = 0.0
+    b[0] = 2.0
+    r[0] = values[0] + 2.0 * values[1]
+    for i in 1..count - 1 { r[i] = 4.0 * values[i] + 2.0 * values[i + 1] }
+    a[count - 1] = 2.0
+    b[count - 1] = 7.0
+    r[count - 1] = 8.0 * values[count - 1] + values[count]
+    for i in 1..count {
+        let m = a[i] / b[i - 1]
+        b[i] -= m
+        r[i] -= m * r[i - 1]
+    }
+    a[count - 1] = r[count - 1] / b[count - 1]
+    for k in 1..count {
+        let i = count - 1 - k
+        a[i] = (r[i] - a[i + 1]) / b[i]
+    }
+    b[count - 1] = (values[count] + a[count - 1]) / 2.0
+    for i in 0..count - 1 { b[i] = 2.0 * values[i + 1] - a[i + 1] }
+    (a, b)
+}
+
+priv fn push_cardinal(mut path: Vec<Segment>, points: [Point], k: f64) {
+    if points.len == 2 { return push_linear(mut path, points) }
+    path.push(.Move(points[0]))
+    for i in 1..points.len {
+        let from = points[i - 1]
+        let to = points[i]
+        let before = if i >= 2 { points[i - 2] } else { to }
+        let after = if i + 1 < points.len { points[i + 1] } else { from }
+        let a = Point { x: from.x + k * (to.x - before.x), y: from.y + k * (to.y - before.y) }
+        let b = Point { x: to.x + k * (from.x - after.x), y: to.y + k * (from.y - after.y) }
+        path.push(.Cubic { a, b, to })
+    }
+}
+
+/// Returns the curve of a basis spline between two weighted means.
+priv fn basis_cubic(p0: Point, p1: Point, p: Point) -> Segment {
+    .Cubic {
+        a: middle(p0, p1, 1.0 / 3.0),
+        b: middle(p0, p1, 2.0 / 3.0),
+        to: .{ x: (p0.x + 4.0 * p1.x + p.x) / 6.0, y: (p0.y + 4.0 * p1.y + p.y) / 6.0 },
+    }
+}
+
+priv fn push_basis(mut path: Vec<Segment>, points: [Point]) {
+    if points.len == 2 { return push_linear(mut path, points) }
+    let last = points.len - 1
+    path.push(.Move(points[0]))
+    path.push(.Line(middle(points[0], points[1], 1.0 / 6.0)))
+    for i in 2..points.len { path.push(basis_cubic(points[i - 2], points[i - 1], points[i])) }
+    path.push(basis_cubic(points[last - 1], points[last], points[last]))
+    path.push(.Line(points[last]))
+}
+
+priv fn push_basis_open(mut path: Vec<Segment>, points: [Point]) {
+    if points.len < 3 { return }
+    let p0 = points[0]
+    let p1 = points[1]
+    let p2 = points[2]
+    let x = (p0.x + 4.0 * p1.x + p2.x) / 6.0
+    path.push(.Move(.{ x, y: (p0.y + 4.0 * p1.y + p2.y) / 6.0 }))
+    for i in 3..points.len { path.push(basis_cubic(points[i - 2], points[i - 1], points[i])) }
+}
+
+priv fn push_basis_closed(mut path: Vec<Segment>, points: [Point]) {
+    let count = points.len
+    if count < 3 { push_linear(mut path, points); path.push(.Close); return }
+    let p0 = points[0]
+    let p1 = points[1]
+    let p2 = points[2]
+    let x = (p0.x + 4.0 * p1.x + p2.x) / 6.0
+    path.push(.Move(.{ x, y: (p0.y + 4.0 * p1.y + p2.y) / 6.0 }))
+    for i in 0..count {
+        let a = points[(i + 1) % count]
+        let b = points[(i + 2) % count]
+        let c = points[(i + 3) % count]
+        path.push(basis_cubic(a, b, c))
+    }
+    path.push(.Close)
+}

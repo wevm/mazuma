@@ -1,0 +1,300 @@
+/// Dates and times in UTC, as milliseconds since 1970.
+namespace sanguine.date
+
+pub const SECOND: f64 = 1000.0
+pub const MINUTE: f64 = 60_000.0
+pub const HOUR: f64 = 3_600_000.0
+pub const DAY: f64 = 86_400_000.0
+
+/// Times outside the years 1 to 9999 have no short text form.
+pub const TIME_MIN: f64 = -62_135_596_800_000.0
+pub const TIME_MAX: f64 = 253_402_300_799_999.0
+
+priv const MONTHS: [str; 12] = [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December",
+]
+
+priv const WEEKDAYS: [str; 7] = [
+    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+]
+
+/// The parts of one moment. `month` and `day` count from 1, and `weekday` counts from Sunday, 0.
+@derive(Copy, Eq)
+pub struct Parts {
+    pub year: i64
+    pub month: i64
+    pub day: i64
+    pub hour: i64 = 0
+    pub minute: i64 = 0
+    pub second: i64 = 0
+    pub weekday: i64 = 0
+}
+
+/// Reads `2026-12-30`, or `2026-12-30T10:15:00Z` with an optional zone such as `+11:00`.
+/// The time may omit its seconds, and a space may replace the `T`.
+pub fn parse(text: str) -> Option<f64> {
+    if text.len() < 10 || text.len() > 35 { return .None }
+    let .Some(year) = digits(text, 0, 4) else { return .None }
+    let .Some(month) = digits(text, 5, 2) else { return .None }
+    let .Some(day) = digits(text, 8, 2) else { return .None }
+    if text.byte(4) != '-' || text.byte(7) != '-' { return .None }
+    if year < 1 || month < 1 || month > 12 { return .None }
+    if day < 1 || day > month_length(year, month) { return .None }
+    let date = days(year, month, day).to_f64() * DAY
+    if text.len() == 10 { return .Some(date) }
+    if text.byte(10) != 'T' && text.byte(10) != ' ' { return .None }
+    let .Some(time) = parse_time(text) else { return .None }
+    .Some(date + time)
+}
+
+/// Reads the part after the date, and returns its distance from midnight in UTC.
+priv fn parse_time(text: str) -> Option<f64> {
+    let .Some(hour) = digits(text, 11, 2) else { return .None }
+    if text.len() < 16 || text.byte(13) != ':' { return .None }
+    let .Some(minute) = digits(text, 14, 2) else { return .None }
+    if hour > 23 || minute > 59 { return .None }
+    let total = hour.to_f64() * HOUR + minute.to_f64() * MINUTE
+    let at: u64 = 16
+    if at < text.len() && text.byte(at) == ':' {
+        let .Some(second) = digits(text, at + 1, 2) else { return .None }
+        if second > 59 { return .None }
+        total += second.to_f64() * SECOND
+        at += 3
+    }
+    if at < text.len() && text.byte(at) == '.' {
+        let unit = 100.0
+        at += 1
+        while at < text.len() && is_digit(text.byte(at)) {
+            total += (text.byte(at) - '0').to_f64() * unit
+            unit /= 10.0
+            at += 1
+        }
+    }
+    if at == text.len() || at + 1 == text.len() && text.byte(at) == 'Z' { return .Some(total) }
+    let sign: f64 = 0.0
+    if text.byte(at) == '+' {
+        sign = -1.0
+    } else if text.byte(at) == '-' {
+        sign = 1.0
+    }
+    if sign == 0.0 || at + 6 != text.len() || text.byte(at + 3) != ':' { return .None }
+    let .Some(hours) = digits(text, at + 1, 2) else { return .None }
+    let .Some(minutes) = digits(text, at + 4, 2) else { return .None }
+    .Some(total + sign * (hours.to_f64() * HOUR + minutes.to_f64() * MINUTE))
+}
+
+priv fn is_digit(byte: u8) -> bool { byte >= '0' && byte <= '9' }
+
+priv fn digits(text: str, from: u64, count: u64) -> Option<i64> {
+    if from + count > text.len() { return .None }
+    let total: i64 = 0
+    for i in from..from + count {
+        if !is_digit(text.byte(i)) { return .None }
+        total = total * 10 + (text.byte(i) - '0').to_i64()
+    }
+    assert total >= 0
+    .Some(total)
+}
+
+/// Returns the number of days from 1970-01-01. The year starts in March here, and the leap day
+/// then comes last. See Howard Hinnant, "chrono-Compatible Low-Level Date Algorithms".
+priv fn days(year: i64, month: i64, day: i64) -> i64 {
+    assert month >= 1
+    assert month <= 12
+    let y = if month <= 2 { year - 1 } else { year }
+    let era = (if y >= 0 { y } else { y - 399 }) / 400
+    let year_of_era = y - era * 400
+    let shifted = if month > 2 { month - 3 } else { month + 9 }
+    let day_of_year = (153 * shifted + 2) / 5 + day - 1
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year
+    era * 146_097 + day_of_era - 719_468
+}
+
+/// Returns the first moment of a day. `month` may pass 12, and the year then moves on.
+pub fn start(year: i64, month: i64, day: i64) -> f64 {
+    assert month >= 1
+    let over = (month - 1) / 12
+    days(year + over, month - over * 12, day).to_f64() * DAY
+}
+
+pub fn month_length(year: i64, month: i64) -> i64 {
+    assert month >= 1
+    assert month <= 12
+    if month == 2 {
+        let is_leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        return if is_leap { 29 } else { 28 }
+    }
+    if month == 4 || month == 6 || month == 9 || month == 11 { 30 } else { 31 }
+}
+
+/// Splits a time into its parts.
+pub fn parts(time: f64) -> Parts {
+    assert time.is_finite()
+    let day = (time / DAY).floor()
+    let rest = ((time - day * DAY) / SECOND + 1e-6).floor().to_i64()
+    let z = day.to_i64() + 719_468
+    let era = (if z >= 0 { z } else { z - 146_096 }) / 146_097
+    let day_of_era = z - era * 146_097
+    let leap = day_of_era / 1460 - day_of_era / 36_524 + day_of_era / 146_096
+    let year_of_era = (day_of_era - leap) / 365
+    let past = 365 * year_of_era + year_of_era / 4 - year_of_era / 100
+    let day_of_year = day_of_era - past
+    let shifted = (5 * day_of_year + 2) / 153
+    let month = if shifted < 10 { shifted + 3 } else { shifted - 9 }
+    let year = year_of_era + era * 400
+    Parts {
+        year: if month <= 2 { year + 1 } else { year },
+        month,
+        day: day_of_year - (153 * shifted + 2) / 5 + 1,
+        hour: rest / 3600,
+        minute: rest / 60 % 60,
+        second: rest % 60,
+        weekday: ((day.to_i64() + 4) % 7 + 7) % 7,
+    }
+}
+
+/// Writes a time with a pattern such as `%b %d`. The codes are those of `strftime`: `%Y`, `%y`,
+/// `%m`, `%d`, `%e`, `%b`, `%B`, `%a`, `%A`, `%H`, `%M`, and `%S`. Another code returns `.None`.
+pub fn format(time: f64, pattern: str) -> Option<str> {
+    let at = parts(time)
+    let out = std.bytes.Bytes.new()
+    let is_code = false
+    for scalar in pattern.chars() {
+        if !is_code {
+            if scalar == '%' { is_code = true } else { let _ = out.push_scalar(scalar) }
+            continue
+        }
+        is_code = false
+        match scalar {
+            'Y' => { out.push_i64(at.year) }
+            'y' => { push_two(mut out, at.year % 100) }
+            'm' => { push_two(mut out, at.month) }
+            'd' => { push_two(mut out, at.day) }
+            'e' => { out.push_i64(at.day) }
+            'b' => { out.push_str(MONTHS[(at.month - 1).to_u64()][0..3]) }
+            'B' => { out.push_str(MONTHS[(at.month - 1).to_u64()]) }
+            'a' => { out.push_str(WEEKDAYS[at.weekday.to_u64()][0..3]) }
+            'A' => { out.push_str(WEEKDAYS[at.weekday.to_u64()]) }
+            'H' => { push_two(mut out, at.hour) }
+            'M' => { push_two(mut out, at.minute) }
+            'S' => { push_two(mut out, at.second) }
+            '%' => { out.push_byte('%') }
+            _ => { return .None }
+        }
+    }
+    if is_code { return .None }
+    .Some(out.to_str() ?? "")
+}
+
+priv fn push_two(mut out: std.bytes.Bytes, value: i64) {
+    assert value >= 0
+    assert value < 100
+    if value < 10 { out.push_byte('0') }
+    out.push_i64(value)
+}
+
+/// The distance between two ticks.
+@derive(Copy, Eq)
+priv enum Step { Span(f64), Days(i64), Months(i64) }
+
+/// Steps with their usual length in milliseconds, from short to long.
+priv fn steps() -> [(Step, f64); 27] {
+    [
+        (.Span(SECOND), SECOND), (.Span(5.0 * SECOND), 5.0 * SECOND),
+        (.Span(15.0 * SECOND), 15.0 * SECOND), (.Span(30.0 * SECOND), 30.0 * SECOND),
+        (.Span(MINUTE), MINUTE), (.Span(5.0 * MINUTE), 5.0 * MINUTE),
+        (.Span(15.0 * MINUTE), 15.0 * MINUTE), (.Span(30.0 * MINUTE), 30.0 * MINUTE),
+        (.Span(HOUR), HOUR), (.Span(3.0 * HOUR), 3.0 * HOUR), (.Span(6.0 * HOUR), 6.0 * HOUR),
+        (.Span(12.0 * HOUR), 12.0 * HOUR), (.Days(1), DAY), (.Days(2), 2.0 * DAY),
+        (.Days(7), 7.0 * DAY), (.Days(14), 15.0 * DAY), (.Months(1), 30.0 * DAY),
+        (.Months(3), 91.0 * DAY), (.Months(6), 182.0 * DAY), (.Months(12), 365.0 * DAY),
+        (.Months(24), 730.0 * DAY), (.Months(60), 1826.0 * DAY), (.Months(120), 3652.0 * DAY),
+        (.Months(240), 7305.0 * DAY), (.Months(600), 18_262.0 * DAY),
+        (.Months(1200), 36_524.0 * DAY), (.Months(12_000), 365_242.0 * DAY),
+    ]
+}
+
+/// Returns round moments in a range, with about `count` of them, and never closer than `least`.
+pub fn ticks(lo: f64, hi: f64, count: u64, least: f64) -> Vec<f64> {
+    assert lo <= hi
+    assert count >= 1
+    let wanted = (hi - lo) / count.to_f64()
+    let list = steps()
+    let best = list[list.len - 1]
+    for step in list {
+        if step.1 < least * 0.99 { continue }
+        // The step whose length is closest to the wanted one, as a ratio, wins.
+        if (step.1 / wanted).max(wanted / step.1) < (best.1 / wanted).max(wanted / best.1) {
+            best = step
+        }
+    }
+    let found: Vec<f64> = []
+    match best.0 {
+        .Span(length) => {
+            let first = (lo / length - 1e-9).ceil()
+            for i in 0..1000 {
+                let time = (first + i.to_f64()) * length
+                if time > hi { break }
+                found.push(time)
+            }
+        }
+        .Days(length) => { push_days(mut found, lo, hi, length) }
+        .Months(length) => { push_months(mut found, lo, hi, length) }
+    }
+    found
+}
+
+/// Adds days that start again with each month: 1, 8, 15, and 22. A tick near the next month
+/// stays out, except in a range of one month.
+priv fn push_days(mut found: Vec<f64>, lo: f64, hi: f64, length: i64) {
+    assert length >= 1
+    let is_long = hi - lo > 45.0 * DAY
+    let day = (lo / DAY - 1e-9).ceil()
+    for _ in 0..4000 {
+        let time = day * DAY
+        if time > hi { break }
+        let at = parts(time)
+        let is_step = (at.day - 1) % length == 0
+        let is_near_end = length > 2 && is_long && at.day > 28 || length == 14 && at.day > 15
+        if is_step && !is_near_end { found.push(time) }
+        day += 1.0
+    }
+}
+
+priv fn push_months(mut found: Vec<f64>, lo: f64, hi: f64, length: i64) {
+    assert length >= 1
+    let at = parts(lo)
+    let index = (at.year * 12 + at.month - 1) / length * length
+    for _ in 0..1000 {
+        let time = start(index / 12, index % 12 + 1, 1)
+        if time > hi { break }
+        if time >= lo { found.push(time) }
+        index += length
+    }
+}
+
+/// Names ticks. A name leaves out what the tick before it already states.
+pub fn labels(times: [f64]) -> Vec<str> {
+    let names: Vec<str> = []
+    let last: Option<Parts> = .None
+    let step = if times.len > 1 { times[1] - times[0] } else { DAY }
+    for time in times {
+        let at = parts(time)
+        let is_new_year = if last is .Some(before) { before.year != at.year } else { true }
+        let is_new_day = if last is .Some(before) { before.day != at.day } else { false }
+        let is_new_month = if last is .Some(before) { before.month != at.month } else { true }
+        let pattern = "%H:%M"
+        if step >= 360.0 * DAY { pattern = "%Y" }
+        else if step >= 28.0 * DAY {
+            pattern = if is_new_year && last.is_some() { "%Y" } else { "%b" }
+        }
+        else if step >= DAY { pattern = if is_new_month || is_new_year { "%b %e" } else { "%e" } }
+        else if is_new_day { pattern = "%b %e" }
+        else if step < MINUTE { pattern = "%H:%M:%S" }
+        names.push(format(time, pattern) ?? "")
+        last = .Some(at)
+    }
+    assert names.len() == times.len
+    names
+}

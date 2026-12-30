@@ -95,25 +95,106 @@ priv fn Ticks.at(t: Ticks, index: i64) -> f64 {
     whole * std.f64.pow(10.0, t.exponent.to_f64())
 }
 
-/// A straight map from values to pixels.
+/// How an axis spaces its values.
+@derive(Copy, Eq)
+pub enum Shape {
+    Linear
+    /// Equal ratios take equal distances. It holds values above zero only.
+    Log
+    /// Values with an exponent. An exponent of 0.5 suits areas.
+    Power(f64)
+}
+
+/// A map from values to pixels. A category takes the space from its position minus a half to its
+/// position plus a half.
 @derive(Copy)
-pub struct Linear {
+pub struct Scale {
+    priv shape: Shape
     priv lo: f64
     priv hi: f64
     priv from: f64
     priv to: f64
 }
 
+/// The largest distance of a point from the chart. A line to it still crosses the plot in place.
+priv const PX_FAR: f64 = 5e5
+
 /// Returns a scale that puts `lo` at the pixel `from`, and `hi` at the pixel `to`.
-pub fn Linear.new(lo: f64, hi: f64, from: f64, to: f64) -> Linear {
+pub fn Scale.new(shape: Shape, lo: f64, hi: f64, from: f64, to: f64) -> Scale {
     assert lo < hi
-    assert from != to
-    Linear { lo, hi, from, to }
+    assert from.is_finite()
+    assert to.is_finite()
+    Scale { shape, lo: shape.bend(lo), hi: shape.bend(hi), from, to }
 }
 
-/// Returns the pixel of a value. A value outside the domain stops at the edge.
-pub fn Linear.px(s: Linear, value: f64) -> f64 {
-    let share = std.f64.clamp((value - s.lo) / (s.hi - s.lo), 0.0, 1.0)
+/// Returns the pixel of a value. A value outside the domain has a pixel outside the plot.
+pub fn Scale.px(s: Scale, value: f64) -> f64 {
+    let share = (s.shape.bend(value) - s.lo) / (s.hi - s.lo)
+    // SVG readers use single precision, and it cannot tell pixels apart at a great distance.
+    std.f64.clamp(s.from + (s.to - s.from) * share, -PX_FAR, PX_FAR)
+}
+
+/// Returns the pixel of a value, or the nearest edge of the plot.
+pub fn Scale.edge(s: Scale, value: f64) -> f64 {
+    let share = std.f64.clamp((s.shape.bend(value) - s.lo) / (s.hi - s.lo), 0.0, 1.0)
     assert share.is_finite()
     s.from + (s.to - s.from) * share
+}
+
+/// Returns whether a value lies in the domain, with a small margin for rounding.
+pub fn Scale.holds(s: Scale, value: f64) -> bool {
+    let share = (s.shape.bend(value) - s.lo) / (s.hi - s.lo)
+    share >= -1e-9 && share <= 1.0 + 1e-9
+}
+
+/// Returns the length of one unit in pixels. It is exact for a linear scale.
+pub fn Scale.unit(s: Scale) -> f64 { (s.to - s.from).abs() / (s.hi - s.lo) }
+
+/// Moves a value to a space where the axis is straight.
+priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
+    match shape {
+        .Linear => value,
+        // A value of zero has no logarithm. It lies far below every domain.
+        .Log => if value > 0.0 { value.log10() } else { -1e4 },
+        .Power(exponent) => {
+            let size = std.f64.pow(value.abs(), exponent)
+            if value < 0.0 { -size } else { size }
+        }
+    }
+}
+
+/// Returns ticks for a logarithmic axis: powers of ten, with 2 and 5 between them when few fit.
+pub fn log_ticks(lo: f64, hi: f64, count: u64) -> Vec<f64> {
+    assert lo > 0.0
+    assert lo < hi
+    let first = (lo.log10() - 1e-9).floor().to_i64()
+    let last = (hi.log10() + 1e-9).ceil().to_i64()
+    let decades = last - first
+    let step = std.num.max((decades + count.to_i64()) / (count.to_i64() + 1), 1)
+    let found: Vec<f64> = []
+    let exponent = first
+    while exponent <= last {
+        for factor in [1.0f64, 2.0, 5.0] {
+            if factor > 1.0 && decades > 2 { break }
+            let value = factor * power_of_ten(exponent)
+            if value >= lo * (1.0 - 1e-9) && value <= hi * (1.0 + 1e-9) { found.push(value) }
+        }
+        exponent += step
+    }
+    found
+}
+
+priv fn power_of_ten(exponent: i64) -> f64 {
+    if exponent >= 0 && exponent <= 22 { return sanguine.number.power(exponent.to_u64()) }
+    if exponent < 0 && exponent >= -22 { return 1.0 / sanguine.number.power((-exponent).to_u64()) }
+    std.f64.pow(10.0, exponent.to_f64())
+}
+
+/// Returns the powers of ten around a range.
+pub fn log_cover(lo: f64, hi: f64) -> (f64, f64) {
+    assert lo > 0.0
+    assert lo <= hi
+    let first = (lo.log10() + 1e-9).floor().to_i64()
+    let last = (hi.log10() - 1e-9).ceil().to_i64()
+    (power_of_ten(first), power_of_ten(std.num.max(last, first + 1)))
 }

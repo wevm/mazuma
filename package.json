@@ -2,7 +2,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:images": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/images/compare.ts"
+    "test:fuzz": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/fuzz/fuzz.ts",
+    "test:images": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/images/compare.ts",
+    "test:recharts": "blood build sanguine.cli.main --release -o dist/sanguine && bun tests/recharts/compare.ts"
   },
   "devDependencies": {
     "@fontsource/inter": "6.0.1",

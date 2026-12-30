@@ -1,0 +1,108 @@
+/// Reads values from JSON, and names the place of each mistake.
+namespace sanguine.reader
+
+/// An object in a chart file, with its place.
+pub struct Reader { priv value: std.json.Value, priv path: str }
+
+/// Reads JSON text. A mistake reports its line and column.
+pub fn parse(text: str) -> std.json.Value fails { sanguine.Error } {
+    try { std.json.Value.parse(text)? } catch {
+        bad => {
+            let place = bad.location(std.bytes.of_str(text))
+            fail refuse("", "invalid JSON at line ${place.line}, column ${place.column}")
+        }
+    }
+}
+
+/// Opens an object. A key outside `known` is a mistake.
+pub fn Reader.open(
+    value: std.json.Value, path: str, known: [str],
+) -> Reader fails { sanguine.Error } {
+    let .Object { keys, .. } = value else { fail refuse(path, "expected an object") }
+    for key in keys.view_of() {
+        if holds(known, key) { continue }
+        let list = std.text.join(known.to_vec(), ", ")
+        fail refuse(join(path, key), "unknown key, expected one of: ${list}")
+    }
+    Reader { value: value.clone(), path: path.clone() }
+}
+
+/// Returns the place of a key.
+pub fn Reader.place(r: Reader, key: str) -> str { join(r.path, key) }
+
+/// Returns a mistake at a key.
+pub fn Reader.refuse(r: Reader, key: str, message: str) -> sanguine.Error {
+    refuse(join(r.path, key), message)
+}
+
+/// Returns the JSON under a key.
+pub fn Reader.json(r: Reader, key: str) -> Option<std.json.Value> {
+    if r.value.get_view(key) is .Some(found) { .Some(found.to_owned()) } else { .None }
+}
+
+pub fn Reader.text(r: Reader, key: str) -> Option<str> fails { sanguine.Error } {
+    match r.value.get_view(key) {
+        .None => .None,
+        .Some(.Str { value }) => .Some(value.clone()),
+        .Some(_) => { fail r.refuse(key, "expected text") }
+    }
+}
+
+pub fn Reader.flag(r: Reader, key: str) -> Option<bool> fails { sanguine.Error } {
+    match r.value.get_view(key) {
+        .None => .None,
+        .Some(.Bool { value }) => .Some(value),
+        .Some(_) => { fail r.refuse(key, "expected true or false") }
+    }
+}
+
+/// Reads a number between two limits.
+pub fn Reader.number(
+    r: Reader, key: str, lo: f64, hi: f64,
+) -> Option<f64> fails { sanguine.Error } {
+    assert lo <= hi
+    match r.value.get_view(key) {
+        .None => .None,
+        .Some(.Number { value }) => {
+            let number = to_number(value)
+            if !(number >= lo && number <= hi) {
+                let format = sanguine.number.Format.plain()
+                let limits = "${format.text(lo)} to ${format.text(hi)}"
+                fail r.refuse(key, "expected a number from ${limits}")
+            }
+            .Some(number)
+        }
+        .Some(_) => { fail r.refuse(key, "expected a number") }
+    }
+}
+
+/// Returns the items of a list.
+pub fn Reader.list(r: Reader, key: str) -> Option<Vec<std.json.Value>> fails { sanguine.Error } {
+    match r.value.get_view(key) {
+        .None => .None,
+        .Some(.List { items }) => .Some(items.view_of().to_vec()),
+        .Some(_) => { fail r.refuse(key, "expected a list") }
+    }
+}
+
+/// Returns a number, or infinity when a double cannot hold it.
+pub fn to_number(value: std.json.Number) -> f64 {
+    std.num.parse_f64(value.text) ?? std.f64.INFINITY
+}
+
+/// Returns a mistake at a place.
+pub fn refuse(path: str, message: str) -> sanguine.Error {
+    assert !message.is_empty()
+    sanguine.Error { path: path.clone(), message: message.clone() }
+}
+
+/// Returns whether a list holds a name.
+pub fn holds(names: [str], name: str) -> bool {
+    for known in names { if known == name { return true } }
+    false
+}
+
+priv fn join(path: str, key: str) -> str {
+    if key.is_empty() { return path.clone() }
+    if path.is_empty() { key.clone() } else { "${path}.${key}" }
+}

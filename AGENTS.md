@@ -157,6 +157,8 @@
 - **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. Do not test a source build in its place.
 - **Integration tests connect every real module.** Send realistic input through the full path. Assert the result that a caller observes.
 - **Simulation tests explore inputs from a seed.** Generate many charts, and check the invariants of each. A failure prints the seed that replays it.
+- **Fuzz the shipped command with broken input.** Run `bun tests/fuzz/fuzz.ts` after a change to a parser or the layout. Move the smallest failing input to `tests/fuzz/cases/`. Later runs replay it.
+- **Recharts sets the reference for positions.** `bun tests/recharts/compare.ts` draws its examples from the same data. Each mark lies within one pixel. A difference that stays has a stated reason.
 - **Do not replace real code with mocks.** Mocks, stubs, and fake modules prove nothing about the product. Blood's in-memory layers for host services are the exception.
 - **Prove appearance with a real screenshot.** Compare the output of a real renderer with an approved image. An SVG string alone is not proof.
 - **Every fix starts with a failing test.** Reproduce the defect through a public entry. Keep the seed or the input that found it.
@@ -228,6 +230,8 @@
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`, and tests replace its host services.
 - **The approved images live in `tests/images/`.** `cases.json` lists the charts, and `compare.ts` compares them in Chromium. Look at each new image before the `--approve` option replaces an old one.
+- **The chart fuzzer lives in `tests/fuzz/`.** It changes the charts of the image tests at random. `cases/` holds each input that once failed.
+- **The Recharts geometry lives in `tests/recharts/`.** `golden/` holds the recorded positions, and `README.md` states their source. `convert.ts` turns each recording into a chart file.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
 - **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.
 

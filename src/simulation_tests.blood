@@ -6,18 +6,28 @@ priv const CHARTS: u64 = 10_000
 /// The largest error of a pixel after rounding in doubles.
 priv const SLACK: f64 = 0.01
 
+/// What the names, the numbers, or the dates on the base axis are.
+@derive(Copy, Eq)
+priv enum Base { Name, Number, Date }
+
 /// What the generator put into a chart. The checks count from this, and not from the scene.
 priv struct Case {
     chart: sanguine.chart.Chart
-    /// The number of cells with a value.
-    values: u64 = 0
-    /// Whether bars grow to the right.
-    is_level: bool = false
-    is_percent: bool = false
-    is_range: bool = false
+    base: Base
+    /// Whether values grow to the right.
+    is_level: bool
+    is_log: bool
+    is_signed: bool
+    /// Whether every label of the value axis is a plain number.
+    is_plain: bool
+    /// The number of value columns.
+    fields: u64
 }
 
-test "ten thousand random charts keep every bar and label in its place" {
+/// The largest numbers that the plain labels can write without loss.
+priv const PLAIN_MAX: f64 = 1e8
+
+test "ten thousand random charts keep every mark and label in its place" {
     let drawn: u64 = 0
     for seed in 0..CHARTS {
         let random = std.rand.seeded(seed)
@@ -76,63 +86,53 @@ priv fn count_roots(svg: [u8]) -> u64 fails { xml.Error } {
 }
 
 priv fn make_case(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
-    let categories = 1 + random.below(if random.below(4) == 0 { 200 } else { 14 })
+    let base: Base = match random.below(4) { 0 => .Number, 1 => .Date, _ => .Name }
     let fields = 1 + random.below(4)
-    let names: Vec<str> = ["name"]
+    let is_log = random.below(8) == 0
+    let size = std.f64.pow(10.0, random.range_f64(-7.0, 12.0))
+    let is_signed = !is_log && random.below(3) == 0
+    let table = make_table(base, fields, size, (is_log, is_signed), mut random)?
+    let is_level = random.below(3) == 0
+    let is_plain = size > 1.0 && size < PLAIN_MAX && random.below(3) == 0
+    let case = Case {
+        chart: .{ data: table, marks: [] }, base, is_level, is_log, is_signed, is_plain, fields,
+    }
+    let count = 1 + random.below(3)
+    for _ in 0..count { case.chart.marks.push(make_mark(case, mut random)) }
+    decorate(mut case, size, mut random)
+    case
+}
+
+priv fn make_table(
+    base: Base, fields: u64, size: f64, signs: (bool, bool), mut random: std.rand.Rng,
+) -> sanguine.table.Table fails { sanguine.Error } {
+    let rows = 1 + random.below(if random.below(4) == 0 { 200 } else { 14 })
+    let names: Vec<str> = ["base"]
     for f in 0..fields { names.push("v${f}") }
     let table = sanguine.table.Table.new(names)?
-    let is_percent = random.below(5) == 0
-    let is_range = !is_percent && fields > 1 && random.below(6) == 0
-    let size = std.f64.pow(10.0, random.range_f64(-7.0, 12.0))
-    let is_signed = random.below(3) == 0
-    for c in 0..categories {
-        let cells: Vec<sanguine.table.Cell> = [.Text(make_name(c, mut random))]
+    let is_log = signs.0
+    let is_signed = signs.1
+    let at = random.range_f64(-50.0, 50.0).floor()
+    for row in 0..rows {
+        at += 1.0 + random.below(3).to_f64()
+        let first: sanguine.table.Cell = match base {
+            .Name => .Text(make_name(row, mut random)),
+            .Number => .Number(at),
+            .Date => {
+                let time = 20000.0 * sanguine.date.DAY + at * sanguine.date.DAY
+                .Text(sanguine.date.format(time, "%Y-%m-%d") ?? "")
+            }
+        }
+        let cells: Vec<sanguine.table.Cell> = [first]
         for _ in 0..fields {
             if random.below(12) == 0 { cells.push(.Empty); continue }
-            let least = if is_signed { -size } else { 0.0 }
+            let least = if is_signed { -size } else if is_log { size / 1000.0 } else { 0.0 }
             let value = random.range_f64(least, size)
-            cells.push(.Number(if random.below(20) == 0 { 0.0 } else { value }))
+            cells.push(.Number(if !is_log && random.below(20) == 0 { 0.0 } else { value }))
         }
         table.push_row(cells)?
     }
-    let is_level = random.below(3) == 0
-    let bar = sanguine.chart.Bar { label: random.below(3) == 0 }
-    let columns = [names[i].clone() for i in 1..names.len()]
-    if random.below(2) == 0 || is_percent { bar.stack = .Some("all") }
-    if is_percent { bar.offset = .Percent }
-    if is_range {
-        bar.range = .Some(("v0", "v1"))
-        columns.clear()
-    }
-    let values = if is_range { whole_pairs(table) } else { table_values(table) }
-    if is_level { bar.x = columns; bar.y = ["name"] } else { bar.x = ["name"]; bar.y = columns }
-    let chart = sanguine.chart.Chart { data: table, marks: [.Bar(bar)] }
-    if random.below(2) == 0 { chart.title = "A & B < \"C\"" }
-    if random.below(3) == 0 { chart.summary = .Total }
-    if random.below(4) == 0 && !is_percent {
-        chart.marks.push(.Rule(.{ on_x: is_level, at: .Number(size / 2.0), label: .Some("Goal") }))
-    }
-    chart.width = random.range_f64(200.0, 1600.0)
-    if random.below(3) == 0 { chart.height = .Some(random.range_f64(160.0, 900.0)) }
-    Case { chart, values, is_level, is_percent, is_range }
-}
-
-priv fn table_values(table: sanguine.table.Table) -> u64 {
-    let count: u64 = 0
-    for row in 0..table.len() {
-        for column in 1..table.names().len {
-            if table.cell(column, row) is .Number(_) { count += 1 }
-        }
-    }
-    count
-}
-
-priv fn whole_pairs(table: sanguine.table.Table) -> u64 {
-    let count: u64 = 0
-    for row in 0..table.len() {
-        if table.cell(1, row) is .Number(_) && table.cell(2, row) is .Number(_) { count += 1 }
-    }
-    count
+    table
 }
 
 /// Returns a name that no other category has.
@@ -144,35 +144,167 @@ priv fn make_name(index: u64, mut random: std.rand.Rng) -> str {
     "${words[random.below(words.len)]}${index}"
 }
 
-/// Returns the first broken rule.
-priv fn find_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
-    if scene.bars.len() != case.values {
-        return .Some("${scene.bars.len()} bars for ${case.values} values")
+/// Returns a mark over the base column and some of the value columns.
+priv fn make_mark(case: Case, mut random: std.rand.Rng) -> sanguine.chart.Mark {
+    let curves: [sanguine.curve.Curve; 6] = [
+        .Linear, .Monotone, .Natural, .Cardinal(0.0), .StepBefore, .Step,
+    ]
+    let line = sanguine.chart.Line {
+        curve: .Some(curves[random.below(curves.len)]), connect: random.below(3) == 0,
+        points: match random.below(3) { 0 => .All, 1 => .Hidden, _ => .Ends },
     }
-    for bar in scene.bars {
-        if !is_inside(bar.rect, scene.plot) { return .Some("a bar leaves the plot") }
-        if !case.is_percent && !case.is_range && !agrees(bar, case.chart.data) {
-            return .Some("row ${bar.row} has another value")
+    let kind: sanguine.chart.Kind = match random.below(6) {
+        0 => .Line(line),
+        1 => if case.is_log { .Line(line) } else { .Area(line) },
+        2 => .Dot(.{ size_range: (6.0, 20.0) }),
+        3 => .Text(.{}),
+        _ => if case.is_log { .Line(line) } else { .Bar(.{}) },
+    }
+    let mark = sanguine.chart.Mark.new(kind)
+    let is_entry = mark.kind is .Area(_) | .Bar(_) | .Line(_)
+    let base: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Field("base")]
+    let values: Vec<sanguine.chart.Channel> = []
+    for f in 0..case.fields { if is_entry || f == 0 { values.push(.Field("v${f}")) } }
+    if case.is_level { mark.x = values; mark.y = base } else { mark.x = base; mark.y = values }
+    mark.is_upright = .Some(!case.is_level)
+    if mark.kind is .Text(_) || random.below(4) == 0 { mark.label = .Some(.{}) }
+    if mark.kind is .Area(_) | .Bar(_) && random.below(2) == 0 {
+        mark.stack = .Some("all")
+        // The marks of one stack share its offset.
+        mark.offset = match case.chart.data.len() % 4 {
+            0 => .Percent,
+            1 => if case.is_signed { .Sign } else { .Center },
+            _ => .Sign,
         }
     }
+    mark
+}
+
+/// Adds the parts around the marks.
+priv fn decorate(mut case: Case, size: f64, mut random: std.rand.Rng) {
+    if random.below(2) == 0 { case.chart.title = "A & B < \"C\"" }
+    if random.below(4) == 0 { case.chart.subtitle = "Per day" }
+    if random.below(3) == 0 { case.chart.summary = .Total }
+    case.chart.legend = match random.below(6) {
+        0 => .Top,
+        1 => .Right,
+        2 => .Left,
+        3 => .Hidden,
+        _ => .Auto,
+    }
+    case.chart.width = random.range_f64(200.0, 1600.0)
+    if random.below(3) == 0 { case.chart.height = .Some(random.range_f64(160.0, 900.0)) }
+    let value = sanguine.chart.Axis { name: if case.is_level { "x" } else { "y" } }
+    if case.is_log { value.kind = .Log }
+    value.is_reversed = random.below(6) == 0
+    if case.is_plain { value.format = .Some(".4f") }
+    if random.below(5) == 0 { value.title = "Value" }
+    if random.below(5) == 0 { value.ticks = .Some(1 + random.below(9)) }
+    if random.below(5) == 0 && !case.is_level { value.side = .Some(.Left) }
+    let base = sanguine.chart.Axis { name: if case.is_level { "y" } else { "x" } }
+    if case.base is .Name { base.kind = .Category }
+    base.is_reversed = random.below(6) == 0
+    if random.below(5) == 0 { base.title = "Base" }
+    if random.below(5) == 0 && !case.is_level {
+        base.labeling = match random.below(4) { 0 => .Start, 1 => .End, 2 => .Even, _ => .Both }
+    }
+    if random.below(8) == 0 && !case.is_level { base.rotate = random.range_f64(-90.0, 90.0) }
+    case.chart.axes = [value, base]
+    // A bar on numbers names each of them.
+    for mark in case.chart.marks {
+        if mark.kind is .Bar(_) && case.base is .Number { case.base = .Name }
+    }
+    if random.below(4) == 0 && !case.is_log && !is_percent(case) {
+        let rule = sanguine.chart.Mark.new(.Rule(.{}))
+        let at: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Number(size / 2.0)]
+        if case.is_level { rule.x = at } else { rule.y = at }
+        rule.label = .Some(.{ text: "Goal" })
+        case.chart.marks.push(rule)
+    }
+}
+
+priv fn is_percent(case: Case) -> bool {
+    for mark in case.chart.marks { if mark.offset is .Percent { return true } }
+    false
+}
+
+/// Returns the first broken rule.
+priv fn find_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
+    if find_count_problem(case, scene) is .Some(problem) { return .Some(problem) }
+    if find_place_problem(scene) is .Some(problem) { return .Some(problem) }
     if find_overlap(scene) is .Some(problem) { return .Some(problem) }
     if find_scale_problem(case, scene) is .Some(problem) { return .Some(problem) }
     find_text_problem(scene)
 }
 
-priv fn agrees(bar: sanguine.scene.Bar, data: sanguine.table.Table) -> bool {
-    let tolerance = 1e-9 * std.f64.max(bar.to.abs(), bar.from.abs())
-    if !((bar.to - bar.from - bar.value).abs() <= tolerance) {
-        return false
+/// Counts the values of each mark, and compares them with its bars and dots.
+priv fn find_count_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
+    let table = case.chart.data
+    for m in 0..case.chart.marks.len() {
+        let mark = case.chart.marks[m]
+        let columns = if mark.kind is .Bar(_) { case.fields } else { 1 }
+        let values: u64 = 0
+        for row in 0..table.len() {
+            for column in 1..columns + 1 {
+                if table.cell(column, row) is .Number(_) { values += 1 }
+            }
+        }
+        let found: u64 = 0
+        for item in scene.items {
+            match item {
+                .Bar(bar) => { if bar.mark == m { found += 1 } }
+                .Dot(dot) => { if dot.mark == m { found += 1 } }
+                _ => {}
+            }
+        }
+        if !(mark.kind is .Bar(_) | .Dot(_)) { continue }
+        if found != values { return .Some("mark ${m} has ${found} items for ${values} values") }
     }
-    let is_value = data.cell(bar.series + 1, bar.row) is .Number(value) && value == bar.value
-    is_value || !is_series_column(bar, data)
+    .None
 }
 
-/// Series follow the columns in order, unless an empty column shifts them.
-priv fn is_series_column(bar: sanguine.scene.Bar, data: sanguine.table.Table) -> bool {
-    for column in 1..data.names().len { if !data.is_numeric(column) { return false } }
-    bar.series + 1 < data.names().len
+/// Checks that every item lies inside the plot.
+priv fn find_place_problem(scene: sanguine.scene.Scene) -> Option<str> {
+    let plot = scene.plot
+    for item in scene.items {
+        let is_inside = match item {
+            .Bar(bar) => is_inside(bar.rect, plot),
+            .Backdrop(rect) => is_inside(rect, plot),
+            .Cell(cell) => is_inside(cell.rect, plot),
+            .Dot(dot) => holds(plot, dot.center),
+            .Line(line) => {
+                holds(plot, .{ x: line.x1, y: line.y1 }) && holds(plot, .{ x: line.x2, y: line.y2 })
+            }
+            .Path(path) => {
+                let is_held = true
+                for point in ends_of(path) { if !holds(plot, point) { is_held = false } }
+                is_held
+            }
+        }
+        if !is_inside { return .Some("an item leaves the plot") }
+    }
+    for line in scene.grid {
+        if !holds(plot, .{ x: line.x1, y: line.y1 }) || !holds(plot, .{ x: line.x2, y: line.y2 }) {
+            return .Some("a gridline leaves the plot")
+        }
+    }
+    .None
+}
+
+/// Returns the points that a path passes through.
+priv fn ends_of(path: sanguine.scene.Path) -> Vec<sanguine.curve.Point> {
+    let points: Vec<sanguine.curve.Point> = []
+    for segment in path.segments {
+        match segment {
+            .Move(to) | .Line(to) | .Cubic { to, .. } => { points.push(to) }
+            .Close => {}
+        }
+    }
+    points
+}
+
+priv fn holds(plot: sanguine.scene.Rect, point: sanguine.curve.Point) -> bool {
+    is_inside(.{ x: point.x, y: point.y, width: 0.0, height: 0.0 }, plot)
 }
 
 priv fn is_inside(rect: sanguine.scene.Rect, plot: sanguine.scene.Rect) -> bool {
@@ -183,8 +315,9 @@ priv fn is_inside(rect: sanguine.scene.Rect, plot: sanguine.scene.Rect) -> bool 
 
 /// Compares every pair of bars in one category. A stack or a group never covers itself.
 priv fn find_overlap(scene: sanguine.scene.Scene) -> Option<str> {
-    let groups = Vec.filled<Vec<sanguine.scene.Rect>>(scene.categories.len(), [])
-    for bar in scene.bars {
+    let groups = Vec.filled<Vec<sanguine.scene.Rect>>(256, [])
+    for item in scene.items {
+        let .Bar(bar) = item else { continue }
         for other in groups[bar.category] {
             let right = std.f64.min(bar.rect.x + bar.rect.width, other.x + other.width)
             let wide = right - std.f64.max(bar.rect.x, other.x)
@@ -199,41 +332,142 @@ priv fn find_overlap(scene: sanguine.scene.Scene) -> Option<str> {
     .None
 }
 
-/// Compares lengths in pixels with values. One factor converts every bar of a chart.
+/// A value of the data beside the pixel that shows it.
+@derive(Copy)
+priv struct Pair { value: f64, at: f64 }
+
+/// Checks that one straight line converts every value of an axis into its pixel.
 priv fn find_scale_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
-    let factor = 0.0
-    let longest = 0.0
-    for bar in scene.bars {
-        let span = (bar.to - bar.from).abs()
-        let length = if case.is_level { bar.rect.width } else { bar.rect.height }
-        if span > longest && (bar.from == 0.0 || case.is_range) {
-            longest = span
-            factor = length / span
+    let values: Vec<Pair> = []
+    let bases: Vec<Pair> = []
+    let is_reversed = case.chart.axes[0].is_reversed
+    for item in scene.items {
+        match item {
+            .Bar(bar) => {
+                if !agrees(bar, case.chart.data) {
+                    return .Some("row ${bar.row} has another value")
+                }
+                let rect = bar.rect
+                // A bar without a length has both ends in one place.
+                let is_far = (bar.to >= bar.from) != is_reversed
+                let at = if case.is_level { if is_far { rect.x + rect.width } else { rect.x } }
+                    else if is_far { rect.y } else { rect.y + rect.height }
+                values.push(.{ value: bar.to, at })
+            }
+            .Dot(dot) => {
+                let mark = case.chart.marks[dot.mark]
+                if !(mark.kind is .Dot(_)) { continue }
+                let .Number(value) = case.chart.data.cell(1, dot.row) else { continue }
+                let along = if case.is_level { dot.center.x } else { dot.center.y }
+                let across = if case.is_level { dot.center.y } else { dot.center.x }
+                values.push(.{ value, at: along })
+                let base = base_value(case, dot.row)
+                bases.push(.{ value: base, at: across })
+            }
+            _ => {}
         }
     }
-    for bar in scene.bars {
-        let expected = (bar.to - bar.from).abs() * factor
-        let length = if case.is_level { bar.rect.width } else { bar.rect.height }
-        let gap = if bar.from != 0.0 && !case.is_range { 1.5 } else { 0.0 }
-        let too_long = length > expected + SLACK
-        let too_short = length < expected / 2.0 - SLACK || length < expected - gap - SLACK
-        if factor > 0.0 && (too_long || too_short) {
-            return .Some("a bar is ${length} long, and its value needs ${expected}")
+    if case.is_plain && !case.is_log {
+        for pair in label_pairs(case, scene) { values.push(pair) }
+    }
+    if case.is_log {
+        for i in 0..values.len() { values[i].value = std.f64.log10(values[i].value) }
+    }
+    let is_down = !case.is_level
+    if find_bend(values, is_down != is_reversed) is .Some(problem) {
+        return .Some("a value ${problem}")
+    }
+    // The names of level bars start at the top, and numbers start at the bottom.
+    let is_base_down = case.is_level && !(case.base is .Name)
+    if find_bend(bases, is_base_down != case.chart.axes[1].is_reversed) is .Some(problem) {
+        return .Some("a position ${problem}")
+    }
+    .None
+}
+
+/// Returns the position of a row in units of the base axis.
+priv fn base_value(case: Case, row: u64) -> f64 {
+    match case.chart.data.cell(0, row) {
+        .Number(value) => if case.base is .Name { row.to_f64() } else { value },
+        .Text(text) => {
+            if case.base is .Date { sanguine.date.parse(text) ?? 0.0 } else { row.to_f64() }
+        }
+        .Empty => 0.0,
+    }
+}
+
+/// Reads the labels of the value axis back as numbers.
+priv fn label_pairs(case: Case, scene: sanguine.scene.Scene) -> Vec<Pair> {
+    let pairs: Vec<Pair> = []
+    let size = sanguine.theme.Theme.system().type_of(.AxisLabel).size
+    for text in scene.texts {
+        if !(text.part is .AxisLabel) || text.text.contains("…") { continue }
+        let is_below = text.y > scene.plot.y + scene.plot.height + size * 0.5
+        if is_below != case.is_level { continue }
+        let digits = text.text.replace("−", "-").replace(",", "")
+        let .Ok(value) = try std.num.parse_f64(digits) else { continue }
+        pairs.push(.{ value, at: if case.is_level { text.x } else { text.y - size * 0.35 } })
+    }
+    pairs
+}
+
+priv fn find_bend(pairs: [Pair], falls: bool) -> Option<str> {
+    if pairs.len < 2 { return .None }
+    let least = pairs[0]
+    let most = pairs[0]
+    for pair in pairs {
+        if pair.value < least.value { least = pair }
+        if pair.value > most.value { most = pair }
+    }
+    let span = most.value - least.value
+    if span <= std.f64.max(least.value.abs(), most.value.abs()) * 1e-7 { return .None }
+    let slope = (most.at - least.at) / span
+    if slope != 0.0 && (slope < 0.0) != falls { return .Some("grows in the wrong direction") }
+    for pair in pairs {
+        let expected = least.at + (pair.value - least.value) * slope
+        if (pair.at - expected).abs() > SLACK {
+            return .Some("is at ${pair.at}, and not at ${expected}")
         }
     }
     .None
 }
 
+/// Compares a bar with the cell that it shows.
+priv fn agrees(bar: sanguine.scene.Bar, data: sanguine.table.Table) -> bool {
+    let is_found = false
+    for column in 1..data.names().len {
+        if data.cell(column, bar.row) is .Number(value) && value == bar.value { is_found = true }
+    }
+    let length = (bar.to - bar.from).abs()
+    // A percent stack shows a share, so its bars are no longer than 1.
+    let largest = std.f64.max(bar.to.abs(), bar.from.abs())
+    let is_length = (length - bar.value.abs()).abs() <= 1e-9 * largest
+    is_found && (is_length || length <= 1.0)
+}
+
 @derive(Copy)
 priv struct Extent { left: f64, right: f64, top: f64, low: f64 }
 
-/// Checks that text stays on the card, and that no two labels of an axis touch.
+/// Checks that text stays on the card, and that no two labels of an axis or of the marks touch.
 priv fn find_text_problem(scene: sanguine.scene.Scene) -> Option<str> {
     let theme = sanguine.theme.Theme.system()
     let labels: Vec<Extent> = []
     for text in scene.texts {
         let style = theme.type_of(text.part)
         let width = sanguine.text.width(text.text, style.size, style.weight)
+        if text.rotate != 0.0 {
+            // The labels at an angle lie beside each other, so only their far end can go wrong.
+            let angle = text.rotate * std.f64.PI / 180.0
+            let reach = if text.anchor is .End { -width } else { width }
+            let end = sanguine.curve.Point {
+                x: text.x + reach * angle.cos(), y: text.y + reach * angle.sin(),
+            }
+            let card = sanguine.scene.Rect {
+                x: 0.0, y: 0.0, width: scene.width, height: scene.height,
+            }
+            if !holds(card, end) { return .Some("'${text.text}' leaves the card at an angle") }
+            continue
+        }
         let left = match text.anchor {
             .Start => text.x,
             .Middle => text.x - width / 2.0,
@@ -245,12 +479,12 @@ priv fn find_text_problem(scene: sanguine.scene.Scene) -> Option<str> {
             top: text.y - style.size * 0.7,
             low: text.y,
         }
-        let is_on_card = extent.left >= 0.0
-            && extent.right <= scene.width
-            && extent.top >= 0.0
-            && extent.low <= scene.height
+        let is_on_card = extent.left >= -SLACK
+            && extent.right <= scene.width + SLACK
+            && extent.top >= -SLACK
+            && extent.low <= scene.height + SLACK
         if !is_on_card { return .Some("'${text.text}' leaves the card") }
-        if !(text.part is .AxisLabel | .ValueLabel) { continue }
+        if !(text.part is .AxisLabel | .AxisTitle | .LegendLabel | .ValueLabel) { continue }
         for other in labels {
             let wide = std.f64.min(extent.right, other.right) - std.f64.max(extent.left, other.left)
             let high = std.f64.min(extent.low, other.low) - std.f64.max(extent.top, other.top)

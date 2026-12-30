@@ -1,209 +1,384 @@
 namespace sanguine.chart
 
 /// Marks that the format names, and that no version draws yet.
-priv const PLANNED: [str; 10] = [
-    "arc", "area", "cell", "dot", "flow", "funnel", "line", "needle", "text", "tree",
-]
+priv const PLANNED: [str; 5] = ["arc", "flow", "funnel", "needle", "tree"]
+
+/// The largest distance of a pixel option.
+priv const PX_MAX: f64 = 4096.0
 
 /// Reads a chart file. It refuses a key that it does not know, so a mistake never passes unseen.
 pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
-    let value = parse_json(text)?
-    Chart.from_json(value)?
-}
-
-/// Reads JSON, and reports a mistake with its line and column.
-pub fn parse_json(text: str) -> std.json.Value fails { sanguine.Error } {
-    try { std.json.Value.parse(text)? } catch {
-        bad => {
-            let place = bad.location(std.bytes.of_str(text))
-            fail refuse("", "invalid JSON at line ${place.line}, column ${place.column}")
-        }
-    }
+    Chart.from_json(sanguine.reader.parse(text)?)?
 }
 
 /// Reads a chart from a JSON value.
 pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
-    check_keys(value, "", [
-        "axes", "data", "height", "legend", "marks", "radius", "subtitle", "summary", "title",
-        "width",
+    let r = sanguine.reader.Reader.open(value, "", [
+        "axes", "data", "height", "legend", "margin", "marks", "radius", "subtitle", "summary",
+        "title", "width",
     ])?
-    let .Some(data) = value.get_view("data") else { fail refuse("data", "a chart needs data") }
-    let chart = Chart { data: sanguine.table.Table.from_json(data)?, marks: read_marks(value)? }
-    if value.get_view("axes") is .Some(axes) {
-        check_keys(axes, "axes", ["x", "y"])?
-        if axes.get_view("x") is .Some(axis) { chart.x = read_axis(axis, "axes.x")? }
-        if axes.get_view("y") is .Some(axis) { chart.y = read_axis(axis, "axes.y")? }
-    }
-    chart.title = read_text(value, "", "title")? ?? ""
-    chart.subtitle = read_text(value, "", "subtitle")? ?? ""
-    if read_text(value, "", "summary")? is .Some(name) {
-        let .Some(summary) = Summary.from_name(name) else {
-            fail refuse("summary", "expected \"average\", \"last\", or \"total\"")
+    let marks = read_marks(r)?
+    let data = sanguine.table.Table.new([])?
+    if r.json("data") is .Some(rows) { data = sanguine.table.Table.from_json(rows)? }
+    else if needs_data(marks) { fail r.refuse("data", "a chart needs data") }
+    let chart = Chart { data, marks, axes: read_axes(r)? }
+    chart.title = r.text("title")? ?? ""
+    chart.subtitle = r.text("subtitle")? ?? ""
+    if r.text("summary")? is .Some(name) {
+        chart.summary = match name {
+            "average" => .Average,
+            "last" => .Last,
+            "total" => .Total,
+            _ => { fail r.refuse("summary", "expected \"average\", \"last\", or \"total\"") }
         }
-        chart.summary = summary
     }
-    chart.width = read_number(value, "", "width")? ?? 640.0
-    chart.height = read_number(value, "", "height")?
-    chart.corners = read_corners(value)?
-    chart.legend = read_flag(value, "", "legend")? ?? true
+    chart.width = r.number("width", SIZE_MIN, SIZE_MAX)? ?? 640.0
+    chart.height = r.number("height", SIZE_MIN, SIZE_MAX)?
+    chart.legend = read_legend(r)?
+    chart.corners = read_corners(r)?
+    if r.json("margin") is .Some(margin) { chart.margin = .Some(read_margin(margin)?) }
     chart
 }
 
 /// Reads one radius for every corner, or one for the bars and one for the card.
-priv fn read_corners(value: std.json.Value) -> Corners fails { sanguine.Error } {
-    let .Some(radius) = value.get_view("radius") else { return Corners {} }
-    if radius is .Number { value: number } {
-        let all = check_radius(finite(number, "radius")?, "radius")?
+priv fn read_corners(r: sanguine.reader.Reader) -> Corners fails { sanguine.Error } {
+    let .Some(value) = r.json("radius") else { return Corners {} }
+    if value is .Number { .. } {
+        let all = r.number("radius", 0.0, RADIUS_MAX)? ?? 0.0
         return Corners { bar: all, card: all }
     }
-    check_keys(radius, "radius", ["bar", "card"])?
+    let own = sanguine.reader.Reader.open(value, "radius", ["bar", "card"])?
     Corners {
-        bar: check_radius(read_number(radius, "radius", "bar")? ?? 0.0, "radius.bar")?,
-        card: check_radius(read_number(radius, "radius", "card")? ?? 0.0, "radius.card")?,
+        bar: own.number("bar", 0.0, RADIUS_MAX)? ?? 0.0,
+        card: own.number("card", 0.0, RADIUS_MAX)? ?? 0.0,
     }
 }
 
-priv fn check_radius(radius: f64, path: str) -> f64 fails { sanguine.Error } {
-    if radius < 0.0 || radius > RADIUS_MAX { fail refuse(path, "expected 0 to 100 pixels") }
-    radius
+/// Returns whether a mark reads a field from the rows of the chart.
+priv fn needs_data(marks: [Mark]) -> bool {
+    for mark in marks {
+        if mark.data.is_some() { continue }
+        for channel in mark.x { if channel is .Field(_) { return true } }
+        for channel in mark.y { if channel is .Field(_) { return true } }
+        if mark.x1 is .Some(.Field(_)) || mark.y1 is .Some(.Field(_)) { return true }
+    }
+    false
 }
 
-/// Returns the summary with a name that a chart file accepts.
-pub fn Summary.from_name(name: str) -> Option<Summary> {
-    match name {
-        "average" => .Some(.Average),
-        "last" => .Some(.Last),
-        "total" => .Some(.Total),
+priv fn read_legend(r: sanguine.reader.Reader) -> Legend fails { sanguine.Error } {
+    let places = "expected top, right, bottom, left, or false"
+    match r.json("legend") {
+        .None => .Auto,
+        .Some(.Bool { value }) => if value { .Auto } else { .Hidden },
+        .Some(.Str { value }) => match value {
+            "bottom" => .Bottom,
+            "left" => .Left,
+            "right" => .Right,
+            "top" => .Top,
+            _ => { fail r.refuse("legend", places) }
+        }
+        .Some(_) => { fail r.refuse("legend", places) }
+    }
+}
+
+priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
+    if value is .Number { value: number } {
+        let all = sanguine.reader.to_number(number)
+        if !(all >= 0.0 && all <= PX_MAX) {
+            fail sanguine.reader.refuse("margin", "expected 0 to 4096 pixels")
+        }
+        return Margin { top: all, right: all, bottom: all, left: all }
+    }
+    let r = sanguine.reader.Reader.open(value, "margin", ["bottom", "left", "right", "top"])?
+    Margin {
+        top: r.number("top", 0.0, PX_MAX)? ?? 0.0,
+        right: r.number("right", 0.0, PX_MAX)? ?? 0.0,
+        bottom: r.number("bottom", 0.0, PX_MAX)? ?? 0.0,
+        left: r.number("left", 0.0, PX_MAX)? ?? 0.0,
+    }
+}
+
+priv fn read_marks(r: sanguine.reader.Reader) -> Vec<Mark> fails { sanguine.Error } {
+    let .Some(items) = r.list("marks")? else {
+        fail r.refuse("marks", "a chart needs a list of marks")
+    }
+    if items.is_empty() { fail r.refuse("marks", "a chart needs one mark or more") }
+    if items.len() > MARKS_MAX {
+        fail r.refuse("marks", "a chart holds ${MARKS_MAX} marks or fewer")
+    }
+    let marks: Vec<Mark> = []
+    for i in 0..items.len() { marks.push(read_mark(items[i], "marks[${i}]")?) }
+    marks
+}
+
+/// Keys that every mark accepts.
+priv const COMMON: [str; 14] = [
+    "along", "axis", "data", "fill", "format", "name", "offset", "type", "x", "x1", "x2", "y",
+    "y1", "y2",
+]
+
+/// Returns the keys that belong to one kind of mark.
+priv fn own_keys(kind: str) -> Option<Vec<str>> {
+    match kind {
+        "area" => .Some(["connect", "curve", "label", "line", "points", "stack"]),
+        "bar" => .Some([
+            "background", "gap", "group", "label", "min_length", "radius", "size", "stack", "width",
+        ]),
+        "cell" => .Some(["label"]),
+        "dot" => .Some(["label", "size", "size_range", "symbol"]),
+        "line" => .Some(["connect", "curve", "label", "points", "stack"]),
+        "rule" => .Some(["cap", "dash", "label"]),
+        "text" => .Some([
+            "at", "background", "dx", "dy", "max_width", "position", "rotate", "text",
+        ]),
         _ => .None,
     }
 }
 
-priv fn read_marks(value: std.json.Value) -> Vec<Mark> fails { sanguine.Error } {
-    let .Some(.List { items }) = value.get_view("marks") else {
-        fail refuse("marks", "a chart needs a list of marks")
+priv fn read_mark(value: std.json.Value, path: str) -> Mark fails { sanguine.Error } {
+    let name = ""
+    if value.get_view("type") is .Some(.Str { value: found }) { name = found.clone() }
+    let .Some(keys) = own_keys(name) else {
+        let is_planned = sanguine.reader.holds(PLANNED, name)
+        let reason = if is_planned { "is not available yet" } else { "is not a mark" }
+        let list = "area, bar, cell, dot, line, rule, or text"
+        fail sanguine.reader.refuse("${path}.type", "'${name}' ${reason}, use ${list}")
     }
-    if items.len() == 0 { fail refuse("marks", "a chart needs one mark or more") }
-    if items.len() > MARKS_MAX { fail refuse("marks", "a chart holds ${MARKS_MAX} marks or fewer") }
-    let marks: Vec<Mark> = []
-    for i in 0..items.len() {
-        let path = "marks[${i}]"
-        match read_text(items[i], path, "type")? ?? "" {
-            "bar" => { marks.push(.Bar(read_bar(items[i], path)?)) }
-            "rule" => { marks.push(.Rule(read_rule(items[i], path)?)) }
-            name => {
-                let planned = holds(PLANNED, name)
-                let reason = if planned {
-                    "'${name}' is not available yet"
-                } else {
-                    "'${name}' is not a mark"
-                }
-                fail refuse("${path}.type", "${reason}, use \"bar\" or \"rule\"")
-            }
-        }
+    for key in COMMON { keys.push(key.clone()) }
+    keys.sort()
+    let r = sanguine.reader.Reader.open(value, path, keys)?
+    let mark = Mark.new(read_kind(r, name)?)
+    mark.x = read_channels(r, "x")?
+    mark.y = read_channels(r, "y")?
+    mark.x1 = read_channel(r, "x1")?
+    mark.x2 = read_channel(r, "x2")?
+    mark.y1 = read_channel(r, "y1")?
+    mark.y2 = read_channel(r, "y2")?
+    read_mark_axes(r, mut mark)?
+    if r.json("data") is .Some(rows) { mark.data = .Some(sanguine.table.Table.from_json(rows)?) }
+    mark.fill = read_fill(r)?
+    mark.name = r.text("name")?
+    mark.format = r.text("format")?
+    mark.label = if name == "text" { .Some(read_label_options(r)?) } else { read_label(r)? }
+    mark.group = r.text("group")?
+    read_stack(r, mut mark)?
+    if r.text("along")? is .Some(axis) {
+        if axis != "x" && axis != "y" { fail r.refuse("along", "expected x or y") }
+        mark.is_upright = .Some(axis == "y")
     }
-    assert marks.len() == items.len()
-    marks
+    mark
 }
 
-priv fn read_bar(value: std.json.Value, path: str) -> Bar fails { sanguine.Error } {
-    check_keys(value, path, [
-        "fill", "group", "label", "name", "offset", "stack", "type",
-        "x", "x1", "x2", "y", "y1", "y2",
-    ])?
-    let bar = Bar {
-        x: read_fields(value, path, "x")?,
-        y: read_fields(value, path, "y")?,
-        fill: read_fill(value, "${path}.fill")?,
-        group: read_text(value, path, "group")?,
-        name: read_text(value, path, "name")?,
-        label: read_flag(value, path, "label")? ?? false,
+priv fn read_kind(r: sanguine.reader.Reader, name: str) -> Kind fails { sanguine.Error } {
+    match name {
+        "area" => .Area(read_line(r)?),
+        "bar" => .Bar(Bar {
+            width: r.number("width", 0.01, 1.0)?,
+            size: r.number("size", 0.1, PX_MAX)?,
+            gap: r.number("gap", 0.0, PX_MAX)?,
+            radius: r.number("radius", 0.0, PX_MAX)?,
+            min_length: r.number("min_length", 0.0, PX_MAX)? ?? 0.0,
+            background: r.flag("background")? ?? false,
+        }),
+        "cell" => .Cell,
+        "dot" => .Dot(read_dot(r)?),
+        "line" => .Line(read_line(r)?),
+        "rule" => .Rule(Rule {
+            cap: r.number("cap", 0.0, PX_MAX)? ?? 0.0,
+            is_solid: !(r.flag("dash")? ?? true),
+        }),
+        _ => .Text(read_text_mark(r)?),
     }
-    let across = read_range(value, path, "x1", "x2")?
-    let along = read_range(value, path, "y1", "y2")?
-    if across.is_some() && along.is_some() {
-        fail refuse(path, "a bar has one range, on x or on y")
-    }
-    if across.is_some() && !bar.x.is_empty() { fail refuse(path, "use x, or x1 with x2") }
-    if along.is_some() && !bar.y.is_empty() { fail refuse(path, "use y, or y1 with y2") }
-    bar.range = if across.is_some() { across } else { along }
-    match value.get_view("stack") {
-        .None => {}
-        .Some(.Bool { value: on }) => {
-            if on { bar.stack = .Some("stack") } else { bar.flat = true }
+}
+
+priv fn read_line(r: sanguine.reader.Reader) -> Line fails { sanguine.Error } {
+    let line = Line { connect: r.flag("connect")? ?? false }
+    if r.json("curve") is .Some(.Object { .. }) {
+        let .Some(value) = r.json("curve") else { return line }
+        let own = sanguine.reader.Reader.open(value, r.place("curve"), ["tension", "type"])?
+        if own.text("type")? != Option.Some("cardinal") {
+            fail own.refuse("type", "only cardinal has a tension")
         }
-        .Some(.Str { value: name }) => { bar.stack = .Some(name.clone()) }
-        .Some(_) => { fail refuse("${path}.stack", "expected true, false, or a name") }
+        line.curve = .Some(.Cardinal(own.number("tension", 0.0, 1.0)? ?? 0.0))
+    } else if r.text("curve")? is .Some(name) {
+        let .Some(curve) = sanguine.curve.Curve.from_name(name) else {
+            fail r.refuse("curve", "'${name}' is not a curve, use linear, monotone, or step")
+        }
+        line.curve = .Some(curve)
     }
-    bar.offset = match read_text(value, path, "offset")? ?? "sign" {
+    if r.flag("points")? is .Some(shown) { line.points = if shown { .All } else { .Hidden } }
+    line.edge = r.flag("line")?
+    line
+}
+
+priv fn read_dot(r: sanguine.reader.Reader) -> Dot fails { sanguine.Error } {
+    let dot = Dot { size: read_channel(r, "size")?, size_range: (6.0, 40.0) }
+    if dot.size is .Some(.Number(size)) && !(size > 0.0 && size <= PX_MAX) {
+        fail r.refuse("size", "expected a diameter above 0 pixels")
+    }
+    if r.list("size_range")? is .Some(items) {
+        let ends = read_pair(items, r.place("size_range"))?
+        if ends.0 < 0.0 || ends.0 > ends.1 || ends.1 > PX_MAX {
+            fail r.refuse("size_range", "expected two diameters, the smaller one first")
+        }
+        dot.size_range = ends
+    }
+    if r.text("symbol")? is .Some(name) {
+        let .Some(symbol) = Symbol.from_name(name) else {
+            let list = "circle, cross, diamond, square, star, triangle, or wye"
+            fail r.refuse("symbol", "expected ${list}")
+        }
+        dot.symbol = .Some(symbol)
+    }
+    dot
+}
+
+priv fn read_text_mark(r: sanguine.reader.Reader) -> Text fails { sanguine.Error } {
+    let text = Text { text: read_channel(r, "text")? }
+    text.max_width = r.number("max_width", 1.0, PX_MAX)?
+    text.at = match r.text("at")? ?? "each" {
+        "each" => .Each,
+        "first" => .First,
+        "last" => .Last,
+        "max" => .Max,
+        "min" => .Min,
+        _ => { fail r.refuse("at", "expected each, first, last, max, or min") }
+    }
+    text
+}
+
+priv fn read_label(r: sanguine.reader.Reader) -> Option<Label> fails { sanguine.Error } {
+    match r.json("label") {
+        .None => .None,
+        .Some(.Bool { value }) => if value { .Some(Label {}) } else { .None },
+        .Some(.Str { value }) => .Some(Label { text: value.clone() }),
+        .Some(.Object { .. }) => {
+            let .Some(value) = r.json("label") else { return .None }
+            let own = sanguine.reader.Reader.open(value, r.place("label"), [
+                "background", "dx", "dy", "position", "rotate", "text",
+            ])?
+            let label = read_label_options(own)?
+            label.text = own.text("text")? ?? ""
+            .Some(label)
+        }
+        .Some(_) => { fail r.refuse("label", "expected true, text, or an object") }
+    }
+}
+
+priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.Error } {
+    let label = Label {
+        dx: r.number("dx", -PX_MAX, PX_MAX)? ?? 0.0,
+        dy: r.number("dy", -PX_MAX, PX_MAX)? ?? 0.0,
+        rotate: r.number("rotate", -360.0, 360.0)? ?? 0.0,
+        background: r.flag("background")? ?? false,
+    }
+    if r.text("position")? is .Some(name) {
+        let .Some(position) = Position.from_name(name) else {
+            fail r.refuse("position", "expected a place such as top, center, or inside_top")
+        }
+        label.position = .Some(position)
+    }
+    label
+}
+
+priv fn read_mark_axes(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.Error } {
+    let names: Vec<str> = []
+    match r.json("axis") {
+        .None => { return }
+        .Some(.Str { value }) => { names.push(value.clone()) }
+        .Some(.List { items }) => {
+            for item in items.view_of() {
+                let .Str { value } = item else {
+                    fail r.refuse("axis", "expected the name of an axis")
+                }
+                names.push(value.clone())
+            }
+        }
+        .Some(_) => { fail r.refuse("axis", "expected the name of an axis, or two names") }
+    }
+    for name in names {
+        if name.starts_with("x") { mark.axis_x = name.clone() }
+        else if name.starts_with("y") { mark.axis_y = name.clone() }
+        else { fail r.refuse("axis", "the name of an axis starts with x or y") }
+    }
+}
+
+priv fn read_stack(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.Error } {
+    match r.json("stack") {
+        .None => {}
+        .Some(.Bool { value }) => {
+            if value { mark.stack = .Some("stack") } else { mark.is_flat = true }
+        }
+        .Some(.Str { value }) => { mark.stack = .Some(value.clone()) }
+        .Some(_) => { fail r.refuse("stack", "expected true, false, or a name") }
+    }
+    mark.offset = match r.text("offset")? ?? "sign" {
+        "center" => .Center,
         "percent" => .Percent,
         "sign" => .Sign,
+        "wiggle" => .Wiggle,
         "zero" => .Zero,
-        _ => { fail refuse("${path}.offset", "expected \"percent\", \"sign\", or \"zero\"") }
-    }
-    bar
-}
-
-priv fn read_range(
-    value: std.json.Value, path: str, from: str, to: str,
-) -> Option<(str, str)> fails { sanguine.Error } {
-    let ends = (read_text(value, path, from)?, read_text(value, path, to)?)
-    match move ends {
-        (.Some(a), .Some(b)) => .Some((a, b)),
-        (.None, .None) => .None,
-        _ => { fail refuse(path, "a range needs ${from} and ${to}") }
+        _ => { fail r.refuse("offset", "expected center, percent, sign, wiggle, or zero") }
     }
 }
 
-priv fn read_rule(value: std.json.Value, path: str) -> Rule fails { sanguine.Error } {
-    check_keys(value, path, ["label", "type", "x", "y"])?
-    let on_x = value.get_view("x").is_some()
-    if on_x == value.get_view("y").is_some() {
-        fail refuse(path, "a rule needs x or y, and not both")
+priv fn read_channels(
+    r: sanguine.reader.Reader, key: str,
+) -> Vec<Channel> fails { sanguine.Error } {
+    if r.json(key) is .Some(.List { items }) {
+        let channels: Vec<Channel> = []
+        for item in items.view_of() {
+            let .Str { value } = item else { fail r.refuse(key, "a list holds field names") }
+            channels.push(.Field(value.clone()))
+        }
+        if channels.is_empty() { fail r.refuse(key, "the list is empty") }
+        return channels
     }
-    let key = if on_x { "x" } else { "y" }
-    let at = match value.get_view(key) {
-        .Some(.Number { value: number }) => Channel.Number(finite(number, "${path}.${key}")?),
-        .Some(.Str { value: name }) => Channel.Field(name.clone()),
-        .Some(.Object { .. }) => read_constant(value, path, key)?,
-        _ => { fail refuse("${path}.${key}", "expected a number, a field, or {\"value\": \"…\"}") }
-    }
-    Rule { on_x, at, label: read_text(value, path, "label")? }
+    if read_channel(r, key)? is .Some(channel) { [channel.clone()] } else { [] }
 }
 
-priv fn read_constant(
-    value: std.json.Value, path: str, key: str,
-) -> Channel fails { sanguine.Error } {
-    let place = "${path}.${key}"
-    let .Some(constant) = value.get_view(key) else { fail refuse(place, "the value is missing") }
-    check_keys(constant, place, ["value"])?
-    match read_text(constant, place, "value")? {
-        .Some(text) => .Text(text),
-        .None => { fail refuse(place, "expected {\"value\": \"…\"}") }
-    }
-}
-
-priv fn read_fill(value: std.json.Value, path: str) -> Fill fails { sanguine.Error } {
-    match value.get_view("fill") {
-        .None => .Auto,
-        .Some(.Str { value: name }) => {
-            if name.starts_with("#") {
-                fail refuse(path, "a color is an object: {\"color\": \"${name}\"}")
+priv fn read_channel(
+    r: sanguine.reader.Reader, key: str,
+) -> Option<Channel> fails { sanguine.Error } {
+    match r.json(key) {
+        .None => .None,
+        .Some(.Str { value }) => .Some(.Field(value.clone())),
+        .Some(.Number { value }) => {
+            let number = sanguine.reader.to_number(value)
+            if !(number.abs() <= sanguine.table.NUMBER_MAX) {
+                fail r.refuse(key, "the number is too large")
             }
-            .Field(name.clone())
+            .Some(.Number(number))
         }
         .Some(.Object { .. }) => {
-            let .Some(paint) = value.get_view("fill") else { return .Auto }
-            check_keys(paint, path, ["color", "series"])?
-            if read_number(paint, path, "series")? is .Some(index) {
-                if index < 0.0 || index > 63.0 { fail refuse(path, "series counts from 0 to 63") }
-                return .Series(index.to_u64())
+            let .Some(value) = r.json(key) else { return .None }
+            let own = sanguine.reader.Reader.open(value, r.place(key), ["value"])?
+            let .Some(text) = own.text("value")? else { fail own.refuse("value", "expected text") }
+            .Some(.Text(text))
+        }
+        .Some(_) => { fail r.refuse(key, "expected a field, a number, or {\"value\": \"…\"}") }
+    }
+}
+
+priv fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
+    match r.json("fill") {
+        .None => .Auto,
+        .Some(.Str { value }) => {
+            if value.starts_with("#") {
+                fail r.refuse("fill", "a color is an object: {\"color\": \"${value}\"}")
             }
-            let .Some(color) = parse_color(read_text(paint, path, "color")? ?? "") else {
-                fail refuse(path, "expected a color such as \"#0088FF\"")
+            .Field(value.clone())
+        }
+        .Some(.Object { .. }) => {
+            let .Some(value) = r.json("fill") else { return .Auto }
+            let own = sanguine.reader.Reader.open(value, r.place("fill"), ["color", "series"])?
+            if own.number("series", 0.0, 63.0)? is .Some(index) { return .Series(index.to_u64()) }
+            let .Some(color) = parse_color(own.text("color")? ?? "") else {
+                fail own.refuse("color", "expected a color such as \"#0088FF\"")
             }
             .Color(color)
         }
-        .Some(_) => { fail refuse(path, "expected a field, a color, or a series") }
+        .Some(_) => { fail r.refuse("fill", "expected a field, a color, or a series") }
     }
 }
 
@@ -220,128 +395,14 @@ priv fn parse_color(text: str) -> Option<u32> {
     .Some(total)
 }
 
-priv fn read_axis(value: std.json.Value, path: str) -> Axis fails { sanguine.Error } {
-    check_keys(value, path, ["domain", "format", "grid", "hidden", "ticks"])?
-    let axis = Axis {
-        grid: read_flag(value, path, "grid")?,
-        hidden: read_flag(value, path, "hidden")? ?? false,
-    }
-    if read_text(value, path, "format")? is .Some(pattern) {
-        let .Some(format) = sanguine.number.Format.parse(pattern) else {
-            let example = "a pattern such as \"$$,.2f\", \".0%\", or \"~s\""
-            fail refuse("${path}.format", "expected ${example}")
+priv fn read_pair(items: [std.json.Value], path: str) -> (f64, f64) fails { sanguine.Error } {
+    let numbers: Vec<f64> = []
+    for item in items {
+        let .Number { value } = item else {
+            fail sanguine.reader.refuse(path, "expected two numbers")
         }
-        axis.format = .Some(format)
+        numbers.push(sanguine.reader.to_number(value))
     }
-    if read_number(value, path, "ticks")? is .Some(count) {
-        if count < 1.0 || count > 10.0 { fail refuse("${path}.ticks", "expected 1 to 10") }
-        axis.ticks = .Some(count.to_u64())
-    }
-    if value.get_view("domain") is .Some(domain) {
-        let ends = read_domain(domain, path)?
-        axis.lo = ends.0
-        axis.hi = ends.1
-    }
-    axis
-}
-
-priv fn read_domain(
-    value: std.json.Value, path: str,
-) -> (Option<f64>, Option<f64>) fails { sanguine.Error } {
-    let place = "${path}.domain"
-    let .List { items } = value else { fail refuse(place, "expected two ends, such as [0, null]") }
-    if items.len() != 2 { fail refuse(place, "expected two ends, such as [0, null]") }
-    let ends: Vec<Option<f64>> = []
-    for item in items.view_of() {
-        match item {
-            .Null => { ends.push(.None) }
-            .Number { value: number } => { ends.push(.Some(finite(number, place)?)) }
-            _ => { fail refuse(place, "each end is a number or null") }
-        }
-    }
-    if ends[0] is .Some(lo) && ends[1] is .Some(hi) && lo >= hi {
-        fail refuse(place, "the first end must be below the second")
-    }
-    (ends[0], ends[1])
-}
-
-priv fn check_keys(value: std.json.Value, path: str, known: [str]) fails { sanguine.Error } {
-    let .Object { keys, .. } = value else { fail refuse(path, "expected an object") }
-    for key in keys.view_of() {
-        if holds(known, key) { continue }
-        let list = std.text.join(known.to_vec(), ", ")
-        fail refuse(join_path(path, key), "unknown key, expected one of: ${list}")
-    }
-}
-
-priv fn holds(names: [str], name: str) -> bool {
-    for known in names { if known == name { return true } }
-    false
-}
-
-priv fn read_fields(
-    value: std.json.Value, path: str, key: str,
-) -> Vec<str> fails { sanguine.Error } {
-    match value.get_view(key) {
-        .None => [],
-        .Some(.Str { value: name }) => [name.clone()],
-        .Some(.List { items }) => {
-            let fields: Vec<str> = []
-            for item in items.view_of() {
-                let .Str { value: name } = item else {
-                    fail refuse(join_path(path, key), "a list holds field names")
-                }
-                fields.push(name.clone())
-            }
-            if fields.is_empty() { fail refuse(join_path(path, key), "the list is empty") }
-            fields
-        }
-        .Some(_) => { fail refuse(join_path(path, key), "expected a field or a list of fields") }
-    }
-}
-
-priv fn read_text(
-    value: std.json.Value, path: str, key: str,
-) -> Option<str> fails { sanguine.Error } {
-    match value.get_view(key) {
-        .None => .None,
-        .Some(.Str { value: text }) => .Some(text.clone()),
-        .Some(_) => { fail refuse(join_path(path, key), "expected text") }
-    }
-}
-
-priv fn read_flag(
-    value: std.json.Value, path: str, key: str,
-) -> Option<bool> fails { sanguine.Error } {
-    match value.get_view(key) {
-        .None => .None,
-        .Some(.Bool { value: flag }) => .Some(flag),
-        .Some(_) => { fail refuse(join_path(path, key), "expected true or false") }
-    }
-}
-
-priv fn read_number(
-    value: std.json.Value, path: str, key: str,
-) -> Option<f64> fails { sanguine.Error } {
-    match value.get_view(key) {
-        .None => .None,
-        .Some(.Number { value: number }) => .Some(finite(number, join_path(path, key))?),
-        .Some(_) => { fail refuse(join_path(path, key), "expected a number") }
-    }
-}
-
-priv fn finite(number: std.json.Number, path: str) -> f64 fails { sanguine.Error } {
-    let value = std.num.parse_f64(number.text) ?? std.f64.INFINITY
-    if !(value.abs() <= sanguine.table.NUMBER_MAX) { fail refuse(path, "the number is too large") }
-    value
-}
-
-priv fn join_path(path: str, key: str) -> str {
-    assert !key.is_empty() || !path.is_empty()
-    if path.is_empty() { key.clone() } else { "${path}.${key}" }
-}
-
-priv fn refuse(path: str, message: str) -> sanguine.Error {
-    assert !message.is_empty()
-    sanguine.Error { path: path.clone(), message: message.clone() }
+    if numbers.len() != 2 { fail sanguine.reader.refuse(path, "expected two numbers") }
+    (numbers[0], numbers[1])
 }
