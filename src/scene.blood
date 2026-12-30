@@ -1,0 +1,64 @@
+/// What a chart draws and where, without colors. A host that paints its own charts reads this.
+namespace sanguine.scene
+
+@derive(Copy, Eq)
+pub struct Rect { pub x: f64, pub y: f64, pub width: f64, pub height: f64 }
+
+/// The end of a bar that shows its value. The theme rounds this end.
+@derive(Copy, Eq)
+pub enum End { Closed, Top, Right, Bottom, Left, Vertical, Horizontal }
+
+pub struct Bar {
+    pub mark: u64
+    pub series: u64
+    pub category: u64
+    /// The row of the data, from 0.
+    pub row: u64
+    pub value: f64
+    /// The two ends on the value axis, after stacking.
+    pub from: f64
+    pub to: f64
+    pub rect: Rect
+    pub end: End
+}
+
+@derive(Copy, Eq)
+pub enum Part {
+    AxisLabel, Baseline, Caption, Grid, LegendLabel, Rule, RuleLabel, Summary, Title, ValueLabel,
+}
+
+@derive(Copy, Eq)
+pub enum Anchor { Start, Middle, End }
+
+pub struct Text {
+    pub part: Part
+    pub anchor: Anchor
+    pub x: f64
+    /// The baseline of the letters.
+    pub y: f64
+    pub text: str
+}
+
+@derive(Copy)
+pub struct Line { pub part: Part, pub x1: f64, pub y1: f64, pub x2: f64, pub y2: f64 }
+
+pub struct Series { pub name: str, pub fill: sanguine.chart.Fill }
+
+/// A sample of a series color beside its name.
+@derive(Copy)
+pub struct Swatch { pub series: u64, pub rect: Rect }
+
+pub struct Scene {
+    pub width: f64
+    pub height: f64
+    pub plot: Rect
+    pub categories: Vec<str>
+    pub series: Vec<Series>
+    pub grid: Vec<Line>
+    pub bars: Vec<Bar>
+    pub rules: Vec<Line>
+    pub swatches: Vec<Swatch>
+    pub texts: Vec<Text>
+    /// One sentence for a reader who does not see the chart.
+    pub description: str
+}

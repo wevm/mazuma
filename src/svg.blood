@@ -1,0 +1,231 @@
+/// A drawing as SVG text. The output holds no scripts and no external references.
+namespace sanguine.svg
+
+/// The surroundings that the colors suit.
+@derive(Copy, Eq)
+pub enum Appearance {
+    /// The setting of the reader decides, through a media query.
+    Auto
+    Light
+    Dark
+}
+
+priv const FONT_SYSTEM: str = "-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, "
+priv const FONT_FALLBACK: str = "'Helvetica Neue', sans-serif"
+
+/// Writes a drawing as one SVG document.
+pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.bytes.Bytes {
+    assert drawing.width > 0.0
+    assert drawing.height > 0.0
+    let out = std.bytes.Bytes.with_capacity(4096 + drawing.shapes.len() * 160)
+    let paints: Vec<sanguine.theme.Paint> = []
+    if appearance is .Auto { paints = collect(drawing.shapes) }
+    let pen = Pen { appearance, paints }
+    out.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\"")
+    push_attribute(mut out, "width", drawing.width)
+    push_attribute(mut out, "height", drawing.height)
+    out.push_str(" viewBox=\"0 0 ")
+    sanguine.number.push_px(mut out, drawing.width)
+    out.push_byte(' ')
+    sanguine.number.push_px(mut out, drawing.height)
+    out.push_str("\" role=\"img\" font-family=\"${FONT_SYSTEM}${FONT_FALLBACK}\">\n<title>")
+    push_escaped(mut out, drawing.description)
+    out.push_str("</title>\n")
+    if appearance is .Auto { push_style(mut out, pen.paints) }
+    for shape in drawing.shapes { push_shape(mut out, shape, pen) }
+    out.push_str("</svg>\n")
+    out
+}
+
+priv struct Pen { appearance: Appearance, paints: Vec<sanguine.theme.Paint> }
+
+/// Returns every paint once, in the order of its first use.
+priv fn collect(shapes: [sanguine.theme.Shape]) -> Vec<sanguine.theme.Paint> {
+    let paints: Vec<sanguine.theme.Paint> = []
+    for shape in shapes {
+        let used = match shape {
+            .Box { paint, .. } | .Bar { paint, .. } | .Line { paint, .. } => (paint, paint),
+            .Text { paint, halo, .. } => (paint, halo ?? paint),
+        }
+        if !paints.contains(used.0) { paints.push(used.0) }
+        if !paints.contains(used.1) { paints.push(used.1) }
+    }
+    paints
+}
+
+/// Writes the dark colors. A rule in CSS wins over the attribute with the light color.
+priv fn push_style(mut out: std.bytes.Bytes, paints: [sanguine.theme.Paint]) {
+    out.push_str("<style>@media (prefers-color-scheme: dark) {")
+    for i in 0..paints.len() {
+        for property in ["fill", "stroke"] {
+            out.push_str(" .sg-${property}-${i} { ${property}: #")
+            out.push_hex(paints[i].dark.to_u64(), 6, .Upper)
+            out.push_str("; ${property}-opacity: ")
+            sanguine.number.push_px(mut out, paints[i].dark_alpha)
+            out.push_str(" }")
+        }
+    }
+    out.push_str(" }</style>\n")
+}
+
+priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: Pen) {
+    match shape {
+        .Box { rect, radius, paint } => {
+            out.push_str("<rect")
+            push_attribute(mut out, "x", rect.x)
+            push_attribute(mut out, "y", rect.y)
+            push_attribute(mut out, "width", rect.width)
+            push_attribute(mut out, "height", rect.height)
+            push_attribute(mut out, "rx", radius)
+            push_paint(mut out, "fill", paint, pen, "")
+        }
+        .Bar { rect, end, radius, paint } => {
+            out.push_str("<path d=\"")
+            push_bar(mut out, rect, end, radius)
+            out.push_byte('"')
+            push_paint(mut out, "fill", paint, pen, "")
+        }
+        .Line { line, width, dash, paint } => {
+            out.push_str("<line")
+            push_attribute(mut out, "x1", line.x1)
+            push_attribute(mut out, "y1", line.y1)
+            push_attribute(mut out, "x2", line.x2)
+            push_attribute(mut out, "y2", line.y2)
+            push_attribute(mut out, "stroke-width", width)
+            if dash { out.push_str(" stroke-dasharray=\"4 3\"") }
+            push_paint(mut out, "stroke", paint, pen, "")
+        }
+        .Text { text, style, paint, halo } => {
+            push_text(mut out, text, style, paint, halo, pen)
+            return
+        }
+    }
+    out.push_str("/>\n")
+}
+
+priv fn push_text(
+    mut out: std.bytes.Bytes, text: sanguine.scene.Text, style: sanguine.theme.Type,
+    paint: sanguine.theme.Paint, halo: Option<sanguine.theme.Paint>, pen: Pen,
+) {
+    out.push_str("<text")
+    push_attribute(mut out, "x", text.x)
+    push_attribute(mut out, "y", text.y)
+    push_attribute(mut out, "font-size", style.size)
+    match style.weight {
+        .Regular => {}
+        .Semibold => { out.push_str(" font-weight=\"600\"") }
+        .Bold => { out.push_str(" font-weight=\"700\"") }
+    }
+    match text.anchor {
+        .Start => {}
+        .Middle => { out.push_str(" text-anchor=\"middle\"") }
+        .End => { out.push_str(" text-anchor=\"end\"") }
+    }
+    // Digits of equal width keep the values of an axis in line.
+    if text.part is .AxisLabel { out.push_str(" style=\"font-variant-numeric: tabular-nums\"") }
+    let extra = ""
+    if halo is .Some(edge) {
+        out.push_str(" stroke-width=\"3\" stroke-linejoin=\"round\" paint-order=\"stroke\"")
+        extra = push_color(mut out, "stroke", edge, pen)
+    }
+    push_paint(mut out, "fill", paint, pen, extra)
+    out.push_byte('>')
+    push_escaped(mut out, text.text)
+    out.push_str("</text>\n")
+}
+
+/// Writes a bar as a path. Only its free end has round corners.
+priv fn push_bar(
+    mut out: std.bytes.Bytes,
+    rect: sanguine.scene.Rect,
+    end: sanguine.scene.End,
+    radius: f64,
+) {
+    let lies_down = end is .Left | .Right | .Horizontal
+    let room = if lies_down { rect.width } else { rect.height }
+    let r = std.f64.min(radius, if end is .Vertical | .Horizontal { room / 2.0 } else { room })
+    let top_left = if end is .Top | .Left | .Vertical | .Horizontal { r } else { 0.0 }
+    let top_right = if end is .Top | .Right | .Vertical | .Horizontal { r } else { 0.0 }
+    let low_right = if end is .Bottom | .Right | .Vertical | .Horizontal { r } else { 0.0 }
+    let low_left = if end is .Bottom | .Left | .Vertical | .Horizontal { r } else { 0.0 }
+    let right = rect.x + rect.width
+    let low = rect.y + rect.height
+    push_point(mut out, 'M', rect.x + top_left, rect.y)
+    push_point(mut out, 'L', right - top_right, rect.y)
+    push_corner(mut out, top_right, right, rect.y + top_right)
+    push_point(mut out, 'L', right, low - low_right)
+    push_corner(mut out, low_right, right - low_right, low)
+    push_point(mut out, 'L', rect.x + low_left, low)
+    push_corner(mut out, low_left, rect.x, low - low_left)
+    push_point(mut out, 'L', rect.x, rect.y + top_left)
+    push_corner(mut out, top_left, rect.x + top_left, rect.y)
+    out.push_byte('Z')
+}
+
+priv fn push_point(mut out: std.bytes.Bytes, command: u8, x: f64, y: f64) {
+    out.push_byte(command)
+    sanguine.number.push_px(mut out, x)
+    out.push_byte(' ')
+    sanguine.number.push_px(mut out, y)
+}
+
+priv fn push_corner(mut out: std.bytes.Bytes, radius: f64, x: f64, y: f64) {
+    assert radius >= 0.0
+    if radius == 0.0 { return }
+    out.push_byte('A')
+    sanguine.number.push_px(mut out, radius)
+    out.push_byte(' ')
+    sanguine.number.push_px(mut out, radius)
+    out.push_str(" 0 0 1 ")
+    sanguine.number.push_px(mut out, x)
+    out.push_byte(' ')
+    sanguine.number.push_px(mut out, y)
+}
+
+priv fn push_attribute(mut out: std.bytes.Bytes, name: str, value: f64) {
+    assert !name.is_empty()
+    out.push_str(" ${name}=\"")
+    sanguine.number.push_px(mut out, value)
+    out.push_byte('"')
+}
+
+/// Writes a color with its class. `others` holds the classes that the element already needs.
+priv fn push_paint(
+    mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint, pen: Pen, others: str,
+) {
+    let name = push_color(mut out, property, paint, pen)
+    if name.is_empty() { return }
+    let classes = if others.is_empty() { name } else { "${others} ${name}" }
+    out.push_str(" class=\"${classes}\"")
+}
+
+/// Writes a color, and returns the class that changes it in the dark.
+priv fn push_color(
+    mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint, pen: Pen,
+) -> str {
+    let is_dark = pen.appearance is .Dark
+    out.push_str(" ${property}=\"#")
+    out.push_hex((if is_dark { paint.dark } else { paint.light }).to_u64(), 6, .Upper)
+    out.push_byte('"')
+    let alpha = if is_dark { paint.dark_alpha } else { paint.light_alpha }
+    if alpha < 1.0 { push_attribute(mut out, "${property}-opacity", alpha) }
+    if !(pen.appearance is .Auto) { return "" }
+    for i in 0..pen.paints.len() { if pen.paints[i] == paint { return "sg-${property}-${i}" } }
+    ""
+}
+
+/// Writes text from the author. XML forbids most control characters, so a space replaces them.
+priv fn push_escaped(mut out: std.bytes.Bytes, text: str) {
+    for scalar in text.chars() {
+        match scalar {
+            '&' => { out.push_str("&amp;") }
+            '<' => { out.push_str("&lt;") }
+            '>' => { out.push_str("&gt;") }
+            '"' => { out.push_str("&quot;") }
+            _ => {
+                let is_valid = scalar >= 32 && scalar != 0xFFFE && scalar != 0xFFFF
+                let _ = out.push_scalar(if is_valid { scalar } else { 32 })
+            }
+        }
+    }
+}

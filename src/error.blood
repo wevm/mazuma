@@ -1,0 +1,16 @@
+namespace sanguine
+
+/// Input that the core refuses.
+@derive(Eq)
+pub struct Error {
+    /// The place in the chart, such as `marks[0].y`. It is empty for the whole chart.
+    pub path: str
+    /// What is wrong, and what the core accepts.
+    pub message: str
+}
+
+/// Returns the message with its place in front.
+pub fn Error.text(e: Error) -> str {
+    assert !e.message.is_empty()
+    if e.path.is_empty() { e.message.clone() } else { "${e.path}: ${e.message}" }
+}

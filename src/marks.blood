@@ -1,0 +1,241 @@
+namespace sanguine.layout
+
+/// The width of one bar, and the distances from the start of its category.
+@derive(Copy)
+priv struct Slots { band: f64, start: f64, width: f64, step: f64 }
+
+priv fn make_slots(
+    plan: Plan,
+    plot: sanguine.scene.Rect,
+    metrics: sanguine.theme.Metrics,
+) -> Slots {
+    let count = std.num.max(plan.categories.len(), 1).to_f64()
+    let slots = plan.slots.to_f64()
+    let band = (if plan.vertical { plot.width } else { plot.height }) / count
+    let inner = band * (if plan.slots > 1 { metrics.group_share } else { metrics.bar_share })
+    let gap = if inner / slots > metrics.group_gap * 3.0 { metrics.group_gap } else { 0.0 }
+    let width = std.f64.min((inner - gap * (slots - 1.0)) / slots, metrics.bar_max)
+    let used = width * slots + gap * (slots - 1.0)
+    assert width > 0.0
+    assert used <= band
+    Slots { band, start: (band - used) / 2.0, width, step: width + gap }
+}
+
+/// Places one bar for each value.
+priv fn place_bars(
+    chart: sanguine.chart.Chart, plan: Plan, axis: ValueAxis, theme: sanguine.theme.Theme,
+    mut scene: sanguine.scene.Scene,
+) {
+    let slots = make_slots(plan, scene.plot, theme.metrics)
+    let format = value_format(chart, plan)
+    let places = label_places(plan)
+    let scale = value_scale(plan, axis, scene.plot)
+    for entry in plan.entries {
+        let from = scale.px(entry.from)
+        let to = scale.px(entry.to)
+        // The gap between two parts of a stack comes from the part that lies further out.
+        if entry.from != 0.0 && !entry.is_range {
+            let gap = std.f64.min(theme.metrics.stack_gap, (to - from).abs() / 2.0)
+            from += if to > from { gap } else { -gap }
+        }
+        let across = entry.category.to_f64() * slots.band
+            + slots.start
+            + entry.slot.to_f64() * slots.step
+        let near = std.f64.min(from, to)
+        let length = (to - from).abs()
+        let rect = if plan.vertical {
+            sanguine.scene.Rect {
+                x: scene.plot.x + across,
+                y: near,
+                width: slots.width,
+                height: length,
+            }
+        } else {
+            sanguine.scene.Rect {
+                x: near,
+                y: scene.plot.y + across,
+                width: length,
+                height: slots.width,
+            }
+        }
+        scene.bars.push(.{
+            mark: entry.mark, series: entry.series, category: entry.category, row: entry.row,
+            value: entry.value,
+            from: entry.from,
+            to: entry.to,
+            rect,
+            end: end_of(entry, plan.vertical),
+        })
+        if chart.marks[entry.mark] is .Bar(bar) && bar.label && entry.is_outer {
+            let text = format.label(label_value(entry), places)
+            place_value(plan, entry, rect, slots, theme, text, mut scene)
+        }
+    }
+}
+
+priv fn end_of(entry: Entry, vertical: bool) -> sanguine.scene.End {
+    if entry.is_range { return if vertical { .Vertical } else { .Horizontal } }
+    if !entry.is_outer { return .Closed }
+    let grows = entry.to >= entry.from
+    if vertical { if grows { .Top } else { .Bottom } } else { if grows { .Right } else { .Left } }
+}
+
+/// Writes the value past the end of a bar. A stack shows its sum.
+/// A label wider than its bar stays out.
+priv fn place_value(
+    plan: Plan, entry: Entry, rect: sanguine.scene.Rect, slots: Slots, theme: sanguine.theme.Theme,
+    text: str, mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(.ValueLabel)
+    if plan.is_percent { return }
+    let width = sanguine.text.width(text, style.size, style.weight)
+    let grows = entry.to >= entry.from
+    if plan.vertical {
+        if width > (if plan.slots > 1 { slots.step } else { slots.band }) { return }
+        let y = if grows {
+            rect.y - LABEL_GAP
+        } else {
+            rect.y + rect.height + LABEL_GAP + style.size * 0.7
+        }
+        let x = rect.x + rect.width / 2.0
+        scene.texts.push(.{ part: .ValueLabel, anchor: .Middle, x, y, text: text.clone() })
+        return
+    }
+    if slots.step < style.size { return }
+    let y = rect.y + rect.height / 2.0 + style.size * 0.35
+    let past = if grows { rect.x + rect.width + LABEL_GAP } else { rect.x - LABEL_GAP }
+    scene.texts.push(.{
+        part: .ValueLabel,
+        anchor: if grows { .Start } else { .End },
+        x: past,
+        y,
+        text: text.clone(),
+    })
+}
+
+/// Places the reference lines and their labels.
+priv fn place_rules(
+    chart: sanguine.chart.Chart, plan: Plan, axis: ValueAxis, mut scene: sanguine.scene.Scene,
+) fails { sanguine.Error } {
+    let plot = scene.plot
+    let scale = value_scale(plan, axis, plot)
+    let count = std.num.max(plan.categories.len(), 1).to_f64()
+    for m in 0..chart.marks.len() {
+        let .Rule(rule) = chart.marks[m] else { continue }
+        let path = "marks[${m}].${if rule.on_x { "x" } else { "y" }}"
+        let on_category = rule.on_x == plan.vertical
+        let at = 0.0
+        if on_category {
+            let index = find_category(rule.at, plan.categories, path)?
+            let band = (if plan.vertical { plot.width } else { plot.height }) / count
+            at = (if plan.vertical { plot.x } else { plot.y }) + (index.to_f64() + 0.5) * band
+        } else {
+            let .Number(value) = rule.at else {
+                fail refuse(path, "a rule on this axis needs a number")
+            }
+            if value < axis.lo || value > axis.hi { continue }
+            at = scale.px(value)
+        }
+        scene.rules.push(line_across(!rule.on_x, .Rule, at, plot))
+        let .Some(label) = rule.label.clone() else { continue }
+        if rule.on_x {
+            scene.texts.push(.{
+                part: .RuleLabel,
+                anchor: .Middle,
+                x: at,
+                y: plot.y - 6.0,
+                text: label,
+            })
+        } else {
+            scene.texts.push(.{
+                part: .RuleLabel,
+                anchor: .Start,
+                x: plot.x + 2.0,
+                y: at - 5.0,
+                text: label,
+            })
+        }
+    }
+}
+
+priv fn find_category(
+    at: sanguine.chart.Channel, categories: [str], path: str,
+) -> u64 fails { sanguine.Error } {
+    let name = match at {
+        .Text(text) => text.clone(),
+        .Number(value) => cell_text(.Number(value)),
+        .Field(field) => { fail refuse(path, "use {\"value\": \"${field}\"} to name a category") }
+    }
+    for i in 0..categories.len() { if categories[i] == name { return i } }
+    fail refuse(path, "no category '${name}'")
+}
+
+/// The names of the series in rows, each with its place.
+priv fn legend_places(plan: Plan, theme: sanguine.theme.Theme, limit: f64) -> Vec<(f64, u64)> {
+    let style = theme.type_of(.LegendLabel)
+    let places: Vec<(f64, u64)> = []
+    let x: f64 = 0.0
+    let row: u64 = 0
+    for series in plan.series {
+        let name = sanguine.text.fit(series.name, style.size, style.weight, limit - 15.0)
+        let width = theme.metrics.swatch + 6.0 + sanguine.text.width(name, style.size, style.weight)
+        if x > 0.0 && x + width > limit { x = 0.0; row += 1 }
+        places.push((x, row))
+        x += width + 16.0
+    }
+    assert places.len() == plan.series.len()
+    places
+}
+
+/// Returns the height of the legend, or 0 without one.
+priv fn measure_legend(
+    chart: sanguine.chart.Chart,
+    plan: Plan,
+    theme: sanguine.theme.Theme,
+) -> f64 {
+    if !chart.legend || plan.series.len() < 2 { return 0.0 }
+    let places = legend_places(plan, theme, chart.width - theme.metrics.padding * 2.0)
+    let rows = places[places.len() - 1].1 + 1
+    rows.to_f64() * 22.0
+}
+
+priv fn place_legend(
+    plan: Plan, theme: sanguine.theme.Theme, top: f64, mut scene: sanguine.scene.Scene,
+) {
+    let style = theme.type_of(.LegendLabel)
+    let limit = scene.width - theme.metrics.padding * 2.0
+    let places = legend_places(plan, theme, limit)
+    let side = theme.metrics.swatch
+    for i in 0..places.len() {
+        let middle = top + places[i].1.to_f64() * 22.0 + 11.0
+        let x = theme.metrics.padding + places[i].0
+        let rect = sanguine.scene.Rect { x, y: middle - side / 2.0, width: side, height: side }
+        scene.swatches.push(.{ series: i, rect })
+        let text = sanguine.text.fit(plan.series[i].name, style.size, style.weight, limit - 15.0)
+        let y = middle + style.size * 0.35
+        scene.texts.push(.{ part: .LegendLabel, anchor: .Start, x: x + side + 6.0, y, text })
+    }
+    assert scene.swatches.len() == plan.series.len()
+}
+
+/// Returns one sentence that says what the chart holds.
+priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str {
+    let count = plan.categories.len()
+    let subject = if chart.title.is_empty() { "Bar chart" } else { "${chart.title}, bar chart" }
+    if plan.entries.is_empty() { return "${subject} without data" }
+    let format = if plan.is_percent {
+        sanguine.number.Format.plain()
+    } else {
+        value_format(chart, plan)
+    }
+    let least = plan.entries[0].value
+    let most = plan.entries[0].value
+    for entry in plan.entries {
+        least = std.f64.min(least, entry.value)
+        most = std.f64.max(most, entry.value)
+    }
+    let span = "values from ${format.text(least)} to ${format.text(most)}"
+    let first = plan.categories[0]
+    let last = plan.categories[count - 1]
+    "${subject} with ${plan.series.len()} series, ${first} to ${last}, ${span}"
+}

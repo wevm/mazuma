@@ -1,0 +1,186 @@
+namespace sanguine.cli
+
+/// The largest input, in bytes.
+priv const INPUT_MAX: u64 = 33_554_432
+
+@derive(incur.Schema, Copy)
+pub enum Look { Auto, Light, Dark }
+
+@derive(incur.Schema, Copy)
+pub enum KeyNumber { Average, Last, Total }
+
+/// The input of `draw`.
+@derive(incur.Commands)
+pub struct Draw {
+    /// Data as CSV, TSV, or JSON, or a chart file. Reads standard input when it is absent.
+    @incur.Commands(arg: true) pub file: Option<str>
+    /// Column that names the bars from left to right. Defaults to the first column.
+    pub x: Option<str>
+    /// Column that names the bars from top to bottom. The bars then grow to the right.
+    pub y: Option<str>
+    /// Column with the length of the bars, repeatable. Defaults to every number column.
+    pub bar: Vec<str> = []
+    /// Column that splits each bar into colors.
+    pub fill: Option<str>
+    /// Put the parts beside each other instead of on top of each other.
+    pub side: bool = false
+    /// Stack several --bar columns.
+    pub stack: bool = false
+    /// Write the value at the end of each bar.
+    pub label: bool = false
+    /// Text above the chart.
+    pub title: Option<str>
+    /// Smaller text below the title.
+    pub subtitle: Option<str>
+    /// Key number above the chart.
+    pub summary: Option<KeyNumber>
+    /// Pattern for values, such as "$", ".1%" or ",.2f".
+    pub number: Option<str>
+    /// Width in pixels.
+    pub width: Option<f64>
+    /// Height in pixels. Follows the content when it is absent.
+    pub height: Option<f64>
+    /// Colors: auto follows the light or dark setting of the reader.
+    pub appearance: Look = Look.Auto
+    /// File to write. Without it, the SVG is the output.
+    @incur.Commands(alias: "o") pub out: Option<str>
+}
+
+@derive(incur.Schema)
+pub struct Drawn {
+    /// Path of the SVG.
+    pub out: str
+    /// Size of the file in bytes.
+    pub bytes: u64
+}
+
+/// Draws the input, and returns the SVG or the path of the file.
+priv fn draw(
+    c: incur.Context, options: Draw,
+) -> incur.Outcome needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    // An MCP session uses standard input for its own messages.
+    if options.file is .None && std.os.args().contains("--mcp") {
+        return c.error("FILE_REQUIRED", "over MCP, draw needs a file")
+    }
+    let svg = try { render(options)? } catch {
+        sanguine.Error { path, message } => {
+            let error = sanguine.Error { path, message }
+            return c.error("INVALID_CHART", error.text())
+        }
+        std.sys.IoError { .. } => {
+            let name = options.file.clone() ?? "standard input"
+            return c.error("INPUT_UNREADABLE", "cannot read ${name}")
+        }
+    }
+    assert !svg.is_empty()
+    let .Some(out) = options.out.clone() else { return c.ok(svg.to_str() ?? "") }
+    try { std.sys.Fs.write(out, svg.view_of().to_vec())? } catch {
+        std.sys.IoError { .. } => { return c.error("OUTPUT_UNWRITABLE", "cannot write ${out}") }
+    }
+    c.ok(Drawn { out, bytes: svg.len() })
+}
+
+priv fn render(
+    options: Draw,
+) -> std.bytes.Bytes needs { std.sys.Fs, std.sys.Stdio } fails { sanguine.Error, std.sys.IoError } {
+    let input = read_input(options)?
+    let chart = make_chart(options, input)?
+    if options.title is .Some(title) { chart.title = title.clone() }
+    if options.subtitle is .Some(subtitle) { chart.subtitle = subtitle.clone() }
+    if options.width is .Some(width) { chart.width = width }
+    if options.height is .Some(height) { chart.height = .Some(height) }
+    if options.summary is .Some(summary) {
+        chart.summary = match summary { .Average => .Average, .Last => .Last, .Total => .Total }
+    }
+    let appearance = match options.appearance {
+        .Auto => sanguine.svg.Appearance.Auto,
+        .Light => sanguine.svg.Appearance.Light,
+        .Dark => sanguine.svg.Appearance.Dark,
+    }
+    sanguine.draw(chart, appearance)?
+}
+
+priv fn read_input(
+    options: Draw,
+) -> str needs { std.sys.Fs, std.sys.Stdio } fails { sanguine.Error, std.sys.IoError } {
+    let path = options.file.clone() ?? "-"
+    let bytes = std.bytes.Bytes.new()
+    if path == "-" { bytes = std.sys.Stdio.read_all_bytes(INPUT_MAX)? }
+    else { bytes = std.bytes.Bytes.from_vec(std.sys.Fs.read(path)?) }
+    if bytes.len() > INPUT_MAX { fail refuse("the input is larger than 32 MiB") }
+    if bytes.is_empty() { fail refuse("the input is empty") }
+    let start = csv.bom_len(bytes)
+    try { bytes.to_str_range(start, bytes.len())? } catch {
+        std.Malformed { .. } => { fail refuse("the input is not UTF-8 text") }
+    }
+}
+
+/// Reads a chart file as it is. For plain data, the options describe one bar mark.
+priv fn make_chart(options: Draw, input: str) -> sanguine.chart.Chart fails { sanguine.Error } {
+    let head = input.trim()
+    if head.starts_with("{") {
+        if has_mark_options(options) {
+            let marks = "--x, --y, --bar, --fill, or --number"
+            fail refuse("a chart file describes its own marks, so it takes no ${marks}")
+        }
+        return sanguine.chart.Chart.parse(input)?
+    }
+    let data = if head.starts_with("[") {
+        sanguine.table.Table.from_json(sanguine.chart.parse_json(input)?)?
+    } else {
+        parse_csv(input)?
+    }
+    if data.len() == 0 { fail refuse("the data has no rows") }
+    let bar = make_bar(options, data)?
+    let chart = sanguine.chart.Chart { data, marks: [.Bar(bar)] }
+    if options.number is .Some(pattern) {
+        let .Some(format) = sanguine.number.Format.parse(pattern) else {
+            fail refuse("--number takes a pattern such as \"$$\", \".1%\", or \",.2f\"")
+        }
+        if options.y.is_some() {
+            chart.x.format = .Some(format)
+        } else {
+            chart.y.format = .Some(format)
+        }
+    }
+    chart
+}
+
+priv fn has_mark_options(options: Draw) -> bool {
+    let names = options.x.is_some() || options.y.is_some() || options.fill.is_some()
+    let flags = options.side || options.stack || options.label
+    names || flags || options.number.is_some() || !options.bar.is_empty()
+}
+
+/// The first column names the bars, and each number column after it becomes one series.
+priv fn make_bar(
+    options: Draw,
+    data: sanguine.table.Table,
+) -> sanguine.chart.Bar fails { sanguine.Error } {
+    if options.x.is_some() && options.y.is_some() { fail refuse("use --x or --y, and not both") }
+    let names = data.names()
+    assert names.len > 0
+    let category = options.x.clone() ?? options.y.clone() ?? names[0].clone()
+    let values = options.bar.clone()
+    if values.is_empty() {
+        for i in 0..names.len {
+            let is_used = names[i] == category || options.fill == Option.Some(names[i].clone())
+            if !is_used && data.is_numeric(i) { values.push(names[i].clone()) }
+        }
+    }
+    if values.is_empty() {
+        let have = std.text.join(names.to_vec(), ", ")
+        fail refuse("no number column for the bars, the data has: ${have}")
+    }
+    let bar = sanguine.chart.Bar { label: options.label, flat: options.side }
+    if options.stack { bar.stack = .Some("stack") }
+    if options.fill is .Some(name) { bar.fill = .Field(name.clone()) }
+    if options.y.is_some() { bar.y = [category]; bar.x = values }
+    else { bar.x = [category]; bar.y = values }
+    bar
+}
+
+priv fn refuse(message: str) -> sanguine.Error {
+    assert !message.is_empty()
+    sanguine.Error { path: "", message: message.clone() }
+}

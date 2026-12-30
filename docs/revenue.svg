@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 640 384" role="img" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
+<title>Revenue, bar chart with 1 series, Jan to Dec, values from $38,900 to $84,600</title>
+<style>@media (prefers-color-scheme: dark) { .sg-fill-0 { fill: #1C1C1E; fill-opacity: 1 } .sg-stroke-0 { stroke: #1C1C1E; stroke-opacity: 1 } .sg-fill-1 { fill: #48484A; fill-opacity: 1 } .sg-stroke-1 { stroke: #48484A; stroke-opacity: 1 } .sg-fill-2 { fill: #545458; fill-opacity: 0.5 } .sg-stroke-2 { stroke: #545458; stroke-opacity: 0.5 } .sg-fill-3 { fill: #0091FF; fill-opacity: 1 } .sg-stroke-3 { stroke: #0091FF; stroke-opacity: 1 } .sg-fill-4 { fill: #FFFFFF; fill-opacity: 1 } .sg-stroke-4 { stroke: #FFFFFF; stroke-opacity: 1 } .sg-fill-5 { fill: #AEAEB2; fill-opacity: 1 } .sg-stroke-5 { stroke: #AEAEB2; stroke-opacity: 1 } }</style>
+<rect x="0" y="0" width="640" height="384" rx="20" fill="#FFFFFF" class="sg-fill-0"/>
+<line x1="20" y1="343" x2="576.7" y2="343" stroke-width="1" stroke="#C6C6C8" class="sg-stroke-1"/>
+<line x1="20" y1="286.25" x2="576.7" y2="286.25" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
+<line x1="20" y1="229.5" x2="576.7" y2="229.5" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
+<line x1="20" y1="172.75" x2="576.7" y2="172.75" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
+<line x1="20" y1="116" x2="576.7" y2="116" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-2"/>
+<path d="M33.42 249.48L52.97 249.48A6 6 0 0 1 58.97 255.48L58.97 343L27.42 343L27.42 255.48A6 6 0 0 1 33.42 249.48Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M79.81 254.7L99.36 254.7A6 6 0 0 1 105.36 260.7L105.36 343L73.81 343L73.81 260.7A6 6 0 0 1 79.81 254.7Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M126.21 224.28L145.75 224.28A6 6 0 0 1 151.75 230.28L151.75 343L120.21 343L120.21 230.28A6 6 0 0 1 126.21 224.28Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M172.6 229.95L192.14 229.95A6 6 0 0 1 198.14 235.95L198.14 343L166.6 343L166.6 235.95A6 6 0 0 1 172.6 229.95Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M218.99 203.96L238.54 203.96A6 6 0 0 1 244.54 209.96L244.54 343L212.99 343L212.99 209.96A6 6 0 0 1 218.99 203.96Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M265.38 209.75L284.93 209.75A6 6 0 0 1 290.93 215.75L290.93 343L259.38 343L259.38 215.75A6 6 0 0 1 265.38 209.75Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M311.77 192.95L331.32 192.95A6 6 0 0 1 337.32 198.95L337.32 343L305.77 343L305.77 198.95A6 6 0 0 1 311.77 192.95Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M358.16 197.95L377.71 197.95A6 6 0 0 1 383.71 203.95L383.71 343L352.16 343L352.16 203.95A6 6 0 0 1 358.16 197.95Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M404.56 180.92L424.1 180.92A6 6 0 0 1 430.1 186.92L430.1 343L398.56 343L398.56 186.92A6 6 0 0 1 404.56 180.92Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M450.95 184.55L470.49 184.55A6 6 0 0 1 476.49 190.55L476.49 343L444.95 343L444.95 190.55A6 6 0 0 1 450.95 184.55Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M497.34 165.49L516.89 165.49A6 6 0 0 1 522.89 171.49L522.89 343L491.34 343L491.34 171.49A6 6 0 0 1 497.34 165.49Z" fill="#0088FF" class="sg-fill-3"/>
+<path d="M543.73 150.96L563.28 150.96A6 6 0 0 1 569.28 156.96L569.28 343L537.73 343L537.73 156.96A6 6 0 0 1 543.73 150.96Z" fill="#0088FF" class="sg-fill-3"/>
+<text x="20" y="36.95" font-size="17" font-weight="600" fill="#000000" class="sg-fill-4">Revenue</text>
+<text x="20" y="68.8" font-size="28" font-weight="700" fill="#000000" class="sg-fill-4">$736,150</text>
+<text x="20" y="89.55" font-size="13" fill="#6C6C70" class="sg-fill-5">Total</text>
+<text x="584.7" y="346.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$0</text>
+<text x="584.7" y="290.1" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$25K</text>
+<text x="584.7" y="233.35" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$50K</text>
+<text x="584.7" y="176.6" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$75K</text>
+<text x="584.7" y="119.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">$100K</text>
+<text x="43.2" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Jan</text>
+<text x="89.59" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Feb</text>
+<text x="135.98" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Mar</text>
+<text x="182.37" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Apr</text>
+<text x="228.76" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">May</text>
+<text x="275.15" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Jun</text>
+<text x="321.55" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Jul</text>
+<text x="367.94" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Aug</text>
+<text x="414.33" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Sep</text>
+<text x="460.72" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Oct</text>
+<text x="507.11" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Nov</text>
+<text x="553.51" y="360.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-5">Dec</text>
+</svg>

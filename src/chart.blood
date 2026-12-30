@@ -1,0 +1,91 @@
+/// A chart: data, and the marks that show it.
+namespace sanguine.chart
+
+pub const SIZE_MIN: f64 = 120.0
+pub const SIZE_MAX: f64 = 4096.0
+pub const MARKS_MAX: u64 = 32
+
+/// How the bars of one stack add up.
+@derive(Copy, Eq)
+pub enum Offset {
+    /// Values above zero grow up, and values below zero grow down.
+    Sign
+    /// Every value starts where the last one ended.
+    Zero
+    /// Every stack fills the whole axis.
+    Percent
+}
+
+pub enum Fill {
+    /// The theme picks a color for each series.
+    Auto
+    /// Each value of a field is one series.
+    Field(str)
+    /// A place in the palette of the theme, from 0.
+    Series(u64)
+    /// A color that the author fixed, as `0xRRGGBB`.
+    Color(u32)
+}
+
+pub enum Channel { Field(str), Number(f64), Text(str) }
+
+pub struct Bar {
+    /// Fields on the horizontal axis. Several fields make one series each.
+    pub x: Vec<str> = []
+    /// Fields on the vertical axis. Several fields make one series each.
+    pub y: Vec<str> = []
+    /// The two ends of each bar, in place of a length from zero.
+    pub range: Option<(str, str)> = .None
+    pub fill: Fill = Fill.Auto
+    /// A field that places bars side by side.
+    pub group: Option<str> = .None
+    /// Bars that share this name share a stack.
+    pub stack: Option<str> = .None
+    /// Whether the author turned stacking off.
+    pub flat: bool = false
+    pub offset: Offset = Offset.Sign
+    pub name: Option<str> = .None
+    /// Whether each bar shows its value.
+    pub label: bool = false
+}
+
+pub struct Rule {
+    /// Whether the rule crosses the horizontal axis. Otherwise it crosses the vertical axis.
+    pub on_x: bool
+    pub at: Channel
+    pub label: Option<str> = .None
+}
+
+pub enum Mark { Bar(Bar), Rule(Rule) }
+
+pub struct Axis {
+    /// The low end. Without one, the axis follows the data.
+    pub lo: Option<f64> = .None
+    /// The high end. Without one, the axis follows the data.
+    pub hi: Option<f64> = .None
+    pub format: Option<sanguine.number.Format> = .None
+    /// Whether the axis draws gridlines. A value axis draws them by default.
+    pub grid: Option<bool> = .None
+    pub hidden: bool = false
+    /// The number of steps that the axis aims for.
+    pub ticks: Option<u64> = .None
+}
+
+/// The key number above the plot.
+@derive(Copy, Eq)
+pub enum Summary { Hidden, Average, Last, Total }
+
+pub struct Chart {
+    pub data: sanguine.table.Table
+    pub marks: Vec<Mark>
+    pub x: Axis = Axis {}
+    pub y: Axis = Axis {}
+    pub title: str = ""
+    pub subtitle: str = ""
+    pub summary: Summary = Summary.Hidden
+    pub width: f64 = 640.0
+    /// The height, or `.None` to follow the content.
+    pub height: Option<f64> = .None
+    /// Whether two or more series show a legend.
+    pub legend: bool = true
+}

@@ -2,4 +2,5 @@
 Package {
     name: "sanguine"
     caps: []
+    test_deps: [Dep { name: "xml", source: .Blood }]
 }

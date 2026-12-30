@@ -1,0 +1,281 @@
+/// Turns a chart into a scene.
+namespace sanguine.layout
+
+/// The largest number of bars in one chart.
+pub const BARS_MAX: u64 = 100_000
+
+/// The largest number of series in one chart.
+pub const SERIES_MAX: u64 = 64
+
+/// One value that becomes a bar.
+priv struct Entry {
+    mark: u64
+    series: u64
+    category: u64
+    slot: u64
+    row: u64
+    value: f64
+    from: f64 = 0.0
+    to: f64 = 0.0
+    is_range: bool = false
+    /// Whether no other bar of the stack lies beyond this one.
+    is_outer: bool = true
+}
+
+/// The values of a chart in units of the data. It holds no pixels.
+priv struct Plan {
+    vertical: bool
+    categories: Vec<str> = []
+    series: Vec<sanguine.scene.Series> = []
+    slots: u64 = 0
+    entries: Vec<Entry> = []
+    is_percent: bool = false
+}
+
+/// Finds positions for names in their first order.
+priv struct Index { places: Map<str, u64>, names: Vec<str> = [] }
+
+priv fn Index.new() -> Index { Index { places: Map.new() } }
+
+priv fn Index.place(mut index: Index, name: str) -> u64 {
+    if index.places.lookup(name) is .Some(at) { return at }
+    let at = index.names.len()
+    index.places.insert(name.clone(), at)
+    index.names.push(name.clone())
+    assert index.places.len() == index.names.len()
+    at
+}
+
+/// The fields of one bar mark, as columns.
+priv struct Source {
+    category: u64
+    values: Vec<u64>
+    range: Option<(u64, u64)> = .None
+    fill: Option<u64> = .None
+    group: Option<u64> = .None
+}
+
+/// Reads the values of every bar, and stacks them.
+priv fn make_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
+    let plan = Plan { vertical: is_vertical(chart)? }
+    let categories = Index.new()
+    let slots = Index.new()
+    let series = Index.new()
+    for m in 0..chart.marks.len() {
+        let .Bar(bar) = chart.marks[m] else { continue }
+        let source = find_source(chart.data, bar, plan.vertical, "marks[${m}]")?
+        for f in 0..std.num.max(source.values.len(), 1) {
+            for row in 0..chart.data.len() {
+                if plan.entries.len() >= BARS_MAX {
+                    fail refuse("marks[${m}]", "a chart holds ${BARS_MAX} bars or fewer")
+                }
+                let place = Place { mark: m, field: f, row }
+                let found = read_entry(chart.data, bar, source, place, mut series, mut slots)?
+                let .Some(entry) = found else { continue }
+                entry.category = categories.place(cell_text(chart.data.cell(source.category, row)))
+                if entry.series == plan.series.len() {
+                    plan.series.push(name_series(bar, series.names[entry.series]))
+                }
+                plan.entries.push(entry)
+            }
+        }
+        if bar.offset is .Percent { plan.is_percent = true }
+    }
+    if series.names.len() > SERIES_MAX {
+        fail refuse("marks", "a chart holds ${SERIES_MAX} series or fewer")
+    }
+    plan.categories = categories.names.clone()
+    plan.slots = std.num.max(slots.names.len(), 1)
+    stack(chart, mut plan)?
+    plan
+}
+
+@derive(Copy)
+priv struct Place { mark: u64, field: u64, row: u64 }
+
+/// Reads one value with its series and its slot. An empty cell has no bar.
+priv fn read_entry(
+    data: sanguine.table.Table, bar: sanguine.chart.Bar, source: Source, place: Place,
+    mut series: Index, mut slots: Index,
+) -> Option<Entry> fails { sanguine.Error } {
+    let entry = Entry {
+        mark: place.mark,
+        series: 0,
+        category: 0,
+        slot: 0,
+        row: place.row,
+        value: 0.0,
+    }
+    let field = ""
+    if source.range is .Some(ends) {
+        let .Some(from) = read_value(data, ends.0, place)? else { return .None }
+        let .Some(to) = read_value(data, ends.1, place)? else { return .None }
+        entry.from = std.f64.min(from, to)
+        entry.to = std.f64.max(from, to)
+        entry.value = entry.to - entry.from
+        entry.is_range = true
+        field = "${data.names()[ends.0]} to ${data.names()[ends.1]}"
+    } else {
+        let column = source.values[place.field]
+        let .Some(value) = read_value(data, column, place)? else { return .None }
+        entry.value = value
+        field = data.names()[column].clone()
+    }
+    let name = bar.name.clone() ?? field.clone()
+    if source.values.len() > 1 { name = field.clone() }
+    if source.fill is .Some(column) { name = cell_text(data.cell(column, place.row)) }
+    let key = if source.fill.is_some() { name.clone() } else { "${place.mark}\n${name}" }
+    entry.series = series.place(key)
+    let slot = "${place.mark}\n${field}"
+    if source.fill.is_some() && bar.flat { slot = "${place.mark}\n${name}" }
+    if bar.stack is .Some(shared) { slot = "stack\n${shared}" }
+    if source.group is .Some(column) {
+        slot = "${slot}\n${cell_text(data.cell(column, place.row))}"
+    }
+    entry.slot = slots.place(slot)
+    .Some(entry)
+}
+
+/// Returns the name after the mark that owns it.
+priv fn name_series(bar: sanguine.chart.Bar, key: str) -> sanguine.scene.Series {
+    let start: u64 = 0
+    if !(bar.fill is .Field(_)) { start = (key.find("\n") ?? 0) + 1 }
+    assert start <= key.len()
+    sanguine.scene.Series { name: key[start..].clone(), fill: bar.fill.clone() }
+}
+
+/// Moves each bar to the end of the one before it in its stack.
+priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+    let cells = plan.categories.len() * plan.slots
+    if cells > BARS_MAX * 16 {
+        fail refuse("marks", "the chart has too many categories and series")
+    }
+    let above = Vec.filled<f64>(cells, 0.0)
+    let below = Vec.filled<f64>(cells, 0.0)
+    let totals = Vec.filled<f64>(cells, 0.0)
+    let outer_above = Vec.filled<u64>(cells, 0)
+    let outer_below = Vec.filled<u64>(cells, 0)
+    for entry in plan.entries {
+        totals[entry.category * plan.slots + entry.slot] += entry.value.abs()
+    }
+    for i in 0..plan.entries.len() {
+        if plan.entries[i].is_range { continue }
+        let at = plan.entries[i].category * plan.slots + plan.entries[i].slot
+        let offset = match chart.marks[plan.entries[i].mark] {
+            .Bar(bar) => bar.offset,
+            .Rule(_) => sanguine.chart.Offset.Sign,
+        }
+        let share = plan.entries[i].value
+        if offset is .Percent { share = if totals[at] > 0.0 { share / totals[at] } else { 0.0 } }
+        let is_above = share >= 0.0 || offset is .Zero
+        let from = if is_above { above[at] } else { below[at] }
+        plan.entries[i].from = from
+        plan.entries[i].to = from + share
+        let last = if is_above { outer_above[at] } else { outer_below[at] }
+        if last > 0 { plan.entries[last - 1].is_outer = false }
+        if is_above {
+            above[at] = from + share
+            outer_above[at] = i + 1
+        } else {
+            below[at] = from + share
+            outer_below[at] = i + 1
+        }
+    }
+    assert totals.len() == above.len()
+}
+
+/// Returns whether bars grow up and down. Every bar of a chart grows the same way.
+priv fn is_vertical(chart: sanguine.chart.Chart) -> bool fails { sanguine.Error } {
+    let answer: Option<bool> = .None
+    for m in 0..chart.marks.len() {
+        let .Bar(bar) = chart.marks[m] else { continue }
+        let path = "marks[${m}]"
+        let vertical = grows_up(chart.data, bar, path)?
+        if answer is .Some(first) && first != vertical {
+            fail refuse(path, "every bar grows along the same axis")
+        }
+        answer = .Some(vertical)
+    }
+    answer ?? true
+}
+
+priv fn grows_up(
+    data: sanguine.table.Table, bar: sanguine.chart.Bar, path: str,
+) -> bool fails { sanguine.Error } {
+    if bar.range.is_some() {
+        if bar.x.is_empty() == bar.y.is_empty() {
+            fail refuse(path, "a range needs a category on the other axis")
+        }
+        return !bar.x.is_empty()
+    }
+    if bar.x.is_empty() || bar.y.is_empty() { fail refuse(path, "a bar needs x and y") }
+    if bar.y.len() > 1 { return true }
+    if bar.x.len() > 1 { return false }
+    let x = find_column(data, bar.x[0], "${path}.x")?
+    let y = find_column(data, bar.y[0], "${path}.y")?
+    if data.is_numeric(y) { return true }
+    // A column that mixes numbers and text fails later, with the cell that is wrong.
+    !data.is_text(y) || data.is_text(x)
+}
+
+priv fn find_source(
+    data: sanguine.table.Table, bar: sanguine.chart.Bar, vertical: bool, path: str,
+) -> Source fails { sanguine.Error } {
+    let category = if vertical { bar.x.clone() } else { bar.y.clone() }
+    let values = if vertical { bar.y.clone() } else { bar.x.clone() }
+    let axis = if vertical { "x" } else { "y" }
+    let other = if vertical { "y" } else { "x" }
+    if category.len() != 1 { fail refuse("${path}.${axis}", "the category axis takes one field") }
+    let source = Source { category: find_column(data, category[0], "${path}.${axis}")?, values: [] }
+    for name in values { source.values.push(find_column(data, name, "${path}.${other}")?) }
+    if bar.range is .Some(ends) {
+        let from = find_column(data, ends.0, "${path}.${other}1")?
+        source.range = .Some((from, find_column(data, ends.1, "${path}.${other}2")?))
+    }
+    if bar.fill is .Field(name) { source.fill = .Some(find_column(data, name, "${path}.fill")?) }
+    if bar.group is .Some(name) { source.group = .Some(find_column(data, name, "${path}.group")?) }
+    source
+}
+
+priv fn find_column(
+    data: sanguine.table.Table, name: str, path: str,
+) -> u64 fails { sanguine.Error } {
+    let .Some(column) = data.find(name) else {
+        let names = std.text.join(data.names().to_vec(), ", ")
+        fail refuse(path, "no column '${name}', the data has: ${names}")
+    }
+    assert column < data.names().len
+    column
+}
+
+priv fn read_value(
+    data: sanguine.table.Table, column: u64, place: Place,
+) -> Option<f64> fails { sanguine.Error } {
+    match data.cell(column, place.row) {
+        .Empty => .None,
+        .Number(value) => .Some(value),
+        .Text(text) => {
+            let name = data.names()[column]
+            let where = "row ${place.row + 1} has '${text}'"
+            fail refuse("marks[${place.mark}]", "column '${name}' needs numbers, ${where}")
+        }
+    }
+}
+
+/// Returns the name of a category. A year keeps its digits without a separator.
+priv fn cell_text(cell: sanguine.table.Cell) -> str {
+    match cell {
+        .Empty => "",
+        .Text(text) => text.clone(),
+        .Number(value) => {
+            let out = std.bytes.Bytes.new()
+            sanguine.number.push_px(mut out, value)
+            out.to_str() ?? ""
+        }
+    }
+}
+
+priv fn refuse(path: str, message: str) -> sanguine.Error {
+    assert !message.is_empty()
+    sanguine.Error { path: path.clone(), message: message.clone() }
+}

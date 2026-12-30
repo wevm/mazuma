@@ -33,6 +33,40 @@ jobs:
       - name: Test
         run: blood test
 
+  images:
+    name: Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@5e39bf1df33b6f948a10ad29dc8060682bf0233d # v0.0.26
+
+      - name: Install Bun
+        uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
+        with:
+          bun-version: 1.4.4
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Check types
+        run: ./node_modules/.bin/tsc
+
+      - name: Install Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium-headless-shell
+
+      - name: Build
+        run: blood build sanguine.cli.main --release -o dist/sanguine
+
+      - name: Compare images
+        run: bun tests/images/compare.ts
+
   uphill:
     name: Uphill
     permissions:

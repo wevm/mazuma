@@ -1,0 +1,26 @@
+[
+  {
+    "name": "monthly",
+    "args": ["monthly.csv", "--title", "Revenue", "--summary", "total", "--number", "$"]
+  },
+  {
+    "name": "daily",
+    "args": ["daily.csv", "--title", "Payments", "--summary", "average", "--number", "$"]
+  },
+  {
+    "name": "stacked",
+    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$"]
+  },
+  {
+    "name": "grouped",
+    "args": ["quarters.csv", "--title", "Revenue by Quarter", "--subtitle", "Millions of dollars", "--label"]
+  },
+  {
+    "name": "level",
+    "args": ["regions.csv", "--y", "region", "--number", "$", "--title", "Revenue by Region", "--label"]
+  },
+  {
+    "name": "signed",
+    "args": ["accounts.json"]
+  }
+]

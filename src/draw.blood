@@ -1,0 +1,12 @@
+namespace sanguine
+
+/// Draws a chart as SVG in the default theme.
+pub fn draw(
+    chart: sanguine.chart.Chart, appearance: sanguine.svg.Appearance,
+) -> std.bytes.Bytes fails { Error } {
+    let theme = sanguine.theme.Theme.system()
+    let scene = sanguine.layout.arrange(chart, theme)?
+    let out = sanguine.svg.write(theme.draw(scene), appearance)
+    assert !out.is_empty()
+    out
+}

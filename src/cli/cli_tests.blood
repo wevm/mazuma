@@ -1,6 +1,8 @@
 namespace sanguine.cli
 
-priv struct Served { out: str, exit: u8 }
+priv struct Served { out: str, exit: u8, file: str = "" }
+
+priv const SALES: str = "month,revenue,cost\nJan,41200,20100\nFeb,38900,19800\nMar,52300,24400\n"
 
 /// Process arguments for one invocation.
 priv layer Arguments(argv: Vec<str>): std.sys.Env {
@@ -16,14 +18,15 @@ priv layer Arguments(argv: Vec<str>): std.sys.Env {
 }
 
 /// Runs one invocation on host services that a test controls.
-priv fn serve(argv: Vec<str>, input: str = "") -> Served fails { std.Malformed } {
+priv fn serve(argv: Vec<str>, input: str = "") -> Served fails { std.Malformed, std.NotFound } {
     provide {
         Arguments(argv), incur.Fetch.None, incur.Updater.None, std.sys.Clock.Fixed, std.sys.MemFs,
         std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture,
     } {
         std.sys.Stdio.Capture.feed_text(input)
-        let exit = run()
-        Served { out: std.sys.Stdio.Capture.stdout_text()?, exit }
+        let exit = run()?
+        let file = std.sys.Fs.read_text("chart.svg") ?? ""
+        Served { out: std.sys.Stdio.Capture.stdout_text()?, exit, file }
     }
 }
 
@@ -40,12 +43,84 @@ test "an unknown command fails and names itself" {
 }
 
 test "an agent opens a session over MCP" {
+    let served = serve(["--mcp"], open_session())?
+    assert served.exit == 0
+    assert served.out.contains("\"name\":\"sanguine\"")
+}
+
+test "data on standard input becomes an SVG on standard output" {
+    let served = serve(["draw", "--title", "Sales", "--number", "$$"], SALES)?
+    assert served.exit == 0
+    assert served.out.starts_with("<svg")
+    // Two number columns, three months, and one bar for each.
+    std.r#test.assert_eq("bars", count(served.out, "<path"), 6)
+    std.r#test.assert_eq("title", count(served.out, ">Sales</text>"), 1)
+    std.r#test.assert_eq("largest value", count(served.out, ">$$60K</text>"), 1)
+}
+
+test "the out option writes the SVG to a file and reports its path" {
+    let served = serve(["draw", "--out", "chart.svg", "--json"], SALES)?
+    assert served.exit == 0
+    assert served.file.ends_with("</svg>\n")
+    assert served.out.contains("\"out\": \"chart.svg\"")
+    assert served.out.contains("\"bytes\": ${served.file.len()}")
+}
+
+test "a quoted name keeps its comma" {
+    let served = serve(["draw", "--y", "city"], "city,people\n\"Portland, Maine\",68408\n")?
+    assert served.exit == 0
+    assert served.out.contains(">Portland, Maine</text>")
+}
+
+test "a chart file describes its own marks" {
+    let data = r#""data":[{"k":"a","v":-2},{"k":"b","v":4}]"#
+    let bar = r#"{"type":"bar","x":"k","y":"v","label":true}"#
+    let rule = r#"{"type":"rule","y":3,"label":"Goal"}"#
+    let file = "{${data},\"marks\":[${bar},${rule}]}"
+    let served = serve(["draw"], file)?
+    assert served.exit == 0
+    assert served.out.contains(">Goal</text>")
+    assert served.out.contains(">-2</text>")
+}
+
+test "a wrong column fails and names the columns of the data" {
+    let served = serve(["draw", "--bar", "profit"], SALES)?
+    assert served.exit == 1
+    assert served.out.contains("no column 'profit', the data has: month, revenue, cost")
+}
+
+test "a chart file with an unknown key fails and names the key" {
+    let bar = r#"{"type":"bar","x":"k","y":"v","colour":"red"}"#
+    let file = "{\"data\":[{\"k\":\"a\",\"v\":1}],\"marks\":[${bar}]}"
+    let served = serve(["draw"], file)?
+    assert served.exit == 1
+    assert served.out.contains("marks[0].colour: unknown key")
+}
+
+test "text from the data cannot add elements to the SVG" {
+    let served = serve(["draw"], "name,v\n<script>alert(1)</script>,3\n")?
+    assert served.exit == 0
+    assert !served.out.contains("<script")
+    assert served.out.contains("&lt;script&gt;")
+}
+
+test "an agent finds the draw command over MCP, and must name a file" {
+    let version = "\"jsonrpc\":\"2.0\""
+    let list = "{${version},\"id\":1,\"method\":\"tools/list\"}"
+    let params = "{\"name\":\"draw\",\"arguments\":{}}"
+    let call = "{${version},\"id\":2,\"method\":\"tools/call\",\"params\":${params}}"
+    let served = serve(["--mcp"], "${open_session()}${list}\n${call}\n")?
+    assert served.out.contains("\"name\":\"draw\"")
+    assert served.out.contains("over MCP, draw needs a file")
+}
+
+priv fn count(text: str, part: str) -> u64 { text.split(part).len() - 1 }
+
+/// Returns the first message of an MCP client.
+priv fn open_session() -> str {
     let client = "{\"name\":\"agent\",\"version\":\"1\"}"
     let version = "\"protocolVersion\":\"2025-06-18\""
     let params = "{${version},\"capabilities\":{},\"clientInfo\":${client}}"
     let head = "\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\""
-    let request = "{${head},\"params\":${params}}\n"
-    let served = serve(["--mcp"], request)?
-    assert served.exit == 0
-    assert served.out.contains("\"name\":\"sanguine\"")
+    "{${head},\"params\":${params}}\n"
 }

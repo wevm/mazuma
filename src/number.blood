@@ -1,0 +1,198 @@
+/// Numbers as text. Every number in the output passes through this module.
+namespace sanguine.number
+
+/// Decimals beyond this count hold noise from binary fractions.
+priv const PLACES_MAX: u64 = 12
+
+/// Above this limit, a scaled number loses whole units.
+priv const EXACT_MAX: f64 = 9e15
+
+priv const UNITS: [str; 5] = ["", "K", "M", "B", "T"]
+
+@derive(Copy)
+pub enum Style {
+    /// All digits in text, and short units on an axis.
+    Plain
+    /// A fixed count of decimals.
+    Fixed(u64)
+    /// A share of one as a percentage.
+    Percent(u64)
+    /// Short units everywhere, such as `1.5K`.
+    Compact
+}
+
+pub struct Format {
+    priv prefix: str = ""
+    priv suffix: str = ""
+    priv style: Style = Style.Plain
+    priv grouped: bool = true
+}
+
+/// Reads a pattern in the order `$`, `,`, `.2`, `~`, and then `f`, `%`, or `s`. Every part is
+/// optional. `$,.2f` writes `$1,234.50`, `.0%` writes `25%`, and `$~s` writes `$1.5K`.
+pub fn Format.parse(pattern: str) -> Option<Format> {
+    let format = Format { grouped: pattern.is_empty() || pattern == "$$" }
+    let at: u64 = 0
+    let end = pattern.len()
+    if at < end && pattern.byte(at) == '$' { format.prefix = "$$"; at += 1 }
+    if at < end && pattern.byte(at) == ',' { format.grouped = true; at += 1 }
+    let places: Option<u64> = .None
+    if at + 1 < end && pattern.byte(at) == '.' {
+        let digit = pattern.byte(at + 1)
+        if digit < '0' || digit > '9' { return .None }
+        places = .Some((digit - '0').to_u64())
+        at += 2
+    }
+    if at < end && pattern.byte(at) == '~' { at += 1 }
+    if at < end {
+        match pattern.byte(at) {
+            'f' => { format.style = .Fixed(places ?? 0) }
+            '%' => { format.style = .Percent(places ?? 0) }
+            's' => { format.style = .Compact }
+            _ => { return .None }
+        }
+        at += 1
+    } else if places is .Some(n) {
+        format.style = .Fixed(n)
+    } else {
+        format.grouped = true
+    }
+    if at == end { .Some(format) } else { .None }
+}
+
+/// Returns the format that adapts to its place.
+pub fn Format.plain() -> Format { Format {} }
+
+/// Returns the format for shares of one.
+pub fn Format.percent() -> Format { Format { style: .Percent(0) } }
+
+/// Returns a value for text, with all of its digits.
+pub fn Format.text(f: Format, value: f64) -> str {
+    assert value.is_finite()
+    match f.style {
+        .Plain => f.wrap(value, 1.0, if value.abs() < 1.0 { 6 } else { 2 }, "", true),
+        .Fixed(places) => f.wrap(value, 1.0, places, "", false),
+        .Percent(places) => f.wrap(value * 100.0, 1.0, places, "%", false),
+        .Compact => f.compact(value, 1),
+    }
+}
+
+/// Returns the count of decimals that a value needs, up to the count that text shows.
+pub fn places(value: f64) -> u64 {
+    assert value.is_finite()
+    let most: u64 = if value.abs() < 1.0 { 6 } else { 2 }
+    for count in 0..most {
+        let scaled = value.abs() * power(count)
+        if (scaled - (scaled + 0.5).floor()).abs() < 1e-6 { return count }
+    }
+    most
+}
+
+/// Returns a value beside others. Every label then shows the same count of decimals.
+pub fn Format.label(f: Format, value: f64, places: u64) -> str {
+    if f.style is .Plain { f.wrap(value, 1.0, places, "", false) } else { f.text(value) }
+}
+
+/// Returns a value for an axis. `places` is the count of decimals that the step of the axis needs.
+pub fn Format.tick(f: Format, value: f64, places: u64) -> str {
+    assert value.is_finite()
+    match f.style {
+        .Plain | .Compact => f.compact(value, places),
+        .Percent(least) => {
+            let needed = if places > 2 { places - 2 } else { 0 }
+            f.wrap(value * 100.0, 1.0, std.num.max(least, needed), "%", false)
+        }
+        .Fixed(_) => f.text(value),
+    }
+}
+
+priv fn Format.compact(f: Format, value: f64, places: u64) -> str {
+    let unit: u64 = 0
+    let scale = 1.0
+    while unit + 1 < UNITS.len() && value.abs() >= scale * 1000.0 {
+        scale *= 1000.0
+        unit += 1
+    }
+    let shown = std.num.min(places + unit * 3, PLACES_MAX)
+    f.wrap(value, scale, shown, UNITS[unit], true)
+}
+
+priv fn Format.wrap(f: Format, value: f64, scale: f64, places: u64, unit: str, trim: bool) -> str {
+    assert scale > 0.0
+    let digits = std.bytes.Bytes.new()
+    digits.push_decimal((value / scale).abs(), places, trim, f.grouped)
+    let body = digits.to_str() ?? ""
+    let sign = if value < 0.0 && has_digit(body) { "-" } else { "" }
+    "${sign}${f.prefix}${body}${unit}${f.suffix}"
+}
+
+/// Returns whether a number still differs from zero after rounding.
+priv fn has_digit(body: str) -> bool {
+    for i in 0..body.len() {
+        let byte = body.byte(i)
+        if byte >= '1' && byte <= '9' { return true }
+    }
+    false
+}
+
+/// Appends a coordinate in pixels, with two decimals at most.
+pub fn push_px(mut out: std.bytes.Bytes, value: f64) {
+    assert value.is_finite()
+    if value <= -0.005 { out.push_byte('-') }
+    out.push_decimal(value.abs(), 2, true, false)
+}
+
+/// Appends a number that is not negative. `trim` drops zeros at the end of the decimals.
+priv fn std.bytes.Bytes.push_decimal(
+    mut out: std.bytes.Bytes, value: f64, places: u64, trim: bool, grouped: bool,
+) {
+    assert value >= 0.0
+    assert places <= PLACES_MAX
+    let count = places
+    while count > 0 && value * power(count) > EXACT_MAX { count -= 1 }
+    let least = if value > 0.0 && value < 1e-6 && trim { true } else { value > EXACT_MAX }
+    if least { return out.push_scientific(value) }
+    let scale = power(count).to_u64()
+    let units = (value * power(count) + 0.5).floor().to_u64()
+    let whole = units / scale
+    let rest = units % scale
+    out.push_whole(whole, grouped)
+    if trim { while count > 0 && rest % 10 == 0 { rest /= 10; count -= 1 } }
+    if count == 0 { return }
+    out.push_byte('.')
+    let divisor = power(count - 1).to_u64()
+    for _ in 0..count {
+        out.push_byte('0' + (rest / divisor % 10).to_u8())
+        divisor = std.num.max(divisor / 10, 1)
+    }
+}
+
+priv fn std.bytes.Bytes.push_whole(mut out: std.bytes.Bytes, value: u64, grouped: bool) {
+    let digits = "${value}"
+    let count = digits.len()
+    assert count > 0
+    for i in 0..count {
+        if grouped && i > 0 && (count - i) % 3 == 0 { out.push_byte(',') }
+        out.push_byte(digits.byte(i))
+    }
+}
+
+/// Appends a number as `1.5e-9`, for values that no plain form can show.
+priv fn std.bytes.Bytes.push_scientific(mut out: std.bytes.Bytes, value: f64) {
+    assert value > 0.0
+    let exponent = value.log10().floor()
+    let tenths = (value / std.f64.pow(10.0, exponent) * 10.0 + 0.5).floor().to_u64()
+    if tenths >= 100 { tenths = 10; exponent += 1.0 }
+    out.push_u64(tenths / 10)
+    if tenths % 10 > 0 { out.push_byte('.'); out.push_u64(tenths % 10) }
+    out.push_byte('e')
+    out.push_i64(exponent.to_i64())
+}
+
+/// Returns a power of ten. It is exact, because its argument stays small.
+pub fn power(exponent: u64) -> f64 {
+    assert exponent <= 22
+    let result = 1.0
+    for _ in 0..exponent { result *= 10.0 }
+    result
+}

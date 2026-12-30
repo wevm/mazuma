@@ -1,0 +1,43 @@
+{
+  "title": "Net Change",
+  "subtitle": "Thousands of accounts",
+  "data": [
+    {
+      "month": "Jan",
+      "change": 12.5
+    },
+    {
+      "month": "Feb",
+      "change": -4.2
+    },
+    {
+      "month": "Mar",
+      "change": 8.1
+    },
+    {
+      "month": "Apr",
+      "change": -9.6
+    },
+    {
+      "month": "May",
+      "change": 3.3
+    },
+    {
+      "month": "Jun",
+      "change": 15.8
+    }
+  ],
+  "marks": [
+    {
+      "type": "bar",
+      "x": "month",
+      "y": "change",
+      "label": true
+    },
+    {
+      "type": "rule",
+      "y": 10,
+      "label": "Goal"
+    }
+  ]
+}

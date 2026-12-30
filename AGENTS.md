@@ -227,6 +227,7 @@
 
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`, and tests replace its host services.
+- **The approved images live in `tests/images/`.** `cases.json` lists the charts, and `compare.ts` compares them in Chromium. Look at each new image before the `--approve` option replaces an old one.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
 - **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.
 

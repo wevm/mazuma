@@ -1,0 +1,146 @@
+/// The rows behind a chart, stored by column.
+namespace sanguine.table
+
+/// The largest number of rows in one chart.
+pub const ROWS_MAX: u64 = 100_000
+
+/// The largest number of columns in one chart.
+pub const COLUMNS_MAX: u64 = 256
+
+/// The largest distance from zero of a number. Sums of all rows then stay finite.
+pub const NUMBER_MAX: f64 = 1e100
+
+pub enum Cell { Empty, Number(f64), Text(str) }
+
+pub struct Table {
+    priv names: Vec<str>
+    priv columns: Vec<Vec<Cell>>
+    priv rows: u64 = 0
+}
+
+/// Returns a table without rows. A repeated name or too many names fail.
+pub fn Table.new(names: [str]) -> Table fails { sanguine.Error } {
+    if names.len() > COLUMNS_MAX { fail refuse("data has more than ${COLUMNS_MAX} columns") }
+    let table = Table { names: [], columns: [] }
+    for name in names {
+        if table.find(name) is .Some(_) { fail refuse("data has two columns named '${name}'") }
+        table.names.push(name.clone())
+        table.columns.push([])
+    }
+    assert table.names.len() == table.columns.len()
+    table
+}
+
+/// Appends a row. A short row leaves its last cells empty, and a long row fails.
+pub fn Table.push_row(mut table: Table, move cells: Vec<Cell>) fails { sanguine.Error } {
+    let line = table.rows + 1
+    if table.rows >= ROWS_MAX { fail refuse("data has more than ${ROWS_MAX} rows") }
+    if cells.len() > table.names.len() {
+        fail refuse("row ${line} has ${cells.len()} cells for ${table.names.len()} columns")
+    }
+    for cell in cells {
+        if cell is .Number(n) && !(n.abs() <= NUMBER_MAX) {
+            fail refuse("row ${line} holds a number outside ${"-1e100 to 1e100"}")
+        }
+    }
+    let missing = table.names.len() - cells.len()
+    for _ in 0..missing { cells.push(.Empty) }
+    let column: u64 = 0
+    for cell in move cells {
+        table.columns[column].push(cell)
+        column += 1
+    }
+    table.rows = line
+    assert column == table.names.len()
+}
+
+/// Returns the position of a column.
+pub fn Table.find(table: Table, name: str) -> Option<u64> {
+    for i in 0..table.names.len() {
+        if table.names[i] == name { return .Some(i) }
+    }
+    .None
+}
+
+/// Returns the column names in their first order.
+pub fn Table.names(table: Table) -> [str] { table.names }
+
+/// Returns the number of rows.
+pub fn Table.len(table: Table) -> u64 { table.rows }
+
+/// Returns one cell.
+pub fn Table.cell(table: Table, column: u64, row: u64) -> view Cell {
+    assert column < table.columns.len()
+    assert row < table.rows
+    table.columns[column][row]
+}
+
+/// Returns whether a column holds numbers and nothing else. Empty cells do not count.
+pub fn Table.is_numeric(table: Table, column: u64) -> bool {
+    assert column < table.columns.len()
+    let numbers: u64 = 0
+    for cell in table.columns[column] {
+        match cell { .Number(_) => { numbers += 1 }, .Text(_) => { return false }, .Empty => {} }
+    }
+    numbers > 0
+}
+
+/// Returns whether a column holds text and nothing else. Empty cells do not count.
+pub fn Table.is_text(table: Table, column: u64) -> bool {
+    assert column < table.columns.len()
+    let texts: u64 = 0
+    for cell in table.columns[column] {
+        match cell { .Text(_) => { texts += 1 }, .Number(_) => { return false }, .Empty => {} }
+    }
+    texts > 0
+}
+
+/// Reads a JSON list of objects. Columns keep the order in which their keys first appear.
+pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } {
+    let .List { items } = value else { fail refuse("data must be a list of objects") }
+    if items.len() > ROWS_MAX { fail refuse("data has more than ${ROWS_MAX} rows") }
+    let columns: Map<str, u64> = Map.new()
+    let names: Vec<str> = []
+    let line: u64 = 0
+    for item in items.view_of() {
+        line += 1
+        let .Object { keys, .. } = item else { fail refuse("row ${line} is not an object") }
+        for key in keys.view_of() {
+            if columns.contains(key) { continue }
+            columns.insert(key.clone(), names.len())
+            names.push(key.clone())
+        }
+    }
+    let table = Table.new(names)?
+    for item in items.view_of() { table.push_row(read_row(item, columns)?)? }
+    assert table.rows == items.len()
+    table
+}
+
+priv fn read_row(
+    item: std.json.Value,
+    columns: Map<str, u64>,
+) -> Vec<Cell> fails { sanguine.Error } {
+    let .Object { keys, values } = item else { return [] }
+    let cells: Vec<Cell> = []
+    for _ in 0..columns.len() { cells.push(.Empty) }
+    for i in 0..keys.len() {
+        let column = columns.lookup(keys[i]) ?? 0
+        cells[column] = match values[i] {
+            .Null => .Empty,
+            .Bool { value } => .Text(if value { "true" } else { "false" }),
+            .Number { value } => .Number(std.num.parse_f64(value.text) ?? std.f64.INFINITY),
+            .Str { value } => .Text(value.clone()),
+            .List { .. } | .Object { .. } => {
+                let reason = "holds a list or an object, and a cell holds one value"
+                fail refuse("column '${keys[i]}' ${reason}")
+            }
+        }
+    }
+    assert cells.len() == columns.len()
+    cells
+}
+
+priv fn refuse(message: str) -> sanguine.Error {
+    sanguine.Error { path: "data", message: message.clone() }
+}

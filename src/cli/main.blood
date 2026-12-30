@@ -1,16 +1,35 @@
 /// The command-line host.
 namespace sanguine.cli
 
+/// Every command.
+@derive(incur.Commands)
+pub enum Sanguine {
+    /// Draw a chart as SVG from data or from a chart file.
+    Draw(Draw)
+}
+
 /// Runs the invocation that the process arguments hold, and returns its exit code.
-pub fn run() -> u8 needs { incur.Host } {
+pub fn run() -> u8 needs { incur.Host } fails { std.NotFound } {
     assert !sanguine.VERSION.is_empty()
     let cli = incur.Cli.new("sanguine", incur.Options {
         description: .Some("Draw charts from data."),
+        mcp: .Some(incur.Mcp { tools: .{ discovery: .Direct } }),
         // No registry holds a release to update from.
         update: .None,
         version: .Some(sanguine.VERSION),
     })
-    cli.serve({ mut c => c.error("COMMAND_NOT_FOUND", "no command named ${c.route}") })
+    incur.Commands.declare<Sanguine>(mut cli)
+    cli.configure("draw", { mut command =>
+        command.examples = [
+            incur.Example.new("sales.csv --out sales.svg", "Draw every number column"),
+            incur.Example.new("sales.csv --number $$ --summary total", "Show the total"),
+            incur.Example.new("sales.csv --y region --label", "Draw bars that lie down"),
+            incur.Example.new("sales.csv --bar revenue --fill region", "Stack the regions"),
+        ]
+    })?
+    cli.serve({ mut c => match incur.Commands.read<Sanguine>(c, c.route) {
+        .Draw(options) => draw(c, options),
+    } })
 }
 
-pub fn main() -> u8 needs { incur.Host } { run() }
+pub fn main() -> u8 needs { incur.Host } fails { std.NotFound } { run()? }

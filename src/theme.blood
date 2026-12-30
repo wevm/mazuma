@@ -1,0 +1,170 @@
+/// The look of a chart. A theme turns a scene into shapes with colors.
+namespace sanguine.theme
+
+/// A color in light and in dark surroundings, as `0xRRGGBB` with an opacity.
+@derive(Copy, Eq)
+pub struct Paint {
+    pub light: u32
+    pub dark: u32
+    pub light_alpha: f64 = 1.0
+    pub dark_alpha: f64 = 1.0
+}
+
+@derive(Copy)
+pub struct Type { pub size: f64, pub line: f64, pub weight: sanguine.text.Weight }
+
+/// Distances in pixels, and the share of a category that its bars fill.
+pub struct Metrics {
+    pub padding: f64
+    pub card_radius: f64
+    pub header_gap: f64
+    pub label_gap: f64
+    pub bar_share: f64
+    pub group_share: f64
+    pub group_gap: f64
+    pub stack_gap: f64
+    pub bar_max: f64
+    pub bar_radius: f64
+    pub row: f64
+    pub swatch: f64
+    pub legend_gap: f64
+}
+
+pub struct Theme {
+    pub metrics: Metrics
+    priv background: Paint
+    priv label: Paint
+    priv quiet: Paint
+    priv grid: Paint
+    priv baseline: Paint
+    priv palette: Vec<Paint>
+}
+
+pub enum Shape {
+    Box { rect: sanguine.scene.Rect, radius: f64, paint: Paint }
+    Bar { rect: sanguine.scene.Rect, end: sanguine.scene.End, radius: f64, paint: Paint }
+    Line { line: sanguine.scene.Line, width: f64, dash: bool, paint: Paint }
+    /// `halo` separates text from the marks behind it.
+    Text { text: sanguine.scene.Text, style: Type, paint: Paint, halo: Option<Paint> }
+}
+
+/// Shapes in the order of their paint. A host draws them as they are.
+pub struct Drawing {
+    pub width: f64
+    pub height: f64
+    pub description: str
+    pub shapes: Vec<Shape>
+}
+
+/// Returns the default theme. Its colors and text sizes follow Apple's Human Interface Guidelines.
+///
+/// The palette omits indigo and purple. A reader with color blindness cannot tell them from blue.
+pub fn Theme.system() -> Theme {
+    Theme {
+        metrics: Metrics {
+            padding: 20.0, card_radius: 20.0, header_gap: 22.0, label_gap: 8.0, bar_share: 0.68,
+            group_share: 0.76, group_gap: 2.0, stack_gap: 1.5, bar_max: 56.0, bar_radius: 6.0,
+            row: 28.0, swatch: 9.0, legend_gap: 14.0,
+        },
+        background: Paint { light: 0xFFFFFF, dark: 0x1C1C1E },
+        label: Paint { light: 0x000000, dark: 0xFFFFFF },
+        quiet: Paint { light: 0x6C6C70, dark: 0xAEAEB2 },
+        grid: Paint { light: 0x3C3C43, dark: 0x545458, light_alpha: 0.13, dark_alpha: 0.5 },
+        baseline: Paint { light: 0xC6C6C8, dark: 0x48484A },
+        palette: [
+            Paint { light: 0x0088FF, dark: 0x0091FF },
+            Paint { light: 0xFF8D28, dark: 0xFF9230 },
+            Paint { light: 0x00C8B3, dark: 0x00DAC3 },
+            Paint { light: 0xFF2D55, dark: 0xFF375F },
+            Paint { light: 0xFFCC00, dark: 0xFFD600 },
+        ],
+    }
+}
+
+/// Returns the size and weight of a kind of text.
+pub fn Theme.type_of(_theme: Theme, part: sanguine.scene.Part) -> Type {
+    match part {
+        .Title => Type { size: 17.0, line: 22.0, weight: .Semibold },
+        .Summary => Type { size: 28.0, line: 34.0, weight: .Bold },
+        .Caption | .LegendLabel => Type { size: 13.0, line: 18.0, weight: .Regular },
+        .RuleLabel | .ValueLabel => Type { size: 11.0, line: 13.0, weight: .Semibold },
+        .AxisLabel | .Baseline | .Grid | .Rule => Type { size: 11.0, line: 13.0, weight: .Regular },
+    }
+}
+
+/// Paints a scene.
+pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
+    let shapes: Vec<Shape> = []
+    let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: scene.width, height: scene.height }
+    shapes.push(.Box { rect: card, radius: theme.metrics.card_radius, paint: theme.background })
+    for line in scene.grid { shapes.push(theme.line(line)) }
+    for bar in scene.bars {
+        if bar.rect.width <= 0.0 || bar.rect.height <= 0.0 { continue }
+        let paint = theme.fill(scene.series[bar.series].fill, bar.series)
+        let across = if bar.end is .Left | .Right | .Horizontal {
+            bar.rect.height
+        } else {
+            bar.rect.width
+        }
+        let radius = std.f64.min(theme.metrics.bar_radius, across * 0.25)
+        shapes.push(.Bar { rect: bar.rect, end: bar.end, radius, paint })
+    }
+    for line in scene.rules { shapes.push(theme.line(line)) }
+    for swatch in scene.swatches {
+        let paint = theme.fill(scene.series[swatch.series].fill, swatch.series)
+        shapes.push(.Box { rect: swatch.rect, radius: theme.metrics.swatch / 3.0, paint })
+    }
+    for text in scene.texts {
+        let loud = text.part is .Title | .Summary | .RuleLabel | .ValueLabel
+        let is_label = text.part is .RuleLabel | .ValueLabel
+        let halo: Option<Paint> = if is_label { .Some(theme.background) } else { .None }
+        let paint = if loud { theme.label } else { theme.quiet }
+        shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })
+    }
+    assert !shapes.is_empty()
+    Drawing {
+        width: scene.width,
+        height: scene.height,
+        description: scene.description.clone(),
+        shapes,
+    }
+}
+
+priv fn Theme.line(theme: Theme, line: sanguine.scene.Line) -> Shape {
+    match line.part {
+        .Rule => .Line { line, width: 1.5, dash: true, paint: theme.label },
+        .Baseline => .Line { line, width: 1.0, dash: false, paint: theme.baseline },
+        _ => .Line { line, width: 1.0, dash: false, paint: theme.grid },
+    }
+}
+
+/// Returns the color of a series. After the last color, the palette repeats in a lighter tint.
+priv fn Theme.fill(theme: Theme, fill: sanguine.chart.Fill, series: u64) -> Paint {
+    let index = match fill {
+        .Color(color) => { return Paint { light: color, dark: color } }
+        .Series(fixed) => fixed,
+        .Auto | .Field(_) => series,
+    }
+    let count = theme.palette.len()
+    assert count > 0
+    let paint = theme.palette[index % count]
+    let round = std.num.min(index / count, 3)
+    let share = 1.0 - round.to_f64() * 0.28
+    Paint {
+        light: mix(theme.background.light, paint.light, share),
+        dark: mix(theme.background.dark, paint.dark, share),
+    }
+}
+
+/// Mixes two colors. A share of one returns `over`.
+priv fn mix(under: u32, over: u32, share: f64) -> u32 {
+    assert share >= 0.0
+    assert share <= 1.0
+    let total: u32 = 0
+    for shift in [16u32, 8, 0] {
+        let a = (under >> shift & 0xFF).to_f64()
+        let b = (over >> shift & 0xFF).to_f64()
+        total = total << 8 | (a + (b - a) * share + 0.5).floor().to_u32()
+    }
+    total
+}

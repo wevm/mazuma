@@ -1,0 +1,119 @@
+/// Positions along an axis.
+namespace sanguine.scale
+
+/// Steps that a reader can add without effort, in tenths.
+priv const STEPS: [i64; 4] = [10, 20, 25, 50]
+
+/// The cost of each step. A round step wins when two steps fit equally well.
+priv const STEP_COSTS: [f64; 4] = [0.0, 0.02, 0.04, 0.02]
+
+/// The cost of one interval more than the requested count.
+priv const DENSE_COST: f64 = 0.09
+
+/// The cost of one interval fewer. A reader misses an absent line more than an extra one.
+priv const SPARSE_COST: f64 = 0.13
+
+priv const INTERVALS_MAX: i64 = 12
+
+/// Round values at equal distance.
+@derive(Copy)
+pub struct Ticks {
+    priv step: i64
+    priv exponent: i64
+    priv first: i64
+    priv last: i64
+}
+
+/// Returns the ticks that cover a range with about `intervals` steps.
+///
+/// The search scores the coverage, the density, and the simplicity of each candidate, as in
+/// Talbot, Lin, and Hanrahan, "An Extension of Wilkinson's Algorithm", 2010.
+pub fn Ticks.cover(lo: f64, hi: f64, intervals: u64) -> Ticks {
+    assert lo < hi
+    assert intervals >= 1
+    let base = ((hi - lo) / intervals.to_f64()).log10().floor().to_i64() - 1
+    let best = Ticks { step: 10, exponent: base + 1, first: 0, last: 1 }
+    let best_score = std.f64.NEG_INFINITY
+    for shift in 0..3 {
+        for i in 0..STEPS.len() {
+            let ticks = Ticks {
+                step: STEPS[i],
+                exponent: base + shift.to_i64() - 1,
+                first: 0,
+                last: 0,
+            }
+            let step = ticks.at(1)
+            ticks.first = (lo / step + 1e-9).floor().to_i64()
+            ticks.last = (hi / step - 1e-9).ceil().to_i64()
+            let count = ticks.last - ticks.first
+            if count < 1 || count > INTERVALS_MAX { continue }
+            let coverage = (hi - lo) / (step * count.to_f64())
+            let extra = count.to_f64() - intervals.to_f64()
+            let density = if extra > 0.0 { extra * DENSE_COST } else { extra * -SPARSE_COST }
+            let score = coverage - density - STEP_COSTS[i]
+            if score > best_score { best = ticks; best_score = score }
+        }
+    }
+    assert best.last > best.first
+    best
+}
+
+/// Returns the ticks inside a range that the author fixed.
+pub fn Ticks.within(lo: f64, hi: f64, intervals: u64) -> Ticks {
+    let ticks = Ticks.cover(lo, hi, intervals)
+    let step = ticks.at(1)
+    ticks.first = (lo / step - 1e-9).ceil().to_i64()
+    ticks.last = (hi / step + 1e-9).floor().to_i64()
+    assert ticks.first <= ticks.last + 1
+    ticks
+}
+
+/// Returns the number of ticks.
+pub fn Ticks.len(t: Ticks) -> u64 { std.num.max(t.last - t.first + 1, 0).to_u64() }
+
+/// Returns the value of one tick, counted from the lowest.
+pub fn Ticks.value(t: Ticks, index: u64) -> f64 {
+    assert index < t.len()
+    t.at(t.first + index.to_i64())
+}
+
+/// Returns the count of decimals that tells two ticks apart.
+pub fn Ticks.places(t: Ticks) -> u64 {
+    let exponent = if t.step % 10 == 0 { t.exponent + 1 } else { t.exponent }
+    std.num.clamp(-exponent, 0, 12).to_u64()
+}
+
+/// Multiplies whole numbers before the power of ten. The result then has the nearest double.
+priv fn Ticks.at(t: Ticks, index: i64) -> f64 {
+    let whole = (index * t.step).to_f64()
+    if t.exponent >= 0 && t.exponent <= 22 {
+        return whole * sanguine.number.power(t.exponent.to_u64())
+    }
+    if t.exponent < 0 && t.exponent >= -22 {
+        return whole / sanguine.number.power((-t.exponent).to_u64())
+    }
+    whole * std.f64.pow(10.0, t.exponent.to_f64())
+}
+
+/// A straight map from values to pixels.
+@derive(Copy)
+pub struct Linear {
+    priv lo: f64
+    priv hi: f64
+    priv from: f64
+    priv to: f64
+}
+
+/// Returns a scale that puts `lo` at the pixel `from`, and `hi` at the pixel `to`.
+pub fn Linear.new(lo: f64, hi: f64, from: f64, to: f64) -> Linear {
+    assert lo < hi
+    assert from != to
+    Linear { lo, hi, from, to }
+}
+
+/// Returns the pixel of a value. A value outside the domain stops at the edge.
+pub fn Linear.px(s: Linear, value: f64) -> f64 {
+    let share = std.f64.clamp((value - s.lo) / (s.hi - s.lo), 0.0, 1.0)
+    assert share.is_finite()
+    s.from + (s.to - s.from) * share
+}
