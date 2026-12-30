@@ -26,7 +26,7 @@
 <rect x="80.85" y="348.5" width="9" height="9" rx="0" fill="#FF8D28" class="sg-fill-4"/>
 <rect x="164.42" y="348.5" width="9" height="9" rx="0" fill="#00C8B3" class="sg-fill-5"/>
 <rect x="234.37" y="348.5" width="9" height="9" rx="0" fill="#FF2D55" class="sg-fill-6"/>
-<text x="20" y="36.95" font-size="17" fill="#6C6C70" class="sg-fill-8">Fees by Method</text>
+<text x="20" y="36.95" font-size="17" fill="#000000" class="sg-fill-7">Fees by Method</text>
 <text x="588.36" y="310.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-8">$0</text>
 <text x="588.36" y="229.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-8">$2.5K</text>
 <text x="588.36" y="148.85" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-8">$5K</text>

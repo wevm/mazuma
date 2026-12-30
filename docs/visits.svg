@@ -13,7 +13,7 @@
 <path d="M578.82 257.11L585.9 257.11L585.9 264.19L578.82 264.19Z" stroke-width="1" stroke="#FFFFFF" fill="#FF8D28" class="sg-stroke-1C1C1E-1000 sg-fill-FF9230-1000"/>
 <circle cx="24.5" cy="353" r="4.5" fill="#0088FF" class="sg-fill-0091FF-1000"/>
 <path d="M88.53 349.01L96.51 349.01L96.51 356.99L88.53 356.99Z" fill="#FF8D28" class="sg-fill-FF9230-1000"/>
-<text x="20" y="36.95" font-size="17" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Visits</text>
+<text x="20" y="36.95" font-size="17" fill="#000000" class="sg-fill-FFFFFF-1000">Visits</text>
 <text x="20" y="55.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Per day</text>
 <text x="35" y="357.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">visits</text>
 <text x="103.02" y="357.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">signups</text>

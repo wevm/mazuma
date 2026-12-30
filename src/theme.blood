@@ -241,7 +241,9 @@ priv fn Theme.draw_text(
     theme: Theme, scene: sanguine.scene.Scene, text: sanguine.scene.Text, mut shapes: Vec<Shape>,
 ) {
     let is_label = text.part is .RuleLabel | .ValueLabel
-    let is_loud = is_label || text.part is .Summary
+    // One text of the header has the strongest color. Without a key number, that is the title.
+    let is_lead = text.part is .Summary || (text.part is .Title && !has_summary(scene))
+    let is_loud = is_label || is_lead
     let paint = if is_loud { theme.label } else { theme.quiet }
     let halo: Option<Paint> = if is_label { .Some(theme.background) } else { .None }
     if text.behind is .Series { index, shade } {
@@ -255,6 +257,11 @@ priv fn Theme.draw_text(
     }
     if text.fill is .Some(fill) { paint = theme.fill(fill, 0, .None) }
     shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })
+}
+
+priv fn has_summary(scene: sanguine.scene.Scene) -> bool {
+    for text in scene.texts { if text.part is .Summary { return true } }
+    false
 }
 
 priv fn push_symbol(

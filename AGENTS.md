@@ -108,7 +108,7 @@
 - **Text meets the contrast minimum everywhere.** Text up to 17 points needs a ratio of 4.5 to 1. Check light, dark, and increased contrast.
 - **Use system fonts and equal-width digits.** Each host draws with the font of its platform. Changing numbers then keep their width. Text is 11 points or larger.
 - **Key numbers use a rounded system font.** This follows Apple's Health app. A host without a rounded font shows the plain one.
-- **Titles stay quieter than the key number.** A title is regular and gray. The number below it is bold and black.
+- **Titles stay quieter than the key number.** A title is regular and gray above a bold number. Without a number, the title takes the primary color.
 - **Translucent material stays on floating parts.** A tooltip can blur what is behind it. Marks, axes, and cards stay solid, and the tooltip is solid when a reader reduces transparency.
 - **The whole plot is one target.** A reader does not need to hit a thin bar or a small point. The nearest value responds to a pointer, a finger, or a key.
 - **Review each look on small screens.** Look at real renders in light and dark, at phone and desktop widths. Compare hover, focus, empty, and loading states too.

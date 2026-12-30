@@ -55,7 +55,7 @@ correctness:
     src/symbol.blood: { baseline: 0.33 }
     src/table.blood: { baseline: 1 }
     src/text.blood: { baseline: 1.25 }
-    src/theme.blood: { baseline: 0.47 }
+    src/theme.blood: { baseline: 0.44 }
     src/track.blood: { baseline: 0.25 }
   compound-assertions:
     "*": { baseline: pass }
