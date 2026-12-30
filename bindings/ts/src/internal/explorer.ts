@@ -21,7 +21,10 @@ export type Explorer = {
 }
 
 export type State = Explorer & {
-  /** The ranges of this gesture that the application knows. It can send them back late. */
+  /**
+   * The ranges of this gesture, and the last one before it. The application knows them, and can
+   * send them back late.
+   */
   echoes: (readonly Range.Ends[])[]
   frame: number
   /** Whether the picture is a frame without the values of the tooltip. */
@@ -149,7 +152,8 @@ async function finish(state: State): Promise<void> {
   if (page.isGone || state.frame || state.isHeld) return
   state.isBusy = false
   report(state, false)
-  state.echoes = []
+  // The application can send the last range back after the next gesture begins.
+  state.echoes = state.echoes.slice(-1)
   const { stops } = dataOf(state)
   const at = stops.findIndex((stop) => stop[4].some((value) => value[3] === state.row))
   if (at >= 0) client.select(at)

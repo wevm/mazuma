@@ -319,6 +319,19 @@ test('new data keeps the range of the reader, and a new range replaces it', asyn
   expect(next.x).toEqual([Date.UTC(2026, 4, 1), Date.UTC(2026, 4, 30)])
 })
 
+test('a range that an application sends back late does not stop the next move', async () => {
+  const shown = await Zoom.show(days)
+  shown.chart.zoom(['2026-02-01', '2026-03-01'])
+  const { x: last } = await Zoom.rest(shown)
+  shown.chart.zoom(['2026-01-10', '2026-01-20'])
+  shown.chart.zoom(last)
+  const { x } = await Zoom.rest(shown)
+  expect(x).toEqual([Date.UTC(2026, 0, 10), Date.UTC(2026, 0, 20)])
+  // At rest, the same range is a new wish of the application.
+  shown.chart.zoom(last)
+  expect((await Zoom.rest(shown)).x).toEqual(last)
+})
+
 test('an open end follows the rows that arrive', async () => {
   const shown = await Zoom.show(days)
   shown.chart.zoom(['2026-04-01', null])
