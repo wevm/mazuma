@@ -37,7 +37,9 @@ const likely = {
     'bottom', 'left', 'center', 'inside_top', 'inside_bottom_right', 'linear', 'log', 'power',
     'time', 'category', 'percent', 'sign', 'wiggle', 'zero', 'monotone', 'step', 'natural',
     'basis', 'wrap', 'all', 'even', 'start_end', 'max', 'last', 'total', '2026-12-30', '{value}',
-    '{name}: {value:,.1f}', '{percent}', '.0%', '$', '%b %d', '日本語', '<b>&</b>',
+    '{name}: {value:,.1f}', '{percent}', '.0%', '$', '%b %d', '日本語', '<b>&</b>', 'arc', 'flow',
+    'funnel', 'needle', 'tree', 'sunburst', 'treemap', 'outside', 'inside_start', 'end', 'point',
+    'justify', 'start', 'up', 'name', 'source', 'target',
   ],
 } as const
 
@@ -71,6 +73,38 @@ const extras: Readonly<Record<string, readonly Json[]>> = {
   ],
 }
 
+// Options for the marks that have no axes, and for a circle.
+const roundExtras: Readonly<Record<string, readonly Json[]>> = {
+  chart: [
+    { coordinates: { type: 'polar' } }, { coordinates: { angle: 'y', type: 'polar' } },
+    { coordinates: { end: 0, inner: 0.9, start: 180, type: 'polar' } }, { coordinates: null },
+    { coordinates: { center: [0, 2], label_angle: 400, outer: 5, type: 'polar' } },
+    { summary: 'total' }, { legend: 'right' }, { legend: false }, { height: 60 }, { width: 90 },
+    { data: { children: [], name: '' } }, { data: { links: [], nodes: [] } }, { data: [] },
+  ],
+  mark: [
+    { inner: 0.99 }, { outer: 'value' }, { outer: 1e-9 }, { start: 1e6 }, { end: 90, start: 90 },
+    { center: [-3, 9] }, { center: [0.5, 1] }, { gap: 0 }, { gap: 200 }, { radius: 500 },
+    { sort: true }, { sort: false }, { weight: 'value' }, { label: 'W'.repeat(900) },
+    { label: { offset: -400, position: 'inside_end', text: '{percent} {name}' } },
+    { label: { dx: 1e6, position: 'outside', text: '{value}' } }, { label: true }, { label: false },
+    { end: 'point' }, { direction: 'up' }, { width: 0.001 }, { layout: 'sunburst' },
+    { layout: 'treemap' }, { depth: 1 }, { drill: true }, { root: [0] }, { root: [0, 0, 9] },
+    { padding: 90 }, { header: false }, { aspect: 1e-3 }, { aspect: 100 }, { align: 'start' },
+    { curve: 0 }, { curve: 1 }, { node_gap: 400 }, { node_width: 400 }, { fill: 'name' },
+    { domain: [0, 0], value: 5 }, { layer: -1 }, { names: 'value' }, { value: 'name' },
+  ],
+}
+
+const roundKinds: readonly Json[] = ['arc', 'flow', 'funnel', 'needle', 'tree']
+
+/** Returns whether a chart has a mark without axes, or a circle. */
+function isRound(chart: { readonly [key: string]: Json }): boolean {
+  if (chart['coordinates']) return true
+  const marks = Array.isArray(chart['marks']) ? chart['marks'] : []
+  return marks.some((mark) => roundKinds.includes((mark as { type?: Json } | null)?.type ?? null))
+}
+
 /** Adds an option to the chart, to one of its marks, or to one of its axes. */
 function extend(random: Random, chart: Json): void {
   if (chart === null || typeof chart !== 'object' || Array.isArray(chart)) return
@@ -80,7 +114,8 @@ function extend(random: Random, chart: Json): void {
   if (targets.length === 0) return
   const target = random.pick(targets)
   if (target === null || typeof target !== 'object') return
-  Object.assign(target, structuredClone(random.pick(extras[place] ?? [])))
+  const own = isRound(chart) && random.below(4) > 0 ? roundExtras[place] : undefined
+  Object.assign(target, structuredClone(random.pick(own ?? extras[place] ?? [])))
 }
 
 /** Returns every list and object inside a value. */
