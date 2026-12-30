@@ -117,7 +117,9 @@ export type Style = {
 /** A shape in the picture: its geometry in pixels, its colors, and its row of the data. */
 export type Drawn<type extends Item['type'] = Item['type']> = Extract<Item, { type: type }> & {
   readonly colors: readonly [light: string, dark: string]
-  /** The row. The line of a series has many rows, so it has none here. */
+  /**
+   * The row, the node, or the link. The line of a series has many rows, so it has none here.
+   */
   readonly datum?: Row | undefined
   /** The name of the series. */
   readonly name?: string | undefined
@@ -161,12 +163,13 @@ export type Area = Common &
   Joined &
   Painted & { readonly line?: boolean | undefined }
 
+/** A bar. With polar coordinates, its functions receive a slice, and `type` is `slice`. */
 export type Bar = Common & Custom<'bar'> & Painted & {
   readonly background?: boolean | undefined
   readonly gap?: number | undefined
   /** A field that places bars beside each other. */
   readonly group?: string | undefined
-  readonly label?: Label | undefined
+  readonly label?: Label | RoundLabel | undefined
   readonly min_length?: number | undefined
   readonly radius?: number | undefined
   readonly size?: number | undefined
@@ -205,15 +208,154 @@ export type Text = Common &
     readonly text?: Channel | undefined
   }
 
+/** The place of a label in a slice, in a ring, or in a stage. */
+type RoundPosition = 'end' | 'inside' | 'inside_end' | 'inside_start' | 'outside' | Position
+
+/** `true` writes the words of the mark. Text is a template, such as `{name} {percent}`. */
+export type RoundLabel =
+  | boolean
+  | string
+  | {
+      readonly dx?: number | undefined
+      readonly dy?: number | undefined
+      /** The distance from the shape in pixels. */
+      readonly offset?: number | undefined
+      readonly position?: RoundPosition | undefined
+      readonly text?: string | undefined
+    }
+
+/** The part of a circle that a mark fills. */
+type Circle = {
+  /** Shares of the plot, such as `[0.5, 1]`. Without it, the part fills the plot. */
+  readonly center?: readonly [number, number] | undefined
+  /** Degrees against the clock from the right. @default start - 360 */
+  readonly end?: number | undefined
+  /** The share of the radius that stays open. @default 0 */
+  readonly inner?: number | undefined
+  /** The share of the radius that the mark reaches. @default 1 */
+  readonly outer?: number | undefined
+  /** Degrees against the clock from the right. @default 90 */
+  readonly start?: number | undefined
+}
+
+/** Turns the two axes of a chart into an angle and a radius. */
+export type Coordinates = Circle & {
+  /** The axis that runs around the circle. @default 'x' */
+  readonly angle?: 'x' | 'y' | undefined
+  /** The angle of the values on the radius. */
+  readonly label_angle?: number | undefined
+  readonly type: 'polar'
+}
+
+/** The keys of the marks that have no axes. */
+type Free = Painted & {
+  readonly fill?: Fill | undefined
+  readonly format?: string | undefined
+  readonly label?: RoundLabel | undefined
+  readonly layer?: number | undefined
+  /** The word for the values in the tooltip. */
+  readonly name?: string | undefined
+  /** The field with the names of the parts. */
+  readonly names?: string | undefined
+}
+
+export type Arc = Omit<Circle, 'outer'> & Custom<'slice'> & Free & {
+  readonly data?: readonly Row[] | undefined
+  /** Degrees between two slices. Without it, the theme sets a gap in pixels. */
+  readonly gap?: number | undefined
+  /** The share of the radius, or a field with the share of each slice. @default 1 */
+  readonly outer?: number | string | undefined
+  /** The radius of the corners in pixels. */
+  readonly radius?: number | undefined
+  /** Whether the largest slice comes first. @default false */
+  readonly sort?: boolean | undefined
+  /** A field. */
+  readonly value: string
+  /** A field for the angle, when `value` sets another size. */
+  readonly weight?: string | undefined
+}
+
+export type Needle = Circle & Custom<'needle'> & Free & {
+  /** The values at the two ends. Without it, the needle uses the sum of the first pie. */
+  readonly domain?: readonly [number, number] | undefined
+  readonly value: number
+}
+
+export type Funnel = Custom<'stage'> & Free & {
+  readonly data?: readonly Row[] | undefined
+  /** Whether the first stage lies at the top or at the bottom. @default 'down' */
+  readonly direction?: 'down' | 'up' | undefined
+  /** The end of the last stage. @default 'flat' */
+  readonly end?: 'flat' | 'point' | undefined
+  readonly gap?: number | undefined
+  readonly value: string
+  /** The share of the plot that the widest stage fills. @default 1 */
+  readonly width?: number | undefined
+}
+
+/** A node of a tree. The mark can name other fields for `name` and `value`. */
+export type Node = {
+  readonly children?: readonly Node[] | null | undefined
+  readonly [field: string]: Value | readonly Node[]
+}
+
+export type Tree = Circle & Custom<'node' | 'slice'> & Free & {
+  /** The ratio of sides that a treemap aims for. @default 1.5 */
+  readonly aspect?: number | undefined
+  readonly data?: Node | readonly Node[] | undefined
+  /** The number of levels to show. */
+  readonly depth?: number | undefined
+  /** Whether a click opens a branch. @default false */
+  readonly drill?: boolean | undefined
+  readonly gap?: number | undefined
+  /** Whether each branch has its name above its children. @default true */
+  readonly header?: boolean | undefined
+  /** @default 'treemap' */
+  readonly layout?: 'sunburst' | 'treemap' | undefined
+  /** The space inside a branch, or between two rings. */
+  readonly padding?: number | undefined
+  /** The open branch: the place of each branch on the way to it. */
+  readonly root?: readonly number[] | undefined
+  /** Whether the largest node comes first. @default true */
+  readonly sort?: boolean | undefined
+  /** A field. @default 'value' */
+  readonly value?: string | undefined
+}
+
+/** Nodes with the links between them. A link names a node, or its place in the list. */
+export type Network = { readonly links: readonly Row[]; readonly nodes: readonly Row[] }
+
+export type Flow = Custom<'link' | 'node'> & Free & {
+  /** Whether a node without a next one moves to the end. @default 'justify' */
+  readonly align?: 'justify' | 'start' | undefined
+  /** How far a link stays level, from 0 to 1. @default 0.5 */
+  readonly curve?: number | undefined
+  /** Rows with the links, or the nodes with their links. */
+  readonly data?: Network | readonly Row[] | undefined
+  readonly node_gap?: number | undefined
+  readonly node_width?: number | undefined
+  /** A field. @default 'source' */
+  readonly source?: string | undefined
+  /** A field. @default 'target' */
+  readonly target?: string | undefined
+  /** A field. @default 'value' */
+  readonly value?: string | undefined
+}
+
 /** One layer of a chart. */
 export type Mark =
+  | (Arc & { readonly type: 'arc' })
   | (Area & { readonly type: 'area' })
   | (Bar & { readonly type: 'bar' })
   | (Cell & { readonly type: 'cell' })
   | (Dot & { readonly type: 'dot' })
+  | (Flow & { readonly type: 'flow' })
+  | (Funnel & { readonly type: 'funnel' })
   | (Line & { readonly type: 'line' })
+  | (Needle & { readonly type: 'needle' })
   | (Rule & { readonly type: 'rule' })
   | (Text & { readonly type: 'text' })
+  | (Tree & { readonly type: 'tree' })
 
 type End = number | string | null | { readonly add?: number; readonly times?: number }
 
@@ -260,7 +402,10 @@ export type Chart = {
   readonly axes?: Readonly<Record<string, Axis>> | undefined
   /** Colors in place of the palette of the theme. */
   readonly colors?: readonly (Ink | string)[] | undefined
-  readonly data?: readonly Row[] | undefined
+  /** An angle and a radius in place of straight axes. */
+  readonly coordinates?: Coordinates | undefined
+  /** Rows. A tree has a node here, and a flow can have its nodes and links. */
+  readonly data?: Network | Node | readonly Node[] | readonly Row[] | undefined
   readonly height?: number | undefined
   readonly legend?: boolean | 'bottom' | 'left' | 'right' | 'top' | undefined
   readonly margin?: number | Sides | undefined
@@ -274,6 +419,10 @@ export type Chart = {
   readonly tooltip?: boolean | Tooltip | undefined
   /** Pixels. Without a width, a chart fills its container. */
   readonly width?: number | undefined
+}
+
+export function arc<const options extends Arc>(options: options) {
+  return { ...options, type: 'arc' } as const
 }
 
 export function area<const options extends Area>(options: options) {
@@ -292,8 +441,20 @@ export function dot<const options extends Dot>(options: options) {
   return { ...options, type: 'dot' } as const
 }
 
+export function flow<const options extends Flow>(options: options) {
+  return { ...options, type: 'flow' } as const
+}
+
+export function funnel<const options extends Funnel>(options: options) {
+  return { ...options, type: 'funnel' } as const
+}
+
 export function line<const options extends Line>(options: options) {
   return { ...options, type: 'line' } as const
+}
+
+export function needle<const options extends Needle>(options: options) {
+  return { ...options, type: 'needle' } as const
 }
 
 export function rule<const options extends Rule>(options: options) {
@@ -302,4 +463,8 @@ export function rule<const options extends Rule>(options: options) {
 
 export function text<const options extends Text>(options: options) {
   return { ...options, type: 'text' } as const
+}
+
+export function tree<const options extends Tree>(options: options) {
+  return { ...options, type: 'tree' } as const
 }

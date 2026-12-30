@@ -40,6 +40,7 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./react": "./src/react/index.ts",
+    "./round.wasm": "./src/internal/round.wasm",
     "./sanguine.wasm": "./src/internal/sanguine.wasm",
     "./server": "./src/server.ts",
     "./server.wasm": "./src/internal/server.wasm",

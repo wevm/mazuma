@@ -48,7 +48,23 @@ export function create(
   options: Page.Options,
   redraw?: Page.Page['redraw'],
 ): View {
-  const page: Page.Page = { chart: options.chart, host, options, redraw, turn: 0 }
+  const open = (change: (chart: Chart | string) => Chart) => {
+    page.chart = change(page.chart!)
+    draw(page).catch(reportError)
+  }
+  const page: Page.Page = {
+    chart: options.chart,
+    host,
+    options: {
+      ...options,
+      // A picture without its chart cannot draw a branch.
+      get onOpen() {
+        return page.chart ? open : undefined
+      },
+    },
+    redraw,
+    turn: 0,
+  }
   const observer = new ResizeObserver(() => fit(page))
   const start = async () => {
     const root = Page.find(host)

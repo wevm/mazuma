@@ -20,7 +20,7 @@ export class MarkupError extends Error {
 }
 
 export declare namespace hydrate {
-  type Options = Client.attach.Options &
+  type Options = Omit<Client.attach.Options, 'onOpen'> &
     Core.Source & {
       readonly appearance?: Core.draw.Options['appearance']
       /** The chart of the server. With it, the chart draws again at a new width. */

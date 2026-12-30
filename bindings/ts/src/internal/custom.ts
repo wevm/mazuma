@@ -3,7 +3,7 @@
  * first, so it never runs code of an application.
  * @module
  */
-import type { Chart, Color, Drawn, Row, Style } from '../chart.js'
+import type { Chart, Color, Drawn, Node, Row, Style } from '../chart.js'
 import * as Errors from '../errors.js'
 import type { Item } from '../scene.js'
 import type * as Core from './core.js'
@@ -48,12 +48,30 @@ export function split(chart: Chart): { readonly json: string; readonly painters?
   return { json: encode({ ...chart, marks } as Chart), painters }
 }
 
+/** Returns the data in the order in which the core counts the items of one type. */
+function listRows(data: NonNullable<Chart['data']>, type: string, item: string): readonly Row[] {
+  if ('links' in data && 'nodes' in data)
+    return (item === 'link' ? data.links : data.nodes) as readonly Row[]
+  // Rows alone describe the links of a flow, and its nodes have none.
+  if (type === 'flow' && item === 'node') return []
+  if (type !== 'tree') return data as readonly Row[]
+  // A list of nodes has a root without a name.
+  const all: Node[] = []
+  const rest = [Array.isArray(data) ? { children: data } : data] as Node[]
+  for (let node = rest.pop(); node; node = rest.pop()) {
+    all.push(node)
+    rest.push(...[...(node.children ?? [])].reverse())
+  }
+  return all as unknown as readonly Row[]
+}
+
 /** Reads the marks that a function can replace. */
 export function read(chart: Chart, painters: Painters, output: string): readonly Slot[] {
   const entries = (JSON.parse(output) as readonly Entry[]).filter((entry) => painters[entry.mark])
   return entries.map(({ color, item, mark, name, place }) => {
-    const rows: readonly Row[] = chart.marks[mark]?.data ?? chart.data ?? []
-    const datum = 'row' in item ? rows[item.row] : undefined
+    const own = chart.marks[mark]
+    const data = (own && 'data' in own && own.data) || chart.data || []
+    const datum = 'row' in item ? listRows(data, own?.type ?? '', item.type)[item.row] : undefined
     return { drawn: { ...item, colors: color, datum, name } as Drawn, mark, place }
   })
 }

@@ -14,7 +14,7 @@ const list = (folder: string) =>
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
 
-test('the package holds the compiled modules, two cores, the themes, and nothing else', () => {
+test('the package holds the compiled modules, three cores, the themes, and nothing else', () => {
   const sources = list(path.join(Package.root, 'bindings/ts/src'))
   const modules = sources.filter((file) => /^[^.]+\.tsx?$/.test(file))
   expect(modules).toContain('react/chart.tsx')
@@ -26,6 +26,7 @@ test('the package holds the compiled modules, two cores, the themes, and nothing
       'README.md',
       'package.json',
       ...[
+        'internal/round.wasm',
         'internal/sanguine.wasm',
         'internal/server.wasm',
         ...themes,
@@ -39,23 +40,34 @@ test('the package holds the compiled modules, two cores, the themes, and nothing
 // level 9. The first entry is for a chart from a server, and the core stays on the server.
 test.for([
   {
-    budget: 5_300,
+    budget: 5_500,
     code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
-    core: false,
+    core: undefined,
     name: 'client',
     target: 4_096,
   },
   {
-    budget: 185_000,
+    budget: 186_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
-    core: true,
+    core: 'sanguine',
     name: 'mount',
     target: 25_600,
   },
+  {
+    budget: 222_000,
+    code: `import { arc, mount } from '@wevm/sanguine'
+mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
+    core: 'round',
+    name: 'mount with a pie',
+    target: 25_600,
+  },
 ])('a page that uses $name downloads $budget bytes or fewer', async (entry, { annotate }) => {
-  const { code } = await Bundle.bundle({ code: entry.code, name: `size-${entry.name}` })
-  const size = compress(code) + (entry.core ? compress(read('sanguine.wasm')) : 0)
+  const name = `size-${entry.name.replaceAll(' ', '-')}`
+  // A page with a pie loads one more module before its first drawing.
+  const later = entry.core === 'round' ? ['round'] : []
+  const { code } = await Bundle.bundle({ code: entry.code, later, name })
+  const size = compress(code) + (entry.core ? compress(read(`${entry.core}.wasm`)) : 0)
   await annotate(`${entry.name}: ${size} bytes with gzip. The target is ${entry.target}.`)
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
@@ -66,10 +78,10 @@ test('the core of the server has 292,000 bytes with gzip or fewer', async ({ ann
   expect(size).toBeLessThanOrEqual(292_000)
 })
 
-test('the core of the browser reports its size', async ({ annotate }) => {
-  const core = read('sanguine.wasm')
+test.for(['round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {
+  const core = read(`${name}.wasm`)
   const brotli = zlib.brotliCompressSync(core).length
   const sizes = `${compress(core)} with gzip, ${brotli} with brotli`
-  await annotate(`sanguine.wasm: ${core.length} bytes, ${sizes}. The target is 15360 with gzip.`)
+  await annotate(`${name}.wasm: ${core.length} bytes, ${sizes}. The target is 15360 with gzip.`)
   expect(core.length).toBeGreaterThan(0)
 })

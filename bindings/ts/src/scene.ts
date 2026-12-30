@@ -34,6 +34,33 @@ export type Line = Fixed & {
   readonly y2: number
 }
 
+/** What an item without straight axes says about the data. */
+type Fact = {
+  /** The name of the part, of the node, or of the link. */
+  readonly label: string
+  readonly mark: number
+  /**
+   * The place in the data. A tree counts its nodes in the order of its text, and a flow counts its
+   * nodes and its links apart.
+   */
+  readonly row: number
+  readonly series: number
+  /** The share of the whole, from 0 to 1. */
+  readonly share: number
+  readonly value: number
+}
+
+/** A part of a ring. The angles are degrees against the clock from the right. */
+type Slice = {
+  readonly end: number
+  readonly inner: number
+  readonly outer: number
+  readonly start: number
+  /** The center of the ring. */
+  readonly x: number
+  readonly y: number
+}
+
 export type Item =
   | Line
   | (Box & { readonly type: 'backdrop' })
@@ -78,6 +105,52 @@ export type Item =
       readonly series: number
       readonly type: 'path'
     }
+  | (Box &
+      Fact & {
+        /** Whether the node shows its children. */
+        readonly branch: 0 | 1
+        /** The number of levels above the node. */
+        readonly depth: number
+        readonly type: 'node'
+      })
+  | (Fact &
+      Slice & {
+        /** The outline in the syntax of an SVG path. */
+        readonly d: string
+        readonly shade?: number
+        readonly type: 'slice'
+      })
+  | (Fact & {
+      /** The line in the middle of the link. The link is `width` pixels wide. */
+      readonly d: string
+      readonly type: 'link'
+      readonly width: number
+      readonly x1: number
+      readonly x2: number
+      readonly y1: number
+      readonly y2: number
+    })
+  | (Fact & {
+      readonly d: string
+      readonly height: number
+      /** The widths at the bottom and at the top. */
+      readonly lower: number
+      readonly type: 'stage'
+      readonly upper: number
+      /** The middle of the stage. */
+      readonly x: number
+      readonly y: number
+    })
+  | (Fact & {
+      readonly d: string
+      readonly tip_x: number
+      readonly tip_y: number
+      readonly type: 'needle'
+      readonly x: number
+      readonly y: number
+    })
+  | (Slice & { readonly type: 'track' })
+  | { readonly d: string; readonly type: 'ring' }
 
 export type Text = Fixed & {
   readonly anchor: 'end' | 'middle' | 'start'

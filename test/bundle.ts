@@ -6,7 +6,7 @@ import { build } from 'vite'
 import { app, packed } from './package.js'
 
 export type Bundle = {
-  /** The code that a page loads at once. */
+  /** The code that a page loads at once, and the later modules that the test names. */
   readonly code: string
   /** The address of the first script on the test site. */
   readonly path: string
@@ -14,7 +14,7 @@ export type Bundle = {
 
 export declare namespace bundle {
   type Options =
-    | { readonly code: string; readonly name: string }
+    | { readonly code: string; readonly later?: readonly string[]; readonly name: string }
     | { readonly file: string; readonly name: string }
 }
 
@@ -28,7 +28,10 @@ export async function bundle(options: bundle.Options): Promise<Bundle> {
   // Vite writes the modules of a dynamic import apart. A page loads them only for new data.
   const first = chunks.find((chunk) => chunk.isEntry)
   if (!first) throw new Error('Vite wrote no entry.')
-  const shared = chunks.filter((chunk) => first.imports.includes(chunk.fileName))
+  const later = 'code' in options ? (options.later ?? []) : []
+  const shared = chunks.filter(
+    (chunk) => first.imports.includes(chunk.fileName) || later.includes(chunk.name),
+  )
   const code = [first, ...shared].map((chunk) => chunk.code).join('\n')
   return { code, path: `/${name}/${first.fileName}` }
 }

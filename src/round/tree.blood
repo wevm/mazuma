@@ -148,6 +148,15 @@ priv fn way_to(shoots: Shoots, node: u64) -> Vec<u64> {
     way
 }
 
+/// Returns the way to the branch that a click on a node opens. A node without children opens the
+/// branch around it. The way is empty when that branch fills the plot already.
+priv fn door_of(tree: Tree, shoots: Shoots, at: u64, open: u64) -> Vec<u64> {
+    assert at > open
+    if !tree.has_drill { return [] }
+    let branch = if tree.nodes.is_branch(at) { at } else { shoots.parents[at] }
+    if branch == open { [] } else { way_to(shoots, branch) }
+}
+
 /// Returns the children of a node that have a size. A sorted tree has the largest one first.
 priv fn ordered(tree: Tree, shoots: Shoots, node: u64) -> Vec<u64> {
     let known = [child for child in tree.nodes.children(node) if shoots.sums[child] > 0.0]
@@ -238,8 +247,7 @@ priv fn place_treemap(
                 label_block(chart, label, block, theme, mut scene)?
             }
             scene.items.push(.Block(block))
-            scene.branches.push(if nodes.is_branch(at) && tree.has_drill { way_to(shoots, at) }
-                else { [] })
+            scene.branches.push(door_of(tree, shoots, at, node))
         }
         if !is_open { continue }
         if at > node { inside = shrink(inside, tree.padding ?? 0.0) }
@@ -464,8 +472,7 @@ priv fn place_sunburst(
         }
         if stock.words[m] is .Some(label) { label_piece(chart, label, piece, theme, mut scene)? }
         scene.items.push(.Piece(piece))
-        scene.branches.push(if nodes.is_branch(at) && tree.has_drill { way_to(shoots, at) }
-            else { [] })
+        scene.branches.push(door_of(tree, shoots, at, node))
     }
 }
 

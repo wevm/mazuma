@@ -139,11 +139,11 @@ function run(core: Running, options: call.Options): call.Result {
 }
 
 /**
- * Prepares a library. `file` returns the address of the file beside the package. One compiled
- * module and one instance serve the whole process. A library keeps nothing between two calls, so
- * this changes no result.
+ * Prepares a library. `file` returns the address of the file beside the package, and `advice` is
+ * the call that loads it. One compiled module and one instance serve the whole process. A library
+ * keeps nothing between two calls, so this changes no result.
  */
-export function create(file: () => URL): Library {
+export function create(file: () => URL, advice = 'load()'): Library {
   let shared: WebAssembly.Module | undefined
   let pending: Promise<void> | undefined
   let running: Running | undefined
@@ -151,8 +151,8 @@ export function create(file: () => URL): Library {
     call(options) {
       const module = options.module ?? (shared ??= readFile(file()))
       if (!module) {
-        const advice = 'Wait for `load()` first, or pass `module`.'
-        throw new Errors.LoadError(`The core is not ready. ${advice}`)
+        const way = `Wait for \`${advice}\` first, or pass \`module\`.`
+        throw new Errors.LoadError(`The core is not ready. ${way}`)
       }
       try {
         if (running?.module !== module) running = start(module)

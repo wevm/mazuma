@@ -193,7 +193,7 @@ A tree mark reads nested data. A node holds `name` with `value` or `children`. A
 | `value`, `names` | The fields of a node | `"value"`, `"name"` |
 | `depth` | The number of levels to show, from 1 to 32 | All |
 | `root` | The branch that fills the plot, as a place in each list, such as `[0, 2]` | `[]` |
-| `drill` | `true` opens a branch on a click, and shows the way back above the plot | `false` |
+| `drill` | `true` opens the branch of a node on a click, and shows the way back above the plot | `false` |
 | `sort` | `false` keeps the order of the data | `true` |
 | `gap`, `padding` | Pixels between two nodes, and between a branch and its children | Follow the theme |
 | `header` | `false` hides the names of the branches below the root | `true` |

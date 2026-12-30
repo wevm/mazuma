@@ -56,13 +56,18 @@ type Props<mark> = mark extends { readonly shape?: ((drawn: infer drawn) => unkn
 
 type Component<mark> = (props: Props<mark>) => null
 
+export const Arc: Component<Format.Arc> = () => null
 export const Area: Component<Format.Area> = () => null
 export const Bar: Component<Format.Bar> = () => null
 export const Cell: Component<Format.Cell> = () => null
 export const Dot: Component<Format.Dot> = () => null
+export const Flow: Component<Format.Flow> = () => null
+export const Funnel: Component<Format.Funnel> = () => null
 export const Line: Component<Format.Line> = () => null
+export const Needle: Component<Format.Needle> = () => null
 export const Rule: Component<Format.Rule> = () => null
 export const Text: Component<Format.Text> = () => null
+export const Tree: Component<Format.Tree> = () => null
 
 /** Shows the values under the pointer. A chart without it has no tooltip. */
 export const Tooltip: Component<Format.Tooltip> = () => null
@@ -70,6 +75,8 @@ export const Tooltip: Component<Format.Tooltip> = () => null
 /** Returns the kind of mark that a component stands for. */
 function kindOf(type: unknown): Format.Mark['type'] | undefined {
   switch (type) {
+    case Arc:
+      return 'arc'
     case Area:
       return 'area'
     case Bar:
@@ -78,12 +85,20 @@ function kindOf(type: unknown): Format.Mark['type'] | undefined {
       return 'cell'
     case Dot:
       return 'dot'
+    case Flow:
+      return 'flow'
+    case Funnel:
+      return 'funnel'
     case Line:
       return 'line'
+    case Needle:
+      return 'needle'
     case Rule:
       return 'rule'
     case Text:
       return 'text'
+    case Tree:
+      return 'tree'
     default:
       return undefined
   }

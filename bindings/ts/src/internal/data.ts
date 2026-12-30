@@ -38,6 +38,27 @@ export type Axis = {
   readonly type: 'category' | 'linear' | 'log' | 'power' | 'time'
 }
 
+/** The way through a tree: the place of each open branch among its siblings. */
+type Route = readonly number[]
+
+type Box = readonly [x: number, y: number, width: number, height: number]
+
+/** How a pointer finds a stop in a chart without straight axes. */
+export type Round = {
+  /** What counts: the shape below the pointer, the nearest angle, or the nearest radius. */
+  readonly aim: 'angle' | 'radius' | 'shape'
+  /** The branch that each stop opens. It is empty for a leaf. */
+  readonly branches?: readonly Route[]
+  /** Whether the stops follow each other in a row, and the last one meets the first one. */
+  readonly chain: 0 | 1
+  /** The center and the radius of the circle. The radius is 0 without a circle. */
+  readonly center: readonly [x: number, y: number, radius: number]
+  /** The names above the marks. A click on one of them returns to its branch. */
+  readonly doors?: readonly (readonly [box: Box, way: Route])[]
+  /** The place of the tree among the marks. */
+  readonly mark?: number
+}
+
 export type Data = {
   /** The row that is active from the start. */
   readonly active?: number
@@ -54,6 +75,7 @@ export type Data = {
   readonly motion: readonly [point: number, key: number]
   readonly panel: 0 | 1
   readonly plot: readonly [x: number, y: number, width: number, height: number]
+  readonly round?: Round
   readonly series: readonly (readonly [name: string, outline: string, ink: Ink])[]
   readonly shared: 0 | 1
   readonly size: readonly [width: number, height: number]

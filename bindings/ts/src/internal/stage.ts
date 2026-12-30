@@ -1,4 +1,6 @@
 /** @module The parts of a drawn chart, and the state of the client. */
+import type { Chart } from '../chart.js'
+import type * as Curve from './curve.js'
 import type { Data, Reading, Stop } from './data.js'
 
 export type Stage = {
@@ -16,10 +18,33 @@ export type Stage = {
   /** The active points of lines. */
   points: Element
   readonly root: HTMLElement
+  readonly options?: { readonly onOpen?: Open | undefined } | undefined
   /** The place of the active value in its stop. */
   row: number | null
   svg: SVGSVGElement
   voice: Element
+  /** How the chart answers a pointer. It is absent until the module of a round chart is there. */
+  way?: Way | undefined
+}
+
+/** Draws the chart again with a change. */
+export type Open = (change: (chart: Chart | string) => Chart) => void
+
+type Target = readonly [at: number, row: number | null]
+
+/** What differs between a chart with straight axes and one without them. */
+export type Way = {
+  /** Returns the goal of the cursor and of the panel for the active stop. */
+  readonly find: (stage: Stage) => readonly number[]
+  /** Returns where a key leads, or nothing for another key. */
+  readonly fromKey: (stage: Stage, key: string) => Target | undefined
+  readonly fromPoint: (stage: Stage, event: MouseEvent) => Target
+  /** Adds what the active marks need above the veil. */
+  readonly lift?: (stage: Stage) => void
+  /** Opens what an event means, and returns whether there is something to open. */
+  readonly open?: (stage: Stage, event: Event) => boolean
+  /** Draws the cursor and the panel at one position of their way. */
+  readonly paint: (stage: Stage, position: readonly number[], curves: Curve.Cache) => void
 }
 
 /** Returns the CSS pixels of one pixel of the drawing. */
@@ -42,6 +67,6 @@ export function read(root: HTMLElement) {
   const most = Math.max(...data.stops.map((s) => s[4].length))
   const isShort = data.shared && data.level && most < 4 && !data.stops.some((s) => s[3])
   const room = data.plot[1] * (root.clientWidth / data.size[0])
-  const isCallout = isShort && room > (most > 1 ? 78 : 62)
+  const isCallout = isShort && !data.round && room > (most > 1 ? 78 : 62)
   return { band, cursor, data, isCallout, lifted, line, panel, points, svg, voice } as Stage
 }

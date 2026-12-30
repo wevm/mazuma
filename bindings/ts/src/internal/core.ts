@@ -7,16 +7,47 @@ import { files } from './theme_files.js'
 
 export type { Source } from './library.js'
 
-const library = /* @__PURE__ */ Library.create(() => new URL('./sanguine.wasm', import.meta.url))
+const plane = /* @__PURE__ */ Library.create(() => new URL('./sanguine.wasm', import.meta.url))
+const round = /* @__PURE__ */ Library.create(
+  () => new URL('./round.wasm', import.meta.url),
+  "load({ kind: 'round' })",
+)
+
+/** Returns the library that draws a chart. A page loads the second one for a round chart only. */
+function pick(chart: Chart | string): Library.Library {
+  // Most charts have none of these words, and their data can be long.
+  const words = /"(coordinates|arc|flow|funnel|needle|tree)"/
+  if (typeof chart === 'string' && !words.test(chart)) return plane
+  try {
+    const value = typeof chart === 'string' ? (JSON.parse(chart) as Chart) : chart
+    const isRound = value.marks.some(({ type }) => words.test(JSON.stringify(type)))
+    return value.coordinates || isRound ? round : plane
+  } catch {
+    // The core refuses a chart of another form, with the reason.
+    return plane
+  }
+}
 
 /** Returns whether a call to `draw` needs no `load` first. */
-export function isReady(): boolean {
-  return library.isReady()
+export function isReady(chart: Chart | string): boolean {
+  return pick(chart).isReady()
+}
+
+export declare namespace load {
+  type Options = Library.Source & {
+    /** The charts that need the core: with straight axes, or without them. @default 'plane' */
+    readonly kind?: 'plane' | 'round' | undefined
+  }
 }
 
 /** Loads the core once for the process. A failed load does not stop a later one. */
-export function load(source: Library.Source = {}): Promise<void> {
-  return library.load(source)
+export function load(options: load.Options = {}): Promise<void> {
+  return (options.kind === 'round' ? round : plane).load(options)
+}
+
+/** Loads the library of a chart. */
+export function loadFor(chart: Chart | string, source: Library.Source): Promise<void> {
+  return pick(chart).load(source)
 }
 
 export declare namespace draw {
@@ -62,7 +93,7 @@ export async function prepare(chart: Chart | string): Promise<void> {
 function call(options: draw.Options, theme = '') {
   const { appearance = 'auto', chart, module, output, width = 0 } = options
   const encoder = new TextEncoder()
-  const { bytes, status } = library.call({
+  const { bytes, status } = pick(chart).call({
     args: [
       encoder.encode(chart),
       encoder.encode(theme),

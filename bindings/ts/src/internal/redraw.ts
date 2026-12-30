@@ -9,10 +9,10 @@ export async function run(page: Page.Page): Promise<void> {
   const { client, host, options } = page
   const { appearance, module } = options
   const own = ++page.turn
-  if (!module && !Core.isReady()) {
+  if (!module && !Core.isReady(page.chart!)) {
     // An empty chart keeps its space, so the page does not jump.
     if (!client) host.style.aspectRatio = '5 / 3'
-    await Core.load(options)
+    await Core.loadFor(page.chart!, options)
   }
   // A later call has newer data. It draws alone.
   if (page.isGone || own !== page.turn) return

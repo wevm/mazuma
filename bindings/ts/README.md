@@ -31,7 +31,7 @@ export function Revenue() {
 
 A server draws the chart into its HTML, and the browser does not draw it again. Without a server, the browser loads the core first.
 
-The marks are `Area`, `Bar`, `Cell`, `Dot`, `Line`, `Rule`, and `Text`. Their props are the keys of a [chart file](../../docs/chart.md). A chart without `Tooltip` has no tooltip.
+The marks are `Arc`, `Area`, `Bar`, `Cell`, `Dot`, `Flow`, `Funnel`, `Line`, `Needle`, `Rule`, `Text`, and `Tree`. Their props are the keys of a [chart file](../../docs/chart.md). A chart without `Tooltip` has no tooltip.
 
 ### Hooks
 
@@ -81,6 +81,26 @@ await chart.ready
 | `update(chart)` | Draws new data |
 
 The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`.
+
+### Trees
+
+A tree with `drill` opens a branch on a click, and draws again. The names above the plot lead back. The chart keeps the open branch in itself, and new data closes it.
+
+```ts
+// Open a package on a click, to see its modules.
+import { mount, tree } from '@wevm/sanguine'
+
+mount(document.querySelector('#bundle')!, {
+  data: {
+    name: 'bundle',
+    children: [
+      { name: 'react', children: [{ name: 'dom', value: 130 }, { name: 'core', value: 9 }] },
+      { name: 'app', value: 41 },
+    ],
+  },
+  marks: [tree({ drill: true })],
+})
+```
 
 ## Server
 
@@ -141,12 +161,15 @@ The tests run the handler in workerd, Node, Bun, and Hono. They do not cover Den
 
 Node, Bun, and Deno read the core from the package at the first call. A browser needs `load` before `render` or `layout`. `mount` loads the core by itself.
 
+The core has two files. `round.wasm` draws the marks `arc`, `flow`, `funnel`, `needle`, and `tree`, and each chart with `coordinates`. `sanguine.wasm` draws the other charts. The library picks the file from the chart, so a page downloads what its charts need.
+
 | Option | Purpose |
 |---|---|
-| `url` | The address of `sanguine.wasm`, for a page that serves it from another place |
+| `kind` | `'round'` loads `round.wasm`. The default is `'plane'` |
+| `url` | The address of the file, for a page that serves it from another place |
 | `module` | A compiled core, for a host that cannot compile at runtime |
 
-`@wevm/sanguine/server` takes `module` only. Its file is `@wevm/sanguine/server.wasm`. A browser never downloads it.
+A Worker with a round chart passes `@wevm/sanguine/round.wasm`. `@wevm/sanguine/server` takes `module` only. Its file is `@wevm/sanguine/server.wasm`. A browser never downloads it.
 
 ```ts
 // Draw in a Cloudflare Worker.
@@ -173,6 +196,15 @@ The chart is one stop for the Tab key, and it has the title as its name.
 | Page up and page down | Moves by a tenth of the positions |
 | Home and End | Moves to the first or the last position |
 | Escape | Hides the tooltip |
+
+Charts without straight axes change some of these keys.
+
+| Key | Result |
+|---|---|
+| Arrows in a pie or a radar | Move around the circle. The last position leads to the first one |
+| Arrows in a tree or a flow | Move to the nearest shape in that direction |
+| Enter in a tree with `drill` | Opens the branch |
+| Backspace in a tree with `drill` | Goes back to the branch above |
 
 A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip jumps to its place.
 

@@ -56,12 +56,24 @@ export declare namespace attach {
     readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
     readonly onHover?: ((active: Active | null) => void) | undefined
+    /** Draws the chart again with a change. A click on a branch of a tree opens it. */
+    readonly onOpen?: Stage.Open | undefined
   }
+}
+
+/** How a chart with straight axes finds its stops and paints its cursor. */
+const plane: Stage.Way = {
+  find: Place.find,
+  fromKey: Target.fromKey,
+  fromPoint: Target.fromPoint,
+  paint: Place.paint,
 }
 
 type State = Stage.Stage & {
   /** Whether the last move came from a key. */
   isKey: boolean
+  /** The target of a call to `select` before the module has loaded. */
+  next: Target.Target | null
   readonly options: attach.Options
   /** The last place of the pointer. A key or a call to `select` clears it. */
   pointer: MouseEvent | undefined
@@ -87,7 +99,8 @@ function choose(state: State, target: Target.Target | null, seconds = 0): void {
   const { cursor, data, options, root, voice } = state
   const [at, row] = target ?? [null, null]
   const isSame = at === state.at && row === state.row
-  if (isSame && seconds) return
+  if (!state.way) state.next = target
+  if (!state.way || (isSame && seconds)) return
   state.at = at
   state.row = row
   clearTimeout(state.timer)
@@ -100,9 +113,10 @@ function choose(state: State, target: Target.Target | null, seconds = 0): void {
       Panel.write(state)
     }
     Panel.lift(state)
+    state.way.lift?.(state)
     const isStill = matchMedia('(prefers-reduced-motion:reduce)').matches
     const isHidden = getComputedStyle(cursor).opacity === '0'
-    state.spring.aim(Place.find(state), isStill || isHidden ? 0 : seconds)
+    state.spring.aim(state.way.find(state), isStill || isHidden ? 0 : seconds)
   } else {
     voice.textContent = ''
     for (const place of data.head) Stage.shape(state, place).style.opacity = ''
@@ -113,6 +127,7 @@ function choose(state: State, target: Target.Target | null, seconds = 0): void {
 
 /** Moves with a key. A held key says its last value only. */
 function step(state: State, target: Target.Target, seconds?: number): void {
+  if (!state.way) return
   state.isKey = true
   state.pointer = undefined
   choose(state, target, seconds)
@@ -130,10 +145,11 @@ function press(state: State, event: KeyboardEvent): void {
   const { key } = event
   const { onClick } = state.options
   const active = describe(state)
-  const target = Target.fromKey(state, key)
+  const target = state.way?.fromKey(state, key)
   if (event.ctrlKey || event.metaKey || event.altKey) return
   if (key === 'Escape') return choose(state, null)
   if (target) step(state, target, state.data.motion[1])
+  else if (state.way?.open?.(state, event)) return event.preventDefault()
   else if (active && onClick && (key === 'Enter' || key === ' ')) onClick(active, event)
   else return
   event.preventDefault()
@@ -147,16 +163,22 @@ function listen(state: State, listeners: AbortController): void {
     for (const name of names.split(' '))
       root.addEventListener(name, (event) => run(event as Events[name]), listeners)
   }
-  const leave = () => choose(state, null)
+  const leave = () => {
+    state.pointer = undefined
+    choose(state, null)
+  }
   on('pointermove pointerdown' as 'pointermove', (event) => {
     state.isKey = false
     state.pointer = event
-    choose(state, Target.fromPoint(state, event), state.data.motion[0])
+    if (state.way) choose(state, state.way.fromPoint(state, event), state.data.motion[0])
   })
   on('pointercancel', leave)
   // A finger leaves the screen, and the value stays to read it.
   on('pointerleave', (event) => event.pointerType !== 'touch' && leave())
-  on('click', (event) => state.at !== null && options.onClick?.(describe(state)!, event))
+  on('click', (event) => {
+    if (state.at !== null) options.onClick?.(describe(state)!, event)
+    state.way?.open?.(state, event)
+  })
   on('keydown', (event) => press(state, event))
   on('focus', () => {
     if (state.at === null && root.matches(':focus-visible')) step(state, [0, null])
@@ -169,14 +191,35 @@ function listen(state: State, listeners: AbortController): void {
   )
 }
 
+/** Runs a step at once, or after the module for a chart without straight axes has loaded. */
+function equip(state: State, run: () => void): void {
+  if (!state.data.round) state.way = plane
+  if (state.way && !state.data.round === (state.way === plane)) return run()
+  state.way = undefined
+  import('./round.js').then((way) => {
+    // New data can have straight axes again.
+    if (!state.data.round) return
+    state.way = way
+    run()
+    // The pointer, a call to `select`, or the focus can be there before the module.
+    const { next, pointer } = state
+    state.next = null
+    if (next && !pointer) return choose(state, next)
+    if (state.at !== null) return
+    if (pointer) choose(state, way.fromPoint(state, pointer))
+    else if (state.root.matches(':focus-visible')) step(state, [0, null])
+  }, reportError)
+}
+
 /** Makes a drawn chart respond to a reader. */
 export function attach(root: HTMLElement, options: attach.Options = {}): Client {
   let curves: Curve.Cache = new Map()
-  const spring = Spring.create((position) => Place.paint(state, position, curves))
+  const spring = Spring.create((position) => state.way!.paint(state, position, curves))
   const state: State = {
     ...Stage.read(root),
     at: null,
     isKey: false,
+    next: null,
     options,
     pointer: undefined,
     root,
@@ -185,14 +228,16 @@ export function attach(root: HTMLElement, options: attach.Options = {}): Client 
     timer: undefined,
   }
   const listeners = new AbortController()
-  const { active, label, panel, stops } = state.data
+  const { active, label, panel, round, stops } = state.data
 
-  if (stops[0] && (panel || options.onHover || options.onClick)) {
+  if (stops[0] && (panel || round?.branches || options.onHover || options.onClick)) {
     listen(state, listeners)
     Dom.set(root, { 'aria-label': label, role: 'application', tabindex: 0 })
   }
-  const first = stops.findIndex((s) => s[4].some((value) => value[3] === active))
-  if (first >= 0) choose(state, [first, null])
+  equip(state, () => {
+    const first = stops.findIndex((s) => s[4].some((value) => value[3] === active))
+    if (first >= 0) choose(state, [first, null])
+  })
 
   const select = (index: number | null, seconds?: number) =>
     choose(state, index !== null && state.data.stops[index] ? [index, null] : null, seconds)
@@ -210,11 +255,13 @@ export function attach(root: HTMLElement, options: attach.Options = {}): Client 
       curves = new Map()
       Object.assign(state, Stage.read(root))
       Dom.set(root, { 'aria-label': state.data.label })
-      if (state.at === null) return
-      // New marks move under a pointer that stays, so the nearest one can be another.
-      const { pointer } = state
-      if (pointer) choose(state, Target.fromPoint(state, pointer))
-      else select(state.at)
+      equip(state, () => {
+        if (state.at === null) return
+        // New marks move under a pointer that stays, so the nearest one can be another.
+        const { pointer } = state
+        if (pointer) choose(state, state.way!.fromPoint(state, pointer))
+        else select(state.at)
+      })
     },
     select(index) {
       state.pointer = undefined

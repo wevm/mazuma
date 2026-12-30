@@ -11,23 +11,44 @@ import * as Render from './internal/render.js'
 import * as View from './internal/view.js'
 import type { Scene } from './scene.js'
 
-export { area, bar, cell, dot, line, rule, text } from './chart.js'
+export {
+  arc,
+  area,
+  bar,
+  cell,
+  dot,
+  flow,
+  funnel,
+  line,
+  needle,
+  rule,
+  text,
+  tree,
+} from './chart.js'
 export type {
+  Arc,
   Area,
   Axis,
   Bar,
   Cell,
   Chart,
   Color,
+  Coordinates,
   Dot,
   Drawn,
+  Flow,
+  Funnel,
   Gradient,
   Line,
   Mark,
+  Needle,
+  Network,
+  Node,
   Row,
   Rule,
   Style,
   Text,
+  Tree,
 } from './chart.js'
 export { hydrate, MarkupError } from './client.js'
 export { ChartError, CrashError, LoadError } from './errors.js'
@@ -75,7 +96,9 @@ export function layout(chart: Chart, options: layout.Options = {}): Scene {
 }
 
 export declare namespace mount {
-  type Options = Client.attach.Options & Core.Source & Pick<render.Options, 'appearance'>
+  type Options = Omit<Client.attach.Options, 'onOpen'> &
+    Core.Source &
+    Pick<render.Options, 'appearance'>
 }
 
 /** Draws a chart in an element of the page, and follows the width of the element. */
