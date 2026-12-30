@@ -1,0 +1,64 @@
+/// The exports of the library.
+namespace sanguine.abi
+
+/// Turns a chart file into one text.
+///
+/// `width_px` is the width of the container for a chart without its own width, or 0. The function
+/// writes nothing when `out` is too small. It keeps nothing between two calls.
+@export("sanguine_draw")
+pub fn draw(
+    input: [u8], output: u32, appearance: u32, width_px: f64, mut out: [u8], mut length: u32,
+) -> u32 {
+    let status = STATUS_OK
+    let text = std.bytes.Bytes.new()
+    try { text = write(input, output, appearance, width_px)? } catch {
+        sanguine.Error { path, message } => {
+            status = STATUS_INVALID
+            text = describe(path, message)
+        }
+    }
+    assert text.len() <= std.i32.MAX.to_u64()
+    length = text.len().to_u32()
+    if text.len() > out.len { return STATUS_GROW }
+    let bytes = text.view_of()
+    for i in 0..bytes.len() { out[i] = bytes[i] }
+    status
+}
+
+priv fn write(
+    input: [u8], output: u32, appearance: u32, width_px: f64,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let text = try { std.bytes.Bytes.from_vec(input.to_vec()).to_str_range(0, input.len)? } catch {
+        std.Malformed { .. } => {
+            fail sanguine.Error { path: "", message: "the chart is not UTF-8 text" }
+        }
+    }
+    let chart = sanguine.chart.Chart.parse(text)?
+    if chart.is_fluid && width_px > 0.0 {
+        let least = sanguine.chart.SIZE_MIN
+        chart.width = std.f64.clamp(width_px, least, sanguine.chart.SIZE_MAX)
+    }
+    let theme = sanguine.theme.Theme.system().with_corners(chart.corners)
+    let look = match appearance {
+        APPEARANCE_LIGHT => sanguine.svg.Appearance.Light,
+        APPEARANCE_DARK => sanguine.svg.Appearance.Dark,
+        _ => sanguine.svg.Appearance.Auto,
+    }
+    match output {
+        OUTPUT_HTML => write_page(chart, theme, look)?,
+        OUTPUT_SCENE => write_scene(sanguine.layout.arrange(chart, theme)?),
+        _ => sanguine.draw(chart, look)?,
+    }
+}
+
+priv fn describe(path: str, message: str) -> std.bytes.Bytes {
+    assert !message.is_empty()
+    let w = Writer.new()
+    w.open('{')
+    w.key("message")
+    w.text(message)
+    w.key("path")
+    w.text(path)
+    w.close('}')
+    w.finish()
+}

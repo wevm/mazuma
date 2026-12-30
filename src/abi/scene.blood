@@ -1,0 +1,244 @@
+/// The scene as JSON, for a program that paints its own chart.
+namespace sanguine.abi
+
+priv fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
+    assert scene.width > 0.0
+    let w = Writer.new()
+    w.open('{')
+    w.word("description", scene.description)
+    w.pair("width", scene.width)
+    w.pair("height", scene.height)
+    w.key("plot")
+    w.open('{')
+    write_rect(mut w, scene.plot)
+    w.close('}')
+    w.key("axes")
+    write_axes(mut w, scene.axes)
+    w.key("series")
+    w.open('[')
+    for series in scene.series {
+        w.open('{')
+        w.word("name", series.name)
+        w.word("sample", sample_name(series.sample))
+        write_fill(mut w, .Some(series.fill.clone()))
+        w.close('}')
+    }
+    w.close(']')
+    w.key("grid")
+    w.open('[')
+    for line in scene.grid { write_line(mut w, line) }
+    w.close(']')
+    w.key("items")
+    w.open('[')
+    for item in scene.items { write_item(mut w, item) }
+    w.close(']')
+    w.key("swatches")
+    w.open('[')
+    for swatch in scene.swatches {
+        w.open('{')
+        w.pair("series", swatch.series.to_f64())
+        w.word("sample", sample_name(swatch.sample))
+        write_shade(mut w, swatch.shade)
+        write_rect(mut w, swatch.rect)
+        w.close('}')
+    }
+    w.close(']')
+    w.key("texts")
+    w.open('[')
+    for text in scene.texts { write_text(mut w, text) }
+    w.close(']')
+    w.close('}')
+    w.finish()
+}
+
+/// Writes how each axis turns a value into a pixel.
+priv fn write_axes(mut w: Writer, axes: [sanguine.scene.Axis]) {
+    w.open('[')
+    for axis in axes {
+        w.open('{')
+        w.word("name", axis.name)
+        let kind = match axis.kind {
+            .Category => "category",
+            .Linear => "linear",
+            .Log => "log",
+            .Power(exponent) => { w.key("exponent"); w.value(exponent); "power" }
+            .Time => "time",
+        }
+        w.word("type", kind)
+        w.key("domain")
+        write_values(mut w, [axis.domain.0, axis.domain.1])
+        w.key("range")
+        write_values(mut w, [axis.range.0, axis.range.1])
+        w.key("ticks")
+        write_values(mut w, axis.ticks)
+        if axis.kind is .Category {
+            w.key("names")
+            w.open('[')
+            for name in axis.names { w.text(name) }
+            w.close(']')
+        }
+        w.close('}')
+    }
+    w.close(']')
+}
+
+priv fn write_values(mut w: Writer, values: [f64]) {
+    w.open('[')
+    for value in values { w.value(value) }
+    w.close(']')
+}
+
+priv fn write_rect(mut w: Writer, rect: sanguine.scene.Rect) {
+    w.pair("x", rect.x)
+    w.pair("y", rect.y)
+    w.pair("width", rect.width)
+    w.pair("height", rect.height)
+}
+
+priv fn write_shade(mut w: Writer, shade: Option<f64>) {
+    if shade is .Some(value) { w.key("shade"); w.value(value) }
+}
+
+/// Writes a color that the author fixed, or a place in the palette.
+priv fn write_fill(mut w: Writer, fill: Option<sanguine.chart.Fill>) {
+    let .Some(found) = fill else { return }
+    match found {
+        .Auto | .Field(_) => {}
+        .Series(index) => { w.pair("palette", index.to_f64()) }
+        .Color(color) => { w.word("color", color_text(color, 1.0)) }
+    }
+}
+
+priv fn write_line(mut w: Writer, line: sanguine.scene.Line) {
+    w.open('{')
+    w.word("type", "line")
+    w.word("part", part_name(line.part))
+    w.pair("x1", line.x1)
+    w.pair("y1", line.y1)
+    w.pair("x2", line.x2)
+    w.pair("y2", line.y2)
+    write_fill(mut w, line.fill)
+    w.close('}')
+}
+
+priv fn write_owner(mut w: Writer, kind: str, mark: u64, series: Option<u64>) {
+    w.word("type", kind)
+    w.pair("mark", mark.to_f64())
+    if series is .Some(index) { w.pair("series", index.to_f64()) }
+}
+
+priv fn write_item(mut w: Writer, item: sanguine.scene.Item) {
+    if item is .Line(line) { return write_line(mut w, line) }
+    w.open('{')
+    match item {
+        .Backdrop(rect) => { w.word("type", "backdrop"); write_rect(mut w, rect) }
+        .Bar(bar) => {
+            write_owner(mut w, "bar", bar.mark, .Some(bar.series))
+            w.pair("row", bar.row.to_f64())
+            w.pair("category", bar.category.to_f64())
+            for part in [("value", bar.value), ("from", bar.from), ("to", bar.to)] {
+                w.key(part.0)
+                w.value(part.1)
+            }
+            write_rect(mut w, bar.rect)
+            w.word("end", end_name(bar.end))
+            if bar.radius is .Some(radius) { w.pair("radius", radius) }
+        }
+        .Cell(cell) => {
+            write_owner(mut w, "cell", cell.mark, cell.series)
+            w.pair("row", cell.row.to_f64())
+            write_shade(mut w, cell.shade)
+            write_rect(mut w, cell.rect)
+        }
+        .Dot(dot) => {
+            write_owner(mut w, "dot", dot.mark, dot.series)
+            w.pair("row", dot.row.to_f64())
+            write_shade(mut w, dot.shade)
+            w.pair("x", dot.center.x)
+            w.pair("y", dot.center.y)
+            w.pair("diameter", dot.diameter)
+            w.word("symbol", symbol_name(dot.symbol))
+        }
+        .Path(path) => {
+            write_owner(mut w, "path", path.mark, .Some(path.series))
+            w.word("paint", match path.paint {
+                .Stroke => "stroke",
+                .Wash => "wash",
+                .Solid => "solid",
+            })
+            let out = std.bytes.Bytes.new()
+            sanguine.svg.push_segments(mut out, path.segments)
+            w.word("d", out.to_str() ?? "")
+        }
+        .Line(_) => {}
+    }
+    w.close('}')
+}
+
+priv fn write_text(mut w: Writer, text: sanguine.scene.Text) {
+    w.open('{')
+    w.word("part", part_name(text.part))
+    w.word("text", text.text)
+    w.pair("x", text.x)
+    w.pair("y", text.y)
+    w.word("anchor", match text.anchor {
+        .Start => "start",
+        .Middle => "middle",
+        .End => "end",
+    })
+    w.pair("rotate", text.rotate)
+    write_fill(mut w, text.fill)
+    w.close('}')
+}
+
+priv fn end_name(end: sanguine.scene.End) -> str {
+    match end {
+        .Closed => "closed",
+        .Top => "top",
+        .Right => "right",
+        .Bottom => "bottom",
+        .Left => "left",
+        .Vertical => "vertical",
+        .Horizontal => "horizontal",
+    }
+}
+
+priv fn sample_name(sample: sanguine.scene.Sample) -> str {
+    match sample {
+        .Box => "box",
+        .Dot(symbol) => symbol_name(symbol),
+        .Line => "line",
+        .Ramp => "ramp",
+    }
+}
+
+priv fn symbol_name(symbol: sanguine.chart.Symbol) -> str {
+    match symbol {
+        .Circle => "circle",
+        .Cross => "cross",
+        .Diamond => "diamond",
+        .Square => "square",
+        .Star => "star",
+        .Triangle => "triangle",
+        .Wye => "wye",
+    }
+}
+
+priv fn part_name(part: sanguine.scene.Part) -> str {
+    match part {
+        .AxisLabel => "axis_label",
+        .AxisTitle => "axis_title",
+        .Baseline => "baseline",
+        .Caption => "caption",
+        .Grid => "grid",
+        .Interval => "interval",
+        .LegendLabel => "legend_label",
+        .Mark => "mark",
+        .Rule => "rule",
+        .RuleLabel => "rule_label",
+        .Segment => "segment",
+        .Summary => "summary",
+        .Title => "title",
+        .ValueLabel => "value_label",
+    }
+}

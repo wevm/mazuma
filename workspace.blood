@@ -1,5 +1,5 @@
 /// The headless core and its hosts.
 Workspace {
-    members: ["src", "src/cli"]
+    members: ["src", "src/abi", "src/cli"]
     toolchain: "0.0.26"
 }

@@ -1,0 +1,66 @@
+namespace sanguine.abi
+
+/// The look of the parts that a host adds to a chart. The client sets the classes and holds no
+/// color, and a page can change the look with its own rules.
+priv const RULES: [str; 29] = [
+    ".sanguine>svg{display:block;width:100%;height:auto}",
+    ".sanguine>svg>text,.sg-cursor,.sg-panel{transition:opacity var(--sg-fade)}",
+    ".sanguine[tabindex]{touch-action:pan-y;user-select:none;-webkit-user-select:none}",
+    ".sanguine>.sg-cursor{position:absolute;top:0;height:100%;overflow:visible}",
+    ".sg-cursor,.sg-panel{opacity:0;pointer-events:none}",
+    ".sg-on>.sg-cursor,.sg-on>.sg-panel{opacity:1}",
+    ".sg-veil{fill:var(--sg-card);opacity:var(--sg-veil)}",
+    ".sg-band{fill:var(--sg-fill)}",
+    ".sg-line{fill:none;stroke:var(--sg-line);stroke-width:1.5}",
+    ".sg-ring>*{stroke:var(--sg-label);stroke-width:1.5}",
+    ".sg-dim{opacity:.55}",
+    ".sg-points{stroke:var(--sg-card);stroke-width:2.5;paint-order:stroke}",
+    ".sg-voice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}",
+    ".sg-panel{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}",
+    ".sg-panel{padding:10px 6px 6px;border-radius:var(--sg-radius);color:var(--sg-label)}",
+    ".sg-panel{background:var(--sg-raised)}",
+    ".sg-panel{box-shadow:0 8px 28px #0002,0 1px 3px #0002,inset 0 0 0 .5px var(--sg-fill)}",
+    ".sg-panel :is(header,p){display:flex;justify-content:space-between;gap:20px;margin:0}",
+    ".sg-panel header{padding:0 8px 6px;font-weight:600}.sg-panel p{padding:4px 8px}",
+    ".sg-panel div{min-width:148px}.sg-panel p.sg-row{background:var(--sg-fill)}",
+    ".sg-panel i{display:flex;align-items:center;gap:6px;font-style:normal}",
+    ".sg-panel b{font-weight:inherit;font-variant-numeric:tabular-nums}",
+    ".sg-panel svg{width:10px;height:10px;overflow:visible}",
+    ".sg-panel.sg-large{padding:6px 12px 7px}",
+    ".sg-large :is(header,i){padding:0;color:var(--sg-quiet);font-weight:400}",
+    ".sg-large div{display:flex;gap:20px;min-width:0}.sg-large p{flex-flow:column-reverse;gap:0}",
+    ".sg-large p{padding:0}.sg-large p b{font-size:17px;line-height:22px;font-weight:600}",
+    ".sg-large p b:only-child{font-size:20px;line-height:25px}.sg-callout{box-shadow:none}",
+    ".sg-callout{background:linear-gradient(var(--sg-fill),var(--sg-fill)) var(--sg-card)}",
+]
+
+/// Appends the rules with the colors of a theme. Charts on one page share them.
+priv fn push_style(mut out: std.bytes.Bytes, theme: sanguine.theme.Theme) {
+    let inks = theme.inks()
+    out.push_str("<style>.sanguine{position:relative")
+    push_color(mut out, "card", inks.card)
+    push_color(mut out, "label", inks.label)
+    push_color(mut out, "quiet", inks.quiet)
+    push_color(mut out, "line", inks.line)
+    push_color(mut out, "raised", inks.raised)
+    push_color(mut out, "fill", inks.fill)
+    out.push_str(";--sg-veil:")
+    sanguine.number.push_px(mut out, theme.veil)
+    out.push_str(";--sg-fade:")
+    sanguine.number.push_px(mut out, theme.motion.fade_s)
+    out.push_str("s}")
+    for rule in RULES { out.push_str(rule) }
+    out.push_str(".sg-panel{font:13px/18px ${sanguine.svg.fonts(false)}}")
+    out.push_str(".sg-panel b{font-family:${sanguine.svg.fonts(true)}}")
+    out.push_str("</style>")
+}
+
+/// Appends a color that follows the light or the dark setting of its element.
+priv fn push_color(mut out: std.bytes.Bytes, name: str, paint: sanguine.theme.Paint) {
+    assert !name.is_empty()
+    out.push_str(";--sg-${name}:light-dark(")
+    out.push_str(color_text(paint.light, paint.light_alpha))
+    out.push_byte(',')
+    out.push_str(color_text(paint.dark, paint.dark_alpha))
+    out.push_byte(')')
+}

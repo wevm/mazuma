@@ -30,6 +30,11 @@ correctness:
     ".agents/uphill/packs/blood/metrics/blood.ts": { baseline: 0.4 }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: 0.3 }
     scripts/release_cli.ts: { baseline: 0 }
+    src/abi/draw.blood: { baseline: 0.67 }
+    src/abi/page.blood: { baseline: 0.09 }
+    src/abi/scene.blood: { baseline: 0.08 }
+    src/abi/style.blood: { baseline: 0.5 }
+    src/abi/writer.blood: { baseline: 0.45 }
     src/axis.blood: { baseline: 0.23 }
     src/chart.blood: { baseline: 0 }
     src/cli/csv.blood: { baseline: 0.5 }

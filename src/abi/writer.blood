@@ -1,0 +1,94 @@
+/// Writes JSON. The text can stand inside an HTML element.
+namespace sanguine.abi
+
+pub struct Writer {
+    priv out: std.bytes.Bytes
+    /// Whether the next value follows another one.
+    priv is_next: bool = false
+}
+
+pub fn Writer.new() -> Writer { Writer { out: std.bytes.Bytes.new() } }
+
+/// Starts a list or an object.
+pub fn Writer.open(mut w: Writer, bracket: u8) {
+    assert bracket == '[' || bracket == '{'
+    w.separate()
+    w.out.push_byte(bracket)
+    w.is_next = false
+}
+
+pub fn Writer.close(mut w: Writer, bracket: u8) {
+    assert bracket == ']' || bracket == '}'
+    w.out.push_byte(bracket)
+    w.is_next = true
+}
+
+pub fn Writer.key(mut w: Writer, name: str) {
+    assert !name.is_empty()
+    w.text(name)
+    w.out.push_byte(':')
+    w.is_next = false
+}
+
+/// Writes a value of the data with all of its digits.
+pub fn Writer.value(mut w: Writer, value: f64) {
+    w.separate()
+    sanguine.number.push_value(mut w.out, value)
+}
+
+/// Writes a pixel.
+pub fn Writer.px(mut w: Writer, value: f64) {
+    w.separate()
+    sanguine.number.push_px(mut w.out, value)
+}
+
+/// Writes one number under a key.
+pub fn Writer.pair(mut w: Writer, name: str, px: f64) {
+    w.key(name)
+    w.px(px)
+}
+
+/// Writes one text under a key.
+pub fn Writer.word(mut w: Writer, name: str, text: str) {
+    w.key(name)
+    w.text(text)
+}
+
+pub fn Writer.text(mut w: Writer, text: str) {
+    w.separate()
+    w.out.push_byte('"')
+    for scalar in text.chars() {
+        match scalar {
+            '"' => { w.out.push_str("\\\"") }
+            '\\' => { w.out.push_str("\\\\") }
+            _ => {
+                // An HTML element would end at its closing tag, even inside a string.
+                if scalar < 32 || scalar == '<' {
+                    w.out.push_str("\\u")
+                    w.out.push_hex(scalar.to_u64(), 4, .Upper)
+                } else { let _ = w.out.push_scalar(scalar) }
+            }
+        }
+    }
+    w.out.push_byte('"')
+}
+
+pub fn Writer.finish(move w: Writer) -> std.bytes.Bytes {
+    assert w.is_next
+    w.out
+}
+
+priv fn Writer.separate(mut w: Writer) {
+    if w.is_next { w.out.push_byte(',') }
+    w.is_next = true
+}
+
+/// Returns a color as `#RRGGBB`, or as `#RRGGBBAA` when it is not solid.
+priv fn color_text(color: u32, alpha: f64) -> str {
+    assert color <= 0xFFFFFF
+    let out = std.bytes.Bytes.new()
+    out.push_byte('#')
+    out.push_hex(color.to_u64(), 6, .Upper)
+    if alpha < 1.0 { out.push_hex((alpha * 255.0).round().to_u64(), 2, .Upper) }
+    out.to_str() ?? ""
+}

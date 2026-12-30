@@ -1,0 +1,7 @@
+/// The interface that every binding shares. It turns one chart into one text.
+Package {
+    name: "sanguine.abi"
+    caps: []
+    deps: [Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }]
+    ffi: Ffi { symbols: ["sanguine_*"] }
+}
