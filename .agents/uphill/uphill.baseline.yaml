@@ -39,6 +39,7 @@ correctness:
     bindings/ts/src/internal/core.ts: { baseline: 0 }
     bindings/ts/src/internal/curve.ts: { baseline: 0 }
     bindings/ts/src/internal/dom.ts: { baseline: 0 }
+    bindings/ts/src/internal/library.ts: { baseline: 0 }
     bindings/ts/src/internal/page.ts: { baseline: 0 }
     bindings/ts/src/internal/panel.ts: { baseline: 0 }
     bindings/ts/src/internal/place.ts: { baseline: 0 }
@@ -100,7 +101,7 @@ architecture:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
     bindings/ts/src/internal/client.ts: { baseline: skip }
-    bindings/ts/src/internal/core.ts: { baseline: skip }
+    bindings/ts/src/internal/library.ts: { baseline: skip }
   tangle:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
@@ -109,6 +110,7 @@ architecture:
     bindings/ts/src/internal/client.ts: { baseline: skip }
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/library.ts: { baseline: skip }
   field-leak:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
@@ -117,6 +119,7 @@ architecture:
     bindings/ts/src/internal/client.ts: { baseline: skip }
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/library.ts: { baseline: skip }
 
 testing:
   test-scope:
