@@ -45,7 +45,10 @@ const keyPan = 0.2
 const byOf = (explorer: Explorer.Explorer) => Explorer.dataOf(explorer).zoom?.by ?? 0
 
 /** Returns the pixels of the drawing below a pointer. */
-function toDrawing(explorer: Explorer.Explorer, event: { clientX: number; clientY: number }): Point {
+function toDrawing(
+  explorer: Explorer.Explorer,
+  event: { clientX: number; clientY: number },
+): Point {
   const box = explorer.root.getBoundingClientRect()
   const k = Explorer.dataOf(explorer).size[0] / box.width
   return [(event.clientX - box.left) * k, (event.clientY - box.top) * k]
@@ -117,7 +120,11 @@ function settle(explorer: Explorer.Explorer, point: Point): Point {
 }
 
 /** Returns the selected part of the plot. An axis that does not zoom keeps its whole side. */
-function toArea(explorer: Explorer.Explorer, start: Point, end: Point): [number, number, number, number] {
+function toArea(
+  explorer: Explorer.Explorer,
+  start: Point,
+  end: Point,
+): [number, number, number, number] {
   const [x, y, width, height] = Explorer.dataOf(explorer).plot
   const [from, to] = [settle(explorer, start), settle(explorer, end)]
   const sides = [
@@ -159,8 +166,10 @@ function choose({ explorer, parts }: State, from: Point, to: Point): void {
   Explorer.move(explorer, goal, Explorer.dataOf(explorer).motion[0])
 }
 
-const reset = (explorer: Explorer.Explorer) =>
-  Explorer.move(explorer, explorer.axes.map(() => [0, 1] as const), Explorer.dataOf(explorer).motion[0])
+function reset(explorer: Explorer.Explorer): void {
+  const whole = explorer.axes.map(() => [0, 1] as const)
+  Explorer.move(explorer, whole, Explorer.dataOf(explorer).motion[0])
+}
 
 /** Starts a drag of a mouse, a pen, or a finger on the brush. */
 function press(state: State, event: PointerEvent): void {
@@ -370,7 +379,8 @@ function type(state: State, event: KeyboardEvent): boolean {
   const [x, y] = stops[index] ?? [plot[0] + plot[2] / 2, plot[1] + plot[3] / 2]
   const middle: Point = [x, y]
   const factor = /^[+=]$/.test(key) ? keyZoom : /^[-_]$/.test(key) ? 1 / keyZoom : 0
-  if (factor) Explorer.move(explorer, scale(explorer, explorer.motion.goal, factor, middle), motion[1])
+  const { goal } = explorer.motion
+  if (factor) Explorer.move(explorer, scale(explorer, goal, factor, middle), motion[1])
   else if (key === '0') reset(explorer)
   else if (shiftKey && key.startsWith('Arrow') && !Explorer.isWhole(explorer)) {
     const dx = key === 'ArrowRight' ? -1 : key === 'ArrowLeft' ? 1 : 0

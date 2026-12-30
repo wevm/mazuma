@@ -38,15 +38,17 @@ These parts have another look or another place, so no test compares them.
 
 ## Gestures
 
-`gestures/` holds what a reader sees in five examples after each of 140 steps. The version, the source, the browser, and the date are the same.
+`gestures/` holds the state of five examples after each of 140 steps. The version, the source, the browser, and the date are the same.
 
-A script moved a real mouse in Chromium. It pointed at places in the plot, dragged the handles and the window of the brush, dragged across the plot, and pressed keys on the handles. Most of the drags have random lengths. After each step, the script read the visible rows, the ends of the axes, the place of each mark, and the text of the tooltip from the page.
+A script moved a real mouse in Chromium. It pointed at places in the plot and dragged across the plot. It also dragged the brush and pressed keys on the handles. Most of the drags have random lengths.
+
+After each step, the script read the page. It kept the visible rows, the ends of the axes, the place of each mark, and the text of the tooltip.
 
 `gestures.ts` draws the same examples and repeats the steps in Chromium, Firefox, and WebKit. `bindings/ts/src/internal/explore.browser.test.ts` compares the results. The rows, the ends of the axes, and the values of the tooltip are equal. Each mark lies within 1 pixel.
 
 These parts come from the test and not from the library.
 
-- The round end of a value axis. Recharts rounds 275 to 280, and Sanguine rounds it to 300. The page of the test sets `domain` from the visible rows with the rule of Recharts, as an application can.
+- The round end of a value axis. For a largest value of 275, Recharts ends at 280 and Sanguine at 300. The page of the test sets `domain` with the rule of Recharts. An application can do the same.
 - The domains of `HighlightAndZoomLineChart`. The code of the example also computes them.
 - The margins. The width of the labels decides them in Recharts.
 

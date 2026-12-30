@@ -80,7 +80,7 @@ A chart can show a part of its data. A reader changes the part with a pointer, a
 
 An end is a value of the axis, a date, or `null` for the end of the data. On an axis with names, an end is a name or a number. The number counts the names from 0, and a place between two names is valid.
 
-- An end outside of the data moves to the nearest end of the data.
+- An end outside the data moves to the nearest end of the data.
 - A range beside the data shows the whole chart.
 - A range that is too short becomes longer. It shows one bar, two points of a line, or the distance between two rows.
 - Every axis with the same direction shows the same share, such as `x` and `x2`.
