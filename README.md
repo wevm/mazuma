@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> · <a href="#quick-prompt">Quick Prompt</a> · <a href="#install">Install</a> · <a href="#usage">Usage</a> · <a href="#web">Web</a> · <a href="#server">Server</a> · <a href="#walkthrough">Walkthrough</a> · <a href="docs/chart.md">Chart Files</a>
+  <a href="#features">Features</a> · <a href="#quick-prompt">Quick Prompt</a> · <a href="#install">Install</a> · <a href="#usage">Usage</a> · <a href="#walkthrough">Walkthrough</a> · <a href="docs/chart.md">Chart Files</a>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Sanguine is at an early stage. The command line, the web, and a server draw charts. npm does not have the web package yet. Round marks and Apple platforms come later.
+> Sanguine is at an early stage. The command line, the web, and a server draw charts. Round marks and Apple platforms come later.
 
 ## Features
 
@@ -26,7 +26,8 @@
 - [**Chart files**](#chart-files): data and marks in one JSON file
 - [**Corners**](#corners): square by default, with a radius for bars and card
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
-- [**Web**](#web): React components, a tooltip, and charts that a server draws
+- [**CLI**](#cli): an SVG from a file or from standard input
+- [**Web**](#web): [React](#react) components or [vanilla JS](#vanilla-js), with a tooltip
 - [**Server**](#server): images from a web address, in a Worker or from the command line
 - [**Agents**](#agents): a skill and an MCP server from the same command
 
@@ -43,7 +44,14 @@ Read https://github.com/wevm/sanguine#readme, then draw a chart of the data in m
 curl -fsSL https://github.com/wevm/sanguine/releases/latest/download/install.sh | sh
 ```
 
+```sh
+# Install the npm package for the web and for servers.
+npm install @wevm/sanguine
+```
+
 ## Usage
+
+### CLI
 
 ```sh
 # The first column names the bars, and each number column becomes a series.
@@ -53,15 +61,17 @@ sanguine draw sales.csv --out sales.svg
 cat sales.csv | sanguine draw > sales.svg
 ```
 
-The input is CSV, TSV, JSON, or a [chart file](docs/chart.md).
+The input is CSV, TSV, JSON, or a [chart file](docs/chart.md). The [walkthrough](#walkthrough) shows more charts.
 
-## Web
+### Web
 
-The [web package](bindings/ts/README.md) draws the same charts with React or without it.
+The [npm package](bindings/ts/README.md) draws the same charts as the command line.
+
+#### React
 
 ```tsx
 // Draw the revenue of each month, with a tooltip.
-import { Bar, Chart, Tooltip } from 'sanguine/react'
+import { Bar, Chart, Tooltip } from '@wevm/sanguine/react'
 
 export function Revenue() {
   return (
@@ -81,31 +91,57 @@ export function Revenue() {
 }
 ```
 
-A chart from a server shows its tooltip with a small client. The browser loads the core only for new data or a new width.
+A server can draw this chart into its HTML. The browser then loads the WebAssembly core only for new data or a new width.
 
-## Server
+#### Vanilla JS
+
+```js
+// Draw the same chart in the element with the id "revenue".
+import { bar, mount } from '@wevm/sanguine'
+
+mount(document.querySelector('#revenue'), {
+  axes: { y: { format: '$' } },
+  data: [
+    { month: 'Jan', revenue: 41200 },
+    { month: 'Feb', revenue: 38900 },
+    { month: 'Mar', revenue: 52300 },
+  ],
+  marks: [bar({ x: 'month', y: 'revenue' })],
+  title: 'Revenue',
+})
+```
+
+In a build or on a server, `render` takes the same chart and returns the SVG as text.
+
+### Server
 
 The [server](docs/server.md) returns charts as images for a README, an email, or a dashboard.
 
 ```ts
 // Serve charts from a Cloudflare Worker.
-import { Handler } from 'sanguine/server'
-import module from 'sanguine/server.wasm'
+import { Handler } from '@wevm/sanguine/server'
+import module from '@wevm/sanguine/server.wasm'
 
 export default Handler.create({ module })
 ```
 
-The command line has the same server.
+The command line has the same server. It draws each [chart file](#chart-files) that a program sends.
 
 ```sh
-# Draw a chart that a program sends.
-sanguine serve --port 3000 &
-curl --data @chart.json http://127.0.0.1:3000/svg
+# Serve charts at http://127.0.0.1:3000.
+sanguine serve --port 3000
 ```
 
-The address of an image can also hold the whole chart. The server limits every request, and it opens no address from one.
+```sh
+# Send a chart file from another terminal, and save the image.
+curl --data @change.json http://127.0.0.1:3000/svg --output change.svg
+```
+
+The address of an image can also hold the whole chart. The server limits every request. It opens no address from a request.
 
 ## Walkthrough
+
+The command line draws each chart in this section.
 
 ### Bars
 
