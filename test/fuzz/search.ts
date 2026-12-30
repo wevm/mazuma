@@ -2,8 +2,8 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import * as Random from './random.js'
 import { root } from '../package.js'
+import * as Random from './random.js'
 
 /** Reads a whole number from the environment. */
 function readCount(name: string, preset: number): number {

@@ -103,15 +103,16 @@ test('a screen reader hears one value after a run of keys, and none from a point
   })
   observer.observe(voice, { childList: true })
 
-  await userEvent.keyboard('{Tab}{ArrowRight}{ArrowRight}{ArrowRight}')
-  await expect.poll(() => said.length).toBeGreaterThan(0)
-  await Reader.wait(400)
-  expect(said).toEqual(['Apr, $49,800'])
+  await userEvent.keyboard('{Tab}')
+  await expect.poll(() => said).toEqual(['Jan, $41,200'])
+  // The keys of one run come without a pause. Keys from outside the page have pauses of any length.
+  for (let count = 0; count < 3; count++) Reader.press('ArrowRight')
+  await expect.poll(() => said).toEqual(['Jan, $41,200', 'Apr, $49,800'])
 
   await Reader.point(0.12)
   await Reader.reads('Jan$41,200')
   await Reader.wait(400)
-  expect(said).toHaveLength(1)
+  expect(said).toHaveLength(2)
 })
 
 test('a tap shows a value until a tap outside the chart', async () => {

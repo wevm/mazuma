@@ -1,6 +1,6 @@
-import type { Chart } from '@wevm/sanguine'
 import * as http from 'node:http'
 import type { AddressInfo } from 'node:net'
+import type { Chart } from '@wevm/sanguine'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import * as Charts from '../../test/charts.js'
 import * as Command from '../../test/command.js'

@@ -101,6 +101,11 @@ export function jump(x: number, y = 0.6): void {
   root.dispatchEvent(new PointerEvent('pointermove', { ...place, pointerType: 'mouse' }))
 }
 
+/** Presses a key on the element with the focus, at an exact time. */
+export function press(key: string): void {
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }))
+}
+
 /** Moves to another value, and records the left edge of the tooltip for each frame. */
 export async function record(x: number, frames: number) {
   jump(x)
