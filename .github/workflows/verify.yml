@@ -4,8 +4,10 @@ on:
   push:
     branches: [main]
 
+# Each push to main starts a release, so a later push never cancels an earlier one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:

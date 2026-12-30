@@ -1,5 +1,5 @@
 /// The headless core.
 namespace sanguine
 
-/// The version that every host reports.
-pub const VERSION: str = "0.0.0"
+/// The version that every host reports. A release adds the time of its push.
+pub const VERSION: str = "0.0.1"

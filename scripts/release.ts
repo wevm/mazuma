@@ -1,8 +1,8 @@
 // Packs the built programs into the files of a GitHub release.
 //
-// Run `bun scripts/release.ts --input dist/programs --output dist/release --version 0.0.1`. The
-// input holds one program for each target. The names, the checksums, and the installer follow the
-// format of incur, so its updater can read a release later.
+// Run `bun scripts/release.ts --input programs --output release --version 0.0.1-1`. The input
+// holds one program for each target. The names, the checksums, and the installer follow the format
+// of incur.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -47,8 +47,19 @@ for (const [target, assets] of Object.entries(targets)) {
 }
 fs.writeFileSync(path.join(output, 'SHA256SUMS'), sums.join(''))
 
-const installer = Installer.generate({ name, repository, tag: `v${version}`, version })
-fs.writeFileSync(path.join(output, 'install.sh'), installer.shell, { mode: 0o755 })
+// The installer of incur accepts only versions such as 0.0.1. This writes it for that version, and
+// then puts the full version in its place.
+if (!/^\d+\.\d+\.\d+(-\d+)?$/.test(version)) throw new Error(`Invalid version: ${version}`)
+const base = version.replace(/-.*/, '')
+let installer = Installer.generate({ name, repository, tag: `v${base}`, version: base }).shell
+for (const [line, value] of [
+  [`version='${base}'\n`, `version='${version}'\n`],
+  [`tag='v${base}'\n`, `tag='v${version}'\n`],
+] as const) {
+  if (installer.split(line).length !== 2) throw new Error('The installer of incur changed.')
+  installer = installer.replace(line, value)
+}
+fs.writeFileSync(path.join(output, 'install.sh'), installer, { mode: 0o755 })
 
 for (const file of fs.readdirSync(output).sort())
   console.log(`${file} ${fs.statSync(path.join(output, file)).size}`)
