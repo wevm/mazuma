@@ -307,6 +307,14 @@ test "two numbers on a category axis never share a name" {
     assert large.out.contains(">1e+21</text>")
 }
 
+test "an empty name takes no space beside a turned one" {
+    let options = r#""axes":{"y":{"rotate":90}},"data":[{"k":"a","v":1},{"k":"","v":2}]"#
+    let bar = r#"{"type":"bar","y":"k","x":"v"}"#
+    let bars = serve(["draw"], "{${options},\"marks\":[${bar}]}")?
+    assert bars.exit == 0
+    assert bars.out.contains(">a</text>")
+}
+
 test "a pattern has its dark color on a dark page" {
     let options = r#""data":[{"k":"a","v":5}]"#
     let fill = r##"{"color":"#123456","dark":"#ABCDEF","pattern":"dots"}"##

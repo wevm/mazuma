@@ -19,9 +19,10 @@ priv fn Taken.touches(taken: Taken, span: (f64, f64)) -> bool {
     span.0 < taken.to && taken.from < span.1
 }
 
-/// Claims the space of a label. It returns false when the label touches the last one.
+/// Claims the space of a label. It returns false when the label touches the last one. An empty
+/// label takes no space.
 priv fn Taken.claim(mut taken: Taken, span: (f64, f64)) -> bool {
-    assert span.0 < span.1
+    assert span.0 <= span.1
     if taken.touches(span) { return false }
     taken.from = span.0
     taken.to = span.1
