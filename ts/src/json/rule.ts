@@ -1,4 +1,5 @@
 /** @module Rules in chart files. */
+import { layered } from '../layered.js'
 import { type Channel, rule as mark } from '../marks/rule.js'
 import { note } from '../note.js'
 import { optionsOf } from './labels.js'
@@ -10,16 +11,18 @@ import type { Registration } from './registry.js'
 export const rule: Registration = {
   marks: {
     rule: {
-      keys: 'align cap label',
+      keys: `${Marks.shaped} align cap label`,
       read({ axis, data, isUpright, own }, { theme }) {
-        const { data: rows, fill } = own.value
-        if (typeof fill === 'string')
-          throw new Reader.FileError(
-            own.place('fill'), 'a rule takes a color or a series, and no field',
-          )
-        const words = optionsOf(own)
+        const { data: rows } = own.value
+        const words = optionsOf(own, data)
         const channel = (key: string) => own.value[key] as Channel | undefined
-        return mark({
+        // A list of fields has a rule for each of them.
+        const listOf = (key: string) => [own.value[key]].flat() as readonly (Channel | undefined)[]
+        const [xs, ys] = [listOf('x'), listOf('y')]
+        const steps = Array.from({ length: Math.max(xs.length, ys.length) }, (_, i) => ({
+          x: xs[i] ?? xs.at(-1), y: ys[i] ?? ys.at(-1),
+        }))
+        const options = {
           align: Reader.name(own, 'align', ['end', 'middle', 'start']),
           axis,
           cap: Reader.number(own, 'cap', 0, 4096),
@@ -28,9 +31,11 @@ export const rule: Registration = {
           isUpright,
           label: words && note(words.text, words),
           look: lookOf(own, theme),
-          x: channel('x'), x1: channel('x1'), x2: channel('x2'),
-          y: channel('y'), y1: channel('y1'), y2: channel('y2'),
-        })
+          x1: channel('x1'), x2: channel('x2'),
+          y1: channel('y1'), y2: channel('y2'),
+        }
+        const marks = steps.map((step) => mark({ ...options, ...step }))
+        return marks[1] ? layered(...marks.map((mark) => ({ mark }))) : marks[0]!
       },
     },
   },

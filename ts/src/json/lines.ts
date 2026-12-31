@@ -12,7 +12,7 @@ import * as Reader from './reader.js'
 import type { Context, Found } from './registry.js'
 import * as Stacks from './stacks.js'
 
-export const keys = 'connect curve label offset points stack'
+export const keys = `${Marks.shaped} connect curve label points stack`
 
 const curves: Readonly<Record<string, Curves.Curve>> = {
   basis,
@@ -31,14 +31,14 @@ const curves: Readonly<Record<string, Curves.Curve>> = {
 }
 
 /** Reads the name of a curve, or an object with the tension of a cardinal one. */
-function curveOf(own: Reader.Reader): Curves.Curve | undefined {
+export function curveOf(own: Reader.Reader): Curves.Curve | undefined {
   const { curve } = own.value
   if (typeof curve !== 'object' || curve === null || Array.isArray(curve)) {
     const reason = `'${curve}' is not a curve, use linear, monotone, or step`
     return Reader.choice(own, 'curve', curves, reason)
   }
   const inside = Reader.open(curve, own.place('curve'), 'tension type')
-  if (inside.value['type'] !== 'cardinal')
+  if (Reader.text(inside, 'type') !== 'cardinal')
     throw new Reader.FileError(inside.place('type'), 'only cardinal has a tension')
   return cardinal(Reader.number(inside, 'tension', 0, 1))
 }
@@ -47,7 +47,7 @@ export const optionsOf = (found: Found, context: Context): Options => ({
   ...Marks.seriesOf(found, context),
   connect: Reader.flag(found.own, 'connect'),
   curve: curveOf(found.own),
-  label: labelOf(found.own),
+  label: labelOf(found.own, found.data),
   points: Reader.flag(found.own, 'points'),
   stack: Stacks.read(found.own),
 })

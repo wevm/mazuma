@@ -1,7 +1,7 @@
 /** @module The limits that only the data shows. A page draws past them, and a server refuses. */
 import type { Chart } from '../chart.js'
 import { dataOf } from '../internal/ends.js'
-import type { Axis, Legend, Scale } from '../internal/types.js'
+import type { Axis, Legend, Scale, Scene, Track } from '../internal/types.js'
 import { time } from '../scales/time.js'
 import * as Reader from './reader.js'
 
@@ -11,27 +11,35 @@ const [first, final] = [-62_135_596_800_000, 253_402_300_799_999]
 export const plotMin = 16
 
 /** Refuses an axis without a length, and one with too many ticks. */
-const checkScale = (path: string, scale: Scale, step: unknown): Scale => ({
-  ...scale,
-  fit(track, scene) {
+const checkScale = (path: string, scale: Scale, step: unknown): Scale => {
+  const checkEnds = (track: Track, scene: Scene) => {
+    const { hi, lo } = track
+    const [least, most] = dataOf(scene, track)
+    // The space of a bar can pass the first year, and no value can.
+    if (scale === time && (least < first || most > final))
+      throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
+    // An axis beside its data leaves the ends that the file fixes.
+    const [start = lo, end = hi] = track.domain?.map((own) => own ?? undefined) ?? []
+    if (!(lo < hi) || start !== lo || end !== hi)
+      throw new Reader.FileError(`${path}.domain`, 'the data lies outside the domain')
+    const width = typeof step === 'number' ? step : Infinity
+    if (Math.floor(hi / width + 1e-9) - Math.ceil(lo / width - 1e-9) > 1000)
+      throw new Reader.FileError(`${path}.tick_step`, 'the step makes more than 1000 ticks')
+  }
+  const fit: Scale['fit'] = (track, scene) => {
+    let failure: unknown
     try {
       scale.fit(track, scene)
-    } finally {
-      const { hi, lo } = track
-      const [least, most] = dataOf(scene, track)
-      // The space of a bar can pass the first year, and no value can.
-      if (scale === time && (least < first || most > final))
-        throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
-      // An axis beside its data leaves the ends that the file fixes.
-      const [start = lo, end = hi] = track.domain?.map((own) => own ?? undefined) ?? []
-      if (!(lo < hi) || start !== lo || end !== hi)
-        throw new Reader.FileError(`${path}.domain`, 'the data lies outside the domain')
-      const width = typeof step === 'number' ? step : Infinity
-      if (Math.floor(hi / width + 1e-9) - Math.ceil(lo / width - 1e-9) > 1000)
-        throw new Reader.FileError(`${path}.tick_step`, 'the step makes more than 1000 ticks')
+    } catch (error) {
+      if (error instanceof Reader.FileError) throw error
+      failure = error
     }
-  },
-})
+    // A limit explains why an axis without a length fails.
+    checkEnds(track, scene)
+    if (failure) throw failure
+  }
+  return { ...scale, fit, origin: scale }
+}
 
 /** Refuses names beside the plot that need more height than the chart has. */
 const checkLegend = (legend: Legend): Legend => (scene) => {
@@ -54,7 +62,7 @@ export function check(chart: Chart, file: object): Chart {
     if (!/^[xy]/.test(name) || !axis?.scale) return [name, own]
     const { tick_step: step, ticks } = options[name] ?? {}
     // A list takes the place of the step, and dates have none.
-    const hasStep = axis.scale !== time && !(ticks as readonly unknown[] | undefined)?.[0]
+    const hasStep = axis.scale !== time && !(ticks as readonly unknown[] | undefined)?.length
     const scale = checkScale(`axes.${name}`, axis.scale, hasStep ? step : undefined)
     return [name, { ...axis, scale }]
   })

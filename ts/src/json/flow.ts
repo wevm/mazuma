@@ -2,7 +2,7 @@
 import type { Row } from '../internal/types.js'
 import { flow as mark } from '../marks/flow.js'
 import { flowLabel } from '../marks/flow_label.js'
-import { commonOf, type Kind, labelOf } from './disc.js'
+import { amountOf, commonOf, type Kind, labelOf, wordOf } from './disc.js'
 import * as Reader from './reader.js'
 
 /** The largest number of nodes, and of links. */
@@ -12,24 +12,28 @@ const linksMax = 20_000
 export const flow: Kind = {
   keys: 'align curve node_gap node_width source target value',
   read(own, context) {
+    const common = commonOf(own, context)
+    const [data, path] = context.data(own)
     const fields = {
       names: Reader.text(own, 'names') ?? 'name',
       source: Reader.text(own, 'source') ?? 'source',
       target: Reader.text(own, 'target') ?? 'target',
       value: Reader.text(own, 'value') ?? 'value',
     }
-    const { links, nodes, path } = open(context.data, fields.names)
-    checkLinks(links, path, nodes, fields)
+    const form = {
+      nodeWidth: Reader.number(own, 'node_width', 1, 200),
+      nodeGap: Reader.number(own, 'node_gap', 0, 400),
+      curve: Reader.number(own, 'curve', 0, 1),
+      isJustified: Reader.choice(own, 'align', { justify: true, start: false }),
+    }
+    const { links, nodes } = open(data, path, fields)
     const label = labelOf(own)
     const { dx, dy, offset, text } = label ?? {}
     return mark({
-      ...commonOf(own, context),
-      curve: Reader.number(own, 'curve', 0, 1),
+      ...common,
+      ...form,
       data: links as readonly Row[],
-      isJustified: Reader.choice(own, 'align', { justify: true, start: false }),
       label: label && flowLabel({ dx, dy, offset, text }),
-      nodeGap: Reader.number(own, 'node_gap', 0, 400),
-      nodeWidth: Reader.number(own, 'node_width', 1, 200),
       nodes,
       source: fields.source,
       target: fields.target,
@@ -39,45 +43,51 @@ export const flow: Kind = {
 }
 
 /** Returns the links, and the names of the nodes when the data lists them. */
-function open(data: unknown, names: string) {
-  if (Array.isArray(data)) return { links: data as readonly unknown[], path: 'data' }
-  const own = Reader.open(data, 'data', 'links nodes')
-  const { links = [], nodes = [] } = own.value
-  for (const [key, list] of Object.entries({ links, nodes }))
-    if (!Array.isArray(list)) throw new Reader.FileError(own.place(key), 'expected a list')
-  const words = (nodes as readonly unknown[]).map((node, i) => {
-    const place = `data.nodes[${i}]`
-    if (typeof node !== 'object' || node === null)
-      throw new Reader.FileError(place, 'expected an object')
-    const name = (node as Reader.Json)[names] ?? ''
-    if (typeof name === 'string' || typeof name === 'number') return `${name}`
-    throw new Reader.FileError(`${place}.${names}`, 'expected text')
-  })
-  if (words.length > nodesMax)
-    throw new Reader.FileError('data', 'a flow holds 10000 nodes or fewer')
-  return { links: links as readonly unknown[], nodes: words, path: 'data.links' }
+function open(data: unknown, path: string, fields: Fields) {
+  if (Array.isArray(data)) {
+    const links = data as readonly unknown[]
+    checkLinks(links, path, path, undefined, fields)
+    return { links, nodes: undefined }
+  }
+  const own = Reader.open(data, path, 'links nodes')
+  const nodes = (Reader.list(own, 'nodes') ?? []).map((node, i) =>
+    wordOf(Object(node), fields.names, `${path}.nodes[${i}]`),
+  )
+  const links = Reader.list(own, 'links') ?? []
+  checkLinks(links, `${path}.links`, path, nodes, fields)
+  return { links, nodes }
 }
 
+type Fields = Readonly<Record<'names' | 'source' | 'target' | 'value', string>>
+
+/** Checks both ends of each link, and its size. Without a list of nodes, the links name them. */
 function checkLinks(
-  links: readonly unknown[], path: string, nodes: readonly string[] | undefined,
-  { source, target, value }: Readonly<Record<'source' | 'target' | 'value', string>>,
+  links: readonly unknown[], path: string, whole: string, nodes: readonly string[] | undefined,
+  { source, target, value }: Fields,
 ): void {
   if (links.length > linksMax)
     throw new Reader.FileError(path, 'a flow holds 20000 links or fewer')
+  const known = new Set(nodes)
+  const count = nodes?.length ?? 0
   for (const [i, link] of links.entries()) {
     const place = `${path}[${i}]`
-    if (typeof link !== 'object' || link === null)
+    if (typeof link !== 'object' || link === null || Array.isArray(link))
       throw new Reader.FileError(place, 'expected an object')
-    const cells = link as Reader.Json
     for (const key of [source, target]) {
-      const end = cells[key] ?? ''
-      const isPlace = nodes && typeof end === 'number'
-      const isKnown = isPlace ? nodes[end] !== undefined : !nodes || nodes.includes(`${end}`)
-      if (end === '' || !isKnown)
-        throw new Reader.FileError(`${place}.${key}`, 'expected a node of the data')
+      const end = (link as Reader.Json)[key]
+      const fail = (reason: string) => new Reader.FileError(`${place}.${key}`, reason)
+      if (nodes && typeof end === 'number') {
+        if (nodes[end] === undefined) throw fail(`the data has ${count} nodes, from 0`)
+        continue
+      }
+      const name = wordOf(link, key, place)
+      if (!name) throw fail('expected a node')
+      if (!nodes) known.add(name)
+      else if (!known.has(name))
+        throw fail(`no node '${name}', the data has: ${nodes.slice(0, 8).join(', ')}`)
     }
-    const size = cells[value] ?? 0
-    if (!(typeof size === 'number' && size >= 0))
-      throw new Reader.FileError(`${place}.${value}`, 'expected a number of 0 or more')
+    amountOf(link, value, place)
   }
+  if (Math.max(count, known.size) > nodesMax)
+    throw new Reader.FileError(whole, 'a flow holds 10000 nodes or fewer')
 }

@@ -29,7 +29,10 @@ function makeGrid(random: Random): Json {
   const axes = Object.fromEntries(
     [['x', xs] as const, ['y', ys] as const]
       .filter(([, own]) => isEven(own) && isRare(random, 2))
-      .map(([name]) => [name, { type: 'linear' }]),
+      .map(([name, own]) => {
+        const isAbove = own.every((item) => (item as number) > 0)
+        return [name, { type: random.pick(['linear', 'linear', isAbove ? 'log' : 'power']) }]
+      }),
   )
   const cell = (): Json => ({
     type: 'cell',

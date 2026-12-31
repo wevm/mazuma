@@ -25,6 +25,17 @@ export class FileError extends Error {
   }
 }
 
+/** Gives the place in the file to a mistake that only the data shows. */
+export const placed = <input extends readonly unknown[], output>(
+  path: string, run: (...input: input) => output,
+): ((...input: input) => output) => (...input) => {
+  try {
+    return run(...input)
+  } catch (error) {
+    throw error instanceof RangeError ? new FileError(path, error.message) : error
+  }
+}
+
 /** Opens an object. An unknown key is an error, so a mistake never passes unseen. */
 export function open(value: unknown, path: string, known: string): Reader {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
@@ -37,6 +48,12 @@ export function open(value: unknown, path: string, known: string): Reader {
     if (typeof item === 'string') checkLength(place(key), item)
   }
   return { path, place, value: value as Json }
+}
+
+/** Returns the name of the kind of a mark, or an empty one. */
+export function kindOf(mark: unknown): string {
+  const type = (mark as Json | null | undefined)?.['type']
+  return typeof type === 'string' ? type : ''
 }
 
 /** A label repeats its text for each row, so a long one would make a large picture. */
@@ -80,16 +97,24 @@ export function number(
   throw new FileError(place(key), `expected a number from ${from} to ${to}`)
 }
 
-/** Reads two numbers. */
+/** Returns the items of a list. */
+export function list({ place, value }: Reader, key: string): readonly unknown[] | undefined {
+  const item = value[key]
+  if (item === undefined || Array.isArray(item)) return item
+  throw new FileError(place(key), 'expected a list')
+}
+
+/** Reads two numbers between two limits. The reason tells what they are. */
 export function pair(
-  { place, value }: Reader, key: string, least: number, most: number,
-  reason = 'expected two numbers',
-): readonly [number, number] {
-  const own = value[key] as readonly unknown[]
-  const isPair = Array.isArray(own) && own.length === 2 &&
-    own.every((item) => typeof item === 'number' && item >= least && item <= most)
-  if (!isPair) throw new FileError(place(key), reason)
-  return own as unknown as readonly [number, number]
+  own: Reader, key: string, least: number, most: number, reason: string,
+): readonly [number, number] | undefined {
+  const items = list(own, key)
+  if (!items) return undefined
+  if (items.length !== 2 || items.some((item) => typeof item !== 'number'))
+    throw new FileError(own.place(key), 'expected two numbers')
+  const [from, to] = items as readonly [number, number]
+  if (from >= least && to >= least && from <= most && to <= most) return [from, to]
+  throw new FileError(own.place(key), reason)
 }
 
 export function text({ place, value }: Reader, key: string): string | undefined {

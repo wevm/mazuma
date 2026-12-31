@@ -5,6 +5,7 @@ import * as Requests from '../../test/fuzz/requests.js'
 import * as Charts from '../../test/fuzz/charts.js'
 import type { Random } from '../../test/fuzz/random.js'
 import { parts } from '../../test/parity/parts.js'
+import mistakes from '../../test/mistakes.json' with { type: 'json' }
 import * as Png from '../../test/png.js'
 import { encode } from '../../test/server/messages.js'
 import { bar, fromJson } from '../../test/typescript.js'
@@ -156,10 +157,7 @@ function make(random: Random): Requests.Input {
 /** Returns what differs between the reply of the core and the one of this handler. */
 async function check(input: Requests.Input): Promise<string | null> {
   const [a, b] = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
-  // The lists of the keys and of the marks grow until this library has every part of the core.
-  const list = /unknown key, expected one of: [^"]*|(?<=of this library, use )[^"]*/
-  const isList = list.test(a.body) && a.body.replace(list, '') === b.body.replace(list, '')
-  for (const key of isList ? (['status'] as const) : (['status', 'head', 'body'] as const))
+  for (const key of ['status', 'head', 'body'] as const)
     if (a[key] !== b[key])
       return `${key}: ${[a, b].map((reply) => String(reply[key]).slice(0, 300))}`
   return null
@@ -167,6 +165,35 @@ async function check(input: Requests.Input): Promise<string | null> {
 
 test(`${Search.runs} random requests have the replies of the core`, { timeout: 0 }, async () => {
   const options = { check, make, name: 'requests', workers: 1 }
+  expect(await Search.search(options)).toEqual([])
+})
+
+test('every mistake in a chart file has the place and the words of the core', async () => {
+  const wrong = await Promise.all(
+    mistakes.map((chart) => check({ body: JSON.stringify(chart), method: 'POST', path: '/svg' })),
+  )
+  expect(wrong.flatMap((problem, i) => problem ? [`${problem} ${JSON.stringify(mistakes[i])}`] : []))
+    .toEqual([])
+})
+
+/** Makes a chart of one of the parts, and changes one place of it. */
+function makeChanged(random: Random): Requests.Input {
+  const [chart, donor] = [0, 1].map(() => {
+    const own = parts[random.pick(names)]!.make(random)
+    return JSON.parse(JSON.stringify(own))
+  }) as [object, object]
+  Charts.mutate(random, chart as never, donor as never)
+  return { body: JSON.stringify(chart).toWellFormed(), method: 'POST', path: '/svg' }
+}
+
+/** A chart with several mistakes reports one of them, and the core can meet another one first. */
+async function checkChanged(input: Requests.Input): Promise<string | null> {
+  const replies = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
+  return replies.every(({ status }) => status === 400) ? null : check(input)
+}
+
+test(`${Search.runs} changed charts have the replies of the core`, { timeout: 0 }, async () => {
+  const options = { check: checkChanged, make: makeChanged, name: 'changed', workers: 1 }
   expect(await Search.search(options)).toEqual([])
 })
 

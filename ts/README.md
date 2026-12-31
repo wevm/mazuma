@@ -491,7 +491,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,913 |
 | `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,602 |
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
-| `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 535 |
+| `range('low', 'high')` | `x` or `y` of a mark | Values with two ends: numbers, or dates on an axis with the scale `time`. An end can be a number, or a fixed date such as `{ value: '2026-12-30' }` | 535 |
 | `colorScale('calls')` | `fill` of a cell or of a dot | A color that becomes stronger with a number. A row without a number is gray | 210 after `dot` |
 | `sizeScale('votes')` | `size` of a dot | An area that grows with a number | 107 after `dot` |
 | `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,356 |
@@ -771,7 +771,7 @@ const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
 ```
 
-`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 49,866 bytes. A mistake throws a `FileError` with its place, such as `marks[0].fill`.
+`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 49,866 bytes. A mistake throws a `FileError` with its place, such as `marks[0].fill`, and with the words of the command line. A chart with several mistakes reports one of them, and the command line can report another one first.
 
 A file holds no functions, so the second argument takes the ones of an app: `on`, `onClick`, `onHover`, `onLegend`, `onMotion`, and `onZoom`. `motion` takes the options of [`motion`](#motion), and `false` lets the marks jump.
 

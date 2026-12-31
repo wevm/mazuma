@@ -1,4 +1,5 @@
 /** @module Funnels in chart files. */
+import type { Row } from '../internal/types.js'
 import { funnel as mark, type FunnelLabel } from '../marks/funnel.js'
 import { funnelInside } from '../marks/funnel_inside.js'
 import { funnelLabel } from '../marks/funnel_label.js'
@@ -14,14 +15,14 @@ export const funnel: Kind = {
       gap: Reader.number(own, 'gap', 0, 4096),
       isPointed: Reader.choice(own, 'end', { flat: false, point: true }),
       isRising: Reader.choice(own, 'direction', { down: false, up: true }),
-      label: labelsOf(own),
+      label: labelsOf(own, context.rows(own)),
       width: Reader.number(own, 'width', 0.05, 1),
     })
   },
 }
 
-function labelsOf(own: Reader.Reader): FunnelLabel | undefined {
-  const label = labelOf(own)
+function labelsOf(own: Reader.Reader, rows: readonly Row[]): FunnelLabel | undefined {
+  const label = labelOf(own, rows, true)
   if (!label) return undefined
   const { position, spot, ...options } = label
   if (spot) return funnelInside({ ...options, anchor: spot.anchor, position: spot.at })

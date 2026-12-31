@@ -1,13 +1,13 @@
 /** @module Reads the axes of a chart file, and finds what each one holds. */
 import { axes } from '../axes.js'
 import { axisTitle } from '../axis_title.js'
-import type { Chart } from '../chart.js'
+import type { Chart, Mark } from '../chart.js'
 import { date } from '../date.js'
 import { free, fromZero, stretch } from '../ends.js'
 import * as Dates from '../internal/dates.js'
-import type { Axis, Extra, Row, Scale, Sides } from '../internal/types.js'
+import * as Numbers from '../internal/numbers.js'
+import type { Axis, Extra, Row, Scale, Scene, Sides } from '../internal/types.js'
 import { labels } from '../labels.js'
-import { level } from '../level.js'
 import { number } from '../number.js'
 import { band } from '../scales/band.js'
 import { linear } from '../scales/linear.js'
@@ -31,6 +31,7 @@ export function open(own: Reader.Reader): Opened {
   if (typeof axes !== 'object' || axes === null || Array.isArray(axes))
     throw new Reader.FileError('axes', 'expected an object')
   const names = Object.keys(axes)
+  if (names.length > 16) throw new Reader.FileError('axes', 'a chart holds 16 axes or fewer')
   const wrong = names.find((name) => !/^[xy]/.test(name))
   if (wrong !== undefined)
     throw new Reader.FileError(`axes.${wrong}`, 'the name of an axis starts with x or y')
@@ -143,6 +144,29 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
   return Object.fromEntries(known) as Options
 }
 
+/** The largest distance of a bar from the chart. SVG readers use single precision. */
+const far = 5e5
+
+/** Keeps the bars beside a fixed domain at a distance that a reader of SVG can hold. */
+export const keepNear = (mark: Mark): Mark => (scene) => {
+  const draw = mark(scene)
+  return () => {
+    moveNear(scene)
+    draw()
+  }
+}
+
+function moveNear({ tracks }: Scene): void {
+  for (const track of Object.values(tracks)) {
+    const { bend, domain, hi, lo, range: [from, to], scale } = track
+    if (!domain || scale.isBand) continue
+    const [start, end] = [bend(lo), bend(hi)]
+    const ends = [-far, far].map((px) => start + ((px - from) / (to - from)) * (end - start))
+    const [least, most] = [Math.min(...ends), Math.max(...ends)]
+    track.bend = (value) => Numbers.clamp(bend(value), least, most)
+  }
+}
+
 /** Returns whether an axis has an option that only the frame of `axes` knows. */
 export const isRich = (options: Options): boolean =>
   (['ends', 'labels', 'padding', 'reverse', 'side', 'size', 'title'] as const).some(
@@ -161,7 +185,7 @@ const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
 /** Returns a number, or the time of a date. */
 function valueOf({ place }: Reader.Reader, key: string, value: unknown): number {
   const at = typeof value === 'string' ? Dates.parse(value) : value
-  if (typeof at === 'number' && !(Math.abs(at) <= 1e100))
+  if (typeof at === 'number' && !(Math.abs(at) <= (key === 'domain' ? 1e100 : Number.MAX_VALUE)))
     throw new Reader.FileError(place(key), 'the number is too large')
   if (typeof at === 'number') return at
   if (key === 'domain')
@@ -199,10 +223,11 @@ function domainOf(own: Reader.Reader, scale: Scale): Pick<Options, 'domain' | 'e
 }
 
 function paddingOf(own: Reader.Reader): Options['padding'] {
-  const { padding } = own.value
-  return Array.isArray(padding)
-    ? Reader.pair(own, 'padding', 0, 4096)
-    : Reader.number(own, 'padding', 0, 4096)
+  if (!Array.isArray(own.value['padding'])) return Reader.number(own, 'padding', 0, 4096)
+  const reason = 'expected two distances in pixels'
+  const pair = Reader.pair(own, 'padding', 0, 4096, reason)
+  if (pair && pair[0] + pair[1] > 4096) throw new Reader.FileError(own.place('padding'), reason)
+  return pair
 }
 
 function sideOf(own: Reader.Reader): Options['side'] {
@@ -240,4 +265,4 @@ export function marginOf(own: Reader.Reader): Partial<Sides> | number | undefine
 export const withFrame = (
   chart: Chart, options: Readonly<Record<string, Options>>,
   margin: Partial<Sides> | number | undefined, isLevel: boolean,
-): Chart => ({ ...chart, axes: (isLevel ? level : axes)(options, { margin }) })
+): Chart => ({ ...chart, axes: { ...axes(options, { margin }), isLevel } })

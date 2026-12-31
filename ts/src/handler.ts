@@ -197,7 +197,7 @@ function attempt<value>(run: () => value): value {
   }
 }
 
-type Node = { readonly children?: readonly Node[] }
+type Node = { readonly children?: readonly Node[] | null }
 type File = {
   readonly data?: unknown
   readonly marks: readonly (Readonly<Record<string, unknown>> & { readonly type: string })[]
@@ -217,7 +217,8 @@ function countOf({ data: shared = [], marks }: File): number {
     if (isRound && (type === 'needle' || !rounds.includes(type))) total++
     else if (type === 'tree') total += countNodes(data as Node | readonly Node[])
     else if (type === 'flow' && !Array.isArray(data)) {
-      const { links, nodes } = data as Readonly<Record<'links' | 'nodes', readonly unknown[]>>
+      type Lists = { readonly [name in 'links' | 'nodes']?: readonly unknown[] }
+      const { links = [], nodes = [] } = data as Lists
       total += links.length + nodes.length
     } else {
       const isFixed = !type.startsWith('f') && type !== 'arc' &&
@@ -232,7 +233,7 @@ function countOf({ data: shared = [], marks }: File): number {
 /** Counts the nodes of a tree. A list of nodes has a root without a name. */
 function countNodes(data: Node | readonly Node[]): number {
   const nodes: Node[] = ['length' in data ? { children: data } : data]
-  for (const { children = [] } of nodes) nodes.push(...children)
+  for (const { children } of nodes) nodes.push(...(children ?? []))
   return nodes.length
 }
 

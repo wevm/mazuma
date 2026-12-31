@@ -1,6 +1,6 @@
 /** @module Reads a chart file. It knows every part, so an app that imports it has them all. */
 import type { Chart, Mark } from './chart.js'
-import type { Scale } from './internal/types.js'
+import type { Row, Scale } from './internal/types.js'
 import { area } from './json/area.js'
 import * as Axes from './json/axes.js'
 import { bar } from './json/bar.js'
@@ -24,6 +24,7 @@ import * as Theme from './json/theme.js'
 import { text } from './json/text.js'
 import { time } from './json/time.js'
 import { tooltip } from './json/tooltip.js'
+import * as Ways from './json/ways.js'
 import { zoom } from './json/zoom.js'
 import { layered } from './layered.js'
 import { band } from './scales/band.js'
@@ -67,7 +68,9 @@ export declare namespace fromJson {
  * functions of an application, because a file cannot hold them.
  */
 export function fromJson(file: object | string, options: Options = {}): Chart {
-  const own = open(typeof file === 'string' ? JSON.parse(file) : file)
+  const json = typeof file === 'string' ? JSON.parse(file) : file
+  const other = parts.find((part) => part.file?.claims(json))?.file
+  const own = open(json, other?.keys)
   const { data: table, marks } = own.value
   if (marks === undefined) throw new Reader.FileError('marks', 'a chart needs a list of marks')
   if (!Array.isArray(marks)) throw new Reader.FileError('marks', 'expected a list')
@@ -75,11 +78,11 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
   if (marks.length > 256) throw new Reader.FileError('marks', 'a chart holds 256 marks or fewer')
   const theme = Theme.read(own)
   const heading = {
-    height: Reader.number(own, 'height', least, most),
-    subtitle: Reader.text(own, 'subtitle'),
-    theme,
     title: Reader.text(own, 'title'),
+    subtitle: Reader.text(own, 'subtitle'),
     width: Reader.number(own, 'width', least, most),
+    height: Reader.number(own, 'height', least, most),
+    theme,
   }
   // A part can extend what the parts before it added.
   const extend = (chart: Chart, context: Context) =>
@@ -87,18 +90,18 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
       (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }), chart,
     )
   const scales = Object.assign({ category: band }, ...parts.map((part) => part.scales))
-  const other = parts.find(({ file }) => file?.claims(own))?.file
   if (other) {
     const { chart: marked, finish } = other.read(own, theme, scales)
     const chart = extend({ ...heading, ...marked }, { found: [], isLevel: false, options, theme })
     return { ...chart, ...finish(chart) }
   }
-  const data = Rows.open(table === undefined ? Rows.missing(marks) : table)
+  let data: readonly Row[] | undefined
+  const rows = () => (data ??= table === undefined ? Rows.absent : Rows.open(table))
   const kinds = Object.assign({}, ...parts.map((part) => part.marks))
   const opened = Axes.open(own)
   const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
   const found = marks.map((mark, i) =>
-    Marks.open(data, mark, `marks[${i}]`, kinds, typeOf),
+    Marks.open(rows, mark, `marks[${i}]`, kinds, typeOf),
   )
 
   const names = new Set(found.flatMap(({ axis }) => [axis.x, axis.y]))
@@ -106,21 +109,34 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
     [...names].map((name) => [name, typeOf(name) ?? Axes.detect(found, name)]),
   )
   Axes.check(opened, found)
+  const isLevel = Marks.isLevel(found)
+  const context: Context = { found, isLevel, options, theme }
+  // A mistake in an option comes before one that only the rows show.
+  const read = found.map((mark) => Rows.known(mark, Ways.read(mark, context)))
+  if (rows() === Rows.absent) Rows.checkAbsent(marks)
   for (const mark of found) Rows.check(mark, (name) => scaleOf.get(name)!)
+  Marks.checkBars(found)
   const axes = Object.fromEntries(
     [...scaleOf].map(([name, scale]) => [name, Axes.read(opened.get(name), scale)]),
   )
-  const isLevel = Marks.isLevel(found)
-  const context: Context = { found, isLevel, options, theme }
+  const isMixed = Ways.areMixed(found, isLevel)
   const chart: Chart = {
     ...heading,
     axes,
-    data,
-    marks: inOrder(found, found.map((mark) => Rows.known(mark, mark.kind.read(mark, context)))),
+    data: rows(),
+    marks: [
+      ...inOrder(found, read),
+      ...(isMixed ? [Ways.settle] : []),
+    ],
   }
   const margin = Axes.marginOf(own)
+  // The usual frame has a line at each zero, and the zero of a time is a day in 1970.
+  const hasTimes = found.some(({ axis, isUpright, kind }) =>
+    kind.isSeries && !!scaleOf.get(isUpright ? axis.y : axis.x)!.unit,
+  )
   const needsFrame =
-    isLevel || names.size > 2 || margin !== undefined || Object.values(axes).some(Axes.isRich) ||
+    hasTimes || isLevel || isMixed || [...names].some((name) => name[1]) || margin !== undefined ||
+    Object.values(axes).some(Axes.isRich) ||
     // A chart of rules has no axis with positions.
     !found.some(({ kind }) => kind.isSeries) ||
     parts.some((part) => part.needsFrame?.(own, found))
@@ -129,10 +145,10 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
 }
 
 /** Opens the file. An unknown key is an error. */
-function open(json: unknown): Reader.Reader {
+function open(json: unknown, more = ''): Reader.Reader {
   const own = `axes data height margin marks subtitle title width ${Theme.keys}`
   const extra = parts.flatMap(({ chart }) => chart?.keys ?? [])
-  return Reader.open(json, '', [own, ...extra].join(' '))
+  return Reader.open(json, '', [own, ...extra, more].join(' '))
 }
 
 /**

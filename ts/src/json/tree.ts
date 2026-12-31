@@ -5,7 +5,7 @@ import { sunburst } from '../marks/sunburst.js'
 import { sunburstLabel } from '../marks/sunburst_label.js'
 import { treemap } from '../marks/treemap.js'
 import { treemapLabel } from '../marks/treemap_label.js'
-import { circleOf, commonOf, type Kind, labelOf } from './disc.js'
+import { amountOf, checkRim, circleOf, commonOf, type Kind, labelOf, wordOf } from './disc.js'
 import * as Reader from './reader.js'
 
 /** The largest number of nodes, and of levels below the root. */
@@ -15,18 +15,25 @@ const levelsMax = 32
 export const tree: Kind = {
   keys: 'aspect center depth drill end gap header inner layout outer padding root sort start value',
   read(own, context) {
+    const common = commonOf(own, context)
+    const [data, path] = context.data(own)
     const names = Reader.text(own, 'names') ?? 'name'
     const value = Reader.text(own, 'value') ?? 'value'
+    const isSunburst = Reader.name(own, 'layout', ['sunburst', 'treemap']) === 'sunburst'
+    const circle = circleOf(own)
+    if (isSunburst) checkRim(own, circle)
     const root = rootOf(own)
-    check(context.data, 'data', names, value, root, own)
-    const label = labelOf(own)
-    const { dx, dy, text } = label ?? {}
+    const depth = Reader.number(own, 'depth', 1, levelsMax)
+    const { fill } = own.value
+    check(data, path, [names, ...(typeof fill === 'string' ? [fill] : [])], value)
+    const plain = {
+      aspect: Reader.number(own, 'aspect', 0.1, 10), header: Reader.flag(own, 'header'),
+    }
     const open = Reader.flag(own, 'drill') ? drill(root) : undefined
     if (open) context.parts.push(open)
-    const depth = Reader.number(own, 'depth', 1, levelsMax)
     const options = {
-      ...commonOf(own, context),
-      data: context.data as Json,
+      ...common,
+      data: data as Json,
       depth: depth === undefined ? undefined : Math.floor(depth),
       drill: open,
       gap: Reader.number(own, 'gap', 0, 100),
@@ -36,32 +43,28 @@ export const tree: Kind = {
       sort: Reader.flag(own, 'sort'),
       value,
     }
-    const circle = circleOf(own)
-    if (Reader.name(own, 'layout', ['sunburst', 'treemap']) === 'sunburst')
-      return sunburst({ ...options, ...circle, label: label && sunburstLabel({ dx, dy, text }) })
-    return treemap({
-      ...options,
-      aspect: Reader.number(own, 'aspect', 0.1, 10),
-      header: Reader.flag(own, 'header'),
-      label: label && treemapLabel({ dx, dy, text }),
-    })
+    const label = labelOf(own)
+    const { dx, dy, text } = label ?? {}
+    checkRoot(data, root, own)
+    return isSunburst
+      ? sunburst({ ...options, ...circle, label: label && sunburstLabel({ dx, dy, text }) })
+      : treemap({ ...options, ...plain, label: label && treemapLabel({ dx, dy, text }) })
   },
 }
 
 /** Reads the open branch, as a place in each list. */
 function rootOf(own: Reader.Reader): readonly number[] {
-  const { root = [] } = own.value
-  const isPlace = (place: unknown) => typeof place === 'number' && place >= 0 && place < nodesMax
-  if (Array.isArray(root) && root.length <= levelsMax && root.every(isPlace))
-    return root.map(Math.floor)
-  throw new Reader.FileError(own.place('root'), 'expected the places of the open branches')
+  const root = Reader.list(own, 'root') ?? []
+  const isPlace = (place: unknown): place is number =>
+    typeof place === 'number' && place >= 0 && place < nodesMax
+  if (root.length <= levelsMax && root.every(isPlace)) return root.map(Math.floor)
+  throw new Reader.FileError(
+    own.place('root'), 'expected the places of the open branches, such as [0, 2]',
+  )
 }
 
-/** Checks every node, and the way to the open branch. */
-function check(
-  data: unknown, path: string, names: string, value: string, root: readonly number[],
-  own: Reader.Reader,
-): void {
+/** Checks every node in the order of the file. */
+function check(data: unknown, path: string, words: readonly string[], value: string): void {
   const isList = Array.isArray(data)
   const waiting: [cell: unknown, path: string, level: number][] = [
     [isList ? { children: data } : data, path, 0],
@@ -69,22 +72,25 @@ function check(
   let count = 0
   for (let next; (next = waiting.pop()); ) {
     const [cell, place, level] = next
+    if (++count > nodesMax) throw new Reader.FileError(path, 'a tree holds 10000 nodes or fewer')
     if (typeof cell !== 'object' || cell === null || Array.isArray(cell))
       throw new Reader.FileError(place, 'expected an object')
-    if (++count > nodesMax) throw new Reader.FileError(path, 'a tree holds 10000 nodes or fewer')
-    if (level > levelsMax) throw new Reader.FileError(place, 'a tree has 32 levels or fewer')
-    const { children = [], [names]: name = '', [value]: size = 0 } = cell as Reader.Json
-    if (name !== null && typeof name !== 'string' && typeof name !== 'number')
-      throw new Reader.FileError(`${place}.${names}`, 'expected text')
-    if (size !== null && !(typeof size === 'number' && size >= 0))
-      throw new Reader.FileError(`${place}.${value}`, 'expected a number of 0 or more')
-    if (children !== null && !Array.isArray(children))
+    for (const key of words) wordOf(cell, key, place)
+    amountOf(cell, value, place)
+    const children = (cell as Reader.Json)['children'] ?? []
+    if (!Array.isArray(children))
       throw new Reader.FileError(`${place}.children`, 'expected a list')
+    if (level === levelsMax && children[0] !== undefined)
+      throw new Reader.FileError(place, 'a tree has 32 levels or fewer')
     const list = isList && !level ? place : `${place}.children`
-    for (const [i, child] of ((children ?? []) as readonly unknown[]).entries())
-      waiting.push([child, `${list}[${i}]`, level + 1])
+    const below = children.map((child, i) => [child, `${list}[${i}]`, level + 1] as const)
+    for (const child of below.reverse()) waiting.push([...child])
   }
-  let branch = (isList ? { children: data } : data) as { children?: readonly Json[] }
+}
+
+/** Checks the way to the open branch. */
+function checkRoot(data: unknown, root: readonly number[], own: Reader.Reader): void {
+  let branch = (Array.isArray(data) ? { children: data } : data) as { children?: readonly Json[] }
   for (const place of root) {
     branch = (branch.children?.[place] ?? {}) as typeof branch
     if (!branch.children?.[0])

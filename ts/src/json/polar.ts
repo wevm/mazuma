@@ -1,42 +1,44 @@
 /** @module Polar axes in chart files. */
-import type { Chart } from '../chart.js'
+import type { Chart, Mark } from '../chart.js'
 import { corners } from '../corners.js'
+import * as Entries from '../internal/entries.js'
 import type { Row, Scale, Theme } from '../internal/types.js'
 import { layered } from '../layered.js'
 import { polarBar } from '../marks/polar_bar.js'
 import { polarLabel } from '../marks/polar_label.js'
 import { polarArea, polarLine } from '../marks/polar_line.js'
 import { polar as frame } from '../polar.js'
-import { number } from '../number.js'
+import { linear } from '../scales/linear.js'
 import * as Axes from './axes.js'
-import { circleOf, labelOf, refuseValues } from './disc.js'
+import { checkRim, circleOf, labelOf, refuseValues, refuseZoom } from './disc.js'
+import { formatOf } from './labels.js'
 import * as Lines from './lines.js'
 import * as Marks from './marks.js'
 import * as Reader from './reader.js'
 import type { Context, Found, Kind, Registration } from './registry.js'
+import * as Rows from './rows.js'
 import * as Stacks from './stacks.js'
+import * as Ways from './ways.js'
 import { wordsOf } from './words.js'
-
-const formatOf = (own: Reader.Reader) => {
-  const format = Reader.text(own, 'format')
-  return format === undefined ? undefined : number(format)
-}
 
 /** Returns the options that lines and areas share. Two points have a straight line between them. */
 const loopOf = ({ own, ...found }: Found, context: Context) => {
+  Lines.curveOf(own)
   const { curve } = own.value
   if (curve !== undefined && curve !== 'linear')
     throw new Reader.FileError(own.place('curve'), 'polar axes join points with straight lines')
-  const { connect, points } = Lines.optionsOf({ ...found, own }, context)
   return {
-    ...Marks.seriesOf({ ...found, own }, context), connect, format: formatOf(own), points,
+    ...Marks.seriesOf({ ...found, own }, context),
+    connect: Reader.flag(own, 'connect'),
+    format: formatOf(own),
+    points: Reader.flag(own, 'points'),
     stack: Stacks.read(own),
   }
 }
 
 /** Reads the words of a bar. */
-function barLabelOf(own: Reader.Reader) {
-  const label = own.value['label'] === undefined ? undefined : labelOf(own)
+function barLabelOf({ data, own }: Found) {
+  const label = own.value['label'] === undefined ? undefined : labelOf(own, data)
   if (!label) return undefined
   const { dx, dy, offset, position, text } = label
   const insides = {
@@ -60,7 +62,7 @@ const kinds: Readonly<Record<string, Kind>> = {
   bar: {
     isNamed: true,
     isSeries: true,
-    keys: 'background gap group label min_length offset radius size stack width',
+    keys: `${Marks.shaped} background gap group label min_length radius size stack width`,
     read(found, context) {
       const { own } = found
       return polarBar({
@@ -69,7 +71,7 @@ const kinds: Readonly<Record<string, Kind>> = {
         corners: corners(Reader.number(own, 'radius', 0, 4096)),
         format: formatOf(own),
         gap: Reader.number(own, 'gap', 0, 4096),
-        label: barLabelOf(own),
+        label: barLabelOf(found),
         minLength: Reader.number(own, 'min_length', 0, 4096),
         size: Reader.number(own, 'size', 0.1, 4096),
         stack: Stacks.read(own, Reader.text(own, 'group')),
@@ -84,59 +86,115 @@ const kinds: Readonly<Record<string, Kind>> = {
   },
 }
 
+/** Reads a mark on the two axes. */
+function markOf(
+  mark: unknown, path: string, data: () => readonly Row[], typeOf: (axis: string) => Scale | undefined,
+): Found {
+  const type = Reader.kindOf(mark)
+  if (!Object.hasOwn(kinds, type))
+    throw new Reader.FileError(
+      `${path}.type`, `'${type}' has no polar form, use area, bar, line, or text`,
+    )
+  const found = Marks.open(data, mark, path, kinds, typeOf)
+  refuseValues(found.own)
+  labelOf(found.own)
+  return found
+}
+
+/** Checks what the angle and the radius permit. */
+function check(found: readonly Found[], names: ReadonlySet<string>, angle: 'x' | 'y'): void {
+  if (!names.has('x') || !names.has('y') || names.size > 2)
+    throw new Reader.FileError('marks', 'polar axes are x and y, and there are no others')
+  for (const { isUpright, own } of found) {
+    const isAround = isUpright === (angle === 'x')
+    if (own.value['type'] !== 'bar' && !isAround)
+      throw new Reader.FileError(
+        own.path, 'a line runs around the circle, so its names lie on the angle',
+      )
+    if (isAround && own.value['size'] !== undefined)
+      throw new Reader.FileError(
+        own.place('size'), 'a bar that grows from the center takes width, a share of its angle',
+      )
+  }
+}
+
 /** Reads the marks and the axes. */
 function read(
   own: Reader.Reader, theme: Theme, scales: Readonly<Record<string, Scale>>,
 ): Pick<Chart, 'axes' | 'data' | 'marks'> {
-  const { coordinates, data = [], marks } = own.value
-  if (!Array.isArray(data)) throw new Reader.FileError('data', 'expected a list of objects')
+  const { coordinates, data, marks } = own.value
   const inside = Reader.open(
     coordinates, 'coordinates', 'angle center end inner label_angle outer start type',
   )
-  if (inside.value['type'] !== 'polar')
+  if (Reader.text(inside, 'type') !== 'polar')
     throw new Reader.FileError('coordinates.type', 'expected polar')
+  const angle = Reader.name(inside, 'angle', ['x', 'y']) ?? 'x'
+  const circle = circleOf(inside)
+  checkRim(inside, circle)
   const opened = Axes.open(own)
   const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
+  let table: readonly Row[] | undefined
+  const rows = () => (table ??= data === undefined ? Rows.absent : Rows.open(data))
   const all = (marks as readonly unknown[]).map((mark, i) => {
     const path = `marks[${i}]`
-    return (mark as Reader.Json | undefined)?.['type'] === 'text'
-      ? wordsOf(Reader.open(mark, path, 'dx dy fill layer text type'), theme)
-      : Marks.open(data as readonly Row[], mark, path, kinds, typeOf)
+    return Reader.kindOf(mark) === 'text'
+      ? wordsOf(mark, path, theme)
+      : markOf(mark, path, rows, typeOf)
   })
+  if (table === Rows.absent) throw new Reader.FileError('data', 'a chart needs data')
+  refuseZoom(own)
   const found = all.filter((mark): mark is Found => 'kind' in mark)
+  Axes.check(opened, found)
+  // Words in the middle count for both axes, and they alone draw a chart without marks.
+  const hasWords = found.length < all.length
+  const names = new Set([
+    ...found.flatMap(({ axis }) => [axis.x, axis.y]), ...(hasWords ? ['x', 'y'] : []),
+  ])
+  const scaleOf = new Map([...names].map((name) => [
+    name, typeOf(name) ?? Axes.detect(found, name),
+  ]))
+  for (const mark of found) Rows.check(mark, (name) => scaleOf.get(name)!)
+  Marks.checkBars(found)
   const isLevel = Marks.isLevel(found)
   const axes = Object.fromEntries(
-    ['x', 'y'].map((name) => [
-      name, Axes.read(opened.get(name), typeOf(name) ?? Axes.detect(found, name)),
-    ]),
+    [...scaleOf].map(([name, scale]) => [name, Axes.read(opened.get(name), scale)]),
   )
-  for (const { own } of found) refuseValues(own)
+  check(found, names, angle)
   const context: Context = { found, isLevel, options: {}, theme }
   const layers = all.map((mark) =>
     'kind' in mark
       ? {
           layer: Reader.number(mark.own, 'layer', -1e6, 1e6),
-          mark: mark.kind.read(mark, context),
+          mark: Ways.read(mark, context),
         }
       : mark,
   )
+  // Words alone still have the two axes around them.
+  const base: Mark = (scene) => {
+    for (const name of ['x', 'y']) {
+      const track = Entries.trackOf(scene, name, linear)
+      if (!found[0]) Object.assign(track, { grid: track.grid ?? true })
+    }
+    return () => {}
+  }
   return {
     axes: frame(axes, {
-      ...circleOf(inside),
-      angle: Reader.name(inside, 'angle', ['x', 'y']),
+      ...circle,
+      angle,
       isLevel,
       isSingle: (own.value['tooltip'] as { mode?: string } | undefined)?.mode === 'mark',
       labelAngle: Reader.number(inside, 'label_angle', -720, 720),
       margin: Axes.marginOf(own),
     }),
-    data: data as readonly Row[],
-    marks: layers[1] ? [layered(...layers)] : [layers[0]!.mark],
+    data: table ?? [],
+    marks: [...(hasWords ? [base] : []), layers[1] ? layered(...layers) : layers[0]!.mark],
   }
 }
 
 export const polar: Registration = {
   file: {
-    claims: (own) => own.value['coordinates'] !== undefined,
+    claims: (file) => file?.['coordinates'] !== undefined,
+    keys: 'coordinates',
     read: (own, theme, scales) => ({ chart: read(own, theme, scales), finish: () => ({}) }),
   },
 }

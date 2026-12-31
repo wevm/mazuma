@@ -5,7 +5,7 @@ import type { explore } from '../explore.js'
 import type { Row, Scale, Theme } from '../internal/types.js'
 import type { motion } from '../motion.js'
 import type { names } from '../names.js'
-import type { Reader } from './reader.js'
+import type { Json, Reader } from './reader.js'
 
 /** A field, a number, or a fixed name or date. */
 export type Channel = number | string | { readonly value: string }
@@ -72,7 +72,9 @@ export type Registration = {
   }
   /** Reads a whole file in another way, such as one without straight axes. */
   readonly file?: {
-    readonly claims: (own: Reader) => boolean
+    readonly claims: (file: Json | null) => boolean
+    /** The keys of such a file, beside the ones of every chart. */
+    readonly keys?: string
     /** Returns the marks. `finish` changes what the other keys of the file made. */
     readonly read: (own: Reader, theme: Theme, scales: Readonly<Record<string, Scale>>) => {
       readonly chart: Pick<Chart, 'axes' | 'data' | 'marks'>

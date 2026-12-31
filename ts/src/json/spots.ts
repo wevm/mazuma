@@ -15,7 +15,7 @@ export function optionsOf({ axis, data, isUpright, own }: Found, { theme }: Cont
     data: rows === undefined ? undefined : data,
     fill: typeof fill === 'string' && isNumeric(data, fill) ? colorScale(fill) : fillOf(own, theme),
     isUpright,
-    label: labelOf(own),
+    label: labelOf(own, data),
     look: lookOf(own, theme),
     name: Reader.text(own, 'name'),
     x, x1, x2, y, y1, y2,

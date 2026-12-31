@@ -25,12 +25,12 @@ export const zoom: Registration = {
       const own = Reader.open(
         zoom === true ? {} : zoom, 'zoom', 'axis brush by drag range refit reset snap',
       )
-      const axis = Reader.name(own, 'axis', ['x', 'xy', 'y']) ?? baseOf(found, axes)
+      const stated = Reader.name(own, 'axis', ['x', 'xy', 'y'])
+      const axis = stated ?? baseOf(found, axes)
       const hasBrush = Reader.flag(own, 'brush')
+      const why = stated ? 'zoom has the y axis only' : 'only the y axis zooms'
       if (hasBrush && axis === 'y')
-        throw new Reader.FileError(
-          'zoom.brush', 'a brush moves the x axis, and only the y axis zooms',
-        )
+        throw new Reader.FileError('zoom.brush', `a brush moves the x axis, and ${why}`)
       const options = {
         axis,
         brush: hasBrush ? brush : undefined,
@@ -117,6 +117,7 @@ function endsOf(
     if (end === null) return end
     if (typeof end !== 'string')
       throw new Reader.FileError(path, 'expected a name, a number, a date, or null')
+    Reader.checkLength(path, end)
     if (scale === band ? holds(end) : scale === time && Dates.parse(end) !== undefined) return end
     const wanted = scale === band ? 'name on this axis' : scale === time ? 'date' : 'number'
     throw new Reader.FileError('zoom.range', `'${end}' is not a ${wanted}`)

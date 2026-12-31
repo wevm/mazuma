@@ -3,15 +3,18 @@ import type { Chart, Part } from '../chart.js'
 import { centered } from '../centered.js'
 import type { Row, Theme } from '../internal/types.js'
 import { layered } from '../layered.js'
+import { linear } from '../scales/linear.js'
 import { unlabeled } from '../unlabeled.js'
 import { arc, needle } from './arc.js'
 import * as Axes from './axes.js'
-import type { Context, Kind } from './disc.js'
+import { type Context, type Kind, refuseZoom } from './disc.js'
 import { flow } from './flow.js'
 import { funnel } from './funnel.js'
 import { legend } from './legend.js'
+import * as Marks from './marks.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
+import * as Rows from './rows.js'
 import { tree } from './tree.js'
 import { wordsOf } from './words.js'
 
@@ -23,35 +26,51 @@ const common =
 
 /** Reads a mark with its layer. */
 function markOf(mark: unknown, path: string, shared: Context): layered.Layer {
-  const { data, parts, theme } = shared
-  const type = (mark as Reader.Json | undefined)?.['type'] as string
-  if (type === 'text') return wordsOf(Reader.open(mark, path, 'dx dy fill layer text type'), theme)
+  const type = Reader.kindOf(mark)
+  if (type === 'text') return wordsOf(mark, path, shared.theme)
   const kind = Object.hasOwn(kinds, type) ? kinds[type]! : undefined
-  if (!kind)
-    throw new Reader.FileError(
-      `${path}.type`, `expected one of: ${Object.keys(kinds).join(', ')}, text`,
-    )
-  const own = Reader.open(mark, path, `${common} ${kind.keys}`)
-  return {
-    layer: Reader.number(own, 'layer', -1e6, 1e6),
-    mark: kind.read(own, { data: own.value['data'] ?? data, parts, theme }),
+  if (!kind) {
+    const list = 'arc, flow, funnel, needle, text, or tree'
+    const reason = `'${type}' does not fit beside round marks, use ${list}`
+    throw new Reader.FileError(`${path}.type`, reason)
   }
+  Marks.refuseCode(mark as Reader.Json, path)
+  const own = Reader.open(mark, path, `${common} ${kind.keys}`)
+  Reader.text(own, 'names')
+  const layer = Reader.number(own, 'layer', -1e6, 1e6)
+  const read = kind.read(own, shared)
+  return { layer, mark: Reader.placed(path, (scene) => {
+    const draw = read(scene)
+    return draw && Reader.placed(path, draw)
+  }) }
 }
 
-/** Returns whether a file has a mark of a kind. */
-const has = ({ value: { marks } }: Reader.Reader, names: readonly string[]) =>
-  (marks as readonly Reader.Json[]).some((mark) => names.includes(mark?.['type'] as string))
-
 export const round: Registration = {
-  chart: { keys: 'coordinates', read: () => ({}) },
   file: {
-    claims: (own) => own.value['coordinates'] === undefined && has(own, Object.keys(kinds)),
+    claims: (file) =>
+      Array.isArray(file?.['marks']) &&
+      file['marks'].some((mark) => Object.hasOwn(kinds, Reader.kindOf(mark))),
+    keys: 'coordinates',
     read(own, theme) {
-      const { data = [], legend: names, marks } = own.value
+      const { data, legend: names, marks } = own.value
       const parts: Part[] = []
+      const dataOf: Context['data'] = ({ place, value }) => {
+        if (value['data'] !== undefined) return [value['data'], place('data')]
+        if (data === undefined) throw new Reader.FileError('data', 'a chart needs data')
+        return [data, 'data']
+      }
+      // Every mark without own data reads the same table.
+      let table: readonly Row[] | undefined
+      const rows = ({ value }: Reader.Reader) => {
+        if (value['data'] !== undefined) return Rows.open(value['data'])
+        return (table ??= data === undefined ? Rows.absent : Rows.open(data))
+      }
       const found = (marks as readonly unknown[]).map((mark, i) =>
-        markOf(mark, `marks[${i}]`, { data, parts, theme }),
+        markOf(mark, `marks[${i}]`, { data: dataOf, parts, rows, theme }),
       )
+      if (table === Rows.absent) throw new Reader.FileError('data', 'a chart needs data')
+      refuseZoom(own)
+      for (const axis of Axes.open(own).values()) Axes.read(axis, linear)
       const margin = Axes.marginOf(own)
       return {
         chart: {

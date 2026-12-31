@@ -43,7 +43,8 @@ export function fillOf(own: Reader.Reader, theme: Theme): Paint | string | undef
   }
   const { color, gradient, pattern } = inside.value
   // A texture alone keeps the color that the theme picks.
-  return color === undefined && (gradient ?? pattern) !== undefined ? undefined : paintOf(inside)
+  const hasTexture = gradient !== undefined || pattern !== undefined
+  return color === undefined && hasTexture ? undefined : paintOf(inside)
 }
 
 /** Reads a gradient. `axis` measures the mark. */
@@ -59,8 +60,8 @@ function gradientOf(own: Reader.Reader, axis: string): Texture {
     throw new Reader.FileError(
       inside.place('angle'), 'a gradient over the data follows its axis, so it has no angle',
     )
-  const { stops } = inside.value
-  if (!Array.isArray(stops) || stops.length < 2 || stops.length > 32)
+  const stops = Reader.list(inside, 'stops') ?? []
+  if (stops.length < 2 || stops.length > 32)
     throw new Reader.FileError(inside.place('stops'), 'a gradient has 2 to 32 stops')
   const most = isData ? 1e100 : 1
   const colors: gradient.Stop[] = []
@@ -143,11 +144,14 @@ export function lookOf(
 
 /** Reads the lengths of a dash and of the space after it. */
 export function dashOf(own: Reader.Reader, key: string): readonly [number, number] {
-  if (!Array.isArray(own.value[key])) throw new Reader.FileError(own.place(key), 'expected a list')
-  const reason = 'expected two lengths from 0 to 100 pixels, such as [4, 3]'
-  const pair = Reader.pair(own, key, 0, 100, reason)
+  const items = Reader.list(own, key) ?? []
+  const isLength = (item: unknown) => typeof item === 'number' && item >= 0 && item <= 100
+  if (items.length !== 2 || !items.every(isLength))
+    throw new Reader.FileError(
+      own.place(key), 'expected two lengths from 0 to 100 pixels, such as [4, 3]',
+    )
+  const [on, off] = items as readonly [number, number]
   // A renderer draws each dash, so a tiny step would take a long time.
-  if (pair[0] + pair[1] < 1)
-    throw new Reader.FileError(own.place(key), 'one step takes 1 pixel or more')
-  return pair
+  if (on + off < 1) throw new Reader.FileError(own.place(key), 'one step takes 1 pixel or more')
+  return [on, off]
 }
