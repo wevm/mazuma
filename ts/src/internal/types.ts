@@ -1,5 +1,4 @@
 /** @module The types of a chart. They name each other, so they share one file. */
-import type { Stage } from '../chart.js'
 import type { Curve } from '../curve.js'
 import type { Format } from './numbers.js'
 
@@ -510,7 +509,9 @@ export type Scene = {
    * Returns the place in `stage.positions` that a pointer means. Without it, the nearest position
    * on the base axis answers.
    */
-  find?: (stage: Stage, x: number, y: number) => number
+  find?: (
+    stage: { readonly positions: readonly number[]; readonly scene: Scene }, x: number, y: number,
+  ) => number
   /** The space of the axes below the plot. Only the frame of `axes` sets it. */
   foot?: number
   readonly frame: Frame
