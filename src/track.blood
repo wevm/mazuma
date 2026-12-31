@@ -216,18 +216,19 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
             if mark.offset is .Percent { plan.tracks[v].is_percent = true }
             if mark.kind is .Bar(_) { plan.tracks[b].has_bars = true }
             if !(mark.kind is .Bar(_)) { plan.tracks[b].has_lines = true }
+            // The axis of a chart without values keeps its count of steps when they arrive.
+            let has_ends = mark.x1.is_some() || mark.y1.is_some()
+            if !is_line && !has_ends { plan.tracks[v].needs_zero = true }
             for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
                 let entry = plan.entries[i]
                 let from = entry.from
                 let to = entry.to
                 let base = entry.base
-                let is_range = entry.is_range
                 let is_missing = entry.value.is_none()
                 plan.tracks[b].include(base)
                 if is_missing { continue }
                 plan.tracks[v].include(to)
                 if !is_line || entry_is_stacked(plan, i) { plan.tracks[v].include(from) }
-                if !is_line && !is_range { plan.tracks[v].needs_zero = true }
             }
             continue
         }

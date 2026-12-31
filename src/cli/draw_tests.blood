@@ -304,6 +304,18 @@ test "a chart without values has no key number" {
     }
 }
 
+test "the axis of level bars keeps its steps when the values arrive" {
+    let options = r#""width":1200"#
+    let empty = r#""data":[{"k":"a","v":null}]"#
+    let bar = r#"{"type":"bar","y":"k","x":"v"}"#
+    let level = serve(["draw"], "{${options},${empty},\"marks\":[${bar}]}")?
+    let zero = r#""data":[{"k":"a","v":0}]"#
+    let full = serve(["draw"], "{${options},${zero},\"marks\":[${bar}]}")?
+    for name in [">0.2</text>", ">0.5</text>", ">0.6</text>", ">1</text>"] {
+        assert level.out.contains(name) == full.out.contains(name)
+    }
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1
