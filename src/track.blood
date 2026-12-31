@@ -13,11 +13,11 @@ pub struct Track {
     is_level: bool
     kind: Kind
     /// The names of a category axis.
-    names: Index
+    names: sanguine.names.Index
     /// The distinct positions of bars, lines, and areas.
     keys: Keys
     /// The places of bars beside each other.
-    slots: Index
+    slots: sanguine.names.Index
     lo: f64 = std.f64.INFINITY
     hi: f64 = std.f64.NEG_INFINITY
     /// Whether a mark without a base axis has a position here.
@@ -49,10 +49,10 @@ priv fn path_of(track: Track) -> str { "axes.${track.options.name}" }
 
 /// Makes one track for each axis that a mark uses, and finds the axes of each mark.
 priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
-    let names = new_index()
+    let names = sanguine.names.Index.new()
     for mark in chart.marks {
         for name in [mark.axis_x.clone(), mark.axis_y.clone()] {
-            let at = place_name(mut names, name)
+            let at = names.place(name)
             if at < plan.tracks.len() { continue }
             let options = if chart.axis(name) is .Some(i) {
                 chart.axes[i].clone()
@@ -63,21 +63,22 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
                 fail refuse("axes", "a mark uses the axis '${name}', and axes does not list it")
             }
             plan.tracks.push(Track {
-                options, is_level: name.starts_with("x"), kind: .Category, names: new_index(),
-                keys: Keys { rest: new_index() }, slots: new_index(),
+                options, is_level: name.starts_with("x"), kind: .Category,
+                names: sanguine.names.Index.new(),
+                keys: Keys { rest: sanguine.names.Index.new() }, slots: sanguine.names.Index.new(),
             })
         }
     }
     for axis in chart.axes {
-        if names.places.lookup(axis.name).is_none() {
+        if names.find(axis.name).is_none() {
             fail refuse("axes.${axis.name}", "no mark uses this axis")
         }
     }
     for m in 0..chart.marks.len() {
         let mark = chart.marks[m]
         let is_upright = grows_up(chart, m)?
-        let x = place_name(mut names, mark.axis_x)
-        let y = place_name(mut names, mark.axis_y)
+        let x = names.place(mark.axis_x)
+        let y = names.place(mark.axis_y)
         plan.places.push(.{ x, y, is_upright })
     }
     for t in 0..plan.tracks.len() { plan.tracks[t].kind = find_kind(chart, plan, t)? }
@@ -178,7 +179,7 @@ priv fn find_place(
     mut track: Track, cell: sanguine.table.Cell, name: str, row: u64, path: str,
 ) -> Option<f64> fails { sanguine.Error } {
     if track.kind is .Category {
-        return .Some(place_name(mut track.names, cell_text(cell)).to_f64())
+        return .Some(track.names.place(cell_text(cell)).to_f64())
     }
     match cell {
         .Empty => .None,

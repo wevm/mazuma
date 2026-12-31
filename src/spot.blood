@@ -106,7 +106,7 @@ priv fn find_position(
     }
     if plan.tracks[t].kind is .Category {
         let name = match channel { .Number(value) => plain_text(value), _ => channel_name(channel) }
-        let found = plan.tracks[t].names.places.lookup(name)
+        let found = plan.tracks[t].names.find(name)
         if found is .Some(at) { return .Some(at.to_f64()) }
         fail refuse(path, "no category '${name}'")
     }

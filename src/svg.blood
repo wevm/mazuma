@@ -175,21 +175,13 @@ priv fn push_def(
         }
     }
     let name = std.bytes.Bytes.from_vec(std.bytes.of_str("sg-"))
-    name.push_hex(hash(body), 16, .Lower)
+    name.push_hex(sanguine.names.hash(body), 16, .Lower)
     assert name.len() == 19
     let text = name.to_str() ?? ""
     out.push_str("<${element} id=\"${text}\"")
     out.push_bytes(body)
     out.push_str("</${element}>")
     text
-}
-
-/// Returns the FNV-1a hash of a text. See http://www.isthe.com/chongo/tech/comp/fnv.
-@overflow(wrap)
-pub fn hash(text: [u8]) -> u64 {
-    let total: u64 = 0xCBF29CE484222325
-    for byte in text { total = (total ^ byte.to_u64()) * 0x100000001B3 }
-    total
 }
 
 @inline(never)

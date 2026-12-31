@@ -310,13 +310,13 @@ priv fn group_stops(
     let is_level = place.is_upright
     let is_cut = false
     for zoomed in plan.zoomed { if zoomed.range != zoomed.full { is_cut = true } }
-    let index = new_index()
+    let known = Keys { rest: sanguine.names.Index.new() }
     let groups: Vec<Vec<u64>> = []
     for i in 0..found.len {
         if found[i].along.is_nan() { continue }
         // Marks on two axes meet when they share a pixel.
-        let key = if is_shared { key_of((found[i].along * 100.0).round()) } else { "${i}" }
-        let at = place_name(mut index, key)
+        let at = groups.len()
+        if is_shared { at = known.place((found[i].along * 100.0).round()) }
         if at == groups.len() { groups.push([]) }
         groups[at].push(i)
     }

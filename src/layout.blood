@@ -106,7 +106,7 @@ priv fn describe_axis(track: Track, scale: sanguine.scale.Scale) -> sanguine.sce
     }
     sanguine.scene.Axis {
         name: track.options.name.clone(), kind, domain: (track.lo, track.hi),
-        range: scale.range(), names: track.names.names.clone(),
+        range: scale.range(), names: track.names.list.clone(),
         ticks: [tick.at for tick in track.ticks],
     }
 }
@@ -216,8 +216,8 @@ priv fn natural_height(plan: Plan, theme: sanguine.theme.Theme, width: f64, rest
     let rows = 0.0
     for track in plan.tracks {
         if track.is_level || !(track.kind is .Category) { continue }
-        let slots = std.num.max(track.slots.names.len(), 1).to_f64().sqrt()
-        rows = std.f64.max(rows, track.names.names.len().to_f64() * slots * theme.space.row)
+        let slots = std.num.max(track.slots.list.len(), 1).to_f64().sqrt()
+        rows = std.f64.max(rows, track.names.list.len().to_f64() * slots * theme.space.row)
     }
     // A narrow chart keeps its marks tall enough to compare them.
     let natural = if rows > 0.0 { std.f64.max(rows, 80.0) + rest }
@@ -406,7 +406,7 @@ priv fn has_top_title(plan: Plan) -> bool {
 /// Returns the names on the first base axis.
 priv fn base_names(plan: Plan) -> Vec<str> {
     for track in plan.tracks {
-        if track.kind is .Category { return track.names.names.clone() }
+        if track.kind is .Category { return track.names.list.clone() }
     }
     []
 }
@@ -471,7 +471,7 @@ pub fn position_name(track: Track, at: f64) -> str {
     match track.kind {
         .Category => {
             let index = at.to_u64()
-            if index < track.names.names.len() { track.names.names[index].clone() } else { "" }
+            if index < track.names.list.len() { track.names.list[index].clone() } else { "" }
         }
         .Number(_) => plain_text(at),
         .Time => {

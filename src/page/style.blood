@@ -137,7 +137,7 @@ priv fn describe_theme(theme: sanguine.theme.Theme, has_zoom: bool) -> (str, str
     push_number(mut rules, "stroke-width:", theme.hover.line)
     rules.push_byte('}')
     let name = std.bytes.Bytes.from_vec(std.bytes.of_str("sg-"))
-    name.push_hex(sanguine.svg.hash(rules), 16, .Lower)
+    name.push_hex(sanguine.names.hash(rules), 16, .Lower)
     let out = std.bytes.Bytes.new()
     // The first bracket closes a rule that never opened.
     for byte in rules.view_of()[1..] {

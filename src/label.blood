@@ -176,7 +176,7 @@ priv fn label_entry(
     if is_bar && !is_fixed_place(label) {
         // A label wider than its bar would touch the next one.
         let width = sanguine.text.width(text, style.face())
-        let is_alone = plan.tracks[base_track(place)].slots.names.len() <= 1
+        let is_alone = plan.tracks[base_track(place)].slots.list.len() <= 1
         let band = if is_alone { step / 0.68 } else { step }
         if place.is_upright && width > band || !place.is_upright && step < style.size { return }
     }

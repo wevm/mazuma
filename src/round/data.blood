@@ -187,7 +187,7 @@ priv fn read_flow(
         curve: r.number("curve", 0.0, 1.0)? ?? 0.5,
         is_justified: r.choice("align", ["justify", "start"])? != Option.Some(1),
     }
-    let places: Map<str, u64> = Map.new()
+    let places = Places {}
     let path = data.1.clone()
     let rows: Vec<std.json.Value> = []
     let is_open = false
@@ -200,7 +200,7 @@ priv fn read_flow(
         let nodes = own.list("nodes")? ?? []
         for i in 0..nodes.len() {
             let name = read_word(nodes[i], r.text("names")? ?? "name", "${path}.nodes[${i}]")?
-            if places.lookup(name).is_none() { places.insert(name.clone(), i) }
+            places.add(name, i)
             flow.names.push(name)
         }
         rows = own.list("links")? ?? []
@@ -222,9 +222,20 @@ priv fn read_flow(
     flow
 }
 
+/// The first node with each name. Two nodes can have one name.
+priv struct Places {
+    names: sanguine.names.Index = sanguine.names.Index.new()
+    nodes: Vec<u64> = []
+}
+
+priv fn Places.add(mut places: Places, name: str, node: u64) {
+    if places.names.place(name) == places.nodes.len() { places.nodes.push(node) }
+    assert places.nodes.len() == places.names.list.len()
+}
+
 /// Returns the node at one end of a link: a name, or a place in the list of nodes.
 priv fn find_node(
-    link: std.json.Value, key: str, path: str, mut flow: Flow, mut places: Map<str, u64>,
+    link: std.json.Value, key: str, path: str, mut flow: Flow, mut places: Places,
     is_open: bool,
 ) -> u64 fails { sanguine.Error } {
     if !(link is .Object { .. }) { fail sanguine.reader.refuse(path, "expected an object") }
@@ -236,14 +247,14 @@ priv fn find_node(
     }
     let name = read_word(link, key, path)?
     if name.is_empty() { fail sanguine.reader.refuse("${path}.${key}", "expected a node") }
-    if places.lookup(name) is .Some(at) { return at }
+    if places.names.find(name) is .Some(at) { return places.nodes[at] }
     if !is_open {
         let known = std.num.min(flow.names.len(), LIST_MAX)
         let list = std.text.join(flow.names[0..known].to_vec(), ", ")
         fail sanguine.reader.refuse("${path}.${key}", "no node '${name}', the data has: ${list}")
     }
     let at = flow.names.len()
-    places.insert(name.clone(), at)
+    places.add(name, at)
     flow.names.push(name)
     at
 }

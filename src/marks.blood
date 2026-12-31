@@ -27,7 +27,7 @@ pub fn divide_band(
     track: Track, scale: sanguine.scale.Scale, bar: sanguine.chart.Bar,
     look: sanguine.theme.Bar,
 ) -> Slots {
-    let count = std.num.max(track.slots.names.len(), 1).to_f64()
+    let count = std.num.max(track.slots.list.len(), 1).to_f64()
     let band = scale.unit() * track.band
     let share = bar.width ?? (if count > 1.0 { look.group_share } else { look.share })
     let inner = band * share

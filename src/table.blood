@@ -119,19 +119,14 @@ pub fn Table.is_dates(table: Table, column: u64) -> bool {
 pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } {
     let .List { items } = value else { fail refuse("data must be a list of objects") }
     if items.len() > ROWS_MAX { fail refuse("data has more than ${ROWS_MAX} rows") }
-    let columns: Map<str, u64> = Map.new()
-    let names: Vec<str> = []
+    let columns = sanguine.names.Index.new()
     let line: u64 = 0
     for item in items.view_of() {
         line += 1
         let .Object { keys, .. } = item else { fail refuse("row ${line} is not an object") }
-        for key in keys.view_of() {
-            if columns.contains(key) { continue }
-            columns.insert(key.clone(), names.len())
-            names.push(key.clone())
-        }
+        for key in keys.view_of() { let _ = columns.place(key) }
     }
-    let table = Table.new(names)?
+    let table = Table.new(columns.list)?
     for item in items.view_of() { table.push_row(read_row(item, columns)?)? }
     assert table.rows == items.len()
     table
@@ -139,13 +134,13 @@ pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } 
 
 priv fn read_row(
     item: std.json.Value,
-    columns: Map<str, u64>,
+    columns: sanguine.names.Index,
 ) -> Vec<Cell> fails { sanguine.Error } {
     let .Object { keys, values } = item else { return [] }
     let cells: Vec<Cell> = []
-    for _ in 0..columns.len() { cells.push(.Empty) }
+    for _ in 0..columns.list.len() { cells.push(.Empty) }
     for i in 0..keys.len() {
-        let column = columns.lookup(keys[i]) ?? 0
+        let column = columns.find(keys[i]) ?? 0
         cells[column] = match values[i] {
             .Null => .Empty,
             .Bool { value } => .Text(if value { "true" } else { "false" }),
@@ -157,7 +152,7 @@ priv fn read_row(
             }
         }
     }
-    assert cells.len() == columns.len()
+    assert cells.len() == columns.list.len()
     cells
 }
 

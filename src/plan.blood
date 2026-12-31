@@ -7,20 +7,6 @@ pub const ITEMS_MAX: u64 = 100_000
 /// The largest number of series in one chart.
 pub const SERIES_MAX: u64 = 256
 
-/// Finds positions for names in their first order.
-pub struct Index { places: Map<str, u64>, names: Vec<str> = [] }
-
-pub fn new_index() -> Index { Index { places: Map.new() } }
-
-pub fn place_name(mut index: Index, name: str) -> u64 {
-    if index.places.lookup(name) is .Some(at) { return at }
-    let at = index.names.len()
-    index.places.insert(name.clone(), at)
-    index.names.push(name.clone())
-    assert index.places.len() == index.names.len()
-    at
-}
-
 /// Finds places for numbers in their first order. Rows usually rise along the base axis, and a
 /// lookup of text for each of them takes most of the time of a large chart.
 pub struct Keys {
@@ -30,7 +16,7 @@ pub struct Keys {
     /// The place that the next number probably has. A second series repeats the first one.
     next: u64 = 0
     /// The places after a number that fell.
-    rest: Index
+    rest: sanguine.names.Index
 }
 
 pub fn Keys.place(mut keys: Keys, number: f64) -> u64 {
@@ -47,11 +33,11 @@ pub fn Keys.place(mut keys: Keys, number: f64) -> u64 {
             return at
         }
         keys.is_rising = false
-        for i in 0..count { let _ = place_name(mut keys.rest, key_of(keys.values[i])) }
+        for i in 0..count { let _ = keys.rest.place(key_of(keys.values[i])) }
     }
-    at = place_name(mut keys.rest, key_of(value))
+    at = keys.rest.place(key_of(value))
     if at == count { keys.values.push(value) }
-    assert keys.values.len() == keys.rest.names.len()
+    assert keys.values.len() == keys.rest.list.len()
     at
 }
 
@@ -113,9 +99,9 @@ pub struct Spot {
 pub struct Plan {
     tracks: Vec<Track> = []
     series: Vec<sanguine.scene.Series> = []
-    names: Index
+    names: sanguine.names.Index
     /// The names of slots and stacks.
-    stacks: Index
+    stacks: sanguine.names.Index
     entries: Vec<Entry> = []
     spots: Vec<Spot> = []
     /// The parts of `entries` and `spots` that belong to each mark.
@@ -167,7 +153,9 @@ pub fn count_values(chart: sanguine.chart.Chart) -> u64 {
 }
 
 /// Returns a plan without values, for a chart that names its series itself.
-pub fn empty_plan() -> Plan { Plan { names: new_index(), stacks: new_index() } }
+pub fn empty_plan() -> Plan {
+    Plan { names: sanguine.names.Index.new(), stacks: sanguine.names.Index.new() }
+}
 
 /// Reads the values of every mark, and stacks them.
 pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
@@ -264,8 +252,8 @@ priv fn find_owner(
     if source.fill.is_some() && (mark.is_flat || !is_split) { slot = "${m}\n${name}" }
     if mark.stack is .Some(shared) { slot = "stack\n${shared}" }
     if source.group is .Some(column) { slot = "${slot}\n${cell_text(data.cell(column, row))}" }
-    let owner = Owner { series, stack: place_name(mut plan.stacks, "${base}\n${slot}") }
-    if is_bar { owner.slot = place_name(mut plan.tracks[base].slots, slot) }
+    let owner = Owner { series, stack: plan.stacks.place("${base}\n${slot}") }
+    if is_bar { owner.slot = plan.tracks[base].slots.place(slot) }
     owner
 }
 
@@ -329,7 +317,7 @@ pub fn add_series(
         .Series(index) => "series ${index}",
     }
     let key = if is_field { "field\n${name}" } else { "${owner}\n${fixed}\n${name}" }
-    let at = place_name(mut plan.names, key)
+    let at = plan.names.place(key)
     if at < plan.series.len() { return at }
     let sample = match mark.kind {
         .Line(_) => sanguine.scene.Sample.Line,
@@ -337,7 +325,7 @@ pub fn add_series(
         _ => sanguine.scene.Sample.Box,
     }
     plan.series.push(.{ name: name.clone(), fill: mark.fill.clone(), sample, mark: m })
-    assert plan.series.len() == plan.names.names.len()
+    assert plan.series.len() == plan.names.list.len()
     at
 }
 
@@ -418,7 +406,7 @@ priv fn read_channel_value(
 
 /// Gives a missing part of a connected stack no height. The parts above it then stay in one piece.
 priv fn fill_gaps(chart: sanguine.chart.Chart, mut plan: Plan, width: u64) {
-    let has_part = Vec.filled<bool>(plan.stacks.names.len() * width, false)
+    let has_part = Vec.filled<bool>(plan.stacks.list.len() * width, false)
     for entry in plan.entries {
         if entry.value.is_some() { has_part[entry.stack * width + entry.key] = true }
     }
@@ -438,7 +426,7 @@ priv fn fill_gaps(chart: sanguine.chart.Chart, mut plan: Plan, width: u64) {
 priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
     let width: u64 = 1
     for track in plan.tracks { width = std.num.max(width, track.keys.values.len()) }
-    let cells = plan.stacks.names.len() * width
+    let cells = plan.stacks.list.len() * width
     if cells > ITEMS_MAX * 16 {
         fail refuse("marks", "the chart has too many positions and series")
     }
@@ -478,7 +466,7 @@ priv fn move_baselines(
     chart: sanguine.chart.Chart, mut plan: Plan, tops: [f64], width: u64,
 ) {
     let shifts = Vec.filled<f64>(tops.len, 0.0)
-    let is_moved = Vec.filled<bool>(plan.stacks.names.len(), false)
+    let is_moved = Vec.filled<bool>(plan.stacks.list.len(), false)
     for m in 0..chart.marks.len() {
         let span = plan.entry_spans[m]
         if span.0 == span.1 { continue }
@@ -506,7 +494,7 @@ priv fn move_baselines(
 /// Finds the baseline with the least weighted change of slope. See Byron and Wattenberg, "Stacked
 /// Graphs: Geometry and Aesthetics", 2008.
 priv fn wiggle(plan: Plan, s: u64, width: u64, mut shifts: Vec<f64>) {
-    assert s < plan.stacks.names.len()
+    assert s < plan.stacks.list.len()
     // The layer of a series is the count of series before it that have a part in this stack.
     let places = Vec.filled<u64>(plan.series.len() + 1, 0)
     for entry in plan.entries { if entry.stack == s { places[entry.series + 1] = 1 } }

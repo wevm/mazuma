@@ -1,0 +1,64 @@
+/// Names in the order of their first use. With this table in place of the map of the standard
+/// library, each WebAssembly library is 2 kB smaller with gzip.
+namespace sanguine.names
+
+/// The place of each name, in a table that has space for twice as many.
+pub struct Index {
+    pub list: Vec<str> = []
+    /// The place of a name plus one, or 0 for a free slot. The count of slots is a power of two.
+    priv slots: Vec<u64> = []
+}
+
+pub fn Index.new() -> Index { Index {} }
+
+/// Returns the place of a name, or `.None` for an unknown one.
+pub fn Index.find(index: Index, name: str) -> Option<u64> {
+    if index.slots.is_empty() { return .None }
+    let found = index.slots[index.slot_of(name)]
+    if found == 0 { .None } else { .Some(found - 1) }
+}
+
+/// Returns the place of a name, and adds it when it is new.
+pub fn Index.place(mut index: Index, name: str) -> u64 {
+    let count = index.list.len()
+    if count * 2 >= index.slots.len() { index.grow() }
+    let slot = index.slot_of(name)
+    if index.slots[slot] > 0 { return index.slots[slot] - 1 }
+    index.slots[slot] = count + 1
+    index.list.push(name.clone())
+    assert index.list.len() * 2 <= index.slots.len()
+    count
+}
+
+/// Doubles the slots.
+priv fn Index.grow(mut index: Index) {
+    let count = std.num.max(index.slots.len() * 2, 8)
+    index.slots = Vec.filled<u64>(count, 0)
+    for at in 0..index.list.len() {
+        let slot = index.slot_of(index.list[at])
+        index.slots[slot] = at + 1
+    }
+    assert index.list.len() * 2 < count
+}
+
+/// Returns the slot of a name, or the free one where it belongs. Half of the slots are free, so the
+/// search ends.
+priv fn Index.slot_of(index: Index, name: str) -> u64 {
+    let count = index.slots.len()
+    assert count > 0
+    let slot = hash(name) % count
+    for _ in 0..count {
+        let found = index.slots[slot]
+        if found == 0 || index.list[found - 1] == name { break }
+        slot = (slot + 1) % count
+    }
+    slot
+}
+
+/// Returns the FNV-1a hash of a text. See http://www.isthe.com/chongo/tech/comp/fnv.
+@overflow(wrap)
+pub fn hash(text: [u8]) -> u64 {
+    let total: u64 = 0xCBF29CE484222325
+    for byte in text { total = (total ^ byte.to_u64()) * 0x100000001B3 }
+    total
+}

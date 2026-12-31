@@ -6,11 +6,11 @@ namespace sanguine.layout
 /// nothing.
 pub fn keep_colors(order: [str], mut series: Vec<sanguine.scene.Series>) {
     if order.len == 0 { return }
-    let index = new_index()
-    for name in order { let _ = place_name(mut index, name) }
-    let is_taken = Vec.filled<bool>(index.names.len() + series.len(), false)
+    let index = sanguine.names.Index.new()
+    for name in order { let _ = index.place(name) }
+    let is_taken = Vec.filled<bool>(index.list.len() + series.len(), false)
     for i in 0..series.len() {
-        let .Some(place) = index.places.lookup(series[i].name) else { continue }
+        let .Some(place) = index.find(series[i].name) else { continue }
         // Two series can have one name, and the second one takes a free place.
         if is_taken[place] { continue }
         series[i].hue = .Some(place)

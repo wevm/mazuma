@@ -162,7 +162,7 @@ priv fn keep_labels(
     // A name keeps or loses its label by its place among all names, so that a pan moves the labels.
     let is_list = track.is_cut && track.kind is .Category
     let first: u64 = if is_list { track.ticks[0].at.to_u64() } else { 0 }
-    let after: u64 = if is_list { track.names.names.len() - first - count } else { 0 }
+    let after: u64 = if is_list { track.names.list.len() - first - count } else { 0 }
     let kept = Vec.filled<bool>(count, false)
     let gap = track.options.min_gap ?? (if track.is_level { 4.0 } else { 0.0 })
     let taken = Taken { is_level: track.is_level, gap }

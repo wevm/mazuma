@@ -30,14 +30,14 @@ priv fn category_domain(mut track: Track) fails { sanguine.Error } {
     if !is_open || options.tick_step.is_some() || !options.tick_values.is_empty() {
         fail refuse(path_of(track), "an axis with names takes no domain and no ticks")
     }
-    let count = track.names.names.len()
+    let count = track.names.list.len()
     let last = std.num.max(count, 1).to_f64() - 1.0
     track.band = 1.0
     // Lines start at the edge of the plot. Every other mark needs space around its name.
     let is_tight = is_line_axis(track) && count > 1
     track.lo = if is_tight { 0.0 } else { -0.5 }
     track.hi = if is_tight { last } else { last + 0.5 }
-    for i in 0..count { track.ticks.push(.{ at: i.to_f64(), label: track.names.names[i].clone() }) }
+    for i in 0..count { track.ticks.push(.{ at: i.to_f64(), label: track.names.list[i].clone() }) }
 }
 
 /// Returns whether nothing but lines and areas uses the axis as a base.

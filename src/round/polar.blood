@@ -37,7 +37,7 @@ priv fn Wheel.band(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool) -> f64 
     let track = plan.tracks[if is_angle { w.angle } else { w.radius }]
     let length = if is_angle { w.sweep().abs() } else { w.outer - w.inner }
     if track.kind is .Category {
-        let count = std.num.max(track.names.names.len(), 1).to_f64()
+        let count = std.num.max(track.names.list.len(), 1).to_f64()
         if is_angle && w.is_tight && !w.is_whole() { return length / std.f64.max(count - 1.0, 1.0) }
         return length / count
     }
@@ -317,7 +317,7 @@ priv fn place_rings(
         lengthen(mut slice, entry.value ?? 0.0, bar.min_length, is_ring)
         let is_part = is_inner || !entry.is_outer
         let has_gap = bar.gap.is_none() && (is_ring && is_part || !is_ring && slots.step > 0.0
-            && plan.tracks[base].slots.names.len() > 1)
+            && plan.tracks[base].slots.list.len() > 1)
         let radius = bar.radius ?? (if is_part { 0.0 } else { theme.bar.radius })
         let piece = Piece {
             fact: entry_fact(plan, i), slice, gap: if has_gap { theme.bar.stack_gap } else { 0.0 },

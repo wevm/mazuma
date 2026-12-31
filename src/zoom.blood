@@ -61,7 +61,7 @@ priv fn show_range(
         if plan.tracks[other].is_level == track.is_level { plan.tracks[other].is_held = true }
     }
     let is_named = track.kind is .Category
-    let last = std.num.max(track.names.names.len(), 1).to_f64() - 1.0
+    let last = std.num.max(track.names.list.len(), 1).to_f64() - 1.0
     let full: (f64, f64) = if is_named { (0.0, last) } else { (track.lo, track.hi) }
     let zoomed = Zoomed { track: t, full, range: full, least: least_span(track, is_snapped) }
     if range is .Some(wanted) { zoomed.range = settle_range(track, wanted, zoomed, is_snapped)? }
@@ -93,7 +93,7 @@ priv fn shape_of(track: Track) -> sanguine.scale.Shape {
 /// Returns the shortest range of an axis. A line needs two names, and a bar stands alone.
 priv fn least_span(track: Track, is_snapped: bool) -> f64 {
     if track.kind is .Category {
-        let is_pair = track.lo == 0.0 && track.names.names.len() > 1 && !is_snapped
+        let is_pair = track.lo == 0.0 && track.names.list.len() > 1 && !is_snapped
         return if is_pair { 1.0 } else { 0.0 }
     }
     let span = track.hi - track.lo
@@ -135,7 +135,7 @@ priv fn find_edge(
         .Number(value) => value,
         .Text(text) => {
             if track.kind is .Category {
-                if track.names.places.lookup(text) is .Some(at) { return at.to_f64() }
+                if track.names.find(text) is .Some(at) { return at.to_f64() }
                 fail refuse("zoom.range", "'${text}' is not a name on this axis")
             }
             if track.kind is .Time && sanguine.date.parse(text) is .Some(time) { return time }
