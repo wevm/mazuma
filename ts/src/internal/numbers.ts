@@ -46,7 +46,7 @@ export function write(value: number, places: number, unit = ''): string {
     const exponent = decade(size * 1.0000000000000002, 1)
     value /= power(exponent)
     places = 1
-    unit = `e${exponent}${unit}`
+    unit = 'e' + exponent + unit
   }
   return digitsOf(value, places).replace(/\.?0*$/, '') + unit
 }

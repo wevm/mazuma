@@ -12,8 +12,9 @@ export function placeHeader(
   const push: Push = (text, type, fill) => {
     if (!text) return
     const [size, line] = type
-    const words = Text.fit(text, type, width - pad * 2)
-    Text.write(scene, words, pad, y + line / 2 + size * 0.35, type, { fill })
+    Text.write(
+      scene, Text.fit(text, type, width - pad * 2), pad, y + line / 2 + size * 0.35, type, { fill },
+    )
     y += line
   }
   const show = summary?.(scene)

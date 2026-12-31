@@ -17,7 +17,6 @@ export function place(chart: Chart, width: number): Scene {
     ...chart,
     below: 0,
     hang: 0,
-    items: 'without data',
     lasts: new Map(),
     names: new Map(),
     series: [],
@@ -30,7 +29,7 @@ export function place(chart: Chart, width: number): Scene {
   } as unknown as Scene
   const drawings = marks.map((mark) => mark(scene))
   for (const track of Object.values(scene.tracks)) track.scale.fit(track, scene)
-  scene.title = describe(scene, chart.title)
+  scene.title = describe(scene)
   for (const draw of [scene.frame(scene, chart), ...drawings]) draw()
   scene.settle?.()
   scene.shapes.push(...scene.texts)
@@ -38,14 +37,14 @@ export function place(chart: Chart, width: number): Scene {
 }
 
 /** Returns one sentence that says what the chart holds. */
-function describe(scene: Scene, title?: string): string {
-  const { kind, series, sources: [source] } = scene
-  const subject = title ? `${title}, ${kind!.toLowerCase()}` : kind
+function describe(scene: Scene): string {
+  const { kind, series, sources: [source], title } = scene
+  const subject = title ? title + ', ' + kind!.toLowerCase() : kind
   const all = entriesOf(scene)
-  if (!all[0]) return `${subject} ${scene.items}`
+  if (!all[0]) return `${subject} ${scene.items ?? 'without data'}`
   const [base, { format = Numbers.plain }] = source!
   const sorted = all.map((entry) => entry.value).sort((a, b) => a - b)
-  const nameOf = ({ at }: Entry) => base.scale.name(base, at)
+  const nameOf = (entry: Entry) => base.scale.name(base, entry.at)
   const join = <item>(items: readonly item[], write: (item: item) => string) =>
     `${write(items[0]!)} to ${write(items.at(-1)!)}`
   return (

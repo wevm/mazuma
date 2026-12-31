@@ -31,7 +31,7 @@ export const semibold = /* @__PURE__ */ read(
 function advance(letter: string, letters: Letters): number {
   const code = letter.codePointAt(0)!
   if (code < 32) return 0
-  return code >= 0x1100 && (code < 0x1e00 || code >= 0x2e80) ? 1050 : letters(code)
+  return (code < 0x1e00 ? code >= 0x1100 : code >= 0x2e80) ? 1050 : letters(code)
 }
 
 /** Returns the width of a line in pixels. */
@@ -43,15 +43,15 @@ export function width(line: string, [size, , letters = regular]: Type): number {
 
 /** Returns the line, or as much of it as fits with an ellipsis. */
 export function fit(line: string, type: Type, limit: number): string {
-  if (width(line, type) <= limit) return line
   const [size, , letters = regular] = type
-  const room = (limit * 1000) / size - letters(0x2026)
   let used = 0
   let start = ''
   for (const letter of line) {
     used += advance(letter, letters)
-    if (used <= room) start += letter
+    // The ellipsis needs space too.
+    if (used <= (limit * 1000) / size - letters(0x2026)) start += letter
   }
+  if ((used * size) / 1000 <= limit) return line
   return start && `${start.trim()}…`
 }
 

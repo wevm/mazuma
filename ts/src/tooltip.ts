@@ -38,8 +38,8 @@ export const tooltip = (): Part => (stage) => {
 
   root.onpointermove = root.onpointerdown = ({ offsetX, offsetY }) => {
     const { isLevel, sources: [source] } = stage.scene
-    const pointer = isLevel ? offsetY : offsetX
-    const far = (i: number) => Math.abs(Track.px(source![0], stage.positions[i]!) - pointer)
+    const far = (i: number) =>
+      Math.abs(Track.px(source![0], stage.positions[i]!) - (isLevel ? offsetY : offsetX))
     stage.select!(
       stage.scene.find?.(stage, offsetX, offsetY) ??
         stage.positions.reduce((near, _, i) => (far(i) < far(near) ? i : near), 0),
@@ -55,8 +55,7 @@ export const tooltip = (): Part => (stage) => {
 
   return () => {
     const { background, font, label } = stage.scene.theme
-    const all = entriesOf(stage.scene).map(({ at }) => at)
-    stage.positions = [...new Set(all)].sort((a, b) => a - b)
+    stage.positions = [...new Set(entriesOf(stage.scene).map(({ at }) => at))].sort((a, b) => a - b)
     panel.style.cssText =
       'position:absolute;pointer-events:none;transition:opacity .2s;' +
       'white-space:pre;padding:8px 12px;' +

@@ -35,10 +35,9 @@ export const bar =
       entry.slot = Track.place(base.slots, place)
       // Values above zero grow up from the last one, and values below zero grow down.
       const key = `${place} ${entry.at} ${entry.value < 0}`
-      const last = lasts.get(key)
-      if (last && !entry.isRange) {
-        entry.from = last.to
-        entry.to += last.to
+      if (!entry.isRange) {
+        entry.from = lasts.get(key)?.to ?? 0
+        entry.to += entry.from
       }
       lasts.set(key, entry)
       values.lo = Math.min(values.lo, entry.to)

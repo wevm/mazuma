@@ -3,7 +3,7 @@ import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
-import type { Frame, Scene } from './types.js'
+import type { Frame, Paint, Scene } from './types.js'
 
 /** The space between the card and its content, and between the plot and its labels. */
 const pad = 20
@@ -19,12 +19,9 @@ const widthsOf = ({ hidden, labels }: Track.Track): readonly number[] =>
 
 /** Adds a line across the plot. */
 function rule(
-  { shapes, theme }: Scene, isZero: boolean, x1: number, y1: number, x2: number, y2: number,
+  { shapes }: Scene, stroke: Paint, x1: number, y1: number, x2: number, y2: number,
 ): void {
-  shapes.push([
-    'line',
-    { x1, y1, x2, y2, 'stroke-width': 1, stroke: isZero ? theme.baseline : theme.grid },
-  ])
+  shapes.push(['line', { x1, y1, x2, y2, 'stroke-width': 1, stroke }])
 }
 
 /** Adds a label. */
@@ -56,12 +53,13 @@ export const upright: Frame = (scene, heading) => {
       { x: 0, y: 0, width, height: scene.height, rx: 0, fill: theme.background },
     ])
     writeNames(scene, base!)
-    const { grid = true, hidden, labels } = values!
+    const { grid = true, hidden } = values!
     /** The top of the last label. */
     let last = Infinity
-    for (const [text, value] of labels) {
+    for (const [text, value] of values!.labels) {
       const y = Track.px(values!, value)
-      if (grid || (!value && !hidden)) rule(scene, !value, pad, y, pad + across, y)
+      if (grid || (!value && !hidden))
+        rule(scene, value ? theme.grid : theme.baseline, pad, y, pad + across, y)
       if (hidden || last < y + line / 2) continue
       last = y - line / 2
       write(scene, text, pad + across + gap, y + size * 0.35)
@@ -89,7 +87,7 @@ function writeNames(scene: Scene, track: Track.Track): void {
   let last = -Infinity
   for (const [name, value] of labels) {
     const at = Track.px(track, value)
-    if (grid) rule(scene, false, at, y, at, y + down)
+    if (grid) rule(scene, scene.theme.grid, at, y, at, y + down)
     // The place among all names decides, so a range does not change it.
     if (hidden || value % step) continue
     let most = across
