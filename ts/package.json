@@ -13,7 +13,8 @@
   "sideEffects": false,
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./json": "./src/json.ts"
   },
   "scripts": {
     "check:types": "tsc"
