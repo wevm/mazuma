@@ -177,7 +177,7 @@ export function drawCard({ height, shapes, theme, width }: Scene): void {
   const [x, y, wide, high] = inset([0, 0, width, height], edge)
   const pen = edge > 0 && { 'stroke-width': edge, stroke: theme.baseline }
   const box = { x, y, width: wide, height: high, rx: radius }
-  shapes.push(['rect', { ...box, ...(pen || {}), fill: theme.background }])
+  shapes.push(['rect', { ...box, ...pen, fill: theme.background }])
 }
 
 /** Draws the gridlines of an axis, and its line at zero. */

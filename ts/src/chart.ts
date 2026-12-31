@@ -114,7 +114,7 @@ export type Stage = {
    * tooltip sets it, and a part after the tooltip can wrap it. A wrapper passes every argument on.
    * `row` is one value of the position, for a tooltip that marks it.
    */
-  select?: (index: number, row?: number | undefined) => string
+  select?: (index: number, row?: number  ) => string
   /**
    * Moves to a range, or shows all the data with `null`. It returns the visible range, also
    * without an argument. `isMoving` states that another chart moves this one: the chart then jumps,

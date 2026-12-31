@@ -43,12 +43,16 @@ function describe(drawn: Drawn, type: string) {
   const kind = isPoint ? 'dot' : center ? (type === 'needle' ? type : 'slice') : type
   const [x, y] = center ?? [drawn.x + width / 2, drawn.y + height / 2]
   const turn = (end * Math.PI) / 180
-  return {
-    ...drawn,
-    ...(isPoint || center ? { x, y } : {}),
-    ...{ tip_x: x + outer * Math.cos(turn), tip_y: y - outer * Math.sin(turn) },
-    type: kind === 'line' || kind === 'area' ? 'path' : kind,
-  }
+  return ({
+	...drawn,
+	...isPoint || center ? {
+		x,
+		y
+	} : {},
+	tip_x: x + outer * Math.cos(turn),
+	tip_y: y - outer * Math.sin(turn),
+	type: kind === 'line' || kind === 'area' ? 'path' : kind
+})
 }
 
 /** Puts the functions of a mark around it. */

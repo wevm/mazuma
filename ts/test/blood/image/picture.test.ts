@@ -41,10 +41,7 @@ const cut = (image: Png.Image, height: number): Png.Image => ({
 const paint = { channelLimit: 32, reach: 1 }
 
 // These charts hold every kind of shape and paint. The own theme has round corners.
-const few = Charts.pick([
-  ...['monthly', 'gradients', 'patterns', 'paint', 'own-theme', 'own-donut', 'pie', 'treemap'],
-  ...['flow', 'radar', 'symbols', 'rotate-wrap', 'heatmap', 'zoom-line'],
-])
+const few = Charts.pick(['monthly', 'gradients', 'patterns', 'paint', 'own-theme', 'own-donut', 'pie', 'treemap', 'flow', 'radar', 'symbols', 'rotate-wrap', 'heatmap', 'zoom-line'])
 const cases = [
   ...Charts.cases.map((item) => ({ item, look: 'light', name: item.name, scale: 2 })),
   ...few.map((item) => ({ item, look: 'light', name: item.name, scale: 1 })),

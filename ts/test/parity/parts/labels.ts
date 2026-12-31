@@ -24,11 +24,9 @@ export function toPlace(random: Random): Json {
     ...(isRare(random, 3) && { background: random.pick([true, false, { opacity: 0.7 }, {}]) }),
     ...(isRare(random, 4) && { dx: random.pick([0, 6, -11.5, 300]) }),
     ...(isRare(random, 4) && { dy: random.pick([0, 9, -3.25, -200]) }),
-    ...(isRare(random, 2) && {
-      ...(isRare(random, 4)
+    ...(isRare(random, 2) && (isRare(random, 4)
         ? { position, ...(isRare(random, 2) && { anchor: random.pick(anchors) }) }
-        : { position: random.pick(positions) }),
-    }),
+        : { position: random.pick(positions) })),
     ...(isRare(random, 5) && { rotate: random.pick([0, -45, 90, 12.5, 360]) }),
   }
 }

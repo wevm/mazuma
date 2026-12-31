@@ -1,6 +1,6 @@
 // Charts whose data changes at random, and what their frames show.
 
-import type { Chart, Theme } from '../file.js'
+import type { Chart } from '../file.js'
 import type { Random } from '../fuzz/random.js'
 
 /** One row of a changing chart. `other` can be absent, and the line then has a gap. */

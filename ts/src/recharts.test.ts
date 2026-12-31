@@ -36,10 +36,17 @@ test.each(Recordings.names)('each mark of %s lies where Recharts draws it', (nam
 test('each label of a rectangle stands where Recharts writes it', () => {
   const { height, plot, texts, width } = Still.labels
   const frame = Still.toFrame({ height, plot, width })
-  const marks = texts.map(([text]) => ({
-    ...{ type: 'cell', x1: 0, x2: 1, y1: 0, y2: 1 },
-    label: { position: text.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`), text },
-  }))
+  const marks = texts.map(([text]) => (({
+	type: 'cell',
+	x1: 0,
+	x2: 1,
+	y1: 0,
+	y2: 1,
+	label: {
+		position: text.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
+		text
+	}
+})))
   const words = Still.readWords(draw({ ...frame, marks }))
   for (const [text, x, y, anchor] of texts) {
     const found = words.filter((own) => own.text === text && own.anchor === anchor)

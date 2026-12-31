@@ -49,10 +49,7 @@ test('each event tells what Recharts tells', async () => {
   const seen: { points: Pointed['points']; title: string | null; type: string }[] = []
   const note = ({ active, points }: Pointed, event: Event) =>
     seen.push({ points, title: active?.title ?? null, type: event.type })
-  const names = [
-    ...['click', 'contextmenu', 'dblclick', 'mousedown', 'mouseenter', 'mouseleave'],
-    ...['mousemove', 'mouseup', 'touchend', 'touchmove', 'touchstart'],
-  ]
+  const names = ['click', 'contextmenu', 'dblclick', 'mousedown', 'mouseenter', 'mouseleave', 'mousemove', 'mouseup', 'touchend', 'touchmove', 'touchstart']
   // The whole card answers without `target`, and Recharts answers in the plot alone.
   show(fromJson({ ...chart, tooltip: { target: 'plot' } }), {
     on: Object.fromEntries(names.map((name) => [name, note])),
