@@ -2,10 +2,11 @@
 
 ## Project Principles
 
-- **One Blood core draws every chart.** Sanguine turns data into charts for the web, Apple platforms, and the command line. Every host calls the same core. A chart then has the same layout everywhere.
-- **The core never decides a color.** It turns data into marks that hold a part, series, datum, value, and geometry. A theme decides how each part looks.
-- **One look comes with the product.** The core holds the default theme. A chart can hold an own theme as JSON, and every host then draws the same look. A look that needs code is an extension of one host, not a part of the format.
-- **Hosts stay thin and hold no layout.** A host packs options, calls the core, and draws the marks. Layout logic in a host is a defect. It makes the hosts differ.
+- **Two engines draw the same bytes.** The Blood core draws for the command line, the native server, and pictures. The engine in `ts/` draws for the web, and it is written in TypeScript. The core is the reference: the tests compare the two byte by byte.
+- **A new feature goes into both engines.** One change holds the feature in Blood, in TypeScript, and in the comparison. A part that only one of them has is not complete.
+- **The layout never decides a color.** It turns data into marks that hold a part, series, datum, value, and geometry. A theme decides how each part looks.
+- **One look comes with the product.** Both engines hold the default theme. A chart can hold an own theme as JSON, and every host then draws the same look. A look that needs code is an extension of one host, not a part of the format.
+- **Hosts stay thin and hold no layout.** A host packs options, calls its engine, and draws the marks. Layout logic in a host is a defect. It makes the hosts differ.
 - **The core is pure and stateless.** It reads no files, environment, clock, or network. It keeps nothing between calls. Equal input has equal output.
 - **Output is deterministic on every platform.** The same input produces the same bytes natively and in WebAssembly. Ties break by authored order, never by hash order or address.
 - **Output is inert and safe to embed.** Escape every authored string. Emit no scripts, event handlers, or external references.
@@ -85,15 +86,14 @@
 
 - **Export a small and flat interface.** Use `@export` with slices and integers only. Send structured input in one call, not one call for each mark.
 - **The host owns and grows buffers.** An export returns the full length and writes what fits. The host then grows its buffer and calls again.
-- **Generate wire constants from one source.** Blood, TypeScript, and Swift read the same layout. A generated file states its source and is never edited.
+- **Keep the wire constants few and plain.** `src/host/contract.blood` and `src/image/contract.blood` hold them. A host repeats the numbers that it needs, and names the file. The tests of pictures and of the oracle fail when a copy is wrong.
 - **Discard a WebAssembly instance after a trap.** A trap leaves memory in an unknown state. Report a typed error, and start a new instance on the next call.
 - **The WebAssembly module needs no imports.** It then starts synchronously in a browser and on a server. A new import needs a stated reason.
-- **The small core stops at rare charts.** It draws the bytes of the whole core, or it traps. This trap is no bug. The host then loads the whole core, and that core draws the chart or states the mistake.
 
 ## TigerStyle
 
 - **Functions fit within seventy lines each.** The limit includes the signature and comments. Split a long function by stage, and keep the control flow in the parent.
-- **Lines fit within one hundred columns.** Indent Blood with 4 spaces and TypeScript with 2. Break a long line at an operator or an argument.
+- **Lines fit within one hundred columns.** Indent Blood with 4 spaces and TypeScript with 2. Break a long line at an operator or an argument. The formatter wraps TypeScript at 80 columns.
 - **Assert what must always be true.** Check preconditions, postconditions, and invariants. Average two or more assertions per function.
 - **Each assertion checks exactly one condition.** Write two assertions in place of one with `&&`. The failure then names the broken condition.
 - **Everything that grows has a limit.** Set a bound for each loop, queue, and input. Report a reached limit as a typed error.
@@ -135,7 +135,9 @@
 ## TypeScript
 
 - **Treat strict compiler settings as design constraints.** Keep `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` on. Narrow an indexed read before use, and do not assert past it.
+- **All TypeScript and JavaScript lives in `ts/`.** The package, its tests, the tests of the command line, and every script are there. The root has no `package.json`, no lock file, and no `node_modules`. The metrics in `.agents/uphill/packs/` are the exception, because Uphill runs them, and they need no package.
 - **Every script and source is TypeScript.** Do not add `.js` files. Scripts run directly in Node or Bun, without a build.
+- **Vite+ formats and lints the code.** `bun run check` corrects what it can, and CI runs `vp check` without a correction. The options in `ts/vite.config.ts` are the ones of wevm/ox.
 - **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import modules as namespaces, such as `import * as Scene`.
 - **Prefer plain types over language extras.** Use `type`, not `interface`, and unions or `as const` objects, not enums. Use `readonly T[]` unless code must mutate the array.
 - **Functions take one named options object.** Default it in the signature, and read properties inside the body. Do not destructure parameters.
@@ -158,16 +160,16 @@
 ## Testing
 
 - **Test whole behaviors, and never units.** Write end-to-end, integration, and simulation tests only. Coverage is a hint, not a reason to test a helper.
-- **Each test lives beside its module.** The name is `<module>.test.ts` or `.test.tsx`, and `<module>_tests.blood` in Blood. A suite about several modules lies beside the one that owns the promise. Its approved images and recorded data lie there too.
-- **Tests and their tools stay apart.** A test file holds titles, steps, assertions, and small inputs. Servers, generators, page helpers, and comparisons live in `test/`. They assert nothing about the product.
-- **One command runs every test file.** `bun run test` builds the artifacts and runs all tests. `bun run test chart` runs the files with that word in their path. `bun run test panel -u` approves new images.
-- **Interaction tests run inside the browser.** A `.browser.test.tsx` file runs in Chromium, Firefox, and WebKit. A `.test.ts` file runs in Node. It opens a whole page through `test/browsers.ts` to check the network or HTML from a server.
+- **Each test lives beside its module.** The name is `<module>.test.ts` or `.test.tsx`, and `<module>_tests.blood` in Blood. A suite about several modules lies beside the one that owns the promise. Its approved images and recorded data lie there too. A TypeScript test of a Blood module lies in `ts/test/blood/`, in the folder that the module has in `src/`.
+- **Tests and their tools stay apart.** A test file holds titles, steps, assertions, and small inputs. Servers, generators, page helpers, and comparisons live in `ts/test/`, and the ones for Blood in `src/testing/`. They assert nothing about the product.
+- **One command runs every TypeScript test.** `bun run test` in `ts/` packs the package and runs all tests. `bun run test draw` runs the files with that word in their path. `bun run test draw -u` approves new images. Run `bun run build:blood` first after a change in Blood. `blood test` runs the tests in Blood.
+- **Interaction tests run inside the browser.** A `.browser.test.tsx` file runs in Chromium, Firefox, and WebKit. A `.test.ts` file runs in Node. It opens a whole page through `ts/test/browsers.ts` to check the network or HTML from a server.
 - **Tests enter through a public door.** Use a public API, the command line, or a host. A test that calls a private function is a unit test.
-- **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. In a test, `@wevm/sanguine` is the packed library. `bun run test:source` reads the source for a quick look, and CI refuses it.
+- **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. In a test, `@wevm/sanguine` is the packed library. `SANGUINE_SOURCE=1 bun run test` reads the source for a quick look, and CI refuses it.
 - **Integration tests connect every real module.** Send realistic input through the full path. Assert the result that a caller observes.
 - **Simulation tests explore inputs from a seed.** Generate many charts, and check the invariants of each. A failure prints the seed that replays it.
-- **Fuzz the shipped command with broken input.** Run `bun run test fuzz` after a change to a parser or the layout. `FUZZ_RUNS` and `FUZZ_SEED` set the search. Move a failing input from `dist/fuzz/` to the folder beside the test, such as `src/cli/draw.fuzz/`.
-- **Recharts sets the reference for positions.** `src/layout.test.ts` draws its examples from the same data. Each mark lies within one pixel. A difference that stays has a stated reason.
+- **Fuzz the shipped command with broken input.** Run `bun run test fuzz` after a change to a parser or the layout. `FUZZ_RUNS` and `FUZZ_SEED` set the search. Move a failing input from `ts/test/dist/fuzz/` to the folder beside the test, such as `ts/test/blood/cli/draw.fuzz/`.
+- **Recharts sets the reference for positions.** `ts/src/recharts.test.ts` and `ts/test/blood/layout.test.ts` draw its examples from the same data. Each mark lies within one pixel. A difference that stays has a stated reason.
 - **Do not replace real code with mocks.** Mocks, stubs, and fake modules prove nothing about the product. Blood's in-memory layers for host services are the exception.
 - **Prove appearance with a real screenshot.** Compare the output of a real renderer with an approved image. An SVG string alone is not proof.
 - **Every fix starts with a failing test.** Reproduce the defect through a public entry. Keep the seed or the input that found it.
@@ -220,7 +222,7 @@
 ## Workflow
 
 - **Run the affected tests while editing.** `blood test` checks the code that the tests reach. It is fast enough to run after each change.
-- **Pass the finish gate before each commit.** Run `blood check`, `blood lint`, and `blood test`. Then run `uphill --compare HEAD --compact` to find what became worse.
+- **Pass the finish gate before each commit.** Run `blood check`, `blood lint`, and `blood test`, and in `ts/` `bun run check` and `bun run check:types`. Then run `uphill --compare HEAD --compact` to find what became worse.
 - **Answer every finding from the linter.** Fix warnings, and fix or justify advice. An `allow` entry in `blood-lint.json` needs a stated reason.
 - **Format Blood manually until a formatter exists.** `blood fmt` is not available yet. The TigerStyle limits and the Uphill checks cover the basics.
 - **Follow the generated rules from Uphill.** Read @.agents/uphill/rules.md before writing code. Run `uphill rules --write` after a change to a metric.
@@ -237,28 +239,26 @@
 ## Layout
 
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
-- **Charts without straight axes live in `src/round/`.** The namespace `sanguine.round` is a part of the core. It lays out circles, funnels, trees, and flows, and it uses the axes, labels, and paint of the core. The command line and the server hold both parts.
+- **Charts without straight axes live in `src/round/`.** The namespace `sanguine.round` is a part of the core. It lays out circles, funnels, trees, and flows, and it uses the axes, labels, and paint of the core.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`. `testing.blood` replaces its host services in a test, and no build contains this file.
 - **The default theme lives in `src/preset.blood`.** `src/theme_file.blood` reads an own theme from JSON. The `sanguine.theme` namespace holds both, and it paints with them.
-- **The theme rules live beside the theme.** `src/theme.test.ts` draws the default theme and `test/theme.json` in light and dark. It checks contrast, color blindness, and the size of the text. Only the tests have the second theme.
-- **The approved images lie beside their tests.** `src/cli/draw.images/` holds the charts of the command line, and `panel.images/` holds the tooltips. `test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
-- **The tools for tests live in `test/`.** `browsers.ts` opens whole pages, and `browser/` serves the tests inside a page. `fuzz/`, `server/`, and `recharts/` hold generators, hosts, and recordings. `blood/` is the package `sanguine.testing`, and no build contains it.
-- **Each test project has one CI job.** `vitest.config.ts` puts each file into `core`, `server`, `web`, `browser`, `typescript`, or `typescript-browser`. The job Web runs `web` and `browser`, and the job TypeScript runs the last two. `core` takes every file that no other project names.
-- **One constant makes the core small.** `src/edition.blood` holds it. `bindings/ts/scripts/wasm.ts` sets it in a copy of the source, and builds `small.wasm` from that copy. Code for a rare option starts with `sanguine.edition.leave` or `is_rare`. `RARE_WORDS` in `src/page/contract.blood` tells a host which charts need the whole core.
-- **The WebAssembly host lives in `src/abi/`.** It is the `sanguine.abi` package. It exports one function for charts with straight axes. `src/round/abi/` exports the same function for the others, so a page loads one of the files. `src/page/` writes the SVG, the HTML, and the scene for both. The style of the tooltip is part of it.
-- **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers. `src/cli/serve.blood` is its native host, and `src/server/abi/` exports it for the handler in TypeScript.
-- **The pixels live in `src/image/`.** It is the `sanguine.image` package. It paints the scene of a chart, and it writes PNG and WebP files. The command line, the server, and `src/image/abi/` hold it, and the core does not. `shapes.blood` reads the shapes of a host that places its charts itself. `scripts/generate_font.ts` copies the letters of Inter into `letters.blood`. `picture.test.ts` compares each shared chart with the drawing of Chromium.
+- **The theme rules have a test of their own.** `ts/test/blood/theme.test.ts` draws the default theme and `ts/test/theme.json` in light and dark. It checks contrast, color blindness, and the size of the text. Only the tests have the second theme.
+- **The approved images lie beside their tests.** `ts/test/blood/cli/draw.images/` holds the charts of the command line, `ts/src/panel.look.images/` the tooltips, and `ts/src/recharts.paint.images/` the examples of Recharts. `ts/test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
+- **The tools for tests live in `ts/test/`.** `browsers.ts` opens whole pages, and `browser/` serves the tests inside a page. `package.ts` packs and installs the package. `fuzz/`, `server/`, and `recharts/` hold generators, hosts, and recordings. `dist/` holds what a run makes, and no commit has it.
+- **The tools for tests in Blood live in `src/testing/`.** It is the package `sanguine.testing`. Only `test_deps` name it, so no build contains it.
+- **Each test project has one CI job.** `ts/vite.config.ts` puts each file into `core`, `server`, `typescript`, or `typescript-browser`. The first two hold `ts/test/blood/`. The job TypeScript runs the last two.
+- **The oracle lives in `src/abi/`.** It is the core as one WebAssembly library with one function, and only the tests load it. It returns a picture, the scene, or what a tooltip shows. `src/host/` is the package `sanguine.host`: it writes the JSON, the mistakes, and the buffers of the two WebAssembly libraries.
+- **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers, and `src/cli/serve.blood` is its host. `ts/src/handler.ts` has the same rules for a web application.
+- **The pixels live in `src/image/`.** It is the `sanguine.image` package. It paints the scene of a chart, and it writes PNG and WebP files. The command line, the server, and `src/image/abi/` hold it, and the core does not. `shapes.blood` reads the shapes of a host that places its charts itself. `ts/scripts/generate_font.ts` copies the letters of Inter into `letters.blood`. `ts/test/blood/image/picture.test.ts` compares each shared chart with the drawing of Chromium.
 - **The preview in a terminal lives in `src/cli/preview.blood`.** It finds what the terminal can show. `src/image/blocks.blood` draws the chart with letters and blocks for the other terminals.
-- **The web package lives in `bindings/ts/`.** `bun run build` compiles the core and packs the library. `src/internal/abi.ts` and `server_abi.ts` come from `scripts/generate_abi.ts`. `small.wasm` holds the common charts, `sanguine.wasm` each chart with straight axes, and `round.wasm` the others. `image.wasm` holds the pixels and the letters, and only `@wevm/sanguine/image` loads it. The server has its own `.wasm` file, and browsers never load it.
-- **A second implementation lives in `ts/`.** It draws charts in TypeScript, without WebAssembly. Each part of a chart is a value that an app imports, and no module knows every part except `json.ts`. [Its guide](ts/AGENTS.md) states how to add a part. `test/sizes/` holds a size budget and the list of modules for each kind of chart.
-- **The core is the oracle for `ts/`.** `ts/src/render.fuzz.test.ts` compares the SVG of both byte by byte. `test/parity/` holds the comparison and the search for a smaller chart. Each file in `test/parity/parts/` makes the random charts of one part. When the two differ, the wrong one changes, and the commit holds a test.
+- **The npm package lives in `ts/`.** It draws charts in TypeScript, without WebAssembly. Each part of a chart is a value that an app imports, and no module knows every part except `json.ts`. [Its guide](ts/AGENTS.md) states how to add a part. `ts/test/sizes/` holds a size budget and the list of modules for each kind of chart.
+- **Zile builds the npm package.** `ts/package.json` names the source of each entry, and Zile writes the compiled files and the fields for npm. The keys above `[!start-pkg]` never reach npm. `bun run build` changes `package.json` in its place, so do not commit this change.
+- **Two WebAssembly libraries come from Blood.** `bun run build:blood` in `ts/` builds the command line, the oracle, and `ts/src/image.wasm`. The last one holds the pixels and the letters, and only `@wevm/sanguine/image` loads it.
+- **The core is the oracle for `ts/`.** `ts/src/render.fuzz.test.ts` compares the SVG of both byte by byte. `ts/test/oracle.ts` calls the core. `ts/test/parity/` holds the comparison and the search for a smaller chart. Each file in `ts/test/parity/parts/` makes the random charts of one part. When the two differ, the wrong one changes, and the commit holds a test.
 - **Numbers in `ts/` are equal in every engine.** The code uses `+`, `-`, `*`, `/`, `Math.sqrt`, and rounding in the order of the core. Powers of ten come from the parser of numbers. `**`, `Math.log10`, and `toLocaleString` differ between engines.
-- **Rare parts of the client load on demand.** `src/internal/attach.ts` loads `explore.ts` for a chart with such a part. `explore.ts` starts `zoom.ts`, `sync.ts`, `events.ts`, `legend.ts`, and `reach.ts`. `spot.ts` and `round.ts` hold the charts that answer with one mark. The small client has a budget of 5,500 bytes, so a new part has a module of its own.
-- **The code for motion moves the numbers of two pictures.** `redraw.ts` loads `animation.ts` when a chart moves. `names.ts` names the shapes, `match.ts` pairs them, `ways.ts` finds their ways, `ring.ts` keeps a pie closed, and `player.ts` runs the frames. The core draws the start and the end, and the last frame has its exact text.
-- **The core draws each frame of a zoom.** `explorer.ts` moves the range, and `frame.ts` asks the core for a frame. `gestures.ts` turns pointers, wheels, and keys into ranges. `src/zoom.blood` cuts the axes, and `src/page/request.blood` describes the input of a frame. `bun test/frames.ts` measures these frames, and the ones of a data change.
-- **The web package proves its own contents.** `scripts/package.test.ts` checks the packed files and the size budgets. `src/index.test.ts` compares the library with the command line. `src/index.fuzz.test.ts` draws random charts in each form. `src/react/` holds the tests for React.
-- **The server tests live in `src/server/`.** `serve.test.ts` sends the same requests to the native server, and to both handlers in workerd, Node, and Bun. `reply.test.ts` checks the headers in browsers. `src/cli/serve.test.ts` checks slow clients.
-- **The Recharts recordings live in `test/recharts/`.** `golden/` holds the recorded positions, `gestures/` the results of gestures, `motion/` the frames of motions, `hovers.json` the words of tooltips, and `events.json` the results of events. `README.md` states their source, counts the examples, and compares the features. `src/layout.test.ts` compares the positions. `src/paint.test.ts` compares the paint of 19 examples. `src/round/` holds the same two tests for 32 charts without straight axes.
+- **The npm package proves its own contents.** `ts/test/package.test.ts` checks the packed files, their types, and the size budgets.
+- **The server tests live in `ts/test/blood/server/`.** `serve.test.ts` sends the same requests to the native server, and to the handler in workerd, Node, and Bun. `reply.test.ts` checks the headers in browsers. `ts/test/blood/cli/serve.test.ts` checks slow clients.
+- **The Recharts recordings live in `ts/test/recharts/`.** `golden/` holds the recorded positions, `gestures/` the results of gestures, `motion/` the frames of motions, `hovers.json` the words of tooltips, and `events.json` the results of events. `README.md` states their source, counts the examples, and compares the features. It also names the test of each recording.
 - **Each package has its own release workflow.** Its tags start with its name, such as `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
 - **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.
 - **The incur action builds each CLI release.** `release-cli.yml` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.

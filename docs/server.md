@@ -1,6 +1,6 @@
 # Server
 
-The server returns charts as SVG, PNG, or WebP images. It runs inside a web application, or alone from the command line. Both hosts share one set of rules in Blood. They return the same bytes for the same request.
+The server returns charts as SVG, PNG, or WebP images. It runs inside a web application, or alone from the command line. The command line runs the rules in Blood, and the application runs the same rules in TypeScript. Both return the same bytes for the same request.
 
 ## Web Application
 
@@ -8,13 +8,16 @@ The server returns charts as SVG, PNG, or WebP images. It runs inside a web appl
 
 ```ts
 // Serve charts from a Cloudflare Worker.
+import { image } from '@wevm/sanguine/image'
+import module from '@wevm/sanguine/image.wasm'
 import { Handler } from '@wevm/sanguine/server'
-import module from '@wevm/sanguine/server.wasm'
 
-export default Handler.create({ module })
+export default Handler.create({
+  image: (chart, options) => image(chart, { ...options, module }),
+})
 ```
 
-Node, Bun, and Deno read the `.wasm` file from the package. They need no `module`.
+`image` draws the addresses with `.png` and `.webp`. Without it, they are unknown, and the server needs no WebAssembly. Node, Bun, and Deno read the `.wasm` file from the package, so `Handler.create({ image })` is enough there.
 
 ## Named Charts
 
@@ -46,7 +49,7 @@ app.get('/charts/*', (c) => charts.fetch(c.req.raw))
 export default app
 ```
 
-A name holds letters, digits, and `- . _ ~`. The limits below apply to requests, and not to named charts. A mistake in a named chart rejects with a `ChartError`. The application then decides the reply.
+A name holds letters, digits, and `- . _ ~`. The limits below apply to requests, and not to named charts. A mistake in a named chart rejects with a `FileError`. The application then decides the reply.
 
 ## Command Line
 
@@ -90,11 +93,10 @@ The query `source` and the queries of an application can stand beside them. An S
 
 ```ts
 // Print the tag that shows a chart beside a link to the page.
-import { bar } from '@wevm/sanguine'
 import { Handler } from '@wevm/sanguine/server'
 
-const image = Handler.address(
-  { data: [{ month: 'Jan', revenue: 41200 }], marks: [bar({ x: 'month', y: 'revenue' })] },
+const image = await Handler.address(
+  { data: [{ month: 'Jan', revenue: 41200 }], marks: [{ type: 'bar', x: 'month', y: 'revenue' }] },
   { base: 'https://example.com/charts', format: 'png', isPreview: true },
 )
 console.log(`<meta property="og:image" content="${image}">`)
@@ -108,16 +110,15 @@ Inter covers the languages with Latin, Greek, and Cyrillic letters, Vietnamese, 
 
 ## Payloads
 
-A payload is a [chart file](chart.md), compressed with zlib, and then written as base64url without padding. `Handler.address` makes the whole address.
+A payload is a [chart file](chart.md), compressed with zlib, and then written as base64url without padding. `Handler.address` makes the whole address. It takes a chart file, because an address holds no functions.
 
 ```ts
 // Print the address of a chart for an <img> element.
-import { bar } from '@wevm/sanguine'
 import { Handler } from '@wevm/sanguine/server'
 
 console.log(
-  Handler.address(
-    { data: [{ month: 'Jan', revenue: 41200 }], marks: [bar({ x: 'month', y: 'revenue' })] },
+  await Handler.address(
+    { data: [{ month: 'Jan', revenue: 41200 }], marks: [{ type: 'bar', x: 'month', y: 'revenue' }] },
     { base: 'https://example.com/charts' },
   ),
 )

@@ -21,8 +21,8 @@
 - [**Lines and areas**](#lines-and-areas): dates, gaps, curves, and streams
 - [**Layers**](#layers): dots, cells, rules, and text on the same plot
 - [**Round charts**](#round-charts): pies, rings, gauges, and radars, with labels that move apart
-- [**Zoom and linked charts**](bindings/ts/README.md#zoom): a brush, a wheel, two fingers, or keys, and charts that move together
-- [**Motion**](bindings/ts/README.md#motion): marks that enter and move to new values on a page, and keep their speed when the data changes again
+- [**Zoom and linked charts**](ts/README.md#zoom): a brush, a wheel, two fingers, or keys, and charts that move together
+- [**Motion**](ts/README.md#motion): marks that enter and move to new values on a page, and keep their speed when the data changes again
 - [**Trees and flows**](#trees-and-flows): treemaps that open on a click, sunbursts, funnels, and Sankey diagrams
 - [**Stacks and groups**](#stacks-and-groups): one color for each value of a column
 - [**Key numbers**](#key-numbers): a total, an average, or the last value above the chart
@@ -77,18 +77,19 @@ The input is CSV, TSV, JSON, or a [chart file](docs/chart.md). The [walkthrough]
 
 ### Web
 
-The [npm package](bindings/ts/README.md) draws the same charts as the command line.
+The [npm package](ts/README.md) draws the same charts as the command line. A second engine in TypeScript draws them, so a page loads no WebAssembly. A bar chart with a tooltip and with keys adds about 5 kB.
 
 #### React
 
 ```tsx
 // Draw the revenue of each month, with a tooltip.
+import { number } from '@wevm/sanguine'
 import { Bar, Chart, Tooltip } from '@wevm/sanguine/react'
 
 export function Revenue() {
   return (
     <Chart
-      axes={{ y: { format: '$' } }}
+      axes={{ y: { format: number('$') } }}
       data={[
         { month: 'Jan', revenue: 41200 },
         { month: 'Feb', revenue: 38900 },
@@ -103,22 +104,23 @@ export function Revenue() {
 }
 ```
 
-A server can draw this chart into its HTML. The browser then loads the WebAssembly core only for new data or a new width.
+A server can draw this chart into its HTML. The browser then takes over the picture.
 
 #### Vanilla JS
 
 ```js
 // Draw the same chart in the element with the id "revenue".
-import { bar, mount } from '@wevm/sanguine'
+import { bar, mount, number, tooltip } from '@wevm/sanguine'
 
 mount(document.querySelector('#revenue'), {
-  axes: { y: { format: '$' } },
+  axes: { y: { format: number('$') } },
   data: [
     { month: 'Jan', revenue: 41200 },
     { month: 'Feb', revenue: 38900 },
     { month: 'Mar', revenue: 52300 },
   ],
   marks: [bar({ x: 'month', y: 'revenue' })],
+  parts: [tooltip()],
   title: 'Revenue',
 })
 ```
@@ -132,9 +134,8 @@ The [server](docs/server.md) returns charts as images for a README, an email, or
 ```ts
 // Serve charts from a Cloudflare Worker.
 import { Handler } from '@wevm/sanguine/server'
-import module from '@wevm/sanguine/server.wasm'
 
-export default Handler.create({ module })
+export default Handler.create()
 ```
 
 The command line has the same server. It draws each [chart file](#chart-files) that a program sends.

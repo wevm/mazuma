@@ -40,7 +40,7 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 | `tooltip` | `false`, or an object with the keys below. A picture ignores it | `true` |
 | `zoom` | `true`, or an object with the keys of [Zoom](#zoom) | `false` |
 | `sync` | The name of a group, or an object with the keys of [Linked Charts](#linked-charts) | |
-| `events` | `true` adds the mark of each shape to a web page. The [events](../bindings/ts/README.md#events) of a chart from a server need it | `false` |
+| `events` | No effect. The key stays valid for older files | `false` |
 
 ## Colors by Name
 
@@ -70,7 +70,7 @@ A name in the list has the color of its place. Another name takes the first plac
 
 ## Tooltip
 
-A chart on a web page shows the values at the pointer. These keys change it. A picture has no tooltip and no motion. The [web package](../bindings/ts/README.md#motion) moves the marks to new data, and a chart file has no key for it.
+A chart on a web page shows the values at the pointer. These keys change it. A picture has no tooltip and no motion. The [web package](../ts/README.md#motion) moves the marks to new data, and a chart file has no key for it.
 
 | Key | Value | Default |
 |---|---|---|
