@@ -1,0 +1,351 @@
+/// DEFLATE with the cheapest repeats, for pictures. See RFC 1950 and RFC 1951.
+///
+/// A usual encoder takes long repeats as it finds them. This one compares all ways through the data
+/// with the prices of the last round, as Zopfli does. A picture has two cheap repeats at almost
+/// each place, the pixel before and the row above, so the search stays short.
+namespace sanguine.image
+
+priv const WINDOW: u64 = 32_768
+
+/// The symbol that ends a block, and the first symbol of a size.
+priv const END: u64 = 256
+priv const SIZE_FIRST: u64 = 257
+
+/// The longest word of a value, and of a length of a word.
+priv const WORD_MOST: u8 = 15
+priv const LENGTH_WORD_MOST: u8 = 7
+
+/// The rounds for the whole data, and then for each block.
+priv const ROUNDS_WHOLE: u64 = 2
+priv const ROUNDS_BLOCK: u64 = 3
+
+/// The parts that the search for blocks starts with.
+priv const PARTS: u64 = 64
+priv const PART_LEAST: u64 = 256
+
+/// How often each symbol occurs.
+priv struct Counts { values: Vec<u32>, distances: Vec<u32> }
+
+priv fn Counts.new() -> Counts {
+    Counts { values: Vec.filled<u32>(286, 0), distances: Vec.filled<u32>(30, 0) }
+}
+
+priv fn Counts.add(mut counts: Counts, others: Counts) {
+    for i in 0..counts.values.len() { counts.values[i] += others.values[i] }
+    for i in 0..counts.distances.len() { counts.distances[i] += others.distances[i] }
+}
+
+/// The word of a distance, and the bits after it.
+@inline
+@overflow(wrap)
+priv fn distance_word(distance: u64) -> (u64, u64) {
+    let rest = distance - 1
+    if rest < 4 { return (rest, 0) }
+    let high = 63 - rest.leading_zeros()
+    (high * 2 + (rest >> high - 1 & 1), high - 1)
+}
+
+/// The prices of one block.
+priv struct Prices { values: Vec<u32>, sizes: Vec<u32>, distances: Vec<u32> }
+
+priv fn Prices.new(counts: Counts) -> Prices {
+    let values = prices_of(counts.values)
+    let sizes = Vec.filled<u32>(259, 0)
+    for i in 0..std.compress.deflate.LENGTH_BASE.len {
+        let first = std.compress.deflate.LENGTH_BASE[i].to_u64()
+        let bits = std.compress.deflate.LENGTH_EXTRA[i].to_u32()
+        // The size 258 has a word of its own, and its last row overwrites the one before it.
+        for size in first..std.num.min(first + (1u64 << bits.to_u64()), 259) {
+            sizes[size] = values[SIZE_FIRST + i] + bits * BIT
+        }
+    }
+    let distances = prices_of(counts.distances)
+    for i in 0..distances.len() {
+        distances[i] += std.compress.deflate.DIST_EXTRA[i].to_u32() * BIT
+    }
+    Prices { values, sizes, distances }
+}
+
+/// Returns prices for the first round: a value costs six bits, and a repeat about twelve.
+priv fn Prices.first() -> Prices {
+    let counts = Counts.new()
+    for i in 0..counts.values.len() { counts.values[i] = if i < END { 4 } else { 40 } }
+    for i in 0..counts.distances.len() { counts.distances[i] = 4 }
+    Prices.new(counts)
+}
+
+/// A part of the data, and its steps.
+@derive(Copy)
+priv struct Block { from: u64, to: u64, first: u64, end: u64 }
+
+/// The data with everything that the search needs.
+priv struct Work { found: Found, rules: Rules, way: Way = Way {} }
+
+/// Returns the largest size of each word.
+priv fn size_tops() -> Vec<u64> {
+    let tops: Vec<u64> = []
+    for i in 1..std.compress.deflate.LENGTH_BASE.len {
+        tops.push(std.compress.deflate.LENGTH_BASE[i].to_u64() - 1)
+    }
+    tops.push(258)
+    assert tops.len() == 29
+    tops
+}
+
+/// Compresses data in the zlib form. `near` holds the distances of the neighbors in the picture:
+/// the pixel before and the row above.
+pub fn deflate(data: [u8], near: [u64]) -> std.bytes.Bytes {
+    assert data.len > 0
+    let close = [distance for distance in near if distance < WINDOW]
+    while close.len() < 2 { close.push(close.len() + 1) }
+    let found = find_repeats(data, close, WINDOW)
+    let work = Work { found, rules: Rules.new(3, size_tops(), close) }
+    let steps: Vec<u32> = []
+    let prices = Prices.first()
+    for _ in 0..ROUNDS_WHOLE {
+        steps.clear()
+        work.solve(data, 0, data.len, prices, mut steps)
+        prices = Prices.new(count_steps(data, 0, steps))
+    }
+    let out = Bits.new()
+    // 32 KiB of window, and the strongest level.
+    out.push(0x78, 8)
+    out.push(0xDA, 8)
+    let blocks = split(data, steps)
+    for i in 0..blocks.len() {
+        let block = blocks[i]
+        let best = work.refine(data, block, steps[block.first..block.end])
+        push_block(data, block.from, best, i + 1 == blocks.len(), mut out)
+    }
+    let bytes = out.finish()
+    bytes.push_u32_be(std.compress.deflate.adler32(data))
+    bytes
+}
+
+/// Finds the steps from one place to another, in parts that fit one search.
+priv fn Work.solve(
+    mut work: Work, data: [u8], from: u64, to: u64, prices: Prices, mut steps: Vec<u32>,
+) {
+    let at = from
+    while at < to {
+        let next = std.num.min(at + PATH_MOST, to)
+        work.way.solve(
+            data, at, next, work.rules, work.found, mut steps,
+            { place => prices.values[data[place].to_u64()] },
+            { _place, size => prices.sizes[size] },
+            { _place, distance => prices.distances[distance_word(distance).0] },
+        )
+        at = next
+    }
+    assert at == to
+}
+
+/// Searches one block again with its own prices, and returns the shortest steps.
+priv fn Work.refine(mut work: Work, data: [u8], block: Block, steps: [u32]) -> Vec<u32> {
+    let best = steps.to_vec()
+    let counts = count_steps(data, block.from, best)
+    let least = block_bits(counts)
+    let trial: Vec<u32> = []
+    for _ in 0..ROUNDS_BLOCK {
+        trial.clear()
+        work.solve(data, block.from, block.to, Prices.new(counts), mut trial)
+        counts = count_steps(data, block.from, trial)
+        let bits = block_bits(counts)
+        if bits >= least { break }
+        least = bits
+        best.clear()
+        best.append_copy(trial)
+    }
+    best
+}
+
+/// Counts the symbols of steps that start at a place.
+priv fn count_steps(data: [u8], from: u64, steps: [u32]) -> Counts {
+    let counts = Counts.new()
+    let at = from
+    for step in steps {
+        if step == 0 {
+            counts.values[data[at].to_u64()] += 1
+            at += 1
+            continue
+        }
+        counts.values[SIZE_FIRST + size_word(size_of(step))] += 1
+        counts.distances[distance_word(distance_of(step)).0] += 1
+        at += size_of(step)
+    }
+    assert at <= data.len
+    counts.values[END] = 1
+    counts
+}
+
+/// Returns the word of a size, from 0.
+@inline
+@overflow(wrap)
+priv fn size_word(size: u64) -> u64 {
+    if size == 258 { return 28 }
+    let rest = size - 3
+    if rest < 8 { return rest }
+    let high = 63 - rest.leading_zeros()
+    (high - 1) * 4 + (rest >> high - 2 & 3)
+}
+
+/// The words of a block, and the words for their lengths.
+priv struct Head { values: Code, distances: Code, items: Vec<Item>, lengths: Code }
+
+/// Returns the bits of a block.
+priv fn block_bits(counts: Counts) -> u64 {
+    let head = Head.new(counts, 1)
+    let total = head.bits()
+    total += cost_of(counts.values, head.values.lengths)
+    total += cost_of(counts.distances, head.distances.lengths)
+    for i in 0..29 {
+        let bits = std.compress.deflate.LENGTH_EXTRA[i].to_u64()
+        total += counts.values[SIZE_FIRST + i].to_u64() * bits
+    }
+    for i in 0..30 {
+        let bits = std.compress.deflate.DIST_EXTRA[i].to_u64()
+        total += counts.distances[i].to_u64() * bits
+    }
+    total
+}
+
+/// Makes the words of a block. `tries` is the number of ways to repeat lengths that it compares.
+priv fn Head.new(counts: Counts, tries: u64) -> Head {
+    assert tries >= 1
+    let values = Code.new(counts.values, WORD_MOST)
+    let distances = Code.new(counts.distances, WORD_MOST)
+    let all = values.lengths[0..used_len(values.lengths, SIZE_FIRST)].to_vec()
+    all.push_bytes(distances.lengths[0..used_len(distances.lengths, 1)])
+    let best: Option<Head> = .None
+    let least = std.u64.MAX
+    for i in 0..tries {
+        let items = pack_lengths(all, 7 - i)
+        let lengths = Code.new(count_items(items), LENGTH_WORD_MOST)
+        let head = Head { values: values.clone(), distances: distances.clone(), items, lengths }
+        let bits = head.bits()
+        if bits < least { least = bits; best = .Some(head) }
+    }
+    let .Some(head) = best else {
+        return Head { values, distances, items: [], lengths: Code.new([], LENGTH_WORD_MOST) }
+    }
+    head
+}
+
+/// Returns the number of lengths up to the last one that is in use.
+priv fn used_len(lengths: [u8], least: u64) -> u64 {
+    let count = lengths.len
+    while count > least && lengths[count - 1] == 0 { count -= 1 }
+    count
+}
+
+/// Returns the bits of the words themselves.
+priv fn Head.bits(head: Head) -> u64 {
+    let total = 17 + head.length_count() * 3
+    for item in head.items {
+        total += head.lengths.lengths[item.symbol.to_u64()].to_u64()
+        if item.symbol >= 16 { total += EXTRA_BITS[item.symbol.to_u64() - 16] }
+    }
+    total
+}
+
+/// Returns how many lengths of lengths the block writes.
+priv fn Head.length_count(head: Head) -> u64 {
+    let count = std.compress.deflate.CL_ORDER.len
+    while count > 4 {
+        let symbol = std.compress.deflate.CL_ORDER[count - 1].to_u64()
+        if head.lengths.lengths[symbol] > 0 { break }
+        count -= 1
+    }
+    count
+}
+
+priv fn push_block(data: [u8], from: u64, steps: [u32], is_last: bool, mut out: Bits) {
+    let head = Head.new(count_steps(data, from, steps), 8)
+    out.push(if is_last { 1 } else { 0 }, 1)
+    // The block brings its own words.
+    out.push(2, 2)
+    out.push(used_len(head.values.lengths, SIZE_FIRST) - SIZE_FIRST, 5)
+    out.push(used_len(head.distances.lengths, 1) - 1, 5)
+    let count = head.length_count()
+    out.push(count - 4, 4)
+    for i in 0..count {
+        let symbol = std.compress.deflate.CL_ORDER[i].to_u64()
+        out.push(head.lengths.lengths[symbol].to_u64(), 3)
+    }
+    for item in head.items {
+        let symbol = item.symbol.to_u64()
+        head.lengths.push(symbol, mut out)
+        if symbol >= 16 { out.push(item.extra.to_u64(), EXTRA_BITS[symbol - 16]) }
+    }
+    let at = from
+    for step in steps {
+        if step == 0 {
+            head.values.push(data[at].to_u64(), mut out)
+            at += 1
+            continue
+        }
+        let size = size_of(step)
+        let word = size_word(size)
+        head.values.push(SIZE_FIRST + word, mut out)
+        let first = std.compress.deflate.LENGTH_BASE[word].to_u64()
+        out.push(size - first, std.compress.deflate.LENGTH_EXTRA[word].to_u64())
+        let distance = distance_of(step)
+        let place = distance_word(distance)
+        head.distances.push(place.0, mut out)
+        out.push(distance - std.compress.deflate.DIST_BASE[place.0].to_u64(), place.1)
+        at += size
+    }
+    head.values.push(END, mut out)
+}
+
+/// Divides the steps into blocks. It starts with small parts, and joins the two neighbors that save
+/// the most bits until no pair saves any.
+priv fn split(data: [u8], steps: [u32]) -> Vec<Block> {
+    let size = std.num.max((steps.len + PARTS - 1) / PARTS, PART_LEAST)
+    let blocks: Vec<Block> = []
+    let counts: Vec<Counts> = []
+    let at: u64 = 0
+    let first: u64 = 0
+    while first < steps.len {
+        let end = std.num.min(first + size, steps.len)
+        let from = at
+        for step in steps[first..end] { at += if step == 0 { 1 } else { size_of(step) } }
+        counts.push(count_steps(data, from, steps[first..end]))
+        blocks.push(.{ from, to: at, first, end })
+        first = end
+    }
+    assert at == data.len
+    let costs = [block_bits(count) for count in counts]
+    let pairs = Vec.filled<u64>(blocks.len(), 0)
+    for i in 1..blocks.len() { pairs[i] = join_bits(counts[i - 1], counts[i]) }
+    while blocks.len() > 1 {
+        let best: u64 = 0
+        let most: u64 = 0
+        for i in 1..blocks.len() {
+            let apart = costs[i - 1] + costs[i]
+            if apart >= pairs[i] && apart - pairs[i] >= most { best = i; most = apart - pairs[i] }
+        }
+        if best == 0 { break }
+        let next = counts.remove(best) ?? Counts.new()
+        counts[best - 1].add(next)
+        blocks[best - 1].to = blocks[best].to
+        blocks[best - 1].end = blocks[best].end
+        let _ = blocks.remove(best) ?? blocks[0]
+        costs[best - 1] = pairs[best]
+        let _ = costs.remove(best) ?? 0
+        let _ = pairs.remove(best) ?? 0
+        if best > 1 { pairs[best - 1] = join_bits(counts[best - 2], counts[best - 1]) }
+        if best < blocks.len() { pairs[best] = join_bits(counts[best - 1], counts[best]) }
+    }
+    blocks
+}
+
+/// Returns the bits of two blocks as one.
+priv fn join_bits(a: Counts, b: Counts) -> u64 {
+    let both = Counts.new()
+    both.add(a)
+    both.add(b)
+    // One block has one end.
+    both.values[END] = 1
+    block_bits(both)
+}

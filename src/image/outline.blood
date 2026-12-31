@@ -62,7 +62,7 @@ pub fn Outline.cubic_to(
     let second = std.f64.hypot(a.x - 2.0 * b.x + to.x, a.y - 2.0 * b.y + to.y)
     // The distance to a chord is an eighth of the second derivative. See Sederberg, "Computer
     // Aided Geometric Design", section 10.6.
-    let steps = count_steps(0.75 * std.f64.max(first, second))
+    let steps = count_lines(0.75 * std.f64.max(first, second))
     for i in 1..steps {
         let t = i.to_f64() / steps.to_f64()
         let u = 1.0 - t
@@ -84,7 +84,7 @@ pub fn Outline.quadratic_to(
 ) {
     let from = outline.last()
     let bend = std.f64.hypot(from.x - 2.0 * by.x + to.x, from.y - 2.0 * by.y + to.y)
-    let steps = count_steps(0.25 * bend)
+    let steps = count_lines(0.25 * bend)
     for i in 1..steps {
         let t = i.to_f64() / steps.to_f64()
         let u = 1.0 - t
@@ -97,7 +97,7 @@ pub fn Outline.quadratic_to(
 }
 
 /// Returns how many lines keep a curve within `BEND`.
-priv fn count_steps(bend: f64) -> u64 {
+priv fn count_lines(bend: f64) -> u64 {
     assert bend >= 0.0
     let steps = std.f64.clamp((bend / BEND).sqrt().ceil(), 1.0, STEPS_MAX)
     assert steps >= 1.0
@@ -212,6 +212,7 @@ pub fn Outline.turn(mut outline: Outline, to: sanguine.curve.Point, angle: f64) 
     let cos = angle.cos()
     let sin = angle.sin()
     for point in mut outline.points {
-        point = .{ x: to.x + point.x * cos - point.y * sin, y: to.y + point.x * sin + point.y * cos }
+        let x = point.x * cos - point.y * sin
+        point = .{ x: to.x + x, y: to.y + point.x * sin + point.y * cos }
     }
 }

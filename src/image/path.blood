@@ -1,0 +1,173 @@
+/// The cheapest way to write a sequence with single values and repeats.
+namespace sanguine.image
+
+/// The most values that one way can cover. The sum of their prices fits in 32 bits.
+pub const PATH_MOST: u64 = 1_048_576
+
+/// How long repeats try all shorter sizes too. A longer one tries the next two.
+priv const SIZE_SHORT: u64 = 48
+priv const TRIES_LONG: u64 = 2
+
+/// The sizes that a format can write, and the distances that are worth a try at each place.
+pub struct Rules {
+    /// The least size of a repeat.
+    pub least: u64
+    pub most: u64
+    /// The largest size for each word of a size, in order.
+    priv tops: Vec<u64>
+    /// The number of tops below each size.
+    priv below: Vec<u8>
+    /// The place before and the place above come first.
+    priv near: Vec<u64>
+}
+
+pub fn Rules.new(least: u64, move tops: Vec<u64>, move near: Vec<u64>) -> Rules {
+    assert !tops.is_empty()
+    assert near.len() >= 2
+    let below: Vec<u8> = [0]
+    for i in 0..tops.len() {
+        while below.len() <= tops[i] { below.push(i.to_u8()) }
+    }
+    Rules { least, most: tops[tops.len() - 1], tops, below, near }
+}
+
+/// The steps of a way, with memory that the next search uses again.
+pub struct Way {
+    priv costs: Vec<u32> = []
+    /// 0 for a single value, or else a repeat.
+    priv steps: Vec<u32> = []
+    /// How many values after a place repeat at each of the near distances.
+    priv runs: Vec<u64> = []
+}
+
+/// Finds the way with the least price from `from` to `to`, and appends its steps to `steps`.
+///
+/// `single` returns the price of the value at a place. `sized` returns the price of a size at a
+/// place, and `distant` the price of a distance. The search starts at the end, because the rest
+/// of a way does not depend on its start. See Szymanski and Storer, "Data compression via textual
+/// substitution", 1982.
+@overflow(wrap)
+pub fn Way.solve<T: Symbol>(
+    mut way: Way, data: [T], from: u64, to: u64, rules: Rules, found: Found, mut steps: Vec<u32>,
+    single: (u64) -> u32, sized: (u64, u64) -> u32, distant: (u64, u64) -> u32,
+) {
+    assert from < to
+    assert to - from <= PATH_MOST
+    let count = to - from
+    way.reserve(count, rules.near.len())
+    let entry = found.before(to)
+    // In a long repeat, only the first two distances are counted, and one of them is the best.
+    let is_long = false
+    let i = count
+    while i > 0 {
+        i -= 1
+        let at = from + i
+        let best = way.costs[i + 1] + single(at)
+        let step: u32 = 0
+        let was_long = is_long
+        way.extend(data, at, rules, 0, 2)
+        is_long = way.runs[0] >= rules.most || way.runs[1] >= rules.most
+        if !is_long && was_long { way.recount(data, at + 1, to, rules) }
+        if !is_long { way.extend(data, at, rules, 2, rules.near.len()) }
+        for n in 0..if is_long { 2 } else { rules.near.len() } {
+            let size = std.num.min(way.runs[n], rules.most)
+            if size < rules.least { continue }
+            let distance = rules.near[n]
+            let base = distant(at, distance)
+            let price = base + sized(at, size) + way.costs[i + size]
+            if price < best { best = price; step = pack_repeat(size, distance) }
+            if is_long { continue }
+            let top = rules.below[size].to_u64()
+            let tries = if size > SIZE_SHORT { std.num.min(TRIES_LONG, top) } else { top }
+            for m in 0..tries {
+                let part = rules.tops[top - 1 - m]
+                if part < rules.least { break }
+                let other = base + sized(at, part) + way.costs[i + part]
+                if other < best { best = other; step = pack_repeat(part, distance) }
+            }
+        }
+        if entry > 0 && found.places[entry - 1].to_u64() == at {
+            entry -= 1
+            let first = if entry == 0 { 0 } else { found.ends[entry - 1].to_u64() }
+            let part = rules.least
+            for repeat in found.repeats[first..found.ends[entry].to_u64()] {
+                let distance = distance_of(repeat)
+                let base = distant(at, distance)
+                let size = std.num.min(size_of(repeat), count - i)
+                // Sizes with one word cost the same, and the largest one leaves the least to do.
+                let word = rules.below[size].to_u64()
+                while size >= part {
+                    let price = base + sized(at, size) + way.costs[i + size]
+                    if price < best { best = price; step = pack_repeat(size, distance) }
+                    if word == 0 { break }
+                    word -= 1
+                    size = rules.tops[word]
+                }
+                part = std.num.max(part, size_of(repeat) + 1)
+            }
+        }
+        way.costs[i] = best
+        way.steps[i] = step
+    }
+    way.follow(count, mut steps)
+}
+
+/// Prepares the memory for a number of values.
+priv fn Way.reserve(mut way: Way, count: u64, near: u64) {
+    if way.steps.len() < count {
+        way.costs = Vec.filled<u32>(count + 1, 0)
+        way.steps = Vec.filled<u32>(count, 0)
+    }
+    way.costs[count] = 0
+    way.runs = Vec.filled<u64>(near, 0)
+}
+
+/// Adds a place at the start of the repeats of some distances.
+@inline
+@overflow(wrap)
+priv fn Way.extend<T: Symbol>(
+    mut way: Way, data: [T], at: u64, rules: Rules, first: u64, end: u64,
+) {
+    for n in first..end {
+        let distance = rules.near[n]
+        let is_same = at >= distance && data[at].key() == data[at - distance].key()
+        way.runs[n] = if is_same { way.runs[n] + 1 } else { 0 }
+    }
+}
+
+/// Counts the repeats at the farther distances again, after a part that left them out.
+priv fn Way.recount<T: Symbol>(mut way: Way, data: [T], at: u64, to: u64, rules: Rules) {
+    for n in 2..rules.near.len() {
+        let distance = rules.near[n]
+        let size: u64 = 0
+        while size < rules.most && at + size < to && at + size >= distance {
+            if data[at + size].key() != data[at + size - distance].key() { break }
+            size += 1
+        }
+        way.runs[n] = size
+    }
+}
+
+/// Appends the steps from the start to the end.
+priv fn Way.follow(way: Way, count: u64, mut steps: Vec<u32>) {
+    let i: u64 = 0
+    while i < count {
+        let step = way.steps[i]
+        steps.push(step)
+        i += if step == 0 { 1 } else { size_of(step) }
+    }
+    assert i == count
+}
+
+/// Returns the number of places before an end.
+priv fn Found.before(found: Found, to: u64) -> u64 {
+    let low: u64 = 0
+    let high = found.places.len()
+    // Each step halves the rest.
+    while low < high {
+        let middle = (low + high) / 2
+        if found.places[middle].to_u64() < to { low = middle + 1 } else { high = middle }
+    }
+    assert low == high
+    low
+}

@@ -198,13 +198,36 @@ pub fn draw_tile(
     for y in 0..count { canvas.paint_row(y, 0, count, cover, .Flat(ground)) }
     let own = Scale { factor: side / pattern.size }
     let outline = trace_path(pattern.path, own)
+    let mask = Vec.filled<u8>(count * count, 0)
     if pattern.line is .Some(width) {
-        raster.stroke(outline, .{ width: width * own.factor })
-    } else { raster.fill(outline) }
+        for contour in outline.contours {
+            let points = outline.points[contour.first..contour.end].to_vec()
+            let whole = Contour { first: 0, end: points.len(), is_closed: contour.is_closed }
+            raster.stroke(.{ points, contours: [whole] }, .{ width: width * own.factor })
+            merge(mut mask, mut raster, mut cover)
+        }
+    } else {
+        raster.fill(outline)
+        merge(mut mask, mut raster, mut cover)
+    }
+    for y in 0..count {
+        canvas.paint_row(y, 0, count, mask[y * count..(y + 1) * count], .Flat(ink))
+    }
+    canvas
+}
+
+/// Joins the shape in the raster with the lines before it. Lines that cross share a part of a
+/// pixel, and that part counts once.
+priv fn merge(mut mask: Vec<u8>, mut raster: Raster, mut cover: Vec<u8>) {
+    let width = cover.len()
     let rows = raster.rows()
     for y in rows.0..rows.1 {
         let span = raster.take_row(y, mut cover)
-        canvas.paint_row(y, span.0, span.1, cover, .Flat(ink))
+        for x in span.0..span.1 {
+            let before = mask[y * width + x].to_u32()
+            let both = before * cover[x].to_u32() + LEVELS / 2
+            mask[y * width + x] = (before + cover[x].to_u32() - both / LEVELS).to_u8()
+        }
     }
-    canvas
+    raster.reset()
 }

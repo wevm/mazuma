@@ -1,0 +1,87 @@
+/// The filter of each row of a PNG, which leaves the data that DEFLATE writes with the fewest bits.
+namespace sanguine.image
+
+/// The kinds of filters for a picture with a palette. The number of a color says nothing about its
+/// neighbors, so the filters that mix them are of no use.
+priv const PLAIN: u8 = 0
+priv const UP: u8 = 2
+
+/// Usual prices in bits, before the search knows the picture: a single value, the word of a size,
+/// and the words of the two distances.
+priv const PRICE_VALUE: u64 = 5
+priv const PRICE_SIZE: u64 = 4
+priv const PRICE_LONG: u64 = 1
+priv const PRICE_LEFT: u64 = 1
+priv const PRICE_UP: u64 = 2
+
+/// Chooses filters for rows of the same length, one after the other.
+pub struct Rows {
+    /// The row above without a filter.
+    priv above: Vec<u8>
+    /// The last row as the file has it.
+    priv last: Vec<u8>
+    /// The bits after the word for the distance of one row.
+    priv extra: u64
+    priv costs: Vec<u64>
+    pub data: Vec<u8>
+}
+
+pub fn Rows.new(size: u64, count: u64) -> Rows {
+    assert size > 0
+    Rows {
+        above: Vec.filled<u8>(size, 0), last: Vec.filled<u8>(size + 1, 0),
+        extra: distance_word(size + 1).1, costs: Vec.filled<u64>(size + 2, 0),
+        data: Vec.with_capacity<u8>((size + 1) * count),
+    }
+}
+
+/// Adds a row. A row that repeats the one above becomes a run of zeros, and a run costs less than
+/// a repeat of the row above.
+@overflow(wrap)
+pub fn Rows.push(mut rows: Rows, line: [u8]) {
+    assert line.len == rows.above.len()
+    let plain = Vec.with_capacity<u8>(line.len + 1)
+    plain.push(PLAIN)
+    plain.push_bytes(line)
+    let moved = Vec.with_capacity<u8>(line.len + 1)
+    moved.push(UP)
+    for i in 0..line.len { moved.push(line[i] - rows.above[i]) }
+    let best = if rows.price(moved) * 2 < rows.price(plain) { moved } else { plain }
+    rows.data.push_bytes(best)
+    rows.last = best
+    rows.above.clear()
+    rows.above.push_bytes(line)
+}
+
+/// Returns the bits of a row with the usual prices.
+@overflow(wrap)
+priv fn Rows.price(mut rows: Rows, line: [u8]) -> u64 {
+    assert line.len == rows.last.len()
+    let by_left: u64 = 0
+    let by_up: u64 = 0
+    rows.costs[line.len] = 0
+    for k in 0..line.len {
+        let i = line.len - 1 - k
+        by_left = if i > 0 && line[i] == line[i - 1] { by_left + 1 } else { 0 }
+        by_up = if line[i] == rows.last[i] { by_up + 1 } else { 0 }
+        let best = rows.costs[i + 1] + PRICE_VALUE
+        if by_left >= 3 {
+            best = std.num.min(best, rows.costs[i + by_left] + repeat_price(by_left, PRICE_LEFT))
+        }
+        if by_up >= 3 {
+            let step = PRICE_UP + rows.extra
+            best = std.num.min(best, rows.costs[i + by_up] + repeat_price(by_up, step))
+        }
+        rows.costs[i] = best
+    }
+    rows.costs[0]
+}
+
+/// Returns the bits of repeats that follow each other.
+priv fn repeat_price(size: u64, distance: u64) -> u64 {
+    assert size >= 3
+    let long = size / 258 * (PRICE_LONG + distance)
+    let rest = size % 258
+    if rest < 3 { return long + rest * PRICE_VALUE }
+    long + PRICE_SIZE + distance + std.compress.deflate.LENGTH_EXTRA[size_word(rest)].to_u64()
+}

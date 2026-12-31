@@ -38,7 +38,8 @@ priv fn Ink.mix(ink: Ink, cover: u32) -> Mix {
     let share = ink.alpha * cover.to_f64() / LEVELS.to_f64()
     let part = (share * ONE + 0.5).to_u32()
     Mix {
-        red: (ink.red * share * ONE + 0.5).to_u32(), green: (ink.green * share * ONE + 0.5).to_u32(),
+        red: (ink.red * share * ONE + 0.5).to_u32(),
+        green: (ink.green * share * ONE + 0.5).to_u32(),
         blue: (ink.blue * share * ONE + 0.5).to_u32(), alpha: part * 255, rest: 65_536 - part,
     }
 }

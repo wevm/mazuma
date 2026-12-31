@@ -2,7 +2,7 @@
 namespace sanguine.image
 
 /// The number of steps between an empty pixel and a full one.
-pub const LEVELS: u32 = 255
+pub const LEVELS: u32 = 15
 
 /// The cells of one row that hold a change. An empty row has `first` above `last`.
 @derive(Copy)

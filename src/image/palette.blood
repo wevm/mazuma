@@ -1,0 +1,131 @@
+/// Pictures with 256 colors or fewer, where each pixel is a number.
+namespace sanguine.image
+
+/// The most colors of a palette in PNG and in WebP.
+pub const COLORS_MOST: u64 = 256
+
+/// How far a channel of a pixel can move to a color that the picture already has. A color that is
+/// frequent keeps its exact value, so only the soft edges of shapes move. The first limit joins
+/// colors that nobody can tell apart. The higher ones are for a picture with too many colors.
+priv const SHIFTS: [u32; 4] = [2, 4, 6, 8]
+
+/// The most colors that a palette can come from. A picture with more has large gradients.
+priv const COLORS_FOUND_MOST: u64 = 4096
+
+pub struct Indexed {
+    pub width: u64
+    pub height: u64
+    /// The colors as `0xAABBGGRR`, not multiplied by the opacity. The most frequent one is first.
+    pub colors: Vec<u32>
+    pub cells: Vec<u8>
+}
+
+/// The colors of a picture in a table with open places.
+priv struct Table {
+    /// The place of a color in `colors` plus one.
+    slots: Vec<u32>
+    colors: Vec<u32>
+    counts: Vec<u32>
+}
+
+priv const SLOTS: u64 = 16_384
+
+@inline
+@overflow(wrap)
+priv fn Table.slot(table: Table, color: u32) -> u64 {
+    let slot = (color * 0x9E37_79B1 >> 18).to_u64()
+    // At most a quarter of the slots is in use, so the loop finds a free one.
+    while table.slots[slot] > 0 && table.colors[table.slots[slot].to_u64() - 1] != color {
+        slot = (slot + 1) % SLOTS
+    }
+    slot
+}
+
+/// Counts the colors, or returns `.None` when there are too many.
+priv fn Table.count(pixels: [u32]) -> Option<Table> {
+    let table = Table { slots: Vec.filled<u32>(SLOTS, 0), colors: [], counts: [] }
+    let last: u32 = 0
+    let place: u64 = 0
+    for pixel in pixels {
+        if pixel != last || place == 0 {
+            let slot = table.slot(pixel)
+            if table.slots[slot] == 0 {
+                if table.colors.len() == COLORS_FOUND_MOST { return .None }
+                table.colors.push(pixel)
+                table.counts.push(0)
+                table.slots[slot] = table.colors.len().to_u32()
+            }
+            last = pixel
+            place = table.slots[slot].to_u64()
+        }
+        table.counts[place - 1] += 1
+    }
+    .Some(table)
+}
+
+/// Turns a picture into numbers, or returns `.None` when 256 colors change it too much.
+pub fn index(canvas: Canvas) -> Option<Indexed> {
+    assert canvas.pixels.len() == canvas.width * canvas.height
+    let .Some(table) = Table.count(canvas.pixels) else { return .None }
+    let count = table.colors.len()
+    // The first place stays in front among colors with the same count.
+    let order: Vec<u64> = [
+        (0xFFFF_FFFF - table.counts[i].to_u64()) << 32 | i for i in 0..count
+    ]
+    order.sort()
+    for shift in SHIFTS {
+        let colors: Vec<u32> = []
+        let homes = Vec.filled<u8>(count, 0)
+        let is_full = for key in order {
+            let color = table.colors[key & 0xFFFF_FFFF]
+            let home = nearest(colors, color, shift)
+            if home == COLORS_MOST { break true }
+            if home == colors.len() { colors.push(color) }
+            homes[key & 0xFFFF_FFFF] = home.to_u8()
+        } else { false }
+        if is_full { continue }
+        let cells = Vec.with_capacity<u8>(canvas.pixels.len())
+        for pixel in canvas.pixels {
+            cells.push(homes[table.slots[table.slot(pixel)].to_u64() - 1])
+        }
+        let straight_colors = [straight(color) for color in colors]
+        return .Some(.{
+            width: canvas.width, height: canvas.height, colors: straight_colors, cells,
+        })
+    }
+    .None
+}
+
+/// Returns the place of the closest color within a shift, or the length of the list.
+priv fn nearest(colors: [u32], color: u32, shift: u32) -> u64 {
+    let best = colors.len
+    let least = shift + 1
+    for i in 0..colors.len {
+        let far = distance_between(colors[i], color)
+        if far < least { best = i; least = far }
+    }
+    best
+}
+
+/// Returns the largest move of a channel. A pixel never becomes clear or solid by a move.
+@overflow(wrap)
+priv fn distance_between(a: u32, b: u32) -> u32 {
+    let is_edge = a >> 24 == 0 || b >> 24 == 0 || a >> 24 == 255 || b >> 24 == 255
+    if is_edge && a >> 24 != b >> 24 { return 256 }
+    let far: u32 = 0
+    for shift in [0u32, 8, 16, 24] {
+        let x = a >> shift & 255
+        let y = b >> shift & 255
+        far = std.num.max(far, if x > y { x - y } else { y - x })
+    }
+    far
+}
+
+/// Gives the colors another order. `order` holds the old place of each new one.
+pub fn Indexed.sort(mut picture: Indexed, order: [u8]) {
+    assert order.len == picture.colors.len()
+    let places = Vec.filled<u8>(order.len, 0)
+    for i in 0..order.len { places[order[i].to_u64()] = i.to_u8() }
+    picture.colors = [picture.colors[old.to_u64()] for old in order]
+    for cell in mut picture.cells { cell = places[cell.to_u64()] }
+}

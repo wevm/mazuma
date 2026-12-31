@@ -1,0 +1,31 @@
+/// Bits in the order of DEFLATE and WebP: the lowest bit of a byte comes first.
+namespace sanguine.image
+
+pub struct Bits { priv bytes: std.bytes.Bytes, priv word: u64 = 0, priv count: u64 = 0 }
+
+pub fn Bits.new() -> Bits { Bits { bytes: std.bytes.Bytes.new() } }
+
+/// Adds the lowest bits of a value.
+@overflow(wrap)
+pub fn Bits.push(mut b: Bits, value: u64, count: u64) {
+    assert count <= 32
+    assert value >> count == 0
+    b.word = b.word | value << b.count
+    b.count += count
+    while b.count >= 8 {
+        b.bytes.push_byte((b.word & 255).to_u8())
+        b.word = b.word >> 8
+        b.count -= 8
+    }
+}
+
+/// Returns the number of bits.
+pub fn Bits.len(b: Bits) -> u64 { b.bytes.len() * 8 + b.count }
+
+/// Fills the last byte with zeros.
+pub fn Bits.finish(move b: Bits) -> std.bytes.Bytes {
+    if b.count > 0 { b.push(0, 8 - b.count) }
+    assert b.count == 0
+    let Bits { bytes, .. } = move b
+    bytes
+}

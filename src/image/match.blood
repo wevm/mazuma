@@ -1,0 +1,161 @@
+/// Places where a sequence repeats an earlier part of itself.
+namespace sanguine.image
+
+/// A value of a sequence.
+pub trait Symbol { fn key(value: Self) -> u32 }
+
+impl Symbol for u8 { fn key(value: Self) -> u32 { value.to_u32() } }
+
+impl Symbol for u32 { fn key(value: Self) -> u32 { value } }
+
+/// The shortest part that the finder looks for.
+pub const SIZE_LEAST: u64 = 3
+
+/// The longest part that the finder compares. The neighbors in the picture find longer ones.
+priv const SIZE_NICE: u64 = 258
+
+priv const HASH_BITS: u32 = 15
+
+/// The comparisons that one picture can take.
+priv const EFFORT_FIND: u64 = 24_000_000
+priv const DEPTH_LEAST: u64 = 4
+priv const DEPTH_MOST: u64 = 96
+
+/// Repeats for the places that have any, in order. The repeats of a place start with the shortest
+/// one, and each longer one is farther away.
+pub struct Found {
+    pub places: Vec<u32> = []
+    /// Where the repeats of each place end in `repeats`.
+    pub ends: Vec<u32> = []
+    /// The size in the upper 12 bits, and the distance in the lower 20 bits.
+    pub repeats: Vec<u32> = []
+}
+
+/// Earlier places in binary trees, with one tree for each hash. A tree keeps its places in the
+/// order of their contents, and a newer place is closer to the root. The method comes from Igor
+/// Pavlov, LZMA SDK, and from Eric Biggers, libdeflate.
+priv struct Trees {
+    /// The newest place of each hash plus one.
+    roots: Vec<u32>
+    /// The two branches of each place in the window.
+    nodes: Vec<u32>
+    mask: u64
+    depth: u64
+}
+
+/// Finds the repeats in a sequence. `near` holds the distances that the caller tries at each place.
+/// Where one of the first two repeats for a long time, this function skips the place.
+pub fn find_repeats<T: Symbol>(data: [T], near: [u64], window: u64) -> Found {
+    assert window & window - 1 == 0
+    assert near.len >= 2
+    let found = Found {}
+    let count = data.len
+    if count < SIZE_LEAST { return found }
+    let places = list_places(data, near[0], near[1])
+    let depth = std.num.clamp(
+        EFFORT_FIND / std.num.max(places.len(), 1), DEPTH_LEAST, DEPTH_MOST,
+    )
+    let span: u64 = 1
+    while span < window && span < count { span *= 2 }
+    let trees = Trees {
+        roots: Vec.filled<u32>(1u64 << HASH_BITS.to_u64(), 0), nodes: Vec.filled<u32>(span * 2, 0),
+        mask: span - 1, depth,
+    }
+    for place in places {
+        let before = found.repeats.len()
+        trees.insert(data, place.to_u64(), mut found.repeats)
+        if found.repeats.len() == before { continue }
+        found.places.push(place)
+        found.ends.push(found.repeats.len().to_u32())
+    }
+    assert found.places.len() == found.ends.len()
+    found
+}
+
+/// Returns the places where neither of two distances repeats for a long time.
+priv fn list_places<T: Symbol>(data: [T], left: u64, up: u64) -> Vec<u32> {
+    let last = data.len - SIZE_LEAST
+    let places: Vec<u32> = []
+    let by_left: u64 = 0
+    let by_up: u64 = 0
+    // The end of a run is known first when the loop starts at the end.
+    for k in 0..data.len {
+        let at = data.len - 1 - k
+        let value = data[at].key()
+        by_left = if at >= left && value == data[at - left].key() { by_left + 1 } else { 0 }
+        by_up = if at >= up && value == data[at - up].key() { by_up + 1 } else { 0 }
+        let is_long = by_left >= SIZE_NICE || by_up >= SIZE_NICE
+        if !is_long && at <= last { places.push(at.to_u32()) }
+    }
+    places.reverse()
+    places
+}
+
+/// Adds a place, and appends its repeats.
+@overflow(wrap)
+priv fn Trees.insert<T: Symbol>(
+    mut t: Trees, data: [T], at: u64, mut repeats: Vec<u32>,
+) {
+    let most = std.num.min(SIZE_NICE, data.len - at)
+    assert most >= SIZE_LEAST
+    let hash = data[at].key() * 0x9E37_79B1
+    hash = (hash ^ data[at + 1].key()) * 0x85EB_CA77
+    hash = (hash ^ data[at + 2].key()) * 0xC2B2_AE3D
+    let root = (hash >> 32 - HASH_BITS).to_u64()
+    let next = t.roots[root].to_u64()
+    t.roots[root] = (at + 1).to_u32()
+    // The slots that wait for the next smaller place and the next larger one.
+    let smaller = (at & t.mask) * 2
+    let larger = smaller + 1
+    let size_smaller: u64 = 0
+    let size_larger: u64 = 0
+    let best = SIZE_LEAST - 1
+    for _ in 0..t.depth {
+        if next == 0 || at + 1 - next > t.mask { break }
+        let from = next - 1
+        let node = (from & t.mask) * 2
+        // Both ends of the range share this many values with the new place.
+        let size = std.num.min(size_smaller, size_larger)
+        while size < most && data[from + size].key() == data[at + size].key() { size += 1 }
+        if size > best {
+            best = size
+            repeats.push(pack_repeat(size, at - from))
+            if size == most {
+                t.nodes[smaller] = t.nodes[node]
+                t.nodes[larger] = t.nodes[node + 1]
+                return
+            }
+        }
+        if data[from + size].key() < data[at + size].key() {
+            t.nodes[smaller] = next.to_u32()
+            smaller = node + 1
+            size_smaller = size
+            next = t.nodes[node + 1].to_u64()
+        } else {
+            t.nodes[larger] = next.to_u32()
+            larger = node
+            size_larger = size
+            next = t.nodes[node].to_u64()
+        }
+    }
+    t.nodes[smaller] = 0
+    t.nodes[larger] = 0
+}
+
+/// The largest repeat that fits in 32 bits.
+pub const REPEAT_MOST: u64 = 4096
+pub const DISTANCE_MOST: u64 = 1_048_455
+
+@inline
+@overflow(wrap)
+pub fn pack_repeat(size: u64, distance: u64) -> u32 {
+    assert size <= REPEAT_MOST
+    assert distance <= DISTANCE_MOST
+    (size - 1 << 20 | distance).to_u32()
+}
+
+@inline
+pub fn size_of(repeat: u32) -> u64 { (repeat >> 20).to_u64() + 1 }
+
+@inline
+pub fn distance_of(repeat: u32) -> u64 { (repeat & 0xF_FFFF).to_u64() }

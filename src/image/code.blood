@@ -1,0 +1,176 @@
+/// Prefix codes: a frequent symbol has a short word.
+namespace sanguine.image
+
+/// The unit of a price. A word can cost a part of a bit in an estimate.
+pub const BIT: u32 = 64
+
+/// The words of an alphabet. A symbol without a word has the length 0.
+pub struct Code { pub lengths: Vec<u8>, pub words: Vec<u16> }
+
+/// Returns the code with the fewest bits for the counts. No word is longer than `limit`.
+pub fn Code.new(counts: [u32], limit: u8) -> Code {
+    let lengths = lengths_of(counts, limit)
+    let words = words_of(lengths)
+    Code { lengths, words }
+}
+
+/// Finds the length of each word. The method is that of D. A. Huffman, 1952, with two queues in
+/// place of a heap. If a word is too long, rare symbols count as more frequent in the next round.
+pub fn lengths_of(counts: [u32], limit: u8) -> Vec<u8> {
+    let lengths = Vec.filled<u8>(counts.len, 0)
+    // The symbol lies in the low bits, so equal counts keep the order of the alphabet.
+    let leaves: Vec<u64> = []
+    for i in 0..counts.len {
+        if counts[i] > 0 { leaves.push(counts[i].to_u64() << 16 | i) }
+    }
+    leaves.sort()
+    if leaves.is_empty() { return lengths }
+    if leaves.len() == 1 { lengths[leaves[0] & 0xFFFF] = 1; return lengths }
+    assert leaves.len() <= 1u64 << limit.to_u64()
+    let least: u64 = 1
+    // After 32 rounds, every count is equal, and the words have almost one length.
+    for _ in 0..32 {
+        let depths = depths_of([std.num.max(leaf >> 16, least) for leaf in leaves])
+        // The first leaf is the rarest one, so it has the longest word.
+        if depths[0] <= limit.to_u32() {
+            for i in 0..leaves.len() { lengths[leaves[i] & 0xFFFF] = depths[i].to_u8() }
+            return lengths
+        }
+        least *= 2
+    }
+    assert false
+    lengths
+}
+
+/// Returns the depth of each leaf in the tree with the least sum. The weights are in order.
+priv fn depths_of(weights: Vec<u64>) -> Vec<u32> {
+    let count = weights.len()
+    assert count >= 2
+    let sums = weights.clone()
+    let parents = Vec.filled<u64>(count * 2 - 1, 0)
+    let leaf: u64 = 0
+    let inner = count
+    while sums.len() < count * 2 - 1 {
+        let total: u64 = 0
+        for _ in 0..2 {
+            // Both queues grow, so the least node is at the front of one of them.
+            let is_leaf = leaf < count && (inner >= sums.len() || sums[leaf] <= sums[inner])
+            let least = if is_leaf { leaf } else { inner }
+            if is_leaf { leaf += 1 } else { inner += 1 }
+            total += sums[least]
+            parents[least] = sums.len()
+        }
+        sums.push(total)
+    }
+    let depths = Vec.filled<u32>(count * 2 - 1, 0)
+    for k in 1..count * 2 - 1 {
+        let i = count * 2 - 2 - k
+        depths[i] = depths[parents[i]] + 1
+    }
+    depths.truncate(count)
+    depths
+}
+
+/// Gives each length its words in order. The first bit of a word is the lowest bit.
+priv fn words_of(lengths: [u8]) -> Vec<u16> {
+    let starts = Vec.filled<u32>(17, 0)
+    for length in lengths { if length > 0 { starts[length.to_u64()] += 1 } }
+    let next: u32 = 0
+    for i in 1..17 {
+        let count = starts[i]
+        next = next * 2
+        starts[i] = next
+        next += count
+    }
+    let words = Vec.with_capacity<u16>(lengths.len)
+    for length in lengths {
+        if length == 0 { words.push(0); continue }
+        let word = starts[length.to_u64()]
+        starts[length.to_u64()] += 1
+        words.push(std.compress.deflate.reverse_bits(word, length.to_u64()).to_u16())
+    }
+    words
+}
+
+pub fn Code.push(code: Code, symbol: u64, mut out: Bits) {
+    assert code.lengths[symbol] > 0
+    out.push(code.words[symbol].to_u64(), code.lengths[symbol].to_u64())
+}
+
+/// Returns the bits that all symbols take together.
+pub fn cost_of(counts: [u32], lengths: [u8]) -> u64 {
+    assert counts.len == lengths.len
+    let total: u64 = 0
+    for i in 0..counts.len { total += counts[i].to_u64() * lengths[i].to_u64() }
+    total
+}
+
+/// Returns the price of each symbol, in parts of a bit. It is the information in the symbol, and a
+/// symbol that is absent costs as much as one that comes once.
+pub fn prices_of(counts: [u32]) -> Vec<u32> {
+    let total: u64 = 0
+    for count in counts { total += count.to_u64() }
+    let whole = log2(std.num.max(total, 1))
+    [price_of(count, whole) for count in counts]
+}
+
+priv fn price_of(count: u32, whole: u32) -> u32 {
+    if count == 0 { return whole + BIT }
+    whole - std.num.min(log2(count.to_u64()), whole)
+}
+
+/// Returns the logarithm in parts of a bit.
+pub fn log2(value: u64) -> u32 {
+    assert value > 0
+    (value.to_f64().log2() * BIT.to_f64() + 0.5).to_u32()
+}
+
+/// A length, or a repeat of lengths. `extra` counts the repeats above the least number.
+@derive(Copy)
+pub struct Item { pub symbol: u8, pub extra: u8 }
+
+/// The bits for `extra` after the symbols 16, 17, and 18.
+pub const EXTRA_BITS: [u64; 3] = [2, 3, 7]
+
+/// Writes lengths with repeats: 16 repeats the last length 3 to 6 times, 17 writes 3 to 10 zeros,
+/// and 18 writes 11 to 138 zeros. DEFLATE and WebP share this form. The lowest three bits of
+/// `kinds` turn each repeat on.
+pub fn pack_lengths(lengths: [u8], kinds: u64) -> Vec<Item> {
+    let items: Vec<Item> = []
+    let at: u64 = 0
+    while at < lengths.len {
+        let value = lengths[at]
+        let run: u64 = 1
+        while at + run < lengths.len && lengths[at + run] == value { run += 1 }
+        at += run
+        if value == 0 {
+            while run >= 11 && kinds & 4 != 0 {
+                let part = std.num.min(run, 138)
+                items.push(.{ symbol: 18, extra: (part - 11).to_u8() })
+                run -= part
+            }
+            while run >= 3 && kinds & 2 != 0 {
+                let part = std.num.min(run, 10)
+                items.push(.{ symbol: 17, extra: (part - 3).to_u8() })
+                run -= part
+            }
+        } else if kinds & 1 != 0 && run >= 4 {
+            items.push(.{ symbol: value, extra: 0 })
+            run -= 1
+            while run >= 3 {
+                let part = std.num.min(run, 6)
+                items.push(.{ symbol: 16, extra: (part - 3).to_u8() })
+                run -= part
+            }
+        }
+        for _ in 0..run { items.push(.{ symbol: value, extra: 0 }) }
+    }
+    items
+}
+
+/// Returns how often each symbol of the lengths occurs.
+pub fn count_items(items: [Item]) -> Vec<u32> {
+    let counts = Vec.filled<u32>(19, 0)
+    for item in items { counts[item.symbol.to_u64()] += 1 }
+    counts
+}

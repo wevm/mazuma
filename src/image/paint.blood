@@ -165,8 +165,8 @@ priv fn Painter.shade_of(
             }
             .Gradient { stops, from, to, is_fixed } => {
                 let k = p.scale.factor
-                let frame = if is_fixed { sanguine.scene.Rect { x: 0.0, y: 0.0, width: k, height: k } }
-                    else { outline.bounds() }
+                let frame = sanguine.scene.Rect { x: 0.0, y: 0.0, width: k, height: k }
+                if !is_fixed { frame = outline.bounds() }
                 let inks = [(stop.0, ink_of(stop.1, p.is_dark)) for stop in stops]
                 let .Some(ramp) = make_ramp(inks, from, to, frame) else { return .None }
                 .Some(.Ramp(ramp))

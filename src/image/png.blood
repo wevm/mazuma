@@ -3,32 +3,122 @@ namespace sanguine.image
 
 priv const SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10]
 
+/// The kinds of pixels.
+priv const KIND_COLOR: u8 = 2
+priv const KIND_INDEX: u8 = 3
+priv const KIND_ALPHA: u8 = 6
+
 /// Writes a picture as PNG.
 pub fn write_png(canvas: Canvas) -> std.bytes.Bytes {
-    let count = canvas.width * canvas.height
-    assert canvas.pixels.len() == count
-    let is_opaque = true
-    for pixel in canvas.pixels { if pixel >> 24 != 255 { is_opaque = false } }
-    let raw = std.bytes.Bytes.with_capacity(count * 4 + canvas.height)
-    for y in 0..canvas.height {
-        raw.push_byte(0)
-        for x in 0..canvas.width {
-            let pixel = canvas.pixels[y * canvas.width + x]
-            if is_opaque {
-                for shift in [0u32, 8, 16] { raw.push_byte((pixel >> shift & 255).to_u8()) }
-            } else { raw.push_u32_le(straight(pixel)) }
+    assert canvas.pixels.len() == canvas.width * canvas.height
+    if index(canvas) is .Some(picture) { return write_index(move picture) }
+    write_color(canvas)
+}
+
+/// Writes a picture with a palette.
+priv fn write_index(move picture: Indexed) -> std.bytes.Bytes {
+    let count = picture.colors.len()
+    assert count >= 1
+    assert count <= COLORS_MOST
+    // The colors that are not solid come first, because the file can leave out the others.
+    let order: Vec<u8> = []
+    for i in 0..count { if picture.colors[i] >> 24 != 255 { order.push(i.to_u8()) } }
+    let clear = order.len()
+    for i in 0..count { if picture.colors[i] >> 24 == 255 { order.push(i.to_u8()) } }
+    if clear > 0 { picture.sort(order) }
+    let depth: u64 = 1
+    while 1u64 << depth < count { depth *= 2 }
+    let row = (picture.width * depth + 7) / 8
+    let rows = Rows.new(row, picture.height)
+    for y in 0..picture.height {
+        let cells = picture.cells[y * picture.width..(y + 1) * picture.width]
+        if depth == 8 { rows.push(cells); continue }
+        let data = Vec.with_capacity<u8>(row)
+        let byte: u64 = 0
+        for x in 0..picture.width {
+            byte = byte << depth | cells[x].to_u64()
+            if (x + 1) * depth % 8 == 0 { data.push((byte & 255).to_u8()); byte = 0 }
         }
+        let rest = picture.width * depth % 8
+        if rest > 0 { data.push((byte << 8 - rest & 255).to_u8()) }
+        rows.push(data)
     }
-    let out = std.bytes.Bytes.new()
-    out.push_bytes(SIGNATURE)
-    let head = std.bytes.Bytes.new()
-    head.push_u32_be(canvas.width.to_u32())
-    head.push_u32_be(canvas.height.to_u32())
-    head.push_bytes([8, if is_opaque { 2 } else { 6 }, 0, 0, 0])
-    push_chunk(mut out, "IHDR", head)
-    push_chunk(mut out, "IDAT", std.compress.deflate.deflate_zlib_level(raw, 9))
+    let out = start_png(picture.width, picture.height, depth.to_u8(), KIND_INDEX)
+    let palette = std.bytes.Bytes.new()
+    for color in picture.colors {
+        for shift in [0u32, 8, 16] { palette.push_byte((color >> shift & 255).to_u8()) }
+    }
+    push_chunk(mut out, "PLTE", palette)
+    if clear > 0 {
+        push_chunk(mut out, "tRNS", [(color >> 24).to_u8() for color in picture.colors[0..clear]])
+    }
+    push_chunk(mut out, "IDAT", deflate(rows.data, [1, row + 1]))
     push_chunk(mut out, "IEND", [])
     out
+}
+
+/// Writes a picture with all of its colors.
+priv fn write_color(canvas: Canvas) -> std.bytes.Bytes {
+    let is_opaque = true
+    for pixel in canvas.pixels { if pixel >> 24 != 255 { is_opaque = false } }
+    let size: u64 = if is_opaque { 3 } else { 4 }
+    let row = canvas.width * size
+    let above = Vec.filled<u8>(row, 0)
+    let data = Vec.with_capacity<u8>((row + 1) * canvas.height)
+    for y in 0..canvas.height {
+        let line = Vec.with_capacity<u8>(row)
+        for pixel in canvas.pixels[y * canvas.width..(y + 1) * canvas.width] {
+            let color = straight(pixel)
+            for i in 0..size { line.push((color >> (i * 8).to_u32() & 255).to_u8()) }
+        }
+        push_filtered(line, above, size, mut data)
+        above = line
+    }
+    let kind = if is_opaque { KIND_COLOR } else { KIND_ALPHA }
+    let out = start_png(canvas.width, canvas.height, 8, kind)
+    push_chunk(mut out, "IDAT", deflate(data, [size, row + 1]))
+    push_chunk(mut out, "IEND", [])
+    out
+}
+
+/// Adds a row with the filter that leaves the least sum of differences. See section 12.7 of the
+/// standard.
+priv fn push_filtered(line: [u8], above: [u8], size: u64, mut data: Vec<u8>) {
+    let best: Vec<u8> = []
+    let least = std.u64.MAX
+    for kind in 0..5u8 {
+        let row: Vec<u8> = [kind]
+        let total: u64 = 0
+        for i in 0..line.len {
+            let value = differ(kind, line, above, i, size)
+            total += std.num.min(value.to_u64(), 256 - value.to_u64())
+            row.push(value)
+        }
+        if total < least { least = total; best = row }
+    }
+    data.push_bytes(best)
+}
+
+/// Returns a value without the part that its neighbors predict.
+@overflow(wrap)
+priv fn differ(kind: u8, line: [u8], above: [u8], i: u64, size: u64) -> u8 {
+    let left = if i < size { 0 } else { line[i - size].to_i32() }
+    let up = above[i].to_i32()
+    let corner = if i < size { 0 } else { above[i - size].to_i32() }
+    let guess = match kind {
+        0 => 0,
+        1 => left,
+        2 => up,
+        3 => (left + up) / 2,
+        _ => {
+            let by_left = (up - corner).abs()
+            let by_up = (left - corner).abs()
+            let by_corner = (left + up - corner * 2).abs()
+            if by_left <= by_up && by_left <= by_corner { left }
+            else if by_up <= by_corner { up } else { corner }
+        }
+    }
+    (line[i].to_i32() - guess).to_u8()
 }
 
 /// Divides the colors of a pixel by its opacity.
@@ -42,6 +132,19 @@ pub fn straight(pixel: u32) -> u32 {
         total = total | std.num.min(channel, 255) << shift
     }
     total
+}
+
+priv fn start_png(width: u64, height: u64, depth: u8, kind: u8) -> std.bytes.Bytes {
+    assert width > 0
+    assert height > 0
+    let head = std.bytes.Bytes.new()
+    head.push_u32_be(width.to_u32())
+    head.push_u32_be(height.to_u32())
+    head.push_bytes([depth, kind, 0, 0, 0])
+    let out = std.bytes.Bytes.new()
+    out.push_bytes(SIGNATURE)
+    push_chunk(mut out, "IHDR", head)
+    out
 }
 
 priv fn push_chunk(mut out: std.bytes.Bytes, name: str, data: [u8]) {
