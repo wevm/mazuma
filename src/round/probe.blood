@@ -125,8 +125,8 @@ priv fn polar_stops(
     let sums: Vec<f64> = []
     let stacks: Vec<Option<u64>> = []
     let shapes = item_places(plan, scene)
-    let width = plan.series.len()
-    let corners = Vec.filled<u64>(width * plan.entry_spans.len(), 0)
+    let places_of = Vec.filled<Option<sanguine.curve.Point>>(plan.entries.len(), .None)
+    for vertex in scene.vertices { places_of[vertex.entry] = .Some(vertex.at) }
     // A label of a stack writes its sum, and a tooltip writes each value with its own digits.
     let digits = [
         sanguine.layout.count_places(plan, m, true) for m in 0..plan.entry_spans.len()
@@ -135,15 +135,12 @@ priv fn polar_stops(
         let entry = plan.entries[i]
         let .Some(value) = entry.value else { continue }
         let .Some(item) = shapes[i] else { continue }
-        let corner = corners[entry.mark * width + entry.series]
-        corners[entry.mark * width + entry.series] += 1
         let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
         let format = sanguine.layout.read_format(chart.base, plan, entry.mark)?
         let places = digits[entry.mark]
         let at = match scene.items[item] {
             .Plain(.Dot(dot)) => dot.center,
-            .Plain(.Path(path)) => corner_of(path.segments, corner),
-            _ => scene.items[item].heart(),
+            _ => places_of[i] ?? scene.items[item].heart(),
         }
         let text = format.label(value, places)
         if entry.is_range {
@@ -180,21 +177,6 @@ priv fn polar_stops(
         stops[place].total = .Some(format.text(sums[place]))
     }
     stops
-}
-
-/// Returns a corner of a loop without dots. The loop starts with its outer corners in their order.
-priv fn corner_of(path: [sanguine.curve.Segment], corner: u64) -> sanguine.curve.Point {
-    assert corner < path.len()
-    let seen: u64 = 0
-    for segment in path {
-        let at = match segment {
-            .Move(to) | .Line(to) => to,
-            _ => { continue }
-        }
-        if seen == corner { return at }
-        seen += 1
-    }
-    .{ x: 0.0, y: 0.0 }
 }
 
 /// Returns one name for a mark, a series, and a row.

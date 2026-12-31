@@ -433,6 +433,21 @@ test "a circle of one degree draws, also when its ends differ by a bit less" {
     std.r#test.assert_eq("refusal", sanguine.testing.round.refusal("[{\"v\":1}]", mark), "")
 }
 
+test "a value after a gap of an area without points has its own place" {
+    let data = r#"[{"n":"a","v":2},{"n":"b"},{"n":"c","v":2}]"#
+    let mark = r#"{"type":"area","x":"n","y":"v","points":false,"line":false}"#
+    let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${mark}]}"
+    let scene = explore(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    assert scene.base.probe.is_some()
+    let .Some(probe) = scene.base.probe else { return }
+    assert probe.stops.len() == 2
+    // Both values are the largest one, so both of them lie at the rim.
+    for stop in probe.stops {
+        let (across, down) = (stop.at.x - scene.center.x, stop.at.y - scene.center.y)
+        assert ((across * across + down * down).sqrt() - scene.reach).abs() < 0.01
+    }
+}
+
 test "two ranges at one angle of a circle have no sum" {
     let data = r#"[{"n":"a","v":1,"w":2},{"n":"a","v":3,"w":5}]"#
     let mark = r#"{"type":"area","x":"n","y1":"v","y2":"w"}"#

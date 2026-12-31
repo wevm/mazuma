@@ -463,7 +463,14 @@ priv fn place_loops(
                 mark: m, series, paint: .Stroke, segments: top, is_line: !is_area,
             })))
         }
-        if options.points is .Hidden || known > DOTS_MAX && !(options.points is .All) { continue }
+        if options.points is .Hidden || known > DOTS_MAX && !(options.points is .All) {
+            for run in runs {
+                for i in run {
+                    scene.vertices.push(.{ entry: i, at: loop_point(plan, w, i, true) })
+                }
+            }
+            continue
+        }
         for run in runs {
             for i in run {
                 scene.items.push(.Plain(.Dot(.{

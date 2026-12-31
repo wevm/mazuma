@@ -111,7 +111,13 @@ pub struct Scene {
     pub rings: Vec<u64> = []
     /// The branch that each stop opens. It is empty for a leaf.
     pub branches: Vec<Vec<u64>> = []
+    /// The places of the values on a loop without dots.
+    pub vertices: Vec<Vertex> = []
 }
+
+/// The place of a value of the plan.
+@derive(Copy)
+pub struct Vertex { pub entry: u64, pub at: sanguine.curve.Point }
 
 /// Names the owner of each text from a place on.
 priv fn claim(mut scene: Scene, first: u64, fact: Fact) {
