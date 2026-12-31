@@ -52,7 +52,8 @@ export function read(
   if (!isArea) {
     // A line needs no zero, so its values begin where they end.
     free(values, mark - 1)
-    if (!isStacked) for (const entry of known) entry.from = entry.to
+    // A line draws the last end of a range alone, and a tooltip names both ends.
+    if (!isStacked) for (const entry of known) [entry.first, entry.from] = [entry.from, entry.to]
   }
   if (isStacked) stack!.settle(scene, source)
   values.ends ??= ends

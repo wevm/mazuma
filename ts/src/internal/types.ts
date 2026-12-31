@@ -230,6 +230,8 @@ export type Entry = {
   box?: Rect
   /** The place of its point in the picture, from 1, on a line of a radar. */
   dot?: number
+  /** The first end of a range that a line does not draw. */
+  first?: number
   /** The end of the last part of the stack, or 0. */
   from: number
   /** The field, or both fields of a range. */
@@ -594,6 +596,8 @@ export type Scale = {
   readonly label?: (track: Track, values: readonly number[]) => Track['labels']
   /** Returns the words for a position. */
   readonly name: (track: Track, at: number) => string
+  /** The scale that this one checks or changes. */
+  readonly origin?: Scale
   /** Returns the position of a cell, or `undefined` for a cell without one. */
   readonly read: (track: Track, cell: unknown) => number | undefined
 }
@@ -694,6 +698,8 @@ export type Scene = {
   readonly lasts: Map<string, Entry>
   /** Whether the values grow to the right. The function `level` sets it. */
   readonly isLevel?: boolean | undefined
+  /** Returns the axes in the order of their first use. The function `level` sets it. */
+  readonly order?: ((scene: Scene) => readonly (readonly [string, Track])[]) | undefined
   /** Paints the marks without a paint of their own. The theme sets it. */
   look?: Look | undefined
   /** The box of each name in the legend, in the order of the series. */
@@ -794,6 +800,8 @@ export type Seat = {
   readonly isLevel: boolean
   /** Whether the axis measures values. Its labels then stay exactly at their numbers. */
   readonly isExact: boolean
+  /** Whether it is the first such axis, or an upright one. It has a grid then. */
+  readonly isFirst?: boolean
   readonly name: string
   /** The distance from the plot to this axis. */
   offset: number

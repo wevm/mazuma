@@ -112,8 +112,9 @@ function find(scene: Scene, source: Source, own?: Numbers.Format): readonly Foun
     const { at, box, isRange, kind, place, row, series, shape, slot, value } = entry
     const wordsOf = () => place!.map((at, i) => wordOf(tracks[i]!, at))
     // A bar has the same words in both directions, and an area names its line last.
-    const isTurned = isRange && slot !== undefined && entry.from > entry.to
-    const [from, to] = isTurned ? [entry.to, entry.from] : [entry.from, entry.to]
+    const { first = entry.from } = entry
+    const isTurned = isRange && slot !== undefined && first > entry.to
+    const [from, to] = isTurned ? [entry.to, first] : [first, entry.to]
     if (!box) return []
     const isBar = slot !== undefined
     const isBox = kind === 'cell' || (isBar && isBare)

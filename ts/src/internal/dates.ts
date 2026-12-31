@@ -11,7 +11,7 @@ export const whole = (time: number): Date => new Date(Math.floor(time / 1000 + 1
  */
 export function parse(text: string): number | undefined {
   const found =
-    /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d)(:\d\d)?(\.\d*)?(Z|[+-]\d\d:\d\d)?)?$/.exec(text)
+    /^((?!0000)\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d)(:\d\d)?(\.\d*)?(Z|[+-]\d\d:\d\d)?)?$/.exec(text)
   if (!found) return undefined
   const [, date, time = '00:00', seconds = ':00', fraction = '.', zone = 'Z'] = found
   const local = `${date}T${time}${seconds}`
