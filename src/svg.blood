@@ -40,7 +40,7 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
     put(mut out, "\">\n<title>")
     push_escaped(mut out, drawing.description)
     put(mut out, "</title>\n")
-    if appearance is .Auto { push_style(mut out, pen.paints, stops_of(drawing.defs)) }
+    if appearance is .Auto { push_style(mut out, pen.paints, drawing.defs) }
     if !defs.is_empty() {
         put(mut out, "<defs>")
         out.push_bytes(defs)
@@ -105,31 +105,39 @@ priv fn add_dark(mut paints: Vec<sanguine.theme.Paint>, paint: sanguine.theme.Pa
     paints.push(paint)
 }
 
-/// Returns the colors inside the definitions.
-priv fn stops_of(defs: [sanguine.theme.Def]) -> Vec<sanguine.theme.Paint> {
-    let paints: Vec<sanguine.theme.Paint> = []
+/// Writes the dark colors. A rule in CSS wins over the attribute with the light color.
+priv fn push_style(
+    mut out: std.bytes.Bytes, paints: [sanguine.theme.Paint], defs: [sanguine.theme.Def],
+) {
+    put(mut out, "<style>@media (prefers-color-scheme: dark) {")
+    for paint in paints { push_rules(mut out, paint) }
+    let known = paints.to_vec()
+    let stops: Vec<sanguine.theme.Paint> = []
     for def in defs {
         sanguine.edition.leave()
         match def {
-            .Gradient { stops, .. } => {
-                for stop in stops { add_dark(mut paints, stop.1) }
+            .Gradient { stops: own, .. } => {
+                for stop in own {
+                    let count = stops.len()
+                    add_dark(mut stops, stop.1)
+                    if stops.len() > count { push_rule(mut out, "stop-color", "stop", stop.1) }
+                }
             }
-            .Tile { .. } => {}
+            .Tile { ground, paint, .. } => {
+                for own in [ground, paint] {
+                    let count = known.len()
+                    add_dark(mut known, own)
+                    if known.len() > count { push_rules(mut out, own) }
+                }
+            }
         }
     }
-    paints
+    put(mut out, " }</style>\n")
 }
 
-/// Writes the dark colors. A rule in CSS wins over the attribute with the light color.
-priv fn push_style(
-    mut out: std.bytes.Bytes, paints: [sanguine.theme.Paint], stops: [sanguine.theme.Paint],
-) {
-    put(mut out, "<style>@media (prefers-color-scheme: dark) {")
-    for paint in paints {
-        for property in ["fill", "stroke"] { push_rule(mut out, property, property, paint) }
-    }
-    for paint in stops { push_rule(mut out, "stop-color", "stop", paint) }
-    put(mut out, " }</style>\n")
+/// Writes the rules of a paint that fills a shape or draws a line.
+priv fn push_rules(mut out: std.bytes.Bytes, paint: sanguine.theme.Paint) {
+    for property in ["fill", "stroke"] { push_rule(mut out, property, property, paint) }
 }
 
 /// Writes the rule of one class. `kind` starts the name of the property for the opacity.
