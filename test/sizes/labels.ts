@@ -9,13 +9,13 @@ const points = ['curve', 'internal/ends', 'internal/lines', 'internal/symbol', '
 
 export const cases: readonly Case[] = [
   {
-    budget: 6_900,
+    budget: 6_870,
     code: bundleOf({ imports: ['label'], marks: bars('') }),
     modules: words,
     name: 'bars with labels, a tooltip, and keys',
   },
   {
-    budget: 7_860,
+    budget: 7_840,
     code: bundleOf({
       imports: ['label', 'place'], marks: bars("{ place: place({ position: 'inside_top' }) }"),
     }),
@@ -23,7 +23,7 @@ export const cases: readonly Case[] = [
     name: 'bars with labels inside, a tooltip, and keys',
   },
   {
-    budget: 7_580,
+    budget: 7_560,
     code: bundleOf({
       imports: ['label', 'template'], marks: bars("{ text: template('{name}: {value}') }"),
     }),
@@ -31,7 +31,7 @@ export const cases: readonly Case[] = [
     name: 'bars with own words, a tooltip, and keys',
   },
   {
-    budget: 8_310,
+    budget: 8_300,
     code: bundleOf({
       imports: ['label'], marks: ["line({ label: label(), x: 'month', y: 'revenue' })"],
     }),

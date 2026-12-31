@@ -16,11 +16,11 @@ const toCase = (curve: string, module: string, budget: number): Case => ({
 })
 
 export const cases: readonly Case[] = [
-  toCase('basis', 'basis', 7_140),
-  toCase('basisClosed', 'basis', 7_130),
-  toCase('basisOpen', 'basis', 7_100),
-  toCase('bumpX', 'bump', 7_040),
-  toCase('cardinal()', 'cardinal', 7_060),
-  toCase('natural', 'natural', 7_180),
-  toCase('straightClosed', 'closed', 6_970),
+  toCase('basis', 'basis', 7_260),
+  toCase('basisClosed', 'basis', 7_250),
+  toCase('basisOpen', 'basis', 7_210),
+  toCase('bumpX', 'bump', 7_140),
+  toCase('cardinal()', 'cardinal', 7_150),
+  toCase('natural', 'natural', 7_290),
+  toCase('straightClosed', 'closed', 7_080),
 ]

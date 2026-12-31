@@ -7,7 +7,7 @@ const parts = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 9_220,
+    budget: 9_240,
     code: bundleOf({
       marks: [
         "bar({ x: 'month', y: 'revenue' })",

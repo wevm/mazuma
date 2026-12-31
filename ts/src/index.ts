@@ -5,8 +5,8 @@
  */
 export { axes } from './axes.js'
 export { axisTitle } from './axis_title.js'
-export type { Axes, Bound, Chart, Mark, Part, Range, Stage, Visible } from './chart.js'
 export { type Brush, brush } from './brush.js'
+export type { Axes, Bound, Chart, Mark, Part, Range, Stage, Visible } from './chart.js'
 export { colorScale } from './color_scale.js'
 export { ruleCursor } from './cursor.js'
 export { type Curve, monotone, step, stepAfter, stepBefore, straight } from './curve.js'

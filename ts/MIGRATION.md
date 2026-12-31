@@ -36,14 +36,22 @@ This page loads each part of the library. Replace `fromJson` with functions late
 |---|---|
 | `axes: { y: { format: '$' } }` | `axes: { y: { format: number('$') } }`, or a function |
 | `axes: { x: { type: 'time' } }` | `axes: { x: { scale: time } }`. The data no longer decides |
+| `axes: { y: { exponent: 0.5, type: 'power' } }` | `axes: { y: { scale: power(0.5) } }` |
+| `zoom: { brush: true, range: ['Feb', 'Mar'] }` | `axes: zoom({ brush, range: ['Feb', 'Mar'] })`, and the part [`explore`](README.md#zoom) for a reader |
 | Level bars, found in the data | `axes: level()` |
 | `title`, `side`, `rotate`, and `margin` of an axis | The function [`axes`](README.md#axes) |
 | `y1` with `y2` of a bar or of an area | `y: range('low', 'high')` |
 | `stack: true`, `stack: false` | `stack: together`, `stack: apart` |
-| `label: true` of a bar | `label: label()` |
+| `label: true` | `label: label()` |
+| `label: '{name}: {value}'` | `label: label({ text: template('{name}: {value}') })` |
+| `label: { position: 'center' }` | `label: label({ place: place({ position: 'center' }) })` |
+| `curve: 'natural'`, `curve: { type: 'cardinal', tension: 0.4 }` | `curve: natural`, `curve: cardinal(0.4)` |
 | `label: 'Goal'` of a rule | `label: note('Goal')` |
 | `opacity`, `dash`, `stroke_width` | `look: look({ opacity, dash, strokeWidth })` |
 | `fill: { color: '#0088FF', dark: '#0091FF' }` | `fill: ['#0088ff', '#0091ff']` |
+| `fill: 'calls'` of a cell or of a dot, with numbers | `fill: colorScale('calls')`, and `legend: ramp()` |
+| `size: 'votes'` of a dot | `size: sizeScale('votes')` |
+| `fill: { gradient }`, `fill: { pattern: 'dots' }` | `look: look({ texture: gradient({ stops }) })`, `look({ texture: pattern(dots) })` |
 | `layer: 1` | `layered({ layer: 1, mark })` |
 | `summary: 'total'` | `summary: total` |
 | A legend, without an option | `legend: legend()` |
@@ -116,8 +124,6 @@ document.querySelector('#first')!.addEventListener('click', () => stage?.select?
 > [!NOTE]
 > These parts of the old package have no form here yet. `fromJson` names an option that is absent.
 
-- The marks `arc`, `cell`, `dot`, `flow`, `funnel`, `needle`, `text`, and `tree`, and the polar axes.
-- The scales `log` and `power`, and the curves apart from `linear`, `monotone`, and `step`.
-- Gradients, and labels with a place, a template, or an angle.
+- The marks `arc`, `flow`, `funnel`, `needle`, and `tree`, and the polar axes.
 - The modes, the cursors, the order, and the trigger of a tooltip, `onHover`, `onClick`, `on`, and `onLegend`.
-- Zoom, the brush, linked charts, and motion.
+- Linked charts, and motion. A chart that zooms moves its range with a spring.

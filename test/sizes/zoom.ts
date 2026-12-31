@@ -23,29 +23,29 @@ const controls = ['drag', 'pinch', 'shortcuts', 'wheel']
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_940,
+    budget: 8_000,
     code: bundleOf({ chart: range, imports: ['zoom'] }),
     modules: cut,
     name: 'bars with a range, a tooltip, and keys',
   },
   {
-    budget: 10_620,
+    budget: 10_700,
     code: toCode(range, []),
     modules: moved,
     name: 'bars with a range that an app moves',
   },
-  caseOf('drag', 11_770, ['drag', 'internal/paint']),
-  caseOf('pinch', 11_240, ['pinch']),
-  caseOf('shortcuts', 11_300, ['shortcuts']),
-  caseOf('wheel', 11_120, ['wheel']),
+  caseOf('drag', 11_860, ['drag', 'internal/paint']),
+  caseOf('pinch', 11_320, ['pinch']),
+  caseOf('shortcuts', 11_380, ['shortcuts']),
+  caseOf('wheel', 11_200, ['wheel']),
   {
-    budget: 12_370,
+    budget: 12_440,
     code: toCode('axes: zoom({ brush }),', [], ['brush']),
     modules: [...moved, 'brush', 'internal/paint'],
     name: 'bars with a brush',
   },
   {
-    budget: 14_320,
+    budget: 14_370,
     code: toCode('axes: zoom({ brush }),', controls, ['brush', 'resetButton']).replace(
       'wheel])', 'wheel, resetButton()])',
     ),
