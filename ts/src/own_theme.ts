@@ -60,7 +60,7 @@ const weights = { bold: 700, regular: undefined, semibold: 600 } as const
  * `theme({ bar: { radius: 4 } })`.
  */
 export function theme(options: theme.Options): Theme {
-  const { colors = {}, fonts = {}, patterns, text = {}, ...sizes } = options
+  const { colors = {}, fonts = {}, patterns, text = {}, tooltip = {}, ...sizes } = options
   const paint = (color: theme.Color | undefined, own: Paint) =>
     color === undefined ? own : paintOf(color)
   const base = familiesOf(fonts.text)
@@ -87,9 +87,17 @@ export function theme(options: theme.Options): Theme {
     grid: paint(colors.grid, preset.grid),
     label: paint(colors.label, preset.label),
     look: look(),
+    numbers: familiesOf(fonts.number),
     quiet: paint(colors.quiet, preset.quiet),
     series: colors.series?.map(paintOf) ?? preset.series,
-    sizes: { ...sizes, ...Object.fromEntries(types), patterns },
+    sizes: {
+      ...sizes, ...Object.fromEntries(types), patterns,
+      tooltip: {
+        ...tooltip,
+        background: paint(tooltip.background, ['#ffffff', '#3a3a3c']),
+        highlight: paint(tooltip.highlight, ['#767680', '#767680', 0.12, 0.24]),
+      },
+    },
   }
 }
 

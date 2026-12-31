@@ -1,0 +1,96 @@
+/** @module The look of a panel, and the words in it. */
+import type { Active } from '../chart.js'
+import type { Board } from '../mode.js'
+import { make } from './dom.js'
+import { sizeOf } from './sizes.js'
+import type { Attributes, Paint, Reading, Scene, Series, Shape, Type } from './types.js'
+
+/** Returns a color for CSS. */
+export const colorOf = (paint: Paint) => `light-dark(${paint.slice(0, 2)})`
+
+/** Returns the font of a text for CSS. */
+const fontOf = ({ theme }: Scene, [size, line, , style = {}]: Type) => {
+  const { 'font-family': family = theme.font, 'font-weight': weight = 400 } = style
+  return `font:${weight} ${size}px/${line}px ${family};`
+}
+
+/** Gives the panel the look of the theme. */
+export function dress({ isCallout, layer, stage: { scene }, surface }: Board): void {
+  const { height, theme, width } = scene
+  const { background, edge, highlight, radius = sizeOf(scene, 'card').radius, shadow } =
+    sizeOf(scene, 'tooltip')
+  const over =
+    'position:absolute;left:0;top:0;pointer-events:none;opacity:0;' +
+    `transition:opacity ${sizeOf(scene, 'motion').fade}s;`
+  const shade = `rgb(0 0 0/${shadow * 0.13})`
+  const back = colorOf(highlight)
+  surface.style.cssText =
+    `${over}z-index:1;will-change:transform;padding:10px 6px 6px;border-radius:${radius}px;` +
+    `color:${colorOf(theme.label)};${fontOf(scene, sizeOf(scene, 'tooltipText'))}background:` +
+    (isCallout
+      ? `linear-gradient(${back},${back}) ${colorOf(theme.background)};white-space:nowrap;`
+      : `${colorOf(background)};`) +
+    // The callout of the default theme lies flat on the card.
+    (isCallout && !theme.sizes
+      ? ''
+      : `box-shadow:0 8px 28px ${shade},0 1px 3px ${shade},` +
+        `inset 0 0 0 ${edge}px ${theme.sizes ? colorOf(theme.baseline) : back}`)
+  layer.style.cssText =
+    `${over}overflow:visible;width:${width}px;height:${height}px;font-family:${theme.font}`
+}
+
+/** Writes the values. One is large, a few stand side by side, and others make a list. */
+export function write(
+  { isCallout, stage: { scene }, surface, target }: Board, { items, title, total }: Active,
+  readings: readonly Reading[],
+): void {
+  const { series, theme } = scene
+  const isOne = !items[1] && (!!scene.round || !series[1])
+  const isLarge = isCallout || isOne
+  const text = sizeOf(scene, 'tooltipText')
+  const heading = isLarge ? text : sizeOf(scene, 'tooltipTitle')
+  const quiet = isLarge ? `color:${colorOf(theme.quiet)};` : ''
+  const row = 'display:flex;justify-content:space-between;gap:20px;'
+  const number = `font-variant-numeric:tabular-nums;font-family:${theme.numbers ?? 'inherit'};`
+  const add = (parent: Element, style: string, words = '', [, , , , toCase = String] = text) => {
+    const element = document.createElement('div')
+    element.style.cssText = style
+    element.append(toCase(words))
+    parent.append(element)
+    return element
+  }
+
+  surface.replaceChildren()
+  if (isLarge) surface.style.padding = '6px 12px 7px'
+  if (title) {
+    const style = quiet || `padding:0 8px 6px;${fontOf(scene, heading)}`
+    const line = add(surface, row + style, title, heading)
+    if (total) add(line, number, total, heading)
+  }
+  const list = add(surface, isLarge ? 'display:flex;gap:20px' : 'min-width:148px')
+  for (const [i, { name, series: place, text }] of items.entries()) {
+    const back = target[1] === i ? colorOf(sizeOf(scene, 'tooltip').highlight) : ''
+    const line = add(
+      list,
+      row + (isLarge ? 'flex-direction:column-reverse;gap:0;' : 'padding:4px 8px;') +
+        `background:${back}`,
+    )
+    if (!isOne) {
+      const label = add(line, `display:flex;align-items:center;gap:6px;${quiet}`, name)
+      if (readings[i]!.name === undefined) {
+        const style = 'width:10px;height:10px;overflow:visible'
+        label.prepend(make(['svg', { style, viewBox: '-6 -6 12 12' }, [sampleOf(series[place!]!)]]))
+      }
+    }
+    const large = isOne ? 'font-size:20px;line-height:25px;' : 'font-size:17px;line-height:22px;'
+    add(line, number + (isLarge ? `${large}font-weight:600` : ''), text)
+  }
+}
+
+/** Returns the point of a series. A series without a symbol has a box. */
+export function sampleOf({ fill, symbol }: Series, more?: Attributes): Shape {
+  const side = 8.86
+  const style = { ...more, fill }
+  return symbol?.(0, 0, 10, style) ??
+    ['rect', { x: -side / 2, y: -side / 2, width: side, height: side, ...style }]
+}

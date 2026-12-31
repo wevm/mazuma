@@ -197,6 +197,8 @@ export type Theme = {
   readonly grid: Paint
   /** The strongest text. */
   readonly label: Paint
+  /** The fonts of the numbers in a tooltip. Without them, it has the ones of its text. */
+  readonly numbers?: string | undefined
   /** Paints the marks without a paint of their own. */
   readonly look?: Look
   /** Text that steps back, such as the labels of an axis. */
@@ -254,7 +256,9 @@ export type Entry = {
 
 /** One value that a tooltip shows. */
 export type Reading = {
-  /** The place of the line that its point moves along, from 1. */
+  /** The box of its shape in pixels. A value without a box is a point. */
+  readonly box?: Rect | undefined
+  /** The place of the line that its point moves along, from 1. A point of 0 stands still. */
   readonly line?: number | undefined
   /** The word for the value. Without it, the series names it. */
   readonly name?: string | undefined
@@ -276,6 +280,10 @@ export type Reading = {
 export type Stop = {
   /** The position on the base axis, in units of the data. */
   readonly at: number
+  /** The number of its values. */
+  readonly count?: number | undefined
+  /** Whether its values have a sum. */
+  readonly hasTotal?: boolean | undefined
   /** Returns the values, and the words above them. A chart can have thousands of stops. */
   readonly read: () => {
     readonly readings: readonly Reading[]
@@ -283,6 +291,9 @@ export type Stop = {
     /** The sum of a stack. */
     readonly total?: string | undefined
   }
+  /** The box and the shape of a position with one mark. */
+  readonly box?: Rect | undefined
+  readonly shape?: number | undefined
   readonly x: number
   readonly y: number
 }
@@ -297,6 +308,8 @@ export type Round = {
   readonly isChain?: boolean | undefined
   /** Whether a line from the center shows the position, as in a radar. */
   readonly hasRule?: boolean | undefined
+  /** Whether the other shapes become pale. */
+  readonly hasVeil?: boolean | undefined
   /** Whether a position holds several values. */
   readonly isShared?: boolean | undefined
   /** The number of stops in each ring of a chart with several pies, from the last ring on. */
@@ -315,6 +328,8 @@ export type Source = [
   gaps?: readonly Entry[] | undefined,
   /** The rows that the mark reads. */
   data?: readonly Row[],
+  /** Every entry of a line or of an area, also the ones without a value or outside a range. */
+  every?: readonly Entry[],
 ] & {
   /** Returns the runs of a line or of an area, after every mark. */
   runsOf?: () => Groups
@@ -648,9 +663,13 @@ export type Labels = (scene: Scene, seat: Seat) => {
 }
 
 /** Places and draws the title of an axis. */
-export type Title = (scene: Scene, seat: Seat) => {
-  readonly draw: () => void
-  readonly space: number
-  /** The space above the plot. */
-  readonly top?: number
+export type Title = {
+  (scene: Scene, seat: Seat): {
+    readonly draw: () => void
+    readonly space: number
+    /** The space above the plot. */
+    readonly top?: number
+  }
+  /** The words of the title. A tooltip names the values of a dot with them. */
+  readonly text?: string
 }

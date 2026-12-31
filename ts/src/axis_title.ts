@@ -12,9 +12,8 @@ export declare namespace axisTitle {
 }
 
 /** Names an axis. An upright axis has its title on top of its labels, where it reads level. */
-export const axisTitle =
-  (text: string, { isTurned = false }: axisTitle.Options = {}): Title =>
-  (scene, seat) => {
+export const axisTitle = (text: string, { isTurned = false }: axisTitle.Options = {}): Title => {
+  const title: Title = (scene, seat) => {
     const { axis: type } = sizesOf(scene)
     const [size, line, , , toCase] = type as Text.Type
     const { isLevel, side } = seat
@@ -44,3 +43,5 @@ export const axisTitle =
       top: isBeside ? 0 : line + 4,
     }
   }
+  return Object.assign(title, { text })
+}

@@ -47,6 +47,7 @@ export function read(
   if (connect && isStacked) source[4] = all
   const known = (source[2] = all.filter(isKnown))
   source[3] = all.map(({ at }) => at)
+  source[6] = all
   base.pad ??= scene.theme.sizes?.space?.inset ?? 5
   if (!isArea) {
     // A line needs no zero, so its values begin where they end.

@@ -1,5 +1,7 @@
 /** @module A chart as an object. It holds its data, and the parts that draw it. */
-import type { Axis, Frame, Heading, Reading, Row, Scene, Sides, Theme } from './internal/types.js'
+import type {
+  Axis, Frame, Heading, Reading, Row, Scene, Sides, Stop, Theme,
+} from './internal/types.js'
 
 /**
  * A layer of a chart. `bar` and `line` make one. It reads the rows, and tells the axes what it
@@ -47,6 +49,8 @@ export type Active = {
   /** The value nearest to the pointer, or the one that a key chose. */
   readonly item: Item
   readonly items: readonly Item[]
+  /** The place of the value that the reader chose among `items`. It is absent for all of them. */
+  readonly row?: number | undefined
   /** The name of the position, such as a month. */
   readonly title: string
   /** The sum of a stack. */
@@ -92,12 +96,17 @@ export type Stage = {
    */
   readonly root: HTMLElement
   scene: Scene
+  /** The values at each position. The function `panel` sets it. */
+  stops?: readonly Stop[]
+  /** Returns where a key leads, for a panel with keys of its own. */
+  step?: ((key: string) => readonly [index: number, row?: number | undefined] | undefined)
+    | undefined
   /**
    * Moves to a position, or away from the chart with -1. It returns the words for a reader. The
    * tooltip sets it, and a part after the tooltip can wrap it. A wrapper passes every argument on.
    * `row` is one value of the position, for a tooltip that marks it.
    */
-  select?: (index: number, row?: number) => string
+  select?: (index: number, row?: number | undefined) => string
   /**
    * Moves to a range, or shows all the data with `null`. It returns the visible range, also
    * without an argument. `isMoving` states that another chart moves this one: the chart then jumps,

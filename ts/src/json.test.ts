@@ -24,7 +24,7 @@ test.for(others)('the shared chart $name is round, and names the absent option',
 test('the sizes of an own theme reach every part, also one for a reader', () => {
   const { sizes } = fromJson({ data, marks, theme }).theme!
   expect(sizes!.tooltip).toMatchObject({ edge: 2, radius: 8, shadow: 0.5 })
-  expect(sizes!.tooltip!.highlight).toEqual(['#a83268', '#f27aa9', 0.12, 0.24])
+  expect(sizes!.tooltip!.highlight).toEqual(['#a832681f', '#f27aa93d', 0.12, 0.24])
   expect(sizes!.motion).toEqual({ enter: 0.45, fade: 0.25, key: 0.15, pointer: 0.3, update: 0.4 })
   expect(sizes!.hover).toEqual({ dim: 0.35, line: 3, veil: 0.5 })
   expect(sizes!.cell).toEqual({ gap: 6 })

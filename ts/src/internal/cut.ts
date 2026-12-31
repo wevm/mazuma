@@ -143,7 +143,7 @@ function frame(
     // A reader points at the visible values alone, and a frame has none.
     for (const source of scene.sources) {
       // The hidden values count for the decimals of a tooltip, so item 6 keeps every entry.
-      ;(source as unknown[])[6] ??= source[2]
+      source[6] ??= source[2]
       source[2] = player ? [] : source[2].filter(isShown(scene, source[0]))
     }
   })
