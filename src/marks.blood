@@ -27,11 +27,9 @@ pub struct Slots { start: f64, width: f64, step: f64 }
 
 /// Divides the space of a position among the bars beside each other.
 pub fn divide_band(
-    track: Track, scale: sanguine.scale.Scale, bar: sanguine.chart.Bar,
-    look: sanguine.theme.Bar,
+    track: Track, band: f64, bar: sanguine.chart.Bar, look: sanguine.theme.Bar,
 ) -> Slots {
     let count = std.num.max(track.slots.list.len(), 1).to_f64()
-    let band = track.band_px(scale)
     let share = bar.width ?? (if count > 1.0 { look.group_share } else { look.share })
     let inner = band * share
     let gap = bar.gap ?? 0.0
@@ -55,7 +53,7 @@ priv fn place_bars(
     let base = plan.tracks[base_track(place)]
     let across = frame.scales[base_track(place)]
     let along = frame.scales[value_track(place)]
-    let slots = divide_band(base, across, bar, theme.bar)
+    let slots = divide_band(base, base.band_px(across), bar, theme.bar)
     let span = plan.entry_spans[m]
     if sanguine.edition.is_rare(bar.background) {
         for i in span.0..span.1 {

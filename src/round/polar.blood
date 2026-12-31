@@ -288,10 +288,9 @@ priv fn place_rings(
     }
     let band = w.band(plan, !is_ring)
     // Both kinds divide their band in the same way. An angle counts degrees in place of pixels.
-    let line = sanguine.scale.Scale.new(.Linear, 0.0, 1.0, 0.0, band / plan.tracks[base].band)
     let look = theme.bar
     if !is_ring { look.group_gap = 0.0; look.max_width = 360.0 }
-    let slots = sanguine.layout.divide_band(plan.tracks[base], line, bar, look)
+    let slots = sanguine.layout.divide_band(plan.tracks[base], band, bar, look)
     let span = plan.entry_spans[m]
     let places: u64 = 0
     for i in span.0..span.1 {
@@ -413,11 +412,11 @@ priv fn label_bar(
     }
     // The words lie on the tangent, and they never stand on their heads.
     let lean = upright(90.0 - angle)
-    let bend = lean * std.f64.PI / 180.0
+    let (cosine, sine) = turn_of(lean)
     let at = polar(slice.center, middle, angle)
     scene.base.texts.push(.{
-        part: .ValueLabel, anchor: .Middle, x: at.x - bend.sin() * style.size * 0.35 + label.dx,
-        y: at.y + bend.cos() * style.size * 0.35 + label.dy, text, rotate: lean,
+        part: .ValueLabel, anchor: .Middle, x: at.x - sine * style.size * 0.35 + label.dx,
+        y: at.y + cosine * style.size * 0.35 + label.dy, text, rotate: lean,
         behind: if is_inside { behind } else { .Card },
     })
 }

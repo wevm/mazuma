@@ -506,10 +506,10 @@ priv fn label_piece(
         if found.is_none() && fits_slice(slice, width, style.line, turn) { found = .Some(turn) }
     }
     let .Some(turn) = found else { return }
-    let angle = turn * std.f64.PI / 180.0
+    let (cosine, sine) = turn_of(turn)
     scene.base.texts.push(.{
         part: .ValueLabel, anchor: .Middle, rotate: turn, text, behind,
-        x: at.x - angle.sin() * style.size * 0.35 + label.dx,
-        y: at.y + angle.cos() * style.size * 0.35 + label.dy,
+        x: at.x - sine * style.size * 0.35 + label.dx,
+        y: at.y + cosine * style.size * 0.35 + label.dy,
     })
 }

@@ -9,6 +9,10 @@ priv const ARC_MAX: f64 = 60.0
 /// A sweep above this angle is a whole ring.
 priv const FULL: f64 = 359.99
 
+/// The grid for a sine. Two machines can disagree about its last bit, and a pixel can lie between
+/// two others. The error of 2^-37 moves a point by less than a millionth of a pixel.
+priv const GRID: f64 = 68_719_476_736.0
+
 /// A part of a ring.
 @derive(Copy, Eq)
 pub struct Slice {
@@ -19,11 +23,17 @@ pub struct Slice {
     pub end: f64
 }
 
-/// Returns the point at an angle and a distance from a center.
-pub fn polar(center: sanguine.curve.Point, radius: f64, angle: f64) -> sanguine.curve.Point {
+/// Returns the cosine and the sine of an angle, with the same bits on every machine.
+pub fn turn_of(angle: f64) -> (f64, f64) {
     assert angle.is_finite()
     let turn = angle * std.f64.PI / 180.0
-    .{ x: center.x + radius * turn.cos(), y: center.y - radius * turn.sin() }
+    ((turn.cos() * GRID + 0.5).floor() / GRID, (turn.sin() * GRID + 0.5).floor() / GRID)
+}
+
+/// Returns the point at an angle and a distance from a center.
+pub fn polar(center: sanguine.curve.Point, radius: f64, angle: f64) -> sanguine.curve.Point {
+    let (cosine, sine) = turn_of(angle)
+    .{ x: center.x + radius * cosine, y: center.y - radius * sine }
 }
 
 /// Returns the angle and the distance of a point.
@@ -76,8 +86,8 @@ priv fn aside(
     center: sanguine.curve.Point, radius: f64, angle: f64, distance: f64,
 ) -> sanguine.curve.Point {
     let base = polar(center, radius, angle)
-    let turn = angle * std.f64.PI / 180.0
-    .{ x: base.x - distance * turn.sin(), y: base.y - distance * turn.cos() }
+    let (cosine, sine) = turn_of(angle)
+    .{ x: base.x - distance * sine, y: base.y - distance * cosine }
 }
 
 /// Appends a circle. The inside of a ring turns the other way, so that it stays open.

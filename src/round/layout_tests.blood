@@ -417,3 +417,12 @@ test "a range on polar axes has a backdrop, and no share" {
         for text in scene.base.texts { assert !text.text.contains("%") }
     }
 }
+
+test "a sine has a short form where a circle has one" {
+    for quarter in 0..8u64 {
+        let (cosine, sine) = turn_of(quarter.to_f64() * 90.0 - 360.0)
+        assert cosine.abs() + sine.abs() == 1.0
+    }
+    for angle in [30.0f64, 150.0, 390.0] { std.r#test.assert_eq("sine", turn_of(angle).1, 0.5) }
+    for angle in [-60.0f64, 60.0, 300.0] { std.r#test.assert_eq("cosine", turn_of(angle).0, 0.5) }
+}
