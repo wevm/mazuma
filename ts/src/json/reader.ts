@@ -58,9 +58,11 @@ export function choice<value>(
 
 /** Returns one of the names, as it is. */
 export const name = <const name extends string>(
-  own: Reader, key: string, names: readonly name[],
-): name | undefined =>
-  choice(own, key, Object.fromEntries(names.map((name) => [name, name])) as Record<string, name>)
+  own: Reader, key: string, names: readonly name[], reason?: string,
+): name | undefined => {
+  const options = Object.fromEntries(names.map((name) => [name, name])) as Record<string, name>
+  return choice(own, key, options, reason)
+}
 
 export function flag({ place, value }: Reader, key: string): boolean | undefined {
   const item = value[key]

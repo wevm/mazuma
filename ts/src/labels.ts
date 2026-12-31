@@ -241,7 +241,7 @@ function setLabels(track: Track.Track, { at, step }: labels.Options): void {
   let values = at?.filter((value) => value >= lo && value <= hi)
   if (!values && step) {
     const first = Math.ceil(lo / step - 1e-9)
-    const count = Math.min(Math.floor(hi / step + 1e-9) - first + 1, 1000)
+    const count = Math.min(Math.floor(hi / step + 1e-9) - first + 1, 1001)
     values = Array.from({ length: Math.max(count, 0) }, (_, i) => (first + i) * step)
   }
   if (!values) return

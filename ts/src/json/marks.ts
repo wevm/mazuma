@@ -61,11 +61,14 @@ export function open(
       Rows.find(rows, field, own.place(way))
     return !isText(y[0]) || isText(x[0])
   })()
-  for (const field of [...x, ...y]) Rows.find(rows, field, path)
+  for (const field of [...x, ...y, value['x1'], value['x2'], value['y1'], value['y2']])
+    Rows.find(rows, field, path)
+  // A mark without words has a format and a name too, and a mistake there never passes unseen.
+  for (const key of ['format', 'name']) Reader.text(own, key)
   const { fill } = value
   if (typeof fill === 'string' && fill.startsWith('#'))
     throw new Reader.FileError(own.place('fill'), `a color is an object: {"color": "${fill}"}`)
-  for (const key of ['fill', 'group']) Rows.find(rows, value[key], own.place(key))
+  for (const key of ['fill', 'group', 'size']) Rows.find(rows, value[key], own.place(key))
   return { axis, data: rows, isUpright, kind, own, x, y }
 }
 
@@ -111,7 +114,7 @@ const pairOf = (way: string) => `${way}1 and ${way}2 belong together`
 const eitherOf = (way: string) => `use ${way}, or ${way}1 with ${way}2`
 
 /** Checks a field, a number, or a fixed name. */
-function check({ place, value }: Reader.Reader, key: string): void {
+export function check({ place, value }: Reader.Reader, key: string): void {
   const channel = value[key]
   if (channel === undefined || typeof channel === 'string') return
   const fail = (reason: string) => new Reader.FileError(place(key), reason)

@@ -203,13 +203,18 @@ type File = {
   readonly marks: readonly (Readonly<Record<string, unknown>> & { readonly type: string })[]
 }
 
+/** The marks without straight axes. */
+const rounds = ['arc', 'flow', 'funnel', 'needle', 'tree']
+
 /** Returns the largest number of values that the marks read. */
 function countOf({ data: shared = [], marks }: File): number {
   const isField = (channel: unknown) => typeof channel === 'string'
+  // A mark beside a round one is one item in the core.
+  const isRound = marks.some(({ type }) => rounds.includes(type))
   let total = 0
   for (const { data = shared, type, x = [], x1, x2, y = [], y1, y2 } of marks) {
     const [across, down] = [[x].flat(), [y].flat()]
-    if (type === 'needle' || type === 'text') total++
+    if (isRound && (type === 'needle' || !rounds.includes(type))) total++
     else if (type === 'tree') total += countNodes(data as Node | readonly Node[])
     else if (type === 'flow' && !Array.isArray(data)) {
       const { links, nodes } = data as Readonly<Record<'links' | 'nodes', readonly unknown[]>>

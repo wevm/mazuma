@@ -33,7 +33,10 @@ const curves: Readonly<Record<string, Curves.Curve>> = {
 /** Reads the name of a curve, or an object with the tension of a cardinal one. */
 function curveOf(own: Reader.Reader): Curves.Curve | undefined {
   const { curve } = own.value
-  if (typeof curve !== 'object' || curve === null) return Reader.choice(own, 'curve', curves)
+  if (typeof curve !== 'object' || curve === null || Array.isArray(curve)) {
+    const reason = `'${curve}' is not a curve, use linear, monotone, or step`
+    return Reader.choice(own, 'curve', curves, reason)
+  }
   const inside = Reader.open(curve, own.place('curve'), 'tension type')
   if (inside.value['type'] !== 'cardinal')
     throw new Reader.FileError(inside.place('type'), 'only cardinal has a tension')

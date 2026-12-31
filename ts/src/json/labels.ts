@@ -1,4 +1,5 @@
 /** @module The labels of marks in chart files. */
+import type { Format } from '../internal/numbers.js'
 import type { Words } from '../label.js'
 import { type Label, label } from '../label.js'
 import { number } from '../number.js'
@@ -13,6 +14,8 @@ const positions = [
   'bottom', 'center', 'inside_bottom', 'inside_bottom_left', 'inside_bottom_right', 'inside_left',
   'inside_right', 'inside_top', 'inside_top_left', 'inside_top_right', 'left', 'right', 'top',
 ] as const
+
+const near = 'expected a place such as top, center, or inside_top'
 
 /** Reads the place of words, or nothing when the file does not change it. */
 export function placeOf(own: Reader.Reader): place.Options | undefined {
@@ -35,7 +38,7 @@ export function placeOf(own: Reader.Reader): place.Options | undefined {
     dy: Reader.number(own, 'dy', -4096, 4096),
     position: isSpot
       ? Reader.pair(own, 'position', -4096, 4096)
-      : Reader.name(own, 'position', positions),
+      : Reader.name(own, 'position', positions, near),
     rotate: Reader.number(own, 'rotate', -360, 360),
   }
 }
@@ -53,12 +56,25 @@ export function wordsOf(own: Reader.Reader, key: string): ((words: Words) => str
   }
 }
 
+/** Reads the pattern for the numbers of a mark. */
+export function formatOf(own: Reader.Reader): Format | undefined {
+  const pattern = Reader.text(own, 'format')
+  if (pattern === undefined) return undefined
+  try {
+    return number(pattern)
+  } catch {
+    const reason = 'expected a pattern such as "$,.2f", ".0%", or "~s"'
+    throw new Reader.FileError(own.place('format'), reason)
+  }
+}
+
 /** Reads `true`, a template, or an object. It returns nothing for a mark without a label. */
 export function optionsOf(own: Reader.Reader): label.Options | undefined {
   const { label } = own.value
   if (label === undefined || label === false) return undefined
-  const pattern = Reader.text(own, 'format')
-  const format = pattern === undefined ? undefined : number(pattern)
+  const format = formatOf(own)
+  if (label === null || typeof label === 'number' || Array.isArray(label))
+    throw new Reader.FileError(own.place('label'), 'expected true, text, or an object')
   if (typeof label !== 'object')
     return { format, text: label === true ? undefined : wordsOf(own, 'label') }
   const inside = Reader.open(label, own.place('label'), `${keys} text`)

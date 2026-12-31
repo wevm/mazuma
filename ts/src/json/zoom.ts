@@ -28,7 +28,9 @@ export const zoom: Registration = {
       const axis = Reader.name(own, 'axis', ['x', 'xy', 'y']) ?? baseOf(found, axes)
       const hasBrush = Reader.flag(own, 'brush')
       if (hasBrush && axis === 'y')
-        throw new Reader.FileError('zoom.brush', 'a brush moves the x axis, and only y zooms')
+        throw new Reader.FileError(
+          'zoom.brush', 'a brush moves the x axis, and only the y axis zooms',
+        )
       const options = {
         axis,
         brush: hasBrush ? brush : undefined,
@@ -41,7 +43,7 @@ export const zoom: Registration = {
   },
 }
 
-/** Returns the axis with the positions. Cells, and dots between two axes with numbers, have none. */
+/** Returns the axis with the positions. Cells and dots between two axes with numbers have none. */
 function baseOf(found: readonly Found[], axes: Axes): 'xy' | Way {
   // Rules, words, and marks at a fixed place explain the data of the other marks.
   const main = found.find(
@@ -62,7 +64,8 @@ function controlsOf(own: Reader.Reader) {
   const gestures = { drag: isPan ? pan : drag, keys: shortcuts, pinch, wheel }
   const { by = Object.keys(gestures), reset } = own.value
   const isKnown = (name: unknown) => typeof name === 'string' && Object.hasOwn(gestures, name)
-  if (!Array.isArray(by) || !by.every(isKnown))
+  if (!Array.isArray(by)) throw new Reader.FileError('zoom.by', 'expected a list')
+  if (!by.every(isKnown))
     throw new Reader.FileError('zoom.by', 'expected a list of: drag, keys, pinch, wheel')
   const controls = [...new Set(by as (keyof typeof gestures)[])].map((name) => gestures[name])
   const words = typeof reset === 'string' ? reset : undefined
@@ -95,8 +98,8 @@ function rangeOf(
 function endsOf(
   ends: unknown, path: string, way: Way, found: readonly Found[], axes: Axes,
 ): readonly [Bound, Bound] {
-  if (!Array.isArray(ends) || ends.length !== 2)
-    throw new Reader.FileError(path, 'expected two ends')
+  if (!Array.isArray(ends)) throw new Reader.FileError(path, 'expected a list')
+  if (ends.length !== 2) throw new Reader.FileError(path, 'expected two ends')
   const main = found.find(({ kind }) => kind.isSeries) ?? found[0]!
   const { scale } = axes[main.axis[way] as Way] ?? {}
   const holds = (name: string) =>
@@ -116,7 +119,7 @@ function endsOf(
       throw new Reader.FileError(path, 'expected a name, a number, a date, or null')
     if (scale === band ? holds(end) : scale === time && Dates.parse(end) !== undefined) return end
     const wanted = scale === band ? 'name on this axis' : scale === time ? 'date' : 'number'
-    throw new Reader.FileError(path, `'${end}' is not a ${wanted}`)
+    throw new Reader.FileError('zoom.range', `'${end}' is not a ${wanted}`)
   }
   return [read(ends[0]), read(ends[1])]
 }

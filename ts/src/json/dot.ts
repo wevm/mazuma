@@ -6,6 +6,7 @@ import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 import * as Spots from './spots.js'
 
+const shapes = 'expected circle, cross, diamond, square, star, triangle, or wye'
 const symbols = { circle, cross: plus, diamond, square, star, triangle, wye }
 
 export const dot: Registration = {
@@ -22,7 +23,7 @@ export const dot: Registration = {
         return mark({
           ...options,
           size: sizeOf(own),
-          symbol: Reader.choice(own, 'symbol', symbols),
+          symbol: Reader.choice(own, 'symbol', symbols, shapes),
           x: places ?? first,
           y: values ?? second,
         })

@@ -1,6 +1,9 @@
 /** @module Values with two ends. */
 import { ends, free } from './internal/ends.js'
+import * as Numbers from './internal/numbers.js'
 import type { Range, Row } from './internal/types.js'
+
+const nameOf = (end: number | string) => (typeof end === 'number' ? Numbers.plain(end) : end)
 
 /**
  * Reads the two ends of a bar or of an area from two fields, such as `y: range('low', 'high')`. A
@@ -17,6 +20,6 @@ export function range(low: number | string, high: number | string): Range {
       const isKnown = Number.isFinite(from) && Number.isFinite(to)
       return { from, isRange: true, to, value: isKnown ? Math.abs(to - from) : NaN }
     },
-    toString: () => `${low} to ${high}`,
+    toString: () => `${nameOf(low)} to ${nameOf(high)}`,
   }
 }

@@ -17,7 +17,7 @@ test.for(covered)('the shared chart $0 has the same bytes as the one of the core
 })
 
 const others = Charts.cases.filter(({ name }) => !covered.includes(name))
-test.for(others)('the shared chart $name names the option that is absent', (item) => {
+test.for(others)('the shared chart $name is round, and names the absent option', (item) => {
   expect(() => fromJson(Charts.read(item) as Json)).toThrow(/expected|not a mark|a list/)
 })
 
@@ -41,8 +41,18 @@ test('a date of JavaScript draws as its text in a file', () => {
   expect(render({ axes: { x: { scale: time } }, data: rows, marks })).toBe(svg)
 })
 
+test('dates need no zero and no step', () => {
+  const rows = [{ day: '2026-12-28', visits: 1204 }, { day: '2026-12-30', visits: 1377 }]
+  const file = {
+    axes: { x: { tick_step: 1e9, zero: true } }, data: rows,
+    marks: [{ type: 'line', x: 'day', y: 'visits' }],
+  }
+  expect(Oracle.compare(file)).toBeNull()
+})
+
 const data = [{ month: 'Jan', sales: 4 }]
-const marks = [{ type: 'bar', x: 'month', y: 'sales' }]
+const place = { x: 'month', y: 'sales' }
+const marks = [{ type: 'bar', ...place }]
 const fonts = { text: { families: ['a"b'] } }
 test.for([
   ['marks', { data }, 'a chart needs a list of marks'],
@@ -78,6 +88,14 @@ test.for([
     { data, marks: [{ ...marks[0], fill: { color: '"/><script>' } }] },
     'expected a color such as',
   ],
+  ['marks[0]', { data, marks: [{ type: 'dot', x: { value: 'Mar' }, y: 'sales' }] }, 'no category'],
+  ['marks[0].fill', { data, marks: [{ fill: null, type: 'text', ...place }] }, 'or a series'],
+  ['marks[0].label', { data, marks: [{ ...marks[0], label: null }] }, 'expected true, text, or an'],
+  [
+    'marks[0].format', { data, marks: [{ ...marks[0], format: 'x', label: true }] },
+    'expected a pattern such as',
+  ],
+  ['axes.y.exponent', { axes: { y: { exponent: '2' } }, data, marks }, 'expected a number'],
   ['zoom.speed', { data, marks, zoom: { speed: 1 } }, 'unknown key'],
   ['zoom.axis', { data, marks, zoom: { axis: 'z' } }, 'expected one of'],
   ['zoom.by', { data, marks, zoom: { by: ['shake'] } }, 'drag, keys, pinch, wheel'],

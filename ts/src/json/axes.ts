@@ -94,6 +94,7 @@ export function detect(marks: readonly Found[], name: string): Scale {
 export function read(own: Reader.Reader | undefined, scale: Scale): Options {
   if (!own) return { scale }
   const pattern = Reader.text(own, 'format')
+  Reader.number(own, 'exponent', 0.01, 10)
   const { labels: keep, ticks } = own.value
   // An empty list leaves the choice to the axis.
   const isList = Array.isArray(ticks) && ticks.length > 0
@@ -101,9 +102,11 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
     throw new Reader.FileError(own.place('ticks'), 'an axis holds 1000 ticks or fewer')
   const modes = { all: 'all', end: 'end', even: 'even', start: 'start', start_end: 'both' } as const
   const isWrapped = keep === 'wrap'
+  const every = Reader.number(own, 'every', 1, 1000)
+  const step = Reader.number(own, 'tick_step', 1e-100, 1e100)
   const mode = {
     at: isList ? ticks.map((tick) => valueOf(own, 'ticks', tick)) : undefined,
-    every: Reader.number(own, 'every', 1, 1000),
+    every: every && Math.floor(every),
     isInside: Reader.flag(own, 'inside') || undefined,
     isWrapped: isWrapped || undefined,
     keep: isWrapped || keep === 'auto' ? undefined : Reader.choice(
@@ -111,16 +114,18 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
     ),
     minGap: Reader.number(own, 'min_gap', 0, 4096),
     rotate: Reader.number(own, 'rotate', -90, 90) || undefined,
-    step: Reader.number(own, 'tick_step', 1e-100, 1e100),
+    // Only a list fixes the ticks of dates.
+    step: scale === time ? undefined : step,
   }
   const hasMode = Object.values(mode).some((option) => option !== undefined)
   const count = Array.isArray(ticks) ? undefined : Reader.number(own, 'ticks', 1, 100)
   const { domain } = own.value
+  const ends = domainOf(own, scale)
   if (scale === band && ([domain].flat().some((end) => end != null && end !== 'auto') ||
-    mode.step !== undefined || mode.at))
+    step !== undefined || mode.at))
     throw new Reader.FileError(own.path, 'an axis with names takes no domain and no ticks')
   const options: Options = {
-    ...domainOf(own),
+    ...ends,
     format: pattern === undefined || scale === band ? undefined : formatOf(own, pattern, scale),
     grid: Reader.flag(own, 'grid'),
     hidden: Reader.flag(own, 'hidden'),
@@ -165,10 +170,11 @@ function valueOf({ place }: Reader.Reader, key: string, value: unknown): number 
 }
 
 /** Reads the two ends of an axis, and whether it holds zero. */
-function domainOf(own: Reader.Reader): Pick<Options, 'domain' | 'ends'> {
+function domainOf(own: Reader.Reader, scale: Scale): Pick<Options, 'domain' | 'ends'> {
   const { domain } = own.value
   const zero = Reader.flag(own, 'zero')
-  const next = zero === undefined ? undefined : zero ? fromZero : free
+  // The zero of a time is a day in 1970, so dates never need it.
+  const next = zero === undefined || scale === time ? undefined : zero ? fromZero : free
   if (domain === undefined) return { ends: next }
   if (!Array.isArray(domain)) throw new Reader.FileError(own.place('domain'), 'expected a list')
   const ends: readonly unknown[] = domain
@@ -218,7 +224,11 @@ function titleOf(own: Reader.Reader): Options['title'] {
 /** Reads the space that fixes the plot. */
 export function marginOf(own: Reader.Reader): Partial<Sides> | number | undefined {
   const { margin } = own.value
-  if (typeof margin !== 'object') return Reader.number(own, 'margin', 0, 4096)
+  if (margin === undefined) return undefined
+  if (typeof margin === 'number') {
+    if (margin >= 0 && margin <= 4096) return margin
+    throw new Reader.FileError('margin', 'expected 0 to 4096 pixels')
+  }
   const inside = Reader.open(margin, 'margin', 'bottom left right top')
   const sides = ['bottom', 'left', 'right', 'top'] as const
   return Object.fromEntries(

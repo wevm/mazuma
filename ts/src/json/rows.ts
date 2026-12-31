@@ -62,14 +62,17 @@ export function find(rows: readonly Row[], name: unknown, path: string): void {
   throw new Reader.FileError(path, `no column '${name}', the data has: ${names}`)
 }
 
-/** Lets a mark name only the categories that the data has. */
+/** Lets a mark name only the categories of the data, and only the values that an axis reads. */
 export const known = ({ axis, own, x, y }: Found, mark: Mark): Mark => (scene) => {
   for (const [name, channels] of [[axis.x, x], [axis.y, y]] as const)
     for (const channel of channels) {
-      const { names, scale } = scene.tracks[name] ?? {}
+      if (typeof channel === 'string') continue
       const word = typeof channel === 'object' ? channel.value : channel
-      if (typeof channel === 'string' || !scale?.isBand || names!.has(text(word))) continue
-      throw new Reader.FileError(own.path, `no category '${word}'`)
+      const { names, scale = scene.axes?.[name]?.scale } = scene.tracks[name] ?? {}
+      if (scale?.isBand ? names?.has(text(word)) : typeof word === 'number') continue
+      if (scale?.unit && Dates.parse(word as string) !== undefined) continue
+      const reason = `'${word}' is not a ${scale?.unit ? 'date' : 'number'}`
+      throw new Reader.FileError(own.path, scale?.isBand ? `no category '${word}'` : reason)
     }
   return mark(scene)
 }

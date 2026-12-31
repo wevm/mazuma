@@ -73,7 +73,7 @@ test.for([
   ['marks[0].y', { x: 'weight' }, 'needs a place'],
   ['marks[0].size', { size: 0, x: 'weight', y: 'price' }, 'expected a number'],
   ['marks[0].size_range', { size_range: [9, 4], x: 'weight', y: 'price' }, 'comes first'],
-  ['marks[0].symbol', { symbol: 'heart', x: 'weight', y: 'price' }, 'expected one of'],
+  ['marks[0].symbol', { symbol: 'heart', x: 'weight', y: 'price' }, 'expected circle, cross'],
 ] as const)('a mistake of a dot at %s names its place', ([path, mark, message]) => {
   const chart = { data: products, marks: [{ type: 'dot', ...mark }] }
   expect(() => fromJson(chart)).toThrow(

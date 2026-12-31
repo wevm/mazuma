@@ -56,24 +56,31 @@ function gradientOf(own: Reader.Reader, axis: string): Texture {
   const angle = Reader.number(inside, 'angle', -360, 360)
   const isData = space === 'data'
   if (isData && angle !== undefined)
-    throw new Reader.FileError(inside.place('angle'), 'a gradient over the data has no angle')
+    throw new Reader.FileError(
+      inside.place('angle'), 'a gradient over the data follows its axis, so it has no angle',
+    )
   const { stops } = inside.value
   if (!Array.isArray(stops) || stops.length < 2 || stops.length > 32)
     throw new Reader.FileError(inside.place('stops'), 'a gradient has 2 to 32 stops')
   const most = isData ? 1e100 : 1
-  const read = (stop: unknown, i: number): gradient.Stop => {
+  const colors: gradient.Stop[] = []
+  for (const [i, stop] of stops.entries()) {
+    const fail = (reason: string) => new Reader.FileError(`${inside.place('stops')}[${i}]`, reason)
     const [at, color, opacity = 1, ...rest] = Array.isArray(stop) ? stop : []
     const isColor = color == null || color === 'background' || isHex(color)
-    const isPlace = Number.isFinite(at) && at <= most && at >= (isData ? -most : 0)
-    if (!isPlace || !isColor || !(opacity >= 0 && opacity <= 1) || rest.length)
+    if (typeof at !== 'number' || typeof opacity !== 'number' || rest.length)
+      throw fail('expected a stop such as [0, "#0088FF", 0.8]')
+    if (!(at <= most && at >= (isData ? -most : 0)))
+      throw fail('the place of a stop is a share from 0 to 1')
+    if (!(opacity >= 0 && opacity <= 1))
+      throw fail('the opacity of a stop is a share from 0 to 1')
+    if (!isColor) throw fail('expected a stop such as [0, "#0088FF", 0.8]')
+    if (at < (colors.at(-1)?.[0] ?? -most))
       throw new Reader.FileError(
-        `${inside.place('stops')}[${i}]`, "expected a stop such as [0, '#0088FF', 0.8]",
+        inside.place('stops'), 'each stop lies at the place of the last one or after it',
       )
-    return [at, isHex(color) ? [color.toLowerCase(), color.toLowerCase()] : color, opacity]
+    colors.push([at, isHex(color) ? [color.toLowerCase(), color.toLowerCase()] : color, opacity])
   }
-  const colors = stops.map(read)
-  if (colors.some(([at], i) => at < (colors[i - 1]?.[0] ?? -most)))
-    throw new Reader.FileError(inside.place('stops'), 'the places of the stops rise')
   return isData
     ? gradient({ axis: axis as 'y', stops: colors })
     : gradient({ angle, space, stops: colors })
