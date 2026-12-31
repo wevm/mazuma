@@ -452,6 +452,17 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 663 |
 | `shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 434 |
 | `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 292 |
+| `arrows()` | `parts` | Every key of a panel, in place of `keys()` | 371 after `panel` |
+| `events(…)` | `parts` | Functions for a hover, a click, and each event of the DOM. It also moves the active position | 711 |
+| `linked('sales')` | `parts` | One position for every chart of a group. `match` takes `byRow`, `byPosition`, or `nearest()` | 803 |
+| `names(…)` | `parts` | Names in the legend that respond | 917 |
+| `panel(…)` | `parts` | A tooltip with colors, sums, and signs, in place of `tooltip()` | 5,333 |
+| `around`, `single` | `mode` of a panel | Another way to answer a pointer: for charts without straight axes, and for dots and cells | 1,836 and 1,185 after `panel` |
+| `bandCursor`, `crossCursor`, `lineCursor` | `cursor` of a panel | Another sign at the position | 8 |
+| `byName`, `byValue` | `order` of a panel | The order of the values | 28 |
+| `click` | `trigger` of a panel | A click opens the panel | 43 |
+| `follow('x')` | `join` of a panel | The axis with the positions, for marks on two base axes | 192 |
+| `inPlot`, `onMark` | `target` of a panel | What answers a pointer | 51 and 162 |
 | `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,700 after `zoom` |
 | `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,155 after `explore` |
 | `pinch` | `explore` | Two fingers | 616 after `explore` |
@@ -464,6 +475,99 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 A mark reads the rows in the order of `marks`. A `rule` at a fixed name, such as `x: { value: 'Feb' }`, belongs after the marks with the data. Marks of one field share a series, and `data` of a mark without a `name` keeps its series apart.
 
 When no value lies in the `domain` of an axis, the plot is empty. The handler of a server refuses such a chart file.
+
+## Panel
+
+`panel()` takes the place of `tooltip()`. It shows the color of each series and the sum of a stack, and it glides from place to place. The other marks become pale. A panel above the plot hides the texts that it covers.
+
+```ts
+// Open the orders of a month with a click, and show the largest value first.
+import {
+  arrows, bar, byValue, click, events, legend, mount, names, panel,
+} from '@wevm/sanguine-typescript'
+
+mount(document.querySelector<HTMLElement>('#orders')!, {
+  data: [
+    { month: 'Jan', orders: 412, refunds: 9 },
+    { month: 'Feb', orders: 389, refunds: 14 },
+  ],
+  legend: legend(),
+  marks: [bar({ x: 'month', y: ['orders', 'refunds'] })],
+  parts: [
+    panel({ order: byValue, trigger: click }),
+    arrows(),
+    names(),
+    events({ onClick: ({ title }) => (location.hash = title) }),
+  ],
+})
+```
+
+| Option of `panel` | Purpose |
+|---|---|
+| `active` | The row that is active from the start, from 0 |
+| `content` | A function that returns own content, as a text or as an element |
+| `cursor` | The sign at the position. `false` hides it |
+| `formats` | The format of each mark with data. Without one, the axis decides |
+| `join` | `follow('x')` moves the values of other base axes to the row of one axis |
+| `mode` | `single` for dots and cells, and `around` for charts without straight axes |
+| `order` | `byName`, `byValue`, or an own function that compares two values |
+| `place` | The top left corner in pixels, such as `[40, 20]` |
+| `target` | `inPlot` or `onMark`. Without it, the whole card answers |
+| `trigger` | `click` opens the panel with a click |
+
+`arrows()` moves between the positions with one pair of arrows, and between the values of a position with the other pair. Page up, Page down, Home, End, and Escape work too.
+
+### Events
+
+`events` returns a part that also reads and moves the active position. Each chart takes a part of its own.
+
+```ts
+// Write the active month beside the chart, and start with the last one.
+import { events, line, mount, panel } from '@wevm/sanguine-typescript'
+
+const reader = events({
+  onHover: (active) => {
+    document.querySelector('#month')!.textContent = active?.title ?? 'Every month'
+  },
+})
+mount(document.querySelector<HTMLElement>('#visits')!, {
+  data: [
+    { month: 'Jan', visits: 1204 },
+    { month: 'Feb', visits: 1377 },
+  ],
+  marks: [line({ x: 'month', y: 'visits' })],
+  parts: [panel(), reader],
+})
+reader.select(1)
+```
+
+`on` holds a function for each event of the DOM, such as `contextmenu` or `touchmove`. The function receives the active position, the mark below the pointer, and the places of the pointer or of the fingers. A mark has the `index` among the marks with data, the `name` and the place of its `series`, and its `row`.
+
+`names({ run })` calls `run` when a reader enters, leaves, or clicks a name in the legend. It also makes the other series pale, and a click keeps a name. `focus: false` leaves the marks alone.
+
+### Linked Charts
+
+```ts
+// Show the price above the volume of the same days.
+import { bar, line, linked, mount, panel } from '@wevm/sanguine-typescript'
+
+const data = [
+  { day: '2026-12-01', price: 184, volume: 5200 },
+  { day: '2026-12-02', price: 191, volume: 7100 },
+]
+mount(document.querySelector<HTMLElement>('#price')!, {
+  data,
+  marks: [line({ x: 'day', y: 'price' })],
+  parts: [panel(), linked('share')],
+})
+mount(document.querySelector<HTMLElement>('#volume')!, {
+  data,
+  marks: [bar({ x: 'day', y: 'volume' })],
+  parts: [panel(), linked('share')],
+})
+```
+
+`linked('share', { match: nearest(864e5) })` takes the nearest position with a distance of one day or less. `linked` comes last in `parts`.
 
 ## Chart Files
 

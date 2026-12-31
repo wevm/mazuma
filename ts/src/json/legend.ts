@@ -23,7 +23,7 @@ export const legend: Registration = {
         throw new Reader.FileError('legend', places)
       const isPlain = legend === undefined || typeof legend === 'boolean'
       const inside =
-        typeof legend === 'object' ? Reader.open(legend, 'legend', 'side') : own
+        typeof legend === 'object' ? Reader.open(legend, 'legend', 'focus side') : own
       const key = typeof legend === 'object' ? 'side' : 'legend'
       const reason = inside === own ? places : undefined
       const side = isPlain ? undefined : Reader.choice(inside, key, sides, reason)

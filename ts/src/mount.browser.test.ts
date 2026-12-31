@@ -24,7 +24,7 @@ test.for(cases)('elements show the $name of the text on a $scheme page', async (
     const chart = fromJson(item.make(Random.create(run)))
     const view = mount(left, chart)
     right.innerHTML = render({ ...chart, width: left.clientWidth })
-    const shown = Picture.read(left.querySelector('svg')!)
+    const shown = Picture.read(left.querySelector('svg:last-child')!)
     const text = Picture.read(right.querySelector('svg')!)
     expect(shown.length).toBeGreaterThan(0)
     expect(shown, `run ${run}`).toEqual(text)

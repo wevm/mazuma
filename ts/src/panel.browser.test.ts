@@ -1,0 +1,264 @@
+import { describe, expect, test } from 'vitest'
+import { commands, userEvent } from 'vitest/browser'
+import * as Pointer from '../../test/browser/pointer.js'
+import * as Reader from '../../test/browser/reader.js'
+import {
+  arrows, axes, band, bar, byName, byValue, type Chart, click, crossCursor, events, follow,
+  fromJson, inPlot, line, linear, mount, number, panel,
+} from '../../test/typescript.js'
+import * as Examples from '../../test/examples.js'
+
+/** Shows a chart, and returns the part that reads it. */
+function show(chart: Omit<Chart, 'parts'>, options: panel.Options = {}) {
+  const reader = events()
+  const host = Reader.addElement()
+  const view = mount(host, { ...chart, parts: [panel(options), arrows(), reader] })
+  Reader.onClose(view.destroy)
+  return { ...view, ...reader, host }
+}
+const visits = {
+  data: Examples.visits.data as Chart['data'],
+  marks: [line({ x: 'day', y: ['direct', 'search'] })],
+}
+const revenue = {
+  axes: { y: { format: number('$') } },
+  data: Examples.revenue.data as Chart['data'],
+  marks: [bar({ x: 'month', y: 'revenue' })],
+  title: 'Revenue',
+}
+
+const root = 'main>div'
+const surface = () => Reader.find<HTMLElement>('main>div>div')
+const layer = () => Reader.find<SVGElement>('main>div>svg')
+const words = () => (surface().style.opacity === '1' ? surface().innerText : '')
+const press = (at: Pointer.Point) => commands.mouse(root, [['move', ...at], ['down'], ['up']])
+/** Moves the pointer at an exact time. */
+const jump = (share: number) => {
+  const { height, left, top, width } = Reader.find(root).getBoundingClientRect()
+  const place = { clientX: left + width * share, clientY: top + height / 2 }
+  Reader.find(root).dispatchEvent(new PointerEvent('pointermove', place))
+}
+/** Returns the place of the panel on the card. */
+const cornerOf = () => {
+  const [own, card] = [surface(), Reader.find(root)].map((item) => item.getBoundingClientRect())
+  return [own!.left - card!.left, own!.top - card!.top] as const
+}
+
+test('a callout covers the title, and leaves it alone after the pointer', async () => {
+  show(revenue)
+  await commands.point(root, 0.15, 0.6)
+  await expect.poll(words).toBe('Jan\n$41,200')
+  const title = Reader.find<SVGElement>('main text')
+  expect(title.textContent).toBe('Revenue')
+  const { bottom } = surface().getBoundingClientRect()
+  const bars = [...document.querySelectorAll('main path')].map((bar) => bar.getBoundingClientRect())
+  for (const bar of bars) expect(bar.top).toBeGreaterThan(bottom - 4)
+  // A narrow card has its callout over the title.
+  Reader.find<HTMLElement>('main').style.width = '260px'
+  await expect.poll(() => Reader.find('main>div>svg:last-child').clientWidth).toBe(260)
+  await commands.point(root, 0.2, 0.7)
+  await Pointer.leave()
+  await expect.poll(words).toBe('')
+  expect(Reader.find<SVGElement>('main text').style.opacity).toBe('')
+})
+
+test('the panel glides from place to place, and never passes its goal', async () => {
+  show(visits)
+  jump(0.1)
+  await expect.poll(words).toContain('Mon')
+  await Reader.wait(400)
+  const [start] = cornerOf()
+  jump(0.9)
+  expect(words()).toContain('Thu')
+  const lefts: number[] = [start]
+  for (let i = 0; i < 60; i++) {
+    await Reader.nextFrame()
+    lefts.push(cornerOf()[0])
+  }
+  const end = lefts.at(-1)!
+  expect(end).toBeGreaterThan(start + 100)
+  expect(lefts.some((left) => left > start + 10 && left < end - 10)).toBe(true)
+  for (const [i, left] of lefts.entries()) expect(left).toBeGreaterThanOrEqual(lefts[i - 1] ?? left)
+})
+
+test('a point stays on its line on the way between two values', async () => {
+  show(visits)
+  jump(0.05)
+  await Reader.wait(50)
+  jump(0.95)
+  const [path] = document.querySelectorAll<SVGPathElement>('main path[fill=none]')
+  const point = Reader.find('main>div>svg:first-of-type>g:last-child>*')
+  for (let i = 0; i < 10; i++) {
+    await Reader.nextFrame()
+    const [x, y] = point.getAttribute('transform')!.match(/-?[\d.]+/g)!.map(Number)
+    const length = path!.getTotalLength()
+    let far = Infinity
+    for (let at = 0; at <= length; at += 0.5) {
+      const own = path!.getPointAtLength(at)
+      far = Math.min(far, Math.hypot(own.x - x!, own.y - y!))
+    }
+    expect(far).toBeLessThan(0.6)
+  }
+})
+
+test('the panel jumps for a reader who prefers reduced motion', async () => {
+  await commands.setMedia({ reducedMotion: 'reduce' })
+  show(visits)
+  jump(0.1)
+  await Reader.wait(50)
+  jump(0.9)
+  const now = cornerOf()
+  await Reader.wait(300)
+  expect(cornerOf()).toEqual(now)
+})
+
+test('the values at one position have the order that the author chose', async () => {
+  for (const [order, first] of [[byName, 'direct'], [byValue, 'search']] as const) {
+    const chart = show(visits, { order })
+    chart.select(0)
+    expect(chart.active()!.items[0]!.name).toBe(first)
+    chart.destroy()
+    chart.host.remove()
+  }
+})
+
+describe('a panel with a trigger', () => {
+  test('a click opens the panel, and it stays until another click', async () => {
+    const chart = show(visits, { trigger: click })
+    await Pointer.move(root, [200, 150])
+    await Reader.wait(50)
+    expect(chart.active()).toBeUndefined()
+    await press([200, 150])
+    await expect.poll(() => chart.active()?.title).toBe('Tue')
+    await Pointer.move(root, [500, 150])
+    await Pointer.leave()
+    await Reader.wait(50)
+    expect(chart.active()?.title).toBe('Tue')
+    await press([610, 150])
+    await expect.poll(() => chart.active()?.title).toBe('Thu')
+    // A second click at the same place closes it.
+    await press([610, 150])
+    await expect.poll(chart.active).toBeUndefined()
+    await press([610, 150])
+    await expect.poll(chart.active).toBeDefined()
+    await commands.mouse('body', [['move', 5, 700], ['down'], ['up']])
+    await expect.poll(chart.active).toBeUndefined()
+  })
+})
+
+test('the plot answers alone with this target', async () => {
+  const chart = show(revenue, { target: inPlot })
+  await commands.point(root, 0.5, 0.05)
+  await Reader.wait(50)
+  expect(chart.active()).toBeUndefined()
+  await commands.point(root, 0.5, 0.5)
+  await expect.poll(chart.active).toBeDefined()
+  await commands.point(root, 0.5, 0.98)
+  await expect.poll(chart.active).toBeUndefined()
+})
+
+test('a panel with a place stays there while its values change', async () => {
+  const chart = show(visits, { place: [40, 20] })
+  for (const [share, title] of [[0.1, 'Mon'], [0.9, 'Thu']] as const) {
+    await commands.point(root, share, 0.5)
+    await expect.poll(() => chart.active()?.title).toBe(title)
+    expect(cornerOf()).toEqual([40, 20])
+  }
+})
+
+test('a panel follows one axis, and a line on another axis keeps its points', async () => {
+  const chart = show(
+    {
+      axes: axes({ x: { scale: band }, x2: { scale: linear } }),
+      data: [
+        { day: 'Mon', price: 4, share: 0, sold: 30 },
+        { day: 'Tue', price: 6, share: 20, sold: 25 },
+        { day: 'Wed', price: 5, share: 100, sold: 28 },
+      ],
+      marks: [line({ x: 'day', y: 'sold' }), line({ axis: { x: 'x2' }, x: 'share', y: 'price' })],
+    },
+    { join: follow('x') },
+  )
+  await commands.point(root, 0.5, 0.5)
+  await expect.poll(() => chart.active()?.title).toBe('Tue')
+  const [sold, price] = chart.active()!.items
+  expect([sold!.text, price!.text]).toEqual(['25', '6'])
+  expect(price!.x).toBeLessThan(sold!.x - 50)
+  // The point of the second line lies on its own value, and not below the cursor.
+  const points = [...document.querySelectorAll('main>div>svg:first-of-type>g:last-child>*')]
+  const middles = () =>
+    points.map((point) => {
+      const { left, width } = point.getBoundingClientRect()
+      return left + width / 2 - Reader.find(root).getBoundingClientRect().left
+    })
+  expect(points).toHaveLength(2)
+  await expect.poll(middles).toEqual([expect.closeTo(sold!.x, 0), expect.closeTo(price!.x, 0)])
+})
+
+test('own content takes the place of the values', async () => {
+  show(revenue, {
+    content: ({ item, title }) => {
+      const element = document.createElement('strong')
+      element.textContent = `${title}: ${item.value / 1000} thousand`
+      return element
+    },
+    cursor: crossCursor,
+  })
+  await commands.point(root, 0.15, 0.6)
+  await expect.poll(words).toBe('Jan: 41.2 thousand')
+  expect(layer().querySelector('path[d*=V][d*=h]')).not.toBeNull()
+})
+
+test('a row is active from the start', () => {
+  show(revenue, { active: 2 })
+  expect(words()).toBe('Mar\n$52,300')
+})
+
+test('the arrows move through positions, values, pages, and ends', async () => {
+  const chart = show(visits)
+  const input = () => Reader.find<HTMLInputElement>('main input')
+  await userEvent.keyboard('{Tab}')
+  await expect.poll(() => chart.active()?.title).toBe('Mon')
+  expect(input().ariaValueText).toBe('Mon, direct 12, search 30')
+  for (const [key, title, words] of [
+    ['ArrowRight', 'Tue', 'Tue, direct 48, search 22'],
+    ['ArrowDown', 'Tue', 'Tue, direct 48'],
+    ['ArrowDown', 'Tue', 'Tue, search 22'],
+    ['ArrowRight', 'Wed', 'Wed, search 41'],
+    ['End', 'Thu', 'Thu, direct 51, search 18'],
+    ['PageUp', 'Wed', 'Wed, direct 16, search 41'],
+    ['Home', 'Mon', 'Mon, direct 12, search 30'],
+    ['ArrowLeft', 'Mon', 'Mon, direct 12, search 30'],
+  ] as const) {
+    await userEvent.keyboard(`{${key}}`)
+    expect(chart.active()?.title, key).toBe(title)
+    expect(input().ariaValueText, key).toBe(words)
+  }
+  await userEvent.keyboard('{Escape}')
+  expect(chart.active()).toBeUndefined()
+})
+
+test('new data keeps the position, and the end removes the panel', async () => {
+  const chart = show(revenue)
+  await commands.point(root, 0.15, 0.6)
+  await expect.poll(words).toBe('Jan\n$41,200')
+  chart.update({ ...revenue, data: revenue.data.map((row) => ({ ...row, revenue: 7 })) })
+  expect(words()).toBe('Jan\n$7')
+  chart.destroy()
+  expect(Reader.find(root).children).toHaveLength(1)
+})
+
+test('a chart file picks the panel that its marks need', async () => {
+  const file = {
+    data: [{ day: '2026-12-01', a: 1, b: 2.5 }, { day: '2026-12-02', a: 3, b: 4 }],
+    marks: [{ type: 'line', x: 'day', y: ['a', 'b'] }],
+    tooltip: { cursor: 'cross', order: 'value', place: [10, 12] },
+  }
+  mount(Reader.addElement(), fromJson(file))
+  await commands.point(root, 0.1, 0.5)
+  await expect.poll(words).toBe('Dec 1, 2026\nb\n2.5\na\n1.0')
+  expect(cornerOf()).toEqual([10, 12])
+  expect(() => fromJson({ ...file, tooltip: { axis: 'x2' } })).toThrow('tooltip.axis')
+  expect(() => fromJson({ ...file, tooltip: { mode: 'one' } })).toThrow('tooltip.mode')
+  expect(fromJson({ ...file, tooltip: false }).parts).toEqual([])
+})

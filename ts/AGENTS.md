@@ -44,8 +44,10 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | Labels of an axis | `Labels` and `Title` state their space, and then they draw | `labels.ts`, `axis_title.ts` |
 | Charts without straight axes | `Frame` as `axes: { frame }`. It sets `scene.plot`, and returns the function that draws the card | `extend.test.ts` |
 | A legend | `Legend`: the first call reserves space, and the second one draws | `legend.ts`, `named.ts` |
-| A tooltip | `Part` in `chart.ts`: `(stage) => (() => void) \| void`. It sets `stage.positions` and `stage.select`. The returned function runs after each drawing | `tooltip.ts`, `extend.browser.test.ts` |
-| Events and links | A part that wraps `stage.select` of the part before it | `cursor.ts`, `extend.browser.test.ts` |
+| A tooltip | `Part` in `chart.ts`: `(stage) => (() => void) \| void`. It sets `stage.positions` and `stage.select`. The returned function runs after each drawing | `tooltip.ts`, `panel.ts`, `extend.browser.test.ts` |
+| How a panel answers | `Mode` in `panel.ts`: it lists the stops, finds one for a pointer, and places the panel. A chart without straight axes sets `scene.round` | `shared.ts`, `single.ts`, `around.ts` |
+| Events and links | A part that wraps `stage.select` of the part before it, and passes every argument on | `cursor.ts`, `events.ts`, `linked.ts` |
+| A range that other charts follow | A part calls `stage.zoomed(visible)` after each change of its reader, and `stage.zoom(range, isMoving)` moves it. `linked.ts` wraps the first one, and it reads `scene.zoom.axes` | `linked.browser.test.ts` |
 | Another chart in place of each new one | A part that wraps `stage.draw`. A wrapped `stage.destroy` removes the listeners outside the element | `extend.browser.test.ts` |
 | Motion | `namesOf(scene)` in `internal/identity.ts` names each shape. A part keeps the names of the last drawing, and pairs them | `extend.browser.test.ts` |
 | Zoom | `Control` in `explore.ts`: `(explorer) => (() => void) \| void`. It calls `move` of `internal/explorer.ts`, and `internal/spans.ts` computes the ranges. `scene.zoom` holds the ranges, and `stage.zoom` moves them | `wheel.ts`, `brush.ts` |
@@ -61,6 +63,8 @@ These rules hold for each of them.
 - **Elements of a part precede the picture.** The picture is the last child of `stage.root`. A new drawing replaces it, and the other elements stay.
 - **An entry with a shape is one element.** `entry.shape` is the place of its shape from 1, because the title is the first child of the picture. `entry.box` is its place in pixels, also for a point of a line.
 - **A paint server is a shape too.** Its element is `defs`. Its name comes from its content, so two charts on one page can share it.
+- **A shape names its values.** `entry.shape` is the shape of one value. A line, a point, and a label have their entries as the fifth item of the shape. A panel, the events, and the legend read them.
+- **The core writes what a panel shows, too.** `panel.test.ts` compares the positions, the words, and the signs with the JSON of a page from the core. `test/parity/stops.ts` holds the comparison.
 - **`runLate(scene, step)` runs after every mark.** Labels use it to leave out the ones that cover each other.
 - **The theme has a size for every part.** `Sizes` holds the numbers of `docs/theme.md`, also for cells, tooltips, and motion. A part holds the default of each size that it reads.
 

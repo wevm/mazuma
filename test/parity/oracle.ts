@@ -17,7 +17,7 @@ const appearances = ['auto', 'light', 'dark'] as const
 // The core refuses a chart that is too small for its labels, a domain without a value of the data,
 // and a step with too many labels. The implementation in TypeScript draws them, so there is nothing
 // to compare.
-const refused = /is too (narrow|low) for|lies outside the domain|more than 1000 ticks/
+export const refused = /is too (narrow|low) for|lies outside the domain|more than 1000 ticks/
 
 /**
  * Returns the first line that differs, or `null`. `turn` picks one of the three appearances. The
