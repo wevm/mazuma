@@ -27,6 +27,9 @@ export default defineConfig({
     trailingComma: 'all',
     printWidth: 80,
     ignorePatterns: [
+      // Uphill writes both.
+      '.agents/uphill/rules.md',
+      '.agents/uphill/uphill.baseline.yaml',
       'dist/**',
       'test/dist/**',
       // Charts, saved cases, and recordings.

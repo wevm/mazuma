@@ -1,0 +1,38 @@
+# The TypeScript package, scored on its own. The pack reads package.json, tsconfig.json, and the build
+# from its working directory, so this folder is a project beside the one at the root. Run `uphill`
+# in `ts/`. A run takes about 20 seconds after a build.
+
+# The size metrics read `dist/`, also in the checkout that `--compare` creates. The build copies the
+# file with the pixels, and no metric reads its content.
+setup: bun install --frozen-lockfile && touch src/image.wasm && bun run build
+
+style:
+  # The rule also counts private functions. An options object for the five widest ones adds 119 bytes
+  # to the chart with bars, and its limit is 5,120 bytes.
+  positional-parameters: false
+
+testing:
+  # The core, a recording of Recharts, or an invariant decides the expected value. A snapshot of the
+  # output would copy it from the code under test. An error keeps its inline snapshot.
+  inline-snapshots: false
+
+# These categories stay out:
+# - `types` takes 37 seconds. The largest export needs 230 instantiations, and the target is 1,000.
+# - `speed`, `coverage`, and `fuzz` replay the calls of the tests on the source. The tests run the
+#   built package, and half of the functions return a function, which has no form to replay. The
+#   random charts of `render.fuzz.test.ts` and `test/speed.ts` cover both.
+# - `call-types` and `type-coverage` need a direct call of each function. The tests enter through
+#   whole charts, and only a third of the functions have such a call.
+packs:
+  - pack: wevm/uphill/packs/typescript@be346eff77ac5027a7ffc0d2467e9eb3a93ea573 # main
+    categories:
+      [
+        correctness,
+        style,
+        architecture,
+        documentation,
+        testing,
+        configuration,
+        footprint,
+      ]
+    install: true

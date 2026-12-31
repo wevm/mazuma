@@ -1,5 +1,7 @@
 # Guide for the TypeScript Charts
 
+Follow the [Uphill rules](.agents/uphill/rules.md), which `uphill rules --write` rewrites from each metric's description: @.agents/uphill/rules.md
+
 The rules of the [repository](../AGENTS.md) hold here too. This guide states how to add a part, how to compare it with the core, and which files it needs.
 
 ## Shape of the Code

@@ -209,5 +209,17 @@ jobs:
         with:
           version: 0.0.15
 
+      # The metrics for sizes read the compiled package. They need the file with the pixels, but not
+      # its content.
+      - name: Build package
+        run: bun install --frozen-lockfile && touch src/image.wasm && bun run build
+        working-directory: ts
+
+      - name: Score TypeScript
+        uses: wevm/uphill@be346eff77ac5027a7ffc0d2467e9eb3a93ea573 # main
+        with:
+          version: 0.0.15
+          working-directory: ts
+
 permissions:
   contents: read
