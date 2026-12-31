@@ -178,6 +178,10 @@ const join: Morph['join'] = (form, old, next, last) => {
     .filter(([, at], i, all) => !i || at - all[i - 1]![1] > slack * 2)
   const ranges = [rangeOf(last, old), rangeOf(next, form)] as const
   const [ahead, back] = [0, 1].map((k) => divide(lasts[k]!, goals[k]!, base, knots, ranges))
+  // A place far outside of the card has less precision, and the edges of an area can then differ.
+  if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
+  // A place far outside of the card has less precision, and the edges of an area can then differ.
+  if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
   const { aim, from, to, words } = write(ahead!, back!, base)
   form.text = words.join('0')
   return {

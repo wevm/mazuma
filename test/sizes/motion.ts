@@ -11,13 +11,13 @@ const lines = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 8_660,
+    budget: 8_700,
     code: bundleOf({ parts }),
     modules,
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 11_810,
+    budget: 11_900,
     code: bundleOf({ marks: ["line({ x: 'month', y: 'revenue' })"], parts }).replace(
       'motion()', 'motion({ morph: Sanguine.morph })',
     ).replace('import {', "import * as Sanguine from '#sanguine'\n    import {"),
@@ -25,7 +25,7 @@ export const cases: readonly Case[] = [
     name: 'a line that moves when its rows change, with a tooltip and with keys',
   },
   {
-    budget: 9_900,
+    budget: 9_940,
     code: bundleOf({
       imports: ['bar', 'moved'],
       marks: ["moved(bar({ x: 'month', y: 'revenue' }), ({ to }) => to)"],

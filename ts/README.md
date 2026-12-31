@@ -551,7 +551,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `motion()` | `parts` | The marks enter, move, and leave | 3,517 |
 | `morph` | `morph` of `motion` | Lines whose rows arrive or leave | 1,757 after `motion` |
 | `ease`, `bezier(…)` | `curve` of `motion` | A curve of CSS in place of the spring | 101 after `motion` |
-| `moved(…)` | `marks` | A function that moves one mark | 1,229 after `motion` |
+| `moved(…)` | `marks` | A function that moves one mark | 1,232 after `motion` |
 | `keepColors()` | `parts` | Colors that stay with their names | 755 |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.

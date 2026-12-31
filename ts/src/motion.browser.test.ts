@@ -497,8 +497,9 @@ describe('random charts', () => {
   // The generators of the comparison with the core know every option of each part.
   const found = Number(import.meta.env['VITE_SEED'] ?? 1)
   const cases = Object.keys(parts).map((part) => [part, found, runs] as const)
-  // This seed found a chart that turned to the side in the middle of a motion.
-  const kept = [['stacks', 77, 271]] as const
+  // The first seed found a chart that turned to the side in the middle of a motion, and the second
+  // one found dates that lie many years apart.
+  const kept = [['stacks', 77, 271], ['areas', 78, 450]] as const
   test.each([...cases, ...kept])('a chart of %s becomes any other one, seed %i', {
     timeout: 1e8,
   }, (part, seed, runs) => {
