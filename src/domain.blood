@@ -185,7 +185,9 @@ priv fn name_numbers(
     } else {
         sanguine.number.Format.plain()
     }
-    let is_year = is_year_axis(track, (track.lo, track.hi)) && track.options.format.is_none()
+    // A log axis holds amounts, so 2000 is 2K there.
+    let is_amount = track.options.format.is_some() || track.kind is .Number(.Log)
+    let is_year = !is_amount && is_year_axis(track, (track.lo, track.hi))
     let format = parse_format(
         track.options.format, sanguine.reader.join(path_of(track), "format"),
     )? ?? preset

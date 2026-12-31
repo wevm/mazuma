@@ -198,7 +198,7 @@ priv fn push_two(mut out: std.bytes.Bytes, value: i64) {
 @derive(Copy, Eq)
 priv enum Step { Span(f64), Days(i64), Months(i64) }
 
-/// Steps with their usual length in milliseconds, from short to long.
+/// Steps with their usual length in milliseconds, from short to long. A month has 30.4375 days.
 priv fn steps() -> [(Step, f64); 27] {
     [
         (.Span(SECOND), SECOND), (.Span(5.0 * SECOND), 5.0 * SECOND),
@@ -211,7 +211,7 @@ priv fn steps() -> [(Step, f64); 27] {
         (.Months(3), 91.0 * DAY), (.Months(6), 182.0 * DAY), (.Months(12), 365.0 * DAY),
         (.Months(24), 730.0 * DAY), (.Months(60), 1826.0 * DAY), (.Months(120), 3652.0 * DAY),
         (.Months(240), 7305.0 * DAY), (.Months(600), 18_262.0 * DAY),
-        (.Months(1200), 36_524.0 * DAY), (.Months(12_000), 365_242.0 * DAY),
+        (.Months(1200), 36_525.0 * DAY), (.Months(12_000), 365_250.0 * DAY),
     ]
 }
 
