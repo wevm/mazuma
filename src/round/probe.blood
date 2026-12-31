@@ -91,16 +91,25 @@ priv fn polar_stops(
     let sums: Vec<f64> = []
     let stacks: Vec<Option<u64>> = []
     let shapes = item_places(plan, scene)
+    let width = plan.series.len()
+    let corners = Vec.filled<u64>(width * plan.entry_spans.len(), 0)
     for i in 0..plan.entries.len() {
         let entry = plan.entries[i]
         let .Some(value) = entry.value else { continue }
         let .Some(item) = shapes[i] else { continue }
+        let corner = corners[entry.mark * width + entry.series]
+        corners[entry.mark * width + entry.series] += 1
         let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
         let format = sanguine.layout.read_format(chart.base, plan, entry.mark)?
         let places = plan.places[entry.mark].decimals
         let at = match scene.items[item] {
             .Plain(.Dot(dot)) => dot.center,
+            .Plain(.Path(path)) => corner_of(path.segments, corner),
             _ => scene.items[item].heart(),
+        }
+        let text = format.label(value, places)
+        if entry.is_range {
+            text = "${format.label(entry.from, places)} to ${format.label(entry.to, places)}"
         }
         let key = if is_shared { "${entry.key}" } else { "${i}" }
         let place = sanguine.layout.place_name(mut index, key)
@@ -113,8 +122,8 @@ priv fn polar_stops(
         if stacks[place] != Option.Some(entry.stack) { stacks[place] = .None }
         sums[place] += value
         stops[place].readings.push(.{
-            mark: entry.mark, series: .Some(entry.series), row: entry.row, value,
-            text: format.label(value, places), at, item: .Some(item),
+            mark: entry.mark, series: .Some(entry.series), row: entry.row,
+            value: if entry.is_range { entry.to } else { value }, text, at, item: .Some(item),
         })
     }
     for place in 0..stops.len() {
@@ -124,6 +133,21 @@ priv fn polar_stops(
         stops[place].total = .Some(format.text(sums[place]))
     }
     stops
+}
+
+/// Returns a corner of a loop without dots. The loop starts with its outer corners in their order.
+priv fn corner_of(path: [sanguine.curve.Segment], corner: u64) -> sanguine.curve.Point {
+    assert corner < path.len()
+    let seen: u64 = 0
+    for segment in path {
+        let at = match segment {
+            .Move(to) | .Line(to) => to,
+            _ => { continue }
+        }
+        if seen == corner { return at }
+        seen += 1
+    }
+    .{ x: 0.0, y: 0.0 }
 }
 
 /// Returns the item of each value: its bar, or the dot of its line.

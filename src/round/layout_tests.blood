@@ -129,3 +129,25 @@ test "each label names the row that it writes" {
     check_owners(data, "{\"type\":\"arc\"${end}", ["a", "b", "c"])?
     check_owners(data, "{\"type\":\"funnel\"${end}", ["a", "b", "c"])?
 }
+
+test "a radar without points tells both ends of a range at the corner of its area" {
+    let ends = "{\"n\":\"b\",\"v\":3,\"w\":9},{\"n\":\"c\",\"v\":1,\"w\":5}"
+    let data = "[{\"n\":\"a\",\"v\":2,\"w\":8},${ends}]"
+    let bare = "\"points\":false,\"line\":false"
+    let mark = "{\"type\":\"area\",\"x\":\"n\",\"y1\":\"v\",\"y2\":\"w\",${bare}}"
+    let polar = "\"coordinates\":{\"type\":\"polar\"}"
+    let text = "{\"tooltip\":true,${polar},\"data\":${data},\"marks\":[${mark}]}"
+    let chart = sanguine.testing.round.read(text)?
+    let scene = explore(chart, sanguine.theme.Theme.system())?
+    assert scene.base.probe.is_some()
+    let .Some(probe) = scene.base.probe else { return }
+    assert probe.stops.len() == 3
+    assert probe.stops[1].readings[0].text == "3 to 9"
+    assert probe.stops[1].readings[0].value == 9.0
+    // The names go around with the clock from the top, so the second one lies on the right.
+    let first = probe.stops[0].at
+    let second = probe.stops[1].at
+    assert first.y < second.y
+    assert first.x < second.x
+    assert first.x > 0.0
+}

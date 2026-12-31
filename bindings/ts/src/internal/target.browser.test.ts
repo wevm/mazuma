@@ -5,8 +5,6 @@ import * as Hovers from '../../../../test/recharts/hovers.js'
 
 // The number of places where the tooltip lacks a value of the one of Recharts.
 const known: Readonly<Record<string, number>> = {
-  // The tooltip shows the distance between the two ends of a range.
-  RadarChart__RangeRadarChartCustomAnimation: 6,
   // Two dots overlap below one of the places. Recharts takes the top one, and Sanguine the nearest.
   ScatterChart__ScatterChartPerformance: 1,
   // Each line has an x axis of its own, and the tooltip shows the values of one axis.
