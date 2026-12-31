@@ -142,6 +142,8 @@ describe.each(Browsers.names)('%s', (browser) => {
       const chart = `#${id} .sanguine`
       const width = await page.locator(chart).evaluate((element) => element.clientWidth)
       await Reader.leave(page, chart)
+      // The second chart enters when the page scrolls to it. Its picture is exact after that.
+      await page.locator(`${chart}>svg:first-of-type:not([style*="--sg-fade"])`).waitFor()
       const picture = await Reader.pictures(page, chart, render({ ...own, width }))
       expect(picture.drawn).toBe(picture.expected)
     }
