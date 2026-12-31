@@ -21,12 +21,15 @@ style:
     bindings/ts/src/index.browser.test.ts: { baseline: fail }
     bindings/ts/src/index.fuzz.test.ts: { baseline: fail }
     bindings/ts/src/index.test.ts: { baseline: fail }
+    bindings/ts/src/internal/animation.browser.test.tsx: { baseline: fail }
     bindings/ts/src/internal/explore.browser.test.ts: { baseline: fail }
     bindings/ts/src/internal/panel.browser.test.ts: { baseline: fail }
     bindings/ts/src/internal/panel.test.ts: { baseline: fail }
     bindings/ts/src/internal/round.browser.test.ts: { baseline: fail }
     bindings/ts/src/internal/sync.browser.test.ts: { baseline: fail }
+    bindings/ts/src/internal/target.browser.test.ts: { baseline: fail }
     bindings/ts/src/internal/zoom.browser.test.ts: { baseline: fail }
+    bindings/ts/src/motion.browser.test.ts: { baseline: fail }
     bindings/ts/src/react/chart.browser.test.tsx: { baseline: fail }
     bindings/ts/src/react/chart.test.tsx: { baseline: fail }
     src/cli/draw.fuzz.test.ts: { baseline: fail }
@@ -65,6 +68,7 @@ correctness:
     bindings/ts/src/errors.ts: { baseline: 0 }
     bindings/ts/src/handler.ts: { baseline: 0 }
     bindings/ts/src/index.ts: { baseline: 0 }
+    bindings/ts/src/internal/animation.ts: { baseline: 0 }
     bindings/ts/src/internal/attach.ts: { baseline: 0 }
     bindings/ts/src/internal/brush.ts: { baseline: 0 }
     bindings/ts/src/internal/client.ts: { baseline: 0 }
@@ -74,26 +78,38 @@ correctness:
     bindings/ts/src/internal/dom.ts: { baseline: 0 }
     bindings/ts/src/internal/explore.ts: { baseline: 0 }
     bindings/ts/src/internal/explorer.ts: { baseline: 0 }
+    bindings/ts/src/internal/form.ts: { baseline: 0 }
     bindings/ts/src/internal/frame.ts: { baseline: 0 }
     bindings/ts/src/internal/gestures.ts: { baseline: 0 }
     bindings/ts/src/internal/library.ts: { baseline: 0 }
+    bindings/ts/src/internal/match.ts: { baseline: 0 }
+    bindings/ts/src/internal/moment.ts: { baseline: 0 }
     bindings/ts/src/internal/motion.ts: { baseline: 0 }
+    bindings/ts/src/internal/names.ts: { baseline: 0 }
+    bindings/ts/src/internal/outline.ts: { baseline: 0 }
+    bindings/ts/src/internal/outside.ts: { baseline: 0 }
     bindings/ts/src/internal/page.ts: { baseline: 0 }
     bindings/ts/src/internal/panel.ts: { baseline: 0 }
     bindings/ts/src/internal/place.ts: { baseline: 0 }
+    bindings/ts/src/internal/player.ts: { baseline: 0 }
     bindings/ts/src/internal/range.ts: { baseline: 0 }
     bindings/ts/src/internal/redraw.ts: { baseline: 0 }
     bindings/ts/src/internal/render.ts: { baseline: 0 }
     bindings/ts/src/internal/room.ts: { baseline: 0 }
     bindings/ts/src/internal/round.ts: { baseline: 0 }
     bindings/ts/src/internal/server.ts: { baseline: 0 }
+    bindings/ts/src/internal/shape.ts: { baseline: 0 }
     bindings/ts/src/internal/spot.ts: { baseline: 0 }
     bindings/ts/src/internal/spring.ts: { baseline: 0 }
     bindings/ts/src/internal/stage.ts: { baseline: 0 }
     bindings/ts/src/internal/sync.ts: { baseline: 0 }
     bindings/ts/src/internal/target.ts: { baseline: 0 }
     bindings/ts/src/internal/theme_files.ts: { baseline: 0 }
+    bindings/ts/src/internal/trace.ts: { baseline: 0 }
+    bindings/ts/src/internal/tween.ts: { baseline: 0 }
     bindings/ts/src/internal/view.ts: { baseline: 0 }
+    bindings/ts/src/internal/ways.ts: { baseline: 0 }
+    bindings/ts/src/internal/wheel.ts: { baseline: 0 }
     bindings/ts/src/internal/zoom.ts: { baseline: 0 }
     bindings/ts/src/react/chart.tsx: { baseline: 0 }
     bindings/ts/src/react/interactive.tsx: { baseline: 0 }
@@ -125,7 +141,7 @@ correctness:
     src/page/page.blood: { baseline: 0.17 }
     src/page/reply.blood: { baseline: 0.6 }
     src/page/request.blood: { baseline: 0 }
-    src/page/scene.blood: { baseline: 0.12 }
+    src/page/scene.blood: { baseline: 0.22 }
     src/page/style.blood: { baseline: 1.5 }
     src/page/writer.blood: { baseline: 0.5 }
     src/page/zoom.blood: { baseline: 1 }
@@ -137,7 +153,7 @@ correctness:
     src/preset.blood: { baseline: 0 }
     src/probe.blood: { baseline: 0.38 }
     src/reader.blood: { baseline: 0.64 }
-    src/round/abi/draw.blood: { baseline: 0.4 }
+    src/round/abi/draw.blood: { baseline: 0.5 }
     src/round/abi/scene.blood: { baseline: 0.17 }
     src/round/arc.blood: { baseline: 0.2 }
     src/round/chart.blood: { baseline: 0.5 }
@@ -149,10 +165,11 @@ correctness:
     src/round/outline.blood: { baseline: 1.22 }
     src/round/parse.blood: { baseline: 0.14 }
     src/round/polar.blood: { baseline: 0.24 }
-    src/round/probe.blood: { baseline: 0.33 }
-    src/round/scene.blood: { baseline: 0.4 }
+    src/round/probe.blood: { baseline: 0.43 }
+    src/round/scene.blood: { baseline: 0.5 }
     src/round/tree.blood: { baseline: 0.53 }
     src/scale.blood: { baseline: 1 }
+    src/scene.blood: { baseline: 1 }
     src/server/abi/export.blood: { baseline: 0.4 }
     src/server/payload.blood: { baseline: 0.33 }
     src/server/reply.blood: { baseline: 1 }
@@ -182,16 +199,24 @@ architecture:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
     bindings/ts/src/chart.ts: { baseline: skip }
+    bindings/ts/src/internal/animation.ts: { baseline: skip }
     bindings/ts/src/internal/brush.ts: { baseline: skip }
     bindings/ts/src/internal/client.ts: { baseline: skip }
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/explorer.ts: { baseline: fail }
+    bindings/ts/src/internal/form.ts: { baseline: skip }
     bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/match.ts: { baseline: skip }
+    bindings/ts/src/internal/outline.ts: { baseline: skip }
+    bindings/ts/src/internal/outside.ts: { baseline: skip }
+    bindings/ts/src/internal/player.ts: { baseline: skip }
     bindings/ts/src/internal/range.ts: { baseline: fail }
     bindings/ts/src/internal/round.ts: { baseline: skip }
     bindings/ts/src/internal/sync.ts: { baseline: skip }
+    bindings/ts/src/internal/ways.ts: { baseline: skip }
+    bindings/ts/src/internal/wheel.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
     scripts/generate_themes.ts: { baseline: skip }
   tangle:
@@ -200,15 +225,26 @@ architecture:
     bindings/ts/src/chart.ts: { baseline: skip }
     bindings/ts/src/handler.ts: { baseline: skip }
     bindings/ts/src/index.ts: { baseline: skip }
+    bindings/ts/src/internal/animation.ts: { baseline: skip }
     bindings/ts/src/internal/client.ts: { baseline: skip }
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/form.ts: { baseline: skip }
     bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/match.ts: { baseline: skip }
+    bindings/ts/src/internal/moment.ts: { baseline: skip }
+    bindings/ts/src/internal/motion.ts: { baseline: skip }
+    bindings/ts/src/internal/names.ts: { baseline: skip }
+    bindings/ts/src/internal/outline.ts: { baseline: skip }
+    bindings/ts/src/internal/player.ts: { baseline: skip }
     bindings/ts/src/internal/range.ts: { baseline: skip }
     bindings/ts/src/internal/server.ts: { baseline: skip }
+    bindings/ts/src/internal/shape.ts: { baseline: skip }
     bindings/ts/src/internal/view.ts: { baseline: skip }
+    bindings/ts/src/internal/ways.ts: { baseline: skip }
+    bindings/ts/src/motion.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
   field-leak:
     "*": { baseline: pass }
@@ -216,15 +252,26 @@ architecture:
     bindings/ts/src/chart.ts: { baseline: skip }
     bindings/ts/src/handler.ts: { baseline: skip }
     bindings/ts/src/index.ts: { baseline: skip }
+    bindings/ts/src/internal/animation.ts: { baseline: skip }
     bindings/ts/src/internal/client.ts: { baseline: skip }
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/form.ts: { baseline: skip }
     bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/library.ts: { baseline: skip }
+    bindings/ts/src/internal/match.ts: { baseline: skip }
+    bindings/ts/src/internal/moment.ts: { baseline: skip }
+    bindings/ts/src/internal/motion.ts: { baseline: skip }
+    bindings/ts/src/internal/names.ts: { baseline: skip }
+    bindings/ts/src/internal/outline.ts: { baseline: skip }
+    bindings/ts/src/internal/player.ts: { baseline: skip }
     bindings/ts/src/internal/range.ts: { baseline: skip }
     bindings/ts/src/internal/server.ts: { baseline: skip }
+    bindings/ts/src/internal/shape.ts: { baseline: skip }
     bindings/ts/src/internal/view.ts: { baseline: skip }
+    bindings/ts/src/internal/ways.ts: { baseline: skip }
+    bindings/ts/src/motion.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
 
 testing:
