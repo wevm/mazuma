@@ -126,6 +126,28 @@ const svg = render({
 
 A name that starts with `x` is level, and `y` is upright. `axes`, `level`, and `theme` share the code of this frame.
 
+## Dots
+
+A dot is one row between two axes. Two axes with numbers make a scatter chart, and they need `linear` and `axes()`.
+
+```ts
+// Compare the weight with the price, and show the votes as the area of each dot.
+import { axes, dot, linear, mount, sizeScale, tooltip } from '@wevm/sanguine-typescript'
+
+mount(document.querySelector<HTMLElement>('#products')!, {
+  axes: axes({ x: { scale: linear } }),
+  data: [
+    { price: 45, votes: 78, weight: 84 },
+    { price: 48, votes: 145, weight: 57 },
+    { price: 78, votes: 142, weight: 94 },
+  ],
+  marks: [dot({ size: sizeScale('votes'), x: 'weight', y: 'price' })],
+  parts: [tooltip()],
+})
+```
+
+The last dot lies on top. It answers a pointer where two dots overlap, and the nearest dot answers beside them.
+
 ## Labels
 
 ```ts
@@ -167,9 +189,12 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
 | `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
 | `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,258 |
-| `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,524 |
+| `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,148 |
+| `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,580 |
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
 | `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |
+| `colorScale('calls')` | `fill` of a cell or of a dot | A color that becomes stronger with a number. A row without a number is gray | 209 after `dot` |
+| `sizeScale('votes')` | `size` of a dot | An area that grows with a number | 117 after `dot` |
 | `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,320 |
 | `text` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,077 |
 | `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,353 |
@@ -191,7 +216,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `number('$,.2f')` | `format` of an axis | Patterns for numbers | 280 |
 | `date('%b %d')` | `format` of an axis | Patterns for dates | 399 |
 | `average`, `last`, `total` | `summary` | The key number above the plot | 376 |
-| `legend()` | `legend` | The names of the series, and colors past the fifth one | 852 |
+| `legend()` | `legend` | The names of the series, and colors past the fifth one | 938 |
+| `ramp()` | `legend` | The same names, and the colors of a color scale between two numbers | 252 after `legend` |
 | `named(['Card'])` | `legend` | Colors that stay with their names | 431 after `legend` |
 | `tint` | `legend` | The colors past the fifth series, without names | 213 |
 | `theme(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `axes` and of `look` | 5,344 |

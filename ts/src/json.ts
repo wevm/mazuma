@@ -4,6 +4,7 @@ import type { Row, Scale } from './internal/types.js'
 import { area } from './json/area.js'
 import * as Axes from './json/axes.js'
 import { bar } from './json/bar.js'
+import { dot } from './json/dot.js'
 import { legend } from './json/legend.js'
 import { line } from './json/line.js'
 import { linear } from './json/linear.js'
@@ -25,6 +26,7 @@ export { FileError } from './json/reader.js'
 const parts: readonly Registration[] = [
   area,
   bar,
+  dot,
   legend,
   line,
   linear,

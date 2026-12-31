@@ -1,6 +1,6 @@
 /** @module The legend and the colors of names in chart files. */
-import { legend as part } from '../legend.js'
 import { named } from '../named.js'
+import { ramp } from '../ramp.js'
 import { tint } from '../tint.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
@@ -22,7 +22,7 @@ export const legend: Registration = {
         typeof legend === 'object' ? Reader.open(legend, 'legend', 'side') : own
       const key = typeof legend === 'object' ? 'side' : 'legend'
       const side = isPlain ? undefined : Reader.choice(inside, key, sides)
-      const show = legend === false ? tint : part({ side })
+      const show = legend === false ? tint : ramp({ side })
       return { legend: names.length ? named(names as string[], show) : show }
     },
   },

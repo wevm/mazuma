@@ -324,6 +324,12 @@ export type Series = {
   /** The paint of its first mark. The legend repeats it. */
   readonly look?: Look | undefined
   readonly name: string
+  /** A wide sample in the legend, such as the one of `ramp`. It writes its own texts. */
+  sample?: {
+    readonly draw: (x: number, middle: number, name: string) => readonly Shape[]
+    /** The width of the sample, and then the one of each text beside it. */
+    readonly widths: readonly [sample: number, ...texts: number[]]
+  }
   /** Its colors. The function `ramp` shows them in the legend. */
   scale?: Shades | undefined
   /** Draws the sample in the legend. Without it, the legend shows a box. */

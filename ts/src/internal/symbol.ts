@@ -3,7 +3,7 @@ import { type Point, straight } from '../curve.js'
 import type { Symbol } from './types.js'
 
 /** Returns a symbol from the corners of its outline. They depend on the area. */
-const outline =
+export const outline =
   (corners: (area: number) => readonly Point[]): Symbol =>
   (x, y, diameter, style) => {
     const points = corners((Math.PI * diameter * diameter) / 4)

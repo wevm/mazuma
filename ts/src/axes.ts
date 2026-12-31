@@ -24,7 +24,7 @@ export declare namespace axes {
  * Takes titles, sides, turned labels, and more than two axes. A chart without this function takes
  * the options of `Axis` alone, and it loads less code.
  */
-export function axes(options: axes.Options, { margin }: axes.Space = {}): Axes {
+export function axes(options: axes.Options = {}, { margin }: axes.Space = {}): Axes {
   const own = Object.entries(options).map(([name, axis]) => {
     // The scale writes its own list of labels.
     const { labels: _, ...rest } = axis ?? {}

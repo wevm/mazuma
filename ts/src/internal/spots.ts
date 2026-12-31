@@ -53,12 +53,15 @@ function find(track: Track, cell: unknown): number | undefined {
   return Number.isFinite(cell) ? (cell as number) : undefined
 }
 
-/** Reads the place of each item. A mark at a fixed place has one item. */
-export function read(scene: Scene, options: Options): Reading {
+/**
+ * Reads the place of each item. A mark at a fixed place has one item. `named` holds the letters of
+ * the axes that have names without another scale.
+ */
+export function read(scene: Scene, options: Options, named = scene.isLevel ? 'y' : 'x'): Reading {
   const { axis, data = scene.data, x, x1, x2, y, y1, y2 } = options
   const isFixed = ![x, x1, x2, y, y1, y2].some((channel) => typeof channel === 'string')
   const [across, down] = (['x', 'y'] as const).map((way) =>
-    Entries.trackOf(scene, axis?.[way] ?? way, way === 'y' === !scene.isLevel ? measure : band),
+    Entries.trackOf(scene, axis?.[way] ?? way, named.includes(way) ? band : measure),
   ) as [Track, Track]
   const spots = (isFixed ? [data[0] ?? {}] : data).flatMap((row): readonly Spot[] => {
     const endsOf = (track: Track, one?: Channel, first = one, last = one): Pair | undefined => {
@@ -87,12 +90,13 @@ export function read(scene: Scene, options: Options): Reading {
 /** Reads a mark once for each step through its lists, and calls `add` with the items of a step. */
 export function readLists(
   scene: Scene, { x, y, ...options }: Lists, add: (spots: readonly Spot[], step: number) => void,
+  named?: string,
 ): Reading {
   const lists = [[x].flat(), [y].flat()] as const
   let reading!: Reading
   for (let step = 0; step < Math.max(...lists.map((list) => list.length)); step++) {
     const [x, y] = lists.map((list) => list[Math.min(step, list.length - 1)])
-    reading = read(scene, { ...options, x, y })
+    reading = read(scene, { ...options, x, y }, named)
     add(reading[0], step)
   }
   return reading
