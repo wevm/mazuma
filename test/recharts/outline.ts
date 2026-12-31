@@ -20,11 +20,12 @@ function line(from: Point, to: Point): Point[] {
 
 function cubic(points: readonly [Point, Point, Point, Point]): Point[] {
   const [a, b, c, d] = points
-  const length = [a, b, c].reduce((sum, p, i) => {
+  // The speed along the curve is three times the longest side at most, so no step is too long.
+  const sides = [a, b, c].map((p, i) => {
     const next = points[i + 1]!
-    return sum + Math.hypot(next[0] - p[0], next[1] - p[1])
-  }, 0)
-  const count = Math.max(1, Math.ceil(length / step))
+    return Math.hypot(next[0] - p[0], next[1] - p[1])
+  })
+  const count = Math.max(1, Math.ceil((3 * Math.max(...sides)) / step))
   return Array.from({ length: count + 1 }, (_, i) => {
     const t = i / count
     const [ab, bc, cd] = [at(a, b, t), at(b, c, t), at(c, d, t)]

@@ -58,7 +58,7 @@ export type Recorded = {
 type Convert = (chart: Recorded) => Row | readonly Row[]
 
 /** Returns the frame of a chart. The plot has the place that Recharts gave it. */
-function frame({ height, plot, width }: Recorded): Row {
+export function frame({ height, plot, width }: Recorded): Row {
   const [x, y, w, h] = plot
   return {
     height,
@@ -98,7 +98,7 @@ const centered: Convert = (chart) => ({
  * Returns the circle of a radar chart or of a radial bar chart. Its center counts from the whole
  * chart, and its radius counts from the plot.
  */
-function polar(chart: Recorded, keys: Row = {}, share = 0.5): Row {
+export function polar(chart: Recorded, keys: Row = {}, share = 0.5): Row {
   const [x, y, width, height] = chart.plot
   const center = [(chart.width * share - x) / width, (chart.height / 2 - y) / height]
   return { center, end: -270, inner: 0, outer: 0.8, start: 90, type: 'polar', ...keys }
