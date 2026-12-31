@@ -1,12 +1,22 @@
 {
   "private": true,
   "type": "module",
+  "imports": {
+    "#sanguine": {
+      "types": "./ts/src/index.ts",
+      "default": "./dist/typescript/dist/index.js"
+    },
+    "#sanguine/*": {
+      "types": ["./ts/src/*.ts", "./ts/src/*.tsx"],
+      "default": "./dist/typescript/dist/*.js"
+    }
+  },
   "workspaces": [
     "bindings/ts"
   ],
   "scripts": {
-    "build": "blood build sanguine.cli.main --release -o dist/sanguine && bun run --cwd bindings/ts build",
-    "check:types": "tsc && bun run --cwd bindings/ts check:types",
+    "build": "blood build sanguine.cli.main --release -o dist/sanguine && bun run --cwd bindings/ts build && bun run --cwd ts build",
+    "check:types": "tsc && bun run --cwd bindings/ts check:types && bun run --cwd ts check:types",
     "test": "bun test/run.ts",
     "test:source": "SANGUINE_SOURCE=1 vitest run --project 'browser*'"
   },

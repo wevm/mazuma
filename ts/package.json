@@ -12,6 +12,9 @@
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./json": "./src/json.ts",
@@ -25,6 +28,7 @@
     }
   },
   "scripts": {
+    "build": "bun scripts/package.ts",
     "check:types": "tsc"
   },
   "peerDependencies": {
