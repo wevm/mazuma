@@ -417,6 +417,26 @@ test "a number without space on a level axis does not hide the next one" {
     assert bars.out.contains(">0</text>")
 }
 
+test "a label writes no value for a mark without one" {
+    let options = r#""data":[{"k":"a","v":3}]"#
+    let bar = r#"{"type":"bar","x":"k","y":"v"}"#
+    let rule = r#"{"type":"rule","x":{"value":"a"},"label":true}"#
+    let named = serve(["draw"], "{${options},\"marks\":[${bar},${rule}]}")?
+    assert named.exit == 0
+    assert !named.out.contains(">0.00</text>")
+    let words = rule.replace("true", "\"v={value} p={percent}\"")
+    let filled = serve(["draw"], "{${options},\"marks\":[${bar},${words}]}")?
+    assert filled.out.contains(">v= p=</text>")
+}
+
+test "a template fills each name in it" {
+    let text = std.text.join(["{v}" for _ in 0..70], "")
+    let bar = r#"{"type":"bar","x":"k","y":"v","label":{"position":"top","text":"T"}}"#
+    let file = "{\"data\":[{\"k\":\"a\",\"v\":3}],\"marks\":[${bar.replace("T", text)}]}"
+    let served = serve(["draw"], file)?
+    assert !served.out.contains("{v}")
+}
+
 test "a box moves and turns with the words of its label" {
     let options = r#""axes":{"y":{"hidden":true}},"data":[{"k":"a","v":3}]"#
     let bar = r#"{"type":"bar","y":"k","x":"v","label":{"background":true,"dx":-2000}}"#

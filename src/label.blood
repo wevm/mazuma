@@ -68,8 +68,9 @@ priv fn count_places(plan: Plan, m: u64, is_own: bool) -> u64 {
 pub struct Words {
     pub name: str
     pub category: str
-    pub value: f64
-    pub share: f64
+    /// The number of the mark, or `.None` for a mark without one.
+    pub value: Option<f64>
+    pub share: Option<f64>
     pub places: u64
 }
 
@@ -82,22 +83,24 @@ priv fn entry_text(
     let words = Words {
         name: plan.series[entry.series].name.clone(),
         category: position_name(plan.tracks[base_track(place)], entry.base),
-        value: label_value(entry, place.is_own),
-        share: entry.share,
+        value: .Some(label_value(entry, place.is_own)),
+        share: if entry.is_range { .None } else { .Some(entry.share) },
         places: place.decimals,
     }
     let format = read_format(chart, plan, entry.mark)?
     fill_template(chart, entry.mark, entry.row, label.text, format, words)?
 }
 
-/// Replaces each name in braces. An empty template writes the value.
+/// Replaces each name in braces. An empty template writes the value. A missing value has no words.
 pub fn fill_template(
     chart: sanguine.chart.Chart, m: u64, row: u64, template: str,
     format: sanguine.number.Format, words: Words,
 ) -> str fails { sanguine.Error } {
     assert m < chart.marks.len()
     let path = sanguine.chart.path_of(m)
-    if template.is_empty() { return format.label(words.value, words.places) }
+    if template.is_empty() {
+        return if words.value is .Some(value) { format.label(value, words.places) } else { "" }
+    }
     if find_byte(template, '{').is_none() {
         sanguine.reader.check_length(path, "label", template)?
         return template.clone()
@@ -105,7 +108,8 @@ pub fn fill_template(
     sanguine.edition.leave()
     let out = ""
     let start: u64 = 0
-    for _ in 0..64 {
+    // Each name takes two braces or more of the text.
+    for _ in 0..sanguine.reader.TEXT_MAX {
         let .Some(before) = find_byte(template[start..], '{') else { break }
         let open = start + before
         out.push(template[start..open])
@@ -143,11 +147,13 @@ priv fn template_value(
         "category" => words.category.clone(),
         "name" => words.name.clone(),
         "percent" => {
+            let .Some(part) = words.share else { return "" }
             let share = if is_formatted { own.clone() } else { sanguine.number.Format.percent() }
-            share.text(words.share)
+            share.text(part)
         }
         "value" => {
-            if is_formatted { own.text(words.value) } else { own.label(words.value, words.places) }
+            let .Some(value) = words.value else { return "" }
+            if is_formatted { own.text(value) } else { own.label(value, words.places) }
         }
         _ => {
             let data = rows_of(chart, m)
@@ -216,8 +222,8 @@ priv fn label_spot(
         let words = Words {
             name: if spot.series is .Some(s) { plan.series[s].name.clone() } else { "" },
             category,
-            value: spot.value ?? 0.0,
-            share: spot.shade ?? 0.0,
+            value: spot.value,
+            share: spot.shade,
             places: place.decimals,
         }
         let format = read_format(chart, plan, spot.mark)?
@@ -257,7 +263,9 @@ priv fn label_rule(
     assert i < plan.spots.len()
     let spot = plan.spots[i]
     let .Some(label) = chart.marks[spot.mark].label.clone() else { return }
-    let words = Words { name: "", category: "", value: spot.value ?? 0.0, share: 0.0, places: 2 }
+    // A rule on a name has no value to show.
+    if spot.value.is_none() && label.text.is_empty() { return }
+    let words = Words { name: "", category: "", value: spot.value, share: .None, places: 2 }
     let format = read_format(chart, plan, spot.mark)?
     let text = fill_template(chart, spot.mark, spot.row, label.text, format, words)?
     let part = sanguine.scene.Part.RuleLabel

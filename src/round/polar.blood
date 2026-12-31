@@ -371,8 +371,8 @@ priv fn label_bar(
     if !label.text.is_empty() {
         let words = sanguine.layout.Words {
             name: stock.plan.series[piece.fact.series].name.clone(),
-            category: piece.fact.name.clone(), value: piece.fact.value, share: piece.fact.share,
-            places,
+            category: piece.fact.name.clone(), value: .Some(piece.fact.value),
+            share: .Some(piece.fact.share), places,
         }
         text = sanguine.layout.fill_template(
             chart.base, m, piece.fact.row, label.text, format, words,

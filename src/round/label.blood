@@ -39,8 +39,8 @@ priv fn word_lines(
         return lines
     }
     let words = sanguine.layout.Words {
-        name: fact.name.clone(), category: fact.name.clone(), value: fact.value,
-        share: fact.share, places: sanguine.number.places(fact.value),
+        name: fact.name.clone(), category: fact.name.clone(), value: .Some(fact.value),
+        share: .Some(fact.share), places: sanguine.number.places(fact.value),
     }
     let format = format_of(chart, fact.mark)?
     [(.ValueLabel, sanguine.layout.fill_template(
