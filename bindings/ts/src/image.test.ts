@@ -63,7 +63,7 @@ test('a mistake names its place', () => {
     [{ ...small, marks: [bar({ x: 'month', y: 'profit' })] }, {}, 'no column'],
     [small, { scale: 5 }, 'the scale of a picture is 0.5 to 4'],
     [small, { scale: Number.NaN }, 'the scale of a picture is 0.5 to 4'],
-    [{ ...small, height: 5000, width: 5000 }, { scale: 4 }, 'pixels'],
+    [{ ...small, height: 4000, width: 4000 }, { scale: 4 }, 'pixels'],
     [{ ...small, marks: [{ ...mark, shape: () => '<g/>' }] }, {}, 'shape holds code'],
     [{ ...small, marks: [{ ...mark, style: () => ({}) }] }, {}, 'style holds code'],
   ] as const) {
