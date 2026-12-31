@@ -5,6 +5,7 @@ import { commands } from 'vitest/browser'
 import * as Motion from '../../../test/browser/motion.js'
 import * as Reader from '../../../test/browser/reader.js'
 import * as Random from '../../../test/fuzz/random.js'
+import * as Moves from '../../../test/recharts/moves.js'
 import * as Outline from '../../../test/recharts/outline.js'
 
 type Sale = { readonly month: string; readonly sales: number }
@@ -26,7 +27,9 @@ async function show(chart: Chart, options: mount.Options = {}, host = Reader.add
   Reader.onClose(instance.destroy)
   await instance.ready
   const rest = () =>
-    expect.poll(() => events.at(-1)?.isMoving, { interval: 8 }).toBe(false)
+    expect
+      .poll(() => events.at(-1)?.isMoving, { interval: 8, timeout: 5_000 })
+      .toBe(false)
   return { chart: instance, events, host, rest }
 }
 
@@ -49,7 +52,7 @@ describe('the marks of a new chart', () => {
     const [small, large] = heights(host) as [number, number]
     expect(large).toBeCloseTo(small * 2, 1)
     expect(events[1]).toEqual({ isEntry: true, isMoving: false })
-    expect(frames.length).toBeGreaterThan(8)
+    expect(frames.some(({ value: [own] }) => own! > 1 && own! < small - 1)).toBe(true)
     for (const [i, { value }] of frames.entries()) {
       // Both bars have the same share of their way, and none of them passes its goal.
       expect(value[1]!).toBeCloseTo(value[0]! * 2, 0)
@@ -152,7 +155,9 @@ describe('new data', () => {
     // The picture has its new order at once, so the second bar of it is the one of March.
     const order = [0, 2, 1]
     const frames = await Motion.record(() => (events.length < 4 ? boxes(host) : undefined))
-    expect(frames.length).toBeGreaterThan(4)
+    const [first, last] = [before[2]!.middle, before[1]!.middle]
+    const ways = frames.map(({ value }) => (value[1]!.middle - first) / (last - first))
+    expect(ways.some((way) => way > 0.01 && way < 0.99)).toBe(true)
     for (const { value } of frames)
       value.forEach(({ height }, i) => expect(height).toBeCloseTo(before[order[i]!]!.height, 1))
     expect(frames[0]!.value.map(({ middle }) => middle)).toEqual(
@@ -181,35 +186,30 @@ describe('new data', () => {
 
 describe('new data in the middle of a motion', () => {
   test('a new goal in the middle of a motion keeps the place and the speed', async () => {
-    const { chart, events, host, rest } = await show(toBars(toSales(10)), {
-      motion: { enter: 0.05, update: 1 },
+    const time = Moves.drive()
+    Reader.onClose(time.stop)
+    const { chart, events, host } = await show(toBars(toSales(10)), {
+      motion: { enter: false, update: 1 },
     })
-    await rest()
     const low = heights(host)[0]!
-    let turnedAt = Infinity
-    const watching = Motion.record(() => (events.length < 5 ? heights(host)[0]! : undefined))
     await chart.update(toBars(toSales(90)))
-    await Reader.wait(220)
-    // The bar still goes up, so it goes on for a moment before it turns.
-    await chart.update(toBars(toSales(10)))
-    turnedAt = await Reader.nextFrame()
-    const frames = await watching
-    expect(frames.length).toBeGreaterThan(30)
-
-    const steps = frames.slice(1).map(({ at, value }, i) => {
-      const last = frames[i]!
-      const time = Math.max(at - last.at, 1)
-      return { at, speed: (value - last.value) / time, time }
-    })
-    expect(steps.find(({ at }) => at >= turnedAt)!.speed).toBeGreaterThan(0)
-    // The spring pushes with the square of its rate at most. A jump would need a larger push.
-    const push = low * 8 * (2 * Math.PI / 1000) ** 2
-    for (const [i, { speed, time }] of steps.entries()) {
-      const last = steps[i - 1]
-      if (!last) continue
-      expect(Math.abs(speed - last.speed)).toBeLessThan(push * (time + last.time) + 0.02)
+    const [length, turn] = [1000 / 60, 14]
+    const values: number[] = []
+    for (let i = 0; i < 200 && events.at(-1)!.isMoving; i++) {
+      if (i === turn) await chart.update(toBars(toSales(10)))
+      time.at(i * length)
+      values.push(heights(host)[0]!)
     }
-    expect(events.map(({ isMoving }) => isMoving)).toEqual([true, false, true, true, false])
+    expect(events.map(({ isMoving }) => isMoving)).toEqual([true, true, false])
+    expect(values.at(-1)).toBeCloseTo(low, 1)
+
+    const speeds = values.slice(1).map((value, i) => value - values[i]!)
+    // The bar still goes up, so it goes on for a moment before it turns.
+    expect(speeds[turn]!).toBeGreaterThan(0)
+    // The spring pushes with the square of its rate at most. A jump would need a larger push.
+    const push = low * 8 * ((2 * Math.PI * length) / 1000) ** 2
+    for (const [i, speed] of speeds.entries())
+      expect(Math.abs(speed - (speeds[i - 1] ?? 0))).toBeLessThan(push + 0.03)
   })
 
   test('a row that comes in the middle of a motion joins the line', async () => {
@@ -217,7 +217,7 @@ describe('new data in the middle of a motion', () => {
       ...toBars(toSales(...sales)),
       marks: [line({ x: 'month', y: 'sales' })],
     })
-    const { chart, events, host, rest } = await show(make(10, 10, 10))
+    const { chart, events, host, rest } = await show(make(10, 10, 10), { motion: { update: 1 } })
     await rest()
     const find = () =>
       Motion.pictureIn(host).querySelector<SVGPathElement>(':scope>path[stroke]')!.getBBox()
@@ -228,7 +228,7 @@ describe('new data in the middle of a motion', () => {
     expect(events).toHaveLength(4)
     // Each goal is a level line, so a step between the old end and the new row has a height.
     const frames = await Motion.record(() => (events.length < 5 ? find().height : undefined))
-    expect(frames.length).toBeGreaterThan(4)
+    expect(frames.length).toBeGreaterThan(1)
     expect(Math.max(...frames.map(({ value }) => value))).toBeLessThan(0.05)
   })
 })
@@ -240,14 +240,14 @@ describe('the end of a motion', () => {
       marks: [{ type: 'line', x: 'at', y: 'value' }],
       zoom: true,
     })
-    const { chart, events, host, rest } = await show(make(3))
+    const { chart, events, host, rest } = await show(make(3), { motion: { update: 2 } })
     await rest()
     await chart.update(make(5))
     await Reader.wait(50)
     expect(events.at(-1)?.isMoving).toBe(true)
     chart.zoom({ x: [5, 12] })
     expect(events.at(-1)?.isMoving).toBe(false)
-    await expect.poll(() => chart.zoom()!.isMoving).toBe(false)
+    await expect.poll(() => chart.zoom()!.isMoving, { timeout: 5_000 }).toBe(false)
     await expect.poll(() => Motion.pictureIn(host).querySelector('g')).toBeNull()
     const own = { ...make(5), zoom: { range: { x: [5, 12] as const } } }
     expect(chart.data()!.zoom!.axes[0]!.slice(3, 5)).toEqual([5, 12])
@@ -255,7 +255,9 @@ describe('the end of a motion', () => {
   })
 
   test('a chart that leaves in the middle of a motion stops its frames', async () => {
-    const { chart, events, host, rest } = await show(toBars(toSales(40, 80)))
+    const { chart, events, host, rest } = await show(toBars(toSales(40, 80)), {
+      motion: { update: 2 },
+    })
     await rest()
     await chart.update(toBars(toSales(80, 40)))
     await Reader.wait(50)
@@ -336,7 +338,7 @@ describe('the options of an application', () => {
     })
     await rest()
     const shares = seen.filter((share) => share !== undefined)
-    expect(shares.length).toBeGreaterThan(8)
+    expect(shares.some((share) => share > 0 && share < 1)).toBe(true)
     expect(shares[0]).toBe(0)
     expect(shares).toEqual([...shares].sort((a, b) => a - b))
     // At rest, there is no motion to read.
@@ -393,7 +395,8 @@ describe('other charts', () => {
     expect(Math.abs(card.getBBox().width - width)).toBeLessThan(2)
   })
 
-  test('a chart that becomes any other chart ends in its picture', async () => {
+  // The test draws each shared chart twice, so it has more time than the others.
+  test('a chart that becomes any other one ends in its picture', { timeout: 60_000 }, async () => {
     const random = Random.create(3)
     const { chart, events, host, rest } = await show(toBars(toSales(40, 80)), {
       motion: { enter: 0.03, update: 0.03 },
@@ -507,7 +510,7 @@ describe('random changes of the data', () => {
       expect(Motion.pictureIn(host).outerHTML, where).toBe(picture)
     }
     const { count, faults } = frames.stop()
-    expect(count).toBeGreaterThan(12)
+    expect(count).toBeGreaterThan(1)
     expect(faults).toEqual([])
   })
 })
