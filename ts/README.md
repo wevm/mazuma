@@ -1,9 +1,9 @@
 # Sanguine in TypeScript
 
-Draws bars, lines, areas, and rules on a server and in a browser. A bar chart with a tooltip and with keys adds 5,108 bytes to an app, with gzip at level 9.
+Draws bars, lines, areas, and rules on a server and in a browser. A bar chart with a tooltip and with keys adds 5,101 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
-> This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet.
+> This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet. [A guide](MIGRATION.md) shows how to move from one to the other.
 
 Each part of a chart is a value that an app imports. A bundler leaves out the other parts, because no module has a side effect. The [core](../README.md) in Blood is the reference: a test compares the SVG of both byte by byte.
 
@@ -75,26 +75,173 @@ const svg = render({
 
 `render(chart, { appearance: 'dark' })` fixes the colors. Without it, the picture follows the setting of the reader.
 
-## React
+### Pages
 
-```tsx
-// Draw a chart on a server, and make it respond in the browser.
-import { bar, tooltip } from '@wevm/sanguine-typescript'
-import { Chart } from '@wevm/sanguine-typescript/react'
+`renderHtml` draws a chart that responds in the browser. The browser takes over the picture, and draws nothing.
 
-const chart = {
+```ts
+// Write a chart into the page of a server.
+import { bar, renderHtml } from '@wevm/sanguine-typescript'
+
+export const chart = {
   data: [
     { month: 'Jan', orders: 412 },
     { month: 'Feb', orders: 389 },
   ],
   marks: [bar({ x: 'month', y: 'orders' })],
-  parts: [tooltip()],
+  width: 720,
 }
-
-export const Orders = () => <Chart chart={chart} />
+export const html = `<main id="orders" style="width:720px">${renderHtml(chart)}</main>`
 ```
 
-A new object in `chart` draws the chart again. If a chart depends on state, keep its object with `useMemo`.
+```ts
+// Make the chart of the server respond to a pointer and to keys.
+import { hydrate, keys, tooltip } from '@wevm/sanguine-typescript'
+import { chart } from './chart.js'
+
+hydrate(document.querySelector<HTMLElement>('#orders')!, { ...chart, parts: [tooltip(), keys()] })
+```
+
+- `width` is the width of the element. When the element has another one, the browser draws the chart once more before it shows the page again.
+- `hydrate` takes the place of `mount`, and it adds 186 bytes. It also draws in an empty element.
+- `update` keeps the picture when nothing in it changes.
+
+## React
+
+```tsx
+// Draw the revenue of each month, with a tooltip and with keys.
+import { number } from '@wevm/sanguine-typescript'
+import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine-typescript/react'
+
+export function Revenue() {
+  return (
+    <Chart
+      axes={{ y: { format: number('$') } }}
+      data={[
+        { month: 'Jan', revenue: 41200 },
+        { month: 'Feb', revenue: 38900 },
+      ]}
+      title="Revenue"
+    >
+      <Bar x="month" y="revenue" />
+      <Tooltip />
+      <Keys />
+    </Chart>
+  )
+}
+```
+
+A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,443 bytes to an app with React.
+
+- The props are the options of a chart. `chart` takes a whole one, such as the result of `fromJson`.
+- The marks are `Area`, `Bar`, `Line`, and `Rule`. The parts are `Keys`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name.
+- `asMark(candle)` and `asPart(crosshair)` make components from the functions of an app.
+- A render without a change draws nothing. Data and options can stand inline.
+- A chart holds functions, and React Server Components cannot send them. A file with a chart then starts with `'use client'`.
+
+### Hooks
+
+Other children lie on top of the chart. These hooks work in them, also on a server.
+
+| Hook | Result | Bytes |
+|---|---|---|
+| `useActive()` | The position that the reader points at, with its values, or `undefined` | 335 |
+| `useChart()` | The `scene` with everything that the chart draws, and the `stage` that moves it | 73 |
+| `usePlot()` | The area of the marks in pixels | 105 |
+| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 420 |
+| `useSeries()` | The name and the color of each series, for an own legend | 105 |
+| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 101 |
+
+```tsx
+// Write the active month in the corner of the chart.
+import { useActive } from '@wevm/sanguine-typescript/react'
+
+export function Month() {
+  const active = useActive()
+  return <strong>{active?.title ?? 'Every month'}</strong>
+}
+```
+
+An element with events needs `pointerEvents: 'auto'` in its style, because the layer lets a pointer through.
+
+## Own Shapes
+
+`styled` paints single shapes of a mark, and `shaped` draws others in their place.
+
+```ts
+// Paint each loss red, and mark the last month with a circle.
+import { bar, render, shaped, styled } from '@wevm/sanguine-typescript'
+
+const data = [
+  { month: 'Jan', profit: 12 },
+  { month: 'Feb', profit: -5 },
+  { month: 'Mar', profit: 9 },
+]
+const bars = styled(bar({ x: 'month', y: 'profit' }), ({ value }) =>
+  value! < 0 ? { fill: ['#e5484d', '#ff9592'] } : undefined,
+)
+const svg = render({
+  data,
+  marks: [
+    shaped(bars, ({ datum, width, x, y }) =>
+      datum?.month === 'Mar' ? ['circle', { cx: x + width / 2, cy: y, r: 8 }] : undefined,
+    ),
+  ],
+})
+```
+
+The functions receive the geometry in pixels, the `colors`, the `name` of the series, the `value`, and the row as `datum`. A color is a pair for light and dark, or text for CSS. A shape has the names of SVG, and the library escapes every text in it.
+
+In React, `<Styled by={…}>` and `<Shaped by={…}>` stand around the marks. `Shaped` takes an element of React, and it can have state and events.
+
+## Images
+
+```ts
+// Save a chart as a picture for a mail.
+import * as fs from 'node:fs'
+import { bar } from '@wevm/sanguine-typescript'
+import { image } from '@wevm/sanguine-typescript/image'
+
+const chart = {
+  data: [
+    { month: 'Jan', revenue: 41200 },
+    { month: 'Feb', revenue: 38900 },
+  ],
+  marks: [bar({ x: 'month', y: 'revenue' })],
+}
+fs.writeFileSync('revenue.png', image(chart))
+```
+
+The core in Blood paints the pixels and the letters. Its file has 303 kB with gzip, and only an app that imports `/image` can load it. The options `appearance`, `format`, `module`, and `scale` are those of [`@wevm/sanguine`](../bindings/ts/README.md#pictures), and a browser waits for `load()` first.
+
+- `image(chart)` sends the shapes to the core, so a chart can hold functions. The shapes have two decimals. The edge of a curve can then differ from the command line in its shade.
+- `image(text)` takes the text of a chart file. The picture has the bytes of the command line.
+
+### Addresses
+
+```ts
+// Serve charts with Bun, and print the address of one.
+import { image } from '@wevm/sanguine-typescript/image'
+import { Handler } from '@wevm/sanguine-typescript/server'
+
+const server = Bun.serve({ fetch: Handler.create({ image }).fetch, port: 3000 })
+const file = {
+  data: [{ month: 'Jan', revenue: 41200 }],
+  marks: [{ type: 'bar', x: 'month', y: 'revenue' }],
+}
+console.log(await Handler.address(file, { base: server.url }))
+```
+
+The [server guide](../docs/server.md) describes the addresses, the limits, the errors, and the headers. The replies have the bytes of the command line.
+
+- `charts` holds the named charts. Their functions return a chart, and `fromJson` reads one from a file.
+- Without `image`, the addresses with `.png` and `.webp` are unknown.
+- `Handler.address` takes a chart file, because an address holds no functions. It returns a promise.
+- A Worker passes the library for pictures: `image: (chart, options) => image(chart, { ...options, module })`. The file is `@wevm/sanguine-typescript/image.wasm`.
+
+## Places
+
+`layout(chart)` returns the shapes, the axes, and the values without a drawing. `scaleOf(scene, 'y')` turns a value into a pixel, and back. It adds 347 bytes.
 
 ## Axes
 
@@ -302,6 +449,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `theme(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `axes` and of `look` | 5,344 |
 | `tooltip()` | `parts` | The values at the pointer or below a finger | 617 |
 | `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 151 |
+| `styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 653 |
+| `shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 418 |
 | `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 318 |
 | `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,690 after `zoom` |
 | `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,142 after `explore` |

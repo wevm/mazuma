@@ -26,7 +26,8 @@ export const legend: Registration = {
       const inside =
         typeof legend === 'object' ? Reader.open(legend, 'legend', 'side') : own
       const key = typeof legend === 'object' ? 'side' : 'legend'
-      const side = isPlain ? undefined : Reader.choice(inside, key, sides, inside === own ? places : undefined)
+      const reason = inside === own ? places : undefined
+      const side = isPlain ? undefined : Reader.choice(inside, key, sides, reason)
       const show = legend === false ? tint : ramp({ side })
       return { legend: names.length ? named(names as string[], show) : show }
     },

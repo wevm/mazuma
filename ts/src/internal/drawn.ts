@@ -77,5 +77,6 @@ function describe(scene: Scene, shape: Shape, values: readonly Entry[] = []): Dr
 function boxOf({ x1, x2, y1, y2 }: Attributes) {
   if (x1 === undefined) return undefined
   const [left, right, top, low] = [x1, x2, y1, y2] as [number, number, number, number]
-  return [Math.min(left, right), Math.min(top, low), Math.abs(right - left), Math.abs(low - top)] as const
+  const [width, height] = [Math.abs(right - left), Math.abs(low - top)]
+  return [Math.min(left, right), Math.min(top, low), width, height] as const
 }

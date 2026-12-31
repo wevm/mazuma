@@ -21,6 +21,7 @@ A part needs new files, and one line in two or three lists. Two engineers then n
 5. Write `test/sizes/dots.ts`. It exports `cases` with a budget and with the modules of each bundle.
 6. Write `src/marks/dot.browser.test.ts` when the part answers a reader. The random charts test the picture.
 7. Add one row to the table of parts in `README.md`.
+8. Add one line to `src/react/marks.ts` or to `src/react/parts.ts`, and export the component in `src/react.tsx`.
 
 `src/marks/rule.ts`, `src/json/rule.ts`, and `test/parity/parts/rules.ts` are an example of steps 1 to 4. The tests find the files of steps 4 and 5 by their folder.
 
@@ -49,6 +50,10 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | Motion | `namesOf(scene)` in `internal/identity.ts` names each shape. A part keeps the names of the last drawing, and pairs them | `extend.browser.test.ts` |
 | Zoom | `Control` in `explore.ts`: `(explorer) => (() => void) \| void`. It calls `move` of `internal/explorer.ts`, and `internal/spans.ts` computes the ranges. `scene.zoom` holds the ranges, and `stage.zoom` moves them | `wheel.ts`, `brush.ts` |
 | A range of an axis | `internal/cut.ts` changes the axes before the frame places them. It sets `track.cut` for bars, `track.whole` for the space of the labels, and `scene.trim` for lines | `zoom.ts`, `extend.browser.test.ts` |
+| A mark around another one | `each` in `internal/drawn.ts` runs a function for each shape of a mark, and replaces it | `styled.ts`, `shaped.ts` |
+| A picture from a server | `isDrawn` of the stage states that the page shows the picture already. Then no part moves it at the start | `hydrate.ts` |
+| A child of `<Chart>` | `asMark` and `asPart` in `react/children.ts` make a component from a function. `layer` draws on top of the chart | `react/shaped.tsx` |
+| A picture as pixels | `image.ts` sends the shapes to `src/image/shapes.blood`. It knows `circle`, `line`, `path`, `rect`, `svg`, `text`, and the two paints in `defs` | `image.test.ts` |
 | A key of a chart file | `Registration` in `json/registry.ts`: `marks`, `scales`, or keys of the chart | `json/rule.ts`, `json/time.ts`, `json/legend.ts` |
 
 These rules hold for each of them.

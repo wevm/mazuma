@@ -146,7 +146,8 @@ async function check(input: Requests.Input): Promise<string | null> {
   const list = /unknown key, expected one of: [^"]*/
   const isList = list.test(a.body) && a.body.replace(list, '') === b.body.replace(list, '')
   for (const key of isList ? (['status'] as const) : (['status', 'head', 'body'] as const))
-    if (a[key] !== b[key]) return `${key}: ${[a, b].map((reply) => String(reply[key]).slice(0, 300))}`
+    if (a[key] !== b[key])
+      return `${key}: ${[a, b].map((reply) => String(reply[key]).slice(0, 300))}`
   return null
 }
 

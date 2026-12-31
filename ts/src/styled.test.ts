@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { bar, type Drawn, line, look, pattern, dots, render, rule, shaped, styled } from '../../test/typescript.js'
+import {
+  bar, dots, type Drawn, line, look, pattern, render, rule, shaped, styled,
+} from '../../test/typescript.js'
 
 const data = [
   { month: 'Jan', profit: 12 },
@@ -30,7 +32,8 @@ test('a function draws own shapes, and the library escapes their texts', () => {
       ? [['circle', { cx: x, cy: y, r: 4 }], ['text', { x, y }, 'a < b']] : undefined,
   )]
   const svg = render({ data, marks })
-  expect(svg).toMatch(/<g><circle cx="[\d.]+" cy="[\d.]+" r="4"\/><text [^>]*>a &lt; b<\/text><\/g>\n/)
+  expect(svg).toMatch(/<g><circle cx="[\d.]+" cy="[\d.]+" r="4"\/>/)
+  expect(svg).toContain('>a &lt; b</text></g>\n')
   expect(svg.match(/<path/g)).toHaveLength(2)
 })
 

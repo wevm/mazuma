@@ -1,7 +1,10 @@
-/** @module Finds the first mistake in a text that is no JSON. Engines describe it in their own words. */
+/**
+ * Finds the first mistake in a text that is no JSON. Each engine describes it in its own words.
+ * @module
+ */
 
 /** A value without parts. The place of a mistake inside a text is the start of the text. */
-const word = /"(?:[^"\\\0-\x1f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"|[^ \t\n\r",[\]{}][^ \t\n\r,\]}]*/y
+const word = /"(?:[^"\\\0-\x1f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"|[^\s",[\]{}][^ \t\n\r,\]}]*/y
 const plain = /^(?:null|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|".*)$/s
 
 /** Returns the line and the column of the first mistake, from 1. A column counts bytes. */

@@ -15,7 +15,8 @@ const { test } = Browsers
 let script = ''
 beforeAll(async () => {
   const file = path.join(root, 'test/react/typescript/client.tsx')
-  script = `import ${JSON.stringify((await Bundle.bundle({ file, name: 'react-typescript' })).path)}`
+  const bundle = await Bundle.bundle({ file, name: 'react-typescript' })
+  script = `import ${JSON.stringify(bundle.path)}`
 })
 
 /** Keeps the picture of the server, to compare it with the one on the page later. */
@@ -89,8 +90,10 @@ describe.each(Browsers.names)('%s', (browser) => {
     await flag.dispatchEvent('click')
     expect(await flag.locator('title').textContent()).toBe('Goal & limit of Jan: 1')
 
+    /** Returns the opacity at the end of each color. */
     const opacities = () => page.locator('#root svg>path').evaluateAll((bars) =>
-      bars.slice(0, 4).map((bar) => /, (0\.25\d*)\)$/.exec(getComputedStyle(bar).fill)?.[1] ?? '1'))
+      bars.slice(0, 4).map((bar) =>
+        /, (0\.\d+)\)$/.exec(getComputedStyle(bar).fill)?.[1] ?? '1'))
     expect(await opacities()).toEqual(['1', '1', '1', '1'])
     await page.getByText('Pick').click()
     await expect.poll(opacities).toEqual(['1', '0.25', '0.25', '0.25'].map((own) => expect.stringContaining(own)))

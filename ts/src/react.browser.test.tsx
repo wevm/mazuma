@@ -116,23 +116,24 @@ test('a component on top moves the chart, and an own mark is a child', async () 
 })
 
 test('an element keeps its state while the app renders for each move of a pointer', async () => {
-  function Column(props: { readonly isActive: boolean; readonly x: number; readonly y: number }) {
+  function Column({ r, x, y }: { readonly r: number; readonly x: number; readonly y: number }) {
     const [id] = React.useState(() => Math.random())
-    return <circle className="column" cx={props.x} cy={props.y} data-id={id} r={props.isActive ? 9 : 5} />
+    return <circle className="column" cx={x} cy={y} data-id={id} r={r} />
   }
+  type Options = { readonly on: (index: number) => void }
+  const hover = ({ on }: Options): Part => (stage) => {
+    const { select } = stage
+    stage.select = (index) => {
+      on(index)
+      return select!(index)
+    }
+  }
+  const Hover = asPart(hover)
   function App() {
     const [active, setActive] = React.useState(-1)
-    const Hover = React.useMemo(() => asPart(({ on }: { readonly on: (index: number) => void }): Part =>
-      (stage) => {
-        const { select } = stage
-        stage.select = (index) => {
-          on(index)
-          return select!(index)
-        }
-      }), [])
     return (
       <Chart data={make(4).data}>
-        <Shaped by={({ x, y }) => <Column isActive={active === 0} x={x} y={y} />}>
+        <Shaped by={({ x, y }) => <Column r={active === 0 ? 9 : 5} x={x} y={y} />}>
           <Bar x="month" y="sales" />
         </Shaped>
         <Tooltip />
