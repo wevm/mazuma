@@ -178,6 +178,7 @@ priv fn label_entry(
     let .Some(label) = mark.label.clone() else { return }
     let place = plan.places[entry.mark]
     let text = entry_text(chart, plan, i, label)?
+    if text.is_empty() { return }
     let style = theme.type_of(.ValueLabel)
     let grows = (entry.to >= entry.from) != plan.tracks[value_track(place)].options.is_reversed
     let is_bar = mark.kind is .Bar(_)
@@ -210,7 +211,6 @@ priv fn label_spot(
     sanguine.edition.leave()
     let text = spot.text.clone()
     if text.is_empty() {
-        if spot.value.is_none() && label.text.is_empty() { return }
         let place = plan.places[spot.mark]
         let at = if place.is_upright { spot.x1 } else { spot.y1 }
         if mark.kind is .Cell && at.is_finite() {
@@ -229,6 +229,8 @@ priv fn label_spot(
         let format = read_format(chart, plan, spot.mark)?
         text = fill_template(chart, spot.mark, spot.row, label.text, format, words)?
     }
+    // Words without letters would leave an empty box.
+    if text.is_empty() { return }
     let behind = sanguine.scene.Behind.Card
     if mark.kind is .Cell && spot.series is .Some(index) {
         behind = .Series { index, shade: spot.shade }
@@ -263,11 +265,11 @@ priv fn label_rule(
     assert i < plan.spots.len()
     let spot = plan.spots[i]
     let .Some(label) = chart.marks[spot.mark].label.clone() else { return }
-    // A rule on a name has no value to show.
-    if spot.value.is_none() && label.text.is_empty() { return }
     let words = Words { name: "", category: "", value: spot.value, share: .None, places: 2 }
     let format = read_format(chart, plan, spot.mark)?
     let text = fill_template(chart, spot.mark, spot.row, label.text, format, words)?
+    // A rule on a name has no value to show.
+    if text.is_empty() { return }
     let part = sanguine.scene.Part.RuleLabel
     if is_fixed_place(label) {
         let position = label.position ?? .Center

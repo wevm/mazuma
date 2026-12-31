@@ -142,7 +142,7 @@ priv fn read_details(
     if mark.kind is .Text(text) && text.text is .Some(channel) {
         sanguine.edition.leave()
         match channel {
-            .Text(words) => { spot.text = words.clone() }
+            .Text(words) => { spot.set_words(words.clone()) }
             .Number(value) => { spot.value = .Some(value) }
             .Field(name) => {
                 match data.cell(
@@ -150,7 +150,7 @@ priv fn read_details(
                 ) {
                     .Empty => { spot.value = .None }
                     .Number(value) => { spot.value = .Some(value) }
-                    .Text(words) => { spot.text = words.clone() }
+                    .Text(words) => { spot.set_words(words.clone()) }
                 }
             }
         }
@@ -178,6 +178,12 @@ priv fn read_details(
     let series = add_series(mut plan, mark, m, name, is_field)
     if is_shaded { plan.series[series].sample = .Ramp }
     spot.series = .Some(series)
+}
+
+/// Sets the words of an item. Empty words hide its number too.
+priv fn Spot.set_words(mut spot: Spot, move words: str) {
+    if words.is_empty() { spot.value = .None }
+    spot.text = words
 }
 
 priv fn find_range(data: sanguine.table.Table, column: u64) -> Option<(f64, f64)> {

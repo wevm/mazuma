@@ -525,6 +525,8 @@ priv fn place_texts(
     let span = plan.spot_spans[m]
     let chosen: Option<u64> = .None
     for i in span.0..span.1 {
+        // A missing number is neither the largest nor the smallest one.
+        if text.at is .Max | .Min && plan.spots[i].value.is_none() { continue }
         let value = plan.spots[i].value ?? 0.0
         let best = if chosen is .Some(found) { plan.spots[found].value ?? 0.0 } else { value }
         let is_better = match text.at {

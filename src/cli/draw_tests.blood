@@ -429,6 +429,21 @@ test "a label writes no value for a mark without one" {
     assert filled.out.contains(">v= p=</text>")
 }
 
+test "a text without words or without a number stays out" {
+    let rows = r#"{"k":"a","v":3.7,"n":null,"w":""},{"k":"b","v":4,"n":7,"w":"high"}"#
+    let mark = r#"{"type":"text","x":"k","y":"v","background":true,"text":"FIELD"}"#
+    let axes = r#""axes":{"y":{"hidden":true}}"#
+    let words = mark.replace("FIELD", "w")
+    let named = serve(["draw"], "{${axes},\"data\":[${rows}],\"marks\":[${words}]}")?
+    assert named.out.contains(">high</text>")
+    assert !named.out.contains(">3.7</text>")
+    // One box lies behind the one text.
+    assert std.text.split(named.out, r#"rx="3""#).len() == 2
+    let least = mark.replace("FIELD", "n\",\"at\":\"min")
+    let found = serve(["draw"], "{\"data\":[${rows}],\"marks\":[${least}]}")?
+    assert found.out.contains(">7</text>")
+}
+
 test "a template fills each name in it" {
     let text = std.text.join(["{v}" for _ in 0..70], "")
     let bar = r#"{"type":"bar","x":"k","y":"v","label":{"position":"top","text":"T"}}"#
