@@ -126,6 +126,7 @@ priv fn read_details(
 ) fails { sanguine.Error } {
     assert m < chart.marks.len()
     assert m < plan.places.len()
+    assert spot.mark == m
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
     let path = sanguine.chart.path_of(m)
