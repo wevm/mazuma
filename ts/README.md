@@ -1,6 +1,6 @@
 # Sanguine in TypeScript
 
-Draws bars, lines, areas, and rules on a server and in a browser. A bar chart with a tooltip and with keys adds 5,101 bytes to an app, with gzip at level 9.
+Draws bars, lines, areas, and rules on a server and in a browser. A bar chart with a tooltip and with keys adds 5,114 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet. [A guide](MIGRATION.md) shows how to move from one to the other.
@@ -103,7 +103,7 @@ hydrate(document.querySelector<HTMLElement>('#orders')!, { ...chart, parts: [too
 ```
 
 - `width` is the width of the element. When the element has another one, the browser draws the chart once more before it shows the page again.
-- `hydrate` takes the place of `mount`, and it adds 186 bytes. It also draws in an empty element.
+- `hydrate` takes the place of `mount`, and it adds 187 bytes. It also draws in an empty element.
 - `update` keeps the picture when nothing in it changes.
 
 ## React
@@ -131,7 +131,7 @@ export function Revenue() {
 }
 ```
 
-A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,525 bytes to an app with React.
+A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,518 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `fromJson`.
 - The marks are `Area`, `Bar`, `Line`, and `Rule`. The parts are `Keys`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name.
@@ -145,12 +145,12 @@ Other children lie on top of the chart. These hooks work in them, also on a serv
 
 | Hook | Result | Bytes |
 |---|---|---|
-| `useActive()` | The position that the reader points at, with its values, or `undefined` | 335 |
-| `useChart()` | The `scene` with everything that the chart draws, and the `stage` that moves it | 73 |
-| `usePlot()` | The area of the marks in pixels | 108 |
-| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 421 |
-| `useSeries()` | The name and the color of each series, for an own legend | 108 |
-| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 106 |
+| `useActive()` | The position that the reader points at, with its values, or `undefined` | 320 |
+| `useChart()` | The `scene` with everything that the chart draws, and the `stage` that moves it | 69 |
+| `usePlot()` | The area of the marks in pixels | 101 |
+| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 415 |
+| `useSeries()` | The name and the color of each series, for an own legend | 102 |
+| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 100 |
 
 ```tsx
 // Write the active month in the corner of the chart.
@@ -241,7 +241,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 
 ## Places
 
-`layout(chart)` returns the shapes, the axes, and the values without a drawing. `scaleOf(scene, 'y')` turns a value into a pixel, and back. It adds 347 bytes.
+`layout(chart)` returns the shapes, the axes, and the values without a drawing. `scaleOf(scene, 'y')` turns a value into a pixel, and back. It adds 348 bytes.
 
 ## Axes
 
@@ -449,8 +449,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `theme(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `axes` and of `look` | 5,344 |
 | `tooltip()` | `parts` | The values at the pointer or below a finger | 617 |
 | `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 151 |
-| `styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 653 |
-| `shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 418 |
+| `styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 658 |
+| `shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 423 |
 | `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 318 |
 | `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,690 after `zoom` |
 | `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,142 after `explore` |

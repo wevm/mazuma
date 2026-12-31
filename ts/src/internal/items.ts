@@ -69,7 +69,7 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
     if (isFixed && !fill) return -1
     const title = (list[1] ? (field ?? own) : (own ?? field)) ?? (dot ? 'dot' : 'cell')
     const name = isSplit ? Numbers.text(row[fill]) : (scale?.field ?? title)
-    const place = Track.place(names, `${color ?? !isSplit}${name}${isSplit ? '' : owner}`)
+    const place = Track.place(names, `${isSplit || color}${name}${isSplit ? '' : owner}`)
     all[place] ??= { dot, fill: color ?? palette[place % palette.length]!, look, name }
     all[place].scale ??= scale
     return place
