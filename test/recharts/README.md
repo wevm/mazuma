@@ -6,7 +6,9 @@ The source is version 3.11.3 of the `recharts` package, with the example files o
 
 `convert.ts` turns a recording into a chart file with the same data, plot, and axis ranges. `src/layout.test.ts` then pairs each recorded shape with a shape of the drawn SVG. Two shapes match when every coordinate lies within 1 pixel.
 
-The comparison covers positions. It does not cover labels, axis text, colors, error bars, or shapes that an example draws with its own code.
+The comparison covers positions, also those of error bars. It does not cover labels, axis text, colors, or shapes that an example draws with its own code.
+
+`still.json` holds two examples without a chart: the 13 places of a label around a rectangle, and the seven symbols. The same test compares them.
 
 `src/paint.images/` holds a picture of the marks in 19 examples about paint. The same version of Recharts drew them in Chromium. The recording hid the text, the axes, the gridlines, the legend, and the tooltip. A pointer was at the middle of `CompareTwoLines`, and on the first name in the legend of `DynamicZIndexLineChart`.
 
@@ -16,7 +18,7 @@ The pictures cover colors, gradients, patterns, dashes, layers, and custom shape
 
 ## Round Charts
 
-`round/` holds the shapes, the labels, and the reactions of 31 examples with pies, radars, rings, funnels, trees, and flows. The version, the source, the browser, and the date are the same.
+`round/` holds the shapes, the labels, and the reactions of 32 examples with pies, radars, rings, funnels, trees, and flows. The version, the source, the browser, and the date are the same.
 
 A script pointed at the middle of each shape and kept the text of the tooltip. It also pressed keys, and it clicked in three examples.
 
@@ -33,8 +35,6 @@ These parts have another look or another place, so no test compares them.
 - The names in trees. Their default place differs.
 - The rectangle behind a whole tree. Its picture leaves it out.
 - The needle. The test compares its tip.
-- The label of `LabelFunnelPositions` with a place in pixels. The format has no such place.
-- The first stop of the keys in a pie with two rings and in a funnel. Sanguine reaches each shape.
 
 ## Gestures
 
@@ -59,6 +59,25 @@ These parts have no comparison.
 - A drag that goes past the end of the brush and comes back. Sanguine keeps the distance between the pointer and the handle, and Recharts moves the handle at once.
 - The tooltip of a chart whose handle has the focus. Recharts keeps an old position there, so the recording takes the focus away after each step.
 
+## Events
+
+`events.json` holds what ten examples did after the events of a real mouse and of real fingers in Chromium. The version, the source, the browser, and the date are the same.
+
+A script moved the mouse, waited for a frame, and then pressed a button. In one example it wrote down each call of a function.
+
+`events.ts` and `examples.tsx` draw the same examples. Three tests repeat the steps in the three browsers.
+
+- `events.browser.test.tsx` compares each call with its active position and its place in pixels. It also compares the menu of a right click, the bar below a click, the labels beside the active values, and three crosshairs.
+- `legend.browser.test.ts` compares the opacity, the color, and the layer of each series after each step in a legend.
+- `reach.browser.test.ts` compares the tooltip of a chart in a closed shadow tree.
+
+These parts differ.
+
+- The position when a finger touches the screen. Recharts has none before the first move, and Sanguine has it from the start.
+- The order of the lines after a pointer leaves the legend of `DynamicZIndexLineChart`. In Recharts, it depends on the names before. Sanguine returns to the order of the author.
+- The area that answers a pointer. Recharts uses the plot or a shape, and Sanguine the whole card. The tests set `target` of the tooltip to `plot` or `mark`, and the area is then the same.
+- A finger in a test is an event of a script, because Firefox and WebKit on a computer have no touch screen.
+
 ## Motion
 
 `motion/` holds the frames of nine examples that move. One example has two styles, and another one has three, so the folder has twelve files. The version, the source, the browser, and the date are the same.
@@ -80,10 +99,7 @@ These parts differ.
 
 `hovers.json` holds the words of the tooltip in 83 examples. It has up to 7 places in each chart with straight axes, and 6 places in one radar. In a scatter chart, the pointer is also on three dots.
 
-`hovers.ts` compares the values. `bindings/ts/src/internal/target.browser.test.ts` points at the same places in the three browsers. The values are equal in all examples but two.
-
-- `MultiXAxisExample` has one x axis for each line. The tooltip of Recharts shows the row of each line, and the one of Sanguine shows the values of one axis.
-- `ScatterChartPerformance` has two dots that overlap at one of 12 places. Recharts takes the top one, and Sanguine takes the nearest one.
+`hovers.ts` compares the values. `bindings/ts/src/internal/target.browser.test.ts` points at the same places in the three browsers. The values are equal in all examples. `MultiXAxisExample` has one x axis for each line, so its chart sets `axis` of the tooltip.
 
 An example with its own tooltip has other words, so the test compares the row. The recorded third value of a scatter chart is not a part of the test, because the converted chart has a diameter in its place.
 
@@ -93,21 +109,14 @@ Recharts has 135 named examples: 112 in its gallery, and 23 on its reference pag
 
 An example that a reader can use counts when the same hover, click, drag, or key also has the same result.
 
-**114 of the 135 examples count.** Sanguine draws all 135. The table has the 21 others.
+**All 135 examples count.** Five of them need an option of Sanguine that is not the default.
 
-| Example | Reason |
+| Example | Option |
 |---|---|
-| `ReferenceLinePositionExample` | Two rules lie in the middle of a name, and not at the start or the end of its band |
-| `BoxPlotExample`, `ErrorBarExample` | No test compares the error bars |
-| `MultiXAxisExample`, `ScatterChartPerformance` | The tooltip differs, as above |
-| `LegendEffectOpacity`, `DynamicZIndexLineChart`, `MixBarChart` | The names in the legend respond to a pointer or a click. The legend of Sanguine does not respond |
-| `BarChartWithCustomizedEvent` | No test compares the click on a bar |
-| `AreaChartWithCustomEvents`, `PreventRightClickExample` | A mark has events for a mouse, a finger, and the context menu. A chart of Sanguine has a hover and a click. An application listens to the element for the others |
-| `TargetPriceChart` | No test compares the label that follows the pointer |
-| `LabelFunnelPositions` | One label has a place in pixels, and the format has no such place |
-| `TwoLevelPieChart`, `FunnelChartExample` | The keys differ. Sanguine reaches each ring and each stage |
-| `LabelCartesianPositions`, `SymbolsTypes`, `ShadowDomExample` | There is no recording. The first one shows labels alone, and the second one symbols alone |
-| `CrosshairExample`, `DataSnapExample`, `AxisTicksSnapExample` | There is no recording. They read the scales from code |
+| `MultiXAxisExample` | `tooltip.axis` names the axis with the positions |
+| `FunnelChartExample` | `tooltip.keys` is `false`, because the funnel of Recharts stays at its first stage. Without the option, the arrow keys reach each stage |
+| `AreaChartWithCustomEvents`, `ShadowDomExample` | `tooltip.target` limits the area that answers a pointer |
+| `ReferenceLinePositionExample` | `align` moves a rule to an end of its band |
 
 The count leaves out these parts, because they belong to all charts and not to one example.
 
@@ -142,13 +151,20 @@ This list compares the exports and the public props of Recharts 3.11.3 with Sang
 | `Tooltip`: `shared`, `cursor`, `defaultIndex` | `tooltip` with `mode`, `cursor`, and `active` |
 | `Brush`: `startIndex`, `endIndex`, `onChange`, `onDragEnd` | `zoom` with `brush` and `range`, and `onZoom` |
 | `syncId`, `syncMethod` with index and value | `sync` with `match` |
+| `onClick`, `onContextMenu`, `onTouchMove`, and the other events of a chart and of a mark | `on`, whose `mark` names the shape |
+| `onMouseEnter`, `onMouseLeave`, and `onClick` of a `Legend` | `onLegend`, or `legend` with `focus` |
+| `content` of a `Legend` | `legend: false`, and an element that reads `useSeries` |
+| `axisId`, `trigger`, `position`, and `itemSorter` of a `Tooltip` | `axis`, `trigger`, `place`, and `order` of `tooltip` |
+| `position` of a `ReferenceLine` | `align` |
+| `getRelativeCoordinate` | `point` and `points` of an event |
 | `ResponsiveContainer`, `responsive` | A chart without `width` follows its element |
 | `accessibilityLayer` | On in each chart |
 | `ZIndexLayer`, `zIndex` | `layer` |
 | `RechartsThemeProvider`, the themes, gradients, and patterns | `theme`, `gradient`, `pattern` |
 | `isAnimationActive`, `animationBegin`, `animationDuration`, `animationEasing`, `animateNewValues` | `motion` with `delay`, `enter`, `update`, and `curve` |
 | `onAnimationStart`, `onAnimationEnd` | `onMotion` |
-| `matchByDataKey`, `animationInterpolateFn`, `AnimationControllerProvider` | `motion.key`, the function `motion` of a mark, `motion.clock` |
+| `useXAxisInverseDataSnapScale`, `useXAxisInverseTickSnapScale`, and the ones of the y axis | `snap` of `useScale` |
+| `matchByDataKey`, a match by index, an easing function, `animationInterpolateFn`, `AnimationControllerProvider` | `motion.key`, `motion.curve`, the function `motion` of a mark, `motion.clock` |
 | `useActiveTooltipLabel`, `useActiveTooltipDataPoints`, `useActiveTooltipCoordinate`, `useIsTooltipActive` | `useActive` |
 | `useXAxisScale`, `useYAxisScale`, their inverse, and the ticks | `useScale` with `px`, `invert`, and `ticks` |
 | `usePlotArea`, `useOffset` | `usePlot` |
@@ -161,27 +177,27 @@ This list compares the exports and the public props of Recharts 3.11.3 with Sang
 | Functions for labels and ticks, such as `tickFormatter` and `formatter` | A pattern in `format`, or a template | A chart file cannot hold a function |
 | `tick`, `tickLine`, `axisLine`, `activeDot`, `activeBar` | The theme decides | A chart has one look on every host |
 | `content` of a `Tooltip` | An element that reads `useActive` | The tooltip of a chart needs no React |
-| A mark responds to a pointer on it | The nearest value responds | A thin bar is hard to hit |
+| A mark responds to a pointer on it | The nearest value responds. `tooltip.target` with `mark` changes it | A thin bar is hard to hit |
+| The arrow keys stay in one pie, and a funnel has none | Up and down lead to the next pie, and the arrows reach each stage. `tooltip.keys` turns them off | Every value has a key |
+| A slice has the color of its place in the data | It keeps the color of its name | A new row would change the color of each slice after it |
 | Rows without a key match by their index | They match by the base axis | A new first row would move each bar to the value of its neighbor |
 | A motion of 1.5 seconds with an easing | A spring of less than 0.5 seconds | The guidelines of Apple ask for short motion |
 | A motion with an easing starts again from rest | It keeps its speed | A change of direction has no stop |
 
 ### Missing Features
 
-- Events of the legend, and its own content, symbols, and order.
-- Events of one mark, a double click, a context menu, and touch events. The element of the chart receives them.
-- A tooltip that opens on a click. A fixed place, a portal, and an order of its items.
+- The symbols and the order of a legend. An own legend with `useSeries` has both.
+- A portal for the tooltip.
 - A time, a curve, and a delay for one mark. `motion` counts for the chart.
-- Two easings that Recharts takes: `spring(…)` with its own numbers, and an easing function.
-- `CSSTransitionAnimation`, `matchAppend`, and a match by index. `motion.key` does not receive the index.
+- The easing `spring(…)` with its own numbers.
+- `CSSTransitionAnimation` and `matchAppend`.
 - Scales from a function of d3, and `symlog`, `quantile`, `quantize`, `threshold`, and `sequential`.
 - Stripes behind the plot, and gridlines at places of their own.
 - `reverseStackOrder`, `minAngle` of a pie, and `allowDuplicatedCategory`.
 - A brush for an upright axis, a small chart inside the brush, and the width of its handles.
-- Snap to the nearest tick from code, such as `useXAxisInverseTickSnapScale`.
 - `iterations` and `verticalAlign` of a flow.
 - The parts that draw one shape, such as `Sector`, `Rectangle`, `Cross`, `Curve`, and `Layer`. An application writes SVG.
-- `getNiceTickValues`, `getRelativeCoordinate`, `useMargin`, `useChartWidth`, `useChartHeight`, and `Customized`.
+- `getNiceTickValues`, `useMargin`, `useChartWidth`, `useChartHeight`, and `Customized`.
 - Types that connect the fields of a chart to its data, as in `createHorizontalChart`.
 
 The example data comes from Recharts. Its license is below.

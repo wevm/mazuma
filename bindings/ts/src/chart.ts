@@ -397,6 +397,8 @@ export type Tooltip = {
   readonly keys?: boolean | undefined
   /** `shared` shows every value at a position, and `mark` shows the nearest one. */
   readonly mode?: 'mark' | 'shared' | undefined
+  /** The pixels from the corner of the card. Without them, the tooltip follows the mark. */
+  readonly place?: readonly [x: number, y: number] | undefined
   /** The order of the values at one position. Without it, the marks decide. */
   readonly order?: 'name' | 'value' | undefined
   /**

@@ -35,13 +35,14 @@ The marks are `Arc`, `Area`, `Bar`, `Cell`, `Dot`, `Flow`, `Funnel`, `Line`, `Ne
 
 ### Hooks
 
-Other children lie on top of the chart. Four hooks work in them.
+Other children lie on top of the chart. Five hooks work in them.
 
 | Hook | Result |
 |---|---|
 | `useActive()` | The position that the reader points at, or `null` |
 | `usePlot()` | The area of the marks, in pixels of the chart |
-| `useScale('x')` | The scale of an axis. `px` turns a value into pixels, and `invert` does the opposite |
+| `useScale('x')` | The scale of an axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest tick with `'ticks'` |
+| `useSeries()` | The name and the color of each series, for an own legend |
 | `useZoom()` | The visible range, and a function that moves it, as in [Zoom](#zoom) |
 
 ```tsx
@@ -82,7 +83,72 @@ await chart.ready
 | `update(chart)` | Draws new data |
 | `zoom(range)` | Moves to a range, or shows all the data with `null`. Without an argument, it returns the visible range |
 
-The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`. `onZoom` receives each new range, and [`onMotion`](#motion) the start and the end of a motion.
+The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`. `onZoom` receives each new range, and [`onMotion`](#motion) the start and the end of a motion. [`on` and `onLegend`](#events) receive the other events.
+
+### Events
+
+`on` holds a function for each event of the DOM, such as `contextmenu`, `dblclick`, or `touchmove`. A page loads the code for events with the first chart that needs it.
+
+```ts
+// Open the orders of one bar with a double click, and keep the menu of the browser away.
+import { bar, mount } from '@wevm/sanguine'
+
+const data = [
+  { month: 'Jan', orders: 412, refunds: 9 },
+  { month: 'Feb', orders: 389, refunds: 14 },
+]
+mount(
+  document.querySelector('#orders')!,
+  { data, marks: [bar({ x: 'month', y: ['orders', 'refunds'] })] },
+  {
+    on: {
+      contextmenu: (_, event) => event.preventDefault(),
+      dblclick({ mark }) {
+        if (mark?.row != null) location.href = `/${mark.name}/${data[mark.row]!.month}`
+      },
+    },
+  },
+)
+```
+
+Each function receives what the event points at, and the event itself.
+
+| Key | Value |
+|---|---|
+| `active` | The position that the tooltip shows, or `null` |
+| `mark` | The shape below the pointer, or `null` beside all shapes. It has the `index` of its mark, the `name` and the place of its `series`, and its `row`. A line has no `row` |
+| `point` | The pointer or the first finger, in pixels of the element |
+| `points` | Every finger on the screen |
+
+### Legend
+
+`onLegend` runs when a reader points at a name in the legend, leaves it, or clicks it. The Tab key reaches the names after the chart, the arrows move between them, and Enter clicks one.
+
+```ts
+// Load the details of a series when a reader clicks its name.
+import { line, mount } from '@wevm/sanguine'
+
+mount(
+  document.querySelector('#traffic')!,
+  {
+    data: [
+      { day: '2026-12-01', direct: 12, search: 30 },
+      { day: '2026-12-02', direct: 48, search: 22 },
+    ],
+    legend: { focus: true },
+    marks: [line({ x: 'day', y: ['direct', 'search'] })],
+  },
+  {
+    onLegend: ({ name, type }) => {
+      if (type === 'click') document.querySelector('#details')!.textContent = name
+    },
+  },
+)
+```
+
+With [`focus`](../../docs/chart.md#legend), the chart itself makes the other series pale. It needs no function, and a chart from a server needs no core for it.
+
+A chart from a server needs the key `events` for `on` and `onLegend`. In React, `<Chart>` adds it.
 
 ### Zoom
 
@@ -237,8 +303,8 @@ button.addEventListener('click', () =>
 | Option | Purpose |
 |---|---|
 | `enter`, `update` | The seconds for the marks to enter, and to move to new values. `false` turns one of them off. The [theme](../../docs/theme.md#tooltip-and-motion) has the defaults |
-| `key` | The field that names a row, or a function that returns the name |
-| `curve` | `'spring'` without a bounce, a curve of CSS such as `'ease'`, or the four numbers of a cubic Bézier curve. The default is `'spring'` |
+| `key` | The field that names a row, or a function that returns the name from the row and its place |
+| `curve` | `'spring'` without a bounce, a curve of CSS such as `'ease'`, the four numbers of a cubic Bézier curve, or a function from 0 to 1. The default is `'spring'` |
 | `delay` | The seconds before the first step |
 | `clock` | Moves the motion in place of the time. [Scroll](#scroll) has an example |
 
@@ -251,6 +317,16 @@ A mark keeps its name when rows arrive, leave, or change their order. Without `k
 - The dots of a scatter chart have no name. A row with the same values keeps its dot, and the other rows follow the order of the data.
 - A node of a tree has the names from the root as its name.
 - A node of a flow has its own name.
+
+### Order of Slices
+
+A ring never opens. The slices that keep their order move to their new places. A slice that changes its order closes at its old place, and opens at its new one. The slices with the largest sum keep their order.
+
+### Colors of Names
+
+A name keeps its color while the chart is on the page. A new name takes the first place in the palette that no name of the chart has. A name that left takes its color back when no other name took it.
+
+With `key`, a slice also keeps its color under a new name. This counts for a chart with one `arc`. A new chart starts with the order of its data, and [`color_order`](../../docs/chart.md#colors-by-name) fixes the places.
 
 ### Charts at Rest
 
@@ -427,6 +503,8 @@ The chart is one stop for the Tab key, and it has the title as its name.
 | Home and End | Moves to the first or the last position |
 | Escape | Hides the tooltip |
 
+The names of a [legend](#legend) that responds are one more stop. Escape frees the name that a click keeps.
+
 A chart with [`zoom`](#zoom) takes more keys. The two handles of the brush are sliders, and the Tab key reaches them after the chart.
 
 | Key | Result |
@@ -443,6 +521,7 @@ Charts without straight axes change some of these keys.
 | Key | Result |
 |---|---|
 | Arrows in a pie or a radar | Move around the circle. The last position leads to the first one |
+| Up and down in a chart with two or more pies | Move to the next ring. The first stop is in the last ring |
 | Arrows in a tree or a flow | Move to the nearest shape in that direction |
 | Enter in a tree with `drill` | Opens the branch |
 | Backspace in a tree with `drill` | Goes back to the branch above |

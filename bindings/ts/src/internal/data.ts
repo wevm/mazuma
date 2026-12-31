@@ -76,6 +76,8 @@ export type Reach = {
   readonly click: 0 | 1
   /** Whether the arrow keys move it. */
   readonly keys: 0 | 1
+  /** The corner of the tooltip in pixels of the drawing. */
+  readonly place?: readonly [x: number, y: number]
   readonly target: 'card' | 'mark' | 'plot'
 }
 

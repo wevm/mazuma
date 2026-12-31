@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { expect, test } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
-import type { Moving, Zoomed } from '@wevm/sanguine'
+import type { Moving, Pointed, Zoomed } from '@wevm/sanguine'
+import { Bar, Chart, useSeries } from '@wevm/sanguine/react'
 import * as Pointer from '../../../../test/browser/pointer.js'
 import * as Reader from '../../../../test/browser/reader.js'
 import { Goals } from '../../../../test/react/goals.js'
@@ -60,6 +61,43 @@ test('elements of an application replace shapes in a chart that the browser draw
   expect(fill()).toBe('rgb(48, 164, 108)')
   await commands.setMedia({ colorScheme: 'dark' })
   expect(fill()).toBe('rgb(61, 214, 140)')
+})
+
+test('a legend of an application reads the series, and a click names one', async () => {
+  function Names() {
+    return useSeries().map(({ color, name }) => (
+      <li key={name} style={{ color }}>
+        {name}
+      </li>
+    ))
+  }
+  function Sales() {
+    const [kind, setKind] = React.useState('')
+    const dblclick = ({ mark }: Pointed) => setKind(mark?.name ?? '')
+    const data = [
+      { cost: 20, month: 'Jan', sales: 40 },
+      { cost: 50, month: 'Feb', sales: 80 },
+    ]
+    return (
+      <>
+        <Chart data={data} legend={false} on={{ dblclick }}>
+          <Bar x="month" y={['sales', 'cost']} />
+          <Names />
+        </Chart>
+        <output>{kind}</output>
+      </>
+    )
+  }
+  await commands.setMedia({ colorScheme: 'light' })
+  await Reader.render(<Sales />)
+  const items = () =>
+    [...document.querySelectorAll('li')].map((item) => [item.textContent, item.style.color !== ''])
+  await expect.poll(items).toEqual([['sales', true], ['cost', true]])
+  await Reader.isStill()
+  const bar = document.querySelectorAll<SVGGraphicsElement>('.sanguine>svg>path')[3]!.getBBox()
+  const at = [bar.x + bar.width / 2, bar.y + bar.height / 2] as const
+  await commands.mouse('.sanguine', [['move', ...at], ['double']])
+  await expect.poll(() => Reader.find('output').textContent).toBe('cost')
 })
 
 test('round charts take a style, a shape, and a click from an application', async () => {

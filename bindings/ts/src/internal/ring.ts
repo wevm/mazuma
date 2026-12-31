@@ -1,6 +1,7 @@
 /**
- * Moves the slices of a ring, so that the ring never opens. The slices that keep their order move to
- * their new places. A slice that changes its order closes at its old place, and opens at its new one.
+ * Moves the slices of a ring, so that the ring never opens. The slices that keep their order move
+ * to their new places. A slice that changes its order closes at its old place, and opens at its
+ * new one.
  * @module
  */
 import type { Chart } from '../chart.js'

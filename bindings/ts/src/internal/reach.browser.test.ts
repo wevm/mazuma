@@ -118,6 +118,21 @@ test('a tooltip follows one axis, and a line on another axis keeps its points', 
   await expect.poll(middles).toEqual([expect.closeTo(sold!.x, 0), expect.closeTo(price!.x, 0)])
 })
 
+test('a tooltip with a place stays there while its values change', async () => {
+  const chart = await show({ ...visits, tooltip: { place: [40, 20] } })
+  const corner = () => {
+    const [panel, root] = ['.sg-panel', '.sanguine'].map((name) => {
+      return Reader.find(name).getBoundingClientRect()
+    })
+    return [Math.round(panel!.left - root!.left), Math.round(panel!.top - root!.top)]
+  }
+  for (const [x, title] of [[0.1, 'Mon'], [0.9, 'Thu']] as const) {
+    await Reader.point(x)
+    await expect.poll(() => chart.active()?.title).toBe(title)
+    expect(corner()).toEqual([40, 20])
+  }
+})
+
 test('the values at one position have the order that the author chose', async () => {
   const orders = { name: ['direct', 'search'], value: ['search', 'direct'] }
   for (const [order, names] of Object.entries(orders)) {

@@ -8,7 +8,7 @@ priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Erro
     let .Some(value) = r.json("tooltip") else { return Tooltip {} }
     if value is .Bool { value: is_shown } { return Tooltip { is_hidden: !is_shown } }
     let own = sanguine.reader.Reader.open(value, "tooltip", [
-        "active", "axis", "cursor", "keys", "mode", "order", "target", "trigger",
+        "active", "axis", "cursor", "keys", "mode", "order", "place", "target", "trigger",
     ])?
     let tooltip = Tooltip {
         axis: own.text("axis")?, has_keys: own.flag("keys")? ?? true,
@@ -23,6 +23,13 @@ priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Erro
             .Some(1) => .Mark,
             .Some(_) => .Plot,
         },
+    }
+    if own.list("place")? is .Some(items) {
+        let place = read_pair(items, own.place("place"))?
+        if !(place.0.abs() <= PX_MAX && place.1.abs() <= PX_MAX) {
+            fail own.refuse("place", "expected pixels from -4096 to 4096")
+        }
+        tooltip.place = .Some(place)
     }
     if own.number("active", 0.0, sanguine.table.ROWS_MAX.to_f64())? is .Some(row) {
         tooltip.active = .Some(row.to_u64())

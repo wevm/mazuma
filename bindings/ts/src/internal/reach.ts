@@ -1,14 +1,14 @@
 /**
  * Changes how a chart answers a pointer and the keys: a click that opens the tooltip, marks that
- * answer alone, arrow keys that stay free, and values on several base axes. A page loads this
- * module with its first chart that has one of these options.
+ * answer alone, arrow keys that stay free, a fixed place, and values on several base axes. A page
+ * loads this module with its first chart that has one of these options.
  * @module
  */
 import type { State } from './client.js'
 import { mark, set } from './dom.js'
 import * as Page from './page.js'
 import { findShapes } from './room.js'
-import { readings, stop, type Stage, type Way } from './stage.js'
+import { readings, type Stage, scale, stop, type Way } from './stage.js'
 import { type Target, toDrawing } from './target.js'
 
 /** Returns whether a pointer is at a part of the chart that answers. */
@@ -43,6 +43,11 @@ function change(way: Own | undefined): Own | undefined {
   if (!way || way.isReached) return way
   return {
     ...way,
+    find(stage) {
+      const goal = way.find(stage)
+      const { place } = stage.data.reach ?? {}
+      return place ? [...goal.slice(0, 2), ...place.map((value) => value * scale(stage))] : goal
+    },
     fromKey(stage, key) {
       return stage.data.reach?.keys === 0 ? undefined : way.fromKey(stage, key)
     },

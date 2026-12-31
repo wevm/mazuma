@@ -37,8 +37,9 @@ function listKeys(page: Page.Page, chart: Page.Page['chart'], data: Partial<Data
   const rows = ((pies[0] as { data?: readonly Row[] })?.data ?? shared) as readonly Row[]
   if (pies.length !== 1 || !Array.isArray(rows)) return names
   for (const [, , title, , [reading]] of data.stops ?? []) {
-    const row = rows[reading![3]]
-    if (row) names.set(String(typeof key === 'function' ? key(row) : row[key]), title)
+    const at = reading![3]
+    const row = rows[at]
+    if (row) names.set(String(typeof key === 'function' ? key(row, at) : row[key]), title)
   }
   return names
 }

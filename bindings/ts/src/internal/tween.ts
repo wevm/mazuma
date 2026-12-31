@@ -58,7 +58,8 @@ export function create(seconds: number, curve: Motion['curve'] = 'spring'): Twee
     }
     return { at, end: rest / rate, rate }
   }
-  const run = bend(typeof curve === 'string' ? curves[curve] : curve)
+  const bent = () => bend(typeof curve === 'string' ? curves[curve] : (curve as readonly number[]))
+  const run = typeof curve === 'function' ? curve : bent()
   const at = (time: number) => ({ drift: toDrift(rate * time), share: run(time / seconds) })
   return { at, end: seconds, rate }
 }

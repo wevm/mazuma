@@ -11,8 +11,9 @@ export type Clock = (show: (share: number) => void) => () => void
 export type Motion = {
   readonly clock?: Clock | undefined
   /**
-   * How the progress grows: a spring without a bounce, a curve of CSS, or the numbers of a cubic
-   * Bézier curve. @default 'spring'
+   * How the progress grows: a spring without a bounce, a curve of CSS, the numbers of a cubic
+   * Bézier curve, or a function that turns a share of the time into a share of the way.
+   * @default 'spring'
    */
   readonly curve?:
     | 'ease'
@@ -22,16 +23,18 @@ export type Motion = {
     | 'linear'
     | 'spring'
     | readonly [x1: number, y1: number, x2: number, y2: number]
+    | ((time: number) => number)
     | undefined
   /** Seconds before the first step. @default 0 */
   readonly delay?: number | undefined
   /** Seconds for the marks to enter, or `false`. The theme has a default. */
   readonly enter?: boolean | number | undefined
   /**
-   * The field that names a row, or a function that does. A mark keeps its name when rows arrive,
-   * leave, or change their order. Without it, the position on the base axis is the name.
+   * The field that names a row, or a function that does from the row and its place. A mark keeps
+   * its name when rows arrive, leave, or change their order. Without it, the position on the base
+   * axis is the name.
    */
-  readonly key?: string | ((row: Row) => number | string) | undefined
+  readonly key?: string | ((row: Row, index: number) => number | string) | undefined
   /** Seconds for the marks to move to new values, or `false`. The theme has a default. */
   readonly update?: boolean | number | undefined
 }

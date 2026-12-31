@@ -30,12 +30,16 @@ priv fn write_reactions(
 ) {
     let tooltip = chart.tooltip
     let is_plain = tooltip.axis.is_none() && tooltip.has_keys && !tooltip.is_click
-        && tooltip.target is .Card
+        && tooltip.target is .Card && tooltip.place.is_none()
     if !is_plain {
         w.key("reach")
         w.open('{')
         w.pair("keys", if tooltip.has_keys { 1.0 } else { 0.0 })
         w.pair("click", if tooltip.is_click { 1.0 } else { 0.0 })
+        if tooltip.place is .Some(place) {
+            w.key("place")
+            write_pixels(mut w, [place.0, place.1])
+        }
         w.word("target", match tooltip.target {
             .Card => "card",
             .Mark => "mark",

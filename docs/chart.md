@@ -34,11 +34,39 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 | `height` | 40 to 4096 pixels | Follows the content |
 | `theme` | An own look, as an object with the keys of a [theme](theme.md) | The default theme |
 | `colors` | 1 to 64 colors in place of the palette of the theme | Follows the theme |
+| `color_order` | Names in the order of the palette, as in [Colors by Name](#colors-by-name) | |
 | `radius` | Corners in pixels: a number, or `{ "bar": 6, "card": 20 }` | Follows the theme |
-| `legend` | `false` hides the names of the series | `true` |
+| `legend` | `false` hides the names of the series. A side or an object places them, as in [Legend](#legend) | `true` |
 | `tooltip` | `false`, or an object with the keys below. A picture ignores it | `true` |
 | `zoom` | `true`, or an object with the keys of [Zoom](#zoom) | `false` |
 | `sync` | The name of a group, or an object with the keys of [Linked Charts](#linked-charts) | |
+| `events` | `true` adds the mark of each shape to a web page. The [events](../bindings/ts/README.md#events) of a chart from a server need it | `false` |
+
+## Colors by Name
+
+Each series takes the next color of the palette. `color_order` fixes the places, so one name has the same color in two charts.
+
+```json
+{
+  "color_order": ["Card", "Bank", "Wallet"],
+  "data": [
+    { "method": "Wallet", "fees": 12300 },
+    { "method": "Card", "fees": 41200 }
+  ],
+  "marks": [{ "type": "arc", "value": "fees" }]
+}
+```
+
+A name in the list has the color of its place. Another name takes the first place that no name of the chart has. The list holds 1,024 names or fewer, and a mark with its own color ignores it.
+
+## Legend
+
+`legend` is `false`, one of the sides `"top"`, `"right"`, `"bottom"`, and `"left"`, or an object.
+
+| Key | Value | Default |
+|---|---|---|
+| `side` | One of the four sides | `"bottom"` |
+| `focus` | `true` makes the other series pale while a reader points at a name on a web page. A click keeps the name | `false` |
 
 ## Tooltip
 
@@ -49,6 +77,12 @@ A chart on a web page shows the values at the pointer. These keys change it. A p
 | `mode` | `"shared"` shows every value at a position. `"mark"` shows the nearest one | Follows the marks |
 | `cursor` | `"rule"`, `"band"`, `"cross"`, or `false`: the sign at the position | Follows the marks |
 | `active` | The number of the row that is active from the start, from 0 | |
+| `axis` | The base axis with the positions, such as `"x2"`. A mark on another base axis shows the value of the same row | The marks meet at a pixel |
+| `order` | `"name"` or `"value"`: the order of the values at one position. The largest value comes first. A round chart ignores it | Follows the marks |
+| `trigger` | `"click"` opens the tooltip with a click. A second click, a click beside the chart, or Escape closes it | `"hover"` |
+| `target` | What answers a pointer. `"card"` and `"plot"` take the nearest value. `"mark"` needs the pointer on a dot, a slice, or another shape with one value | `"card"` |
+| `keys` | `false` leaves the arrow keys to the page | `true` |
+| `place` | The top left corner of the tooltip in pixels, such as `[40, 20]` | Follows the marks |
 
 ## Zoom
 
@@ -173,6 +207,10 @@ The names are `checkers`, `cross`, `diagonal`, `dots`, `grid`, `level`, and `wav
 ## Rule
 
 A rule is a line across the plot. It has `x` or `y`, and an optional `label`. Use a number for a value, or `{ "value": "Mar" }` for a category.
+
+A rule on a category lies in the middle of its band. `"align": "start"` and `"align": "end"` move it to an end of the band.
+
+A rule with two ends and a `cap` is an error bar. `cap` is the length of the short lines in pixels, as in `{ "type": "rule", "x": "month", "y1": "low", "y2": "high", "cap": 8 }`.
 
 ## Round Charts
 
@@ -315,6 +353,9 @@ Lines between two points are straight. Dots, cells, and rules have no polar form
 | `text` | A template with `{name}`, `{value}`, `{percent}`, or a field, such as `"{name} {percent}"` |
 | `position` | `"outside"`, `"inside"`, `"center"`, `"end"`, `"inside_start"`, or `"inside_end"`. A funnel also takes the places of a bar |
 | `offset`, `dx`, `dy` | Pixels |
+| `anchor` | `"start"`, `"middle"`, or `"end"`: the part of the words at a place in pixels |
+
+In a funnel and in a chart with straight axes, `position` can be two numbers, such as `[12, 20]`. They are the pixels from the top left corner of the mark, and the words stand on this point.
 
 A label that has no space moves, and a line leads to its slice. The smallest slices lose their labels first. A pie that is too narrow for labels has a legend instead.
 

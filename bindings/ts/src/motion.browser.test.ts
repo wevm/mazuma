@@ -319,6 +319,17 @@ describe('the options of an application', () => {
     expect(heights(host)).toEqual([small, large])
   })
 
+  test('a function turns the time into the progress', async () => {
+    let show_ = (_: number) => {}
+    const clock = (run: (share: number) => void) => ((show_ = run), () => {})
+    const curve = (time: number) => (time < 0.5 ? 0.25 : 1)
+    const { host } = await show(toBars(toSales(40, 80)), { motion: { clock, curve } })
+    show_(0.3)
+    const [first] = heights(host)
+    show_(0.8)
+    expect(heights(host)[0]).toBeCloseTo(first! * 4, 0)
+  })
+
   test('a shape of an application reads the progress', async () => {
     const seen: (number | undefined)[] = []
     const { rest } = await show({

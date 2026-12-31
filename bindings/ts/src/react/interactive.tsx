@@ -6,6 +6,7 @@ import type { Chart, Range, Ranges } from '../chart.js'
 import type * as Client from '../internal/client.js'
 import type * as Core from '../internal/core.js'
 import type * as Custom from '../internal/custom.js'
+import { paint } from '../internal/dom.js'
 import type * as Page from '../internal/page.js'
 import type { Active, Handlers, Pointed } from '../internal/pointed.js'
 import * as View from '../internal/view.js'
@@ -215,6 +216,12 @@ function useState(): State {
 /** Returns the position that the reader points at, or `null`. */
 export function useActive(): Active | null {
   return useState().active
+}
+
+/** Returns the name and the color of each series, for a legend of an application. */
+export function useSeries(): readonly { readonly color: string; readonly name: string }[] {
+  const { series = [] } = useState().view.data() ?? {}
+  return series.map(([name, , ink]) => ({ color: paint(ink), name }))
 }
 
 /** Returns the area of the marks in pixels of the chart. */

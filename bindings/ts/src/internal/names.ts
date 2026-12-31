@@ -74,7 +74,7 @@ function readRows(
   return (row, item) => {
     const values = rows[row]
     if (isFlow || !values) return item && 'label' in item ? `${item.type} ${item.label}` : `${row}`
-    if (key) return String(typeof key === 'function' ? key(values) : values[key])
+    if (key) return String(typeof key === 'function' ? key(values, row) : values[key])
     if (item && 'label' in item && item.label) return item.label
     // A dot of a scatter chart has no name. Its values stand for it while they stay the same.
     if (mark.type === 'dot' || !fields[0]) return JSON.stringify(values)

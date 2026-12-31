@@ -296,6 +296,8 @@ pub struct Tooltip {
     /// Whether a click opens the tooltip, and not the pointer alone.
     pub is_click: bool = false
     pub order: Order = Order.Auto
+    /// The corner of the tooltip in pixels. Without it, the tooltip follows the mark.
+    pub place: Option<(f64, f64)> = .None
     pub target: Target = Target.Card
 }
 

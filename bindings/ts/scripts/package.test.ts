@@ -45,7 +45,7 @@ test.for([
     target: 4_096,
   },
   {
-    budget: 13_000,
+    budget: 12_600,
     code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
     core: undefined,
     // A chart with zoom or with a link loads these modules after its picture.
@@ -54,7 +54,25 @@ test.for([
     target: 8_192,
   },
   {
-    budget: 189_000,
+    budget: 7_300,
+    code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
+    core: undefined,
+    // Only a chart whose legend responds loads these modules.
+    later: ['explore', 'legend'],
+    name: 'client with a legend',
+    target: 8_192,
+  },
+  {
+    budget: 9_000,
+    code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
+    core: undefined,
+    // Only a chart with functions for events loads these modules.
+    later: ['explore', 'events'],
+    name: 'client with events',
+    target: 8_192,
+  },
+  {
+    budget: 196_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     core: 'sanguine',
@@ -62,7 +80,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 200_500,
+    budget: 208_500,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     core: 'sanguine',
@@ -72,7 +90,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 212_500,
+    budget: 218_500,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -82,7 +100,7 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 225_000,
+    budget: 231_500,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -99,10 +117,10 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 280,500 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 284,300 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(280_500)
+  expect(size).toBeLessThanOrEqual(284_300)
 })
 
 test.for(['round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {
