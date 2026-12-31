@@ -1,0 +1,215 @@
+/// Reads JSON into the values of the standard library. The reader of that library trades size for
+/// speed. This one makes each WebAssembly library 8 kB smaller with gzip.
+namespace sanguine.json
+
+/// The deepest list or object, counted from 1.
+priv const DEPTH_MAX: u64 = 128
+
+/// The place of the first byte that the reader refuses.
+@derive(Copy)
+pub struct Broken { pub at: u64 }
+
+/// A list or an object that did not end yet.
+priv struct Open { is_object: bool, keys: buf<str>, values: buf<std.json.Value> }
+
+/// Reads one value. An object keeps the order of its keys, and a number keeps its text.
+pub fn parse(text: str) -> std.json.Value fails { Broken } {
+    let bytes: [u8] = text
+    let at: u64 = 0
+    let open: Vec<Open> = []
+    // Each turn reads one byte or more, so the loop ends with the text.
+    loop {
+        let first = skip_space(bytes, mut at)
+        let value: std.json.Value = .Null
+        if first == '{' || first == '[' {
+            if open.len() == DEPTH_MAX { fail Broken { at } }
+            at += 1
+            open.push(start(first == '{'))
+            let next = skip_space(bytes, mut at)
+            if next != closing(open) {
+                if first == '{' {
+                    std.buf.push(mut open[open.len() - 1].keys, read_key(text, mut at)?)
+                }
+                continue
+            }
+            at += 1
+            value = close(mut open)
+        } else if first == '"' { value = .Str { value: read_text(text, mut at)? } }
+        else { value = read_word(text, mut at)? }
+        // The value can be the last one of its list, and that list can end another one.
+        loop {
+            let after = skip_space(bytes, mut at)
+            if open.is_empty() {
+                if at < bytes.len { fail Broken { at } }
+                return value
+            }
+            std.buf.push(mut open[open.len() - 1].values, value)
+            assert open.len() <= DEPTH_MAX
+            if after == ',' {
+                at += 1
+                if open[open.len() - 1].is_object {
+                    let _ = skip_space(bytes, mut at)
+                    std.buf.push(mut open[open.len() - 1].keys, read_key(text, mut at)?)
+                }
+                break
+            }
+            if after != closing(open) { fail Broken { at } }
+            at += 1
+            value = close(mut open)
+        }
+    }
+}
+
+/// Returns the next byte that is no space, or 0 at the end.
+priv fn skip_space(bytes: [u8], mut at: u64) -> u8 {
+    while at < bytes.len {
+        let byte = bytes[at]
+        if !is_space(byte) { return byte }
+        at += 1
+    }
+    0
+}
+
+priv fn is_space(byte: u8) -> bool {
+    byte == ' ' || byte == '\n' || byte == '\r' || byte == '\t'
+}
+
+priv fn closing(open: [Open]) -> u8 {
+    assert open.len > 0
+    if open[open.len - 1].is_object { '}' } else { ']' }
+}
+
+priv fn start(is_object: bool) -> Open {
+    Open { is_object, keys: std.buf.new(), values: std.buf.new() }
+}
+
+priv fn close(mut open: Vec<Open>) -> std.json.Value {
+    assert !open.is_empty()
+    let Open { is_object, keys, values } = open.pop() ?? start(false)
+    if is_object { .Object { keys, values } } else { .List { items: values } }
+}
+
+/// Reads a key with its colon.
+priv fn read_key(text: str, mut at: u64) -> str fails { Broken } {
+    let bytes: [u8] = text
+    if at >= bytes.len || bytes[at] != '"' { fail Broken { at } }
+    let key = read_text(text, mut at)?
+    if skip_space(bytes, mut at) != ':' { fail Broken { at } }
+    at += 1
+    key
+}
+
+/// Reads a word or a number. It ends at a space, a comma, or a bracket.
+priv fn read_word(text: str, mut at: u64) -> std.json.Value fails { Broken } {
+    let bytes: [u8] = text
+    let start = at
+    while at < bytes.len {
+        let byte = bytes[at]
+        if is_space(byte) || byte == ',' || byte == ']' || byte == '}' { break }
+        at += 1
+    }
+    let word = text[start..at]
+    match word {
+        "null" => .Null,
+        "true" => .Bool { value: true },
+        "false" => .Bool { value: false },
+        _ => {
+            if number_end(word) != word.len() || word.is_empty() { fail Broken { at: start } }
+            .Number { value: .{ text: word.clone() } }
+        }
+    }
+}
+
+/// Returns the end of the number at the start of a text, or 0 without a complete one.
+priv fn number_end(bytes: [u8]) -> u64 {
+    let at: u64 = if bytes.len > 0 && bytes[0] == '-' { 1 } else { 0 }
+    let whole = skip_digits(bytes, at)
+    if whole == at || bytes[at] == '0' && whole > at + 1 { return 0 }
+    at = whole
+    if at < bytes.len && bytes[at] == '.' {
+        at = skip_digits(bytes, at + 1)
+        if at == whole + 1 { return 0 }
+    }
+    if at < bytes.len && (bytes[at] == 'e' || bytes[at] == 'E') {
+        let first = at + 1
+        if first < bytes.len && (bytes[first] == '-' || bytes[first] == '+') { first += 1 }
+        at = skip_digits(bytes, first)
+        if at == first { return 0 }
+    }
+    assert at <= bytes.len
+    at
+}
+
+priv fn skip_digits(bytes: [u8], start: u64) -> u64 {
+    let at = start
+    while at < bytes.len && bytes[at] >= '0' && bytes[at] <= '9' { at += 1 }
+    at
+}
+
+/// Reads a text between quotes. Most of them have no escape, and are one part of the input.
+priv fn read_text(text: str, mut at: u64) -> str fails { Broken } {
+    let bytes: [u8] = text
+    assert at < bytes.len
+    assert bytes[at] == '"'
+    let start = at
+    let out = std.bytes.Bytes.new()
+    at += 1
+    let from = at
+    while at < bytes.len {
+        let byte = bytes[at]
+        if byte < 32 { fail Broken { at: start } }
+        if byte == '"' {
+            let last = text[from..at]
+            at += 1
+            if out.is_empty() { return last.clone() }
+            out.push_str(last)
+            return out.to_str() ?? ""
+        }
+        at += 1
+        if byte != '\\' { continue }
+        out.push_str(text[from..at - 1])
+        if !push_escape(bytes, mut at, mut out) { fail Broken { at: start } }
+        from = at
+    }
+    fail Broken { at: start }
+}
+
+/// The letters after a backslash, and what each of them stands for.
+priv const LETTERS: str = "\"\\/bfnrt"
+priv const MEANINGS: [u8; 8] = ['"', '\\', '/', 8, 12, '\n', '\r', '\t']
+
+/// Appends the letter of an escape, or returns false for an unknown one. `at` is the byte after the
+/// backslash.
+priv fn push_escape(bytes: [u8], mut at: u64, mut out: std.bytes.Bytes) -> bool {
+    if at >= bytes.len { return false }
+    for i in 0..LETTERS.len() {
+        if LETTERS.byte(i) != bytes[at] { continue }
+        out.push_byte(MEANINGS[i])
+        at += 1
+        return true
+    }
+    let .Some(code) = read_unit(bytes, at - 1) else { return false }
+    at += 5
+    // Two halves make one letter past the first 65,536. A half alone has no meaning.
+    assert code <= 0xFFFF
+    if code >= 0xD800 && code < 0xE000 {
+        let low = read_unit(bytes, at) ?? 0
+        if code < 0xDC00 && low >= 0xDC00 && low < 0xE000 {
+            at += 6
+            code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
+        } else { code = 0xFFFD }
+    }
+    out.push_scalar(code) > 0
+}
+
+/// Reads `\uXXXX`.
+priv fn read_unit(bytes: [u8], start: u64) -> Option<u32> {
+    if start + 6 > bytes.len || bytes[start] != '\\' || bytes[start + 1] != 'u' { return .None }
+    let total: u32 = 0
+    for i in start + 2..start + 6 {
+        let digit = std.num.digit_value(bytes[i])
+        if digit >= 16 { return .None }
+        total = total * 16 + digit.to_u32()
+    }
+    .Some(total)
+}

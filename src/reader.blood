@@ -10,10 +10,14 @@ pub struct Reader { priv value: std.json.Value, priv path: str }
 
 /// Reads JSON text. A mistake reports its line and column.
 pub fn parse(text: str) -> std.json.Value fails { sanguine.Error } {
-    try { std.json.Value.parse(text)? } catch {
-        bad => {
-            let place = bad.location(std.bytes.of_str(text))
-            fail refuse("", "invalid JSON at line ${place.line}, column ${place.column}")
+    try { sanguine.json.parse(text)? } catch {
+        sanguine.json.Broken { at } => {
+            let line: u64 = 1
+            let column: u64 = 1
+            for i in 0..at {
+                if text.byte(i) == '\n' { line += 1; column = 1 } else { column += 1 }
+            }
+            fail refuse("", "invalid JSON at line ${line}, column ${column}")
         }
     }
 }
