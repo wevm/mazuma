@@ -209,8 +209,31 @@ pub fn write_marks(
         write_item(mut w, scene.items[i])
         w.close('}')
     }
+    write_rest(mut w, theme, drawing, first)
     w.close(']')
     w.finish()
+}
+
+/// Writes what a moving chart also needs: the owner of each label, and the times of the theme. An
+/// entry without `item` is no mark.
+pub fn write_rest(
+    mut w: Writer, theme: sanguine.theme.Theme, drawing: sanguine.theme.Drawing, first: u64,
+) {
+    assert theme.motion.enter_s >= 0.0
+    assert theme.motion.update_s >= 0.0
+    for i in 0..drawing.shapes.len() {
+        let .Text { text, .. } = drawing.shapes[i] else { continue }
+        let .Some(owner) = text.owner else { continue }
+        w.open('{')
+        w.pair("place", (i + first).to_f64())
+        w.key("label")
+        write_pixels(mut w, [owner.mark.to_f64(), owner.series.to_f64(), owner.row.to_f64()])
+        w.close('}')
+    }
+    w.open('{')
+    w.key("times")
+    write_pixels(mut w, [theme.motion.enter_s, theme.motion.update_s])
+    w.close('}')
 }
 
 /// Returns the mark and the series of an item.

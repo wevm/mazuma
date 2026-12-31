@@ -14,7 +14,7 @@ priv const SECONDS_MAX: f64 = 2.0
 /// read takes far more space in WebAssembly than a row of a table.
 priv struct Number { section: str, key: str, lo: f64, hi: f64 }
 
-priv const NUMBERS: [Number; 33] = [
+priv const NUMBERS: [Number; 35] = [
     .{ section: "area", key: "fade", lo: 0.0, hi: 1.0 },
     .{ section: "area", key: "opacity", lo: 0.0, hi: 1.0 },
     .{ section: "bar", key: "edge", lo: 0.0, hi: PX_MAX },
@@ -48,6 +48,8 @@ priv const NUMBERS: [Number; 33] = [
     .{ section: "space", key: "swatch", lo: 2.0, hi: 22.0 },
     .{ section: "tooltip", key: "edge", lo: 0.0, hi: PX_MAX },
     .{ section: "tooltip", key: "shadow", lo: 0.0, hi: 1.0 },
+    .{ section: "motion", key: "enter_s", lo: 0.0, hi: SECONDS_MAX },
+    .{ section: "motion", key: "update_s", lo: 0.0, hi: SECONDS_MAX },
 ]
 
 /// Writes the number of a row of `NUMBERS`. The order of both is the same.
@@ -87,6 +89,8 @@ priv fn set_number(mut theme: Theme, row: u64, value: f64) {
         30 => { theme.space.swatch = value }
         31 => { theme.tooltip.edge = value }
         32 => { theme.tooltip.shadow = value }
+        33 => { theme.motion.enter_s = value }
+        34 => { theme.motion.update_s = value }
         _ => {}
     }
 }

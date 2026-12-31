@@ -324,7 +324,9 @@ priv fn place_rings(
             radius,
         }
         if stock.words[m] is .Some(label) {
+            let own = scene.base.texts.len()
             label_bar(chart, stock, label, piece, is_ring, theme, mut scene)?
+            claim(mut scene, own, piece.fact)
         }
         scene.items.push(.Piece(piece))
     }

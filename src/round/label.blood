@@ -115,6 +115,8 @@ priv fn label_slices(
     for i in first..scene.items.len() {
         let .Piece(piece) = scene.items[i] else { continue }
         let slice = piece.slice
+        let own = copy_fact(piece.fact)
+        let from = scene.base.texts.len()
         let lines = word_lines(chart, label, piece.fact, percent_text(piece.fact.share))?
         let behind = sanguine.scene.Behind.Series {
             index: piece.fact.series, shade: piece.shade,
@@ -144,6 +146,7 @@ priv fn label_slices(
                 })
             }
         }
+        claim(mut scene, from, own)
     }
     if is_crowded(tags, scene.base.plot) {
         // Short labels keep closer to their slices, and all of them have one form.
@@ -249,9 +252,12 @@ priv fn place_side(
             (line.0, shorten(line.1, tag.tail, theme.type_of(line.0).face(), room))
             for line in tag.lines
         ]
+        let own = copy_fact(piece.fact)
+        let from = scene.base.texts.len()
         push_lines(
             lines, spot.at.x + label.dx, spot.at.y + label.dy, anchor, .Card, theme, mut scene,
         )
+        claim(mut scene, from, own)
     }
 }
 

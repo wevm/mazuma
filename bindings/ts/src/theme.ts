@@ -86,7 +86,7 @@ export type Theme = {
   readonly hover?: Numbers<'dim' | 'line' | 'veil'> | undefined
   readonly line?: Numbers<'width'> | undefined
   /** Seconds. */
-  readonly motion?: Numbers<'fade_s' | 'key_s' | 'pointer_s'> | undefined
+  readonly motion?: Numbers<'enter_s' | 'fade_s' | 'key_s' | 'pointer_s' | 'update_s'> | undefined
   readonly name?: string | undefined
   readonly rule?: Dashed | undefined
   readonly space?:

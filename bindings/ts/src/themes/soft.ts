@@ -153,8 +153,10 @@ export const soft = {
     veil: 0.6,
   },
   motion: {
+    enter_s: 0.33,
     fade_s: 0.2,
     key_s: 0.12,
     pointer_s: 0.26,
+    update_s: 0.33,
   },
 } as const satisfies Theme

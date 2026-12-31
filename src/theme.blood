@@ -150,6 +150,9 @@ pub struct Motion {
     pub key_s: f64
     /// They follow a pointer.
     pub pointer_s: f64
+    /// The time for the marks to enter, and to move to new values.
+    pub enter_s: f64
+    pub update_s: f64
 }
 
 pub struct Theme {

@@ -177,8 +177,10 @@ export const blueprint = {
     veil: 0.68,
   },
   motion: {
+    enter_s: 0.3,
     fade_s: 0.12,
     key_s: 0.1,
     pointer_s: 0.18,
+    update_s: 0.3,
   },
 } as const satisfies Theme

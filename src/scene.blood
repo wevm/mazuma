@@ -97,6 +97,10 @@ pub enum Anchor { Start, Middle, End }
 @derive(Copy, Eq)
 pub enum Behind { Card, Marks, Series { index: u64, shade: Option<f64> } }
 
+/// The mark, the series, and the row that a label belongs to.
+@derive(Copy, Eq)
+pub struct Owner { pub mark: u64, pub series: u64, pub row: u64 }
+
 pub struct Text {
     pub part: Part
     pub anchor: Anchor
@@ -114,6 +118,8 @@ pub struct Text {
     /// A box behind the text, before its rotation.
     pub box: Option<Rect> = .None
     pub box_opacity: f64 = 1.0
+    /// The value that a label writes. The texts of an axis have none.
+    pub owner: Option<Owner> = .None
 }
 
 /// The way that the legend shows a series.
@@ -251,4 +257,10 @@ pub struct Scene {
     pub zoom: Option<Zoom> = .None
     /// One sentence for a reader who does not see the chart.
     pub description: str
+}
+
+/// Names the owner of each text from a place on.
+pub fn Scene.claim(mut scene: Scene, first: u64, owner: Owner) {
+    assert first <= scene.texts.len()
+    for k in first..scene.texts.len() { scene.texts[k].owner = .Some(owner) }
 }

@@ -105,3 +105,27 @@ test "one whole slice, and a pie of zeros, have a full circle" {
     assert none.items.len() == 1
     assert none.items[0] is .Track(_)
 }
+
+/// Fails when a label has no owner, or the owner of another row.
+priv fn check_owners(data: str, mark: str, words: [str]) needs { std.test.Asserts } fails {
+    sanguine.Error,
+} {
+    let scene = sanguine.testing.round.arrange(data, mark)?
+    let seen: u64 = 0
+    for text in scene.base.texts {
+        let .Some(owner) = text.owner else { continue }
+        assert owner.mark == 0
+        if text.text != words[owner.row] {
+            std.r#test.fail_msg("row ${owner.row} has the label '${text.text}'")
+        }
+        seen += 1
+    }
+    assert seen == words.len
+}
+
+test "each label names the row that it writes" {
+    let data = "[{\"n\":\"a\",\"v\":7},{\"n\":\"b\",\"v\":2},{\"n\":\"c\",\"v\":4}]"
+    let end = ",\"value\":\"v\",\"names\":\"n\",\"label\":\"{name}\"}"
+    check_owners(data, "{\"type\":\"arc\"${end}", ["a", "b", "c"])?
+    check_owners(data, "{\"type\":\"funnel\"${end}", ["a", "b", "c"])?
+}

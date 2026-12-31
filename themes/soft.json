@@ -57,5 +57,11 @@
     "shadow": 0.8
   },
   "hover": { "dim": 0.5, "line": 2, "veil": 0.6 },
-  "motion": { "fade_s": 0.2, "key_s": 0.12, "pointer_s": 0.26 }
+  "motion": {
+    "enter_s": 0.33,
+    "fade_s": 0.2,
+    "key_s": 0.12,
+    "pointer_s": 0.26,
+    "update_s": 0.33
+  }
 }

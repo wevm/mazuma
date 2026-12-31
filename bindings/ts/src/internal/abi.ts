@@ -16,6 +16,11 @@ export const output = {
   rows: 4,
   /** The output is HTML without the values that a reader can point at. It is faster to make. */
   frame: 5,
+  /**
+   * The input is the numbers of slices, and the output has one outline on each line. Only
+   * the library for charts without straight axes draws them.
+   */
+  slices: 6,
 } as const
 
 export const appearance = {

@@ -185,8 +185,10 @@ export const system = {
     veil: 0.68,
   },
   motion: {
+    enter_s: 0.32,
     fade_s: 0.16,
     key_s: 0.1,
     pointer_s: 0.2,
+    update_s: 0.32,
   },
 } as const satisfies Theme

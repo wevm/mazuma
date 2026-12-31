@@ -122,6 +122,7 @@ A picture ignores these keys. The web package uses them.
 | `hover.line` | The width of the cursor |
 | `motion.pointer_s`, `motion.key_s` | The time to follow a pointer and a key, from 0 to 2 seconds |
 | `motion.fade_s` | The time to appear, from 0 to 2 seconds |
+| `motion.enter_s`, `motion.update_s` | The time for the marks to enter, and to move to new values, from 0 to 2 seconds. 0 turns the motion off |
 
 ## Safety
 

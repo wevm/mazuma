@@ -177,7 +177,9 @@ priv fn label_entry(
     }
     let behind = sanguine.scene.Behind.Series { index: entry.series, shade: .None }
     if !is_bar { behind = .Card }
+    let first = scene.texts.len()
     push_label(label, position, text, rect, behind, .ValueLabel, LABEL_GAP, theme, mut scene)
+    scene.claim(first, .{ mark: entry.mark, series: entry.series, row: entry.row })
 }
 
 /// Labels a dot, a cell, or the place of a text mark.
@@ -228,6 +230,7 @@ priv fn label_spot(
             )
         }
     } else { push_label(label, position, text, rect, behind, part, LABEL_GAP, theme, mut scene) }
+    scene.claim(first, .{ mark: spot.mark, series: spot.series ?? 0, row: spot.row })
     if mark.kind is .Text(_) {
         for k in first..scene.texts.len() { scene.texts[k].fill = fixed_fill(mark) }
     }

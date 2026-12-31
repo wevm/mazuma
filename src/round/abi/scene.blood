@@ -36,8 +36,13 @@ priv fn write_marks(
         sanguine.page.write_paint(mut w, sanguine.round.item_color(theme, scene, scene.items[i]))
         w.key("item")
         write_item(mut w, scene.items[i])
+        if scene.items[i] is .Piece(piece) {
+            w.key("edge")
+            sanguine.page.write_pixels(mut w, [piece.gap, piece.radius])
+        }
         w.close('}')
     }
+    sanguine.page.write_rest(mut w, theme, drawing, first)
     w.close(']')
     w.finish()
 }

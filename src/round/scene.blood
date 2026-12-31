@@ -107,6 +107,12 @@ pub struct Scene {
     pub branches: Vec<Vec<u64>> = []
 }
 
+/// Names the owner of each text from a place on.
+priv fn claim(mut scene: Scene, first: u64, fact: Fact) {
+    assert fact.mark < scene.base.looks.len()
+    scene.base.claim(first, .{ mark: fact.mark, series: fact.series, row: fact.row })
+}
+
 /// Returns what an item says about the data.
 pub fn Item.fact(item: Item) -> Option<Fact> {
     match item {

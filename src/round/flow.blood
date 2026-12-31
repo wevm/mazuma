@@ -294,7 +294,9 @@ priv fn label_nodes(
         // Words at the last column stand on its left, because the card ends there.
         let is_left = room > 0.0 && block.rect.x > edge - 0.5
         let space = if room > 0.0 { room } else { scene.base.plot.width - block.rect.width }
+        let from = scene.base.texts.len()
         label_node(chart, label, block, is_left, space, gap, theme, mut scene)?
+        claim(mut scene, from, block.fact)
     }
 }
 

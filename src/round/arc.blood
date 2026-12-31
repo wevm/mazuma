@@ -140,7 +140,9 @@ priv fn place_funnel(
         }
         if stock.words[m] is .Some(label) {
             let room = std.f64.max(side - WORDS_GAP * 2.0, 0.0)
+            let from = scene.base.texts.len()
             label_stage(label, stage, lines[i], room, theme, mut scene)
+            claim(mut scene, from, stage.fact)
         }
         scene.items.push(.Stage(stage))
     }

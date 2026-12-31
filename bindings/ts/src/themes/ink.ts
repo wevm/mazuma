@@ -148,8 +148,10 @@ export const ink = {
     veil: 0.76,
   },
   motion: {
+    enter_s: 0.26,
     fade_s: 0.1,
     key_s: 0.08,
     pointer_s: 0.14,
+    update_s: 0.26,
   },
 } as const satisfies Theme

@@ -28,6 +28,7 @@ pub fn draw(
 priv fn write(
     input: [u8], theme_file: [u8], output: u32, appearance: u32, width_px: f64,
 ) -> std.bytes.Bytes fails { sanguine.Error, sanguine.page.NeedsTheme } {
+    if output == sanguine.page.OUTPUT_SLICES { return write_slices(input)? }
     let value = sanguine.reader.parse(sanguine.page.read_text(input, "chart")?)?
     let chart = sanguine.round.Chart.from_json(value)?
     let theme = sanguine.page.settle(mut chart.base, theme_file, width_px)?
@@ -38,6 +39,43 @@ priv fn write(
         sanguine.page.OUTPUT_SCENE => write_scene(sanguine.round.arrange(chart, theme)?),
         _ => sanguine.round.draw(chart, theme, look)?,
     }
+}
+
+/// The bytes of one slice: its center, its inner and outer radius, its start and end in degrees,
+/// its gap, and the radius of its corners. Each of them is a double with the lowest byte first.
+priv const SLICE_BYTES: u64 = 64
+
+/// A chart with more shapes stands still, so no frame has more slices.
+priv const SLICES_MAX: u64 = 4_096
+
+/// Draws the slices of one frame of a moving chart. An empty slice has an empty line.
+priv fn write_slices(input: [u8]) -> std.bytes.Bytes fails { sanguine.Error } {
+    let broken = "expected the eight numbers of each slice"
+    if input.len == 0 || input.len % SLICE_BYTES != 0 || input.len > SLICE_BYTES * SLICES_MAX {
+        fail sanguine.reader.refuse("slices", broken)
+    }
+    let out = std.bytes.Bytes.new()
+    let r = std.bytes.Reader.new(input)
+    for _ in 0..input.len / SLICE_BYTES {
+        let n: Vec<f64> = []
+        for _ in 0..8 {
+            let value = std.f64.from_bits(r.u64_le() ?? 0)
+            if !(value.abs() <= sanguine.chart.SIZE_MAX * 4.0) {
+                fail sanguine.reader.refuse("slices", broken)
+            }
+            n.push(value)
+        }
+        let outer = std.f64.max(n[3], 0.0)
+        let slice = sanguine.round.Slice {
+            center: .{ x: n[0], y: n[1] }, inner: std.f64.clamp(n[2], 0.0, outer), outer,
+            start: n[4], end: std.f64.clamp(n[5], n[4] - 360.0, n[4] + 360.0),
+        }
+        let outline = slice.outline(std.f64.max(n[6], 0.0), std.f64.max(n[7], 0.0))
+        sanguine.svg.push_segments(mut out, outline)
+        out.push_byte(10)
+    }
+    assert !out.is_empty()
+    out
 }
 
 /// Writes the chart as HTML, with what a reader can point at.

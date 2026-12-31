@@ -238,6 +238,7 @@ priv fn place_treemap(
                 },
                 rect, depth: level, is_branch: is_open,
             }
+            let from = scene.base.texts.len()
             if has_header && rect.height > HEADER * 2.5 && rect.width > 48.0 {
                 head_block(block, theme, mut scene)
                 inside.y += HEADER
@@ -246,6 +247,7 @@ priv fn place_treemap(
             if !is_open && stock.words[m] is .Some(label) {
                 label_block(chart, label, block, theme, mut scene)?
             }
+            claim(mut scene, from, block.fact)
             scene.items.push(.Block(block))
             scene.branches.push(door_of(tree, shoots, at, node))
         }
@@ -470,7 +472,9 @@ priv fn place_sunburst(
             // The rings become paler, so that a node and its children stay apart.
             slice, gap, shade: .Some(std.f64.max(1.0 - 0.22 * (level - 1).to_f64(), 0.3)),
         }
+        let from = scene.base.texts.len()
         if stock.words[m] is .Some(label) { label_piece(chart, label, piece, theme, mut scene)? }
+        claim(mut scene, from, piece.fact)
         scene.items.push(.Piece(piece))
         scene.branches.push(door_of(tree, shoots, at, node))
     }
