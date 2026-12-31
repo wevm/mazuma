@@ -1,0 +1,1 @@
+{"data":[{"name":0,"t":0},{"v":0}],"marks":[{"type":"rule","y":0,"label":true,"layer":2.5},{"type":"bar","x":"name","y":["t"]},{"type":"text","x":"name","y":"v","layer":2}]}

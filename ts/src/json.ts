@@ -109,10 +109,9 @@ function inOrder(found: readonly Found[], marks: readonly Mark[]): readonly Mark
   const count = layers.length
   if (layers.every(({ isFixed, layer }, i) => !layer && (!isFixed || i === count - 1))) return marks
   // Equal layers keep the order of the file, also when a constant is read late.
+  const ranks = [...layers].sort((a, b) => a.layer - b.layer || a.place - b.place)
   const sorted = [...layers].sort((a, b) => Number(a.isFixed) - Number(b.isFixed))
-  const all = layered(
-    ...sorted.map(({ layer, mark, place }) => ({ layer: layer * count + place, mark })),
-  )
+  const all = layered(...sorted.map((own) => ({ layer: ranks.indexOf(own), mark: own.mark })))
   return [
     (scene) => {
       const draw = all(scene)
