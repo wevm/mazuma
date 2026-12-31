@@ -137,7 +137,9 @@ priv fn choose_labels(
             let far = if leans_left(track, seat.side) { at } else { scene.width - at }
             room = (far - EDGE + 1.0) / std.f64.max(lean(track), 0.01)
         }
-        let text = if track.options.labeling is .Wrap && track.options.rotate == 0.0 {
+        // A number without its last digits would be another number.
+        let is_whole = track.options.labeling is .Wrap || is_exact(track)
+        let text = if is_whole && track.options.rotate == 0.0 {
             tick.label.clone()
         } else {
             sanguine.text.fit(tick.label, style.face(), room)

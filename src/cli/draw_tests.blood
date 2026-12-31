@@ -317,6 +317,15 @@ test "a key number counts only the positions with a value" {
     }
 }
 
+test "a number on a level axis keeps all of its digits in a narrow chart" {
+    let data = r#""width":100,"data":[{"k":"a","v":-17000000}]"#
+    let bar = r#"{"type":"bar","y":"k","x":"v"}"#
+    let bars = serve(["draw"], "{${data},\"marks\":[${bar}]}")?
+    assert bars.exit == 0
+    assert bars.out.contains(">-20M</text>")
+    assert !bars.out.contains("…")
+}
+
 test "the axis of level bars keeps its steps when the values arrive" {
     let options = r#""width":1200"#
     let empty = r#""data":[{"k":"a","v":null}]"#
