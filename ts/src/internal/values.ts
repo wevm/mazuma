@@ -21,9 +21,11 @@ type Grid = readonly [
  */
 function choose({ ticks = 3 }: Track, lo: number, hi: number): Grid {
   let best!: Grid
-  let most = -Infinity
+  // No score is below the first one.
+  let most!: number
   const base = Numbers.decade((hi - lo) / ticks) - 1
-  for (let exponent = base; exponent < base + 3; exponent++)
+  // Many ticks can need a longer step, because no chart shows more than 12 of them.
+  for (let exponent = base; exponent < base + (best ? 3 : 5); exponent++)
     // Steps that a reader can add without effort, with the cost of each one.
     for (const [step, cost] of [[1, 0], [2, 0.02], [2.5, 0.04], [5, 0.02]] as const) {
       const scale = Numbers.power(Math.abs(exponent))

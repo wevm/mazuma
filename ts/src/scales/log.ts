@@ -57,8 +57,8 @@ export const log: Scale = {
     track.ticks = ticks
     const start = track.domain?.[0] ?? least
     const hasZero = scene.sources.some(([, own], i) => own === track && !track.free?.has(i))
-    if (hasZero || start <= 0)
-      throw new RangeError('A log axis needs values above zero, and a mark without a base at zero.')
+    if (hasZero) throw new RangeError('a log axis has no zero, use dots or a line')
+    if (start <= 0) throw new RangeError('a log axis needs values above zero')
     if (least <= 0) least = start
     const [lowest, highest] = decadesOf(least, Math.max(most, least))
     Object.assign(track, { bend, straighten })
@@ -67,6 +67,8 @@ export const log: Scale = {
     ])
 
     const { hi, lo } = track
+    // No value lies in the domain. An axis far from all of them leaves the plot empty.
+    if (!(lo < hi)) return void Object.assign(track, { hi: 2e30, labels: [], lo: 1e30 })
     const [first, last] = decadesOf(lo, hi)
     const decades = last - first
     const step = Math.max(Math.floor((decades + count) / (count + 1)), 1)
