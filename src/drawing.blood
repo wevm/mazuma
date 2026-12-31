@@ -205,12 +205,21 @@ pub fn Theme.draw_item(
 pub fn Theme.body(
     theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
 ) -> Fill {
+    theme.shaded_body(scene, mark, series, .None, mut drawing)
+}
+
+/// Returns the inside of a shape in a shade of its color. A shade is always solid.
+pub fn Theme.shaded_body(
+    theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, shade: Option<f64>,
+    mut drawing: Drawing,
+) -> Fill {
     assert mark < scene.looks.len()
     for known in drawing.known {
-        if known.mark == mark && known.series == series { return .Defined(known.place) }
+        let is_known = known.mark == mark && known.series == series && shade.is_none()
+        if is_known { return .Defined(known.place) }
     }
     let look = scene.looks[mark]
-    let color = color_of(theme, scene, series, .None)
+    let color = color_of(theme, scene, series, shade)
     let strength = look.opacity * (look.fill_opacity ?? 1.0)
     let def: Option<Def> = .None
     if look.texture is .Some(place) {
@@ -224,11 +233,12 @@ pub fn Theme.body(
         def = .Some(tile_def(pattern, color, strength))
     }
     let .Some(found) = def else {
-        let opacity = if look.fill_opacity.is_some() { 1.0 } else { theme.bar.opacity }
+        let is_solid = look.fill_opacity.is_some() || shade.is_some()
+        let opacity = if is_solid { 1.0 } else { theme.bar.opacity }
         return .Flat(veil(color, strength * opacity))
     }
     let place = place_def(mut drawing, found)
-    drawing.known.push(.{ mark, series, place })
+    if shade.is_none() { drawing.known.push(.{ mark, series, place }) }
     .Defined(place)
 }
 

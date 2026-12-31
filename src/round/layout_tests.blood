@@ -275,3 +275,20 @@ test "a slice without an area writes no pattern" {
     let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
     assert !svg.contains("<pattern")
 }
+
+test "every ring of a sunburst has the pattern and the strength of its mark" {
+    let leaf = r#"{"name":"b","children":[{"name":"c","value":3}]}"#
+    let theme = sanguine.theme.Theme.preset()
+    for fill in ["{\"pattern\":\"dots\"}", "{\"gradient\":{\"stops\":[[0],[1,null,0.4]]}}"] {
+        let mark = "{\"type\":\"tree\",\"layout\":\"sunburst\",\"label\":false,\"fill\":${fill}}"
+        let file = "{\"data\":[${leaf}],\"marks\":[${mark}]}"
+        let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+        std.r#test.assert_eq("rings", sanguine.testing.count(svg, "fill=\"url(#"), 2)
+    }
+    // The rings differ by their shade alone, also in a theme with pale bars.
+    theme.bar.opacity = 0.3
+    let mark = r#"{"type":"tree","layout":"sunburst","label":false}"#
+    let file = "{\"data\":[${leaf}],\"marks\":[${mark}]}"
+    let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+    assert !svg.contains("fill-opacity")
+}
