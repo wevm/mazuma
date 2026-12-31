@@ -249,6 +249,58 @@ export type Entry = {
   readonly value: number
 }
 
+/** One value that a tooltip shows. */
+export type Reading = {
+  /** The place of the line that its point moves along, from 1. */
+  readonly line?: number | undefined
+  /** The word for the value. Without it, the series names it. */
+  readonly name?: string | undefined
+  /** The place of its row in the data, from 0. */
+  readonly row: number
+  /** The place of its series in the scene. */
+  readonly series?: number | undefined
+  /** The place of its shape in the picture, from 1. */
+  readonly shape?: number | undefined
+  /** The value as a text. */
+  readonly text: string
+  readonly value: number
+  /** The place of the value in pixels. */
+  readonly x: number
+  readonly y: number
+}
+
+/** A position that a reader can choose. */
+export type Stop = {
+  /** The position on the base axis, in units of the data. */
+  readonly at: number
+  /** Returns the values, and the words above them. A chart can have thousands of stops. */
+  readonly read: () => {
+    readonly readings: readonly Reading[]
+    readonly title: string
+    /** The sum of a stack. */
+    readonly total?: string | undefined
+  }
+  readonly x: number
+  readonly y: number
+}
+
+/** How a reader points at a chart without straight axes. */
+export type Round = {
+  /** What counts: the nearest angle, the nearest radius, or the shape below the pointer. */
+  readonly aim: 'angle' | 'radius' | 'shape'
+  /** The center and the radius of the circle. The radius is 0 without a circle. */
+  readonly center: readonly [x: number, y: number, radius: number]
+  /** Whether the last stop meets the first one. */
+  readonly isChain?: boolean | undefined
+  /** Whether a line from the center shows the position, as in a radar. */
+  readonly hasRule?: boolean | undefined
+  /** Whether a position holds several values. */
+  readonly isShared?: boolean | undefined
+  /** The number of stops in each ring of a chart with several pies, from the last ring on. */
+  readonly rings?: readonly number[] | undefined
+  readonly stops: readonly Stop[]
+}
+
 /** The two axes of a mark, and its values. */
 export type Source = [
   base: Track,
@@ -431,6 +483,8 @@ export type Scene = {
   press?: (event: KeyboardEvent) => void
   /** Space past the bars for their labels. Only the frame of `axes` reads it. */
   room?: { left: number; right: number }
+  /** The stops of a chart without straight axes. Its frame sets them. */
+  round?: Round | undefined
   readonly series: Series[]
   /** Runs after every mark. `runLate` adds a step. */
   settle?: () => void

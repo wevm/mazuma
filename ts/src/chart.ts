@@ -1,5 +1,5 @@
 /** @module A chart as an object. It holds its data, and the parts that draw it. */
-import type { Axis, Frame, Heading, Row, Scene, Sides, Theme } from './internal/types.js'
+import type { Axis, Frame, Heading, Reading, Row, Scene, Sides, Theme } from './internal/types.js'
 
 /**
  * A layer of a chart. `bar` and `line` make one. It reads the rows, and tells the axes what it
@@ -35,8 +35,31 @@ export type Chart = Heading & {
   readonly width?: number | undefined
 }
 
+/** One value at the active position. */
+export type Item = Omit<Reading, 'line' | 'name' | 'shape'> & {
+  readonly color: string
+  readonly name: string
+}
+
+/** The position that a reader points at. */
+export type Active = {
+  readonly index: number
+  /** The value nearest to the pointer, or the one that a key chose. */
+  readonly item: Item
+  readonly items: readonly Item[]
+  /** The name of the position, such as a month. */
+  readonly title: string
+  /** The sum of a stack. */
+  readonly total?: string | undefined
+  /** The place in pixels of the element. */
+  readonly x: number
+  readonly y: number
+}
+
 /** A chart on the page. The parts for a reader share it. */
 export type Stage = {
+  /** Returns the active position. The function `panel` sets it. */
+  active?: () => Active | undefined
   /** Draws the chart again, or another one. */
   readonly draw: (chart?: Chart) => void
   /** The distinct positions on the base axis, in order. The tooltip sets it. */
@@ -49,9 +72,10 @@ export type Stage = {
   scene: Scene
   /**
    * Moves to a position, or away from the chart with -1. It returns the words for a reader. The
-   * tooltip sets it, and a part after the tooltip can wrap it.
+   * tooltip sets it, and a part after the tooltip can wrap it. A wrapper passes every argument on.
+   * `row` is one value of the position, for a tooltip that marks it.
    */
-  select?: (index: number) => string
+  select?: (index: number, row?: number) => string
 }
 
 /** A part that responds to a reader. It returns a function that runs after each drawing. */
