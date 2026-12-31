@@ -34,4 +34,22 @@ export const cases: readonly Case[] = [
     modules: [...modules, 'around', 'internal/room'],
     name: 'bars with a panel for charts without straight axes',
   },
+  {
+    budget: 11_080,
+    code: bundleOf({ parts: [...parts, 'events'] }),
+    modules: [...modules, 'events', 'internal/owner'],
+    name: 'bars with a panel and with events',
+  },
+  {
+    budget: 11_340,
+    code: bundleOf({ parts: [...parts, 'names'] }),
+    modules: [...modules, 'internal/owner', 'names'],
+    name: 'bars with a panel and with names that respond',
+  },
+  {
+    budget: 5_960,
+    code: bundleOf({ parts: ['tooltip', 'keys', 'linked'] }).replace('linked()', "linked('sales')"),
+    modules: ['keys', 'linked', 'tooltip'],
+    name: 'linked bars with a tooltip and with keys',
+  },
 ]
