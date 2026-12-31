@@ -145,7 +145,7 @@ export function frame(scene: Scene, heading: Heading): () => void {
 
   scene.foot = edges.bottom
   let y = sides.top + edges.top
-  const rest = y + (pad + scene.below + edges.bottom)
+  const rest = y + (pad + scene.below) + edges.bottom
   scene.height ??= Math.max(
     natural(seats, sizes.row, width, rest), outside.least ? top + outside.least : 0,
   )
