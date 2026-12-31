@@ -294,6 +294,16 @@ test "a rounding error of a curve is zero, and a tiny number keeps its sign as a
     assert bars.out.contains(">0</text>")
 }
 
+test "a chart without values has no key number" {
+    let options = r#""summary":"total","data":[{"k":"a","v":null}]"#
+    for kind in ["bar", "line"] {
+        let mark = "{\"type\":\"${kind}\",\"x\":\"k\",\"y\":\"v\"}"
+        let blank = serve(["draw"], "{${options},\"marks\":[${mark}]}")?
+        assert blank.exit == 0
+        assert !blank.out.contains(">Total</text>")
+    }
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1

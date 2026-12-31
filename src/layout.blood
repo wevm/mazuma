@@ -446,11 +446,13 @@ pub fn place_header(
     if y == theme.space.padding { y } else { y + theme.space.header }
 }
 
-/// Returns the key number and its caption.
+/// Returns the key number and its caption. A chart without a value has none.
 pub fn summarize(
     chart: sanguine.chart.Chart, plan: Plan,
 ) -> Option<(str, str)> fails { sanguine.Error } {
-    if chart.summary is .Hidden || plan.entries.is_empty() { return .None }
+    let has_value = for entry in plan.entries { if entry.value.is_some() { break true } }
+        else { false }
+    if chart.summary is .Hidden || !has_value { return .None }
     let total = 0.0
     let last = 0.0
     let place = plan.places[plan.entries[0].mark]
