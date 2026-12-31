@@ -38,6 +38,7 @@ priv fn compose(
 ) -> sanguine.scene.Scene fails { sanguine.Error } {
     check_size(chart)?
     let plan = read_plan(chart)?
+    keep_colors(chart.color_order, mut plan.series)
     make_domains(chart, mut plan)?
     apply_zoom(chart, mut plan)?
     let scene = sanguine.scene.Scene {

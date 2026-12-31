@@ -10,7 +10,12 @@ priv struct Room { left: f64 = 0.0, right: f64 = 0.0, bottom: f64 = 0.0 }
 /// Returns whether the author chose the place of the labels.
 priv fn is_placed(mark: sanguine.chart.Mark) -> bool {
     let .Some(label) = mark.label else { return false }
-    label.position.is_some() || !label.text.is_empty()
+    is_fixed_place(label) || !label.text.is_empty()
+}
+
+/// Returns whether a label has a place that the author chose.
+priv fn is_fixed_place(label: sanguine.chart.Label) -> bool {
+    label.position.is_some() || label.spot.is_some()
 }
 
 /// Measures the value labels past the bars. A label above a bar uses the gap below the header.
@@ -26,7 +31,7 @@ priv fn label_room(
         if !(mark.kind is .Bar(_)) || !entry.is_outer { continue }
         if plan.tracks[value_track(place)].is_percent { continue }
         let .Some(label) = mark.label.clone() else { continue }
-        if label.position.is_some() { continue }
+        if is_fixed_place(label) { continue }
         let text = entry_text(chart, plan, i, label)?
         let width = sanguine.text.width(text, style.face()) + LABEL_GAP
         let grows = (entry.to >= entry.from) != plan.tracks[value_track(place)].options.is_reversed
@@ -168,7 +173,7 @@ priv fn label_entry(
     let position = label.position ?? (if !is_bar { .Top }
         else if place.is_upright { if grows { .Top } else { .Bottom } }
         else { if grows { .Right } else { .Left } })
-    if is_bar && label.position.is_none() {
+    if is_bar && !is_fixed_place(label) {
         // A label wider than its bar would touch the next one.
         let width = sanguine.text.width(text, style.face())
         let is_alone = plan.tracks[base_track(place)].slots.names.len() <= 1
@@ -250,7 +255,8 @@ priv fn label_rule(
     let format = read_format(chart, plan, spot.mark)?
     let text = fill_template(chart, spot.mark, spot.row, label.text, format, words)?
     let part = sanguine.scene.Part.RuleLabel
-    if label.position is .Some(position) {
+    if is_fixed_place(label) {
+        let position = label.position ?? .Center
         let rect = sanguine.scene.Rect {
             x: std.f64.min(line.x1, line.x2), y: std.f64.min(line.y1, line.y2),
             width: (line.x2 - line.x1).abs(), height: (line.y2 - line.y1).abs(),
@@ -314,6 +320,10 @@ pub fn push_label(
         .InsideBottomRight => (.End, right, low),
     }
     let is_outside = position is .Top | .Bottom | .Left | .Right
+    if label.spot is .Some(own) {
+        spot = (anchor_of(own.anchor), rect.x + own.x, rect.y + own.y)
+        is_outside = own.x < 0.0 || own.x > rect.width || own.y < 0.0 || own.y > rect.height
+    }
     let x = spot.1 + label.dx
     let y = spot.2 + label.dy
     let box: Option<sanguine.scene.Rect> = .None
@@ -325,8 +335,12 @@ pub fn push_label(
     scene.texts.push(.{
         part, anchor: spot.0, x, y, text: text.clone(), rotate: label.rotate,
         behind: if is_outside { .Card } else { behind }, box,
-        box_opacity: label.background ?? 1.0, is_optional: label.position.is_none(),
+        box_opacity: label.background ?? 1.0, is_optional: !is_fixed_place(label),
     })
+}
+
+priv fn anchor_of(align: sanguine.chart.Align) -> sanguine.scene.Anchor {
+    match align { .Start => .Start, .Middle => .Middle, .End => .End }
 }
 
 /// The space of a text on the card.

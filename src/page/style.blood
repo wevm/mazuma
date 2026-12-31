@@ -61,9 +61,19 @@ priv const ZOOM_RULES: [str; 17] = [
     ".sg-reset:after{content:\"\";position:absolute;inset:-8px}",
 ]
 
+/// The look of a legend that responds. Only such a chart carries these rules.
+priv const NAME_RULES: [str; 6] = [
+    ".sg-names{position:absolute;inset:0;pointer-events:none}",
+    ".sg-names button{position:absolute;margin:0;padding:0;border:0;background:none;outline:none}",
+    ".sg-names button{pointer-events:auto;cursor:pointer;border-radius:6px}",
+    ".sg-names :focus-visible{outline:2px solid var(--sg-label);outline-offset:1px}",
+    ".sanguine>svg>*{transition:opacity var(--sg-fade)}",
+    ".sanguine>svg>.sg-pale{opacity:calc(1 - var(--sg-veil))!important}",
+]
+
 /// Appends the rules of the default theme. Charts on one page share them, so another theme adds
 /// its own rules and never changes these. `own` holds the rules of such a theme.
-priv fn push_style(mut out: std.bytes.Bytes, own: str, has_zoom: bool) {
+priv fn push_style(mut out: std.bytes.Bytes, own: str, chart: sanguine.chart.Chart) {
     let preset = sanguine.theme.Theme.preset()
     out.push_str("<style>.sanguine{position:relative;")
     push_values(mut out, preset)
@@ -71,10 +81,11 @@ priv fn push_style(mut out: std.bytes.Bytes, own: str, has_zoom: bool) {
     for rule in RULES { out.push_str(rule) }
     out.push_str(".sg-panel{font:13px/18px ${preset.fonts.text.css()}}")
     out.push_str(".sg-panel b{font-family:${preset.fonts.number.css()}}")
-    if has_zoom {
+    if chart.zoom.is_some() {
         for rule in ZOOM_RULES { out.push_str(rule) }
         out.push_str(".sg-zoom{font:13px/18px ${preset.fonts.text.css()}}")
     }
+    if needs_parts(chart) { for rule in NAME_RULES { out.push_str(rule) } }
     out.push_str("${own}</style>")
 }
 

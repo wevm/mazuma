@@ -35,7 +35,7 @@ function pack(tools: Page.Tools, page: Page.Page): Packed {
   const axes: Record<string, unknown> = { ...whole.axes }
   for (const { name, type } of page.client!.data().axes)
     axes[name] = { type, ...(axes[name] as object | undefined) }
-  const { data: _, ...rest } = JSON.parse(json)
+  const { data: _, ...rest } = JSON.parse(tools.extend(page, json))
   const next = {
     chart,
     json: JSON.stringify({ ...rest, axes }),

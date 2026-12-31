@@ -154,7 +154,8 @@ function sunburst(chart: Recorded, inner: number, outer: number, keys: Row = {})
   return tree(chart, { ...circle, end: 360, layout: 'sunburst', padding: 2, start: 0, ...keys })
 }
 
-const positions = [
+const positions: readonly (string | readonly [number, number])[] = [
+  [120, 120],
   'center',
   'right',
   'inside_right',
@@ -207,7 +208,10 @@ const charts: Readonly<Record<string, Convert>> = {
     marks: positions.map((position) => ({
       direction: 'up',
       end: 'point',
-      label: { offset: 5, position, text: toCamel(position) },
+      label:
+        typeof position === 'string'
+          ? { offset: 5, position, text: toCamel(position) }
+          : { anchor: 'end', position, text: 'custom' },
       type: 'funnel',
       value: 'value',
     })),
@@ -340,6 +344,12 @@ const charts: Readonly<Record<string, Convert>> = {
     const plot = [6, 6, chart.plot[2] - 12, chart.plot[3] - 12] as const
     return tree({ ...chart, plot }, { gap: 6, padding: 6, value: 'size' })
   },
+  // The example fixes the radius in pixels.
+  ZIndexLayer__ShadowDomExample: (chart) =>
+    one({
+      label: { offset: 20, position: 'outside', text: '{name} {percent}' },
+      outer: 100 / half({ ...chart, height: chart.plot[3], width: chart.plot[2] }),
+    })(chart),
 }
 
 /** Returns the charts of a recording. */

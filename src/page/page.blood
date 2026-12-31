@@ -13,6 +13,8 @@ pub struct Picture {
     pub places: Vec<f64>
     /// More data for the client as JSON, or an empty text.
     pub extra: str = ""
+    /// What each shape shows, in the order of the picture. Only a chart with events needs it.
+    pub parts: Vec<Part> = []
 }
 
 /// Writes the chart in one element. The JSON in it holds data only, and no browser runs it. A
@@ -36,6 +38,14 @@ pub fn write_page(
         })
     }
     let picture = Picture { scene, drawing, places }
+    if needs_parts(chart) {
+        for i in 0..picture.scene.items.len() {
+            let .Some(place) = picture.drawing.places[i] else { continue }
+            let item = picture.scene.items[i]
+            let .Some(owner) = owner_of(item) else { continue }
+            picture.parts.push(.{ place, mark: owner.0, series: owner.1, row: row_of(item) })
+        }
+    }
     if is_complete { return write_picture(chart, theme, look, picture) }
     let out = sanguine.svg.write(picture.drawing, look)
     out.push_bytes(write_data(chart, theme, picture, look))
@@ -50,7 +60,7 @@ pub fn write_picture(
     let out = std.bytes.Bytes.new()
     let own = describe_theme(theme, chart.zoom.is_some())
     push_head(mut out, chart, theme, look, own.0)
-    push_style(mut out, own.1, chart.zoom.is_some())
+    push_style(mut out, own.1, chart)
     out.push_bytes(sanguine.svg.write(picture.drawing, look))
     out.push_str("<script type=\"application/json\">")
     out.push_bytes(write_data(chart, theme, picture, look))
@@ -136,6 +146,7 @@ priv fn write_data(
         return w.finish()
     }
     if chart.sync is .Some(sync) { write_sync(mut w, sync, probe.stops) }
+    write_reactions(mut w, chart, picture, first)
     w.key("motion")
     write_pixels(mut w, [theme.motion.pointer_s, theme.motion.key_s])
     w.word("label", scene.description)
@@ -204,7 +215,7 @@ priv fn write_series(
         let symbol = match scene.series[i].sample {
             .Box | .Ramp => sanguine.chart.Symbol.Square,
             .Dot(own) => own,
-            .Line => sanguine.layout.series_symbol(i),
+            .Line => scene.series[i].symbol(i),
         }
         w.text(outline_text(symbol))
         write_paint(mut w, theme.series(scene, i))

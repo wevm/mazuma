@@ -1,0 +1,126 @@
+/// Reads what only a host that reacts to a reader uses, and the places of labels in pixels.
+namespace sanguine.chart
+
+/// The largest number of names in `color_order`.
+priv const NAMES_MAX: u64 = 1_024
+
+priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Error } {
+    let .Some(value) = r.json("tooltip") else { return Tooltip {} }
+    if value is .Bool { value: is_shown } { return Tooltip { is_hidden: !is_shown } }
+    let own = sanguine.reader.Reader.open(value, "tooltip", [
+        "active", "axis", "cursor", "keys", "mode", "order", "target", "trigger",
+    ])?
+    let tooltip = Tooltip {
+        axis: own.text("axis")?, has_keys: own.flag("keys")? ?? true,
+        is_click: own.choice("trigger", ["click", "hover"])? == Option.Some(0),
+        order: match own.choice("order", ["name", "value"])? {
+            .None => .Auto,
+            .Some(0) => .Name,
+            .Some(_) => .Value,
+        },
+        target: match own.choice("target", ["card", "mark", "plot"])? {
+            .None | .Some(0) => .Card,
+            .Some(1) => .Mark,
+            .Some(_) => .Plot,
+        },
+    }
+    if own.number("active", 0.0, sanguine.table.ROWS_MAX.to_f64())? is .Some(row) {
+        tooltip.active = .Some(row.to_u64())
+    }
+    if own.text("mode")? is .Some(name) {
+        tooltip.reach = match name {
+            "mark" => .Mark,
+            "shared" => .Shared,
+            _ => { fail own.refuse("mode", "expected mark or shared") }
+        }
+    }
+    let cursors = "expected band, cross, rule, true, or false"
+    tooltip.cursor = match own.json("cursor") {
+        .None => .Auto,
+        .Some(.Bool { value: is_shown }) => if is_shown { .Auto } else { .Hidden },
+        .Some(.Str { value: name }) => match name {
+            "band" => .Band,
+            "cross" => .Cross,
+            "rule" => .Rule,
+            _ => { fail own.refuse("cursor", cursors) }
+        }
+        .Some(_) => { fail own.refuse("cursor", cursors) }
+    }
+    tooltip
+}
+
+/// Reads the place of the legend, and whether its names respond.
+priv fn read_legend(
+    r: sanguine.reader.Reader, mut chart: Chart,
+) fails { sanguine.Error } {
+    let places = "expected top, right, bottom, left, or false"
+    if r.json("legend") is .Some(.Object { .. }) {
+        let .Some(value) = r.json("legend") else { return }
+        let own = sanguine.reader.Reader.open(value, "legend", ["focus", "side"])?
+        chart.has_focus = own.flag("focus")? ?? false
+        let side = own.choice("side", ["bottom", "left", "right", "top"])?
+        chart.legend = match side {
+            .None => .Auto,
+            .Some(0) => .Bottom,
+            .Some(1) => .Left,
+            .Some(2) => .Right,
+            .Some(_) => .Top,
+        }
+        return
+    }
+    chart.legend = match r.json("legend") {
+        .None => .Auto,
+        .Some(.Bool { value }) => if value { .Auto } else { .Hidden },
+        .Some(.Str { value }) => match value {
+            "bottom" => .Bottom,
+            "left" => .Left,
+            "right" => .Right,
+            "top" => .Top,
+            _ => { fail r.refuse("legend", places) }
+        }
+        .Some(_) => { fail r.refuse("legend", places) }
+    }
+}
+
+/// Reads the names that keep their place in the palette.
+priv fn read_color_order(r: sanguine.reader.Reader) -> Vec<str> fails { sanguine.Error } {
+    let .Some(items) = r.list("color_order")? else { return [] }
+    if items.len() > NAMES_MAX {
+        fail r.refuse("color_order", "expected ${NAMES_MAX} names or fewer")
+    }
+    let names: Vec<str> = []
+    for item in items {
+        let .Str { value: name } = item else { fail r.refuse("color_order", "expected names") }
+        names.push(name.clone())
+    }
+    assert names.len() == items.len()
+    assert names.len() <= NAMES_MAX
+    names
+}
+
+/// Reads the start, the middle, or the end.
+priv fn read_align(
+    r: sanguine.reader.Reader, key: str, preset: Align,
+) -> Align fails { sanguine.Error } {
+    assert !key.is_empty()
+    match r.choice(key, ["end", "middle", "start"])? {
+        .None => preset,
+        .Some(0) => .End,
+        .Some(1) => .Middle,
+        .Some(_) => .Start,
+    }
+}
+
+/// Reads a position in pixels, or `.None` for the name of a position.
+pub fn read_spot(r: sanguine.reader.Reader) -> Option<Spot> fails { sanguine.Error } {
+    let anchor = read_align(r, "anchor", .Start)?
+    let .Some(.List { items }) = r.json("position") else {
+        if r.json("anchor").is_none() { return .None }
+        fail r.refuse("anchor", "an anchor needs a position in pixels")
+    }
+    let place = read_pair(items.view_of(), r.place("position"))?
+    if !(place.0.abs() <= PX_MAX && place.1.abs() <= PX_MAX) {
+        fail r.refuse("position", "expected pixels from -4096 to 4096")
+    }
+    .Some(.{ x: place.0, y: place.1, anchor })
+}

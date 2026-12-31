@@ -34,7 +34,9 @@ export function read(name: string) {
     const own = isRadar ? Moves.toCharts(radar!)[0]! : (Convert.convert(chart) as unknown as Chart)
     const places = hovers[name]![i] ?? []
     if (!places[0]) return []
-    return [{ chart: { ...own, tooltip: true } as Chart, hovers: places, width: chart.width }]
+    // Each line of one example has an x axis of its own, and the tooltip follows the first one.
+    const tooltip = name === 'XAxis__MultiXAxisExample' ? { axis: 'x' } : true
+    return [{ chart: { ...own, tooltip } as Chart, hovers: places, width: chart.width }]
   })
 }
 

@@ -34,6 +34,8 @@ pub struct Label {
     /// A template such as `{name} {percent}`. An empty one takes the words of the mark.
     pub text: str = ""
     pub place: Place = Place.Auto
+    /// A place in pixels, for a stage of a funnel.
+    pub spot: Option<sanguine.chart.Spot> = .None
     /// The distance from the shape in pixels.
     pub offset: Option<f64> = .None
     pub dx: f64 = 0.0

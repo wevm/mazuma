@@ -46,6 +46,12 @@ function expected(mark: Mark): Shape[] {
   const geometry = mark.geometry as Record<string, number> | undefined
   if (mark.kind === 'referenceLine' && geometry)
     return [{ kind: 'rule', numbers: ['x1', 'y1', 'x2', 'y2'].map((key) => geometry[key] ?? 0) }]
+  if (mark.kind === 'error')
+    return mark.segments!.flatMap(({ x1, x2, y1, y2 }) => {
+      // The ends of an error bar without a width have no length.
+      const isPoint = x1 === x2 && y1 === y2
+      return isPoint ? [] : [{ kind: 'rule', numbers: [x1, y1, x2, y2] }]
+    })
   if (mark.kind === 'referenceDot' && geometry)
     return [{ kind: 'dot', numbers: ['cx', 'cy', 'r'].map((key) => geometry[key] ?? 0) }]
   if (mark.kind === 'referenceArea') {

@@ -45,10 +45,20 @@ pub enum Position {
     InsideTopLeft, InsideTopRight, InsideBottomLeft, InsideBottomRight,
 }
 
+/// The end of a text, or of a band, that lies at a place.
+@derive(Copy, Eq)
+pub enum Align { Start, Middle, End }
+
+/// A place in pixels from the top left corner of a mark. The words of a label stand on it.
+@derive(Copy)
+pub struct Spot { pub x: f64, pub y: f64, pub anchor: Align = Align.Start }
+
 /// Text beside a mark.
 pub struct Label {
     /// A template such as `{name}: {value}`. An empty template writes the value.
     pub text: str = ""
+    /// A place that replaces the one of `position`.
+    pub spot: Option<Spot> = .None
     /// Without a position, the label goes past the end of its mark.
     pub position: Option<Position> = .None
     pub dx: f64 = 0.0
@@ -116,6 +126,8 @@ pub struct Text {
 pub struct Rule {
     /// The length of a short line across each end, as in an error bar.
     pub cap: f64 = 0.0
+    /// The place of a rule on a name: the start, the middle, or the end of its band.
+    pub align: Align = Align.Middle
 }
 
 pub enum Kind { Area(Line), Bar(Bar), Cell, Dot(Dot), Line(Line), Rule(Rule), Text(Text) }
@@ -249,14 +261,42 @@ pub enum Reach {
 @derive(Copy, Eq)
 pub enum Cursor { Auto, Band, Cross, Hidden, Rule }
 
+/// The part of a chart that answers a pointer.
+@derive(Copy, Eq)
+pub enum Target {
+    /// The whole card. The nearest value answers.
+    Card
+    /// The shapes alone.
+    Mark
+    /// The area of the marks. The nearest value answers.
+    Plot
+}
+
+/// The order of the values at one position.
+@derive(Copy, Eq)
+pub enum Order {
+    /// The marks decide.
+    Auto
+    Name
+    /// The largest value comes first.
+    Value
+}
+
 /// How a host that can react shows the value under the pointer. A picture ignores it.
-@derive(Copy)
 pub struct Tooltip {
     pub reach: Reach = Reach.Auto
     pub cursor: Cursor = Cursor.Auto
     /// The row that is active before a reader points at the chart.
     pub active: Option<u64> = .None
     pub is_hidden: bool = false
+    /// The base axis with the positions. A mark on another one then shows the value of its row.
+    pub axis: Option<str> = .None
+    /// Whether the arrow keys move the active position.
+    pub has_keys: bool = true
+    /// Whether a click opens the tooltip, and not the pointer alone.
+    pub is_click: bool = false
+    pub order: Order = Order.Auto
+    pub target: Target = Target.Card
 }
 
 /// The directions that a reader can enlarge.
@@ -345,11 +385,17 @@ pub struct Chart {
     pub height: Option<f64> = .None
     pub margin: Option<Margin> = .None
     pub legend: Legend = Legend.Auto
+    /// Whether a name in the legend makes the other series pale.
+    pub has_focus: bool = false
+    /// Whether a host needs to know the mark of each shape.
+    pub has_events: bool = false
     pub corners: Corners = Corners {}
     /// The theme of the chart as JSON, in place of the default one.
     pub theme: Option<std.json.Value> = .None
     /// Colors in place of the palette of the theme.
     pub colors: Vec<sanguine.paint.Ink> = []
+    /// Names in the order of the palette. A series with one of them has the color of its place.
+    pub color_order: Vec<str> = []
     /// The gradients and the patterns of the marks.
     pub textures: Vec<sanguine.paint.Texture> = []
     pub tooltip: Tooltip = Tooltip {}

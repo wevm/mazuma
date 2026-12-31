@@ -6,7 +6,7 @@
 import type { Chart, Mark } from '../chart.js'
 import type { Reading } from './data.js'
 import { clamp, mark, set } from './dom.js'
-import { findRoom, neighbor } from './room.js'
+import { findRoom, findShapes, neighbor } from './room.js'
 import { readings, type Stage, scale, stop } from './stage.js'
 import { nearest, type Target, toDrawing } from './target.js'
 
@@ -20,24 +20,12 @@ function toVector(stage: Stage, x: number, y: number): Vector {
   return [x - cx, y - cy]
 }
 
-/** Returns the places of the shapes below a pointer, the topmost one first. */
-function findShapes(stage: Stage, event: MouseEvent): readonly number[] {
-  const { svg } = stage
-  const host = svg.getRootNode() as Document
-  const places = [...svg.children]
-  return host.elementsFromPoint(event.clientX, event.clientY).flatMap((element) => {
-    let shape: Element | null = element
-    while (shape && shape.parentElement !== (svg as Element)) shape = shape.parentElement
-    return shape ? [places.indexOf(shape)] : []
-  })
-}
-
 /** Finds the stop that a pointer means. A place between the shapes means the nearest one. */
 export function fromPoint(stage: Stage, event: MouseEvent): Target {
   const { stops } = stage.data
   const { aim } = wheel(stage)
   const [x, y] = toDrawing(stage, event)
-  const shapes = findShapes(stage, event)
+  const shapes = findShapes(stage, event.clientX, event.clientY)
   const far = ([, , , , left, top]: Reading) => Math.hypot(left - x, top - y)
 
   if (aim === 'shape') {
@@ -74,6 +62,7 @@ export function fromKey(stage: Stage, key: string): Target | undefined {
   if (at === null) return [0, null]
   if (!data.shared) {
     if (!wheel(stage).chain) return [neighbor(stage, dx, dy), null]
+    if (wheel(stage).rings) return [turn(stage, at, dx, dy), null]
     // Slices follow each other around the circle, and the last one meets the first one.
     return [(at + dx + dy + last + 1) % (last + 1), null]
   }
@@ -82,6 +71,25 @@ export function fromKey(stage: Stage, key: string): Target | undefined {
   const next = (at + dx + dy + last + 1) % (last + 1)
   const most = data.stops[next]![4].length - 1
   return [next, row === null || !most ? null : Math.min(row, most)]
+}
+
+/** Moves around a ring with the level arrows, and to another ring with the upright ones. */
+function turn(stage: Stage, at: number, dx: number, dy: number): number {
+  const { stops } = stage.data
+  const { rings = [] } = wheel(stage)
+  const firsts = rings.map((_, i) => rings.slice(0, i).reduce((sum, count) => sum + count, 0))
+  const own = firsts.findLastIndex((first) => first <= at)
+  if (dx) return firsts[own]! + ((at - firsts[own]! + dx + rings[own]!) % rings[own]!)
+  const next = clamp(own + dy, 0, rings.length - 1)
+  if (next === own) return at
+  // The next ring answers with the slice at the same angle.
+  const toAngle = ([x, y]: readonly [number, number, ...unknown[]]) => {
+    const [left, top] = toVector(stage, x, y)
+    return Math.atan2(top, left)
+  }
+  const angle = toAngle(stops[at]!)
+  const others = stops.slice(firsts[next], firsts[next]! + rings[next]!)
+  return firsts[next]! + nearest(others, (stop) => -Math.cos(toAngle(stop) - angle))
 }
 
 /** Returns the goal for the active stop: the end of the cursor, and the corner of the panel. */

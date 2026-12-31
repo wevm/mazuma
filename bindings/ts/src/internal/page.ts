@@ -26,6 +26,8 @@ export type Options = Omit<Client.attach.Options, 'motion'> &
 /** The module `redraw.ts`, with the core and the functions of an application. */
 export type Tools = Pick<typeof Core, 'draw' | 'isReady' | 'loadFor' | 'pack'> &
   Pick<typeof Custom, 'apply' | 'read' | 'split'> & {
+    /** Adds to the JSON of a chart what the page knows about it. */
+    readonly extend: (page: Page, json: string) => string
     readonly run: (page: Page) => Promise<void>
   }
 
@@ -44,6 +46,8 @@ export type Page = {
   /** Loads what draws a chart. */
   readonly load: () => Promise<Tools>
   isGone?: boolean
+  /** The name at each place of the palette. A name keeps its color when the data changes. */
+  names?: readonly string[] | undefined
   /** Tells the linked charts about a range. */
   link?: (zoomed: Client.Zoomed) => void
   readonly options: Options

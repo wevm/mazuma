@@ -40,7 +40,8 @@ export type Way = {
   readonly find: (stage: Stage) => readonly number[]
   /** Returns where a key leads, or nothing for another key. */
   readonly fromKey: (stage: Stage, key: string) => Target | undefined
-  readonly fromPoint: (stage: Stage, event: MouseEvent) => Target
+  /** Returns the stop that a pointer means, or `null` for a place without one. */
+  readonly fromPoint: (stage: Stage, event: MouseEvent) => Target | null
   /** Adds what the active marks need above the veil. */
   readonly lift?: (stage: Stage) => void
   /** Opens what an event means, and returns whether there is something to open. */

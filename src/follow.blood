@@ -1,0 +1,63 @@
+/// Joins marks on several base axes, and puts the values at one position in order.
+namespace sanguine.layout
+
+/// Returns the first mark on the axis that the tooltip follows, or `.None` without such an axis.
+priv fn find_axis(
+    chart: sanguine.chart.Chart, plan: Plan,
+) -> Option<u64> fails { sanguine.Error } {
+    let .Some(name) = chart.tooltip.axis else { return .None }
+    for m in 0..chart.marks.len() {
+        if !is_read(chart.marks[m]) { continue }
+        if plan.tracks[base_track(plan.places[m])].options.name == name { return .Some(m) }
+    }
+    fail refuse("tooltip.axis", "'${name}' is not the base axis of a mark")
+}
+
+/// Returns the position of each row on an axis in units of the data, or NaN for a row without one.
+/// A row without a value has a position as well.
+priv fn list_steps(plan: Plan, base: u64) -> Vec<f64> {
+    let count: u64 = 0
+    for entry in plan.entries { count = std.num.max(count, entry.row + 1) }
+    let steps = Vec.filled(count, std.f64.NAN)
+    for entry in plan.entries {
+        if base_track(plan.places[entry.mark]) == base { steps[entry.row] = entry.base }
+    }
+    assert steps.len() <= sanguine.table.ROWS_MAX
+    steps
+}
+
+/// Moves the values of other base axes to the position of their row. Such a value has no shape at
+/// that position, so a host marks its own place. A row without a position leaves with NaN.
+priv fn join_rows(plan: Plan, base: u64, frame: Frame, mut found: Vec<Found>) {
+    let steps = list_steps(plan, base)
+    for i in 0..found.len() {
+        let mark = found[i].readings[0].mark
+        let row = found[i].readings[0].row
+        if base_track(plan.places[mark]) == base { continue }
+        let at = if row < steps.len() { steps[row] } else { std.f64.NAN }
+        found[i].along = frame.scales[base].px(at)
+        found[i].value = at
+        for k in 0..found[i].readings.len() { found[i].readings[k].item = .None }
+        if !at.is_nan() { found[i].title = position_name(plan.tracks[base], at) }
+    }
+}
+
+/// Puts the values at one position in the order that the author chose.
+priv fn sort_group(
+    order: sanguine.chart.Order, plan: Plan, found: [Found], group: [u64],
+) -> Vec<u64> {
+    if order is .Auto { return group.to_vec() }
+    let keys: Vec<(f64, f64)> = []
+    for i in group {
+        let key = -found[i].readings[0].value
+        if order is .Name {
+            // A name comes after each name that is smaller than it.
+            key = 0.0
+            let own = found[i].readings[0].series ?? 0
+            for other in plan.series { if other.name < plan.series[own].name { key += 1.0 } }
+        }
+        keys.push((key, 0.0))
+    }
+    assert keys.len() == group.len
+    [group[place] for place in sanguine.order.rank(keys)]
+}

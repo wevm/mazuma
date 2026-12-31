@@ -18,13 +18,12 @@ const hasTooltip = ({ charts }: Recording) =>
 /** The examples whose tooltip shows a number. */
 export const pointed = recordings.filter(hasTooltip).map(({ name }) => name)
 
-/**
- * The examples whose tooltip follows the keys. The funnel of Recharts stays at its first stage, and
- * the pie with two rings starts at the second ring. Sanguine reaches each shape of both.
- */
+/** The examples whose tooltip opens with the focus. */
 export const pressed = [
+  'FunnelChart__FunnelChartExample',
   'PieChart__NightingaleChart',
   'PieChart__PieWithGradient',
+  'PieChart__TwoLevelPieChart',
   'RadialBarChart__SimpleRadialBarChart',
   'RadialBarChart__WindRoseChart',
 ]
@@ -33,7 +32,9 @@ export const pressed = [
 export function read(name: string) {
   const recorded = recordings.find((recording) => recording.name === name)?.charts[0]
   if (!recorded) throw new Error(`No recording has the name ${name}.`)
-  const chart = { ...Charts.convert(name, recorded)[0], tooltip: true } as unknown as Chart
+  // The funnel of Recharts stays at its first stage, and the arrow keys do nothing.
+  const tooltip = name === 'FunnelChart__FunnelChartExample' ? { keys: false } : true
+  const chart = { ...Charts.convert(name, recorded)[0], tooltip } as unknown as Chart
   return { chart, recorded }
 }
 

@@ -3,9 +3,10 @@
  * the other charts of the group follow. A chart that follows sends nothing, so no loop can start.
  * @module
  */
-import type { Active, Zoomed } from './client.js'
+import type { Zoomed } from './client.js'
 import type { Data } from './data.js'
 import type { Page } from './page.js'
+import type { Active } from './pointed.js'
 import { nearest } from './target.js'
 
 /** One end of a range: its value, its share of the axis, and its name on a category axis. */

@@ -57,6 +57,8 @@ export type Round = {
   readonly doors?: readonly (readonly [box: Box, way: Route])[]
   /** The place of the tree among the marks. */
   readonly mark?: number
+  /** The number of stops in each ring of a chart with several pies, from the last ring on. */
+  readonly rings?: readonly number[]
 }
 
 /** The group of a chart. `at` holds the position of each stop on the base axis. */
@@ -67,6 +69,27 @@ export type Sync = {
   readonly group: string
   readonly match: 'index' | 'nearest' | 'value'
 }
+
+/** What differs from a tooltip that follows a pointer. `src/page/react.blood` writes it. */
+export type Reach = {
+  /** Whether a click opens the tooltip. */
+  readonly click: 0 | 1
+  /** Whether the arrow keys move it. */
+  readonly keys: 0 | 1
+  readonly target: 'card' | 'mark' | 'plot'
+}
+
+/**
+ * A run of shapes: the place of the first one, their number, the mark, the series, and the row of
+ * the first one. The next shape shows the next row. -1 stands for none.
+ */
+export type Run = readonly [
+  place: number,
+  count: number,
+  mark: number,
+  series: number,
+  row: number,
+]
 
 /** What a reader can enlarge. `src/page/zoom.blood` writes it. */
 export type Zoom = {
@@ -107,15 +130,32 @@ export type Data = {
   readonly band: number
   readonly cursor: 'band' | 'cross' | 'none' | 'rule'
   readonly fluid: 0 | 1
+  /** Whether a name in the legend makes the other series pale. */
+  readonly focus?: 0 | 1
   /** Texts above the plot. A negative place always steps aside for the tooltip. */
   readonly head: readonly number[]
+  /** The place of each series in the palette, when the chart has `color_order`. */
+  readonly hues?: readonly number[]
   readonly label: string
   /** Whether the stops follow each other from left to right. */
   readonly level: 0 | 1
+  /** Whether the chart has a part that loads later. */
+  readonly more?: 1
   /** Seconds that the parts take to follow a pointer, and to follow a key. */
   readonly motion: readonly [point: number, key: number]
+  /** The place of each name in the legend, after its series. */
+  readonly names?: readonly (readonly [
+    series: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ])[]
   readonly panel: 0 | 1
+  /** What each shape shows. Only a chart with events or a legend that responds has them. */
+  readonly parts?: readonly Run[]
   readonly plot: readonly [x: number, y: number, width: number, height: number]
+  readonly reach?: Reach
   readonly round?: Round
   readonly series: readonly (readonly [name: string, outline: string, ink: Ink])[]
   readonly shared: 0 | 1

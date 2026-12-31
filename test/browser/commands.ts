@@ -30,7 +30,7 @@ declare module 'vitest/browser' {
 
 /** One action of a mouse, or of a key that a reader holds. */
 export type MouseAction =
-  | readonly ['down' | 'up']
+  | readonly ['context' | 'double' | 'down' | 'up']
   | readonly ['move' | 'wheel', x: number, y: number]
   | readonly ['press' | 'release', key: string]
 
@@ -66,6 +66,15 @@ const mouse: BrowserCommand<[string, readonly MouseAction[]]> = async (
   const { keyboard, mouse } = context.page
   const [left, top] = await find(context, selector, 0, 0)
   for (const [kind, x, y] of actions) {
+    if (kind === 'context') {
+      await mouse.down({ button: 'right' })
+      await mouse.up({ button: 'right' })
+    }
+    if (kind === 'double')
+      for (const clickCount of [1, 2]) {
+        await mouse.down({ clickCount })
+        await mouse.up({ clickCount })
+      }
     if (kind === 'down') await mouse.down()
     if (kind === 'move') await mouse.move(left + Number(x), top + Number(y))
     if (kind === 'press') await keyboard.down(String(x))

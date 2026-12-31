@@ -6,6 +6,8 @@ import type { Chart, Range, Ranges } from '../chart.js'
 import type * as Client from '../internal/client.js'
 import type * as Core from '../internal/core.js'
 import type * as Custom from '../internal/custom.js'
+import type * as Page from '../internal/page.js'
+import type { Active, Handlers, Pointed } from '../internal/pointed.js'
 import * as View from '../internal/view.js'
 import * as Scale from '../scale.js'
 
@@ -17,7 +19,7 @@ type Plot = {
 }
 
 type State = {
-  readonly active: Client.Active | null
+  readonly active: Active | null
   readonly view: View.View
   /** The width of the element in pixels. */
   readonly width: number
@@ -66,7 +68,9 @@ function describe(chart: Chart | string, slots: readonly Slot[]): string {
 
 /** Keeps the chart in the element `host`, and returns what the last drawing left there. */
 function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement | null>) {
-  const { appearance, chart, html, json, range } = props
+  const { appearance, chart, html, json, on, range } = props
+  // The chart listens to these events only, so another one needs a new start.
+  const events = Object.keys(on ?? {}).sort().join()
   const drawn = React.useRef({ chart, json, looks: '' })
   const latest = React.useRef(props)
   // The marks with functions. A picture from a server does not list them.
@@ -74,7 +78,11 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
   const [state, setState] = React.useState<State | null>(null)
   latest.current = props
   const show = (view: View.View) =>
-    setState({ active: view.active(), view, width: host.current?.clientWidth ?? 0 })
+    {
+    // A chart with an own width can be narrower than its host.
+    const root = host.current?.querySelector('.sanguine')
+    setState({ active: view.active(), view, width: root?.clientWidth ?? 0 })
+  }
 
   const keep = (view: () => View.View, found: readonly Custom.Slot[] | undefined) => {
     const picture = host.current?.querySelector('.sanguine>svg')
@@ -92,25 +100,14 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
   }
 
   useDrawing(() => {
-    // Without a tooltip and a listener, the chart is a picture, and no key stops at it.
-    const { chart, children, json, onClick, onHover } = latest.current
-    const follow = (active: Client.Active | null) => {
-      latest.current.onHover?.(active)
-      if (latest.current.children) show(view)
-    }
+    const { chart, json } = latest.current
     drawn.current = { chart, json, looks: '' }
     const view = View.create(host.current!, {
+      ...listen(latest, () => show(view)),
       appearance,
       chart,
       motion: () => latest.current.motion,
-      onClick: onClick && ((...event) => latest.current.onClick?.(...event)),
       onDraw: (found) => keep(() => view, found),
-      onHover: children || onClick || onHover ? follow : undefined,
-      onMotion: (moving) => latest.current.onMotion?.(moving),
-      onZoom: (zoomed) => {
-        latest.current.onZoom?.(zoomed)
-        if (latest.current.children) show(view)
-      },
       toText: () => '',
     })
     // The module for zoom arrives after the picture, and it knows the range.
@@ -120,7 +117,7 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
       // React owns the shapes inside a picture of the browser, and it removes them now.
       if (!html) host.current?.replaceChildren()
     }
-  }, [appearance, html])
+  }, [appearance, events, html])
 
   useDrawing(() => {
     const last = drawn.current
@@ -134,6 +131,30 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
 
   useRange(range, state)
   return { slots, state }
+}
+
+/** Returns listeners that call the ones of the last render. `show` draws the children again. */
+function listen(latest: React.RefObject<Interactive.Props>, show: () => void): Page.Options {
+  const { children, on, onClick, onHover, onLegend } = latest.current
+  const follow = (active: Active | null) => {
+    latest.current.onHover?.(active)
+    if (latest.current.children) show()
+  }
+  const names = Object.keys(on ?? {}) as (keyof Handlers)[]
+  const run = (name: keyof Handlers) => (pointed: Pointed, event: never) =>
+    (latest.current.on?.[name] as ((...args: unknown[]) => void) | undefined)?.(pointed, event)
+  return {
+    on: on && Object.fromEntries(names.map((name) => [name, run(name)])),
+    onClick: onClick && ((...event) => latest.current.onClick?.(...event)),
+    // Without a tooltip and a listener, the chart is a picture, and no key stops at it.
+    onHover: children || onClick || onHover ? follow : undefined,
+    onLegend: onLegend && ((...event) => latest.current.onLegend?.(...event)),
+    onMotion: (moving) => latest.current.onMotion?.(moving),
+    onZoom: (zoomed) => {
+      latest.current.onZoom?.(zoomed)
+      if (latest.current.children) show()
+    },
+  }
 }
 
 /** Moves the chart when the application sets another range. */
@@ -192,7 +213,7 @@ function useState(): State {
 }
 
 /** Returns the position that the reader points at, or `null`. */
-export function useActive(): Client.Active | null {
+export function useActive(): Active | null {
   return useState().active
 }
 

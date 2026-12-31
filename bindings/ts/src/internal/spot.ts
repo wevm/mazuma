@@ -5,7 +5,7 @@
  */
 import { clamp } from './dom.js'
 import type { Position } from './place.js'
-import { findRoom, neighbor } from './room.js'
+import { findRoom, findShapes, neighbor } from './room.js'
 import { type Stage, stop, type Way } from './stage.js'
 import { distance, nearest, type Target, toDrawing } from './target.js'
 
@@ -14,9 +14,16 @@ export { paint } from './place.js'
 /** Loads what a chart without straight axes adds. */
 export const loadRound = (): Promise<Way> => import('./round.js')
 
-/** The whole chart is one target: the nearest mark answers a pointer at any place. */
+/**
+ * The whole chart is one target: the nearest mark answers a pointer at any place. When marks
+ * overlap below the pointer, the one on top answers, because a reader sees it there.
+ */
 export function fromPoint(stage: Stage, event: MouseEvent): Target {
   const [x, y] = toDrawing(stage, event)
+  for (const shape of findShapes(stage, event.clientX, event.clientY)) {
+    const at = stage.data.stops.findIndex((s) => s[4][0]![6] === shape)
+    if (shape && at >= 0) return [at, null]
+  }
   return [nearest(stage.data.stops, (s) => distance(stage, s[4][0]!, x, y)), null]
 }
 

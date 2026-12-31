@@ -132,6 +132,21 @@ pub struct Series {
     pub sample: Sample
     /// The first mark that shows the series. The legend repeats its look.
     pub mark: u64
+    /// The place in the palette that the chart keeps for the name. Without it, the place of the
+    /// series counts.
+    pub hue: Option<u64> = .None
+}
+
+/// Returns the symbol of a series at a place in the list. Lines keep different symbols, because
+/// color alone is not enough.
+pub fn Series.symbol(series: Series, index: u64) -> sanguine.chart.Symbol {
+    assert index < 100_000
+    match (series.hue ?? index) % 4 {
+        0 => .Circle,
+        1 => .Square,
+        2 => .Diamond,
+        _ => .Triangle,
+    }
 }
 
 /// A sample of a series beside its name.
@@ -250,6 +265,8 @@ pub struct Scene {
     pub grid: Vec<Line>
     pub items: Vec<Item>
     pub swatches: Vec<Swatch>
+    /// The place of each name in the legend, with its series.
+    pub names: Vec<(u64, Rect)> = []
     pub texts: Vec<Text>
     pub axes: Vec<Axis>
     /// Only `explore` in the layout fills it.

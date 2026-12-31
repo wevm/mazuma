@@ -3,12 +3,14 @@ import type * as Animation from './animation.js'
 import * as Attach from './attach.js'
 import * as Core from './core.js'
 import type * as Custom from './custom.js'
+import * as Keep from './keep.js'
 import * as Page from './page.js'
 import * as Render from './render.js'
 
 // The frames of a moving chart need these. One file then has the core and its helpers.
 export { draw, isReady, loadFor, pack } from './core.js'
 export { apply, read, split } from './custom.js'
+export { extend } from './keep.js'
 
 /** Loads what moves the marks, or nothing for a chart that stands still. */
 async function loadMotion(page: Page.Page): Promise<Animation.Mover | undefined> {
@@ -31,7 +33,7 @@ async function loadMotion(page: Page.Page): Promise<Animation.Mover | undefined>
 export async function run(page: Page.Page): Promise<void> {
   const { client, host, options } = page
   const { appearance, module } = options
-  const own = ++page.turn
+  const turn = ++page.turn
   // A chart without its motion is still a chart.
   const moving = loadMotion(page).catch(() => undefined)
   if (!module && !Core.isReady(page.chart!)) {
@@ -40,12 +42,12 @@ export async function run(page: Page.Page): Promise<void> {
     await Core.loadFor(page.chart!, options)
   }
   // A later call has newer data. It draws alone.
-  if (page.isGone || own !== page.turn) return
+  if (page.isGone || turn !== page.turn) return
 
   const { toText } = options
   const chart = page.chart!
   const mover = await moving
-  if (page.isGone || own !== page.turn) return
+  if (page.isGone || turn !== page.turn) return
   const width = host.clientWidth
   const template = document.createElement('template')
   let slots: readonly Custom.Slot[] = []
@@ -55,7 +57,11 @@ export async function run(page: Page.Page): Promise<void> {
   const { view } = page
   if (mover) mover.capture()
   else page.settle?.()
-  const drawing = { appearance, as: 'html', chart, module, onSlots, toText, view, width } as const
+  // A picture from a server has its colors already.
+  if (client && !page.names) Keep.remember(page, client.data())
+  const extend = (json: string) => Keep.extend(page, json)
+  const own = { appearance, as: 'html', chart, extend, module } as const
+  const drawing = { ...own, onSlots, toText, view, width }
   template.innerHTML = Render.render(drawing)
   const next = template.content.firstElementChild as HTMLElement
   let root = page.client && Page.find(host)
@@ -71,6 +77,7 @@ export async function run(page: Page.Page): Promise<void> {
   }
   host.style.aspectRatio = ''
   Attach.attach(page, root, slots)
+  Keep.remember(page, page.client!.data())
   page.drawn = chart
   mover?.start(slots)
 }

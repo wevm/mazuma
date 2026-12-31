@@ -22,8 +22,10 @@ priv fn make_probe(
     assert spans.len == chart.marks.len()
     let main = main_mark(chart)
     let place = plan.places[main ?? 0]
+    let own = find_axis(chart, plan)?
+    if own is .Some(m) { place = plan.places[m] }
     let base = base_track(place)
-    let is_shared = match chart.tooltip.reach {
+    let is_shared = own.is_some() || match chart.tooltip.reach {
         .Auto => main is .Some(m) && has_base(chart, plan, m),
         .Mark => false,
         .Shared => true,
@@ -39,7 +41,9 @@ priv fn make_probe(
             _ => { find_spots(chart, plan, m, frame, spans[m], is_shared, scene, mut found)? }
         }
     }
-    let stops = group_stops(plan, place, found, is_shared, scene.plot)?
+    if own.is_some() { join_rows(plan, base, frame, mut found) }
+    let order = if is_shared { chart.tooltip.order } else { sanguine.chart.Order.Auto }
+    let stops = group_stops(plan, place, found, is_shared, order, scene.plot)?
     sanguine.scene.Probe {
         is_level: place.is_upright, is_shared,
         cursor: choose_cursor(chart, place, stops, is_shared),
@@ -299,7 +303,8 @@ priv fn axis_name(plan: Plan, t: u64, channels: [sanguine.chart.Channel]) -> str
 
 /// Joins the readings at one position, and sorts the stops along the base axis.
 priv fn group_stops(
-    plan: Plan, place: Place, found: [Found], is_shared: bool, plot: sanguine.scene.Rect,
+    plan: Plan, place: Place, found: [Found], is_shared: bool, order: sanguine.chart.Order,
+    plot: sanguine.scene.Rect,
 ) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
     let values = value_track(place)
     let is_level = place.is_upright
@@ -308,6 +313,7 @@ priv fn group_stops(
     let index = new_index()
     let groups: Vec<Vec<u64>> = []
     for i in 0..found.len {
+        if found[i].along.is_nan() { continue }
         // Marks on two axes meet when they share a pixel.
         let key = if is_shared { key_of((found[i].along * 100.0).round()) } else { "${i}" }
         let at = place_name(mut index, key)
@@ -321,7 +327,7 @@ priv fn group_stops(
     }
     let stops: Vec<sanguine.scene.Stop> = []
     for rank in sanguine.order.rank(keys) {
-        let group = groups[rank].clone()
+        let group = sort_group(order, plan, found, groups[rank])
         let first = found[group[0]]
         let readings: Vec<sanguine.scene.Reading> = []
         let is_stack = group.len() > 1 && first.stack.is_some()
@@ -337,7 +343,7 @@ priv fn group_stops(
         let stop = sanguine.scene.Stop { at, title: first.title.clone(), value, readings: [] }
         if is_stack {
             // The words have the order of the parts, from the top of the stack.
-            if is_level { readings.reverse() }
+            if is_level && order is .Auto { readings.reverse() }
             let sum = 0.0
             for reading in readings { sum += reading.value }
             if !plan.tracks[values].is_percent {

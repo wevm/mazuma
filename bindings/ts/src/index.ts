@@ -39,6 +39,7 @@ export type {
   Flow,
   Funnel,
   Gradient,
+  Legend,
   Line,
   Mark,
   Needle,
@@ -56,7 +57,8 @@ export type {
 } from './chart.js'
 export { hydrate, MarkupError } from './client.js'
 export { ChartError, CrashError, LoadError } from './errors.js'
-export type { Active, Item, Zoomed } from './internal/client.js'
+export type { Zoomed } from './internal/client.js'
+export type { Active, Handlers, Item, Named, Pointed } from './internal/pointed.js'
 export { load } from './internal/core.js'
 export type { Source } from './internal/core.js'
 export type { View as Instance } from './internal/view.js'

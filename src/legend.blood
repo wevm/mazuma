@@ -105,13 +105,15 @@ pub fn place_legend(
         let middle = start.1 + legend.places[i].1 + ROW / 2.0
         let sample = plan.series[i].sample
         let width = sample_width(sample, theme)
+        let long = entry_width(plan, i, theme, limit)
+        scene.names.push((i, .{ x, y: middle - ROW / 2.0, width: long, height: ROW }))
         let base = middle + style.size * 0.35
         let room = limit - width - 6.0
         let name = sanguine.text.fit(style.words(plan.series[i].name), style.face(), room)
         if sample is .Ramp { place_ramp(plan, i, x, middle, name, theme, mut scene); continue }
         // A line shows the symbol at its end, and the legend repeats it.
         let shown = sample
-        if sample is .Line { shown = sanguine.scene.Sample.Dot(series_symbol(i)) }
+        if sample is .Line { shown = sanguine.scene.Sample.Dot(plan.series[i].symbol(i)) }
         let side = theme.space.swatch
         let rect = sanguine.scene.Rect { x, y: middle - side / 2.0, width: side, height: side }
         scene.swatches.push(.{ series: i, rect, sample: shown })

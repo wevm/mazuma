@@ -27,6 +27,8 @@ export type Mark = {
   readonly curve?: unknown
   readonly data?: readonly Row[]
   readonly dataKey?: string | null
+  /** The direction of an error bar. */
+  readonly direction?: 'x' | 'y'
   readonly geometry?: Readonly<Record<string, unknown>>
   readonly kind: string
   readonly line?: string
@@ -37,9 +39,13 @@ export type Mark = {
   readonly props?: Readonly<Record<string, unknown>>
   readonly rects?: readonly (Placed & Rect)[]
   readonly rowOffset?: number
+  /** The lines of an error bar: the two short ones at its ends, and the long one. */
+  readonly segments?: readonly Readonly<Record<'x1' | 'x2' | 'y1' | 'y2', number>>[]
   readonly stackId?: string | null
   readonly symbol?: string
   readonly values?: readonly unknown[]
+  /** Half of the length of the short lines of an error bar. */
+  readonly width?: number
   readonly xAxisId?: number | string
   readonly yAxisId?: number | string
 }
@@ -61,6 +67,7 @@ export type Chart = {
 export const kinds = [
   'area',
   'bar',
+  'error',
   'line',
   'referenceArea',
   'referenceDot',
@@ -128,7 +135,9 @@ function convertSeries(chart: Chart, mark: Mark, curve: unknown): Row {
     const found = items?.find((item) => item?.row === row)
     return { row, value: found?.value }
   })
-  const values = placed.map((item) => (item ? valueOf(chart, mark, item) : null))
+  // Recharts draws nothing for a field of names, and the line then has an axis alone.
+  const isEmpty = !!mark.points?.length && mark.points.every((point) => point === null)
+  const values = placed.map((item) => (item && !isEmpty ? valueOf(chart, mark, item) : null))
   // An area that hangs from the top of its axis is a range with a fixed end.
   const top = mark.baseValue === 'dataMax' ? axisOf(chart, mark, value).domain[1] : null
   if (top) for (const [row, value] of values.entries()) values[row] = [top, value]
@@ -208,6 +217,40 @@ function convertScatter(chart: Chart, mark: Mark): Row {
   }
 }
 
+/**
+ * Turns an error bar into a rule between two values. Recharts keeps the distances from the value of
+ * the bar or of the dot that has the error bar.
+ */
+function convertError(chart: Chart, mark: Mark): Row {
+  const owner = chart.marks.find(({ kind }) => kind === 'bar' || kind === 'scatter')!
+  const rows = owner.data ?? chart.data
+  const isUpright = mark.direction === 'y'
+  const base = isUpright ? 'x' : 'y'
+  const value = isUpright ? 'y' : 'x'
+  const data = rows.map((row, index) => {
+    const placed = valueOf(chart, owner, { row: index, value: undefined })
+    const own = owner.kind === 'bar' ? placed : place(axisOf(chart, owner, value), rows, index)
+    // The distances of a range count from its upper end.
+    const middle = Number(Array.isArray(own) ? own[1] : own)
+    const error = mark.values![index]
+    const [less, more] = (Array.isArray(error) ? error : [error, error]) as [number, number]
+    return {
+      at: place(axisOf(chart, owner, base), rows, index),
+      from: middle - less,
+      to: middle + more,
+    }
+  })
+  return {
+    [base]: 'at',
+    axis: [nameOf(chart, axisOf(chart, mark, 'x')), nameOf(chart, axisOf(chart, mark, 'y'))],
+    cap: mark.width! * 2,
+    data,
+    type: 'rule',
+    [`${value}1`]: 'from',
+    [`${value}2`]: 'to',
+  }
+}
+
 /** Returns an option of a reference mark. Text needs an object. A plain string is a field. */
 function fixed(value: unknown): unknown {
   return typeof value === 'string' ? { value } : value
@@ -234,25 +277,22 @@ function convertReference(chart: Chart, mark: Mark): Row {
     type,
     ...Object.fromEntries(places.map(([key, value]) => [key, fixed(value)])),
     ...(type === 'dot' ? { size: Number(props['r']) * 2 } : {}),
+    ...(type === 'rule' ? { align: props['position'] ?? 'middle' } : {}),
   }
-}
-
-/** Returns whether Recharts placed a point of the mark. It draws nothing for a field of names. */
-function hasPlace(mark: Mark): boolean {
-  return !mark.points || mark.points.some((point) => point !== null)
 }
 
 /** Converts the marks that `kinds` lists. `curves` holds the curve of each line and area. */
 export function convert(recorded: Chart): Row {
-  const used = recorded.marks.filter(hasPlace).flatMap((mark) => [
+  const used = recorded.marks.flatMap((mark) => [
     axisOf(recorded, mark, 'x'),
     axisOf(recorded, mark, 'y'),
   ])
   const chart = { ...recorded, axes: recorded.axes.filter((axis) => used.includes(axis)) }
   const marks = chart.marks
-    .filter((mark) => kinds.includes(mark.kind) && hasPlace(mark))
+    .filter((mark) => kinds.includes(mark.kind))
     .flatMap((mark) => {
       if (mark.kind === 'scatter') return convertScatter(chart, mark)
+      if (mark.kind === 'error') return convertError(chart, mark)
       if (mark.kind.startsWith('reference')) return convertReference(chart, mark)
       const series = convertSeries(chart, mark, mark.curve ?? 'linear')
       if (mark.baseValue === undefined) return series

@@ -10,8 +10,8 @@ export function attach(page: Page.Page, root: HTMLElement, slots?: readonly Cust
   if (client) client.refresh()
   else page.client = Client.attach(root, options)
   options.onDraw?.(slots)
-  const { sync, zoom } = page.client!.data()
-  if ((sync || zoom) && !page.explorer) {
+  // The names in a legend need `more` from the core, because it knows where they are.
+  if ((page.client!.data().more || options.on) && !page.explorer) {
     // A name for the module would make a bundler write a wrapper around it.
     const load: Promise<typeof Explore> = import('./explore.js')
     page.explorer = load.then((module) => module.start(page)).catch(reportError)

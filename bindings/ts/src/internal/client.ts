@@ -8,38 +8,11 @@ import type { Data } from './data.js'
 import * as Dom from './dom.js'
 import * as Panel from './panel.js'
 import * as Place from './place.js'
+import type { Active, Handlers, Named } from './pointed.js'
 import type * as Spot from './spot.js'
 import * as Spring from './spring.js'
 import * as Stage from './stage.js'
 import * as Target from './target.js'
-
-/** One value at the active position. */
-export type Item = {
-  readonly color: string
-  readonly name: string
-  /** The place of the row in the data. */
-  readonly row: number
-  /** The place of the series in the legend, or -1 without one. */
-  readonly series: number
-  /** The value as the chart writes it. */
-  readonly text: string
-  readonly value: number
-}
-
-/** The position that a reader points at. */
-export type Active = {
-  readonly index: number
-  /** The item nearest to the pointer, or the one that the keyboard chose. */
-  readonly item: Item
-  readonly items: readonly Item[]
-  /** The name of the position, such as a month. */
-  readonly title: string
-  /** The sum of a stack, or an empty text. */
-  readonly total: string
-  /** The place in pixels of the element. */
-  readonly x: number
-  readonly y: number
-}
 
 /**
  * The range that a chart shows. A category axis counts its names from 0, and a time axis has
@@ -71,10 +44,20 @@ export declare namespace attach {
   type Options = {
     /** How the marks enter and move to new values. `false` turns it off. */
     readonly motion?: boolean | Motion | undefined
+    /**
+     * Runs on events of the chart, such as `click`, `contextmenu`, or `touchmove`. A chart that a
+     * server draws needs the key `events`, or `mark` is always `null`.
+     */
+    readonly on?: Handlers | undefined
     /** Runs on a click, a tap, Enter, or Space at an active position. */
     readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
     onHover?: ((active: Active | null) => void) | undefined
+    /**
+     * Runs when a reader points at a name in the legend, clicks it, or reaches it with a key. A
+     * chart that a server draws needs the key `events`.
+     */
+    readonly onLegend?: ((named: Named, event: Event) => void) | undefined
     /** Runs when the marks start to move, and when they rest. */
     readonly onMotion?: ((moving: Moving) => void) | undefined
     /** Runs when the range of a chart with `zoom` changes. */
@@ -111,12 +94,13 @@ function describe(state: State): Active | null {
   const { at, data, row } = state
   if (at === null) return null
   const [x, y, title, total, values] = Stage.stop(state)
-  const items = values.map(([place, text, value, row, , , , own]) => {
+  const k = Stage.scale(state)
+  const items = values.map(([place, text, value, row, left, top, , own]) => {
     const series = data.series[place]
     const color = series ? Dom.paint(series[2]) : ''
-    return { color, name: own ?? series?.[0] ?? '', row, series: place, text, value }
+    const name = own ?? series?.[0] ?? ''
+    return { color, name, row, series: place, text, value, x: left * k, y: top * k }
   })
-  const k = Stage.scale(state)
   return { index: at, item: items[row ?? 0]!, items, title, total, x: x * k, y: y * k }
 }
 
@@ -167,9 +151,9 @@ function step(state: State, target: Target.Target, seconds?: number): void {
   }, 250)
 }
 
-/** Shows the first position when the focus arrives with a key. */
+/** Shows the first position when the focus arrives with a key, and no other one is active. */
 function greet(state: State): void {
-  if (state.root.matches(':focus-visible')) step(state, [0, null])
+  if (state.at === null && state.root.matches(':focus-visible')) step(state, [0, null])
 }
 
 function press(state: State, event: KeyboardEvent): void {
@@ -211,11 +195,12 @@ function listen(state: State, listeners: AbortController): void {
     state.way?.open?.(state, event)
   })
   on('keydown', (event) => press(state, event))
-  on('focus', () => state.at === null && greet(state))
+  on('focus', () => greet(state))
   on('blur', () => state.isKey && leave())
   document.addEventListener(
     'pointerdown',
-    (event) => root.contains(event.target as Node) || leave(),
+    // The document sees no element of a shadow tree, but it receives the same event.
+    (event) => event === state.pointer || leave(),
     listeners,
   )
 }
@@ -240,7 +225,7 @@ function equip(state: State, run: () => void): void {
     state.next = null
     if (pointer) choose(state, way.fromPoint(state, pointer))
     else if (next) choose(state, next)
-    else if (state.at === null) greet(state)
+    else greet(state)
   }, reportError)
 }
 
@@ -262,7 +247,7 @@ export function attach(root: HTMLElement, options: Listeners = {}): Client {
   const listeners = new AbortController()
   const { active, label, panel, round, stops } = state.data
 
-  if (stops[0] && (panel || round?.branches || options.onHover || options.onClick)) {
+  if (stops[0] && (panel || round?.branches || options.onHover || options.onClick || options.on)) {
     listen(state, listeners)
     Dom.set(root, { 'aria-label': label, role: 'application', tabindex: 0 })
   }
@@ -272,7 +257,7 @@ export function attach(root: HTMLElement, options: Listeners = {}): Client {
   })
 
   const select = (index: number | null, seconds?: number) =>
-    choose(state, index !== null && state.data.stops[index] ? [index, null] : null, seconds)
+    choose(state, state.data.stops[index!] ? [index!, null] : null, seconds)
   return {
     active: () => describe(state),
     data: () => state.data,

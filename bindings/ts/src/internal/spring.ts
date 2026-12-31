@@ -8,7 +8,7 @@ export type Spring = {
 }
 
 /** Below this distance in pixels, and this speed, a spring rests. */
-const rest = 0.01
+const near = 0.01
 
 /**
  * Moves a list of numbers as critically damped springs.
@@ -35,15 +35,18 @@ export function create(paint: (position: readonly number[]) => void): Spring {
       const push = speed[i]! + rate * distance
       position[i] = end + (distance + push * seconds) * decay
       speed[i] = (speed[i]! - rate * push * seconds) * decay
-      if (Math.abs(position[i]! - end) > rest || Math.abs(speed[i]!) > rest * rate) moves = true
+      if (Math.abs(position[i]! - end) > near || Math.abs(speed[i]!) > near * rate) moves = true
     }
     if (moves) frame = requestAnimationFrame(step)
-    else {
-      frame = 0
-      position = [...goal]
-      speed = goal.map(() => 0)
-    }
+    else rest()
     paint(position)
+  }
+
+  /** Stands still at the goal. */
+  function rest() {
+    frame = 0
+    position = [...goal]
+    speed = goal.map(() => 0)
   }
 
   return {
@@ -51,9 +54,7 @@ export function create(paint: (position: readonly number[]) => void): Spring {
       goal = next
       if (!response || position.length !== next.length) {
         cancelAnimationFrame(frame)
-        frame = 0
-        position = [...next]
-        speed = next.map(() => 0)
+        rest()
         paint(position)
         return
       }

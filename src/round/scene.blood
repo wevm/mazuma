@@ -103,6 +103,8 @@ pub struct Scene {
     pub reach: f64 = 0.0
     /// The branches above the open one. A click on a name closes the ones below it.
     pub doors: Vec<Door> = []
+    /// The number of stops in each ring of a chart with several pies. The last ring comes first.
+    pub rings: Vec<u64> = []
     /// The branch that each stop opens. It is empty for a leaf.
     pub branches: Vec<Vec<u64>> = []
 }

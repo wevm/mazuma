@@ -1,9 +1,9 @@
 namespace sanguine.chart
 
 /// The keys of a chart.
-pub const KEYS: [str; 16] = [
-    "axes", "colors", "data", "height", "legend", "margin", "marks", "radius", "subtitle",
-    "summary", "sync", "theme", "title", "tooltip", "width", "zoom",
+pub const KEYS: [str; 18] = [
+    "axes", "color_order", "colors", "data", "events", "height", "legend", "margin", "marks",
+    "radius", "subtitle", "summary", "sync", "theme", "title", "tooltip", "width", "zoom",
 ]
 
 /// The largest distance of a pixel option.
@@ -60,11 +60,13 @@ pub fn Chart.frame(
     chart.is_fluid = width.is_none()
     chart.width = width ?? 640.0
     chart.height = r.number("height", SIZE_MIN, SIZE_MAX)?
-    chart.legend = read_legend(r)?
+    read_legend(r, mut chart)?
     chart.corners = read_corners(r)?
     chart.colors = read_colors(r)?
     chart.theme = r.json("theme")
+    chart.color_order = read_color_order(r)?
     chart.tooltip = read_tooltip(r)?
+    chart.has_events = r.flag("events")? ?? false
     chart.sync = read_sync(r)?
     if r.json("margin") is .Some(margin) { chart.margin = .Some(read_margin(margin)?) }
     chart
@@ -108,36 +110,6 @@ priv fn read_colors(
     inks
 }
 
-priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Error } {
-    let .Some(value) = r.json("tooltip") else { return Tooltip {} }
-    if value is .Bool { value: is_shown } { return Tooltip { is_hidden: !is_shown } }
-    let own = sanguine.reader.Reader.open(value, "tooltip", ["active", "cursor", "mode"])?
-    let tooltip = Tooltip {}
-    if own.number("active", 0.0, sanguine.table.ROWS_MAX.to_f64())? is .Some(row) {
-        tooltip.active = .Some(row.to_u64())
-    }
-    if own.text("mode")? is .Some(name) {
-        tooltip.reach = match name {
-            "mark" => .Mark,
-            "shared" => .Shared,
-            _ => { fail own.refuse("mode", "expected mark or shared") }
-        }
-    }
-    let cursors = "expected band, cross, rule, true, or false"
-    tooltip.cursor = match own.json("cursor") {
-        .None => .Auto,
-        .Some(.Bool { value: is_shown }) => if is_shown { .Auto } else { .Hidden },
-        .Some(.Str { value: name }) => match name {
-            "band" => .Band,
-            "cross" => .Cross,
-            "rule" => .Rule,
-            _ => { fail own.refuse("cursor", cursors) }
-        }
-        .Some(_) => { fail own.refuse("cursor", cursors) }
-    }
-    tooltip
-}
-
 /// Returns whether a mark reads a field from the rows of the chart.
 priv fn needs_data(marks: [Mark]) -> bool {
     for mark in marks {
@@ -147,22 +119,6 @@ priv fn needs_data(marks: [Mark]) -> bool {
         if mark.x1 is .Some(.Field(_)) || mark.y1 is .Some(.Field(_)) { return true }
     }
     false
-}
-
-priv fn read_legend(r: sanguine.reader.Reader) -> Legend fails { sanguine.Error } {
-    let places = "expected top, right, bottom, left, or false"
-    match r.json("legend") {
-        .None => .Auto,
-        .Some(.Bool { value }) => if value { .Auto } else { .Hidden },
-        .Some(.Str { value }) => match value {
-            "bottom" => .Bottom,
-            "left" => .Left,
-            "right" => .Right,
-            "top" => .Top,
-            _ => { fail r.refuse("legend", places) }
-        }
-        .Some(_) => { fail r.refuse("legend", places) }
-    }
 }
 
 priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
@@ -233,9 +189,9 @@ priv fn own_keys(kind: str) -> Option<Vec<str>> {
         "cell" => .Some(["label"]),
         "dot" => .Some(["label", "size", "size_range", "symbol"]),
         "line" => .Some(["connect", "curve", "label", "points", "stack"]),
-        "rule" => .Some(["cap", "label"]),
+        "rule" => .Some(["align", "cap", "label"]),
         "text" => .Some([
-            "at", "background", "dx", "dy", "max_width", "position", "rotate", "text",
+            "anchor", "at", "background", "dx", "dy", "max_width", "position", "rotate", "text",
         ]),
         _ => .None,
     }
@@ -294,7 +250,9 @@ priv fn read_kind(r: sanguine.reader.Reader, name: str) -> Kind fails { sanguine
         "cell" => .Cell,
         "dot" => .Dot(read_dot(r)?),
         "line" => .Line(read_line(r)?),
-        "rule" => .Rule(Rule { cap: r.number("cap", 0.0, PX_MAX)? ?? 0.0 }),
+        "rule" => .Rule(Rule {
+            cap: r.number("cap", 0.0, PX_MAX)? ?? 0.0, align: read_align(r, "align", .Middle)?,
+        }),
         _ => .Text(read_text_mark(r)?),
     }
 }
@@ -363,7 +321,7 @@ priv fn read_label(r: sanguine.reader.Reader) -> Option<Label> fails { sanguine.
         .Some(.Object { .. }) => {
             let .Some(value) = r.json("label") else { return .None }
             let own = sanguine.reader.Reader.open(value, r.place("label"), [
-                "background", "dx", "dy", "position", "rotate", "text",
+                "anchor", "background", "dx", "dy", "position", "rotate", "text",
             ])?
             let label = read_label_options(own)?
             label.text = own.text("text")? ?? ""
@@ -380,6 +338,8 @@ priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.
         rotate: r.number("rotate", -360.0, 360.0)? ?? 0.0,
         background: read_background(r)?,
     }
+    label.spot = read_spot(r)?
+    if label.spot.is_some() { return label }
     if r.text("position")? is .Some(name) {
         let .Some(position) = Position.from_name(name) else {
             fail r.refuse("position", "expected a place such as top, center, or inside_top")

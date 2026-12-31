@@ -462,7 +462,7 @@ priv fn place_loops(
                 scene.items.push(.Plain(.Dot(.{
                     mark: m, series: .Some(series), row: plan.entries[i].row,
                     center: loop_point(plan, w, i, true), diameter: theme.dot.size * 0.8,
-                    symbol: sanguine.layout.series_symbol(series),
+                    symbol: stock.plan.series[series].symbol(series),
                 })))
             }
         }

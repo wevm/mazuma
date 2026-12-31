@@ -1,0 +1,27 @@
+/// Keeps the colors of names.
+namespace sanguine.layout
+
+/// Gives each series the place of its name in `order`. A new name takes the first place that no
+/// name of the chart has, so a name that leaves gives its color away. An empty order changes
+/// nothing.
+pub fn keep_colors(order: [str], mut series: Vec<sanguine.scene.Series>) {
+    if order.len == 0 { return }
+    let index = new_index()
+    for name in order { let _ = place_name(mut index, name) }
+    let is_taken = Vec.filled<bool>(index.names.len() + series.len(), false)
+    for i in 0..series.len() {
+        let .Some(place) = index.places.lookup(series[i].name) else { continue }
+        // Two series can have one name, and the second one takes a free place.
+        if is_taken[place] { continue }
+        series[i].hue = .Some(place)
+        is_taken[place] = true
+    }
+    let next: u64 = 0
+    for i in 0..series.len() {
+        if series[i].hue.is_some() { continue }
+        for _ in 0..is_taken.len() { if is_taken[next] { next += 1 } else { break } }
+        assert next < is_taken.len()
+        series[i].hue = .Some(next)
+        is_taken[next] = true
+    }
+}

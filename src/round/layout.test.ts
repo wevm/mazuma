@@ -38,9 +38,7 @@ describe.each(Recordings.roundNames)('%s', (name) => {
       const missed = Shapes.recordedWords(recorded.shapes)
         .filter((word) => !(Shapes.nearestWord(word, drawn) <= limit))
         .map((word) => word.text)
-      // One label of this example has a place in pixels, and the format has no such place.
-      const known = name === 'Label__LabelFunnelPositions' ? ['custom'] : []
-      expect(missed).toEqual(known)
+      expect(missed).toEqual([])
     }
   })
 })
@@ -63,9 +61,9 @@ test.each(['TreeMap__BundleSizeTreemap', 'TreeMap__NestedTreemap'])(
   },
 )
 
-test('the recordings hold 31 examples with 400 marks or more', () => {
+test('the recordings hold 32 examples with 400 marks or more', () => {
   const charts = Recordings.roundNames.flatMap(Recordings.readRound)
-  expect(Recordings.roundNames).toHaveLength(31)
+  expect(Recordings.roundNames).toHaveLength(32)
   const count = charts.reduce((sum, chart) => sum + Shapes.recorded(chart.shapes).length, 0)
   expect(count).toBeGreaterThanOrEqual(400)
 })

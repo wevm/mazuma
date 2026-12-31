@@ -3,14 +3,6 @@ import { expect, test } from 'vitest'
 import * as Reader from '../../../../test/browser/reader.js'
 import * as Hovers from '../../../../test/recharts/hovers.js'
 
-// The number of places where the tooltip lacks a value of the one of Recharts.
-const known: Readonly<Record<string, number>> = {
-  // Two dots overlap below one of the places. Recharts takes the top one, and Sanguine the nearest.
-  ScatterChart__ScatterChartPerformance: 1,
-  // Each line has an x axis of its own, and the tooltip shows the values of one axis.
-  XAxis__MultiXAxisExample: 7,
-}
-
 test.each(Hovers.names)('a pointer on %s finds the values of Recharts', async (name) => {
   const missed: string[] = []
   for (const { chart, hovers, width } of Hovers.read(name)) {
@@ -32,5 +24,5 @@ test.each(Hovers.names)('a pointer on %s finds the values of Recharts', async (n
     }
     host.remove()
   }
-  expect(missed, missed.join(' · ')).toHaveLength(known[name] ?? 0)
+  expect(missed).toEqual([])
 })

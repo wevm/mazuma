@@ -217,7 +217,7 @@ pub fn Theme.pattern_of(
     let index = match scene.series[series].fill {
         .Color(_) => { return .None }
         .Series(fixed) => fixed,
-        .Auto | .Field(_) => series,
+        .Auto | .Field(_) => scene.series[series].hue ?? series,
     }
     theme.colors.series[index % theme.colors.series.len()].pattern.clone()
 }

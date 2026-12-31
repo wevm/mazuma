@@ -46,6 +46,7 @@ priv fn compose(
 ) -> Scene fails { sanguine.Error } {
     sanguine.layout.check_size(chart.base)?
     let stock = take_stock(chart)?
+    sanguine.layout.keep_colors(chart.base.color_order, mut stock.plan.series)
     settle_words(chart, theme, mut stock)?
     let scene = Scene {
         base: .{
@@ -202,7 +203,7 @@ priv fn settle_words(
 priv fn copy_label(label: Label) -> Label {
     Label {
         text: label.text.clone(), place: label.place, offset: label.offset, dx: label.dx,
-        dy: label.dy,
+        dy: label.dy, spot: label.spot,
     }
 }
 

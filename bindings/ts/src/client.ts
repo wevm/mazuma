@@ -8,7 +8,8 @@ import type * as Core from './internal/core.js'
 import * as Page from './internal/page.js'
 import * as View from './internal/view.js'
 
-export type { Active, Item, Zoomed } from './internal/client.js'
+export type { Zoomed } from './internal/client.js'
+export type { Active, Handlers, Item, Named, Pointed } from './internal/pointed.js'
 export type { View as Instance } from './internal/view.js'
 export type { Clock, Moment, Motion, Moved, Moving, Point } from './motion.js'
 
@@ -16,7 +17,7 @@ export type { Clock, Moment, Motion, Moved, Moving, Point } from './motion.js'
 export class MarkupError extends Error {
   override readonly name = 'MarkupError'
   constructor() {
-    super("The element holds no chart. Draw it with `render(chart, { as: 'html' })`.")
+    super("The element holds no chart. Draw it with `as: 'html'`.")
   }
 }
 

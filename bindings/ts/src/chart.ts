@@ -65,11 +65,17 @@ export type Curve =
   | 'step_before'
   | { readonly tension?: number | undefined; readonly type: 'cardinal' }
 
+/** The end of the words that lies at a place in pixels. */
+type Anchor = 'end' | 'middle' | 'start'
+
 type Placed = {
+  /** The end of the words at a `position` in pixels. @default 'start' */
+  readonly anchor?: Anchor | undefined
   readonly background?: boolean | { readonly opacity?: number | undefined } | undefined
   readonly dx?: number | undefined
   readonly dy?: number | undefined
-  readonly position?: Position | undefined
+  /** A name, or the pixels from the top left corner of the mark. The words stand on that point. */
+  readonly position?: Position | readonly [x: number, y: number] | undefined
   readonly rotate?: number | undefined
 }
 
@@ -191,6 +197,8 @@ export type Dot = Common & Custom<'dot'> & Painted & {
 export type Line = Common & Custom<'dot' | 'path'> & Joined & Painted
 
 export type Rule = Common & Custom<'line'> & Painted & {
+  /** The place of a rule on a name: the start, the middle, or the end of its band. */
+  readonly align?: 'end' | 'middle' | 'start' | undefined
   readonly cap?: number | undefined
   readonly label?: Label | undefined
 }
@@ -210,11 +218,14 @@ export type RoundLabel =
   | boolean
   | string
   | {
+      /** The end of the words at a `position` in pixels. @default 'start' */
+      readonly anchor?: Anchor | undefined
       readonly dx?: number | undefined
       readonly dy?: number | undefined
       /** The distance from the shape in pixels. */
       readonly offset?: number | undefined
-      readonly position?: RoundPosition | undefined
+      /** A funnel also takes the pixels from the top left corner of a stage. */
+      readonly position?: RoundPosition | readonly [x: number, y: number] | undefined
       readonly text?: string | undefined
     }
 
@@ -378,10 +389,30 @@ export type Axis = {
 export type Tooltip = {
   /** The row that is active from the start. */
   readonly active?: number | undefined
+  /** The base axis with the positions, such as `x2`. A mark on another axis shows its row there. */
+  readonly axis?: string | undefined
   /** The sign at the active position. The marks decide without it. */
   readonly cursor?: boolean | 'band' | 'cross' | 'rule' | undefined
+  /** Whether the arrow keys move the active position. @default true */
+  readonly keys?: boolean | undefined
   /** `shared` shows every value at a position, and `mark` shows the nearest one. */
   readonly mode?: 'mark' | 'shared' | undefined
+  /** The order of the values at one position. Without it, the marks decide. */
+  readonly order?: 'name' | 'value' | undefined
+  /**
+   * What answers a pointer: the nearest value in the whole card or in the plot, or a mark below the
+   * pointer. @default 'card'
+   */
+  readonly target?: 'card' | 'mark' | 'plot' | undefined
+  /** Whether a pointer opens the tooltip, or a click. @default 'hover' */
+  readonly trigger?: 'click' | 'hover' | undefined
+}
+
+/** The names of the series beside the plot. */
+export type Legend = {
+  /** Whether a name makes the other series pale. A click keeps it. @default false */
+  readonly focus?: boolean | undefined
+  readonly side?: 'bottom' | 'left' | 'right' | 'top' | undefined
 }
 
 type Sides = {
@@ -432,14 +463,21 @@ export type Sync = {
 /** A chart: the same keys as a chart file. */
 export type Chart = {
   readonly axes?: Readonly<Record<string, Axis>> | undefined
+  /** Names in the order of the palette. A series with one of them has the color of its place. */
+  readonly color_order?: readonly string[] | undefined
   /** Colors in place of the palette of the theme. */
   readonly colors?: readonly (Ink | string)[] | undefined
   /** An angle and a radius in place of straight axes. */
   readonly coordinates?: Coordinates | undefined
   /** Rows. A tree has a node here, and a flow can have its nodes and links. */
   readonly data?: Network | Node | readonly Node[] | readonly Row[] | undefined
+  /**
+   * Whether the HTML of a server says which mark each shape belongs to. The options `on` and
+   * `onLegend` need it. A chart that the browser draws has it with one of these options.
+   */
+  readonly events?: boolean | undefined
   readonly height?: number | undefined
-  readonly legend?: boolean | 'bottom' | 'left' | 'right' | 'top' | undefined
+  readonly legend?: boolean | 'bottom' | 'left' | 'right' | 'top' | Legend | undefined
   readonly margin?: number | Sides | undefined
   readonly marks: readonly Mark[]
   readonly radius?: number | { readonly bar?: number; readonly card?: number } | undefined

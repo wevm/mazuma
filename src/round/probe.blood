@@ -78,7 +78,41 @@ priv fn shape_stops(
         branches.push(own)
     }
     scene.branches = branches
+    if has_rings(chart) { return turn_rings(stops, mut scene) }
     stops
+}
+
+/// Returns whether a chart has several pies.
+priv fn has_rings(chart: Chart) -> bool {
+    let count: u64 = 0
+    for mark in chart.marks {
+        match mark.shape {
+            .Arc(_) => { count += 1 }
+            .Needle(_) | .Text(_) => {}
+            .Flow(_) | .Funnel(_) | .Plain | .Tree(_) => { return false }
+        }
+    }
+    count > 1
+}
+
+/// Puts the stops of the last pie first, and counts the stops of each one. The keys start at the
+/// last ring, because it lies outside and has the most detail.
+priv fn turn_rings(
+    stops: [sanguine.scene.Stop], mut scene: Scene,
+) -> Vec<sanguine.scene.Stop> {
+    let turned: Vec<sanguine.scene.Stop> = []
+    let end = stops.len
+    for i in 0..stops.len {
+        let first = stops.len - 1 - i
+        let mark = stops[first].readings[0].mark
+        if first > 0 && stops[first - 1].readings[0].mark == mark { continue }
+        for k in first..end { turned.push(stops[k].clone()) }
+        scene.rings.push(end - first)
+        end = first
+    }
+    assert turned.len() == stops.len
+    assert end == 0
+    turned
 }
 
 /// Makes a stop for each position around the circle or along the radius.

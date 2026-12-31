@@ -179,7 +179,7 @@ priv fn label_stage(
             rect.x = stage.middle - stage.lower / 2.0
         }
         let own = sanguine.chart.Label {
-            position: .Some(position), dx: label.dx, dy: label.dy,
+            position: .Some(position), dx: label.dx, dy: label.dy, spot: label.spot,
         }
         // Words that are wider than the stage need a color for the card as well.
         let style = theme.type_of(.ValueLabel)

@@ -112,7 +112,7 @@ priv fn read_polar_mark(
     let words = Words.Auto
     for i in 0..keys.len() {
         if keys[i] == "label" {
-            words = read_label(values[i], "${path}.label")?
+            words = read_label(values[i], "${path}.label", false)?
             continue
         }
         plain.push(keys[i], values[i])
@@ -200,11 +200,16 @@ priv fn read_mark(
         base.data = .Some(sanguine.table.Table.from_json(rows)?)
     }
     let words = Words.Auto
-    if r.json("label") is .Some(label) { words = read_label(label, r.place("label"))? }
+    if r.json("label") is .Some(label) {
+        words = read_label(label, r.place("label"), shape is .Funnel(_))?
+    }
     (base, Mark { shape, words })
 }
 
-priv fn read_label(value: std.json.Value, path: str) -> Words fails { sanguine.Error } {
+/// Reads the labels of a mark. `has_spots` permits a place in pixels.
+priv fn read_label(
+    value: std.json.Value, path: str, has_spots: bool,
+) -> Words fails { sanguine.Error } {
     match value {
         .Bool { value: is_shown } => if is_shown { .Shown(Label {}) } else { .Hidden },
         .Str { value: text } => {
@@ -213,10 +218,15 @@ priv fn read_label(value: std.json.Value, path: str) -> Words fails { sanguine.E
         }
         _ => {
             let r = sanguine.reader.Reader.open(value, path, [
-                "dx", "dy", "offset", "position", "text",
+                "anchor", "dx", "dy", "offset", "position", "text",
             ])?
+            let spot = sanguine.chart.read_spot(r)?
+            if spot.is_some() && !has_spots {
+                fail r.refuse("position", "only a funnel takes a place in pixels")
+            }
             .Shown(Label {
-                text: r.text("text")? ?? "", place: read_place(r)?,
+                text: r.text("text")? ?? "", spot,
+                place: if spot.is_some() { .Box(.InsideTopLeft) } else { read_place(r)? },
                 offset: r.number("offset", -PX_MAX, PX_MAX)?,
                 dx: r.number("dx", -PX_MAX, PX_MAX)? ?? 0.0,
                 dy: r.number("dy", -PX_MAX, PX_MAX)? ?? 0.0,

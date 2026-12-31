@@ -4,6 +4,7 @@ import type * as Format from '../chart.js'
 import type * as Client from '../internal/client.js'
 import type * as Core from '../internal/core.js'
 import * as Custom from '../internal/custom.js'
+import type { Active, Handlers, Named } from '../internal/pointed.js'
 import * as Render from '../internal/render.js'
 import type { Motion, Moving } from '../motion.js'
 import { Interactive } from './interactive.js'
@@ -21,10 +22,14 @@ export declare namespace Chart {
     readonly module?: WebAssembly.Module | undefined
     /** How the marks enter and move to new values. `false` turns it off. */
     readonly motion?: boolean | Motion | undefined
+    /** Runs on events of the chart, such as `click`, `contextmenu`, or `touchmove`. */
+    readonly on?: Handlers | undefined
     /** Runs on a click, a tap, Enter, or Space at an active position. */
-    readonly onClick?: ((active: Client.Active, event: Event) => void) | undefined
+    readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
-    readonly onHover?: ((active: Client.Active | null) => void) | undefined
+    readonly onHover?: ((active: Active | null) => void) | undefined
+    /** Runs when a reader points at a name in the legend, clicks it, or reaches it with a key. */
+    readonly onLegend?: ((named: Named, event: Event) => void) | undefined
     /** Runs when the marks start to move, and when they rest. */
     readonly onMotion?: ((moving: Moving) => void) | undefined
     /** Runs when the range of a chart with `zoom` changes. */
@@ -36,9 +41,10 @@ export declare namespace Chart {
 /** Draws its marks in the order of its children. */
 export function Chart(props: Chart.Props): React.ReactElement {
   const { appearance, children, className, id, module, style, zoom, ...rest } = props
-  const { motion, onClick, onHover, onMotion, onZoom, ...own } = rest
+  const { motion, on, onClick, onHover, onLegend, onMotion, onZoom, ...own } = rest
   const { layers, marks, tooltip } = read(children)
-  const format: Format.Chart = { ...own, marks, tooltip }
+  const events = own.events || !!(on || onLegend)
+  const format: Format.Chart = { ...own, ...(events && { events }), marks, tooltip }
   const { json: plain, painters } = Custom.split(format)
   // A new range moves the chart, and any other change draws it again.
   const { range, ...options } = typeof zoom === 'object' ? zoom : {}
@@ -52,8 +58,10 @@ export function Chart(props: Chart.Props): React.ReactElement {
   }
   const html = isServer ? Render.render({ appearance, as: 'html', chart, module, toText }) : ''
   const handlers = {
+    ...(on && { on }),
     ...(onClick && { onClick }),
     ...(onHover && { onHover }),
+    ...(onLegend && { onLegend }),
     ...(onMotion && { onMotion }),
     ...(onZoom && { onZoom }),
   }

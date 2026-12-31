@@ -8,6 +8,8 @@ export declare namespace render {
     readonly as: 'html' | 'svg'
     /** The chart, or its JSON without functions. */
     readonly chart: Chart | string
+    /** Adds keys to the JSON of the chart. */
+    readonly extend?: ((json: string) => string) | undefined
     /** Receives the marks with functions. */
     readonly onSlots?: ((slots: readonly Custom.Slot[]) => void) | undefined
     readonly toText?: Custom.apply.Options['toText']
@@ -17,11 +19,12 @@ export declare namespace render {
 
 /** Draws the chart, and then runs its functions. */
 export function render(options: render.Options): string {
-  const { appearance, as, chart, onSlots, toText, ...rest } = options
-  if (typeof chart === 'string') return Core.draw({ ...rest, appearance, chart, output: as })
-  const { json, painters } = Custom.split(chart)
+  const { appearance, as, chart, extend = (json) => json, onSlots, toText, ...rest } = options
+  const own = typeof chart === 'string' ? { json: chart } : Custom.split(chart)
+  const { painters = undefined } = own as ReturnType<typeof Custom.split>
+  const json = extend(own.json)
   const text = Core.draw({ ...rest, appearance, chart: json, output: as })
-  if (!painters) return text
+  if (!painters || typeof chart === 'string') return text
   const marks = Core.draw({ ...rest, appearance, chart: json, output: 'marks' })
   const slots = Custom.read(chart, painters, marks)
   onSlots?.(slots)

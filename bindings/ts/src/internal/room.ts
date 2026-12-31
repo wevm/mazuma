@@ -1,10 +1,24 @@
 /**
- * Finds the next mark and the free space around it. Charts that answer with one mark share it.
+ * Finds the marks below a pointer, the next mark, and the free space around it. Charts that answer
+ * with one mark share it.
  * @module
  */
 import { clamp } from './dom.js'
 import { readings, type Stage, scale, shape, stop } from './stage.js'
 import { nearest } from './target.js'
+
+/** Returns the places of the shapes below a point of the window, the topmost one first. */
+export function findShapes(
+  { svg }: Pick<Stage, 'svg'>, clientX: number, clientY: number,
+): readonly number[] {
+  const host = svg.getRootNode() as Document
+  const places = [...svg.children]
+  return host.elementsFromPoint(clientX, clientY).flatMap((element) => {
+    let shape: Element | null = element
+    while (shape && shape.parentElement !== (svg as Element)) shape = shape.parentElement
+    return shape ? [places.indexOf(shape)] : []
+  })
+}
 
 /** Returns the next mark in one direction. A near mark aside is better than a far one ahead. */
 export function neighbor(stage: Stage, dx: number, dy: number): number {

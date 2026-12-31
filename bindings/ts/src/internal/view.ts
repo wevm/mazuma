@@ -4,11 +4,12 @@ import * as Attach from './attach.js'
 import type * as Client from './client.js'
 import type { Data } from './data.js'
 import * as Page from './page.js'
+import type * as Pointed from './pointed.js'
 
 /** A chart on the page. */
 export type View = {
   /** Returns the position that the reader points at. */
-  readonly active: () => Client.Active | null
+  readonly active: () => Pointed.Active | null
   /** Returns the axes and the area of the marks. `Scale.from` makes a scale from them. */
   readonly data: () => Data | undefined
   /** Removes the listeners. The picture stays. */
