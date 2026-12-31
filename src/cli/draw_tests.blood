@@ -693,3 +693,13 @@ test "a name of a list of fields joins no series of another mark" {
     assert served.exit == 0
     assert served.out.contains("with 3 series")
 }
+
+test "a key number comes from the first mark with a value" {
+    let rows = "\"data\":[{\"a\":0,\"b\":null,\"c\":0},{\"a\":6,\"b\":null,\"c\":2}]"
+    let empty = r#"{"type":"line","x":"c","y":"b"}"#
+    let full = r#"{"type":"line","x":"a","y":"c","along":"x"}"#
+    let drawn = serve(["draw"], "{${rows},\"summary\":\"total\",\"marks\":[${empty},${full}]}")?
+    assert drawn.exit == 0
+    assert drawn.out.contains(">Total</text>")
+    assert drawn.out.contains(">6</text>")
+}

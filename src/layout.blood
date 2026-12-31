@@ -452,8 +452,12 @@ pub fn place_header(
 pub fn summarize(
     chart: sanguine.chart.Chart, plan: Plan,
 ) -> Option<(str, str)> fails { sanguine.Error } {
-    if chart.summary is .Hidden || plan.entries.is_empty() { return .None }
-    let place = plan.places[plan.entries[0].mark]
+    if chart.summary is .Hidden { return .None }
+    let first: Option<u64> = .None
+    for entry in plan.entries { if entry.value.is_some() { first = .Some(entry.mark); break } }
+    // A mark without a value decides neither the axis nor the format.
+    let .Some(main) = first else { return .None }
+    let place = plan.places[main]
     let base = plan.tracks[base_track(place)]
     let total = 0.0
     let count: u64 = 0
@@ -467,7 +471,7 @@ pub fn summarize(
         end = std.f64.max(end, entry.base)
         if !is_known[entry.key] { count += 1; is_known[entry.key] = true }
     }
-    if count == 0 { return .None }
+    assert count > 0
     let last = 0.0
     for entry in plan.entries {
         if entry.base == end && base_track(plan.places[entry.mark]) == base_track(place) {
