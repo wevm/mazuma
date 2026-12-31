@@ -2,7 +2,7 @@
 import type { Mark } from '../chart.js'
 import { type Point, straight } from '../curve.js'
 import * as Round from '../internal/round.js'
-import type { Row, Scene } from '../internal/types.js'
+import type { Rect, Row, Scene } from '../internal/types.js'
 
 /** A stage in pixels. It is symmetric about its middle. */
 export type Stage = {
@@ -55,7 +55,8 @@ export const funnel =
     const [first = {}] = data
     const whole = Round.numberOf(first, value)
     const shareOf = (cells: Row) => (whole > 0 ? Round.numberOf(cells, value) / whole : 0)
-    const parts = Round.partsOf(scene, options, false, disc.heights.length, shareOf)
+    const mark = disc.heights.length
+    const parts = Round.partsOf(scene, options, false, mark, shareOf)
     disc.heights.push(() => Math.max(count, 1) * 52)
     disc.isChain = true
     Round.describe(scene, 'Funnel chart', parts, options)
@@ -85,8 +86,11 @@ export const funnel =
           [middle + lower / 2, y + height], [middle - lower / 2, y + height],
         ]
         const d = `${straight(corners, false)}Z`
-        const shape = Round.paint(scene, options, part.series, d)
-        const item: Round.Item = { ...part, at: [middle, y + height / 2], shape }
+        const box: Rect = [middle - Math.max(upper, lower) / 2, y, Math.max(upper, lower), height]
+        const item = Round.show(
+          scene, mark, { ...part, at: [middle, y + height / 2] },
+          Round.paint(scene, options, part.series, d), { box },
+        )
         words?.write({ height, item, lower, middle, upper, y }, Math.max(side - space, 0))
         return item
       })

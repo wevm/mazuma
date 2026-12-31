@@ -4,11 +4,12 @@ import { expect, test } from 'vitest'
 import { commands } from 'vitest/browser'
 import * as Reader from '../../test/browser/reader.js'
 import {
-  bar, keys, type Part, render, renderHtml, shortcuts, tooltip, zoom,
+  around, bar, drill, keys, type Part, polar, render, renderHtml, shortcuts, tooltip, treemapLabel,
+  zoom,
 } from '../../test/typescript.js'
 import {
-  asMark, asPart, Bar, Cell, Chart, Dot, Explore, Keys, Motion, Shaped, Text, Tooltip, useActive,
-  useChart, useScale, useZoom,
+  Arc, asMark, asPart, Bar, Cell, Chart, Dot, Drill, Explore, Funnel, Keys, Middle, Motion, Panel,
+  PolarLine, Shaped, Text, Tooltip, Treemap, useActive, useChart, useScale, useZoom,
 } from '../../test/typescript_react.js'
 
 const parts = [tooltip(), keys()]
@@ -213,6 +214,55 @@ test('an element keeps its state while the app renders for each move of a pointe
   await expect.poll(read).toBe('9')
   expect(picture()).toBe(svg)
   expect(Reader.find('.column').getAttribute('data-id')).toBe(id)
+})
+
+test('a branch of a tree opens in a component, and the values of a panel reach a hook', async () => {
+  const branch = { children: [{ name: 'dom', value: 3 }], name: 'react' }
+  const data = { children: [branch], name: 'app' }
+  function Title() {
+    return <output>{useActive()?.title ?? 'none'}</output>
+  }
+  function App() {
+    const [open] = React.useState(() => drill())
+    return (
+      <Chart height={240}>
+        <Treemap data={data} drill={open} label={treemapLabel()} />
+        <Panel mode={around} />
+        <Drill by={open} />
+        <Title />
+      </Chart>
+    )
+  }
+  show(<App />)
+  const names = () =>
+    [...document.querySelectorAll('main svg:last-child>text')].map((own) => own.textContent)
+  await expect.poll(names).toEqual(['app', 'react', 'dom', '3'])
+  await commands.point('main', 0.5, 0.6)
+  await expect.poll(() => Reader.find('output').textContent).toBe('dom')
+  await commands.clickAt('main', 0.5, 0.6)
+  await expect.poll(names).toEqual(['app', '›', 'react', 'dom', '3'])
+})
+
+test('a ring, a radar, and a funnel are children of a chart', async () => {
+  const { data } = make(4)
+  const charts = [
+    <Chart data={data}>
+      <Arc inner={0.6} names="month" value="sales" />
+      <Middle text="65%" />
+    </Chart>,
+    <Chart axes={polar()} data={[...data, { month: 'Feb', sales: 2 }]}>
+      <PolarLine x="month" y="sales" />
+    </Chart>,
+    <Chart data={data}>
+      <Funnel names="month" value="sales" />
+    </Chart>,
+  ]
+  for (const [i, words] of ['65%', 'Feb', ''].entries()) {
+    show(charts[i])
+    await expect.poll(() => document.querySelectorAll('main:last-child svg path').length)
+      .toBeGreaterThan(0)
+    expect(Reader.find('main:last-child svg').textContent).toContain(words)
+  }
 })
 
 test('elements of an app move with their marks, also the ones that leave', async () => {

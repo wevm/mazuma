@@ -51,6 +51,7 @@ type Node = {
 }
 
 type Link = {
+  readonly cells: Row
   /** The distances from the tops of its nodes. */
   end: number
   readonly from: Node
@@ -67,20 +68,21 @@ export const flow =
   (options: flow.Options): Mark =>
   (scene) => {
     const disc = Round.open(scene)
-    const [nodes, links] = read(scene, options, disc.heights.length)
+    const mark = disc.heights.length
+    const [nodes, links] = read(scene, options, mark)
     disc.heights.push((width) => width * 0.55)
     settleColumns(nodes, options.isJustified ?? true)
     Round.describe(scene, 'Flow chart', nodes, options, false)
     return () => {
       const { curve = 0.5, format, label, look = scene.look, name = 'Value' } = options
       const { nodeGap = 16, nodeWidth = 10 } = options
-      const { plot: [left, top, across, down], shapes, theme } = scene
+      const { plot: [left, top, across, down], theme } = scene
       const unit = settleHeights(nodes, down, nodeGap)
       const last = nodes.reduce((most, { column }) => Math.max(most, column), 0)
       const wide = Math.min(nodeWidth, across / (last + 1) / 2)
       const step = last ? (across - wide) / last : 0
       stackLinks(nodes, unit)
-      const items = links.flatMap(({ end, from, row, start, to, value }): Round.Item[] => {
+      const items = links.flatMap(({ cells, end, from, row, start, to, value }): Round.Item[] => {
         if (value <= 0) return []
         const width = value * unit
         const { fill: color } = scene.series[from.series]!
@@ -90,19 +92,22 @@ export const flow =
         const path = [
           Circle.write('M', a), Circle.write('C', [a[0] + bend, a[1]], [b[0] - bend, b[1]], b),
         ]
-        const shape = shapes.push([
+        const item: Round.Item = {
+          at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cells, name: `${from.name} → ${to.name}`, row,
+          series: from.series, share: value / from.value, value,
+        }
+        const box: Rect = [
+          a[0], Math.min(a[1], b[1]) - width / 2, b[0] - a[0], Math.abs(b[1] - a[1]) + width,
+        ]
+        // A link is pale, so that links that cross stay visible.
+        const stroke = look?.pale(color, 0.3) ?? fade(color, 0.3)
+        return [Round.show(scene, mark, item, [
           'path',
           {
-            d: path.join(''), 'stroke-width': width,
-            // A link is pale, so that links that cross stay visible.
-            stroke: look?.pale(color, 0.3) ?? fade(color, 0.3), fill: 'none',
+            d: path.join(''), 'stroke-width': width, stroke, fill: 'none',
             'stroke-linejoin': 'round',
           },
-        ])
-        return [{
-          at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], name: `${from.name} → ${to.name}`, row,
-          series: from.series, shape, share: value / from.value, value,
-        }]
+        ], { box })]
       })
       const boxes = nodes.map(({ column, height, name, series, value, y }, row): Box => {
         const box: Rect = [left + column * step, top + y, wide, height]
@@ -110,11 +115,12 @@ export const flow =
         const [x, high, width, tall] = inset(box, pen?.['stroke-width'] as number | undefined)
         const rx = Math.min(theme.sizes?.bar?.radius ?? 0, Math.min(wide, height) / 2)
         const fill = look?.body(scene, series) ?? scene.series[series]!.fill
-        const shape = shapes.push([
-          'rect', { x, y: high, width, height: tall, rx, ...pen, fill },
-        ])
         const at: Point = [box[0] + wide / 2, box[1] + height / 2]
-        return { box, item: { at, name, row, series, shape, share: 0, value } }
+        const item = Round.show(
+          scene, mark, { at, name, row, series, share: 0, value },
+          ['rect', { x, y: high, width, height: tall, rx, ...pen, fill }], { box },
+        )
+        return { box, item }
       })
       const all = [...items, ...boxes.map(({ item }) => item)]
       disc.groups = [...disc.groups, { format, items: all, name }]
@@ -146,7 +152,7 @@ function read(
     add(Numbers.text(cell))
   const links = data.map((cells, row): Link => {
     const [from, to] = [find(cells[source]), find(cells[target])]
-    const link = { end: 0, from, row, start: 0, to, value: Round.numberOf(cells, field) }
+    const link = { cells, end: 0, from, row, start: 0, to, value: Round.numberOf(cells, field) }
     from.outs.push(link)
     to.ins.push(link)
     return link

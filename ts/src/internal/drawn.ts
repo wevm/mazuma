@@ -1,9 +1,9 @@
 /** @module The shapes of a mark for the functions of an app. */
 import type { Mark } from '../chart.js'
-import type { Attributes, Entry, Paint, Row, Scene, Shape } from './types.js'
+import type { Attributes, Entry, Paint, Row, Scene, Shape, Slice } from './types.js'
 
 /** A shape in the picture: its geometry in pixels, its colors, and what it shows. */
-export type Drawn = {
+export type Drawn = Partial<Slice> & {
   /** The color of its inside, or of its line. */
   readonly colors: Paint | undefined
   /** The outline of a path. */
@@ -11,6 +11,8 @@ export type Drawn = {
   /** The row of the data. The line of a series has many rows, so it has none here. */
   readonly datum: Row | undefined
   readonly height: number
+  /** The name of a slice, of a node, or of a link. */
+  readonly label?: string | undefined
   /** The motion of the marks. It is absent for a chart at rest. */
   readonly motion?: Moving | undefined
   /** The name of the series. */
@@ -38,7 +40,7 @@ export type Moment = {
   readonly scene: Scene
 }
 
-/** A shape in place of the one of a mark. A motion moves the numbers of that one, and asks again. */
+/** A shape in place of the one of a mark. A motion moves the numbers of that one, and draws it. */
 export type Own = Shape & {
   readonly own?: {
     readonly base: Shape
@@ -70,7 +72,7 @@ export const each =
         const entry = entries.get(i + 1)
         const values = entry ? [entry] : shape[4]
         // The area behind the bars shows no value, and a gradient is no shape.
-        const isExtra = shape[0] === 'defs' || (own[0] && !values)
+        const isExtra = shape[0] === 'defs' || ((own[0] || scene.disc) && !values)
         if (i < start || isExtra) continue
         // A clipped path lies in a document of its own.
         const inner = shape[0] === 'svg' ? (shape[2] as readonly Shape[])[0]! : shape
@@ -101,6 +103,7 @@ function describe(scene: Scene, shape: Shape, values: readonly Entry[] = []): Dr
     d: attributes['d'] as string | undefined,
     datum: entry?.row,
     height,
+    label: entry?.index === undefined ? undefined : entry.field,
     // A cell without a number belongs to no series.
     name: first && scene.series[first.series]?.name,
     type,
@@ -108,6 +111,7 @@ function describe(scene: Scene, shape: Shape, values: readonly Entry[] = []): Dr
     width,
     x,
     y,
+    ...entry?.slice,
   }
 }
 

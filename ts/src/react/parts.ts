@@ -10,6 +10,8 @@ import { motion } from '../motion.js'
 import { names } from '../names.js'
 import { panel } from '../panel.js'
 import { tooltip } from '../tooltip.js'
+import type { Part } from '../chart.js'
+import type { Drill as Open } from '../internal/types.js'
 import { asPart } from './children.js'
 
 export declare namespace Explore {
@@ -34,6 +36,11 @@ export declare namespace Motion {
 }
 
 export const Arrows = /* @__PURE__ */ asPart<object>(arrows)
+/**
+ * Lets a reader open the branches of a tree. `by` is the object from `drill()` that the mark also
+ * has. An app keeps it between two renders, such as with `useState(() => drill())`.
+ */
+export const Drill = /* @__PURE__ */ asPart(({ by }: { readonly by: Open & Part }) => by)
 export const Events = /* @__PURE__ */ asPart(events)
 /** Lets a reader change the range of `zoom`. It comes after a tooltip, and before `<Keys>`. */
 export const Explore = /* @__PURE__ */ asPart(({ controls = [], ...options }: Explore.Props) =>

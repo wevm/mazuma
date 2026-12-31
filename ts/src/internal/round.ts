@@ -11,7 +11,8 @@ import { runLate } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
 import type {
-  Attributes, Disc, Entry, Frame, Group, Item, Look, Paint, Part, Rect, Row, Scene, Source, Stop,
+  Attributes, Disc, Entry, Frame, Group, Item, Look, Paint, Part, Rect, Row, Scene, Shape, Source,
+  Stop,
 } from './types.js'
 
 export type { Item, Part }
@@ -40,7 +41,7 @@ export type Rows = Options & {
 
 /** Returns what the round marks of a chart share. The first mark brings the frame. */
 export function open(scene: Scene): Disc {
-  const disc = scene.disc ?? { groups: [], heights: [() => 80], lines: [] }
+  const disc = scene.disc ?? { formats: new Map(), groups: [], heights: [() => 80], lines: [] }
   scene.kind ??= 'Chart'
   return Object.assign(scene, { disc, frame: scene.polar ?? frame }).disc
 }
@@ -114,9 +115,10 @@ function answer(scene: Scene): void {
   }
   // A chart without a value still has a source.
   sources.splice(0, sources.length, ...[...groups, { items: [], name: '' }].map(add))
+  const rings = groups.map(({ items }) => items.length).filter(Boolean)
   scene.round = {
     aim: 'shape', center, hasVeil: !isPlain, isChain,
-    rings: isChain && groups[1] ? groups.map(({ items }) => items.length) : undefined, stops,
+    rings: isChain && rings[1] ? rings : undefined, stops,
   }
   // The plain panel then stays on the right, because an item has no place on an axis.
   Object.assign(scene, { find, isLevel: true })
@@ -216,14 +218,30 @@ export function gridPen({ theme: { grid, sizes } }: Scene): Attributes {
   }
 }
 
-/** Adds a shape in the color of a series, and returns its place in the picture, from 1. */
+/** Returns a shape in the color of a series, or nothing for a shape without an outline. */
 export function paint(
   scene: Scene, { look = scene.look }: Options, series: number, d: string,
-): number | undefined {
+): Shape | undefined {
   if (!d) return undefined
   const pen = look?.edge(scene, series)
   const fill = look?.body(scene, series) ?? scene.series[series]!.fill
-  return scene.shapes.push(['path', { d, ...pen, fill }])
+  return ['path', { d, ...pen, fill }]
+}
+
+/**
+ * Adds the shape of an item with the value behind it, and returns the item with its place. `mark`
+ * counts the marks from 1. `more` holds the box or the slice of the shape.
+ */
+export function show(
+  { shapes }: Scene, mark: number, item: Item, shape: Shape | undefined, more?: Partial<Entry>,
+): Item {
+  if (!shape) return item
+  const { at: [x, y], cells = {}, name, row, series, share, value } = item
+  shape[4] = [{
+    at: row, box: [x, y, 0, 0], field: name, from: 0, index: row, mark: mark - 1,
+    row: cells, series, share, to: value, value, ...more,
+  }]
+  return { ...item, shape: shapes.push(shape) }
 }
 
 /** Returns a share as a percentage. A small part is still a part. */

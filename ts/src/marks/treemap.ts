@@ -34,6 +34,7 @@ export const treemap =
   (scene) => {
     const nodes = Tree.read(scene, options, 'Treemap', false)
     const disc = scene.disc!
+    const mark = disc.heights.length
     disc.heights.push((width) => width * 0.6)
     disc.isPlain = true
     return () => {
@@ -66,11 +67,12 @@ export const treemap =
           const fill = isOpen
             ? (look?.pale(shade, 1) ?? shade)
             : (look?.body(scene, node.series) ?? scene.series[node.series]!.fill)
-          const shape = scene.shapes.push([
-            'rect', { x: left, y: top, width: wide, height: high, rx, ...pen, fill },
-          ])
+          const item = { ...part, at: [x + width / 2, y + height / 2] as const }
           shown.push(node)
-          items.push({ ...part, at: [x + width / 2, y + height / 2], shape })
+          items.push(Round.show(
+            scene, mark, item,
+            ['rect', { x: left, y: top, width: wide, height: high, rx, ...pen, fill }], { box },
+          ))
           if (!isOpen) label?.(scene, part, box, options)
           else if (hasHeader && level < 2 && height > header * 2.5 && width > 48) {
             const type = typeOf(scene)

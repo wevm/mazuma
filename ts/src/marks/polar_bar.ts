@@ -7,6 +7,7 @@ import { fade } from '../internal/paint.js'
 import * as Round from '../internal/round.js'
 import { outerOf } from '../internal/scene.js'
 import * as Track from '../internal/track.js'
+import type { Format } from '../internal/numbers.js'
 import type { Entry, Scene, Source } from '../internal/types.js'
 import * as Wheel from '../internal/wheel.js'
 import { band } from '../scales/band.js'
@@ -23,6 +24,8 @@ export declare namespace polarBar {
     readonly background?: boolean | undefined
     /** Rounds the corners, such as `corners(4)`. */
     readonly corners?: Circle.Corners | undefined
+    /** Writes the values in a panel. Without it, they have the format of their axis. */
+    readonly format?: Format | undefined
     /** The distance between bars side by side: pixels for rings, and degrees for slices. */
     readonly gap?: number | undefined
     /** Writes the values, such as `polarLabel()`. */
@@ -44,6 +47,7 @@ export const polarBar =
     const [base, , entries] = source
     const disc = Round.open(scene)
     ;(disc.bars ??= new Set()).add(base)
+    if (options.format) disc.formats.set(source, options.format)
     return () => {
       const { background, corners, gap, minLength = 0 } = options
       const { shapes, theme } = scene
@@ -99,7 +103,8 @@ export const polarBar =
         const d = Circle.outline(scene, slice, hasGap ? stackGap : 0, own)
         writeLabel?.(entry, slice, isRing)
         const shape = Round.paint(scene, options, series, d)
-        if (shape) entry.shape = shape
+        if (shape) entry.shape = shapes.push(shape)
+        entry.slice = slice
         entry.box = [...Circle.heartOf(slice), 0, 0]
       }
       Around.answer(scene)

@@ -6,6 +6,7 @@ import * as Circle from '../internal/circle.js'
 import * as Lines from '../internal/lines.js'
 import { fade } from '../internal/paint.js'
 import * as Round from '../internal/round.js'
+import type { Format } from '../internal/numbers.js'
 import { symbolOf } from '../internal/symbol.js'
 import type { Attributes, Entry } from '../internal/types.js'
 import * as Wheel from '../internal/wheel.js'
@@ -13,6 +14,8 @@ import { stack } from '../stack.js'
 
 export declare namespace polarLine {
   type Options = Omit<Lines.Options, 'curve' | 'label' | 'points'> & {
+    /** Writes the values in a panel. Without it, they have the format of their axis. */
+    readonly format?: Format | undefined
     /** Whether each value has a point. Without it, a line with 24 values or fewer has them. */
     readonly points?: boolean | undefined
   }
@@ -49,6 +52,7 @@ const loops =
   (scene) => {
     const disc = Round.open(scene)
     const [source, groupsOf] = Lines.read(scene, options, isArea)
+    if (options.format) disc.formats.set(source, options.format)
     return () => {
       const { look = scene.look, points: shown } = options
       const { series: all, shapes, theme: { background, sizes } } = scene
@@ -103,7 +107,7 @@ const loops =
             const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
             const dot = symbolOf(hue)(x, y, diameter, style)
             dot[4] = [entry]
-            shapes.push(dot)
+            entry.dot = shapes.push(dot)
           }
       }
       Around.answer(scene)

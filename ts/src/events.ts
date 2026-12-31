@@ -57,12 +57,14 @@ function markOf({ scene }: Stage, at: number): Pointed.Mark | undefined {
   const { data, series, sources } = scene
   const [entry, other] = ownersOf(scene, at)
   if (!entry) return undefined
-  const index = sources.findIndex(([, , entries]) => entries.includes(entry))
+  // A slice, a node, and a link have no source of their own.
+  const isPart = entry.index !== undefined
+  const index = isPart ? entry.mark! : sources.findIndex(([, , all]) => all.includes(entry))
   const rows = sources[index]?.[5] ?? data
   return {
     index,
     name: series[entry.series]?.name ?? '',
-    row: other ? undefined : rows.indexOf(entry.row),
+    row: other ? undefined : entry.index ?? rows.indexOf(entry.row),
     series: entry.series,
   }
 }

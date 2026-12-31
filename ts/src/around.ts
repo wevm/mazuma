@@ -62,16 +62,6 @@ function lift({ copies, stage: { root, scene } }: Board, readings: readonly Read
   }
 }
 
-/** Returns a value of a radar with the dot that the chart draws for it. */
-function onDot({ shapes }: Scene, reading: Reading): Reading {
-  const { line, series, x, y } = reading
-  const at = shapes.findIndex(([, , , , entries = []]) => {
-    const [own, more] = entries
-    return !more && own?.series === series && own?.box?.[0] === x && own.box[1] === y
-  })
-  return line === 0 && at >= 0 ? { ...reading, line: undefined, shape: at + 1 } : reading
-}
-
 /** Finds the slice, the angle, the ring, or the node that a pointer means. */
 export const around: Mode = {
   aim({ stage, stops }, [x, y], event) {
@@ -138,12 +128,5 @@ export const around: Mode = {
     const isRow = round.isShared && row !== undefined && most
     return [next, isRow ? Math.min(row, most) : undefined]
   },
-  stops: (scene) =>
-    roundOf(scene).stops.map((stop) => ({
-      ...stop,
-      read() {
-        const told = stop.read()
-        return { ...told, readings: told.readings.map((own) => onDot(scene, own)) }
-      },
-    })),
+  stops: (scene) => roundOf(scene).stops,
 }

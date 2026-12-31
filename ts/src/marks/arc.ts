@@ -92,8 +92,9 @@ export const arc =
         at = to + way * space
         const apart = gap === undefined ? (bar?.stackGap ?? 1.5) : 0
         const d = Circle.outline(scene, slice, apart, options.corners)
+        const item = { ...part, at: Circle.heartOf(slice) }
         const shape = Round.paint(scene, options, series, d)
-        return { item: { ...part, at: Circle.heartOf(slice), shape }, slice }
+        return { item: Round.show(scene, mark, item, shape, { slice }), slice }
       })
       disc.first ??= pieces[0]?.slice
       const items = pieces.map(({ item }) => item)

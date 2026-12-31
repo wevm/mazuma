@@ -228,10 +228,14 @@ export type Entry = {
   readonly at: number
   /** The place of the value in pixels. A point of a line has no width and no height. */
   box?: Rect
+  /** The place of its point in the picture, from 1, on a line of a radar. */
+  dot?: number
   /** The end of the last part of the stack, or 0. */
   from: number
   /** The field, or both fields of a range. */
   readonly field: string
+  /** The place of a part, of a node, or of a link in its data, from 0. It can have no row. */
+  readonly index?: number
   /** The color of words inside its shape. Without it, the words have a line around them. */
   ink?: Paint | undefined
   /** The names of the fields that place an item, and of the one that sets its size. */
@@ -254,6 +258,8 @@ export type Entry = {
   share?: number | undefined
   /** The number behind the diameter of a dot. */
   size?: number
+  /** Its part of a ring in pixels. */
+  slice?: Slice
   /** The place of a bar beside others. */
   slot?: number
   /** The name of the stack of an area. The slot names the one of a bar. */
@@ -394,6 +400,8 @@ export type Node = {
   readonly place: number
   /** Its place in the order of the data, from 0. */
   readonly row: number
+  /** Its object in the data. */
+  readonly cells: Row
   readonly series: number
   /** Its value, or the sum of its children. */
   value: number
@@ -422,6 +430,8 @@ export type Disc = {
   drill?: Drill
   /** The first slice of the first pie. */
   first?: Slice | undefined
+  /** The formats of the marks on polar axes. A mark without one has the format of its axis. */
+  readonly formats: Map<Source, Format>
   groups: readonly Group[]
   /** The height of each mark, for the width of the plot. */
   heights: ((width: number) => number)[]

@@ -134,7 +134,7 @@ export function Revenue() {
 A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,862 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `fromJson`.
-- The marks are `Area`, `Bar`, `Cell`, `Dot`, `Line`, `Rule`, and `Text`. The parts are `Arrows`, `Events`, `Explore`, `KeepColors`, `Keys`, `Linked`, `Motion`, `Names`, `Panel`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name. `Explore` also takes the controls, as in `controls={[drag, pinch]}`, and `Linked` the `group`. React keeps the name `key` for itself, so `Motion` takes `rowKey`.
+- The marks have the names of their functions, such as `<Bar>`, `<Arc>`, and `<PolarLine>`. `<Middle>` takes its words as `text`. The parts are `Arrows`, `Drill`, `Events`, `Explore`, `KeepColors`, `Keys`, `Linked`, `Motion`, `Names`, `Panel`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name. `Explore` also takes the controls, as in `controls={[drag, pinch]}`, and `Linked` the `group`. React keeps the name `key` for itself, so `Motion` takes `rowKey`. `Drill` takes the object of `drill()` as `by`.
 - `asMark(candle)` and `asPart(crosshair)` make components from the functions of an app.
 - A render without a change draws nothing. Data and options can stand inline.
 - A chart holds functions, and React Server Components cannot send them. A file with a chart then starts with `'use client'`.

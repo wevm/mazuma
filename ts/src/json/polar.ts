@@ -17,13 +17,21 @@ import type { Context, Found, Kind, Registration } from './registry.js'
 import * as Stacks from './stacks.js'
 import { wordsOf } from './words.js'
 
+const formatOf = (own: Reader.Reader) => {
+  const format = Reader.text(own, 'format')
+  return format === undefined ? undefined : number(format)
+}
+
 /** Returns the options that lines and areas share. Two points have a straight line between them. */
 const loopOf = ({ own, ...found }: Found, context: Context) => {
   const { curve } = own.value
   if (curve !== undefined && curve !== 'linear')
     throw new Reader.FileError(own.place('curve'), 'polar axes join points with straight lines')
   const { connect, points } = Lines.optionsOf({ ...found, own }, context)
-  return { ...Marks.seriesOf({ ...found, own }, context), connect, points, stack: Stacks.read(own) }
+  return {
+    ...Marks.seriesOf({ ...found, own }, context), connect, format: formatOf(own), points,
+    stack: Stacks.read(own),
+  }
 }
 
 /** Reads the words of a bar. */
@@ -31,7 +39,6 @@ function barLabelOf(own: Reader.Reader) {
   const label = own.value['label'] === undefined ? undefined : labelOf(own)
   if (!label) return undefined
   const { dx, dy, offset, position, text } = label
-  const format = Reader.text(own, 'format')
   const insides = {
     center: 'middle', inside: 'middle', inside_end: 'end', inside_start: 'start',
   } as const
@@ -39,7 +46,7 @@ function barLabelOf(own: Reader.Reader) {
     ? insides[position as keyof typeof insides]
     : undefined
   return polarLabel({
-    dx, dy, format: format === undefined ? undefined : number(format), offset, text, within,
+    dx, dy, format: formatOf(own), offset, text, within,
   })
 }
 
@@ -60,6 +67,7 @@ const kinds: Readonly<Record<string, Kind>> = {
         ...Marks.seriesOf(found, context),
         background: Reader.flag(own, 'background'),
         corners: corners(Reader.number(own, 'radius', 0, 4096)),
+        format: formatOf(own),
         gap: Reader.number(own, 'gap', 0, 4096),
         label: barLabelOf(own),
         minLength: Reader.number(own, 'min_length', 0, 4096),

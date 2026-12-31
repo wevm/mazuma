@@ -18,9 +18,9 @@ export declare namespace needle {
 export const needle =
   (options: needle.Options): Mark =>
   (scene) => {
-    Round.open(scene)
+    const mark = Round.open(scene).heights.length
     return () => {
-      const { disc, plot, shapes, theme } = scene
+      const { disc, plot, theme } = scene
       const { domain: [low, high] = [0, disc!.total ?? 0], fill, outer = 0.8, value } = options
       const [center, reach] = Circle.fit(options, options.center ? plot : Round.areaOf(scene))
       const [start, end] = Circle.endsOf(options)
@@ -36,6 +36,7 @@ export const needle =
         'Z',
       ].join('')
       const pen = { 'stroke-width': 2, stroke: theme.background }
-      shapes.push(['path', { d, ...pen, fill: fill ?? theme.label }])
+      const item = { at: center, name: '', row: 0, series: -1, share, value }
+      Round.show(scene, mark, item, ['path', { d, ...pen, fill: fill ?? theme.label }])
     }
   }

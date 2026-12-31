@@ -1,7 +1,7 @@
 /** @module Reads nested data for a treemap and for a sunburst. */
 import * as Numbers from './numbers.js'
 import * as Round from './round.js'
-import type { Drill, Node, Scene } from './types.js'
+import type { Drill, Node, Row, Scene } from './types.js'
 
 export type { Drill, Node }
 
@@ -63,6 +63,7 @@ export function read(
     // Every branch of the root has a color, and its nodes share it.
     const isPlain = !parent || (!fill && parent.parent)
     const node: Node = {
+      cells: cell as Row,
       children: [],
       depth: parent ? parent.depth + 1 : 0,
       group,
@@ -113,6 +114,6 @@ export function ordered({ children }: Node, { sort = true }: Options): readonly 
 }
 
 /** Returns a node as a part of the open one. */
-export const partOf = ({ name, row, series, value }: Node, open: Node): Round.Part => ({
-  name, row, series, share: value / open.value, value,
+export const partOf = ({ cells, name, row, series, value }: Node, open: Node): Round.Part => ({
+  cells, name, row, series, share: value / open.value, value,
 })

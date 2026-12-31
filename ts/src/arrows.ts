@@ -44,6 +44,7 @@ export const arrows = (): Part => (stage) => {
   input.onkeydown = (event) => {
     const { altKey, ctrlKey, key, metaKey } = event
     if (altKey || ctrlKey || metaKey) return
+    stage.scene.press?.(event)
     if (key === 'Escape') stage.select!(-1)
     const target = stage.step ? stage.step(key) : stepOf(stage, key)
     if (!target) return

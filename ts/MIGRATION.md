@@ -56,6 +56,13 @@ This page loads each part of the library. Replace `fromJson` with functions late
 | `summary: 'total'` | `summary: total` |
 | A legend, without an option | `legend: legend()` |
 | `color_order: ['Card', 'Bank']` | `legend: named(['Card', 'Bank'], legend())` |
+| `type: 'arc'`, `'flow'`, `'funnel'`, `'needle'` | [`arc`, `flow`, `funnel`, `needle`](README.md#round-charts) |
+| `type: 'tree'` with `layout` and `drill: true` | `treemap` or `sunburst`, and `drill()` for the mark and for `parts` |
+| `coordinates: { type: 'polar', angle: 'y' }` | `axes: polar({}, { angle: 'y' })`, with `polarArea`, `polarBar`, and `polarLine` |
+| `tooltip: { order, trigger, target, place }` | The options of [`panel`](README.md#panel), such as `order: byValue` |
+| `tooltip: { mode: 'mark' }` | `panel({ mode: single })`, or `mode: around` for a round chart |
+| `sync: 'sales'` | The part `linked('sales')` |
+| `legend: { focus: true }` | The part `names()` |
 | `theme: { bar: { radius: 4 } }` | `theme: theme({ bar: { radius: 4 } })` |
 | `style`, `shape` of a mark | [`styled` and `shaped`](README.md#own-shapes) around the mark |
 
@@ -69,6 +76,11 @@ A chart without `legend` shows no names. The [table of parts](README.md#parts) l
 | `appearance: 'dark'` | `color-scheme: dark` in the CSS of the element |
 | `render(chart, { as: 'html' })` | `renderHtml(chart)` |
 | `hydrate(element, { chart })` | `hydrate(element, chart)`. It needs the chart |
+| `onHover`, `onClick`, `on` | The part [`events`](README.md#events) |
+| `onLegend` | `names({ run })` |
+| `onZoom` | `explore(controls, { onZoom })` |
+| `motion` and `onMotion`, on by default | The part [`motion({ morph, onMotion })`](README.md#motion). Without it, the marks jump |
+| `motion` of a mark | `moved(mark, …)` |
 | `chart.update(next)` returns a promise | It draws at once |
 | `chart.data()` with `Scale.from` | `scaleOf(scene, 'x')` |
 | `layout(chart)` | `layout(chart)`. The shapes have the names of SVG, and they have colors |
@@ -106,6 +118,9 @@ document.querySelector('#first')!.addEventListener('click', () => stage?.select?
 | `<Bar style={paint} />` | `<Styled by={paint}><Bar /></Styled>` |
 | `<Bar shape={draw} />` | `<Shaped by={draw}><Bar /></Shaped>` |
 | `style` returns `stroke_width`, `fill_opacity` | `strokeWidth`, `fillOpacity` |
+| Mark components without a function, such as `<Tree>` | `<Treemap>` and `<Sunburst>`. `<Middle>` writes in a circle |
+| `<Tooltip order="value" />` | `<Panel order={byValue} />` |
+| `onHover`, `onZoom`, `onMotion` of `<Chart>` | `<Events>`, `<Explore>`, `<Motion>` |
 | `useActive()` returns `null` | It returns `undefined` |
 | `<Chart>` in a Server Component | A file with `'use client'` holds the chart |
 | `appearance="dark"` | `style={{ colorScheme: 'dark' }}` |
@@ -118,12 +133,3 @@ document.querySelector('#first')!.addEventListener('click', () => stage?.select?
 | `Handler.address(chart)` returns a text | `await Handler.address(file)`. It takes a chart file, and its text differs. Old addresses still work |
 | `image(chart)` with a chart file | `image(JSON.stringify(file))` has the same bytes |
 | `LoadError`, `CrashError` | `LibraryError`, from `/image` alone |
-
-## Absent Parts
-
-> [!NOTE]
-> These parts of the old package have no form here yet. `fromJson` names an option that is absent.
-
-- The marks `arc`, `flow`, `funnel`, `needle`, and `tree`, and the polar axes.
-- The modes, the cursors, the order, and the trigger of a tooltip, `onHover`, `onClick`, `on`, and `onLegend`.
-- Linked charts, and motion. A chart that zooms moves its range with a spring.

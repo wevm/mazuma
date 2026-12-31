@@ -30,7 +30,9 @@ function paint(root: HTMLElement, scene: Scene, chosen: number): void {
     if (!owner) continue
     const { style } = children[i + 1] as SVGElement
     style.transition = `opacity ${motion?.fade ?? 0.16}s`
-    style.opacity = chosen < 0 || owner.series === chosen ? '' : `${1 - veil}`
+    // A shape without a series, such as a gray cell, belongs to no name.
+    const isPale = chosen >= 0 && owner.series >= 0 && owner.series !== chosen
+    style.opacity = !isPale ? '' : `${1 - veil}`
   }
 }
 

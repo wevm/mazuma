@@ -4,7 +4,7 @@ import * as Circle from '../internal/circle.js'
 import * as Round from '../internal/round.js'
 import { shadeOf } from '../internal/shade.js'
 import * as Tree from '../internal/tree.js'
-import type { Paint, Scene } from '../internal/types.js'
+import type { Paint, Scene, Shape } from '../internal/types.js'
 
 /** Writes the words of a node. `shade` is the color of its slice. */
 export type SunburstLabel = (
@@ -24,6 +24,7 @@ export const sunburst =
   (scene) => {
     const nodes = Tree.read(scene, options, 'Sunburst chart', true)
     const disc = scene.disc!
+    const mark = disc.heights.length
     disc.heights.push((width) => Math.min(width, 300) * 1.2)
     disc.circle ??= options
     return () => {
@@ -69,9 +70,11 @@ export const sunburst =
         // The rings become paler, so that a node and its children stay apart.
         const shade = shadeOf(scene, node.series, Math.max(1 - 0.22 * (level - 1), 0.3))
         const d = Circle.outline(scene, slice, gap)
-        const shape = paint(scene, look, node.series, shade, d)
+        const item = { ...part, at: Circle.heartOf(slice) }
         shown.push(node)
-        items.push({ ...part, at: Circle.heartOf(slice), shape })
+        items.push(
+          Round.show(scene, mark, item, paint(scene, look, node.series, shade, d), { slice }),
+        )
         label?.(scene, part, slice, shade, options)
       }
       if (drill) drill.nodes = shown
@@ -79,10 +82,10 @@ export const sunburst =
     }
   }
 
-/** Adds a slice in a shade of its series. A texture keeps its form in every shade. */
+/** Returns a slice in a shade of its series. A texture keeps its form in every shade. */
 function paint(
   scene: Scene, look: Round.Options['look'], series: number, shade: Paint, d: string,
-): number | undefined {
+): Shape | undefined {
   if (!d) return undefined
   const own = scene.series[series]!
   const pen = look?.edge(scene, series)
@@ -90,5 +93,5 @@ function paint(
   const texture = look?.body(scene, series)
   scene.series[series] = own
   const fill = typeof texture === 'string' ? texture : (look?.pale(shade, 1) ?? shade)
-  return scene.shapes.push(['path', { d, ...pen, fill }])
+  return ['path', { d, ...pen, fill }]
 }
