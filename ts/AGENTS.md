@@ -36,7 +36,8 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | A scale | `Scale`: `fit` sets `lo`, `hi`, and `labels` of a track. A scale that bends its values also changes `from` and `to` of the entries | `extend.test.ts`, compared with the core |
 | A direction | A function that takes the place of `axes`, with `isLevel` or with an own frame | `level.ts` |
 | A paint | `Look` draws the shapes of a mark. `addServer` in `internal/defs.ts` adds a gradient or a pattern, and returns the `fill` | `look.ts`, `pattern.ts` |
-| A label | `Label` in `label.ts`: `(scene, source) => () => void`. The first call reserves space, and the second one writes to `scene.texts`. Bars, lines, and areas take it | `label.ts`, `extend.test.ts` |
+| A label | `Label` in `label.ts`: `(scene, source, preset) => (entries) => void`. The first call reserves space, and the second one writes to `scene.texts`. Bars call it once, and a line calls it for the entries of each series. `preset` is the place on a mark without a direction | `label.ts`, `extend.test.ts` |
+| The place of words | `Place` in `label.ts`: `write` adds the words, and `isFixed` keeps them where they are | `place.ts` |
 | Labels of an axis | `Labels` and `Title` state their space, and then they draw | `labels.ts`, `axis_title.ts` |
 | Charts without straight axes | `Frame` as `axes: { frame }`. It sets `scene.plot`, and returns the function that draws the card | `extend.test.ts` |
 | A legend | `Legend`: the first call reserves space, and the second one draws | `legend.ts`, `named.ts` |

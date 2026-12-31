@@ -123,8 +123,7 @@ export const label =
       for (const entry of entries) {
         const { box, ink, slot } = entry
         const text = words.get(entry)
-        // An own function can return no letters.
-        if (!box || text === undefined || (!text && !say)) continue
+        if (!box || !text) continue
         const isBar = slot !== undefined
         const [x, y, wide, high] = box
         // A label lies beside the point of a line, also when the line does not show it.

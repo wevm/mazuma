@@ -5,6 +5,8 @@ const words = [
 ]
 const bars = (options: string) => [`bar({ label: label(${options}), x: 'month', y: 'revenue' })`]
 
+const points = ['curve', 'internal/ends', 'internal/lines', 'internal/symbol', 'marks/line']
+
 export const cases: readonly Case[] = [
   {
     budget: 6_900,
@@ -27,5 +29,13 @@ export const cases: readonly Case[] = [
     }),
     modules: [...words, 'number', 'template'],
     name: 'bars with own words, a tooltip, and keys',
+  },
+  {
+    budget: 8_290,
+    code: bundleOf({
+      imports: ['label'], marks: ["line({ label: label(), x: 'month', y: 'revenue' })"],
+    }),
+    modules: ['-marks/bar', ...points, ...words],
+    name: 'a line with labels, a tooltip, and keys',
   },
 ]

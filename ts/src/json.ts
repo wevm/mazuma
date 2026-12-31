@@ -13,6 +13,7 @@ import type { Context, Found, Registration } from './json/registry.js'
 import { rule } from './json/rule.js'
 import { summary } from './json/summary.js'
 import * as Theme from './json/theme.js'
+import { text } from './json/text.js'
 import { time } from './json/time.js'
 import { tooltip } from './json/tooltip.js'
 import { layered } from './layered.js'
@@ -29,6 +30,7 @@ const parts: readonly Registration[] = [
   linear,
   rule,
   summary,
+  text,
   time,
   tooltip,
 ]

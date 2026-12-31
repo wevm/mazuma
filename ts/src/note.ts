@@ -26,11 +26,12 @@ export const note =
   (scene, { isLevel, row, value = NaN, x1, x2, y1, y2 }, values) => {
     const format = own ?? formatOf(values)
     // A rule at a name has no value.
-    if (words === undefined && Number.isNaN(value)) return
+    const number = Number.isNaN(value) ? '' : format(value, 2)
     const text =
       typeof words === 'function'
         ? words({ category: '', format, name: '', places: 2, row, scene, value })
-        : (words ?? format(value, 2))
+        : (words ?? number)
+    if (!text) return
     const box: Rect = [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]
     const spot: Spot = isLevel
       ? { anchor: 'start', isInside: false, x: box[0] + 2, y: y1 - 5 }
