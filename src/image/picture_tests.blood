@@ -69,3 +69,72 @@ test "a part of the pixels returns after the way through the transforms of webp"
     }
     assert back == data
 }
+
+test "the shapes of a host become the picture of the same drawing" {
+    let blue = sanguine.theme.Paint { light: 0x0088FF, dark: 0x0091FF, light_opacity: 0.5 }
+    let gray = sanguine.theme.Paint { light: 0x6C6C70, dark: 0xAEAEB2 }
+    let drawing = sanguine.theme.blank(120.0, 80.0)
+    drawing.defs.push(.Tile {
+        pattern: .{ size: 6.0, path: "M0 3H6", line: .Some(1.0) }, paint: gray, ground: blue,
+    })
+    let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: 120.0, height: 80.0 }
+    let edge = sanguine.theme.Pen { paint: .Flat(gray), width: 2.0, dash: .Some((4.0, 3.0)) }
+    drawing.shapes.push(.Box {
+        rect: card, radius: 8.0, paint: .Defined(0), pen: .None, turn: .None,
+    })
+    drawing.defs.push(.Gradient {
+        stops: [(0.0, gray), (0.25, blue)], from: .{ x: 0.0, y: 0.0 }, to: .{ x: 1.0, y: 0.0 },
+        is_fixed: false,
+    })
+    drawing.shapes.push(.Box {
+        rect: .{ x: 10.0, y: 10.0, width: 40.0, height: 12.0 }, radius: 3.0,
+        paint: .Defined(1), pen: .None,
+        turn: .Some(.{ degrees: 30.0, at: .{ x: 30.0, y: 16.0 } }),
+    })
+    let center = sanguine.curve.Point { x: 60.0, y: 40.0 }
+    drawing.shapes.push(.Circle { center, radius: 20.0, paint: .Flat(blue), pen: .Some(edge) })
+    drawing.shapes.push(.Text {
+        text: .{
+            part: .AxisLabel, anchor: .End, x: 100.0, y: 60.0, text: "$41,200", rotate: -45.0,
+        },
+        style: .{ size: 11.0, line: 13.0, weight: .Semibold }, paint: gray, halo: .Some(blue),
+    })
+    let shapes = "[[\"defs\",{},[[\"pattern\",{\"id\":\"a\",\"width\":6},
+        [[\"rect\",{\"fill\":BLUE}],
+        [\"path\",{\"d\":\"M0 3H6\",\"stroke-width\":1,\"stroke\":GRAY}]]]]],
+        [\"rect\",{\"width\":120,\"height\":80,\"rx\":8,\"fill\":\"url(#a)\"}],
+        [\"defs\",{},[[\"linearGradient\",{\"id\":\"b\",\"x1\":0,\"y1\":0,\"x2\":1,\"y2\":0},
+        [[\"stop\",{\"offset\":\"0\",\"stop-color\":GRAY}],
+        [\"stop\",{\"offset\":\"0.25\",\"stop-color\":BLUE}]]]]],
+        [\"rect\",{\"x\":10,\"y\":10,\"width\":40,\"height\":12,\"rx\":3,\"fill\":\"url(#b)\",
+        \"transform\":\"rotate(30 30 16)\"}],
+        [\"circle\",{\"cx\":60,\"cy\":40,\"r\":20,\"fill\":BLUE,\"stroke\":GRAY,\"stroke-width\":2,
+        \"stroke-dasharray\":\"4 3\"}],
+        [\"text\",{\"x\":100,\"y\":60,\"font-size\":11,\"font-weight\":600,\"fill\":GRAY,
+        \"stroke\":BLUE,\"text-anchor\":\"end\",\"transform\":\"rotate(-45 100 60)\",
+        \"style\":\"font-variant-numeric: tabular-nums\"},\"$41,200\"]]"
+    let text = "{\"width\":120,\"height\":80,\"shapes\":${shapes}}"
+        .replace("BLUE", "[\"#0088ff80\",\"#0091ff\",0.5,1]")
+        .replace("GRAY", "[\"#6c6c70\",\"#aeaeb2\"]")
+    for appearance in [Appearance.Light, Appearance.Dark] {
+        let own = write(read_shapes(text, 2.0)?, .{ appearance })?
+        assert std.bytes.cmp(own, write(drawing, .{ appearance })?) == .Equal
+    }
+}
+
+test "a shape that a picture cannot draw names its place" {
+    for case in [
+        ("[\"image\",{\"href\":\"a.png\"}]", "shapes[0]", "a picture has no 'image'"),
+        ("[\"rect\",{\"fill\":\"red\"}]", "shapes[0].fill", "expected a color"),
+        ("[\"rect\"]", "shapes[0]", "expected a shape"),
+        ("4", "shapes[0]", "expected a shape"),
+    ] {
+        let text = "{\"width\":40,\"height\":40,\"shapes\":[${case.0}]}"
+        try { let _ = read_shapes(text, 1.0)?; assert false } catch {
+            sanguine.Error { message, path } => {
+                assert path == case.1
+                assert message.contains(case.2)
+            }
+        }
+    }
+}

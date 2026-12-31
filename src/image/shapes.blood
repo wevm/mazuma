@@ -1,0 +1,281 @@
+/// Reads the shapes of a picture from JSON, for a host that places and paints its charts itself.
+///
+/// The input is `{ "width", "height", "shapes" }`. A shape is `[name, attributes, content]` with a
+/// name of SVG: `rect`, `circle`, `line`, `path`, `text`, `svg` around a path that it cuts, and
+/// `defs` around a gradient or a pattern. A color is `[light, dark, light opacity, dark opacity]`.
+namespace sanguine.image
+
+/// The keys of the input.
+priv const KEYS: str = "height shapes width"
+
+/// The largest side of a drawing in pixels, as in a chart file.
+priv const SIDE_MAX: f64 = 4096.0
+
+/// The largest distance of a number from zero. SVG readers use single precision.
+priv const FAR: f64 = 1e6
+
+/// Returns the shapes as a drawing. `scale` is the one of the picture, because it decides how many
+/// lines a curve needs.
+pub fn read_shapes(
+    text: str, scale: f64,
+) -> sanguine.theme.Drawing fails { sanguine.Error } {
+    let r = sanguine.reader.Reader.open(sanguine.reader.parse(text)?, "", KEYS)?
+    let width = r.number("width", 1.0, SIDE_MAX)? ?? 1.0
+    let drawing = sanguine.theme.blank(width, r.number("height", 1.0, SIDE_MAX)? ?? 1.0)
+    let shapes = r.list("shapes")? ?? []
+    let names: Vec<str> = []
+    for i in 0..shapes.len() {
+        let part = Part.open(shapes[i], sanguine.text.fill("shapes[{}]", "${i}"), scale)?
+        if part.name == "defs" {
+            for item in part.items() {
+                let own = Part.open(item, part.path, scale)?
+                names.push(own.text("id"))
+                drawing.defs.push(own.def()?)
+            }
+            continue
+        }
+        drawing.shapes.push(part.shape(names)?)
+    }
+    drawing
+}
+
+/// One element with its attributes.
+priv struct Part {
+    name: str
+    attributes: std.json.Value
+    content: std.json.Value
+    path: str
+    scale: f64
+}
+
+priv fn Part.open(
+    value: std.json.Value, path: str, scale: f64,
+) -> Part fails { sanguine.Error } {
+    let .List { items } = value else { fail refuse_shape(path) }
+    let parts = items.view_of()
+    if parts.len < 2 { fail refuse_shape(path) }
+    let .Str { value: name } = parts[0] else { fail refuse_shape(path) }
+    let content: std.json.Value = if parts.len > 2 { parts[2].clone() } else { .Null }
+    Part { name: name.clone(), attributes: parts[1].clone(), content, path: path.clone(), scale }
+}
+
+priv fn refuse_shape(path: str) -> sanguine.Error {
+    sanguine.reader.refuse(path, "expected a shape with a name and its attributes")
+}
+
+/// Returns the elements inside.
+priv fn Part.items(part: Part) -> Vec<std.json.Value> {
+    if part.content is .List { items } { items.view_of().to_vec() } else { [] }
+}
+
+priv fn Part.number(part: Part, key: str) -> Option<f64> {
+    assert !key.is_empty()
+    let found: Option<f64> = .None
+    if part.attributes.get_view(key) is .Some(own) {
+        if own is .Number { value } { found = .Some(sanguine.reader.to_number(value)) }
+        // The place of a stop is a text.
+        if own is .Str { value } { found = sanguine.number.parse(value) }
+    }
+    let .Some(number) = found else { return .None }
+    .Some(std.f64.clamp(number, -FAR, FAR))
+}
+
+/// Returns the angle and the point of `rotate(-45 10 20)`.
+priv fn Part.turn(part: Part) -> Option<sanguine.theme.Turn> {
+    let text = part.text("transform")
+    if !text.starts_with("rotate(") || !text.ends_with(")") { return .None }
+    let inside = text[7..text.len() - 1].clone()
+    let numbers = [
+        std.f64.clamp(sanguine.number.parse(own) ?? 0.0, -FAR, FAR)
+        for own in std.text.split(inside, " ")
+    ]
+    if numbers.len() != 3 { return .None }
+    .Some(.{ degrees: numbers[0], at: .{ x: numbers[1], y: numbers[2] } })
+}
+
+/// Returns a length, or 0 without one.
+priv fn Part.length(part: Part, key: str) -> f64 {
+    std.f64.max(part.number(key) ?? 0.0, 0.0)
+}
+
+priv fn Part.text(part: Part, key: str) -> str {
+    if part.attributes.get_view(key) is .Some(.Str { value }) { value.clone() } else { "" }
+}
+
+priv fn Part.rect(part: Part) -> sanguine.scene.Rect {
+    .{
+        x: part.number("x") ?? 0.0, y: part.number("y") ?? 0.0, width: part.length("width"),
+        height: part.length("height"),
+    }
+}
+
+/// Returns the color of a property, or `.None` for a shape without one. `names` holds the
+/// identifiers of the definitions.
+priv fn Part.fill(
+    part: Part, key: str, names: [str],
+) -> Option<sanguine.theme.Fill> fails { sanguine.Error } {
+    let path = sanguine.text.fill("{}.{}", part.path, key)
+    let .Some(value) = part.attributes.get_view(key) else { return .None }
+    if value is .Str { value: text } {
+        if text == "none" { return .None }
+        for i in 0..names.len {
+            if text == "url(#${names[i]})" { return .Some(.Defined(i)) }
+        }
+    }
+    .Some(.Flat(read_paint(value.to_owned(), path)?))
+}
+
+/// Reads a color. Its text can have digits for the opacity, and the numbers after it repeat them.
+priv fn read_paint(
+    value: std.json.Value, path: str,
+) -> sanguine.theme.Paint fails { sanguine.Error } {
+    let parts: Vec<std.json.Value> = [value.clone(), value.clone()]
+    if value is .List { items } { parts = items.view_of().to_vec() }
+    let colors: [u32; 2] = [0, 0]
+    let opacities: [f64; 2] = [1.0, 1.0]
+    let place = sanguine.reader.at(path)
+    for i in 0..2 {
+        let text = ""
+        if parts.len() > i && parts[i] is .Str { value: found } { text = found.clone() }
+        if text.len() == 9 { text = text[0..7].clone() }
+        colors[i] = sanguine.paint.read_color(place, "", text)?
+        if parts.len() > i + 2 && parts[i + 2] is .Number { value: opacity } {
+            opacities[i] = std.f64.clamp(sanguine.reader.to_number(opacity), 0.0, 1.0)
+        }
+    }
+    .{
+        light: colors[0], dark: colors[1], light_opacity: opacities[0],
+        dark_opacity: opacities[1],
+    }
+}
+
+/// Returns the line around a shape, or `.None` for a shape without one.
+priv fn Part.pen(
+    part: Part, names: [str],
+) -> Option<sanguine.theme.Pen> fails { sanguine.Error } {
+    let .Some(paint) = part.fill("stroke", names)? else { return .None }
+    let dash: Option<(f64, f64)> = .None
+    let lengths = std.text.split(part.text("stroke-dasharray"), " ")
+    if lengths.len() == 2 {
+        let on = sanguine.number.parse(lengths[0]) ?? 0.0
+        let off = sanguine.number.parse(lengths[1]) ?? 0.0
+        // A tiny step would take a long time to draw.
+        if on >= 0.0 && off >= 0.0 && on + off >= 1.0 { dash = .Some((on, off)) }
+    }
+    let is_round = part.text("stroke-linecap") == "round"
+    let ends = if is_round { sanguine.paint.Ends.Round } else { sanguine.paint.Ends.Flat }
+    .Some(.{ paint, width: part.number("stroke-width") ?? 1.0, dash, ends })
+}
+
+priv fn Part.shape(
+    part: Part, names: [str],
+) -> sanguine.theme.Shape fails { sanguine.Error } {
+    if part.name == "svg" {
+        let items = part.items()
+        if items.is_empty() { fail refuse_shape(part.path) }
+        let own = Part.open(items[0], part.path, part.scale)?
+        return own.outline(names, .Some(part.rect()))?
+    }
+    if part.name == "path" { return part.outline(names, .None)? }
+    if part.name == "text" { return part.words(names)? }
+    let pen = part.pen(names)?
+    if part.name == "line" {
+        let line = sanguine.scene.Line {
+            part: .Mark, x1: part.number("x1") ?? 0.0, y1: part.number("y1") ?? 0.0,
+            x2: part.number("x2") ?? 0.0, y2: part.number("y2") ?? 0.0,
+        }
+        return .Line { line, pen: pen ?? .{ paint: .Flat(CLEAR), width: 0.0 } }
+    }
+    let paint = part.fill("fill", names)? ?? .Flat(CLEAR)
+    match part.name {
+        "rect" => .Box {
+            rect: part.rect(), radius: part.length("rx"), paint, pen, turn: part.turn(),
+        },
+        "circle" => .Circle {
+            center: .{ x: part.number("cx") ?? 0.0, y: part.number("cy") ?? 0.0 },
+            radius: part.length("r"), paint, pen,
+        },
+        _ => {
+            let reason = "a picture has no '{}', use circle, line, path, rect, svg, or text"
+            fail sanguine.reader.refuse_about(part.path, reason, part.name)
+        }
+    }
+}
+
+/// A color that nobody sees.
+priv const CLEAR: sanguine.theme.Paint = .{
+    light: 0, dark: 0, light_opacity: 0.0, dark_opacity: 0.0,
+}
+
+priv fn Part.outline(
+    part: Part, names: [str], clip: Option<sanguine.scene.Rect>,
+) -> sanguine.theme.Shape fails { sanguine.Error } {
+    let segments = read_path(part.text("d"), part.scale)
+    .Path { segments, paint: part.fill("fill", names)?, pen: part.pen(names)?, clip }
+}
+
+priv fn Part.words(
+    part: Part, names: [str],
+) -> sanguine.theme.Shape fails { sanguine.Error } {
+    let text = ""
+    if part.content is .Str { value } { text = value.clone() }
+    let anchor = match part.text("text-anchor") {
+        "middle" => sanguine.scene.Anchor.Middle,
+        "end" => sanguine.scene.Anchor.End,
+        _ => sanguine.scene.Anchor.Start,
+    }
+    // The words turn around their own place.
+    let rotate = if part.turn() is .Some(turn) { turn.degrees } else { 0.0 }
+    let is_tabular = part.text("style").contains("tabular-nums")
+    let weight = part.number("font-weight") ?? 400.0
+    let size = std.f64.clamp(part.number("font-size") ?? 16.0, 1.0, SIDE_MAX)
+    let halo: Option<sanguine.theme.Paint> = .None
+    if part.fill("stroke", names)? is .Some(.Flat(edge)) { halo = .Some(edge) }
+    let paint = CLEAR
+    if part.fill("fill", names)? is .Some(.Flat(own)) { paint = own }
+    .Text {
+        text: sanguine.scene.Text {
+            part: if is_tabular { .AxisLabel } else { .Mark }, anchor,
+            x: part.number("x") ?? 0.0, y: part.number("y") ?? 0.0, text, rotate,
+        },
+        style: .{
+            size, line: size,
+            weight: if weight >= 700.0 { .Bold } else if weight >= 600.0 { .Semibold }
+                else { .Regular },
+        },
+        paint, halo,
+    }
+}
+
+/// Returns a gradient or a pattern.
+priv fn Part.def(part: Part) -> sanguine.theme.Def fails { sanguine.Error } {
+    let items = part.items()
+    if part.name == "pattern" && items.len() == 2 {
+        let ground = Part.open(items[0], part.path, part.scale)?
+        let tile = Part.open(items[1], part.path, part.scale)?
+        let line = tile.number("stroke-width")
+        let paint = tile.fill(if line.is_some() { "stroke" } else { "fill" }, [])?
+        return .Tile {
+            pattern: .{
+                size: std.f64.max(part.length("width"), 1.0), path: tile.text("d"), line,
+            },
+            paint: flat(paint), ground: flat(ground.fill("fill", [])?),
+        }
+    }
+    if part.name != "linearGradient" || items.is_empty() { fail refuse_shape(part.path) }
+    let stops: Vec<(f64, sanguine.theme.Paint)> = []
+    for item in items {
+        let stop = Part.open(item, part.path, part.scale)?
+        stops.push((stop.number("offset") ?? 0.0, flat(stop.fill("stop-color", [])?)))
+    }
+    .Gradient {
+        stops,
+        from: .{ x: part.number("x1") ?? 0.0, y: part.number("y1") ?? 0.0 },
+        to: .{ x: part.number("x2") ?? 0.0, y: part.number("y2") ?? 0.0 },
+        is_fixed: part.text("gradientUnits") == "userSpaceOnUse",
+    }
+}
+
+priv fn flat(fill: Option<sanguine.theme.Fill>) -> sanguine.theme.Paint {
+    if fill is .Some(.Flat(paint)) { paint } else { CLEAR }
+}

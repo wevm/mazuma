@@ -56,14 +56,32 @@ priv struct Pencil {
     kind: u8
 }
 
+/// Returns a path in the syntax of SVG as steps without curves. Its lines are close enough for a
+/// picture with this scale.
+pub fn read_path(path: str, scale: f64) -> Vec<sanguine.curve.Segment> {
+    assert scale > 0.0
+    let outline = trace_path(path, Scale { factor: scale }, path.len())
+    let segments: Vec<sanguine.curve.Segment> = []
+    for contour in outline.contours {
+        for i in contour.first..contour.end {
+            let point = outline.points[i]
+            let to = sanguine.curve.Point { x: point.x / scale, y: point.y / scale }
+            segments.push(if i == contour.first { .Move(to) } else { .Line(to) })
+        }
+        if contour.is_closed { segments.push(.Close) }
+    }
+    segments
+}
+
 /// Returns the outline of a path. As in a browser, a mistake ends it, and the part before stays.
-priv fn trace_path(path: str, scale: Scale) -> Outline {
+/// `most` is the largest number of commands.
+priv fn trace_path(path: str, scale: Scale, most: u64) -> Outline {
     let origin = sanguine.curve.Point { x: 0.0, y: 0.0 }
     let pencil = Pencil { first: origin, at: origin, control: origin, kind: 'm' }
     let scan = Scan { at: 0, is_valid: true }
     let outline = Outline {}
     let command: u8 = 'M'
-    for _ in 0..NUMBERS_MAX {
+    for _ in 0..most {
         scan.skip(path)
         if scan.at >= path.len() { break }
         let byte = path.byte(scan.at)
@@ -197,7 +215,7 @@ pub fn draw_tile(
     let cover = Vec.filled<u8>(count, LEVELS.to_u8())
     for y in 0..count { canvas.paint_row(y, 0, count, cover, .Flat(ground)) }
     let own = Scale { factor: side / pattern.size }
-    let outline = trace_path(pattern.path, own)
+    let outline = trace_path(pattern.path, own, NUMBERS_MAX)
     let mask = Vec.filled<u8>(count * count, 0)
     if pattern.line is .Some(width) {
         for contour in outline.contours {

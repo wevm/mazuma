@@ -8,29 +8,59 @@ pub fn draw(
     input: [u8], format: u32, appearance: u32, scale: f64, width_px: f64, mut out: [u8],
     mut length: u32,
 ) -> u32 {
-    let status = sanguine.page.STATUS_OK
-    let picture = std.bytes.Bytes.new()
-    try { picture = write(input, format, appearance, scale, width_px)? } catch {
-        sanguine.Error { path, message } => {
-            status = sanguine.page.STATUS_INVALID
-            picture = sanguine.page.describe(path, message)
+    let picture = try write(input, format, appearance, scale, width_px)
+    reply(picture, mut out, mut length)
+}
+
+/// Turns the shapes of a chart into a picture. The host placed and painted them.
+/// `sanguine.image.read_shapes` describes the input.
+@export("sanguine_paint")
+pub fn paint(
+    input: [u8], format: u32, appearance: u32, scale: f64, mut out: [u8], mut length: u32,
+) -> u32 {
+    let picture = try write_shapes(input, options_of(format, appearance, scale))
+    reply(picture, mut out, mut length)
+}
+
+/// Writes a picture, or the reason why there is none.
+priv fn reply(
+    picture: Result<std.bytes.Bytes, sanguine.Error>, mut out: [u8], mut length: u32,
+) -> u32 {
+    match picture {
+        .Err(sanguine.Error { path, message }) => {
+            let text = sanguine.page.describe(path, message)
+            sanguine.page.copy_out(text, sanguine.page.STATUS_INVALID, mut out, mut length)
+        }
+        .Ok(bytes) => {
+            assert !bytes.is_empty()
+            sanguine.page.copy_out(bytes, sanguine.page.STATUS_OK, mut out, mut length)
         }
     }
-    // A picture and a message both have bytes.
-    assert !picture.is_empty()
-    sanguine.page.copy_out(picture, status, mut out, mut length)
+}
+
+priv fn options_of(format: u32, appearance: u32, scale: f64) -> sanguine.image.Options {
+    let is_dark = appearance == sanguine.page.APPEARANCE_DARK
+    let is_webp = format == sanguine.image.FORMAT_WEBP
+    .{
+        format: if is_webp { .Webp } else { .Png },
+        appearance: if is_dark { .Dark } else { .Light },
+        scale,
+    }
+}
+
+priv fn write_shapes(
+    input: [u8], options: sanguine.image.Options,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    // The scale must be a number before a curve can divide by it.
+    let scale = std.f64.clamp(options.scale, sanguine.image.SCALE_MIN, sanguine.image.SCALE_MAX)
+    let text = sanguine.page.read_text(input)?
+    sanguine.image.write(sanguine.image.read_shapes(text, scale)?, options)?
 }
 
 priv fn write(
     input: [u8], format: u32, appearance: u32, scale: f64, width_px: f64,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
-    let is_dark = appearance == sanguine.page.APPEARANCE_DARK
-    let is_webp = format == sanguine.image.FORMAT_WEBP
-    let options = sanguine.image.Options {
-        format: if is_webp { .Webp } else { .Png },
-        appearance: if is_dark { .Dark } else { .Light },
-        scale,
-    }
+    let options = options_of(format, appearance, scale)
     sanguine.image.write(arrange(input, width_px)?, options)?
 }
 

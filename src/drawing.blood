@@ -87,6 +87,13 @@ priv struct Known { mark: u64, series: u64, place: u64 }
 /// The opacity of the ground of a pattern.
 priv const GROUND: f64 = 0.16
 
+/// Returns a drawing without shapes, for a host that adds its own.
+pub fn blank(width: f64, height: f64) -> Drawing {
+    assert width > 0.0
+    assert height > 0.0
+    Drawing { width, height, description: "", fonts: Theme.preset().fonts }
+}
+
 /// Paints a scene.
 pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     let drawing = theme.open(scene)
