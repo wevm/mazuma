@@ -238,8 +238,10 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 1,951 after `axes` |
 | `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 371 after `axes` |
 | `band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
-| `linear` | `scale` of an axis | Numbers by their distance | 719 |
-| `time` | `scale` of an axis | Dates by their distance | 1,235 |
+| `linear` | `scale` of an axis | Numbers by their distance | 733 |
+| `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,158 |
+| `power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,016 |
+| `time` | `scale` of an axis | Dates by their distance | 1,124 |
 | `number('$,.2f')` | `format` of an axis | Patterns for numbers | 280 |
 | `date('%b %d')` | `format` of an axis | Patterns for dates | 399 |
 | `average`, `last`, `total` | `summary` | The key number above the plot | 376 |

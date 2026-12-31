@@ -44,6 +44,16 @@ test.for([
   ['axes.y.type', { axes: { y: { type: 'toString' } }, data, marks }, 'expected one of'],
   ['axes.y.domain', { axes: { y: { domain: [4, 1] } }, data, marks }, 'the first end'],
   ['marks[0].type', { data, marks: [{ type: 'pie' }] }, 'expected one of'],
+  [
+    'axes.y.exponent',
+    { axes: { y: { exponent: 0, type: 'power' } }, data, marks },
+    'expected a number from 0.01 to 10',
+  ],
+  [
+    'marks[0].curve.type',
+    { data, marks: [{ ...marks[0], curve: { tension: 1 }, type: 'line' }] },
+    'only cardinal has a tension',
+  ],
   ['axes.z', { axes: { z: {} }, data, marks }, 'starts with x or y'],
   ['theme.bar.radius', { data, marks, theme: { bar: { radius: -1 } } }, 'from 0 to 100'],
   ['theme.fonts.text.families', { data, marks, theme: { fonts } }, 'fonts'],

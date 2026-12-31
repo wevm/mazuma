@@ -51,6 +51,8 @@ export { range } from './range.js'
 export { render } from './render.js'
 export { band } from './scales/band.js'
 export { linear } from './scales/linear.js'
+export { log } from './scales/log.js'
+export { power } from './scales/power.js'
 export { time } from './scales/time.js'
 export { sizeScale } from './size_scale.js'
 export {

@@ -53,5 +53,6 @@ export type Registration = {
     readonly read: (own: Reader, chart: Chart, context: Context) => Partial<Chart>
   }
   readonly marks?: Readonly<Record<string, Kind>>
-  readonly scales?: Readonly<Record<string, Scale>>
+  /** The scales by the name of their type. A scale with options reads them from its axis. */
+  readonly scales?: Readonly<Record<string, Scale | ((own: Reader) => Scale)>>
 }

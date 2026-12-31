@@ -3,8 +3,19 @@ import { ends, isLevel, rangeOf, stepsOf, widen } from '../internal/ends.js'
 import * as Numbers from '../internal/numbers.js'
 import { placesOf } from '../internal/places.js'
 import { gapOf, isMeasure, positionsOf } from '../internal/scene.js'
-import type { Scale } from '../internal/types.js'
+import type { Scale, Track } from '../internal/types.js'
 import * as Values from '../internal/values.js'
+
+// Every scale for numbers reads its values and writes them in the same way.
+export function label(track: Track, values: readonly number[]): Track['labels'] {
+  const isYears = track.isYears && !track.format
+  const write = (value: number) =>
+    isYears ? Numbers.text(value) : (track.format ?? Numbers.plain)(value, placesOf(value), true)
+  return values.map((value) => [write(value), value])
+}
+export const name = (_: Track, at: number): string => Numbers.text(at)
+export const read = (_: Track, cell: unknown): number | undefined =>
+  Number.isFinite(cell) ? (cell as number) : undefined
 
 /** Places numbers by their distance. The ends take round values only on an axis that measures. */
 export const linear: Scale = {
@@ -29,12 +40,7 @@ export const linear: Scale = {
     const format = track.format ?? (track.isYears ? Numbers.text : undefined)
     Values.label(Object.assign(track, { ticks }), format)
   },
-  label(track, values) {
-    const isYears = track.isYears && !track.format
-    const write = (value: number) =>
-      isYears ? Numbers.text(value) : (track.format ?? Numbers.plain)(value, placesOf(value), true)
-    return values.map((value) => [write(value), value])
-  },
-  name: (_, at) => Numbers.text(at),
-  read: (_, cell) => (Number.isFinite(cell) ? (cell as number) : undefined),
+  label,
+  name,
+  read,
 }

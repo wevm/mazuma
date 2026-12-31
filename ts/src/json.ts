@@ -9,7 +9,9 @@ import { dot } from './json/dot.js'
 import { legend } from './json/legend.js'
 import { line } from './json/line.js'
 import { linear } from './json/linear.js'
+import { log } from './json/log.js'
 import * as Marks from './json/marks.js'
+import { power } from './json/power.js'
 import * as Reader from './json/reader.js'
 import type { Context, Found, Registration } from './json/registry.js'
 import { rule } from './json/rule.js'
@@ -32,6 +34,8 @@ const parts: readonly Registration[] = [
   legend,
   line,
   linear,
+  log,
+  power,
   rule,
   summary,
   text,

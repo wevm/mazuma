@@ -62,6 +62,7 @@ These rules hold for each of them.
 - **Keep the order of the core.** `a * b / c` and `a * (b / c)` can differ in the last bit, and a pixel can then differ in its last digit. Follow the source in Blood step by step.
 - **Use operations that are exact by the standard.** These are `+`, `-`, `*`, `/`, `Math.sqrt`, `Math.floor`, `Math.ceil`, and `Math.round` of a positive number. Engines disagree about `**`, `Math.exp`, `Math.log`, `Math.log10`, and `toLocaleString`.
 - **`Numbers.power` returns a power of ten.** The parser of numbers makes it, so each engine has the same double.
+- **`raise` in `internal/bent.ts` computes other powers.** It multiplies square roots, and the core has the same function. `log10` in `scales/log.ts` has the steps of the standard library of Blood.
 - **`Math.sin` and `Math.cos` need a comparison in three engines.** They can differ in the last bit, and the rounding to two decimals hides most of it. Turned labels use them, and `render.browser.test.ts` compares these labels with the core. Do the same for a round chart.
 - **Every number of the output passes `internal/numbers.ts`.** `px` rounds half away from zero, and `toFixed` does not.
 

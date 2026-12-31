@@ -13,12 +13,12 @@ import { band } from '../scales/band.js'
 import { linear } from '../scales/linear.js'
 import { time } from '../scales/time.js'
 import * as Reader from './reader.js'
-import type { Channel, Found } from './registry.js'
+import type { Channel, Found, Registration } from './registry.js'
 
 type Options = Axis & Extra & axes.Range
 
 /** The keys that every frame reads, and the ones that need the frame of `axes`. */
-const plain = 'domain format grid hidden ticks type'
+const plain = 'domain exponent format grid hidden ticks type'
 const rich =
   'every inside labels min_gap padding reverse rotate side size tick_step title zero'
 
@@ -42,11 +42,13 @@ export function open(own: Reader.Reader): Opened {
 }
 
 /** Returns the scale that a file fixes. */
-export const typeOf = (
-  opened: Opened, scales: Readonly<Record<string, Scale>>, name: string,
-): Scale | undefined => {
+export function typeOf(
+  opened: Opened, scales: NonNullable<Registration['scales']>, name: string,
+): Scale | undefined {
   const axis = opened.get(name)
-  return !axis || axis.value['type'] === 'auto' ? undefined : Reader.choice(axis, 'type', scales)
+  if (!axis || axis.value['type'] === 'auto') return undefined
+  const scale = Reader.choice(axis, 'type', scales)
+  return typeof scale === 'function' ? scale(axis) : scale
 }
 
 /** Picks the scale of an axis from what lies on it. Empty cells do not count. */

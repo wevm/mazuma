@@ -438,6 +438,8 @@ export type Track = Omit<Axis, 'scale'> & {
   share?: (least: number, most: number) => readonly [least: number, most: number]
   /** The names of the bars beside each other. */
   readonly slots: Map<string, number>
+  /** Moves a value back from the space of `bend`. Only a scale that bends its values sets it. */
+  straighten?: (value: number) => number
   /** The distance between two bars in pixels. */
   step?: number
 }
