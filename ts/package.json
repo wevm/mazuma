@@ -14,9 +14,25 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./json": "./src/json.ts"
+    "./json": "./src/json.ts",
+    "./react": "./src/react.tsx"
+  },
+  "imports": {
+    "#picture": {
+      "workerd": "./src/internal/picture.ts",
+      "browser": "./src/internal/picture.browser.ts",
+      "default": "./src/internal/picture.ts"
+    }
   },
   "scripts": {
     "check:types": "tsc"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }
