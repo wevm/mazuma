@@ -113,8 +113,17 @@ export type Sizes = {
   readonly tooltipTitle?: Type
 }
 
-/** Returns the `fill` of a shape in a color. `opacity` is the one of the mark. */
-export type Texture = (scene: Scene, paint: Paint, opacity: number) => string
+/**
+ * Returns the `fill` of a shape in a color. `opacity` is the one of the mark. `place` holds the
+ * points of a line, and a texture that cannot draw a line returns nothing for them. In the legend,
+ * it is `sample`.
+ */
+export type Texture = (
+  scene: Scene,
+  paint: Paint,
+  opacity: number,
+  place?: 'sample' | readonly (readonly [x: number, y: number])[],
+) => string | undefined
 
 /**
  * Paints the shapes of a mark. `look` makes one, and a theme can bring one for every mark. Each
@@ -125,16 +134,18 @@ export type Look = {
   readonly area: (scene: Scene, series: number, isStacked: boolean) => Attributes
   /** Draws bars, and gives each entry its box and its shape. */
   readonly bars: (scene: Scene, source: Source) => void
-  /** Returns the color inside a shape. */
-  readonly body: (scene: Scene, series: number) => Paint | string
+  /** Returns the color inside a shape, or inside the sample of its series in the legend. */
+  readonly body: (scene: Scene, series: number, place?: 'sample') => Paint | string
   /** Returns the attributes of a point. */
   readonly dot: (scene: Scene, paint: Paint, diameter: number) => Attributes
   /** Returns the attributes of the line around a shape. */
   readonly edge: (scene: Scene, series: number) => Attributes | undefined
   /** Whether the author turned the dash of a rule off. */
   readonly isSolid: boolean
-  /** Returns the attributes of a line, or of the edge of an area. */
-  readonly line: (scene: Scene, paint: Paint) => Attributes
+  /** Returns the attributes of a line with its points, or of the edge of an area. */
+  readonly line: (
+    scene: Scene, paint: Paint, points?: readonly (readonly [x: number, y: number])[],
+  ) => Attributes
   /** Changes the color, the width, and the dash of a rule. */
   readonly rule: (
     scene: Scene, paint: Paint, width: number, dash: Dash | undefined,

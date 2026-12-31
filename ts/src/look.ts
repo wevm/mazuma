@@ -31,7 +31,10 @@ export declare namespace look {
     /** The color of the line around a shape. */
     readonly stroke?: Paint | undefined
     readonly strokeWidth?: number | undefined
-    /** Fills bars and areas with a pattern, such as `pattern(dots)`. */
+    /**
+     * Fills bars and areas, such as `gradient({ stops })` or `pattern(dots)`. A line takes a
+     * gradient alone.
+     */
     readonly texture?: Texture | undefined
     /** The share of a position that its bars fill, from 0 to 1. */
     readonly width?: number | undefined
@@ -50,15 +53,15 @@ export function look(options: look.Options = {}): Look {
   const self: Look = {
     area: (scene, series, isStacked) => paintArea(scene, series, isStacked, self, options),
     bars: (scene, source) => drawBars(scene, source, self, options),
-    body(scene, own) {
+    body(scene, own, place) {
       const { names, series, theme: { series: palette, sizes } } = scene
       const { fill, hue = own } = series[own]!
       // The key of a color that the author fixed starts with the color, and it has no pattern.
       const isOwn = [...names.keys()][own]!.startsWith('#')
       const preset = isOwn ? undefined : sizes?.patterns?.[hue % palette.length]
       const texture = options.texture ?? preset
-      if (texture) return texture(scene, fill, opacity * (fillOpacity ?? 1))
-      return veil(fill, opacity * (fillOpacity ?? sizes?.bar?.opacity ?? 1))
+      return texture?.(scene, fill, opacity * (fillOpacity ?? 1), place) ??
+        veil(fill, opacity * (fillOpacity ?? sizes?.bar?.opacity ?? 1))
     },
     dot: (scene, paint, diameter) => paintDot(scene, paint, diameter, options),
     edge({ series, theme: { sizes } }, own) {
@@ -72,14 +75,18 @@ export function look(options: look.Options = {}): Look {
       }
     },
     isSolid: dash === false,
-    line: ({ theme: { sizes } }, paint) => ({
-      'stroke-width': strokeWidth ?? sizes?.line?.width ?? 2,
-      'stroke-dasharray': dashOf(sizes?.rule?.dash),
-      stroke: veil(stroke ?? paint, opacity),
-      fill: 'none',
-      'stroke-linejoin': 'round',
-      'stroke-linecap': options.ends === 'flat' ? undefined : 'round',
-    }),
+    line(scene, paint, points) {
+      const { sizes } = scene.theme
+      return {
+        'stroke-width': strokeWidth ?? sizes?.line?.width ?? 2,
+        'stroke-dasharray': dashOf(sizes?.rule?.dash),
+        stroke: (points && options.texture?.(scene, paint, opacity, points)) ??
+          veil(stroke ?? paint, opacity),
+        fill: 'none',
+        'stroke-linejoin': 'round',
+        'stroke-linecap': options.ends === 'flat' ? undefined : 'round',
+      }
+    },
     rule: ({ theme: { sizes } }, paint, width, own) => ({
       'stroke-width': strokeWidth ?? width,
       'stroke-dasharray': dashOf(sizes?.rule?.dash, own),
@@ -92,7 +99,8 @@ export function look(options: look.Options = {}): Look {
       const [x, y, width, height] = inset(box, wide)
       const rx = Math.min(scene.theme.sizes?.bar?.radius ?? 0, box[2] / 3)
       const edge = pen && { 'stroke-width': wide, stroke: pen['stroke'] }
-      return ['rect', { x, y, width, height, rx, ...edge, fill: self.body(scene, series) }]
+      const fill = self.body(scene, series, 'sample')
+      return ['rect', { x, y, width, height, rx, ...edge, fill }]
     },
     symbol({ theme: { background, sizes } }, paint, diameter) {
       const { edge = 1, hollow } = sizes?.dot ?? {}

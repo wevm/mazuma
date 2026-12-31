@@ -17,7 +17,8 @@ export declare namespace pattern {
 /** Repeats a tile over a pale ground, such as `pattern(dots)`. */
 export const pattern =
   ({ line, path, size = 8 }: pattern.Tile): Texture =>
-  (scene, paint, opacity) => {
+  (scene, paint, opacity, place) => {
+    if (typeof place === 'object') return undefined
     const own = veil(paint, opacity)
     const ground = { width: size, height: size, fill: veil(paint, opacity * 0.16) }
     const drawn = { 'stroke-width': line, fill: 'none', stroke: own }

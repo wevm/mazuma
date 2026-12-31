@@ -112,10 +112,12 @@ export function addPath(scene: Scene, isWhole: boolean, d: string, style: Attrib
   if (d) shapes.push(isWhole ? path : ['svg', { x, y, width, height, viewBox }, [path]])
 }
 
-/** Returns the attributes of a line, or of the edge of an area. */
-export function penOf(scene: Scene, { look = scene.look }: Options, series: number): Attributes {
+/** Returns the attributes of a line with its points, or of the edge of an area. */
+export function penOf(
+  scene: Scene, { look = scene.look }: Options, series: number, points?: readonly Curves.Point[],
+): Attributes {
   const { fill } = scene.series[series]!
-  if (look) return look.line(scene, fill)
+  if (look) return look.line(scene, fill, points)
   return {
     'stroke-width': 2, stroke: fill, fill: 'none', 'stroke-linejoin': 'round',
     'stroke-linecap': 'round',
