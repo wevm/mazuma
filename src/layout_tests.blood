@@ -43,6 +43,16 @@ test "an axis with a hundred steps holds its values" {
     }
 }
 
+test "two cells on a log axis lie beside each other" {
+    let axes = r#"{"x":{"type":"log"}}"#
+    let data = r#"[{"x":1,"y":"a"},{"x":10,"y":"a"}]"#
+    let text = "{\"axes\":${axes},\"data\":${data},\"marks\":[{\"type\":\"cell\",\"x\":\"x\",\"y\":\"y\"}]}"
+    let scene = arrange(sanguine.chart.Chart.parse(text)?, sanguine.theme.Theme.preset())?
+    let rects = [cell.rect for item in scene.items if item is .Cell(cell)]
+    assert rects.len() == 2
+    assert rects[0].x + rects[0].width <= rects[1].x
+}
+
 test "a narrow chart keeps short names whole and marks tall" {
     let months = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
