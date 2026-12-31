@@ -45,7 +45,7 @@ test.for([
     target: 4_096,
   },
   {
-    budget: 13_500,
+    budget: 13_000,
     code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
     core: undefined,
     // A chart with zoom or with a link loads these modules after its picture.
@@ -54,7 +54,7 @@ test.for([
     target: 8_192,
   },
   {
-    budget: 191_500,
+    budget: 189_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     core: 'sanguine',
@@ -62,7 +62,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 203_000,
+    budget: 200_500,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     core: 'sanguine',
@@ -72,7 +72,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 215_000,
+    budget: 212_500,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -82,7 +82,7 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 227_500,
+    budget: 225_000,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -99,10 +99,10 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 284,000 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 280,500 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(284_000)
+  expect(size).toBeLessThanOrEqual(280_500)
 })
 
 test.for(['round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {
