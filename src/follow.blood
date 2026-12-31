@@ -6,6 +6,7 @@ priv fn find_axis(
     chart: sanguine.chart.Chart, plan: Plan,
 ) -> Option<u64> fails { sanguine.Error } {
     let .Some(name) = chart.tooltip.axis else { return .None }
+    sanguine.edition.leave()
     for m in 0..chart.marks.len() {
         if !is_read(chart.marks[m]) { continue }
         if plan.tracks[base_track(plan.places[m])].options.name == name { return .Some(m) }
@@ -47,6 +48,7 @@ priv fn sort_group(
     order: sanguine.chart.Order, plan: Plan, found: [Found], group: [u64],
 ) -> Vec<u64> {
     if order is .Auto { return group.to_vec() }
+    sanguine.edition.leave()
     let keys: Vec<(f64, f64)> = []
     for i in group {
         let key = -found[i].readings[0].value

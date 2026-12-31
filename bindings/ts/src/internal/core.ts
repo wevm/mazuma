@@ -7,20 +7,35 @@ import * as Library from './library.js'
 export type { Source } from './library.js'
 
 const plane = /* @__PURE__ */ Library.create(() => new URL('./sanguine.wasm', import.meta.url))
+/** The core for common charts. It draws the bytes of the whole core, or it leaves the chart. */
+const small = /* @__PURE__ */ Library.create(() => new URL('./small.wasm', import.meta.url))
 const round = /* @__PURE__ */ Library.create(
   () => new URL('./round.wasm', import.meta.url),
   "load({ kind: 'round' })",
 )
 
-/** Returns the library that draws a chart. A page loads the second one for a round chart only. */
+/** Returns whether a chart asks for something that only the whole core draws. */
+function isRare(chart: Chart | string): boolean {
+  // The rows of an object are long, and they decide nothing here.
+  const text =
+    typeof chart === 'string'
+      ? chart
+      : JSON.stringify(chart, (key, value) => (key === 'data' ? undefined : value))
+  // A label with a value in its text has a brace.
+  return new RegExp(`"(${Abi.rare.words.join('|')})"|"label":"[^"]*\\{`).test(text)
+}
+
+/** Returns the library that draws a chart. A page loads each one only for a chart that needs it. */
 function pick(chart: Chart | string): Library.Library {
+  // Only a download has a cost, and the whole core draws every chart.
+  const straight = () => (plane.isReady() || plane.isLocal() || isRare(chart) ? plane : small)
   // Most charts have none of these words, and their data can be long.
   const words = /"(coordinates|arc|flow|funnel|needle|tree)"/
-  if (typeof chart === 'string' && !words.test(chart)) return plane
+  if (typeof chart === 'string' && !words.test(chart)) return straight()
   try {
     const value = typeof chart === 'string' ? (JSON.parse(chart) as Chart) : chart
     const isRound = value.marks.some(({ type }) => words.test(JSON.stringify(type)))
-    return value.coordinates || isRound ? round : plane
+    return value.coordinates || isRound ? round : straight()
   } catch {
     // The core refuses a chart of another form, with the reason.
     return plane
@@ -44,9 +59,23 @@ export function load(options: load.Options = {}): Promise<void> {
   return (options.kind === 'round' ? round : plane).load(options)
 }
 
-/** Loads the library of a chart. */
+/** Loads the library of a chart. An address leads to the whole core. */
 export function loadFor(chart: Chart | string, source: Library.Source): Promise<void> {
-  return pick(chart).load(source)
+  const library = pick(chart)
+  return (source.url && library === small ? plane : library).load(source)
+}
+
+/** A chart that the small core left. The whole core draws it, or it states the mistake. */
+class LeftError extends Errors.LoadError {}
+
+/**
+ * Loads the whole core after the small one left a chart. It returns false for any other error, and
+ * that error stays one.
+ */
+export async function recover(error: unknown, source: Library.Source): Promise<boolean> {
+  if (!(error instanceof LeftError)) return false
+  await plane.load(source)
+  return true
 }
 
 export declare namespace draw {
@@ -106,10 +135,24 @@ function join({ chart, rows = new Uint8Array(), view }: draw.Options): Uint8Arra
   return input
 }
 
+/** Calls a library. The small core stops at each chart that it leaves. */
+function run(library: Library.Library, options: Library.call.Options): Library.call.Result {
+  try {
+    return library.call(options)
+  } catch (cause) {
+    if (library === small && cause instanceof Errors.CrashError)
+      throw new LeftError('The chart needs the whole core. Wait for `load()` first.', { cause })
+    throw cause
+  }
+}
+
 function call(options: draw.Options) {
   const { appearance = 'auto', chart, module, output, width = 0 } = options
   const isSlices = output === 'slices'
-  const { bytes, status } = (isSlices ? round : pick(chart)).call({
+  const picked = isSlices ? round : pick(chart)
+  // A host that brings its own module brings a whole one.
+  const library = module && picked === small ? plane : picked
+  const { bytes, status } = run(library, {
     args: [
       isSlices ? options.rows! : join(options),
       Abi.output[output],

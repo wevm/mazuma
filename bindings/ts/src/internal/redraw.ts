@@ -55,14 +55,22 @@ export async function run(page: Page.Page): Promise<void> {
     slots = found
   }
   const { view } = page
-  if (mover) mover.capture()
-  else page.settle?.()
   // A picture from a server has its colors already.
   if (client && !page.names) Keep.remember(page, client.data())
   const extend = (json: string) => Keep.extend(page, json)
   const own = { appearance, as: 'html', chart, extend, module } as const
   const drawing = { ...own, onSlots, toText, view, width }
-  template.innerHTML = Render.render(drawing)
+  let text: string
+  try {
+    text = Render.render(drawing)
+  } catch (error) {
+    if (!(await Core.recover(error, options))) throw error
+    if (page.isGone || turn !== page.turn) return
+    text = Render.render(drawing)
+  }
+  if (mover) mover.capture()
+  else page.settle?.()
+  template.innerHTML = text
   const read = () => JSON.parse(template.content.querySelector('script')!.textContent!)
   if (Keep.rename(page, read)) template.innerHTML = Render.render(drawing)
   const next = template.content.firstElementChild as HTMLElement

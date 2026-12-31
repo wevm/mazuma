@@ -28,7 +28,7 @@ priv fn category_domain(mut track: Track) fails { sanguine.Error } {
     let options = track.options
     let is_open = options.lo is .Auto && options.hi is .Auto
     let is_fixed = !is_open || options.tick_step.is_some() || !options.tick_values.is_empty()
-    if is_fixed {
+    if sanguine.edition.is_rare(is_fixed) {
         fail refuse(path_of(track), "an axis with names takes no domain and no ticks")
     }
     let count = track.names.list.len()
@@ -64,6 +64,7 @@ priv fn number_domain(
     let fixed_lo = resolve_end(track.options.lo, data.0)
     let fixed_hi = resolve_end(track.options.hi, data.1)
     if shape is .Log {
+        sanguine.edition.leave()
         if track.needs_zero {
             fail refuse(path_of(track), "a log axis has no zero, use dots or a line")
         }
@@ -96,6 +97,7 @@ priv fn number_domain(
 }
 
 priv fn fail_empty(track: Track) fails { sanguine.Error } {
+    sanguine.edition.leave()
     fail refuse(sanguine.reader.join(path_of(track), "domain"), "the data lies outside the domain")
 }
 
@@ -148,6 +150,7 @@ priv fn name_numbers(
         values = [v for v in track.options.tick_values if v >= track.lo && v <= track.hi]
         decimals = .None
     } else if track.options.tick_step is .Some(step) {
+        sanguine.edition.leave()
         values = steps_between(track, step)?
         decimals = .None
     }
@@ -192,6 +195,7 @@ pub fn parse_format(
 ) -> Option<sanguine.number.Format> fails { sanguine.Error } {
     let .Some(text) = pattern.clone() else { return .None }
     let .Some(format) = sanguine.number.Format.parse(text) else {
+        sanguine.edition.leave()
         fail refuse(path, "expected a pattern such as \"$$,.2f\", \".0%\", or \"~s\"")
     }
     .Some(format)

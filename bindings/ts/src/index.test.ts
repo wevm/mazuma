@@ -1,6 +1,15 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { bar, ChartError, layout, render, type Theme } from '@wevm/sanguine'
+import {
+  bar,
+  type Chart,
+  ChartError,
+  CrashError,
+  dot,
+  layout,
+  render,
+  type Theme,
+} from '@wevm/sanguine'
 import { describe, expect, test } from 'vitest'
 import * as Browsers from '../../../test/browsers.js'
 import * as Bun from '../../../test/bun.js'
@@ -9,6 +18,8 @@ import * as Command from '../../../test/command.js'
 import { fees, revenue } from '../../../test/examples.js'
 import * as Package from '../../../test/package.js'
 import * as Reader from '../../../test/reader.js'
+import { convert } from '../../../test/recharts/convert.js'
+import * as Recordings from '../../../test/recharts/recordings.js'
 import * as Site from '../../../test/site.js'
 import * as Themes from '../../../test/themes.js'
 
@@ -51,6 +62,46 @@ test('a compiled core draws the bytes of the core that the library loads', () =>
     const module = new WebAssembly.Module(fs.readFileSync(file))
     expect(render(chart, { module })).toBe(render(chart))
   }
+})
+
+test('the small core draws the bytes of the whole core, or it stops', () => {
+  const file = path.join(Package.library, 'dist/internal/small.wasm')
+  const module = new WebAssembly.Module(fs.readFileSync(file))
+  const drawn: string[] = []
+  for (const item of Charts.cases) {
+    const chart = Charts.read(item)
+    for (const appearance of appearances) {
+      let html: string
+      try {
+        html = render(chart, { appearance, as: 'html', module })
+      } catch (error) {
+        expect(error, item.name).toBeInstanceOf(CrashError)
+        continue
+      }
+      expect(html, item.name).toBe(render(chart, { appearance, as: 'html' }))
+      drawn.push(item.name)
+    }
+  }
+  const common = ['daily', 'lines', 'monthly', 'scatter', 'signed', 'stack-area', 'stacked', 'time']
+  expect(drawn).toEqual(expect.arrayContaining(common))
+})
+
+test('the small core draws most charts of a gallery', () => {
+  const file = path.join(Package.library, 'dist/internal/small.wasm')
+  const module = new WebAssembly.Module(fs.readFileSync(file))
+  const recordings = Recordings.names.flatMap((name) => Recordings.read(name).charts)
+  const charts = recordings.map((chart) => convert(chart) as Chart)
+  const left = charts.filter((chart) => {
+    try {
+      return render(chart, { as: 'html', module }) !== render(chart, { as: 'html' })
+    } catch (error) {
+      expect(error).toBeInstanceOf(CrashError)
+      return true
+    }
+  })
+  expect(charts.length).toBeGreaterThan(100)
+  // One has cells, and three have a rare curve.
+  expect(left).toHaveLength(4)
 })
 
 test.each([1e-9, -2.5e-7, 1e16, 9.007e15])('the tooltip receives the value %s', (value) => {
@@ -110,7 +161,8 @@ describe.each(Browsers.names)('%s', (browser) => {
   test('a page loads the core of its own charts alone', async ({ visit }) => {
     for (const [chart, name] of [
       [fees, 'round'],
-      [revenue, 'sanguine'],
+      [revenue, 'small'],
+      [{ ...revenue, zoom: true }, 'sanguine'],
     ] as const) {
       const { requests } = await visit(browser, Site.fromBrowser(chart))
       expect(Reader.wasm(requests).map((path) => path.split('/').at(-1))).toEqual([`${name}.wasm`])
@@ -159,5 +211,32 @@ describe.each(Browsers.names)('%s', (browser) => {
     await page.evaluate((chart) => globalThis.charts[1]?.update(chart), { ...revenue, theme })
     expect((await read('default')).card).toBe('rgb(255, 255, 255)')
     expect((await read('own')).card).toBe('rgb(28, 79, 150)')
+  })
+})
+
+describe.each(Browsers.names)('%s with the small core', (browser) => {
+  const { test } = Browsers
+
+  test('the whole core draws a chart that the small one leaves', async ({ visit }) => {
+    // No word of this chart shows that a dot has a label.
+    const chart = { ...revenue, marks: [dot({ label: true, x: 'month', y: 'revenue' })] }
+    const { page, requests } = await visit(browser, Site.fromBrowser(chart))
+    const files = Reader.wasm(requests).map((path) => path.split('/').at(-1))
+    expect(files).toEqual(['small.wasm', 'sanguine.wasm'])
+    const width = await page.locator('.sanguine').evaluate((element) => element.clientWidth)
+    const picture = await Reader.pictures(page, '.sanguine', render({ ...chart, width }))
+    expect(picture.drawn).toBe(picture.expected)
+  })
+
+  test('a mistake keeps its message and its place in a browser', async ({ visit }) => {
+    const { page } = await visit(browser, Site.fromBrowser(revenue))
+    const chart = { ...revenue, marks: [bar({ x: 'month', y: 'profit' })] }
+    const error = await page.evaluate(async (chart) => {
+      return globalThis.chart.update(chart).catch(({ message, name, path }) => {
+        return { message, name, path }
+      })
+    }, chart)
+    expect(error).toMatchObject({ name: 'ChartError', path: 'marks[0].y' })
+    expect(error).toMatchObject({ message: expect.stringContaining("no column 'profit'") })
   })
 })

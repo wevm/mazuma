@@ -23,6 +23,51 @@ export const output = {
   slices: 6,
 } as const
 
+export const rare = {
+  /**
+   * The words that only the whole core knows. A host looks for them in a chart file, and then
+   * downloads the right core at once. A chart can ask for something rare without one of them, and
+   * the small core then leaves it.
+   */
+  words: [
+    'anchor',
+    'background',
+    'basis',
+    'basis_closed',
+    'basis_open',
+    'bump_x',
+    'bump_y',
+    'cardinal',
+    'cell',
+    'center',
+    'cross',
+    'dx',
+    'dy',
+    'every',
+    'exponent',
+    'gradient',
+    'inside',
+    'labels',
+    'linear_closed',
+    'log',
+    'min_gap',
+    'natural',
+    'order',
+    'pattern',
+    'position',
+    'power',
+    'rotate',
+    'star',
+    'sync',
+    'text',
+    'theme',
+    'tick_step',
+    'wiggle',
+    'wye',
+    'zoom',
+  ],
+} as const
+
 export const appearance = {
   auto: 0,
   light: 1,

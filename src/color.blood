@@ -56,6 +56,7 @@ priv fn fill_color(
 
 priv fn Theme.tint(theme: Theme, paint: Paint, shade: Option<f64>) -> Paint {
     let .Some(value) = shade else { return paint }
+    sanguine.edition.leave()
     let mixed = theme.blend(paint, 0.12 + std.f64.clamp(value, 0.0, 1.0) * 0.88)
     Paint { light: mixed.light, dark: mixed.dark }
 }

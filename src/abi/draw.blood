@@ -14,6 +14,7 @@ pub fn draw(
     let text = std.bytes.Bytes.new()
     try { text = write(input, output, appearance, width_px)? } catch {
         sanguine.Error { path, message } => {
+            sanguine.edition.leave()
             status = sanguine.page.STATUS_INVALID
             text = sanguine.page.describe(path, message)
         }
@@ -27,6 +28,9 @@ priv fn write(
     input: [u8], output: u32, appearance: u32, width_px: f64,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
     let chart = sanguine.page.read_chart(input)?
+    // A page asks the small core for its picture, and for the marks that move.
+    let is_common = output == sanguine.page.OUTPUT_HTML || output == sanguine.page.OUTPUT_MARKS
+    if !is_common { sanguine.edition.leave() }
     if output == sanguine.page.OUTPUT_ROWS { return chart.data.pack() }
     if output == sanguine.page.OUTPUT_FRAME && chart.zoom is .Some(zoom) {
         chart.zoom = .Some(.{ is_moving: true, ..zoom.clone() })

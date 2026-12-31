@@ -1,0 +1,17 @@
+/// What this build of the core holds. The build of `small.wasm` sets `IS_SMALL`.
+namespace sanguine.edition
+
+/// Whether this build draws common charts only.
+pub const IS_SMALL: bool = false
+
+/// Leaves a chart to the whole core. The small core stops here, and the code after a call is not a
+/// part of it. The whole core goes on.
+pub fn leave() { assert !IS_SMALL }
+
+/// Returns whether a chart asks for something rare. The small core leaves such a chart, so the code
+/// for it is not a part of the small core.
+@inline(always)
+pub fn is_rare(asked: bool) -> bool {
+    if IS_SMALL && asked { leave() }
+    !IS_SMALL && asked
+}

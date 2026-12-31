@@ -85,7 +85,7 @@ priv fn push_style(mut out: std.bytes.Bytes, own: str, chart: sanguine.chart.Cha
     sanguine.svg.put(mut out, ".sg-panel b{font-family:")
     out.push_str(preset.fonts.number.css())
     sanguine.svg.put(mut out, "}")
-    if chart.zoom.is_some() {
+    if sanguine.edition.is_rare(chart.zoom.is_some()) {
         sanguine.svg.put(mut out, ZOOM_RULES)
         sanguine.svg.put(mut out, ".sg-zoom{font:13px/18px ")
         out.push_str(preset.fonts.text.css())
@@ -121,6 +121,7 @@ priv const CLASS: u8 = 1
 /// page always means one look.
 priv fn describe_theme(theme: sanguine.theme.Theme, has_zoom: bool) -> (str, str) {
     if theme.is_preset { return ("", "") }
+    sanguine.edition.leave()
     let rules = std.bytes.Bytes.new()
     open_rule(mut rules, ".sanguine")
     push_values(mut rules, theme)

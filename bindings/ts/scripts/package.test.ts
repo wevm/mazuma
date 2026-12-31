@@ -14,7 +14,7 @@ const list = (folder: string) =>
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
 
-test('the package holds the compiled modules, four cores, and nothing else', () => {
+test('the package holds the compiled modules, five cores, and nothing else', () => {
   const sources = list(path.join(Package.root, 'bindings/ts/src'))
   const modules = sources.filter((file) => /^[^.]+\.tsx?$/.test(file))
   expect(modules).toContain('react/chart.tsx')
@@ -29,6 +29,7 @@ test('the package holds the compiled modules, four cores, and nothing else', () 
         'internal/round.wasm',
         'internal/sanguine.wasm',
         'internal/server.wasm',
+        'internal/small.wasm',
         ...compiled.flatMap((name) => [`${name}.d.ts`, `${name}.js`]),
       ].map((file) => `dist/${file}`),
     ].sort(),
@@ -46,7 +47,7 @@ test.for([
     target: 4_096,
   },
   {
-    budget: 12_600,
+    budget: 12_550,
     code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
     core: undefined,
     // A chart with zoom or with a link loads these modules after its picture.
@@ -55,7 +56,7 @@ test.for([
     target: 8_192,
   },
   {
-    budget: 7_300,
+    budget: 6_850,
     code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
     core: undefined,
     // Only a chart whose legend responds loads these modules.
@@ -64,7 +65,7 @@ test.for([
     target: 8_192,
   },
   {
-    budget: 9_000,
+    budget: 7_100,
     code: "import { hydrate } from '@wevm/sanguine/client'\nhydrate(document.body)",
     core: undefined,
     // Only a chart with functions for events loads these modules.
@@ -73,25 +74,34 @@ test.for([
     target: 8_192,
   },
   {
-    budget: 196_000,
+    budget: 103_500,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
-    core: 'sanguine',
+    core: 'small',
     name: 'mount',
     target: 25_600,
   },
   {
-    budget: 208_500,
+    budget: 116_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
-    core: 'sanguine',
+    core: 'small',
     // The first chart that enters or that moves loads this module.
     later: ['animation'],
     name: 'mount with motion',
     target: 25_600,
   },
   {
-    budget: 218_500,
+    budget: 162_500,
+    code: `import { bar, mount } from '@wevm/sanguine'
+mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })], theme: {} })`,
+    // A theme is one of the rare options that need the whole core.
+    core: 'sanguine',
+    name: 'mount with a theme',
+    target: 25_600,
+  },
+  {
+    budget: 180_000,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -101,7 +111,7 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 231_500,
+    budget: 193_000,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
@@ -118,13 +128,13 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 408,000 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 357,000 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(408_000)
+  expect(size).toBeLessThanOrEqual(357_000)
 })
 
-test.for(['image', 'round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {
+test.for(['image', 'round', 'sanguine', 'small'])('the core %s reports its size', async (name, { annotate }) => {
   const core = read(`${name}.wasm`)
   const brotli = zlib.brotliCompressSync(core).length
   const sizes = `${compress(core)} with gzip, ${brotli} with brotli`

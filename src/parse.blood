@@ -145,7 +145,7 @@ pub fn read_mark_list(
         fail r.refuse("marks", "a chart needs a list of marks")
     }
     if items.is_empty() { fail r.refuse("marks", "a chart needs one mark or more") }
-    if items.len() > MARKS_MAX {
+    if sanguine.edition.is_rare(items.len() > MARKS_MAX) {
         fail r.refuse_count("marks", "a chart holds {} marks or fewer", MARKS_MAX)
     }
     items
@@ -175,6 +175,7 @@ priv const CODE: [str; 2] = ["shape", "style"]
 pub fn refuse_code(value: std.json.Value, path: str) fails { sanguine.Error } {
     for key in CODE {
         if value.get_view(key).is_none() { continue }
+        sanguine.edition.leave()
         let reason = "holds code. Only render, mount, and React take it"
         fail sanguine.reader.refuse_both(sanguine.reader.join(path, key), "{} {}", key, reason)
     }
@@ -204,6 +205,7 @@ pub fn read_mark(
     let name = ""
     if value.get_view("type") is .Some(.Str { value: found }) { name = found.clone() }
     let .Some(keys) = keys_of(name) else {
+        sanguine.edition.leave()
         let list = "area, bar, cell, dot, line, rule, or text"
         let reason = "'{}' is not a mark of this library, use {}"
         fail sanguine.reader.refuse_both(sanguine.reader.join(path, "type"), reason, name, list)
@@ -245,13 +247,13 @@ priv fn read_kind(r: sanguine.reader.Reader, name: str) -> Kind fails { sanguine
             min_length: r.number("min_length", 0.0, PX_MAX)? ?? 0.0,
             background: r.flag("background")? ?? false,
         }),
-        "cell" => .Cell,
+        "cell" => { sanguine.edition.leave(); .Cell }
         "dot" => .Dot(read_dot(r)?),
         "line" => .Line(read_line(r)?),
         "rule" => .Rule(Rule {
             cap: r.number("cap", 0.0, PX_MAX)? ?? 0.0, align: read_align(r, "align", .Middle)?,
         }),
-        _ => .Text(read_text_mark(r)?),
+        _ => { sanguine.edition.leave(); .Text(read_text_mark(r)?) }
     }
 }
 
@@ -259,6 +261,7 @@ priv fn read_line(r: sanguine.reader.Reader) -> Line fails { sanguine.Error } {
     let line = Line { connect: r.flag("connect")? ?? false }
     if r.json("curve") is .Some(.Object { .. }) {
         let .Some(value) = r.json("curve") else { return line }
+        sanguine.edition.leave()
         let own = sanguine.reader.Reader.open(value, r.place("curve"), "tension type")?
         if own.text("type")? != Option.Some("cardinal") {
             fail own.refuse("type", "only cardinal has a tension")
@@ -266,6 +269,7 @@ priv fn read_line(r: sanguine.reader.Reader) -> Line fails { sanguine.Error } {
         line.curve = .Some(.Cardinal(own.number("tension", 0.0, 1.0)? ?? 0.0))
     } else if r.text("curve")? is .Some(name) {
         let .Some(curve) = sanguine.curve.Curve.from_name(name) else {
+            sanguine.edition.leave()
             fail r.refuse_about("curve", "'{}' is not a curve, use linear, monotone, or step", name)
         }
         line.curve = .Some(curve)
@@ -330,6 +334,7 @@ priv fn read_label(r: sanguine.reader.Reader) -> Option<Label> fails { sanguine.
 }
 
 priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.Error } {
+    sanguine.edition.leave()
     let label = Label {
         dx: r.number("dx", -PX_MAX, PX_MAX)? ?? 0.0,
         dy: r.number("dy", -PX_MAX, PX_MAX)? ?? 0.0,
@@ -390,10 +395,10 @@ priv fn read_stack(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.E
         .Some(_) => { fail r.refuse("stack", "expected true, false, or a name") }
     }
     mark.offset = match r.text("offset")? ?? "sign" {
-        "center" => .Center,
+        "center" => { sanguine.edition.leave(); .Center }
         "percent" => .Percent,
         "sign" => .Sign,
-        "wiggle" => .Wiggle,
+        "wiggle" => { sanguine.edition.leave(); .Wiggle }
         "zero" => .Zero,
         _ => { fail r.refuse("offset", "expected center, percent, sign, wiggle, or zero") }
     }
@@ -444,6 +449,7 @@ pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
         .None => .Auto,
         .Some(.Str { value }) => {
             if value.starts_with("#") {
+                sanguine.edition.leave()
                 fail r.refuse_about("fill", "a color is an object: {\"color\": \"{}\"}", value)
             }
             .Field(value.clone())
@@ -455,6 +461,7 @@ pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
             if own.number("series", 0.0, 63.0)? is .Some(index) { return .Series(index.to_u64()) }
             // A texture alone keeps the color that the theme picks.
             let has_texture = own.json("gradient").is_some() || own.json("pattern").is_some()
+            if has_texture { sanguine.edition.leave() }
             if has_texture && r.text("type")? == Option.Some("text") {
                 fail r.refuse("fill", "a text has one color, and no gradient or pattern")
             }

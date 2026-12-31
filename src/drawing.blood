@@ -98,7 +98,7 @@ pub fn Theme.open(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
     }
     let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: scene.width, height: scene.height }
     let edge: Option<Pen> = .None
-    if theme.card.edge > 0.0 {
+    if sanguine.edition.is_rare(theme.card.edge > 0.0) {
         edge = .Some(.{ paint: .Flat(theme.colors.baseline), width: theme.card.edge })
     }
     let radius = theme.card.radius
@@ -118,6 +118,7 @@ pub fn Theme.close(theme: Theme, scene: sanguine.scene.Scene, mut drawing: Drawi
         theme.draw_text(scene, text, mut drawing)
     }
     if scene.zoom is .Some(zoom) && zoom.brush is .Some(brush) {
+        sanguine.edition.leave()
         theme.draw_brush(brush, mut drawing)
     }
 }
@@ -146,6 +147,7 @@ pub fn Theme.draw_item(
 ) {
     match item {
         .Backdrop(rect) => {
+            sanguine.edition.leave()
             push_box(mut drawing, rect, 0.0, .Flat(fade(theme.colors.quiet, 0.12)), .None)
         }
         .Bar(bar) => {
@@ -159,6 +161,7 @@ pub fn Theme.draw_item(
             drawing.shapes.push(.Bar { rect, end: bar.end, radius, paint, pen })
         }
         .Cell(cell) => {
+            sanguine.edition.leave()
             let look = scene.looks[cell.mark]
             let paint = Fill.Flat(veil(fade(theme.colors.quiet, 0.14), look.opacity))
             let pen: Option<Pen> = .None
@@ -194,11 +197,13 @@ pub fn Theme.body(
     let strength = look.opacity * (look.fill_opacity ?? 1.0)
     let def: Option<Def> = .None
     if look.texture is .Some(place) {
+        sanguine.edition.leave()
         def = .Some(match scene.textures[place] {
             .Gradient(gradient) => blend_def(theme, scene, gradient, color, strength, .None),
             .Pattern(pattern) => tile_def(pattern, color, strength),
         })
     } else if theme.pattern_of(scene, series) is .Some(pattern) {
+        sanguine.edition.leave()
         def = .Some(tile_def(pattern, color, strength))
     }
     let .Some(found) = def else {
@@ -278,6 +283,7 @@ pub fn Theme.edge(
         std.f64.max(theme.bar.edge, 1.0)
     } else { theme.bar.edge })
     if width <= 0.0 { return .None }
+    sanguine.edition.leave()
     let paint = if look.stroke is .Some(ink) { solid(ink) } else {
         color_of(theme, scene, series, .None)
     }
@@ -330,6 +336,7 @@ priv fn Theme.draw_dot(
     let pen = shape.1
     if look.fill_opacity is .Some(opacity) { paint = veil(color, opacity * look.opacity) }
     if look.stroke is .Some(ink) {
+        sanguine.edition.leave()
         let width = look.stroke_width ?? 1.0
         pen = .Some(.{ paint: .Flat(veil(solid(ink), look.opacity)), width })
     }
@@ -342,7 +349,7 @@ priv fn Theme.point(
 ) -> (Paint, Option<Pen>) {
     let width = theme.dot.edge
     let own = veil(color, opacity)
-    if theme.dot.hollow && diameter > width * 2.0 {
+    if sanguine.edition.is_rare(theme.dot.hollow) && diameter > width * 2.0 {
         return (theme.colors.background, .Some(.{ paint: .Flat(own), width }))
     }
     // An edge in the color of the card separates points that touch.
@@ -382,6 +389,7 @@ priv fn Theme.draw_path(
 priv fn window_of(scene: sanguine.scene.Scene, pen: Option<Pen>) -> sanguine.scene.Rect {
     let rect = scene.plot
     let .Some(zoom) = scene.zoom else { return rect }
+    sanguine.edition.leave()
     let .Some(line) = pen else { return rect }
     assert line.width >= 0.0
     let has_level = false
@@ -407,13 +415,14 @@ priv fn Theme.wash(
     mut drawing: Drawing,
 ) -> Fill {
     let look = scene.looks[path.mark]
-    if look.texture.is_some() {
+    if sanguine.edition.is_rare(look.texture.is_some()) {
         return theme.body(scene, path.mark, path.series, mut drawing)
     }
     let near = fade(color, theme.area.opacity)
     if look.fill_opacity is .Some(opacity) { near = veil(color, opacity) }
     near = veil(near, look.opacity)
     if theme.area.fade == 1.0 { return .Flat(near) }
+    sanguine.edition.leave()
     let top = sanguine.curve.Point { x: 0.5, y: 0.0 }
     let low = sanguine.curve.Point { x: 0.5, y: 1.0 }
     let right = sanguine.curve.Point { x: 1.0, y: 0.5 }
@@ -434,6 +443,7 @@ priv fn Theme.stroke(
     let flat = if look.stroke is .Some(ink) { solid(ink) } else { color }
     let paint = Fill.Flat(veil(flat, look.opacity))
     if path.is_line && look.texture is .Some(place) {
+        sanguine.edition.leave()
         if scene.textures[place] is .Gradient(gradient) {
             let frame = frame_of(path.segments)
             let def = blend_def(theme, scene, gradient, color, look.opacity, .Some(frame))
@@ -473,6 +483,7 @@ priv fn Theme.sample(
 ) -> Fill {
     let look = scene.looks[mark]
     if look.texture is .Some(place) {
+        sanguine.edition.leave()
         if scene.textures[place] is .Gradient(gradient) && !(gradient.space is .Mark) {
             let own = gradient.clone()
             own.space = .Mark
@@ -509,10 +520,10 @@ priv fn Theme.draw_swatch(
             }
             push_box(mut drawing, rect, radius, paint, pen)
         }
-        .Ramp => { push_box(mut drawing, rect, 0.0, .Flat(color), .None) }
+        .Ramp => { sanguine.edition.leave(); push_box(mut drawing, rect, 0.0, .Flat(color), .None) }
         .Dot(symbol) => {
             let shape = theme.point(color, rect.width, opacity)
-            let pen: Option<Pen> = if theme.dot.hollow {
+            let pen: Option<Pen> = if sanguine.edition.is_rare(theme.dot.hollow) {
                 shape.1
             } else {
                 .None
@@ -541,18 +552,21 @@ priv fn Theme.draw_text(
     let halo: Option<Paint> = if is_label { .Some(colors.background) } else { .None }
     if text.behind is .Marks { halo = .Some(colors.background) }
     if text.behind is .Series { index, shade } {
+        sanguine.edition.leave()
         if theme.has_flat_body(scene, index) {
             paint = contrast(theme, color_of(theme, scene, index, shade), shade)
             halo = .None
         }
     }
     if text.box is .Some(rect) {
+        sanguine.edition.leave()
         let ground = veil(colors.background, text.box_opacity)
         push_box(mut drawing, rect, 3.0, .Flat(ground), .None)
         paint = colors.label
         halo = .None
     }
     if text.fill is .Some(fill) {
+        sanguine.edition.leave()
         paint = fill_color(theme, fill, 0, .None)
     }
     drawing.shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })

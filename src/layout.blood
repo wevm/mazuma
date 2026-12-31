@@ -77,6 +77,7 @@ priv fn settle_gradients(plan: Plan, frame: Frame, mut scene: sanguine.scene.Sce
     let plot = scene.plot
     for m in 0..scene.looks.len() {
         let .Some(place) = scene.looks[m].texture else { continue }
+        sanguine.edition.leave()
         let .Gradient(gradient) = scene.textures[place].clone() else { continue }
         if !(gradient.space is .Data) { continue }
         let track = value_track(plan.places[m])
@@ -119,6 +120,8 @@ priv const EMPTY: sanguine.scene.Rect = sanguine.scene.Rect {
 }
 
 pub fn check_size(chart: sanguine.chart.Chart) fails { sanguine.Error } {
+    let is_fine = is_size(chart.width) && is_size(chart.height ?? chart.width)
+    if !sanguine.edition.is_rare(!is_fine) { return }
     let min = sanguine.chart.SIZE_MIN.to_u64()
     let max = sanguine.chart.SIZE_MAX.to_u64()
     let limits = sanguine.text.fill(
@@ -145,7 +148,7 @@ priv fn place_plot(
     add_legend(legend, theme.space.legend, mut sides)
     // The brush lies between the labels of the axis and the legend.
     let has_brush = chart.zoom is .Some(zoom) && zoom.has_brush
-    if has_brush { sides.bottom += BRUSH + theme.space.label }
+    if sanguine.edition.is_rare(has_brush) { sides.bottom += BRUSH + theme.space.label }
     if has_top_title(plan) { sides.top += theme.type_of(.AxisTitle).line + 4.0 }
     let axes = Sides {}
     for t in 0..plan.tracks.len() {
@@ -197,6 +200,7 @@ priv fn place_plot(
     for track in plan.tracks { frame.scales.push(make_scale(track, plot, theme)) }
     place_legend(plan, theme, legend, top, mut scene)
     if chart.zoom is .Some(zoom) {
+        sanguine.edition.leave()
         let below = plot.y + plot.height + axes.bottom + theme.space.label
         place_zoom(plan, if zoom.has_brush { .Some(below) } else { .None }, mut scene)
     }
@@ -345,7 +349,7 @@ priv fn overhangs(plan: Plan, frame: Frame, theme: sanguine.theme.Theme) -> (f64
         let half = sanguine.text.width(first, style.face()) / 2.0
         let other = sanguine.text.width(last, style.face()) / 2.0
         if track.options.is_reversed { let swap = half; half = other; other = swap }
-        if track.can_zoom {
+        if sanguine.edition.is_rare(track.can_zoom) {
             // Any label can reach an end, and the plot must not move when it does.
             for tick in kept_ticks(track) {
                 half = std.f64.max(half, sanguine.text.width(tick.label, style.face()) / 2.0)
@@ -368,6 +372,7 @@ priv fn turned_room(
     for t in 0..plan.tracks.len() {
         let track = plan.tracks[t]
         if !track.is_level || track.options.rotate == 0.0 || track.options.is_hidden { continue }
+        sanguine.edition.leave()
         let scale = make_scale(track, plot, theme)
         for tick in track.ticks {
             let at = scale.px(tick.at)

@@ -47,6 +47,7 @@ pub fn write_page(
         }
     }
     if is_complete { return write_picture(chart, theme, look, picture) }
+    sanguine.edition.leave()
     let out = sanguine.svg.write(picture.drawing, look)
     out.push_bytes(write_data(chart, theme, picture, look))
     out
@@ -137,6 +138,7 @@ priv fn write_data(
     let plot = scene.plot
     write_pixels(mut w, [plot.x, plot.y, plot.width, plot.height])
     if chart.zoom is .Some(options) && scene.zoom is .Some(zoom) {
+        sanguine.edition.leave()
         write_zoom(mut w, options, zoom, picture.drawing.brush, first)
     }
     let .Some(probe) = scene.probe else {
@@ -145,7 +147,7 @@ priv fn write_data(
         w.close('}')
         return w.finish()
     }
-    if chart.sync is .Some(sync) { write_sync(mut w, sync, probe.stops) }
+    if chart.sync is .Some(sync) { sanguine.edition.leave(); write_sync(mut w, sync, probe.stops) }
     write_reactions(mut w, chart, picture, first)
     w.key("motion")
     write_pixels(mut w, [theme.motion.pointer_s, theme.motion.key_s])
@@ -167,7 +169,7 @@ priv fn write_data(
     w.open('[')
     for stop in probe.stops { write_stop(mut w, stop, picture.places) }
     w.close(']')
-    if !picture.extra.is_empty() { w.key("round"); w.json(picture.extra) }
+    if sanguine.edition.is_rare(!picture.extra.is_empty()) { w.key("round"); w.json(picture.extra) }
     w.close('}')
     w.finish()
 }

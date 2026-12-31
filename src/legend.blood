@@ -22,7 +22,7 @@ priv fn entry_width(plan: Plan, i: u64, theme: sanguine.theme.Theme, limit: f64)
     let room = limit - sample - 6.0
     let name = sanguine.text.fit(style.words(plan.series[i].name), style.face(), room)
     let width = sample + 6.0 + sanguine.text.width(name, style.face())
-    if plan.series[i].sample is .Ramp {
+    if sanguine.edition.is_rare(plan.series[i].sample is .Ramp) {
         let ends = ramp_ends(plan, i)
         for end in [ends.0.clone(), ends.1.clone()] {
             width += sanguine.text.width(end, style.face()) + 6.0
@@ -110,7 +110,7 @@ pub fn place_legend(
         let base = middle + style.size * 0.35
         let room = limit - width - 6.0
         let name = sanguine.text.fit(style.words(plan.series[i].name), style.face(), room)
-        let is_ramp = sample is .Ramp
+        let is_ramp = sanguine.edition.is_rare(sample is .Ramp)
         if is_ramp { place_ramp(plan, i, x, middle, name, theme, mut scene); continue }
         // A line shows the symbol at its end, and the legend repeats it.
         let shown = sample

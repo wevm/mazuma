@@ -23,6 +23,18 @@ pub const OUTPUT_FRAME: u32 = 5
 /// the library for charts without straight axes draws them.
 pub const OUTPUT_SLICES: u32 = 6
 
+/// The words that only the whole core knows. A host looks for them in a chart file, and then
+/// downloads the right core at once. A chart can ask for something rare without one of them, and
+/// the small core then leaves it.
+pub const RARE_WORDS: str =
+    "${RARE_MARKS} ${RARE_OPTIONS} ${RARE_AXES} ${RARE_CURVES} cross star sync theme wye zoom"
+priv const RARE_MARKS: str = "cell text gradient pattern"
+priv const RARE_OPTIONS: str = "anchor background dx dy order position"
+priv const RARE_AXES: str =
+    "center every exponent inside labels log min_gap power rotate tick_step wiggle"
+priv const RARE_CURVES: str =
+    "basis basis_closed basis_open bump_x bump_y cardinal linear_closed natural"
+
 pub const APPEARANCE_AUTO: u32 = 0
 pub const APPEARANCE_LIGHT: u32 = 1
 pub const APPEARANCE_DARK: u32 = 2

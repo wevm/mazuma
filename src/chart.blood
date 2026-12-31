@@ -408,9 +408,11 @@ pub struct Chart {
 /// Returns a mark without positions.
 pub fn Mark.new(move kind: Kind) -> Mark { Mark { kind } }
 
-/// Returns the place of a mark in the chart file, for a mistake in it.
+/// Returns the place of a mark in the chart file, for a mistake in it. The small core names no
+/// place.
 @inline(never)
 pub fn path_of(mark: u64) -> str {
+    if sanguine.edition.IS_SMALL { return "" }
     sanguine.text.fill("marks[{}]", sanguine.text.count(mark))
 }
 

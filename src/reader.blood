@@ -12,6 +12,7 @@ pub struct Reader { priv value: std.json.Value, priv path: str }
 pub fn parse(text: str) -> std.json.Value fails { sanguine.Error } {
     try { sanguine.json.parse(text)? } catch {
         sanguine.json.Broken { at } => {
+            sanguine.edition.leave()
             let line: u64 = 1
             let column: u64 = 1
             for i in 0..at {
@@ -36,7 +37,7 @@ pub fn Reader.open(
     let .Object { keys, values } = value else { fail refuse(path, "expected an object") }
     assert keys.len() == values.len()
     for i in 0..keys.len() {
-        if !holds(known, keys[i]) {
+        if sanguine.edition.is_rare(!holds(known, keys[i])) {
             fail refuse_about(join(path, keys[i]), "unknown key, expected one of: {}", list(known))
         }
         if values[i] is .Str { value: text } { check_length(path, keys[i], text)? }
@@ -92,6 +93,7 @@ pub fn Reader.place(r: Reader, key: [u8]) -> str { join(r.path, key) }
 
 /// Returns a mistake at a key.
 pub fn Reader.refuse(r: Reader, key: [u8], message: [u8]) -> sanguine.Error {
+    sanguine.edition.leave()
     refuse(join(r.path, key), message)
 }
 
@@ -123,6 +125,7 @@ pub fn Reader.choice(
     assert words.len > 0
     let .Some(word) = r.text(key)? else { return .None }
     if place_of(words, word) is .Some(found) { return .Some(found) }
+    sanguine.edition.leave()
     fail r.refuse_about(key, "expected one of: {}", list(words))
 }
 
@@ -143,7 +146,7 @@ pub fn Reader.number(
         .None => .None,
         .Some(.Number { value }) => {
             let number = to_number(value)
-            if !(number >= lo && number <= hi) {
+            if sanguine.edition.is_rare(!(number >= lo && number <= hi)) {
                 let format = sanguine.number.Format.plain()
                 let limits = sanguine.text.fill("{} to {}", format.text(lo), format.text(hi))
                 fail r.refuse_about(key, "expected a number from {}", limits)
@@ -170,6 +173,7 @@ pub fn to_number(value: std.json.Number) -> f64 {
 
 /// Returns a mistake at a place.
 pub fn refuse(path: str, message: [u8]) -> sanguine.Error {
+    sanguine.edition.leave()
     assert message.len > 0
     sanguine.Error { path: path.clone(), message: text_of(message) }
 }
@@ -177,6 +181,7 @@ pub fn refuse(path: str, message: [u8]) -> sanguine.Error {
 /// Returns a mistake about something. The first `{}` of the message takes its name.
 @inline(never)
 pub fn refuse_about(path: str, message: [u8], name: str) -> sanguine.Error {
+    sanguine.edition.leave()
     refuse(path, sanguine.text.fill(message, name))
 }
 
@@ -189,12 +194,14 @@ pub fn refuse_count(path: str, message: [u8], number: u64) -> sanguine.Error {
 /// Returns a mistake about two things.
 @inline(never)
 pub fn refuse_both(path: str, message: [u8], name: str, other: str) -> sanguine.Error {
+    sanguine.edition.leave()
     refuse(path, sanguine.text.fill(message, name, other))
 }
 
 pub fn Reader.refuse_about(
     r: Reader, key: [u8], message: [u8], name: str,
 ) -> sanguine.Error {
+    sanguine.edition.leave()
     refuse_about(join(r.path, key), message, name)
 }
 
@@ -207,12 +214,14 @@ pub fn Reader.refuse_count(
 pub fn Reader.refuse_both(
     r: Reader, key: [u8], message: [u8], name: str, other: str,
 ) -> sanguine.Error {
+    sanguine.edition.leave()
     refuse_both(join(r.path, key), message, name, other)
 }
 
 /// Refuses a text at a key when it is longer than the limit.
 pub fn check_length(path: str, key: [u8], text: str) fails { sanguine.Error } {
     if text.len() <= TEXT_MAX { return }
+    sanguine.edition.leave()
     fail refuse_count(join(path, key), "a text holds {} bytes or fewer", TEXT_MAX)
 }
 
@@ -235,9 +244,10 @@ priv fn place_of(words: [u8], name: [u8]) -> Option<u64> {
     .None
 }
 
-/// Returns the place of a key in an object.
+/// Returns the place of a key in an object. The small core names no place.
 @inline(never)
 pub fn join(path: str, key: [u8]) -> str {
+    if sanguine.edition.IS_SMALL { return "" }
     if key.len == 0 { return path.clone() }
     let name = text_of(key)
     if path.is_empty() { name } else { sanguine.text.fill("{}.{}", path, name) }

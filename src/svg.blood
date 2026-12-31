@@ -20,6 +20,7 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
     let names: Vec<str> = []
     let defs = std.bytes.Bytes.new()
     for def in drawing.defs {
+        sanguine.edition.leave()
         names.push(push_def(mut defs, def, appearance))
     }
     let fonts = Fonts {
@@ -101,6 +102,7 @@ priv fn add(mut paints: Vec<sanguine.theme.Paint>, fill: sanguine.theme.Fill) {
 priv fn stops_of(defs: [sanguine.theme.Def]) -> Vec<sanguine.theme.Paint> {
     let paints: Vec<sanguine.theme.Paint> = []
     for def in defs {
+        sanguine.edition.leave()
         match def {
             .Gradient { stops, .. } => {
                 for stop in stops { if !paints.contains(stop.1) { paints.push(stop.1) } }
@@ -279,7 +281,7 @@ priv fn push_text(
         .Middle => { put(mut out, " text-anchor=\"middle\"") }
         .End => { put(mut out, " text-anchor=\"end\"") }
     }
-    if text.rotate != 0.0 {
+    if sanguine.edition.is_rare(text.rotate != 0.0) {
         put(mut out, " transform=\"rotate(")
         for part in [text.rotate, text.x] {
             sanguine.number.push_px(mut out, part)
@@ -328,6 +330,7 @@ priv fn push_pen(
     }
     match line.paint {
         .Defined(place) => {
+            sanguine.edition.leave()
             put(mut out, " stroke=\"url(#")
             out.push_str(pen.names[place])
             put(mut out, ")\"")
@@ -343,6 +346,7 @@ priv fn push_fill(
 ) {
     match fill {
         .Defined(place) => {
+            sanguine.edition.leave()
             put(mut out, " ")
             out.push_str(property)
             put(mut out, "=\"url(#")

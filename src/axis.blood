@@ -33,6 +33,7 @@ priv fn label_lines(
     track: Track, label: str, limit: f64, style: sanguine.theme.Type,
 ) -> Vec<str> {
     if !(track.options.labeling is .Wrap) || !track.is_level { return [label.clone()] }
+    sanguine.edition.leave()
     sanguine.text.wrap(label, style.face(), std.f64.max(limit - 4.0, 8.0))
 }
 
@@ -45,6 +46,7 @@ priv fn label_box(track: Track, label: str, limit: f64, style: sanguine.theme.Ty
     }
     let height = style.line * lines.len().to_f64()
     if track.options.rotate == 0.0 { return (width, height) }
+    sanguine.edition.leave()
     let angle = track.options.rotate.abs() * std.f64.PI / 180.0
     // Labels at an angle lie beside each other, so only their height counts along the axis.
     let along = std.f64.min(width, style.line / std.f64.max(angle.sin(), 0.05))
@@ -113,7 +115,7 @@ priv fn choose_labels(
             step = std.num.max((needed / band).ceil().to_u64(), 1)
             if track.is_level { step = std.num.max(step, (count + 6) / 7) }
             // Each step then keeps the labels of the next one, so no label changes its place.
-            if track.is_cut { step = round_up(step) }
+            if sanguine.edition.is_rare(track.is_cut) { step = round_up(step) }
         }
     }
     let chosen: Vec<Tick> = []
@@ -130,7 +132,7 @@ priv fn choose_labels(
             let right = std.f64.min(at + band / 2.0, edges.1)
             room = std.f64.min(limit, right - left - 4.0)
         }
-        if track.is_level && track.options.rotate != 0.0 {
+        if sanguine.edition.is_rare(track.is_level && track.options.rotate != 0.0) {
             let at = scale.px(tick.at)
             let far = if leans_left(track, seat.side) { at } else { scene.width - at }
             room = (far - EDGE + 1.0) / std.f64.max(lean(track), 0.01)
@@ -160,7 +162,7 @@ priv fn keep_labels(
     assert step >= 1
     let count = boxes.len
     // A name keeps or loses its label by its place among all names, so that a pan moves the labels.
-    let is_list = track.is_cut && track.kind is .Category
+    let is_list = sanguine.edition.is_rare(track.is_cut) && track.kind is .Category
     let first: u64 = if is_list { track.ticks[0].at.to_u64() } else { 0 }
     let after: u64 = if is_list { track.names.list.len() - first - count } else { 0 }
     let kept = Vec.filled<bool>(count, false)
@@ -172,7 +174,7 @@ priv fn keep_labels(
         spans.push(taken.span(at, boxes[i]))
     }
     match track.options.labeling {
-        .All => { kept = [(first + i) % step == 0 for i in 0..count] }
+        .All => { sanguine.edition.leave(); kept = [(first + i) % step == 0 for i in 0..count] }
         // Names shorten later, so the ones that a short list keeps always fit.
         .Auto | .Start | .Wrap => {
             for i in 0..count {
@@ -182,12 +184,14 @@ priv fn keep_labels(
             }
         }
         .End => {
+            sanguine.edition.leave()
             for k in 0..count {
                 let i = count - 1 - k
                 if (after + k) % step == 0 { kept[i] = taken.claim(spans[i]) }
             }
         }
         .Both => {
+            sanguine.edition.leave()
             kept[count - 1] = true
             let last = Taken { from: spans[count - 1].0, to: spans[count - 1].1, ..taken }
             for i in 0..count - 1 {
@@ -196,6 +200,7 @@ priv fn keep_labels(
             }
         }
         .Even => {
+            sanguine.edition.leave()
             let every = step
             while every < count {
                 let trial = Taken { is_level: track.is_level, gap }
@@ -280,14 +285,14 @@ priv fn place_level_label(
     if track.options.is_inside { away = -gap }
     let rises = !is_below != track.options.is_inside
     let y = if is_below { edge + away + style.size * 0.85 } else { edge - away - style.size * 0.15 }
-    if track.options.is_inside {
+    if sanguine.edition.is_rare(track.options.is_inside) {
         if is_below {
             y = edge - gap
         } else {
             y = edge + gap + style.size * 0.7
         }
     }
-    if label.rotate != 0.0 {
+    if sanguine.edition.is_rare(label.rotate != 0.0) {
         // The end of the text that lies next to the axis touches its tick.
         label.anchor = if leans_left(track, seat.side) { .End } else { .Start }
         label.y = if rises { y } else { y - style.size * 0.35 }

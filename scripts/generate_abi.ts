@@ -12,10 +12,21 @@ const contracts = [
   { source: 'src/server/contract.blood', target: `${folder}/server_abi.ts` },
 ]
 
+/** Writes a list of words. A name in it is another list of the same file. */
+function quote(source: string, words: string): string {
+  const whole = words.replaceAll(/\$\{([A-Z_]+)\}/g, (_, name: string) => {
+    const found = new RegExp(`const ${name}: str =\\s+"([a-z_ ]+)"$`, 'm').exec(source)
+    if (!found?.[1]) throw new Error(`The contract holds no ${name}.`)
+    return found[1]
+  })
+  const list = whole.split(' ').sort().map((word) => `    '${word}',`)
+  return `[\n${list.join('\n')}\n  ]`
+}
+
 /** Returns the constants of a contract as TypeScript. The first word of a name is its group. */
 function translate(source: string): string {
   const text = fs.readFileSync(path.join(root, source), 'utf8')
-  const pattern = /((?:^\/\/\/.*\n)*)^pub const ([A-Z_]+): u32 = (\d+)$/gm
+  const pattern = /((?:^\/\/\/.*\n)*)^pub const ([A-Z_]+): (?:u32 = (\d+)|str =\s+"(.*)")$/gm
   const constants = [...text.matchAll(pattern)]
   if (constants.length === 0) throw new Error(`${source} holds no constants.`)
 
@@ -27,7 +38,7 @@ function translate(source: string): string {
       const block = `  /**\n${words.replaceAll(/^/gm, '   * ')}\n   */\n`
       const line = words ? `  /** ${words} */\n` : ''
       const comment = words.includes('\n') ? block : line
-      return `${comment}  ${name}: ${found[3]},`
+      return `${comment}  ${name}: ${found[3] ?? quote(text, found[4] ?? '')},`
     })
     return `export const ${group} = {\n${lines.join('\n')}\n} as const`
   })

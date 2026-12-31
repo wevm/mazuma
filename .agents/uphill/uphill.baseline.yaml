@@ -50,6 +50,7 @@ style:
     src/image/picture.test.ts: { baseline: fail }
     src/layout.test.ts: { baseline: fail }
     src/paint.test.ts: { baseline: fail }
+    src/reader.test.ts: { baseline: fail }
     src/round/layout.test.ts: { baseline: fail }
     src/round/paint.test.ts: { baseline: fail }
     src/server/picture.test.ts: { baseline: fail }
@@ -149,9 +150,10 @@ correctness:
     src/color.blood: { baseline: 0.58 }
     src/curve.blood: { baseline: 0.33 }
     src/date.blood: { baseline: 1 }
-    src/domain.blood: { baseline: 0.27 }
+    src/domain.blood: { baseline: 0.25 }
     src/draw.blood: { baseline: 2 }
     src/drawing.blood: { baseline: 0.5 }
+    src/edition.blood: { baseline: 0 }
     src/error.blood: { baseline: 1 }
     src/follow.blood: { baseline: 0.5 }
     src/hues.blood: { baseline: 1 }
@@ -176,10 +178,12 @@ correctness:
     src/image/stroke.blood: { baseline: 1 }
     src/image/tile.blood: { baseline: 0.33 }
     src/image/webp.blood: { baseline: 0.27 }
+    src/json.blood: { baseline: 0.64 }
     src/label.blood: { baseline: 0.6 }
     src/layout.blood: { baseline: 0.32 }
     src/legend.blood: { baseline: 0.33 }
     src/marks.blood: { baseline: 0.65 }
+    src/names.blood: { baseline: 0.6 }
     src/number.blood: { baseline: 0.94 }
     src/order.blood: { baseline: 1 }
     src/pack.blood: { baseline: 0.75 }
@@ -193,18 +197,18 @@ correctness:
     src/page/zoom.blood: { baseline: 1 }
     src/paint.blood: { baseline: 0.6 }
     src/parse.blood: { baseline: 0.08 }
-    src/parse_axis.blood: { baseline: 0.6 }
+    src/parse_axis.blood: { baseline: 0.64 }
     src/parse_react.blood: { baseline: 0.6 }
     src/parse_zoom.blood: { baseline: 0 }
     src/plan.blood: { baseline: 0.56 }
     src/preset.blood: { baseline: 0 }
     src/probe.blood: { baseline: 0.38 }
-    src/reader.blood: { baseline: 0.64 }
+    src/reader.blood: { baseline: 0.5 }
     src/round/abi/draw.blood: { baseline: 0.71 }
     src/round/abi/scene.blood: { baseline: 0.17 }
     src/round/arc.blood: { baseline: 0.2 }
     src/round/chart.blood: { baseline: 0.5 }
-    src/round/data.blood: { baseline: 0.6 }
+    src/round/data.blood: { baseline: 0.64 }
     src/round/drawing.blood: { baseline: 0.33 }
     src/round/flow.blood: { baseline: 0.3 }
     src/round/label.blood: { baseline: 0.37 }
@@ -212,7 +216,7 @@ correctness:
     src/round/outline.blood: { baseline: 1.22 }
     src/round/parse.blood: { baseline: 0.14 }
     src/round/polar.blood: { baseline: 0.24 }
-    src/round/probe.blood: { baseline: 0.56 }
+    src/round/probe.blood: { baseline: 0.5 }
     src/round/scene.blood: { baseline: 0.5 }
     src/round/tree.blood: { baseline: 0.53 }
     src/scale.blood: { baseline: 1 }
@@ -223,10 +227,10 @@ correctness:
     src/server/serve.blood: { baseline: 0.15 }
     src/server/want.blood: { baseline: 0.17 }
     src/spot.blood: { baseline: 1.43 }
-    src/svg.blood: { baseline: 0.54 }
+    src/svg.blood: { baseline: 0.57 }
     src/symbol.blood: { baseline: 0.33 }
     src/table.blood: { baseline: 0.91 }
-    src/text.blood: { baseline: 1.8 }
+    src/text.blood: { baseline: 1.83 }
     src/theme.blood: { baseline: 0.5 }
     src/theme_file.blood: { baseline: 0.71 }
     src/track.blood: { baseline: 0.25 }

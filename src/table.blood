@@ -20,13 +20,13 @@ pub struct Table {
 
 /// Returns a table without rows. A repeated name or too many names fail.
 pub fn Table.new(names: [str]) -> Table fails { sanguine.Error } {
-    if names.len() > COLUMNS_MAX {
+    if sanguine.edition.is_rare(names.len() > COLUMNS_MAX) {
         fail sanguine.reader.refuse_count("data", "data has more than {} columns", COLUMNS_MAX)
     }
     let table = Table { names: [], columns: [] }
     for name in names {
         sanguine.reader.check_length("data", "", name)?
-        if table.find(name).is_some() {
+        if sanguine.edition.is_rare(table.find(name).is_some()) {
             fail sanguine.reader.refuse_about("data", "data has two columns named '{}'", name)
         }
         table.names.push(name.clone())
@@ -39,14 +39,14 @@ pub fn Table.new(names: [str]) -> Table fails { sanguine.Error } {
 /// Appends a row. A short row leaves its last cells empty, and a long row fails.
 pub fn Table.push_row(mut table: Table, move cells: Vec<Cell>) fails { sanguine.Error } {
     let line = table.rows + 1
-    if table.rows >= ROWS_MAX {
+    if sanguine.edition.is_rare(table.rows >= ROWS_MAX) {
         fail sanguine.reader.refuse_count("data", "data has more than {} rows", ROWS_MAX)
     }
-    if cells.len() > table.names.len() {
+    if sanguine.edition.is_rare(cells.len() > table.names.len()) {
         fail refuse("row ${line} has ${cells.len()} cells for ${table.names.len()} columns")
     }
     for cell in cells {
-        if cell is .Number(n) && !(n.abs() <= NUMBER_MAX) {
+        if cell is .Number(n) && sanguine.edition.is_rare(!(n.abs() <= NUMBER_MAX)) {
             fail sanguine.reader.refuse_both(
                 "data",
                 "row {} holds a number outside {}",
@@ -129,7 +129,7 @@ pub fn Table.is_dates(table: Table, column: u64) -> bool {
 /// Reads a JSON list of objects. Columns keep the order in which their keys first appear.
 pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } {
     let .List { items } = value else { fail refuse("data must be a list of objects") }
-    if items.len() > ROWS_MAX {
+    if sanguine.edition.is_rare(items.len() > ROWS_MAX) {
         fail sanguine.reader.refuse_count("data", "data has more than {} rows", ROWS_MAX)
     }
     let columns = sanguine.names.Index.new()
@@ -137,6 +137,7 @@ pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } 
     for item in items.view_of() {
         line += 1
         let .Object { keys, .. } = item else {
+            sanguine.edition.leave()
             fail sanguine.reader.refuse_count("data", "row {} is not an object", line)
         }
         for key in keys.view_of() { let _ = columns.place(key) }
@@ -162,6 +163,7 @@ priv fn read_row(
             .Number { value } => .Number(sanguine.number.parse(value.text) ?? std.f64.INFINITY),
             .Str { value } => .Text(value.clone()),
             .List { .. } | .Object { .. } => {
+                sanguine.edition.leave()
                 let reason = "holds a list or an object, and a cell holds one value"
                 fail sanguine.reader.refuse_both("data", "column '{}' {}", keys[i], reason)
             }

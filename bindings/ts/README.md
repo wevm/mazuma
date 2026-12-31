@@ -467,7 +467,7 @@ fs.writeFileSync('revenue.png', image(chart))
 | `appearance` | `'light'` or `'dark'`. The default is `'light'` |
 | `module` | A compiled `@wevm/sanguine/image.wasm`, for a host that cannot compile at runtime |
 
-A browser waits for `load()` from the same module first. The file has about 335 kB with gzip, because it holds the letters. Only a page that imports `@wevm/sanguine/image` can load it.
+A browser waits for `load()` from the same module first. The file has about 296 kB with gzip, because it holds the letters. Only a page that imports `@wevm/sanguine/image` can load it.
 
 ```ts
 // Save the chart of a page when the reader clicks a button.
@@ -515,7 +515,15 @@ The tests run the handler in workerd, Node, Bun, and Hono. They do not cover Den
 
 Node, Bun, and Deno read the core from the package at the first call. A browser needs `load` before `render` or `layout`. `mount` loads the core by itself.
 
-The core has two files. `round.wasm` draws the marks `arc`, `flow`, `funnel`, `needle`, and `tree`, and each chart with `coordinates`. `sanguine.wasm` draws the other charts. The library picks the file from the chart, so a page downloads what its charts need.
+The core has three files. The library picks the file from the chart, so a page downloads what its charts need. They draw the same bytes for the same chart.
+
+| File | Gzip | Charts |
+|---|---|---|
+| `small.wasm` | 93 kB | Bars, lines, areas, dots, and rules with their common options |
+| `sanguine.wasm` | 152 kB | Each chart with straight axes |
+| `round.wasm` | 167 kB | The marks `arc`, `flow`, `funnel`, `needle`, and `tree`, and each chart with `coordinates` |
+
+Only a browser uses `small.wasm`. A rare option, such as `zoom`, `theme`, or a gradient, needs `sanguine.wasm`. A mistake in a chart needs it too, because the small file holds no messages. A page that has the larger file does not load the small one.
 
 | Option | Purpose |
 |---|---|

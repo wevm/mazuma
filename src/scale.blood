@@ -31,7 +31,7 @@ pub struct Ticks {
 pub fn Ticks.cover(lo: f64, hi: f64, intervals: u64) -> Ticks {
     assert lo < hi
     assert intervals >= 1
-    let base = ((hi - lo) / intervals.to_f64()).log10().floor().to_i64() - 1
+    let base = decade((hi - lo) / intervals.to_f64()) - 1
     let best = Ticks { step: 10, exponent: base + 1, first: 0, last: 1 }
     let best_score = std.f64.NEG_INFINITY
     for shift in 0..3 {
@@ -56,6 +56,20 @@ pub fn Ticks.cover(lo: f64, hi: f64, intervals: u64) -> Ticks {
     }
     assert best.last > best.first
     best
+}
+
+/// Returns the exponent of the largest power of ten that is not above a value. The small core
+/// counts, because a logarithm needs tables of 4 kB.
+priv fn decade(value: f64) -> i64 {
+    assert value > 0.0
+    if !sanguine.edition.IS_SMALL { return value.log10().floor().to_i64() }
+    let most = sanguine.number.power(20)
+    if value < 1.0 / most || value >= most { sanguine.edition.leave() }
+    let exponent: i64 = 0
+    while value >= sanguine.number.power((exponent + 1).to_u64()) { exponent += 1 }
+    if exponent > 0 { return exponent }
+    while value < 1.0 / sanguine.number.power((-exponent).to_u64()) { exponent -= 1 }
+    exponent
 }
 
 /// Returns the ticks inside a range that the author fixed.
@@ -92,6 +106,7 @@ priv fn Ticks.at(t: Ticks, index: i64) -> f64 {
     if t.exponent < 0 && t.exponent >= -22 {
         return whole / sanguine.number.power((-t.exponent).to_u64())
     }
+    sanguine.edition.leave()
     whole * std.f64.pow(10.0, t.exponent.to_f64())
 }
 
@@ -172,9 +187,11 @@ priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
         .Linear => value,
         // A value of zero has no logarithm. It lies far below every domain.
         .Log => {
+            sanguine.edition.leave()
             if value > 0.0 { value.log10() } else { -1e4 }
         }
         .Power(exponent) => {
+            sanguine.edition.leave()
             let size = std.f64.pow(value.abs(), exponent)
             if value < 0.0 { -size } else { size }
         }
@@ -186,8 +203,9 @@ priv fn Shape.straighten(shape: Shape, value: f64) -> f64 {
     assert !value.is_nan()
     match shape {
         .Linear => value,
-        .Log => { std.f64.pow(10.0, value) }
+        .Log => { sanguine.edition.leave(); std.f64.pow(10.0, value) }
         .Power(exponent) => {
+            sanguine.edition.leave()
             let size = std.f64.pow(value.abs(), 1.0 / exponent)
             if value < 0.0 { -size } else { size }
         }

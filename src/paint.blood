@@ -189,6 +189,7 @@ priv fn read_texture(r: sanguine.reader.Reader) -> Option<Texture> fails { sangu
     let keys = "color dark gradient pattern series"
     let own = sanguine.reader.Reader.open(fill, r.place("fill"), keys)?
     if own.json("gradient").is_none() && own.json("pattern").is_none() { return .None }
+    sanguine.edition.leave()
     let has_gradient = own.json("gradient").is_some()
     if has_gradient && own.json("pattern").is_some() {
         fail own.refuse("pattern", "a fill has a gradient or a pattern, and not both")

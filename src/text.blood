@@ -126,6 +126,7 @@ priv fn advance(scalar: u32, face: Face) -> f64 {
     if is_square { return WIDE }
     match face.letters {
         .Fixed(em) => {
+            sanguine.edition.leave()
             if scalar < 32 { 0.0 } else { em * 1000.0 }
         }
         .Scaled(factor) => letter_width(scalar, face.weight) * factor,

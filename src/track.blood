@@ -61,7 +61,7 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
             }
             let is_unknown = options.name != "x" && options.name != "y"
                 && chart.axis(name).is_none()
-            if is_unknown {
+            if sanguine.edition.is_rare(is_unknown) {
                 fail sanguine.reader.refuse_about(
                     "axes", "a mark uses the axis '{}', and axes does not list it", name,
                 )
@@ -74,7 +74,7 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
         }
     }
     for axis in chart.axes {
-        if names.find(axis.name).is_none() {
+        if sanguine.edition.is_rare(names.find(axis.name).is_none()) {
             fail refuse(sanguine.reader.join("axes", axis.name), "no mark uses this axis")
         }
     }
@@ -94,7 +94,7 @@ priv fn check_directions(chart: sanguine.chart.Chart, plan: Plan) fails { sangui
     for m in 0..chart.marks.len() {
         if !(chart.marks[m].kind is .Area(_) | .Bar(_) | .Line(_)) { continue }
         let place = plan.places[m]
-        if plan.tracks[value_track(place)].kind is .Category {
+        if sanguine.edition.is_rare(plan.tracks[value_track(place)].kind is .Category) {
             let kind = chart.marks[m].kind.name()
             fail sanguine.reader.refuse_about(
                 sanguine.chart.path_of(m), "{} needs numbers on one axis", kind,
@@ -103,7 +103,7 @@ priv fn check_directions(chart: sanguine.chart.Chart, plan: Plan) fails { sangui
         for other in 0..m {
             if !(chart.marks[other].kind is .Bar(_)) { continue }
             if !(chart.marks[m].kind is .Bar(_)) { continue }
-            if plan.places[other].is_upright != place.is_upright {
+            if sanguine.edition.is_rare(plan.places[other].is_upright != place.is_upright) {
                 fail refuse(sanguine.chart.path_of(m), "every bar grows along the same axis")
             }
         }

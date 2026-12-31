@@ -5,12 +5,12 @@ priv fn read_axes(r: sanguine.reader.Reader) -> Vec<Axis> fails { sanguine.Error
     let axes: Vec<Axis> = []
     let .Some(value) = r.json("axes") else { return axes }
     let .Object { keys, values } = value else { fail r.refuse("axes", "expected an object") }
-    if keys.len() > AXES_MAX {
+    if sanguine.edition.is_rare(keys.len() > AXES_MAX) {
         fail r.refuse_count("axes", "a chart holds {} axes or fewer", AXES_MAX)
     }
     for i in 0..keys.len() {
         let name = keys[i].clone()
-        if !name.starts_with("x") && !name.starts_with("y") {
+        if sanguine.edition.is_rare(!name.starts_with("x") && !name.starts_with("y")) {
             fail r.refuse(
                 sanguine.text.fill("axes.{}", name), "the name of an axis starts with x or y",
             )
@@ -22,23 +22,26 @@ priv fn read_axes(r: sanguine.reader.Reader) -> Vec<Axis> fails { sanguine.Error
     axes
 }
 
-/// The keys of an axis.
-priv const AXIS_KEYS: str = "${COMMON_KEYS} inside labels min_gap padding rotate size tick_step"
-priv const COMMON_KEYS: str =
-    "domain every exponent format grid hidden reverse side ticks title type zero"
+/// The keys of an axis that both cores know. The small core leaves an axis with another one.
+priv const AXIS_KEYS: str =
+    "domain format grid hidden padding reverse side size ticks title type zero"
+priv const WHOLE_KEYS: str =
+    "${AXIS_KEYS} every exponent inside labels min_gap rotate tick_step"
 
 priv fn read_axis(value: std.json.Value, name: str) -> Axis fails { sanguine.Error } {
-    let r = sanguine.reader.Reader.open(value, sanguine.text.fill("axes.{}", name), AXIS_KEYS)?
+    let is_whole = !sanguine.edition.IS_SMALL
+    let keys = if is_whole { WHOLE_KEYS } else { AXIS_KEYS }
+    let r = sanguine.reader.Reader.open(value, sanguine.text.fill("axes.{}", name), keys)?
     let axis = Axis { name: name.clone(), kind: read_type(r)? }
     axis.format = r.text("format")?
     axis.grid = r.flag("grid")?
     axis.is_hidden = r.flag("hidden")? ?? false
-    axis.is_inside = r.flag("inside")? ?? false
+    if is_whole { axis.is_inside = r.flag("inside")? ?? false }
     axis.is_reversed = r.flag("reverse")? ?? false
     axis.has_zero = r.flag("zero")?
     read_sizes(r, mut axis)?
     axis.side = read_side(r, name)?
-    axis.labeling = read_labeling(r)?
+    if is_whole { axis.labeling = read_labeling(r)? }
     read_domain(r, mut axis)?
     read_ticks(r, mut axis)?
     read_title(r, mut axis)?
@@ -49,12 +52,15 @@ priv fn read_axis(value: std.json.Value, name: str) -> Axis fails { sanguine.Err
     axis
 }
 
-/// Reads the numbers of an axis that few charts set.
+/// Reads the numbers of an axis. The small core knows only its size.
 priv fn read_sizes(r: sanguine.reader.Reader, mut axis: Axis) fails { sanguine.Error } {
-    axis.exponent = r.number("exponent", 0.01, 10.0)? ?? 0.5
-    axis.min_gap = r.number("min_gap", 0.0, PX_MAX)?
-    axis.rotate = r.number("rotate", -90.0, 90.0)? ?? 0.0
+    if !sanguine.edition.IS_SMALL {
+        axis.exponent = r.number("exponent", 0.01, 10.0)? ?? 0.5
+        axis.min_gap = r.number("min_gap", 0.0, PX_MAX)?
+        axis.rotate = r.number("rotate", -90.0, 90.0)? ?? 0.0
+    }
     axis.size = r.number("size", 0.0, PX_MAX)?
+    if sanguine.edition.IS_SMALL { return }
     axis.tick_step = r.number("tick_step", 1e-100, 1e100)?
     if r.number("every", 1.0, 1000.0)? is .Some(count) { axis.every = .Some(count.to_u64()) }
     assert axis.exponent > 0.0
@@ -65,8 +71,8 @@ priv fn read_type(r: sanguine.reader.Reader) -> Type fails { sanguine.Error } {
         "auto" => .Auto,
         "category" => .Category,
         "linear" => .Linear,
-        "log" => .Log,
-        "power" => .Power,
+        "log" => { sanguine.edition.leave(); .Log }
+        "power" => { sanguine.edition.leave(); .Power }
         "time" => .Time,
         _ => { fail r.refuse("type", "expected category, linear, log, power, or time") }
     }

@@ -41,7 +41,7 @@ priv fn make_probe(
             _ => { find_spots(chart, plan, m, frame, spans[m], is_shared, scene, mut found)? }
         }
     }
-    if own.is_some() { join_rows(plan, base, frame, mut found) }
+    if sanguine.edition.is_rare(own.is_some()) { join_rows(plan, base, frame, mut found) }
     let order = if is_shared { chart.tooltip.order } else { sanguine.chart.Order.Auto }
     let stops = group_stops(plan, place, found, is_shared, order, scene.plot)?
     sanguine.scene.Probe {
@@ -147,7 +147,7 @@ priv fn find_entries(
             // The bars of a mark come after its backdrops, in the order of the entries.
             while next < items.1 && !(scene.items[next] is .Bar(_)) { next += 1 }
             // A bar outside a range has no item.
-            let is_cut = base.is_cut
+            let is_cut = sanguine.edition.is_rare(base.is_cut)
             if is_cut && !is_bar_of(scene, next, items.1, entry) { continue }
             assert next < items.1
             item = .Some(next)

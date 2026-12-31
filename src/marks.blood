@@ -10,11 +10,12 @@ priv fn place_mark(
     match chart.marks[m].kind {
         .Area(options) => { place_lines(chart, plan, m, options, true, frame, theme, mut scene)? }
         .Bar(options) => { place_bars(chart, plan, m, options, frame, theme, mut scene)? }
-        .Cell => { place_cells(chart, plan, m, frame, theme, mut scene)? }
+        .Cell => { sanguine.edition.leave(); place_cells(chart, plan, m, frame, theme, mut scene)? }
         .Dot(dot) => { place_dots(chart, plan, m, dot, frame, theme, mut scene)? }
         .Line(options) => { place_lines(chart, plan, m, options, false, frame, theme, mut scene)? }
         .Rule(options) => { place_rules(chart, plan, m, options, frame, theme, mut scene)? }
         .Text(_) => {
+            sanguine.edition.leave()
             place_texts(chart, plan, m, frame, theme, mut scene)?
         }
     }
@@ -56,7 +57,7 @@ priv fn place_bars(
     let along = frame.scales[value_track(place)]
     let slots = divide_band(base, across, bar, theme.bar)
     let span = plan.entry_spans[m]
-    if bar.background {
+    if sanguine.edition.is_rare(bar.background) {
         for i in span.0..span.1 {
             let entry = plan.entries[i]
             // The parts of a stack share one backdrop.
@@ -119,6 +120,7 @@ priv fn visible_part(
     assert near.is_finite()
     assert width > 0.0
     if !base.is_cut { return .Some((near, width)) }
+    sanguine.edition.leave()
     let start = if base.is_level { plot.x } else { plot.y }
     let length = if base.is_level { plot.width } else { plot.height }
     let from = std.f64.max(near, start)
@@ -160,12 +162,12 @@ priv fn place_lines(
     let is_moving = chart.zoom is .Some(zoom) && zoom.is_moving
     for series in order {
         let runs = split_runs(plan, groups[series], options.connect)
-        if is_trimmed {
+        if sanguine.edition.is_rare(is_trimmed) {
             let curve = options.curve ?? .Monotone
             let kept = [trim_run(plan, run, curve, is_snapped) for run in runs]
             runs = [run for run in move kept if !run.is_empty()]
         }
-        if is_moving && !(is_area && has_layers(plan, span)) {
+        if sanguine.edition.is_rare(is_moving) && !(is_area && has_layers(plan, span)) {
             let across = frame.scales[base_track(plan.places[m])]
             runs = [thin_run(plan, run, across) for run in runs]
         }

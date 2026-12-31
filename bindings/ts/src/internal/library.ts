@@ -20,6 +20,8 @@ export type Source = {
 export type Library = {
   /** Calls a function, and waits for no load. */
   readonly call: (options: call.Options) => call.Result
+  /** Returns whether the file lies on the disk of the host. */
+  readonly isLocal: () => boolean
   /** Returns whether a call needs no `load` first. */
   readonly isReady: () => boolean
   /** Loads the library once for the process. A failed load does not stop a later one. */
@@ -155,6 +157,8 @@ export function create(file: () => URL, advice = 'load()'): Library {
         throw new Errors.CrashError('The core stopped while it drew a chart.', { cause })
       }
     },
+
+    isLocal: () => file().protocol === 'file:',
 
     isReady: () => shared !== undefined,
 

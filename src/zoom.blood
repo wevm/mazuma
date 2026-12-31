@@ -23,6 +23,7 @@ pub struct Zoomed {
 /// Moves the axes that zoom to their range, and fits the others to the visible rows.
 priv fn apply_zoom(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
     let .Some(zoom) = chart.zoom else { return }
+    sanguine.edition.leave()
     assert plan.tracks.len() > 0
     let main = main_mark(chart) ?? 0
     let place = plan.places[main]

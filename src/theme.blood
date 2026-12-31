@@ -207,6 +207,8 @@ pub fn Theme.font(theme: Theme, role: Role) -> view Font {
 /// needs no escape.
 pub fn Font.css(font: Font) -> str {
     assert !font.families.is_empty()
+    // The small core has the default theme alone.
+    if sanguine.edition.IS_SMALL { return SYSTEM }
     let names = ""
     for family in font.families {
         if !names.is_empty() { names.push(", ") }
@@ -228,7 +230,7 @@ pub fn Type.face(style: Type) -> sanguine.text.Face {
 /// Returns words in the case of a type. It changes the letters from A to Z only.
 pub fn Type.words(style: Type, words: str) -> str {
     let count = match style.case { .Authored => 0, .Capitalize => 1, .Upper => words.len() }
-    if !(count > 0) { return words.clone() }
+    if !sanguine.edition.is_rare(count > 0) { return words.clone() }
     // The tables for the letters of all languages take 13 kB of WebAssembly.
     let out = std.bytes.Bytes.new()
     for i in 0..words.len() {
