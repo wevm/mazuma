@@ -213,8 +213,8 @@ priv fn add_legend(legend: LegendBox, gap: f64, mut sides: Sides) {
     match legend.side {
         .Bottom => { if legend.height > 0.0 { sides.bottom += legend.height + gap } }
         .Top => { if legend.height > 0.0 { sides.top += legend.height } }
-        .Left => { sides.left += legend.width + gap }
-        .Right => { sides.right += legend.width + gap }
+        .Left => { if legend.width > 0.0 { sides.left += legend.width + gap } }
+        .Right => { if legend.width > 0.0 { sides.right += legend.width + gap } }
     }
 }
 

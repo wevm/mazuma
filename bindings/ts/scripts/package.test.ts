@@ -92,7 +92,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 163_400,
+    budget: 163_900,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })], theme: {} })`,
     // A theme is one of the rare options that need the whole core.
@@ -128,10 +128,10 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 357,500 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 358,000 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(357_500)
+  expect(size).toBeLessThanOrEqual(358_000)
 })
 
 test.for(['image', 'round', 'sanguine', 'small'])('the core %s reports its size', async (name, { annotate }) => {

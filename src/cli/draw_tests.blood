@@ -494,6 +494,15 @@ test "the axis of level bars keeps its steps when the values arrive" {
     }
 }
 
+test "a legend without a name takes no space beside the plot" {
+    let options = r#""data":[{"d":1,"h":null}],"marks":[{"type":"dot","x":"d","y":"h"}]"#
+    let plain = serve(["draw"], "{${options}}")?
+    assert plain.exit == 0
+    for side in ["left", "right"] {
+        assert serve(["draw"], "{${options},\"legend\":\"${side}\"}")?.out == plain.out
+    }
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1
