@@ -1,28 +1,5 @@
 /** @module The look of a chart. The colors follow Apple's Human Interface Guidelines. */
-
-/**
- * A color on light and on dark pages, as `#rrggbb`. A pale color has two more digits for a page,
- * and the same opacities as numbers for a picture.
- */
-export type Paint = readonly [
-  light: string,
-  dark: string,
-  lightOpacity?: number,
-  darkOpacity?: number,
-]
-
-export type Theme = {
-  readonly background: Paint
-  /** The line at zero. */
-  readonly baseline: Paint
-  readonly font: string
-  readonly grid: Paint
-  /** The strongest text. */
-  readonly label: Paint
-  /** Text that steps back, such as the labels of an axis. */
-  readonly quiet: Paint
-  readonly series: readonly Paint[]
-}
+import type { Theme } from './internal/types.js'
 
 /**
  * The palette omits indigo and purple. A reader with color blindness cannot tell them from blue.

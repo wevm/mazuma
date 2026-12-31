@@ -1,7 +1,6 @@
 /** @module A scene as SVG text. The output holds no scripts and no external references. */
-import type { Paint } from '../theme.js'
 import * as Numbers from './numbers.js'
-import type { Scene, Shape } from './scene.js'
+import type { Paint, Scene, Shape } from './types.js'
 
 /** The surroundings that the colors suit. With `auto`, the setting of the reader decides. */
 export type Appearance = 'auto' | 'dark' | 'light'
@@ -20,19 +19,22 @@ export const escape = (text: string): string =>
 /** Returns a color without its opacity. */
 const colorOf = (color: string) => color.slice(0, 7).toUpperCase()
 
+/** Returns the word for a property in the name of its opacity. */
+const kindOf = (property: string) => property.replace('-color', '')
+
 /** Names the class for a dark color. Charts on one page share their classes. */
 const classOf = (property: string, [, dark, , opacity = 1]: Paint) =>
-  `sg-${property}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
+  `sg-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
 
 const ruleOf = (property: string, paint: Paint) => {
   const [, dark, , opacity = 1] = paint
-  const color = `${property}: ${colorOf(dark)}; ${property}-opacity: ${Numbers.px(opacity)}`
-  return ` .${classOf(property, paint)} { ${color} }`
+  const pale = `${kindOf(property)}-opacity: ${Numbers.px(opacity)}`
+  return ` .${classOf(property, paint)} { ${property}: ${colorOf(dark)}; ${pale} }`
 }
 
 /** Writes a scene as one document. */
 export function write(scene: Scene, appearance: Appearance = 'auto'): string {
-  const { height, shapes, theme, title, width } = scene
+  const { height, shapes, theme, title, width, writeServers } = scene
   const isAuto = appearance === 'auto'
   const place = appearance === 'dark' ? 1 : 0
   const rules = new Set<string>()
@@ -46,23 +48,32 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
       if (typeof value === 'object') {
         const opacity = value[place + 2] as number | undefined
         text += ` ${key}="${colorOf(value[place] as string)}"`
-        if (opacity! < 1) text += ` ${key}-opacity="${Numbers.px(opacity!)}"`
+        if (opacity! < 1) text += ` ${kindOf(key)}-opacity="${Numbers.px(opacity!)}"`
         classes.push(classOf(key, value))
-        // A rule in CSS wins over the attribute with the light color.
-        for (const property of ['fill', 'stroke'])
-          rules.add(ruleOf(property, value))
       } else if (value !== undefined)
         text += ` ${key}="${typeof value === 'number' ? Numbers.px(value) : escape(value)}"`
+    }
+    // A rule in CSS wins over the attribute with the light color. A stop has a rule of its own.
+    for (const key of ['fill', 'stroke', 'stop-color']) {
+      const value = attributes[key]
+      if (typeof value !== 'object') continue
+      for (const property of key === 'stop-color' ? [key] : ['fill', 'stroke'])
+        rules.add(ruleOf(property, value))
     }
     return isAuto && classes[0] ? `${text} class="${classes.join(' ')}"` : text
   }
 
-  const body = shapes.map((shape) => {
+  let body = ''
+  for (const shape of shapes) {
     const [name, , content] = shape
-    if (content === undefined) return `${open(shape)}/>\n`
-    const inside = typeof content === 'object' ? `${open(content)}/>` : escape(content)
-    return `${open(shape)}>${inside}</${name}>\n`
-  })
+    if (name === 'defs') continue
+    const inside =
+      typeof content === 'object'
+        ? content.map((own) => `${open(own)}/>`).join('')
+        : content && escape(content)
+    body += `${open(shape)}${inside === undefined ? '/>' : `>${inside}</${name}>`}\n`
+  }
+  const [servers, shown] = writeServers?.(scene, open, body) ?? ['', body]
   const root = open([
     'svg',
     {
@@ -75,5 +86,6 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
     },
   ])
   const style = `<style>@media (prefers-color-scheme: dark) {${[...rules].join('')} }</style>\n`
-  return `${root}>\n<title>${escape(title)}</title>\n${isAuto ? style : ''}${body.join('')}</svg>\n`
+  const head = `${root}>\n<title>${escape(title)}</title>\n${isAuto ? style : ''}`
+  return `${head}${servers}${shown}</svg>\n`
 }

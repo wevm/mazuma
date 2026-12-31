@@ -1,6 +1,6 @@
 /** @module The outlines of points. Each one has the area of a circle with the same diameter. */
-import type { Symbol } from './scene.js'
 import { type Point, straight } from '../curve.js'
+import type { Symbol } from './types.js'
 
 /** Returns a symbol from the corners of its outline. They depend on the area. */
 const outline =

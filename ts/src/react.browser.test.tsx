@@ -5,11 +5,11 @@ import * as Reader from '../../test/browser/reader.js'
 import { bar, keys, render, tooltip } from '../../test/typescript.js'
 import { Chart } from '../../test/typescript_react.js'
 
-const parts = { keys: keys(), tooltip: tooltip() }
+const parts = [tooltip(), keys()]
 const make = (sales: number) => ({
-  ...parts,
   data: [{ month: 'Jan', sales }],
   marks: [bar({ x: 'month', y: 'sales' })],
+  parts,
 })
 const title = () => Reader.find('main title').textContent
 

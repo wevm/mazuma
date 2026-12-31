@@ -42,13 +42,11 @@ export function choice<value>(
   throw new FileError(place(key), `expected one of: ${Object.keys(options).join(', ')}`)
 }
 
-/** Returns one field, or a list of them. */
-export function fields({ place, value }: Reader, key: string): readonly string[] {
-  const names = [value[key]].flat()
-  if (names[0] === undefined || names.some((name) => typeof name !== 'string'))
-    throw new FileError(place(key), 'expected the name of a field, or a list of names')
-  return names as string[]
-}
+/** Returns one of the names, as it is. */
+export const name = <const name extends string>(
+  own: Reader, key: string, names: readonly name[],
+): name | undefined =>
+  choice(own, key, Object.fromEntries(names.map((name) => [name, name])) as Record<string, name>)
 
 export function flag({ place, value }: Reader, key: string): boolean | undefined {
   const item = value[key]
@@ -62,6 +60,18 @@ export function number(
   const item = value[key]
   if (item === undefined || (typeof item === 'number' && item >= least && item <= most)) return item
   throw new FileError(place(key), `expected a number from ${least} to ${most}`)
+}
+
+/** Reads two numbers. */
+export function pair(
+  { place, value }: Reader, key: string, least: number, most: number,
+): readonly [number, number] {
+  const own = value[key] as readonly unknown[]
+  const isPair = Array.isArray(own) && own.length === 2 &&
+    own.every((item) => typeof item === 'number' && item >= least && item <= most)
+  if (!isPair)
+    throw new FileError(place(key), `expected two numbers from ${least} to ${most}`)
+  return own as unknown as readonly [number, number]
 }
 
 export function text({ place, value }: Reader, key: string): string | undefined {

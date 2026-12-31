@@ -1,5 +1,5 @@
 /** @module Draws a scene as elements of a page. */
-import type { Scene, Shape } from './scene.js'
+import type { Scene, Shape } from './types.js'
 
 /** Makes an element. An attribute of zero has its default value, so it stays out. */
 export function make([name, attributes, content = '']: Shape): SVGElement {
@@ -9,7 +9,7 @@ export function make([name, attributes, content = '']: Shape): SVGElement {
     const text = typeof value === 'object' ? `light-dark(${value.slice(0, 2)})` : value
     if (text) element.setAttribute(key, `${text}`)
   }
-  element.append(typeof content === 'object' ? make(content) : content)
+  element.append(...(typeof content === 'object' ? content.map(make) : [content]))
   return element
 }
 
@@ -23,7 +23,7 @@ export function draw(scene: Scene): SVGElement {
   const svg = make([
     'svg',
     { width, height, role: 'img', 'font-family': theme.font, style },
-    ['title', {}, title],
+    [['title', {}, title]],
   ])
   for (const shape of shapes) svg.append(make(shape))
   return svg

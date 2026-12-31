@@ -1,14 +1,14 @@
 /** @module Keeps a chart on the page, and follows the width of its element. */
 import type { Chart } from './chart.js'
+import type { Stage } from './chart.js'
 import * as Dom from './internal/dom.js'
-import { layout } from './internal/layout.js'
-import type { Stage } from './internal/stage.js'
+import { place } from './internal/layout.js'
 
 export declare namespace mount {
   type View = {
     /** Leaves the picture alone, without the parts and their listeners. */
     readonly destroy: () => void
-    /** Draws new data. */
+    /** Draws new data. The parts stay the ones of the first chart. */
     readonly update: (chart: Chart) => void
   }
 }
@@ -19,28 +19,29 @@ export declare namespace mount {
  */
 export function mount(host: HTMLElement, chart: Chart): mount.View {
   const root = document.createElement('div')
-  const stage = { root } as unknown as Stage
+  const draw = (next = chart) => {
+    chart = next
+    stage.scene = place(chart, root.clientWidth || 640)
+    root.lastChild!.replaceWith(Dom.draw(stage.scene))
+    for (const refresh of parts ?? []) refresh?.()
+  }
+  const stage = { draw, root } as unknown as Stage
   root.append('')
   host.replaceChildren(root)
-  const parts = [chart.tooltip, chart.cursor, chart.keys].map((part) => part?.(stage))
-  const draw = () => {
-    stage.scene = layout(chart, root.clientWidth || 640)
-    root.firstChild!.replaceWith(Dom.draw(stage.scene))
-    for (const refresh of parts) refresh?.()
-  }
+  const parts = chart.parts?.map((part) => part(stage))
   draw()
-  const follow = () => root.clientWidth === stage.scene.width || draw()
+  let frame = 0
   // A drawing changes the height too. A browser reports an error for a change inside the observer.
-  const observer = new ResizeObserver(() => requestAnimationFrame(follow))
+  const observer = new ResizeObserver(() => {
+    frame = requestAnimationFrame(() => root.clientWidth === stage.scene.width || draw())
+  })
   observer.observe(root)
   return {
     destroy() {
       observer.disconnect()
-      root.replaceChildren(root.firstChild!)
+      cancelAnimationFrame(frame)
+      root.replaceChildren(root.lastChild!)
     },
-    update(next) {
-      chart = next
-      draw()
-    },
+    update: draw,
   }
 }

@@ -1,5 +1,4 @@
-// Makes random charts for the comparison of the two implementations. A new part of the one in
-// TypeScript adds a generator to this file, or a choice to one of them.
+// The names, the numbers, and the options that the random charts of every part share.
 
 import type { Random } from '../fuzz/random.js'
 
@@ -8,7 +7,14 @@ export type Json = { readonly [key: string]: unknown }
 /** Makes one chart of a kind. */
 export type Generator = (random: Random) => Json
 
-const words = [
+/** What a part of the library adds to the comparison. */
+export type Part = {
+  /** The shared charts of `test/charts.json` that this part draws, with the parts before it. */
+  readonly cases?: readonly string[]
+  readonly make: Generator
+}
+
+export const words = [
   'Jan', 'Feb', 'March', 'Q1', 'Q2', 'North America', 'Middle East and Africa', 'Zürich', '日本語',
   'a < b & "c"', 'Crème brûlée', 'x', 'WWWWWWWWWWWW', 'iiii', '👩‍👩‍👧 family', '2026', 'Москва',
   ' ', '', 'A name that is far too long for the space below one bar', '2026-12-30', '2026-13-01',
@@ -33,7 +39,7 @@ export function toNumber(random: Random, size: number, sign: number): number {
 }
 
 /** Returns a scale for the numbers of a chart. Most charts have a common one. */
-const sizeOf = (random: Random): number =>
+export const sizeOf = (random: Random): number =>
   isRare(random, 12)
     ? random.pick([1e-7, 1e-5, 1e-3, 1e10, 1e12, 1e13, 1e15, 1e17])
     : random.pick([0.1, 1, 10, 100, 1000, 5e4, 1e6, 3e8])
@@ -43,7 +49,7 @@ export const formats = [
 ]
 
 /** Returns a color. Some of them share their dark form with a color of the theme. */
-const toColor = (random: Random): Json =>
+export const toColor = (random: Random): Json =>
   random.pick([
     { color: '#30A46C', dark: '#3dd68c' },
     { color: '#0088FF' },
@@ -52,7 +58,7 @@ const toColor = (random: Random): Json =>
   ])
 
 /** Returns the names on the base axis. */
-function toNames(random: Random, count: number): readonly unknown[] {
+export function toNames(random: Random, count: number): readonly unknown[] {
   const kind = random.below(6)
   return Array.from({ length: count }, (_, i) => {
     if (kind === 0) return 2000 + i
@@ -96,54 +102,10 @@ export function toValueAxis(random: Random, size: number, isRich = true): Json {
   }
 }
 
-/** Makes bars: simple, stacked, beside each other, upright, and level. */
-export const bars: Generator = (random) => {
-  const size = sizeOf(random)
-  const sign = random.pick([0, 0, 0, 20, 50, 100])
-  const count = random.pick([1, 2, 3, 5, 8, 12, 13, 20, 40, 90, 200])
-  const names = toNames(random, count)
-  const cell = () => (isRare(random, 25) ? null : toNumber(random, size, sign))
-  const isSplit = isRare(random, 3)
-  const fields = isSplit ? ['v'] : [...'vwutsrq'].slice(0, random.pick([1, 1, 1, 2, 3, 7]))
-  const kinds = words.slice(0, 1 + random.below(8))
-  const data = names.flatMap((name) =>
-    (isSplit ? kinds : ['']).map((kind) => ({
-      name,
-      ...(isSplit && { kind }),
-      ...Object.fromEntries(fields.map((field) => [field, cell()])),
-    })),
-  )
-  const isLevel = isRare(random, 3)
-  const values = fields.length === 1 ? fields[0] : fields
-  const [base, along] = isLevel ? ['y', 'x'] : ['x', 'y']
-  const axes = {
-    ...(isRare(random, 2) && { [along!]: toValueAxis(random, size) }),
-    ...(isRare(random, 8) && { [base!]: { hidden: true } }),
-  }
-  return {
-    ...toFrame(random),
-    ...(Object.keys(axes).length > 0 && { axes }),
-    data,
-    marks: [
-      {
-        type: 'bar',
-        // Two columns with numbers have no direction of their own.
-        ...((isRare(random, 6) || names.some((name) => typeof name !== 'string')) && { along }),
-        [base!]: 'name',
-        [along!]: values,
-        ...(isSplit && { fill: 'kind' }),
-        ...(isRare(random, 8) && !isSplit && { fill: toColor(random) }),
-        ...(isRare(random, 3) && { label: true }),
-        ...(isRare(random, 3) && { stack: random.pick([true, false]) }),
-      },
-    ],
-  }
-}
-
-const day = 864e5
+export const day = 864e5
 
 /** Returns dates or moments at equal and at unequal distances. */
-function toTimes(random: Random, count: number): readonly string[] {
+export function toTimes(random: Random, count: number): readonly string[] {
   const step = random.pick([
     1e3, 6e4, 9e5, 36e5, 108e5, day, day, day, 7 * day, 30.4 * day, 365.25 * day,
   ])
@@ -157,7 +119,7 @@ function toTimes(random: Random, count: number): readonly string[] {
 }
 
 /** Returns numbers for a base axis, such as years. */
-function toPlaces(random: Random, count: number): readonly number[] {
+export function toPlaces(random: Random, count: number): readonly number[] {
   const step = random.pick([1, 1, 0.5, 5, 250, 1e-3, 1e6])
   const start = random.pick([0, 1, -5, 1990, 2020, 1e4])
   const isEven = !isRare(random, 4)
@@ -168,80 +130,3 @@ function toPlaces(random: Random, count: number): readonly number[] {
     return value
   })
 }
-
-/** Makes lines over names, dates, and numbers. */
-export const lines: Generator = (random) => {
-  const size = sizeOf(random)
-  const sign = random.pick([0, 0, 0, 20, 50, 100])
-  const offset = isRare(random, 4) ? size * random.pick([1, 5, 100]) : 0
-  const count = random.pick([1, 2, 3, 5, 8, 12, 13, 20, 40, 90, 200])
-  const toBase = random.pick([toNames, toTimes, toTimes, toPlaces])
-  const names = toBase(random, count)
-  const holes = random.pick([1000, 1000, 25, 3])
-  const cell = () =>
-    isRare(random, holes) ? null : Number((toNumber(random, size, sign) + offset).toPrecision(15))
-  const isSplit = isRare(random, 4)
-  const fields = isSplit ? ['v'] : [...'vwutsr'].slice(0, random.pick([1, 1, 1, 2, 3, 6]))
-  const kinds = words.slice(0, 1 + random.below(7))
-  const data = names.flatMap((name) =>
-    (isSplit ? kinds : ['']).map((kind) => ({
-      name,
-      ...(isSplit && { kind }),
-      ...Object.fromEntries(fields.map((field) => [field, cell()])),
-    })),
-  )
-  const isLevel = isRare(random, 6)
-  const [base, along] = isLevel ? ['y', 'x'] : ['x', 'y']
-  const axes = {
-    ...(isRare(random, 2) && { [along!]: toValueAxis(random, size) }),
-    ...(isRare(random, 4) && {
-      [base!]: random.pick([
-        { hidden: true },
-        { grid: true },
-        { ticks: 1 + random.below(8) },
-        ...(toBase === toTimes ? [{ format: '%b %d' }, { format: '%Y-%m' }] : []),
-        ...(toBase === toTimes || toBase === toNames ? [{ type: 'category' }] : []),
-      ]),
-    }),
-  }
-  return {
-    ...toFrame(random),
-    ...(Object.keys(axes).length > 0 && { axes }),
-    data,
-    marks: [
-      {
-        type: 'line',
-        ...((isRare(random, 6) || names.some((name) => typeof name !== 'string')) && { along }),
-        [base!]: 'name',
-        [along!]: fields.length === 1 ? fields[0] : fields,
-        ...(isSplit && { fill: 'kind' }),
-        ...(isRare(random, 8) && !isSplit && { fill: toColor(random) }),
-        ...(isRare(random, 3) && {
-          curve: random.pick(['linear', 'monotone', 'step', 'step_after', 'step_before']),
-        }),
-        ...(isRare(random, 3) && { points: random.pick([true, false]) }),
-      },
-    ],
-  }
-}
-
-/** Puts two or three marks on the same axes. */
-export const mixed: Generator = (random) => {
-  const { axes, data, marks: [first], ...frame } = random.pick([bars, lines])(random) as {
-    axes?: Json
-    data: readonly Json[]
-    marks: readonly Json[]
-  }
-  const fields = Object.keys(data[0] ?? {}).filter((key) => key !== 'name' && key !== 'kind')
-  const [base, along] = first!['y'] === 'name' ? ['y', 'x'] : ['x', 'y']
-  const others = Array.from({ length: 1 + random.below(2) }, () => ({
-    type: random.pick(['bar', 'line', 'line']),
-    along,
-    [base!]: 'name',
-    [along!]: random.pick(fields),
-    ...(isRare(random, 4) && { fill: toColor(random) }),
-  }))
-  return { ...frame, ...(axes && { axes }), data, marks: [{ ...first, along }, ...others] }
-}
-
-export const generators: Readonly<Record<string, Generator>> = { bars, lines, mixed }

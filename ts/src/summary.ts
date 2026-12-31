@@ -1,14 +1,14 @@
 /** @module The key number above the plot. */
-import type { Summary } from './chart.js'
 import * as Numbers from './internal/numbers.js'
-import { type Entry, entriesOf, type Scene } from './internal/scene.js'
+import { entriesOf } from './internal/scene.js'
 import { semibold } from './internal/text.js'
+import type { Entry, Scene, Summary } from './internal/types.js'
 
 const sum = (entries: readonly Entry[]) =>
   entries.reduce((total, entry) => total + entry.value, 0)
 
 const write = ({ sources: [source] }: Scene, value: number) =>
-  (source!.values.format ?? Numbers.plain)(value)
+  (source![1].format ?? Numbers.plain)(value)
 
 /** Returns the last position with a value. */
 const endOf = (scene: Scene) =>
@@ -18,11 +18,13 @@ const endOf = (scene: Scene) =>
 const show =
   (caption: string | undefined, pick: (scene: Scene) => number): Summary =>
   (scene) => {
-    const { base } = scene.sources[0]!
+    const [base] = scene.sources[0]!
     if (!entriesOf(scene)[0]) return undefined
     return (push) => {
-      const style = { 'font-weight': 700, fill: scene.theme.label }
-      push(write(scene, pick(scene)), 28, 34, style, semibold)
+      const { label, sizes } = scene.theme
+      const type = sizes?.summary ?? [28, 34, semibold, { 'font-weight': 700 }]
+      const text = write(scene, pick(scene))
+      push(type[4]?.(text) ?? text, type, label)
       return caption ?? base.scale.name(base, endOf(scene))
     }
   }

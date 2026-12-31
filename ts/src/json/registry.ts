@@ -1,0 +1,55 @@
+/** @module What a part of the library adds to the format of chart files. */
+import type { Chart, Mark } from '../chart.js'
+import type { Row, Scale, Theme } from '../internal/types.js'
+import type { Reader } from './reader.js'
+
+/** A field, a number, or a fixed name or date. */
+export type Channel = number | string | { readonly value: string }
+
+/** A mark of the file, before its parts are known. */
+export type Found = {
+  /** The names of its two axes. */
+  readonly axis: { readonly x: string; readonly y: string }
+  readonly data: readonly Row[]
+  readonly kind: Kind
+  /** Whether its values grow up. */
+  readonly isUpright: boolean
+  readonly own: Reader
+  /** The fields and the constants on each axis. */
+  readonly x: readonly Channel[]
+  readonly y: readonly Channel[]
+}
+
+/** What a reader of a mark knows about its chart. */
+export type Context = {
+  readonly found: readonly Found[]
+  /** Whether every mark grows to the right. */
+  readonly isLevel: boolean
+  readonly theme: Theme
+}
+
+/** One kind of mark. */
+export type Kind = {
+  /** Whether a mark with numbers on its base axis names each of them, as in one bar for a year. */
+  readonly isNamed?: boolean
+  /** Whether the mark has one value at each position, as areas, bars, and lines do. */
+  readonly isSeries?: boolean
+  /** The keys of the mark, beside the ones of every mark. */
+  readonly keys: string
+  readonly read: (found: Found, context: Context) => Mark
+}
+
+/**
+ * What one module adds. `chart` reads keys of the chart. It returns what they change, after the
+ * marks and the axes are known.
+ */
+export type Registration = {
+  /** Whether its options need the frame of `axes`. */
+  readonly needsFrame?: (own: Reader, found: readonly Found[]) => boolean
+  readonly chart?: {
+    readonly keys: string
+    readonly read: (own: Reader, chart: Chart, context: Context) => Partial<Chart>
+  }
+  readonly marks?: Readonly<Record<string, Kind>>
+  readonly scales?: Readonly<Record<string, Scale>>
+}

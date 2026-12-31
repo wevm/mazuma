@@ -1,0 +1,1 @@
+{"data": [{"name": "a", "v": 5}], "marks": [{"type": "bar", "x": "name", "y": "v", "fill": {"color": "#0088FF", "dark": "#111111", "pattern": "dots"}}, {"type": "bar", "x": "name", "y": "v", "fill": {"color": "#0088FF", "dark": "#222222", "pattern": "dots"}}]}

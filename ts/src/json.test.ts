@@ -1,14 +1,13 @@
 import { expect, test } from 'vitest'
 import * as Charts from '../../test/charts.js'
-import type { Json } from '../../test/parity/charts.js'
 import * as Oracle from '../../test/parity/oracle.js'
+import { parts } from '../../test/parity/parts.js'
+import type { Json } from '../../test/parity/values.js'
+import theme from '../../test/theme.json' with { type: 'json' }
 import { fromJson } from '../../test/typescript.js'
 
-/** The shared charts whose parts exist here. A new part moves its charts to this list. */
-const covered = [
-  'daily', 'gaps-curves', 'grouped', 'level', 'lines', 'monthly', 'narrow', 'stacked', 'time-bars',
-  'vertical-line',
-]
+/** The shared charts that the parts of the comparison name. */
+const covered = Object.values(parts).flatMap((part) => part.cases ?? []).sort()
 
 test.for(covered)('the shared chart $0 has the same bytes as the one of the core', (name) => {
   const [item] = Charts.pick([name])
@@ -21,8 +20,19 @@ test.for(others)('the shared chart $name names the option that is absent', (item
   expect(() => fromJson(Charts.read(item) as Json)).toThrow(/expected|absent/)
 })
 
+test('the sizes of an own theme reach every part, also one for a reader', () => {
+  const { sizes } = fromJson({ data, marks, theme }).theme!
+  expect(sizes!.tooltip).toMatchObject({ edge: 2, radius: 8, shadow: 0.5 })
+  expect(sizes!.tooltip!.highlight).toEqual(['#a83268', '#f27aa9', 0.12, 0.24])
+  expect(sizes!.motion).toEqual({ enter: 0.45, fade: 0.25, key: 0.15, pointer: 0.3, update: 0.4 })
+  expect(sizes!.hover).toEqual({ dim: 0.35, line: 3, veil: 0.5 })
+  expect(sizes!.cell).toEqual({ gap: 6 })
+  expect(sizes!.tooltipTitle!.slice(0, 2)).toEqual([12, 16])
+})
+
 const data = [{ month: 'Jan', sales: 4 }]
 const marks = [{ type: 'bar', x: 'month', y: 'sales' }]
+const fonts = { text: { families: ['a"b'] } }
 test.for([
   ['marks', { data }, 'expected a list with one mark or more'],
   ['titel', { data, marks, titel: 'Sales' }, 'unknown key'],
@@ -33,7 +43,11 @@ test.for([
   ['axes.y.format', { axes: { y: { format: 'x' } }, data, marks }, "'x' is no pattern"],
   ['axes.y.type', { axes: { y: { type: 'toString' } }, data, marks }, 'expected one of'],
   ['axes.y.domain', { axes: { y: { domain: [4, 1] } }, data, marks }, 'the first end'],
-  ['marks[0].type', { data, marks: [{ type: 'pie' }] }, 'expected one of: bar, line'],
+  ['marks[0].type', { data, marks: [{ type: 'pie' }] }, 'expected one of'],
+  ['axes.z', { axes: { z: {} }, data, marks }, 'starts with x or y'],
+  ['theme.bar.radius', { data, marks, theme: { bar: { radius: -1 } } }, 'from 0 to 100'],
+  ['theme.fonts.text.families', { data, marks, theme: { fonts } }, 'fonts'],
+  ['marks[0].dash', { data, marks: [{ ...marks[0], dash: [0, 0] }] }, '1 pixel or more'],
   ['marks[0].x', { data, marks: [{ type: 'bar', y: 'sales' }] }, 'expected the name of a field'],
   [
     'marks[0].fill.color',

@@ -1,6 +1,6 @@
 # Sanguine in TypeScript
 
-Draws bars and lines on a server and in a browser. A bar chart with a tooltip and with keys adds 5,098 bytes to an app, with gzip at level 9.
+Draws bars and lines on a server and in a browser. A bar chart with a tooltip and with keys adds 5,108 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet.
@@ -20,16 +20,38 @@ const chart = mount(document.querySelector<HTMLElement>('#revenue')!, {
     { month: 'Feb', revenue: 38900 },
     { month: 'Mar', revenue: 52300 },
   ],
-  keys: keys(),
   marks: [bar({ x: 'month', y: 'revenue' })],
+  parts: [tooltip(), keys()],
   title: 'Revenue',
-  tooltip: tooltip(),
 })
 ```
 
-The chart fills the width of its element. `chart.update(next)` draws new data, and `chart.destroy()` removes the listeners. An update keeps the tooltip and the keys of the first chart.
+The chart fills the width of its element. `chart.update(next)` draws new data, and `chart.destroy()` removes the listeners. An update keeps the parts of the first chart.
+
+Each part extends the ones before it, so `tooltip()` comes first in `parts`. The panel of the tooltip lies at the top of the card, over the title and the key number. It follows the pointer from side to side, and it never leaves the card. For level bars, it stays on the right.
 
 The colors follow the CSS property `color-scheme` of the page. They need `light-dark()`: Chrome 123, Firefox 120, or Safari 17.5.
+
+## Level Bars
+
+```ts
+// Draw one bar to the right for each team.
+import { bar, level, mount } from '@wevm/sanguine-typescript'
+
+mount(document.querySelector<HTMLElement>('#teams')!, {
+  axes: level({ x: { ticks: 4 } }),
+  data: [
+    { team: 'Core', deals: 12 },
+    { team: 'Growth', deals: 9 },
+  ],
+  marks: [bar({ x: 'deals', y: 'team' })],
+})
+```
+
+> [!IMPORTANT]
+> `level()` is the value of `axes` itself: `axes: level()`. In plain JavaScript, `bar({ along: level() })` and `axes: { x: level() }` draw an empty chart, without an error. TypeScript refuses both.
+
+A chart has one direction. `x` of each mark holds the numbers, and `y` holds the names.
 
 ## Server
 
@@ -64,7 +86,7 @@ const chart = {
     { month: 'Feb', orders: 389 },
   ],
   marks: [bar({ x: 'month', y: 'orders' })],
-  tooltip: tooltip(),
+  parts: [tooltip()],
 }
 
 export const Orders = () => <Chart chart={chart} />
@@ -72,30 +94,70 @@ export const Orders = () => <Chart chart={chart} />
 
 A new object in `chart` draws the chart again. If a chart depends on state, keep its object with `useMemo`.
 
+## Axes
+
+The usual axes have the names below the plot, and the values on its right. `axes()` brings every other option.
+
+```ts
+// Compare the revenue with the share of refunds on a second axis.
+import {
+  axes, axisTitle, bar, labels, line, look, number, render,
+} from '@wevm/sanguine-typescript'
+
+const svg = render({
+  axes: axes({
+    x: { labels: labels({ rotate: -45 }) },
+    y: { side: 'left', title: axisTitle('Revenue') },
+    y2: { format: number('.0%') },
+  }),
+  data: [
+    { month: 'Jan', refunds: 0.02, revenue: 41200 },
+    { month: 'Feb', refunds: 0.04, revenue: 38900 },
+  ],
+  marks: [
+    bar({ look: look({ radius: 4 }), x: 'month', y: 'revenue' }),
+    line({ axis: { y: 'y2' }, x: 'month', y: 'refunds' }),
+  ],
+})
+```
+
+A name that starts with `x` is level, and `y` is upright. `axes`, `level`, and `theme` share the code of this frame.
+
 ## Parts
 
-The last column holds the bytes that a part adds to a bar chart with a tooltip and with keys. A line shares code with the scale for dates, so two parts together can add less.
+The last column holds the bytes that a part adds to a bar chart with a tooltip and with keys. Many parts share code, so two of them together can add less.
 
 | Part | Place | Purpose | Bytes |
 |---|---|---|---|
-| `bar` | `marks` | One bar for each value. A list of fields places bars beside each other, and `fill` or `stack` stacks them | |
-| `line` | `marks` | A line for each series. A missing value breaks it | 1,335 |
-| `level` | `along` of a mark | Bars that grow to the right | 547 |
-| `label()` | `label` of a bar | The values beside the bars | 861 |
-| `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 102 |
+| `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
+| `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
+| `layered(…)` | `marks` | Another order from the back to the front | 73 |
+| `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |
+| `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,320 |
+| `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,283 |
+| `pattern(dots)` | `texture` of a look | A pattern. The others are `checkers`, `cross`, `diagonal`, `grid`, `stripes`, and `waves` | 143 after `look` |
+| `label()` | `label` of a bar | The values beside the bars | 1,131 |
+| `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 104 |
+| `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,484 |
+| `level(…)` | `axes` | The same, with values that grow to the right | 2,504 |
+| `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 430 after `axes` |
+| `labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 1,951 after `axes` |
+| `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 371 after `axes` |
 | `band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
-| `linear` | `scale` of an axis | Numbers by their distance | 402 |
-| `time` | `scale` of an axis | Dates by their distance | 1,132 |
-| `number('$,.2f')` | `format` of an axis | Patterns for numbers | 283 |
-| `date('%b %d')` | `format` of an axis | Patterns for dates | 346 |
-| `average`, `last`, `total` | `summary` | The key number above the plot | 360 |
-| `legend()` | `legend` | The names of the series, and colors past the fifth one | 478 |
-| `tint` | `legend` | The colors past the fifth series, without names | 181 |
-| `tooltip()` | `tooltip` | The values at the pointer or below a finger | 711 |
-| `keys()` | `keys` | The arrow keys, and the values for a screen reader. It needs a tooltip | 148 |
-| `ruleCursor()` | `cursor` | A rule and points at the active position. It needs a tooltip | 279 |
+| `linear` | `scale` of an axis | Numbers by their distance | 719 |
+| `time` | `scale` of an axis | Dates by their distance | 1,235 |
+| `number('$,.2f')` | `format` of an axis | Patterns for numbers | 280 |
+| `date('%b %d')` | `format` of an axis | Patterns for dates | 399 |
+| `average`, `last`, `total` | `summary` | The key number above the plot | 376 |
+| `legend()` | `legend` | The names of the series, and colors past the fifth one | 852 |
+| `named(['Card'])` | `legend` | Colors that stay with their names | 431 after `legend` |
+| `tint` | `legend` | The colors past the fifth series, without names | 213 |
+| `theme(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `axes` and of `look` | 5,344 |
+| `tooltip()` | `parts` | The values at the pointer or below a finger | 617 |
+| `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 151 |
+| `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 318 |
 
-`format` also takes a function, such as `(value) => \`${value} km\``.
+`format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.
 
 ## Chart Files
 
@@ -108,4 +170,8 @@ const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
 ```
 
-`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 12,454 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
+`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 28,562 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
+
+## Own Parts
+
+A mark, a scale, a frame, and a part for a reader are plain functions and objects. An app can bring its own.

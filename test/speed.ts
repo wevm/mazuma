@@ -19,17 +19,19 @@ const hosts = {
   Blood: (type: string, axis: string) => `
 import { mount } from '@wevm/sanguine'
 const toChart = (turn) => ({
-  axes: { x: { type: '${axis}' } }, data: toData(turn), marks: [{ type: '${type}', x: 'at', y: 'value' }],
+  axes: { x: { type: '${axis}' } },
+  data: toData(turn),
+  marks: [{ type: '${type}', x: 'at', y: 'value' }],
 })
 const start = performance.now()
 const chart = mount(document.getElementById('chart'), toChart(0), { motion: false })
 await chart.ready`,
   TypeScript: (type: string, axis: string) => `
 import { ${type}, band, keys, mount, ruleCursor, time, tooltip } from '${typescript}/index.js'
-const parts = { ${type === 'line' ? 'cursor: ruleCursor(), ' : ''}keys: keys(), tooltip: tooltip() }
+const parts = [tooltip(), ${type === 'line' ? 'ruleCursor(), ' : ''}keys()]
 const marks = [${type}({ x: 'at', y: 'value' })]
 const axes = { x: { scale: ${axis === 'time' ? 'time' : 'band'} } }
-const toChart = (turn) => ({ ...parts, axes, data: toData(turn), marks })
+const toChart = (turn) => ({ axes, data: toData(turn), marks, parts })
 const start = performance.now()
 const chart = mount(document.getElementById('chart'), toChart(0))`,
 } as const

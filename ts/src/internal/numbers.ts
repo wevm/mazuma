@@ -20,22 +20,21 @@ export const decade = (value: number, digits?: number): number =>
 export const px = (value: number): string =>
   `${(Math.sign(value) * Math.round(Math.abs(value) * 100)) / 100}`
 
-/** Writes a cell of the data as a name. A year keeps its digits without a comma. */
-export const text = (cell: unknown): string =>
-  typeof cell === 'number' ? write(cell, 2).replace(/,/g, '') : `${cell ?? ''}`
+/** Writes a cell of the data as a name. A number keeps all of its digits, without a comma. */
+export const text = (cell: unknown): string => `${cell ?? ''}`
 
 /** The largest number that a double holds with every unit. */
 const exact = 9e15
 
-/** Returns the digits before the point, with commas between thousands, and the ones after it. */
-function split(value: number, places: number): readonly [whole: string, rest: string] {
+/** Writes a number with commas between thousands. A whole number ends with the point. */
+function digitsOf(value: number, places: number): string {
   const size = Math.abs(value)
   while (places && size * power(places) > exact) places--
   // The digits of a whole number are exact, and a division could change the last one.
   const digits = `${Math.round(size * power(places))}`.padStart(places + 1, '0')
   const at = digits.length - places
   const sign = value < 0 && Number(digits) ? '-' : ''
-  return [sign + digits.slice(0, at).replace(/\B(?=(...)+$)/g, ','), digits.slice(at)]
+  return `${sign}${digits.slice(0, at).replace(/\B(?=(...)+$)/g, ',')}.${digits.slice(at)}`
 }
 
 /** Writes a number for a reader. Its decimals end before their last zeros. */
@@ -48,15 +47,13 @@ export function write(value: number, places: number, unit = ''): string {
     places = 1
     unit = `e${exponent}${unit}`
   }
-  const [whole, rest] = split(value, places)
-  return `${whole}.${rest}`.replace(/\.?0*$/, '') + unit
+  return digitsOf(value, places).replace(/\.?0*$/, '') + unit
 }
 
 /** Writes a number with a fixed count of decimals. */
 export function fixed(value: number, places: number, unit = ''): string {
-  const [whole, rest] = split(value, places)
   if (Math.abs(value) > exact) return write(value, places, unit)
-  return whole + (rest && `.${rest}`) + unit
+  return digitsOf(value, places).replace(/\.$/, '') + unit
 }
 
 /** Writes a value with a short unit, such as `1.5K`. */

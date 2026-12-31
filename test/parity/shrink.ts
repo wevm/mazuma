@@ -1,6 +1,6 @@
 // Makes a failing chart smaller for as long as it still fails.
 
-import type { Json } from './charts.js'
+import type { Json } from './values.js'
 
 type Tree = { [key: string]: unknown } | unknown[]
 

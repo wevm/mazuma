@@ -1,7 +1,7 @@
 /** @module An axis with names, in the order of the data. */
 import * as Numbers from '../internal/numbers.js'
-import type { Scale } from '../internal/scene.js'
 import * as Track from '../internal/track.js'
+import type { Scale } from '../internal/types.js'
 
 /** Gives each name the same space. Dates and numbers are names here too. */
 export const band: Scale = {

@@ -3,27 +3,44 @@
  * leaves out each part that an app does not import.
  * @module
  */
-export type { Chart, Legend, Mark, Summary } from './chart.js'
+export { axes } from './axes.js'
+export { axisTitle } from './axis_title.js'
+export type { Axes, Chart, Mark, Part, Stage } from './chart.js'
 export { ruleCursor } from './cursor.js'
 export { type Curve, monotone, step, stepAfter, stepBefore, straight } from './curve.js'
 export { date } from './date.js'
+export { free, fromZero, stretch } from './ends.js'
 export type { Format } from './internal/numbers.js'
-export type { Axis, Row, Scale, Value } from './internal/scene.js'
-export type { Part } from './internal/stage.js'
 export type { Appearance } from './internal/svg.js'
+export type {
+  Axis, Ends, Entry, Frame, Heading, Labels, Legend, Look, Offset, Paint, Row, Scale, Scene, Seat,
+  Shape, Source, Summary, Texture, Theme, Title, Track, Value,
+} from './internal/types.js'
 export { keys } from './keys.js'
 export { type Label, label } from './label.js'
+export { labels } from './labels.js'
+export { layered } from './layered.js'
 export { legend } from './legend.js'
 export { level } from './level.js'
+export { look } from './look.js'
 export { bar } from './marks/bar.js'
 export { line } from './marks/line.js'
 export { mount } from './mount.js'
+export { named } from './named.js'
 export { number } from './number.js'
+export { theme } from './own_theme.js'
+export {
+  checkers, cross, diagonal, dots, grid, pattern, stripes, waves,
+} from './pattern.js'
+export { range } from './range.js'
 export { render } from './render.js'
 export { band } from './scales/band.js'
 export { linear } from './scales/linear.js'
 export { time } from './scales/time.js'
+export {
+  apart, center, percent, sign, type Stack, stack, together, wiggle, zero,
+} from './stack.js'
 export { average, last, total } from './summary.js'
-export { type Paint, preset, type Theme } from './theme.js'
+export { preset } from './theme.js'
 export { tint } from './tint.js'
 export { tooltip } from './tooltip.js'

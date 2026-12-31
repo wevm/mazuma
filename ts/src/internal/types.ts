@@ -1,0 +1,459 @@
+/** @module The types of a chart. They name each other, so they share one file. */
+import type { Format } from './numbers.js'
+
+/** A value of the data. A missing value is `null` or `undefined`. */
+export type Value = boolean | number | string | null | undefined
+
+export type Row = Readonly<Record<string, Value>>
+
+/**
+ * A color on light and on dark pages, as `#rrggbb`. A pale color has two more digits for a page,
+ * and the same opacities as numbers for a picture.
+ */
+export type Paint = readonly [
+  light: string,
+  dark: string,
+  lightOpacity?: number,
+  darkOpacity?: number,
+]
+
+/** The attributes of an element. A paint becomes a color, its opacity, and a class for the dark. */
+export type Attributes = Record<string, Paint | number | string | undefined>
+
+/** An element of the picture, with its text or with the elements inside it. */
+export type Shape = readonly [
+  name: string,
+  attributes: Attributes,
+  content?: string | readonly Shape[],
+  /** The letters of a text, for the parts that measure it. */
+  type?: Type,
+]
+
+/** Returns the width of a letter in thousandths of the size of its text. */
+export type Letters = (code: number) => number
+
+/** A kind of text: its size, the height of its line, and what differs from regular text. */
+export type Type = readonly [
+  size: number,
+  line: number,
+  letters?: Letters | undefined,
+  style?: Attributes | undefined,
+  /** Changes the case of a title or of a name in the legend. */
+  toCase?: ((text: string) => string) | undefined,
+]
+
+export type Rect = readonly [x: number, y: number, width: number, height: number]
+
+/** Returns the outline of a point around a place. */
+export type Symbol = (x: number, y: number, diameter: number, style: Attributes) => Shape
+
+/** Two lengths of a dash and of the space after it, or `null` for a solid line. */
+export type Dash = readonly [on: number, off: number] | null
+
+export type Sizes = {
+  readonly area?: { readonly fade?: number; readonly opacity?: number }
+  /** The labels and the titles of the axes. */
+  readonly axis?: Type
+  readonly bar?: {
+    readonly edge?: number
+    readonly groupGap?: number
+    readonly groupShare?: number
+    readonly maxWidth?: number
+    readonly opacity?: number
+    readonly radius?: number
+    readonly share?: number
+    readonly stackGap?: number
+  }
+  readonly caption?: Type
+  readonly card?: { readonly edge?: number; readonly radius?: number }
+  readonly cell?: { readonly gap?: number }
+  readonly dot?: { readonly edge?: number; readonly hollow?: boolean; readonly size?: number }
+  readonly grid?: { readonly dash?: Dash; readonly width?: number }
+  /** What a tooltip does to the marks: two shares from 0 to 1, and the width of its line. */
+  readonly hover?: { readonly dim?: number; readonly line?: number; readonly veil?: number }
+  /** The values beside the marks, and the words beside a rule. */
+  readonly label?: Type
+  readonly legend?: Type
+  readonly line?: { readonly width?: number }
+  /** The times to settle in seconds. */
+  readonly motion?: {
+    readonly enter?: number
+    readonly fade?: number
+    readonly key?: number
+    readonly pointer?: number
+    readonly update?: number
+  }
+  /** The pattern of each color in the palette. */
+  readonly patterns?: readonly (Texture | undefined)[] | undefined
+  readonly rule?: { readonly dash?: Dash; readonly width?: number }
+  readonly space?: {
+    readonly header?: number
+    /** The space before the first point of a line, and after the last one. */
+    readonly inset?: number
+    /** The space beside the labels of an axis. */
+    readonly label?: number
+    readonly legend?: number
+    readonly padding?: number
+    /** The height of one name beside level bars. */
+    readonly row?: number
+    readonly swatch?: number
+  }
+  readonly summary?: Type
+  readonly title?: Type
+  readonly tooltip?: {
+    readonly background?: Paint
+    readonly edge?: number
+    readonly highlight?: Paint
+    /** The corners. Without them, the tooltip has the ones of the card. */
+    readonly radius?: number
+    /** The strength of the shadow, from 0 to 1. */
+    readonly shadow?: number
+  }
+  readonly tooltipText?: Type
+  readonly tooltipTitle?: Type
+}
+
+/** Returns the `fill` of a shape in a color. `opacity` is the one of the mark. */
+export type Texture = (scene: Scene, paint: Paint, opacity: number) => string
+
+/**
+ * Paints the shapes of a mark. `look` makes one, and a theme can bring one for every mark. Each
+ * mark has its default look in its own module.
+ */
+export type Look = {
+  /** Returns the attributes of an area. `isStacked` states that another area lies on it. */
+  readonly area: (scene: Scene, series: number, isStacked: boolean) => Attributes
+  /** Draws bars, and gives each entry its box and its shape. */
+  readonly bars: (scene: Scene, source: Source) => void
+  /** Returns the color inside a shape. */
+  readonly body: (scene: Scene, series: number) => Paint | string
+  /** Returns the attributes of a point. */
+  readonly dot: (scene: Scene, paint: Paint, diameter: number) => Attributes
+  /** Returns the attributes of the line around a shape. */
+  readonly edge: (scene: Scene, series: number) => Attributes | undefined
+  /** Whether the author turned the dash of a rule off. */
+  readonly isSolid: boolean
+  /** Returns the attributes of a line, or of the edge of an area. */
+  readonly line: (scene: Scene, paint: Paint) => Attributes
+  /** Changes the color, the width, and the dash of a rule. */
+  readonly rule: (
+    scene: Scene, paint: Paint, width: number, dash: Dash | undefined,
+  ) => Attributes
+  /** Returns the box of a series in the legend. */
+  readonly sample: (scene: Scene, series: number, box: Rect) => Shape
+  /** Returns the attributes of the point of a series in the legend. */
+  readonly symbol: (scene: Scene, paint: Paint, diameter: number) => Attributes
+}
+
+/**
+ * What every part of a chart reads. The sizes have their home in the part that uses them, and the
+ * function `theme` replaces them.
+ */
+export type Theme = {
+  readonly background: Paint
+  /** The line at zero. */
+  readonly baseline: Paint
+  readonly font: string
+  /** Places the header and the axes with the sizes of an own theme. */
+  readonly frame?: Frame
+  readonly grid: Paint
+  /** The strongest text. */
+  readonly label: Paint
+  /** Paints the marks without a paint of their own. */
+  readonly look?: Look
+  /** Text that steps back, such as the labels of an axis. */
+  readonly quiet: Paint
+  readonly series: readonly Paint[]
+  /** The sizes of an own theme. */
+  readonly sizes?: Sizes
+}
+
+/** Two fields with the ends of a value, such as `range('low', 'high')`. */
+export type Range = {
+  /** Returns what differs from an entry with one value, and tells the axis about it. */
+  readonly read: (row: Row, values: Track, scene: Scene) => Partial<Entry>
+  /** Returns the name of the series. */
+  readonly toString: () => string
+}
+
+/** One value of a bar, a line, or an area. */
+export type Entry = {
+  /** The position on the base axis. */
+  readonly at: number
+  /** The place of the value in pixels. A point of a line has no width and no height. */
+  box?: Rect
+  /** The end of the last part of the stack, or 0. */
+  from: number
+  /** The field, or both fields of a range. */
+  readonly field: string
+  /** Whether two fields hold its ends. */
+  readonly isRange?: boolean
+  /** The number of its mark, from 1. A stack sets it. */
+  mark?: number
+  readonly row: Row
+  readonly series: number
+  /** The place of its shape in the picture, from 1. A line has one shape for all of its values. */
+  shape?: number
+  /** The place of a bar beside others. */
+  slot?: number
+  /** The name of the stack of an area. The slot names the one of a bar. */
+  stack?: string | undefined
+  to: number
+  readonly value: number
+}
+
+/** The two axes of a mark, and its values. */
+export type Source = [
+  base: Track,
+  values: Track,
+  entries: readonly Entry[],
+  /** Every position, when some of them have no value. */
+  positions?: readonly number[],
+  /** Every entry of a mark that joins its gaps in a stack. A later mark can fill one of them. */
+  gaps?: readonly Entry[],
+]
+
+export type Series = {
+  fill: Paint
+  /** The place in the palette that the chart keeps for the name. */
+  hue?: number
+  /** The paint of its first mark. The legend repeats it. */
+  readonly look?: Look | undefined
+  readonly name: string
+  /** Draws the sample in the legend. Without it, the legend shows a box. */
+  symbol?: Symbol
+}
+
+/** The parts of a chart that share a stack at one position, in the order of the marks. */
+export type Pile = readonly Entry[]
+
+/** How a stack adds up. */
+export type Offset = {
+  /** Whether each stack fills the whole axis, with shares from 0 to 1. */
+  readonly isPercent?: boolean
+  /** Whether values below zero grow down. */
+  readonly isSigned?: boolean
+  /**
+   * Returns the distance that each pile moves. The piles of one stack are in the order of their
+   * positions, and `tops` holds their ends.
+   */
+  readonly move?: (piles: readonly Pile[], tops: readonly number[]) => readonly number[]
+}
+
+export type Axis = {
+  /** The two ends. Without one of them, the end follows the data. */
+  domain?: readonly [low: number | null, high: number | null] | undefined
+  /** Writes the values, such as `number('$,.2f')`. */
+  format?: Format | undefined
+  /** The options that the function `axes` adds. */
+  readonly extra?: Extra
+  readonly grid?: boolean | undefined
+  readonly hidden?: boolean | undefined
+  /** How the axis reads its values. Without it, the mark decides. */
+  readonly scale?: Scale | undefined
+  /** The number of steps that the axis aims for. @default 3 */
+  ticks?: number | undefined
+}
+
+/** The options of an axis that only this frame reads. The function `axes` takes them. */
+export type Extra = {
+  /** Places the labels in another way, such as `labels({ keep: 'even' })`. */
+  readonly labels?: Labels | undefined
+  /** The space before the first value and after the last one, in pixels. */
+  readonly padding?: number | readonly [first: number, last: number] | undefined
+  /** Turns the axis around. */
+  readonly reverse?: boolean | undefined
+  /** The side of the plot. A second axis takes the side opposite to the first one. */
+  readonly side?: Side | undefined
+  /** The space beside the plot in pixels. Without it, the labels and the title decide. */
+  readonly size?: number | undefined
+  /** The words beside the axis, such as `axisTitle('Revenue')`. */
+  readonly title?: Title | undefined
+}
+
+/** Returns the range of an axis, before its ends take round values. */
+export type Ends = (scene: Scene, track: Track) => readonly [least: number, most: number]
+
+/** How an axis reads its values, and where it writes them. */
+export type Scale = {
+  /** Decides the ends of the axis, and its labels. */
+  readonly fit: (track: Track, scene: Scene) => void
+  /** Whether the axis names its positions. Names read down, and numbers grow up. */
+  readonly isBand?: boolean
+  /** The length of an axis without data. @default 1 */
+  readonly unit?: number
+  /** Returns the labels of other values than the ones that `fit` chose. */
+  readonly label?: (track: Track, values: readonly number[]) => Track['labels']
+  /** Returns the words for a position. */
+  readonly name: (track: Track, at: number) => string
+  /** Returns the position of a cell, or `undefined` for a cell without one. */
+  readonly read: (track: Track, cell: unknown) => number | undefined
+}
+
+/** The options of an axis, and what the marks and the scale add to them. */
+export type Track = Omit<Axis, 'scale'> & {
+  /** The space of one position, in units of the axis. @default 1 */
+  band?: number
+  /** Returns the range before the ends take round values. Without it, the range is the bars. */
+  ends?: Ends | undefined
+  /** The places of the marks, from 0, that need no zero: lines, and values with two ends. */
+  free?: Set<number>
+  hi: number
+  /** Moves the two ends away from the edges of the plot. */
+  inset?: ((track: Track) => void) | undefined
+  /** Whether whole numbers on the axis look like years. */
+  isYears?: boolean
+  /** The labels with their values. */
+  labels: (readonly [text: string, at: number])[]
+  lo: number
+  /** The place of each name, in the order of the first use. */
+  readonly names: Map<string, number>
+  /**
+   * The space before the first position and after the last one, in pixels. A line needs it for its
+   * width. Bars have space of their own, so they set it to 0.
+   */
+  pad?: number
+  /** Values of marks without an entry, such as a rule. The range of the axis holds them. */
+  points?: number[]
+  /** The pixels of the two ends. */
+  range: readonly [from: number, to: number]
+  readonly scale: Scale
+  /** Returns the range of an axis with shares from 0 to 1. A stack of the whole axis sets it. */
+  share?: (least: number, most: number) => readonly [least: number, most: number]
+  /** The names of the bars beside each other. */
+  readonly slots: Map<string, number>
+  /** The distance between two bars in pixels. */
+  step?: number
+}
+
+/** A side of the plot. */
+export type Side = 'bottom' | 'left' | 'right' | 'top'
+
+/** The space on each side of the plot in pixels. */
+export type Sides = Record<Side, number>
+
+export type Scene = {
+  readonly axes?: Readonly<Record<string, Axis | undefined>> | undefined
+  readonly data: readonly Row[]
+  /** The space of the legend below the axis. */
+  below: number
+  readonly frame: Frame
+  /** Space below the plot for the labels of bars that hang down. */
+  hang: number
+  /** Pixels. It has the height that the chart asks for, or the frame decides. */
+  height: number
+  /** The number of rules, dots, and other marks without a value for each position. */
+  itemCount?: number
+  /** The words for a chart without lines and bars, such as `with 4 items`. */
+  items: string
+  /** The words for the marks in the description, with a capital. */
+  kind?: string
+  /** The end of each stack, by its slot, its position, and its sign. */
+  readonly lasts: Map<string, Entry>
+  /** Whether the values grow to the right. The function `level` sets it. */
+  readonly isLevel?: boolean | undefined
+  /** Paints the marks without a paint of their own. The theme sets it. */
+  look?: Look | undefined
+  /** The space that fixes the plot. The function `axes` takes it. */
+  readonly margin?: Sides | undefined
+  readonly marks: readonly unknown[]
+  /** Measures the labels of the bars again, when a later mark changed their stacks. */
+  measures?: (() => void)[]
+  /** The place of each series, by its color and its name. */
+  readonly names: Map<string, number>
+  /**
+   * Space on the card outside the axes, such as a legend on the right. `least` is the smallest
+   * height that it needs. Only the frame of `axes` reads it.
+   */
+  outside?: Sides & { readonly least?: number }
+  /** The labels that leave when they would cover another text. */
+  optional?: Set<Shape>
+  /** How the stack of each mark adds up, by the number of the mark. `stack` is a shared one. */
+  offsets?: Map<number, Offset & { readonly stack?: string | undefined }>
+  /** The area of the marks. */
+  plot: Rect
+  /** Changes what a key of the slider does. */
+  press?: (event: KeyboardEvent) => void
+  /** Space past the bars for their labels. Only the frame of `axes` reads it. */
+  room?: { left: number; right: number }
+  readonly series: Series[]
+  /** Runs after every mark. `runLate` adds a step. */
+  settle?: () => void
+  readonly shapes: Shape[]
+  /** The values of each mark. */
+  readonly sources: Source[]
+  readonly texts: Shape[]
+  readonly theme: Theme
+  /** One sentence for a reader who does not see the chart. */
+  title: string
+  /** The axes in the order of their first use, by their name. */
+  readonly tracks: Record<string, Track>
+  readonly width: number
+  /** Writes the gradients and the patterns of a picture. `addServer` sets it. */
+  writeServers?: (
+    scene: Scene, open: (shape: Shape) => string, body: string,
+  ) => readonly [servers: string, body: string]
+}
+
+/** Adds a line of text above the plot. */
+export type Push = (text: string | undefined, type: Type, fill: Paint) => void
+
+/**
+ * Returns a function that adds the key number of a chart, and returns its caption. A chart without
+ * a value has no key number.
+ */
+export type Summary = (scene: Scene) => ((push: Push) => string) | undefined
+
+/**
+ * Reserves space for the names of the series. It returns a function that adds
+ * them to the scene. `top` is the space of the header.
+ */
+export type Legend = (scene: Scene) => ((top: number) => void) | void
+
+/** What lies around the marks. A frame places it. */
+export type Heading = {
+  /** Names the series, such as `legend()`. */
+  readonly legend?: Legend | undefined
+  readonly subtitle?: string | undefined
+  /** The key number above the plot, such as `total`. */
+  readonly summary?: Summary | undefined
+  readonly title?: string | undefined
+}
+
+/**
+ * Decides the height, the area of the marks, and the pixels of the axes. It returns a function that
+ * draws the card, the gridlines, and the labels. The usual one is `upright`.
+ */
+export type Frame = (scene: Scene, heading: Heading) => () => void
+
+/** One axis with its place. */
+export type Seat = {
+  readonly extra: Extra
+  readonly isLevel: boolean
+  /** Whether the axis measures values. Its labels then stay exactly at their numbers. */
+  readonly isExact: boolean
+  readonly name: string
+  /** The distance from the plot to this axis. */
+  offset: number
+  readonly side: Side
+  /** The space that the axis takes. */
+  space: number
+  readonly track: Track
+}
+
+/** Places and draws the labels of an axis. */
+export type Labels = (scene: Scene, seat: Seat) => {
+  readonly draw: () => void
+  /** Returns the space past the left and the right side that turned labels need. */
+  readonly reach?: () => readonly [left: number, right: number]
+  /** Returns the space beside the plot. `width` is the one of the plot. */
+  readonly space: (width: number) => number
+}
+
+/** Places and draws the title of an axis. */
+export type Title = (scene: Scene, seat: Seat) => {
+  readonly draw: () => void
+  readonly space: number
+  /** The space above the plot. */
+  readonly top?: number
+}

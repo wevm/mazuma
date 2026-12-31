@@ -1,0 +1,299 @@
+/** @module The frame with every option: any side, several axes, titles, and an own theme. */
+import { placeHeader } from './header.js'
+import * as Numbers from './numbers.js'
+import { inset } from './paint.js'
+import { isMeasure } from './scene.js'
+import * as Text from './text.js'
+import * as Track from './track.js'
+import type { Heading, Labels, Scene, Seat, Shape, Sides } from './types.js'
+
+/** The largest width of a name beside the plot, in rows. */
+const rowsMax = 7
+
+/** Returns the sizes that an own theme can change. */
+export function sizesOf({ theme: { sizes } }: Scene) {
+  const { axis = [11, 13], caption = [13, 18], space, title = [17, 22] } = sizes ?? {}
+  const { header = 22, label = 8, padding = 20, row = 28 } = space ?? {}
+  return { axis, caption, header, label, padding, row, title } as const
+}
+
+const opposite = { bottom: 'top', left: 'right', right: 'left', top: 'bottom' } as const
+
+/** Returns the axes in the order of their first use. The level axis of a mark is the first one. */
+function tracksOf({ isLevel, sources, tracks }: Scene): readonly [string, Track.Track][] {
+  const all = Object.entries(tracks)
+  const known = new Set<Track.Track>()
+  // A mark of a level chart makes its upright axis first.
+  for (const [base, values] of isLevel ? sources : []) {
+    const at = all.findIndex(([, track]) => track === base)
+    const isPair = !known.has(base) && all[at + 1]?.[1] === values
+    if (isPair) all.splice(at, 2, all[at + 1]!, all[at]!)
+    known.add(base)
+  }
+  return all
+}
+
+/** Finds the side of each axis, in the order of their first use. */
+function seatsOf(scene: Scene): readonly Seat[] {
+  const seats: Seat[] = []
+  for (const [name, track] of tracksOf(scene)) {
+    const isLevel = name < 'y'
+    const { isBand } = track.scale
+    const first = seats.find((seat) => seat.isLevel === isLevel)
+    // Value labels at the end of the plot lie next to the most recent values.
+    const preset = isLevel ? 'bottom' : isBand ? 'left' : 'right'
+    const { extra = {} } = track
+    const side = extra.side ?? (first ? opposite[first.side] : preset)
+    const isExact = !isBand && isMeasure(scene, track)
+    seats.push({ extra, isExact, isLevel, name, offset: 0, side, space: 0, track })
+  }
+  return seats
+}
+
+/** Returns half of each outer label of a level axis with values. They lie past its ends. */
+function overhang(seats: readonly Seat[], type: Text.Type): [left: number, right: number] {
+  let [left, right] = [0, 0]
+  for (const { extra: { reverse }, isExact, isLevel, track: { hidden, labels } } of seats) {
+    if (!isLevel || !isExact || hidden || !labels[0]) continue
+    const ends = [labels[0], labels.at(-1)!].map(([text]) => Text.width(text, type) / 2)
+    if (reverse) ends.reverse()
+    left = Math.max(left, ends[0]!)
+    right = Math.max(right, ends[1]!)
+  }
+  return [left, right]
+}
+
+/** Returns a height for a chart without one. Names beside the plot need one row each. */
+function natural(seats: readonly Seat[], row: number, width: number, rest: number): number {
+  const rows = seats.map(({ isLevel, track: { names, scale, slots } }) =>
+    isLevel || !scale.isBand ? 0 : names.size * Math.sqrt(slots.size || 1) * row,
+  )
+  const most = Math.max(...rows)
+  return Math.min(most ? Math.max(most, 80) + rest : Math.max(width * 0.6, rest + 160), 4096)
+}
+
+/** Decides the pixels of the two ends of an axis. */
+function setRange({ plot: [x, y, across, down] }: Scene, { extra, isLevel, track }: Seat): void {
+  const { pad = 0, scale: { isBand } } = track
+  const { padding = pad, reverse } = extra
+  let [first, last] = [padding].flat() as [number, number?]
+  last ??= first
+  const [start, length] = isLevel ? [x, across] : [y, down]
+  if (first + last > length - 1) first = last = 0
+  // Values grow up, and names read down.
+  const ends: [number, number] =
+    isLevel || isBand
+      ? [start + first, start + length - last]
+      : [start + length - first, start + last]
+  track.range = reverse ? [ends[1], ends[0]] : ends
+}
+
+/** Places the header, the legend, and the axes. It returns the function that draws the axes. */
+export function frame(scene: Scene, heading: Heading): () => void {
+  const { margin, width } = scene
+  if (scene.measures) {
+    scene.hang = 0
+    delete scene.room
+    for (const measure of scene.measures) measure()
+  }
+  const sizes = sizesOf(scene)
+  const { axis, caption, header, padding: pad, title } = sizes
+  const top = placeHeader(scene, inCase(heading, sizes), pad, header, title, caption)
+  const legend = heading.legend?.(scene)
+  const { outside = none } = scene
+  const seats = seatsOf(scene)
+  const titles = seats.map((seat) => seat.extra.title?.(scene, seat))
+  const labels = seats.map((seat) => (seat.extra.labels ?? plainLabels)(scene, seat))
+  const above = Math.max(top, axis[0] / 2) + outside.top
+  const sides = { ...outside, top: above + Math.max(0, ...titles.map((title) => title?.top ?? 0)) }
+  const edges = { bottom: 0, left: 0, right: 0, top: 0 }
+  const take = (isLevel: boolean, width: number) => {
+    for (const [i, seat] of seats.entries()) {
+      if (seat.isLevel !== isLevel) continue
+      seat.space = seat.extra.size ?? (titles[i]?.space ?? 0) + labels[i]!.space(width)
+      seat.offset = edges[seat.side]
+      edges[seat.side] += seat.space
+    }
+  }
+
+  take(false, 0)
+  const [left, right] = overhang(seats, axis)
+  // The first label may use the padding of the card, because the labels of the names end there.
+  edges.left = Math.max(edges.left + (scene.room?.left ?? 0), left - pad)
+  edges.right = Math.max(edges.right, right, scene.room?.right ?? 0)
+  let x = pad + sides.left + edges.left
+  let across = width - (pad + sides.left) - edges.left - (pad + sides.right) - edges.right
+  if (margin) [x, across] = [margin.left, width - margin.left - margin.right]
+  // Turned labels can need space past the plot, and their reach depends on its place.
+  scene.plot = [x, 0, across, 0]
+  for (const seat of seats) if (seat.isLevel) setRange(scene, seat)
+  const turned = margin ? [] : labels.map((own) => own.reach?.() ?? [0, 0])
+  const [before, after] = [0, 1].map((i) => Math.max(0, ...turned.map((ends) => ends[i]!)))
+  x += before!
+  across = Math.max(across - (before! + after!), 0)
+  edges.bottom += scene.hang
+  take(true, across)
+
+  let y = sides.top + edges.top
+  const rest = y + (pad + scene.below + edges.bottom)
+  scene.height ??= Math.max(
+    natural(seats, sizes.row, width, rest), outside.least ? top + outside.least : 0,
+  )
+  let down = Math.max(scene.height - rest, 0)
+  if (margin) [y, down] = [margin.top, scene.height - margin.top - margin.bottom]
+  scene.plot = [x, y, across, down]
+  for (const seat of seats) setRange(scene, seat)
+  legend?.(top)
+  if (scene.isLevel) scene.press = press
+  return () => {
+    drawCard(scene)
+    for (const [i, seat] of seats.entries()) {
+      drawLines(scene, seat)
+      if (!seat.track.hidden) labels[i]!.draw()
+      titles[i]?.draw()
+    }
+  }
+}
+
+/** Changes the letters of the header, when the theme asks for it. */
+function inCase(heading: Heading, { caption, title }: ReturnType<typeof sizesOf>): Heading {
+  const [toTitle, toCaption] = ([title, caption] as readonly Text.Type[]).map(
+    ([, , , , toCase]) => (text?: string) => (text && toCase ? toCase(text) : text),
+  )
+  const summary: Heading['summary'] = (scene) => {
+    const show = heading.summary?.(scene)
+    return show && ((push) => toCaption!(show(push))!)
+  }
+  return {
+    ...heading, subtitle: toCaption!(heading.subtitle), summary,
+    title: toTitle!(heading.title),
+  }
+}
+
+const none: Sides & { readonly least?: number } = { bottom: 0, left: 0, right: 0, top: 0 }
+
+function drawCard({ height, shapes, theme, width }: Scene): void {
+  const { edge = 0, radius = 0 } = theme.sizes?.card ?? {}
+  const [x, y, wide, high] = inset([0, 0, width, height], edge)
+  const pen = edge > 0 && { 'stroke-width': edge, stroke: theme.baseline }
+  const box = { x, y, width: wide, height: high, rx: radius }
+  shapes.push(['rect', { ...box, ...(pen || {}), fill: theme.background }])
+}
+
+/** Draws the gridlines of an axis, and its line at zero. */
+function drawLines(scene: Scene, { isExact, isLevel, name, track }: Seat): void {
+  const { plot: [x, y, across, down], shapes, theme } = scene
+  const { dash, width = 1 } = theme.sizes?.grid ?? {}
+  // A second axis has other values, and its lines would mix with those of the first.
+  const isMain = isExact && !name[1]
+  const { grid = isMain, hidden, labels } = track
+  for (const [, value] of labels) {
+    const at = Track.px(track, value)
+    const isZero = !value && isExact
+    if (!grid && !(isZero && isMain && !hidden)) continue
+    const line = isLevel
+      ? { x1: at, y1: y, x2: at, y2: y + down }
+      : { x1: x, y1: at, x2: x + across, y2: at }
+    const dashes = dash && !isZero ? dash.map(Numbers.px).join(' ') : undefined
+    const pen = { 'stroke-width': width, 'stroke-dasharray': dashes }
+    shapes.push(['line', { ...line, ...pen, stroke: isZero ? theme.baseline : theme.grid }])
+  }
+}
+
+/** Adds a label. `style` turns it, or moves its anchor. */
+export function writeLabel(
+  scene: Scene, text: string, x: number, y: number, style: Shape[1],
+): void {
+  const more = { ...style, style: 'font-variant-numeric: tabular-nums', fill: scene.theme.quiet }
+  Text.write(scene, text, x, y, sizesOf(scene).axis, more)
+}
+
+/**
+ * Returns the place of a label beside its axis. For a level axis, it is the height of the letters.
+ * For another one, it is the left or the right end of the text.
+ */
+export function besideOf(scene: Scene, { offset, side }: Seat): number {
+  const { plot: [x, y, across, down] } = scene
+  const { axis: [size], label } = sizesOf(scene)
+  const away = offset + label
+  if (side === 'bottom') return y + down + away + size * 0.85
+  if (side === 'top') return y - away - size * 0.15
+  return side === 'left' ? x - away : x + across + away
+}
+
+/**
+ * The labels without options. A short list of names shortens each of them, and a long one leaves
+ * some out.
+ */
+const plainLabels: Labels = (scene, seat) => {
+  const { isExact, isLevel, side, track } = seat
+  const { axis, label, padding: pad, row } = sizesOf(scene)
+  const { hidden, labels, scale: { isBand } } = track
+  const [size, line] = axis
+  const widths = hidden ? [] : labels.map(([text]) => Text.width(text, axis))
+  const most = widths.reduce((most, width) => Math.max(most, width), 0)
+  const limit = row * rowsMax
+  return {
+    draw() {
+      const { plot: [, , across], width } = scene
+      const band = Track.bandOf(track)
+      const needed = isLevel ? most + 4 : line
+      const isCrowded = isBand && needed > band
+      const isShort = isLevel && isBand && !labels[12]
+      let every = 1
+      if (isCrowded && !(isShort && band >= 36))
+        every = Math.ceil(Math.max(needed / band, isLevel ? labels.length / 7 : 1))
+      const right = width - pad
+      const beside = besideOf(scene, seat)
+      /** The two ends of the last label. */
+      let [from, to] = [Infinity, -Infinity]
+      for (const [i, [name, value]] of labels.entries()) {
+        const at = Track.px(track, value)
+        const half = (isLevel ? widths[i]! : line) / 2
+        // A wide number near the side of a small card has no space, and it cannot move.
+        const isLost = isLevel && isExact && (at < half || at + half > width)
+        if (i % every || isLost) continue
+        const inside = (half: number) => {
+          const least = pad + half
+          return isLevel && !isExact ? Numbers.clamp(at, least, Math.max(right - half, least)) : at
+        }
+        let room = isLevel ? across : limit
+        if (every < 2 && isShort)
+          room = Math.min(at + band / 2, right) - Math.max(at - band / 2, pad) - 4
+        else {
+          const low = inside(half) - half
+          const high = low + half * 2 + (isLevel ? 4 : 0)
+          if (low < to && from < high) continue
+          ;[from, to] = [low, high]
+        }
+        // A number without its last digits would be another number.
+        const text = isExact ? name : Text.fit(name, axis, room)
+        if (!text) continue
+        if (isLevel) {
+          const middle = inside(Text.width(text, axis) / 2)
+          writeLabel(scene, text, middle, beside, { 'text-anchor': 'middle' })
+        } else {
+          const anchor = side === 'left' ? 'end' : undefined
+          writeLabel(scene, text, beside, at + size * 0.35, { 'text-anchor': anchor })
+        }
+      }
+    },
+    space() {
+      if (!widths.length) return 0
+      return (isLevel ? line : isBand ? Math.min(most, limit) : most) + label
+    },
+  }
+}
+
+/**
+ * Moves down the names with the arrow keys. The arrows of a slider count up, and browsers disagree
+ * about a slider that stands upright.
+ */
+function press(event: KeyboardEvent): void {
+  const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+  const input = event.target as HTMLInputElement
+  if (!step) return
+  event.preventDefault()
+  input.valueAsNumber += step
+  input.dispatchEvent(new Event('input'))
+}

@@ -1,0 +1,60 @@
+/** @module The space of a text on the card. */
+import * as Text from './text.js'
+import type { Scene, Shape } from './types.js'
+
+export type Extent = {
+  readonly left: number
+  readonly low: number
+  readonly right: number
+  readonly top: number
+}
+
+/** Returns the space of a text. `type` measures its letters. */
+export function extentOf([, attributes, text]: Shape, type: Text.Type): Extent {
+  const { 'text-anchor': anchor, x, y } = attributes as Record<string, number | string>
+  const width = Text.width(text as string, type)
+  const left = (x as number) - (anchor === 'end' ? width : anchor ? width / 2 : 0)
+  const low = y as number
+  return { left, low, right: left + width, top: low - type[0] * 0.75 }
+}
+
+/** Returns whether two texts lie on each other, or too close beside each other. */
+export const covers = (a: Extent, b: Extent): boolean =>
+  a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.low && b.top < a.low
+
+/**
+ * Moves the optional labels onto the card, and leaves out each one that would cover another text.
+ * Every other text stays.
+ */
+export function settle({ height, optional, texts, width }: Scene): void {
+  // A turned text takes no space here, and a sample of the legend is no text.
+  const taken = texts
+    .filter((text) => text[3] && !text[1]['transform'] && !optional?.has(text))
+    .map((text) => extentOf(text, text[3]!))
+  const kept = texts.flatMap((text) => {
+    if (!optional?.has(text)) return [text]
+    const [name, place, words, type] = text
+    const own = extentOf(text, type!)
+    const shift = Math.max(2 - own.left, 0) || Math.min(width - 2 - own.right, 0)
+    const moved = { ...own, left: own.left + shift, right: own.right + shift }
+    if (moved.left < 0 || moved.right > width || moved.top < 0 || moved.low > height) return []
+    if (taken.some((other) => covers(moved, other))) return []
+    taken.push(moved)
+    return [[name, { ...place, x: (place['x'] as number) + shift }, words, type] as Shape]
+  })
+  texts.splice(0, texts.length, ...kept)
+}
+
+/** Adds a text, and moves it when it would leave the card. */
+export function writeInside(
+  { texts, width }: { readonly texts: Shape[]; readonly width: number }, text: string, x: number,
+  y: number, type: Text.Type, more: Shape[1],
+): void {
+  const [size, , , style] = type
+  const shape = (x: number, y: number): Shape => [
+    'text', { x, y, 'font-size': size, ...style, ...more }, text, type,
+  ]
+  const { left, right, top } = extentOf(shape(x, y), type)
+  const shift = Math.max(2 - left, 0) || Math.min(width - 2 - right, 0)
+  texts.push(shape(x + shift, y + Math.max(-top, 0)))
+}

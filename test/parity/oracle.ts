@@ -3,7 +3,7 @@
 
 import { ChartError, render as draw } from '@wevm/sanguine'
 import { fromJson, render } from '../typescript.js'
-import type { Json } from './charts.js'
+import type { Json } from './values.js'
 
 export type Difference = {
   readonly blood: string
@@ -14,15 +14,18 @@ export type Difference = {
 
 const appearances = ['auto', 'light', 'dark'] as const
 
-// The core refuses a chart that is too small for its labels, and a domain without a value of the
-// data. The implementation in TypeScript draws both, so there is nothing to compare.
-const refused = /is too (narrow|low) for|lies outside the domain/
+// The core refuses a chart that is too small for its labels, a domain without a value of the data,
+// and a step with too many labels. The implementation in TypeScript draws them, so there is nothing
+// to compare.
+const refused = /is too (narrow|low) for|lies outside the domain|more than 1000 ticks/
 
 /**
  * Returns the first line that differs, or `null`. `turn` picks one of the three appearances. The
  * result is `undefined` when the core refuses the chart.
  */
-export function compare(chart: Json, turn = JSON.stringify(chart).length): Difference | null | undefined {
+export function compare(
+  chart: Json, turn = JSON.stringify(chart).length,
+): Difference | null | undefined {
   const appearance = appearances[turn % appearances.length]!
   let blood: string
   try {
@@ -41,4 +44,14 @@ export function compare(chart: Json, turn = JSON.stringify(chart).length): Diffe
   const [a, b] = [blood.split('\n'), typescript.split('\n')]
   const line = a.findIndex((text, i) => text !== b[i])
   return { blood: a[line] ?? '', line, typescript: b[line] ?? '' }
+}
+
+/**
+ * Returns a test for charts that fail as this one does. A smaller chart can have a mistake of its
+ * own, and the search must not follow it.
+ */
+export function toTest(chart: Json): (own: Json) => boolean {
+  const isRefused = (own: Json) => compare(own)?.typescript.startsWith('FileError')
+  const wanted = isRefused(chart)
+  return (own) => !!compare(own) && isRefused(own) === wanted
 }

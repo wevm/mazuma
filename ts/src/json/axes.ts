@@ -1,0 +1,201 @@
+/** @module Reads the axes of a chart file, and finds what each one holds. */
+import { axes } from '../axes.js'
+import { axisTitle } from '../axis_title.js'
+import type { Chart } from '../chart.js'
+import { date } from '../date.js'
+import { free, fromZero, stretch } from '../ends.js'
+import * as Dates from '../internal/dates.js'
+import type { Axis, Extra, Row, Scale, Sides } from '../internal/types.js'
+import { labels } from '../labels.js'
+import { level } from '../level.js'
+import { number } from '../number.js'
+import { band } from '../scales/band.js'
+import { linear } from '../scales/linear.js'
+import { time } from '../scales/time.js'
+import * as Reader from './reader.js'
+import type { Channel, Found } from './registry.js'
+
+type Options = Axis & Extra & axes.Range
+
+/** The keys that every frame reads, and the ones that need the frame of `axes`. */
+const plain = 'domain format grid hidden ticks type'
+const rich =
+  'every inside labels min_gap padding reverse rotate side size tick_step title zero'
+
+/** The axes of a file by their names. */
+export type Opened = ReadonlyMap<string, Reader.Reader>
+
+/** Opens every axis of a file. A name that starts with `x` is level, and `y` is upright. */
+export function open(own: Reader.Reader): Opened {
+  const { axes = {} } = own.value
+  if (typeof axes !== 'object' || axes === null || Array.isArray(axes))
+    throw new Reader.FileError('axes', 'expected an object')
+  const names = Object.keys(axes)
+  const wrong = names.find((name) => !/^[xy]/.test(name))
+  if (wrong !== undefined)
+    throw new Reader.FileError(`axes.${wrong}`, 'the name of an axis starts with x or y')
+  return new Map(
+    Object.entries(axes).map(([name, axis]) => [
+      name, Reader.open(axis, `axes.${name}`, `${plain} ${rich}`),
+    ]),
+  )
+}
+
+/** Returns the scale that a file fixes. */
+export const typeOf = (
+  opened: Opened, scales: Readonly<Record<string, Scale>>, name: string,
+): Scale | undefined => {
+  const axis = opened.get(name)
+  return !axis || axis.value['type'] === 'auto' ? undefined : Reader.choice(axis, 'type', scales)
+}
+
+/** Picks the scale of an axis from what lies on it. Empty cells do not count. */
+export function detect(marks: readonly Found[], name: string): Scale {
+  const isDate = (cell: unknown) => typeof cell === 'string' && Dates.parse(cell) !== undefined
+  const kindOf = (channel: Channel, data: readonly Row[]) => {
+    if (typeof channel === 'number') return linear
+    if (typeof channel === 'object') return isDate(channel.value) ? time : band
+    const cells = data.map((row) => row[channel]).filter((cell) => cell != null)
+    if (!cells.length) return undefined
+    if (cells.every(isDate)) return time
+    return cells.every((cell) => typeof cell === 'number') ? linear : band
+  }
+  const kinds = marks.flatMap(({ axis, data, x, y }) =>
+    [axis.x === name ? x : [], axis.y === name ? y : []].flat().map((own) => kindOf(own, data)),
+  )
+  if (kinds.includes(band)) return band
+  if (kinds.includes(time)) return time
+  // A bar on numbers names each of them, as in one bar for each year.
+  const isNamed = marks.some(
+    ({ axis, isUpright, kind }) => kind.isNamed && (isUpright ? axis.x : axis.y) === name,
+  )
+  return isNamed ? band : linear
+}
+
+/** Reads the options of an axis. */
+export function read(own: Reader.Reader | undefined, scale: Scale): Options {
+  if (!own) return { scale }
+  const pattern = Reader.text(own, 'format')
+  const { labels: keep, ticks } = own.value
+  const isList = Array.isArray(ticks)
+  const modes = { all: 'all', end: 'end', even: 'even', start: 'start', start_end: 'both' } as const
+  const isWrapped = keep === 'wrap'
+  const mode = {
+    at: isList ? ticks.map((tick) => valueOf(own, 'ticks', tick)) : undefined,
+    every: Reader.number(own, 'every', 1, 1000),
+    isInside: Reader.flag(own, 'inside') || undefined,
+    isWrapped: isWrapped || undefined,
+    keep: isWrapped || keep === 'auto' ? undefined : Reader.choice(own, 'labels', modes),
+    minGap: Reader.number(own, 'min_gap', 0, 4096),
+    rotate: Reader.number(own, 'rotate', -90, 90) || undefined,
+    step: Reader.number(own, 'tick_step', 1e-100, 1e100),
+  }
+  const hasMode = Object.values(mode).some((option) => option !== undefined)
+  const count = isList ? undefined : Reader.number(own, 'ticks', 1, 100)
+  const options: Options = {
+    ...domainOf(own),
+    format: pattern === undefined || scale === band ? undefined : formatOf(own, pattern, scale),
+    grid: Reader.flag(own, 'grid'),
+    hidden: Reader.flag(own, 'hidden'),
+    labels: hasMode ? labels(mode) : undefined,
+    padding: paddingOf(own),
+    reverse: Reader.flag(own, 'reverse') || undefined,
+    scale,
+    side: sideOf(own),
+    size: Reader.number(own, 'size', 0, 4096),
+    ticks: count === undefined ? undefined : Math.floor(count),
+    title: titleOf(own),
+  }
+  // An option without a value would hide the list of labels in the usual frame.
+  const known = Object.entries(options).filter(([, option]) => option !== undefined)
+  return Object.fromEntries(known) as Options
+}
+
+/** Returns whether an axis has an option that only the frame of `axes` knows. */
+export const isRich = (options: Options): boolean =>
+  (['ends', 'labels', 'padding', 'reverse', 'side', 'size', 'title'] as const).some(
+    (key) => options[key] !== undefined,
+  )
+
+const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
+  try {
+    return (scale === time ? date : number)(pattern)
+  } catch (error) {
+    throw new Reader.FileError(own.place('format'), (error as Error).message)
+  }
+}
+
+/** Returns a number, or the time of a date. */
+function valueOf({ place }: Reader.Reader, key: string, value: unknown): number {
+  const at = typeof value === 'string' ? Dates.parse(value) : value
+  if (Number.isFinite(at)) return at as number
+  throw new Reader.FileError(place(key), 'expected numbers or dates')
+}
+
+/** Reads the two ends of an axis, and whether it holds zero. */
+function domainOf(own: Reader.Reader): Pick<Options, 'domain' | 'ends'> {
+  const { domain } = own.value
+  const zero = Reader.flag(own, 'zero')
+  const next = zero === undefined ? undefined : zero ? fromZero : free
+  if (domain === undefined) return { ends: next }
+  const ends = [domain].flat()
+  if (ends.length !== 2)
+    throw new Reader.FileError(own.place('domain'), "expected two ends, such as [0, 'auto']")
+  /** Returns a change to the end of the data. */
+  const changes = ends.map((end) => {
+    if (end === 'data') return (data: number) => data
+    if (typeof end !== 'object' || end === null) return null
+    const change = Reader.open(end, own.place('domain'), 'add times')
+    const times = Reader.number(change, 'times', -1e6, 1e6) ?? 1
+    const add = Reader.number(change, 'add', -1e100, 1e100) ?? 0
+    return (data: number) => data * times + add
+  })
+  const [lo, hi] = ends.map((end, i) =>
+    changes[i] || end === null || end === 'auto' ? null : valueOf(own, 'domain', end),
+  ) as [number | null, number | null]
+  if (lo !== null && hi !== null && lo >= hi)
+    throw new Reader.FileError(own.place('domain'), 'the first end must be below the second')
+  const hasChange = changes.some((change) => change)
+  return { domain: [lo, hi], ends: hasChange ? stretch(changes[0]!, changes[1]!, next) : next }
+}
+
+function paddingOf(own: Reader.Reader): Options['padding'] {
+  const { padding } = own.value
+  return Array.isArray(padding)
+    ? Reader.pair(own, 'padding', 0, 4096)
+    : Reader.number(own, 'padding', 0, 4096)
+}
+
+function sideOf(own: Reader.Reader): Options['side'] {
+  const isLevel = own.path.startsWith('axes.x')
+  const sides = isLevel ? { bottom: 'bottom', top: 'top' } : { left: 'left', right: 'right' }
+  return Reader.choice(own, 'side', sides as Record<string, NonNullable<Options['side']>>)
+}
+
+function titleOf(own: Reader.Reader): Options['title'] {
+  const { title } = own.value
+  if (typeof title !== 'object') {
+    const text = Reader.text(own, 'title')
+    return text ? axisTitle(text) : undefined
+  }
+  const inside = Reader.open(title, own.place('title'), 'rotate text')
+  const text = Reader.text(inside, 'text')
+  return text ? axisTitle(text, { isTurned: Reader.flag(inside, 'rotate') }) : undefined
+}
+
+/** Reads the space that fixes the plot. */
+export function marginOf(own: Reader.Reader): Partial<Sides> | number | undefined {
+  const { margin } = own.value
+  if (typeof margin !== 'object') return Reader.number(own, 'margin', 0, 4096)
+  const inside = Reader.open(margin, 'margin', 'bottom left right top')
+  const sides = ['bottom', 'left', 'right', 'top'] as const
+  return Object.fromEntries(
+    sides.map((side) => [side, Reader.number(inside, side, 0, 4096) ?? 0]),
+  ) as Sides
+}
+
+/** Gives a chart the frame with every option. */
+export const withFrame = (
+  chart: Chart, options: Readonly<Record<string, Options>>,
+  margin: Partial<Sides> | number | undefined, isLevel: boolean,
+): Chart => ({ ...chart, axes: (isLevel ? level : axes)(options, { margin }) })

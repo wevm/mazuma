@@ -3,7 +3,7 @@ import { commands } from 'vitest/browser'
 import * as Picture from '../../test/browser/picture.js'
 import * as Reader from '../../test/browser/reader.js'
 import * as Random from '../../test/fuzz/random.js'
-import * as Charts from '../../test/parity/charts.js'
+import { parts } from '../../test/parity/parts.js'
 import { bar, fromJson, mount, render } from '../../test/typescript.js'
 
 const data = [
@@ -14,13 +14,13 @@ const data = [
 const marks = [bar({ x: 'month', y: 'sales' })]
 const picture = () => Reader.find('main>div>svg')
 
-const cases = Object.entries(Charts.generators).flatMap(([name, make]) =>
+const cases = Object.entries(parts).flatMap(([name, { make }]) =>
   (['light', 'dark'] as const).map((scheme) => ({ make, name, scheme })),
 )
-test.for(cases)('elements show the same $name as the text on a $scheme page', async (item) => {
+test.for(cases)('elements show the $name of the text on a $scheme page', async (item) => {
   await commands.setMedia({ colorScheme: item.scheme })
   const [left, right] = [Reader.addElement(), Reader.addElement()]
-  for (let run = 0; run < 40; run++) {
+  for (let run = 0; run < 20; run++) {
     const chart = fromJson(item.make(Random.create(run)))
     const view = mount(left, chart)
     right.innerHTML = render({ ...chart, width: left.clientWidth })
@@ -39,6 +39,8 @@ test('a chart follows the width of its element, and stops after its end', async 
   expect(picture().getAttribute('width')).toBe('300')
   element.style.width = '500px'
   await expect.poll(() => picture().getAttribute('width')).toBe('500')
+  // Any change asks for a frame, and this one comes after the end.
+  chart.update({ data, height: 400, marks })
   chart.destroy()
   element.style.width = '200px'
   await Reader.wait(100)

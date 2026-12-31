@@ -1,7 +1,5 @@
 /** @module A chart as an object. It holds its data, and the parts that draw it. */
-import type { Axis, Row, Scene, Shape } from './internal/scene.js'
-import type { Part } from './internal/stage.js'
-import type { Theme } from './theme.js'
+import type { Axis, Frame, Heading, Row, Scene, Sides, Theme } from './internal/types.js'
 
 /**
  * A layer of a chart. `bar` and `line` make one. It reads the rows, and tells the axes what it
@@ -9,39 +7,52 @@ import type { Theme } from './theme.js'
  */
 export type Mark = (scene: Scene) => () => void
 
-/** Adds a line of text above the plot. `widths` holds the letters of another weight. */
-export type Push = (
-  text: string | undefined, size: number, line: number, style: Shape[1], widths?: string,
-) => void
-
 /**
- * Returns a function that adds the key number of a chart, and returns its caption. A chart without
- * a value has no key number.
+ * The options of each axis by its name. The functions `axes` and `level` take more of them, and
+ * they bring a frame. Another frame can place the marks without straight axes.
  */
-export type Summary = (scene: Scene) => ((push: Push) => string) | undefined
+export type Axes = {
+  readonly [name: `${'x' | 'y'}${string}`]: Axis | undefined
+  readonly frame?: Frame
+  readonly isLevel?: boolean
+  readonly margin?: Sides | undefined
+}
 
-/** Reserves space for the names of the series, and adds them to the scene. */
-export type Legend = (scene: Scene) => void
-
-export type Chart = {
-  readonly axes?: { readonly x?: Axis | undefined; readonly y?: Axis | undefined } | undefined
-  /** The sign at the active position. Lines need one, such as `ruleCursor()`. */
-  readonly cursor?: Part | undefined
+export type Chart = Heading & {
+  /** The options of each axis. A name that starts with `x` is level, and `y` is upright. */
+  readonly axes?: Axes | undefined
   readonly data: readonly Row[]
   /** Pixels. Without it, the height follows the content. */
   readonly height?: number | undefined
-  /** Moves the active position with the keyboard, such as `keys()`. It needs a tooltip. */
-  readonly keys?: Part | undefined
-  /** Names the series, such as `legend()`. */
-  readonly legend?: Legend | undefined
   readonly marks: readonly Mark[]
-  readonly subtitle?: string | undefined
-  /** The key number above the plot, such as `total`. */
-  readonly summary?: Summary | undefined
+  /**
+   * What a chart on a page does, such as `tooltip()` and then `keys()`. Each part extends the ones
+   * before it. A picture ignores them.
+   */
+  readonly parts?: readonly Part[] | undefined
   readonly theme?: Theme | undefined
-  readonly title?: string | undefined
-  /** Shows the values that a reader points at, such as `tooltip()`. */
-  readonly tooltip?: Part | undefined
   /** Pixels of a picture. A chart on a page has the width of its element. @default 640 */
   readonly width?: number | undefined
 }
+
+/** A chart on the page. The parts for a reader share it. */
+export type Stage = {
+  /** Draws the chart again, or another one. */
+  readonly draw: (chart?: Chart) => void
+  /** The distinct positions on the base axis, in order. The tooltip sets it. */
+  positions: readonly number[]
+  /**
+   * The element of the chart. Its last child is the picture. A part adds its elements before the
+   * picture, and they lie above it when they have a position.
+   */
+  readonly root: HTMLElement
+  scene: Scene
+  /**
+   * Moves to a position, or away from the chart with -1. It returns the words for a reader. The
+   * tooltip sets it, and a part after the tooltip can wrap it.
+   */
+  select?: (index: number) => string
+}
+
+/** A part that responds to a reader. It returns a function that runs after each drawing. */
+export type Part = (stage: Stage) => (() => void) | void

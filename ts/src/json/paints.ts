@@ -1,0 +1,90 @@
+/** @module The colors, the patterns, and the paint of a mark in chart files. */
+import type { Look, Paint, Texture, Theme } from '../internal/types.js'
+import { look } from '../look.js'
+import * as Patterns from '../pattern.js'
+import { tintOf } from '../tint.js'
+import * as Reader from './reader.js'
+
+/** Opens a color, a pattern, or a place in the palette. */
+const openFill = ({ place, value: { fill } }: Reader.Reader): Reader.Reader =>
+  Reader.open(fill, place('fill'), 'color dark pattern series')
+
+/** Reads a color for light and for dark pages. */
+export function paintOf(own: Reader.Reader): Paint {
+  const read = (key: string) => {
+    const color = Reader.text(own, key)
+    if (color === undefined || /^#[0-9a-f]{6}$/i.test(color)) return color?.toLowerCase()
+    throw new Reader.FileError(own.place(key), "expected a color such as '#0088FF'")
+  }
+  const color = read('color')
+  if (!color) throw new Reader.FileError(own.place('color'), 'expected a color')
+  return [color, read('dark') ?? color]
+}
+
+/** Returns the field that names the series, or a color. */
+export function fillOf(own: Reader.Reader, theme: Theme): Paint | string | undefined {
+  const { fill } = own.value
+  if (fill === undefined || typeof fill === 'string') return fill
+  const inside = openFill(own)
+  const series = Reader.number(inside, 'series', 0, 63)
+  if (series !== undefined) {
+    const [light, dark, ...opacities] = tintOf(theme, Math.floor(series))
+    // Two places can have one color, and the number keeps their series apart.
+    return [light, dark, opacities[0], opacities[1], Math.floor(series)] as unknown as Paint
+  }
+  if (inside.value['pattern'] !== undefined && inside.value['color'] === undefined) return undefined
+  return paintOf(inside)
+}
+
+/** Returns the pattern of a color. */
+export function textureOf(own: Reader.Reader): Texture | undefined {
+  const { pattern } = own.value
+  if (pattern === undefined) return undefined
+  const { checkers, cross, diagonal, dots, grid, stripes, waves } = Patterns
+  const named = { checkers, cross, diagonal, dots, grid, level: stripes, waves }
+  if (typeof pattern === 'string') return Patterns.pattern(Reader.choice(own, 'pattern', named)!)
+  const tile = Reader.open(pattern, own.place('pattern'), 'line path size')
+  const path = Reader.text(tile, 'path') ?? ''
+  // The outline has commands and numbers only, so that it cannot end its attribute.
+  if (!/^m[mlhvcsqtaz0-9., -]*$/i.test(path))
+    throw new Reader.FileError(tile.place('path'), 'expected an SVG path, M first')
+  const [line, size] = [Reader.number(tile, 'line', 0, 64), Reader.number(tile, 'size', 2, 64)]
+  return Patterns.pattern({ line, path, size })
+}
+
+/** Returns the paint of a mark. A mark without one has the look of the theme. */
+export function lookOf(
+  own: Reader.Reader, theme: Theme, more: look.Options = {},
+): Look | undefined {
+  const { dash, fill, stroke } = own.value
+  const isColor = typeof fill === 'object' && fill !== null
+  // A place in the palette brings the pattern of the theme.
+  const place = isColor ? (fill as { series?: number }).series : undefined
+  const { patterns } = theme.sizes ?? {}
+  const options: look.Options = {
+    ...more,
+    dash: dash === undefined || typeof dash === 'boolean' ? dash : dashOf(own, 'dash'),
+    ends: Reader.name(own, 'ends', ['flat', 'round']),
+    fillOpacity: Reader.number(own, 'fill_opacity', 0, 1),
+    opacity: Reader.number(own, 'opacity', 0, 1),
+    stroke:
+      stroke === undefined
+        ? undefined
+        : paintOf(Reader.open(stroke, own.place('stroke'), 'color dark')),
+    strokeWidth: Reader.number(own, 'stroke_width', 0, 100),
+    texture:
+      (isColor ? textureOf(openFill(own)) : undefined) ??
+      (place === undefined ? undefined : patterns?.[place % theme.series.length]),
+  }
+  const isPlain = Object.values(options).every((option) => option === undefined)
+  return isPlain ? undefined : look(options)
+}
+
+/** Reads the lengths of a dash and of the space after it. */
+export function dashOf(own: Reader.Reader, key: string): readonly [number, number] {
+  const pair = Reader.pair(own, key, 0, 100)
+  // A renderer draws each dash, so a tiny step would take a long time.
+  if (pair[0] + pair[1] < 1)
+    throw new Reader.FileError(own.place(key), 'one step takes 1 pixel or more')
+  return pair
+}
