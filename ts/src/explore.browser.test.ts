@@ -7,7 +7,8 @@ import * as Pointer from '../../test/browser/pointer.js'
 import * as Range from '../../test/browser/range.js'
 import * as Reader from '../../test/browser/reader.js'
 import {
-  bar, brush, type Chart, fromJson, type Mark, mount, render, zoom,
+  area, axes, bar, basis, brush, cell, type Chart, colorScale, dot, fromJson, gradient, label,
+  layout, line as lineOf, linear, log, look, type Mark, mount, natural, render, text, zoom,
 } from '../../test/typescript.js'
 
 const { all, day, days, over, weeks } = Range
@@ -411,6 +412,42 @@ test('a mark that adds its values while it draws adds them once in each frame', 
   }
   await Range.rest(shown)
   expect(shown.stage.scene.sources).toHaveLength(2)
+})
+
+test('a frame of a gesture has the shapes of a drawing with its range', async () => {
+  const rows = Array.from({ length: 12 }, (_, i) => ({
+    calls: 10 + ((i * 37) % 50), hour: i, name: `n${i}`, size: 2 ** (i % 7),
+  }))
+  const place = { x: 'hour', y: 'size' }
+  const scales = { x: { scale: linear }, y: { scale: linear } }
+  const names = { x: 'name', y: 'calls' }
+  const fill = look({ texture: gradient({ stops: [[0], [1, null, 0.2]] }) })
+  type Case = readonly [axes: Chart['axes'], mark: Mark, x: readonly [number, number]]
+  const charts: Readonly<Record<string, Case>> = {
+    area: [axes(), area({ ...names, curve: basis, label: label(), look: fill }), [2, 7]],
+    cell: [axes(), cell({ fill: colorScale('calls'), x: 'name' }), [2, 7]],
+    dot: [axes(scales), dot({ ...place, fill: colorScale('calls'), label: label() }), [1.5, 8.2]],
+    log: [
+      axes({ x: { scale: linear }, y: { scale: log } }), lineOf({ ...place, curve: natural }),
+      [1.5, 8.2],
+    ],
+    text: [axes(scales), text(place), [1.5, 8.2]],
+  }
+  for (const [name, [own, mark, x]] of Object.entries(charts)) {
+    const chart = { data: rows, height: 320, marks: [mark], width: 640 }
+    const shown = Range.show({ ...chart, axes: zoom({ axis: 'x' }, own) }, name, [])
+    for (const range of [[x[0], x[1] + 1], x] as const) {
+      // Another chart moves this one, so its next frame has the whole range.
+      shown.stage.zoom!({ x: range }, true)
+      await Reader.nextFrame()
+      await Reader.nextFrame()
+      const still = layout({ ...chart, axes: zoom({ axis: 'x', range: { x: range } }, own) })
+      const [frame, wanted] = [shown.stage.scene, still].map(({ shapes }) =>
+        shapes.map((shape) => JSON.stringify(shape.slice(0, 3))),
+      )
+      expect(frame, name).toEqual(wanted)
+    }
+  }
 })
 
 test('both axes zoom, and a drag along one of them selects a part of that axis', async () => {

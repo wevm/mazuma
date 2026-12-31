@@ -278,8 +278,10 @@ function renew(scene: Scene, track: Track, [lo, hi]: Pair): void {
   }
   track.domain = [lo, hi]
   track.labels = []
-  // A long list of positions takes time, and a few of them give the same ticks.
-  const sources: Source[] | undefined = few && [[track, scene.sources[0]![1], [], few]]
+  // A long list of positions takes time, and a few of them give the same ticks. An axis that
+  // measures has no positions.
+  const sources: Source[] | undefined =
+    few && !isMeasure(scene, track) ? [[track, {} as Track, [], few]] : undefined
   scale.fit(track, sources ? { ...scene, sources } : scene)
 }
 
