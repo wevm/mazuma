@@ -9,7 +9,7 @@ import { number } from './number.js'
  * `{orders:$,.0f}`.
  */
 export function template(pattern: string): (words: Words) => string {
-  const share = number('.0%')
+  const share = number(',.0%')
   const parts = pattern.split(/\{([^}]*)\}/).map((part, i): ((words: Words) => string) => {
     if (i % 2 === 0) return () => part
     const [key = '', ...rest] = part.split(':')
