@@ -18,6 +18,7 @@ const sales = [
 const marks = [bar({ x: 'month', y: 'revenue' })]
 const file = { data: sales, marks: [{ type: 'bar', x: 'month', y: 'revenue' }] }
 
+const own = Handler.create({ image })
 const payload = 'eJyrVspNLMouVrKKjq0FABv6BE0'
 const { fetch } = Handler.create({
   charts: {
@@ -125,11 +126,25 @@ test('an address refuses a chart that it cannot hold', async () => {
   await refusal({ data: rows(4), marks: [{ ...mark, style: () => ({}) }] }).toThrow('holds code')
 })
 
+test.for([
+  ['axes.y.domain', { axes: { y: { domain: [9e9, null] } } }, 'the data lies outside the domain'],
+  ['axes.y.tick_step', { axes: { y: { tick_step: 1e-3 } } }, 'more than 1000 ticks'],
+  ['axes.x', { axes: { x: { type: 'time' } }, data: [{ month: 1e15, revenue: 1 }] }, 'the years 1'],
+  ['height', { height: 100, legend: 'left', title: 'Revenue' }, 'too low for its legend'],
+  ['width', { width: 60 }, 'too narrow for its labels'],
+] as const)('a limit at %s has the reply of the core', async ([path, more, words]) => {
+  const input = { body: JSON.stringify({ ...file, ...more }), method: 'POST', path: '/svg' }
+  const reply = await Requests.answer(input, own)
+  expect(reply).toEqual(await Requests.answer(input))
+  expect(JSON.parse(reply.body)).toEqual({ message: expect.stringContaining(words), path })
+})
+
 const names = Object.keys(parts)
 /** Puts a chart of one of the parts in a request, or a text that is no JSON. */
 function make(random: Random): Requests.Input {
   const chart = JSON.stringify(parts[random.pick(names)]!.make(random))
-  const other = random.below(6) === 0 ? Charts.scramble(random, chart) : chart
+  // A letter of two units can lose one of them, and no address holds the other one.
+  const other = random.below(6) ? chart : Charts.scramble(random, chart).toWellFormed()
   try {
     JSON.parse(other)
     return Requests.wrap(random, chart)
@@ -138,12 +153,12 @@ function make(random: Random): Requests.Input {
   }
 }
 
-const own = Handler.create({ image })
 /** Returns what differs between the reply of the core and the one of this handler. */
 async function check(input: Requests.Input): Promise<string | null> {
   const [a, b] = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
   // The lists of the keys and of the marks grow until this library has every part of the core.
-  const list = /unknown key, expected one of: [^"]*|(?<=is not a mark of this library, use )[^"]*/
+  const list =
+    /unknown key, expected one of: [^"]*|(?<=of this library, use |expected category)[^"]*/
   const isList = list.test(a.body) && a.body.replace(list, '') === b.body.replace(list, '')
   for (const key of isList ? (['status'] as const) : (['status', 'head', 'body'] as const))
     if (a[key] !== b[key])
@@ -162,5 +177,5 @@ test('the rules of a handler add little to the reader of chart files', () => {
     globalThis.draw = (file) => render(fromJson(file))`)
   const { gzip } = Bytes.measure(`import { Handler } from '#sanguine/server'
     globalThis.handler = Handler.create()`)
-  expect(gzip - chart.gzip).toBeLessThanOrEqual(3_750)
+  expect(gzip - chart.gzip).toBeLessThanOrEqual(4_180)
 })

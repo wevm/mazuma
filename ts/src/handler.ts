@@ -6,6 +6,7 @@ import { limits, Refusal } from './internal/refusal.js'
 import * as Route from './internal/route.js'
 import * as Svg from './internal/svg.js'
 import * as Broken from './json/broken.js'
+import * as Limits from './json/limits.js'
 import { FileError, fromJson } from './json.js'
 
 /** Makes a chart for one request. It can load its own data. */
@@ -176,7 +177,7 @@ function read(bytes: Uint8Array): readonly [chart: Chart, file: object] {
     const [line, column] = Broken.find(text)
     throw new Refusal(400, `invalid JSON at line ${line}, column ${column}`)
   }
-  const chart = attempt(() => fromJson(text))
+  const chart = attempt(() => Limits.check(fromJson(text), file))
   const count = countOf(file as File)
   if (count > limits.points) {
     const message =
@@ -276,8 +277,8 @@ function drawChart(
 function arrange(chart: Chart) {
   const scene = place(chart, chart.width ?? 640)
   const [, , width, height] = scene.plot
-  if (width < 16) throw new FileError('width', 'the chart is too narrow for its labels')
-  if (height < 16) throw new FileError('height', 'the chart is too low for its labels')
+  if (width < Limits.plotMin) throw new FileError('width', 'the chart is too narrow for its labels')
+  if (height < Limits.plotMin) throw new FileError('height', 'the chart is too low for its labels')
   return scene
 }
 

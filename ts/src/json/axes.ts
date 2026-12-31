@@ -127,7 +127,7 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
     labels: hasMode ? labels(mode) : undefined,
     padding: paddingOf(own),
     reverse: Reader.flag(own, 'reverse') || undefined,
-    scale: guard(own, scale, mode.step),
+    scale,
     side: sideOf(own),
     size: Reader.number(own, 'size', 0, 4096),
     ticks: count === undefined ? undefined : Math.floor(count),
@@ -137,27 +137,6 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
   const known = Object.entries(options).filter(([, option]) => option !== undefined)
   return Object.fromEntries(known) as Options
 }
-
-/** The years 1 to 9999. */
-const [first, final] = [-62_135_596_800_000, 253_402_300_799_999]
-
-/** Refuses an axis without a length, and one with too many ticks. */
-const guard = ({ place, path }: Reader.Reader, scale: Scale, step?: number): Scale => ({
-  ...scale,
-  fit(track, scene) {
-    try {
-      scale.fit(track, scene)
-    } finally {
-      const { hi, lo } = track
-      if (scale === time && !(lo >= first && hi <= final))
-        throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
-      if (!(lo < hi))
-        throw new Reader.FileError(place('domain'), 'the data lies outside the domain')
-      if (step && Math.floor(hi / step + 1e-9) - Math.ceil(lo / step - 1e-9) > 1000)
-        throw new Reader.FileError(place('tick_step'), 'the step makes more than 1000 ticks')
-    }
-  },
-})
 
 /** Returns whether an axis has an option that only the frame of `axes` knows. */
 export const isRich = (options: Options): boolean =>

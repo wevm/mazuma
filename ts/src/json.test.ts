@@ -68,9 +68,7 @@ test.for([
   ['axes.z', { axes: { z: {} }, data, marks }, 'starts with x or y'],
   ['theme.bar.radius', { data, marks, theme: { bar: { radius: -1 } } }, 'from 0 to 100'],
   ['theme.fonts.text.families', { data, marks, theme: { fonts } }, 'the name of a font'],
-  ['height', { data, height: 60, legend: 'left', marks }, 'too low for its legend'],
   ['marks[1]', { data, marks: [...marks, { type: 'rule', x: { value: 'Mar' } }] }, 'no category'],
-  ['axes.y.domain', { axes: { y: { domain: [9, null] } }, data, marks }, 'outside the domain'],
   ['data', { data: [{ month: 'Jan', sales: [4] }], marks }, 'holds a list or an object'],
   ['marks[0].y', { data, marks: [{ ...marks[0], y: 'cost' }] }, "no column 'cost'"],
   ['marks[0].dash', { data, marks: [{ ...marks[0], dash: [0, 0] }] }, '1 pixel or more'],
@@ -89,7 +87,7 @@ test.for([
   ['zoom.range', { data, marks, zoom: { axis: 'xy', range: [1, 2] } }, 'an object with x and y'],
   ['zoom.range.y', { data, marks, zoom: { range: { y: [1, 2] } } }, 'does not zoom'],
 ] as const)('a mistake at %s names its place', ([path, chart, message]) => {
-  // The data decides about some limits, so they show when the chart draws.
+  // The data decides about a category, so its mistake shows when the chart draws.
   expect(() => render(fromJson(chart))).toThrow(
     expect.objectContaining({ message: expect.stringContaining(message), name: 'FileError', path }),
   )
