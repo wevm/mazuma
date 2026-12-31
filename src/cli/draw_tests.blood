@@ -84,6 +84,16 @@ test "a short log axis has 2 and 5 between its powers of ten" {
     }
 }
 
+test "a tick on the same day of another month has a date" {
+    let rows = r#""data":[{"k":"2024-09-11T06:00Z","v":1},{"k":"2024-10-11T06:00Z","v":2}]"#
+    let line = r#""marks":[{"type":"line","x":"k","y":"v"}]"#
+    let ticks = r#"["2024-09-11T06:00Z","2024-09-11T18:00Z","2024-10-11T18:00Z"]"#
+    let axes = "\"axes\":{\"x\":{\"domain\":[null,\"2024-10-12\"],\"ticks\":${ticks}}}"
+    let served = serve(["draw"], "{${axes},${rows},${line}}")?
+    assert served.exit == 0
+    assert served.out.contains(">Oct 11</text>")
+}
+
 test "a log axis with a fixed start draws a line down to zero" {
     let marks = r#""marks":[{"type":"line","x":"k","y":"v"}]"#
     let axes = r#""axes":{"y":{"type":"log","domain":[1,null]}}"#

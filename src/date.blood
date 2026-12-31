@@ -282,8 +282,11 @@ pub fn labels(times: [f64]) -> Vec<str> {
     for time in times {
         let at = parts(time)
         let is_new_year = if last is .Some(before) { before.year != at.year } else { true }
-        let is_new_day = if last is .Some(before) { before.day != at.day } else { false }
         let is_new_month = if last is .Some(before) { before.month != at.month } else { true }
+        let is_same_month = !is_new_month && !is_new_year
+        let is_new_day = if last is .Some(before) {
+            before.day != at.day || !is_same_month
+        } else { false }
         let pattern = "%H:%M"
         if step >= 360.0 * DAY { pattern = "%Y" }
         else if step >= 28.0 * DAY {
