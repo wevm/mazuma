@@ -44,7 +44,9 @@ const signs = [' ', '-', '/', ':', ', ', 'é', '👋', '$&', '']
 
 /** Returns a pattern with some codes and with letters between them. */
 const toPattern = (random: Random): string =>
-  Array.from({ length: 1 + random.below(4) }, () => random.pick(codes) + random.pick(signs)).join('')
+  Array.from(
+    { length: 1 + random.below(4) }, () => random.pick(codes) + random.pick(signs),
+  ).join('')
 
 /** Returns any pattern for numbers. */
 const toNumbers = (random: Random): string =>
@@ -59,7 +61,7 @@ export const make: Generator = (random) => {
   const moments = toMoments(random, random.pick([1, 2, 3, 5, 12, 40, 200]))
   const data = moments.map((name) => ({ name, v: toNumber(random, size, 20) }))
   const [first, last] = [moments[0]!, moments.at(-1)!]
-  const isOpen = Date.parse(`${first.slice(0, 10)}T00:00Z`) < Date.parse(`${last.slice(0, 10)}T00:00Z`)
+  const isOpen = first.slice(0, 10) < last.slice(0, 10)
   const { format: _, ...values } = toValueAxis(random, size)
   const axes = {
     [base!]: {
@@ -72,7 +74,8 @@ export const make: Generator = (random) => {
     [along!]: { ...values, ...(isRare(random, 2) && { format: toNumbers(random) }) },
   }
   const type = random.pick(['area', 'bar', 'line', 'line'])
-  return { ...toFrame(random), axes, data, marks: [{ type, along, [base!]: 'name', [along!]: 'v' }] }
+  const mark = { type, along, [base!]: 'name', [along!]: 'v' }
+  return { ...toFrame(random), axes, data, marks: [mark] }
 }
 
 export const part: Part = { make }

@@ -1,7 +1,9 @@
 // Lines, areas, bars, and rules on axes that bend their numbers.
 
 import type { Random } from '../../fuzz/random.js'
-import { type Generator, isRare, type Json, type Part, toFrame, toNames, toNumber } from '../values.js'
+import {
+  type Generator, isRare, type Json, type Part, toFrame, toNames, toNumber,
+} from '../values.js'
 import { toOptions } from './axes.js'
 
 /** Returns numbers above zero over some powers of ten. */
@@ -89,6 +91,7 @@ export const make: Generator = (random) => {
   const mark = isRange
     ? { type: random.pick(['area', 'bar']), ...ends }
     : { type, [along!]: isRare(random, 3) ? ['v', 'w'] : 'v' }
+  const rule = { type: 'rule', [base!]: toNumber(random, 9, 0) + 1 }
   return {
     ...toFrame(random),
     axes,
@@ -96,7 +99,7 @@ export const make: Generator = (random) => {
     marks: [
       { ...mark, along, [base!]: 'name' },
       ...(isRare(random, 4) ? [{ type: 'rule', [along!]: goal, label: 'Goal' }] : []),
-      ...(isRare(random, 6) && isBent ? [{ type: 'rule', [base!]: toNumber(random, 9, 0) + 1 }] : []),
+      ...(isRare(random, 6) && isBent ? [rule] : []),
     ],
   }
 }

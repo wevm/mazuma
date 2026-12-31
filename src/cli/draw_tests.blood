@@ -74,11 +74,13 @@ test "a log axis has powers of ten, and refuses zero" {
 
 test "a short log axis has 2 and 5 between its powers of ten" {
     let marks = r#""marks":[{"type":"line","x":"k","y":"v"}],"axes":{"y":{"type":"log"}}"#
-    let short = serve(["draw"], "{\"data\":[{\"k\":\"a\",\"v\":12},{\"k\":\"b\",\"v\":85}],${marks}}")?
+    let rows = r#""data":[{"k":"a","v":12},{"k":"b","v":85}]"#
+    let short = serve(["draw"], "{${rows},${marks}}")?
     assert short.exit == 0
     for label in ["10", "20", "50", "100"] { assert short.out.contains(">${label}</text>") }
     // Five steps are close to the four that an axis aims for, so no power is absent.
-    let long = serve(["draw"], "{\"data\":[{\"k\":\"a\",\"v\":10},{\"k\":\"b\",\"v\":1e6}],${marks}}")?
+    let many = r#""data":[{"k":"a","v":10},{"k":"b","v":1e6}]"#
+    let long = serve(["draw"], "{${many},${marks}}")?
     for label in ["10", "100", "1K", "10K", "100K", "1M"] {
         assert long.out.contains(">${label}</text>")
     }
@@ -108,7 +110,8 @@ test "a log axis with a fixed start draws a line down to zero" {
 test "a long step on a log axis adds no label for zero" {
     let marks = r#""marks":[{"type":"line","x":"k","y":"v"}]"#
     let axes = r#""axes":{"y":{"type":"log","tick_step":4e13}}"#
-    let served = serve(["draw"], "{${axes},\"data\":[{\"k\":\"a\",\"v\":1},{\"k\":\"b\",\"v\":9e13}],${marks}}")?
+    let rows = r#""data":[{"k":"a","v":1},{"k":"b","v":9e13}]"#
+    let served = serve(["draw"], "{${axes},${rows},${marks}}")?
     assert served.exit == 0
     assert served.out.contains(">40T</text>")
     assert !served.out.contains(">0</text>")

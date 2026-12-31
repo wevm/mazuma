@@ -2,12 +2,14 @@ import { bundleOf, type Case } from '../sizes.js'
 
 const lines = ['curve', 'internal/ends', 'internal/lines', 'internal/symbol', 'marks/line']
 
+const bar = "bar({ x: 'month', y: 'revenue' })"
+
 /** Bars and a line with one curve. The usual chart with a line has the curve `monotone` too. */
 const toCase = (curve: string, module: string, budget: number): Case => ({
   budget,
   code: bundleOf({
     imports: [curve.replace('()', '')],
-    marks: ["bar({ x: 'month', y: 'revenue' })", `line({ curve: ${curve}, x: 'month', y: 'revenue' })`],
+    marks: [bar, `line({ curve: ${curve}, x: 'month', y: 'revenue' })`],
   }),
   modules: ['keys', 'tooltip', ...lines, `curves/${module}`],
   name: `bars and a line with the curve ${curve}`,
