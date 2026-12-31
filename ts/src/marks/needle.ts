@@ -18,7 +18,9 @@ export declare namespace needle {
 export const needle =
   (options: needle.Options): Mark =>
   (scene) => {
-    const mark = Round.open(scene).heights.length
+    const { heights } = Round.open(scene)
+    const mark = heights.length
+    heights.push((width) => Math.min(width, 300) * Circle.flatness(options))
     return () => {
       const { disc, plot, theme } = scene
       const { domain: [low, high] = [0, disc!.total ?? 0], fill, outer = 0.8, value } = options

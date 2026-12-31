@@ -71,7 +71,7 @@ export const flow =
     const mark = disc.heights.length
     const [nodes, links] = read(scene, options, mark)
     disc.heights.push((width) => width * 0.55)
-    settleColumns(nodes, options.isJustified ?? true)
+    settleColumns(nodes, links, options.isJustified ?? true)
     Round.describe(scene, 'Flow chart', nodes, options, false)
     return () => {
       const { curve = 0.5, format, label, look = scene.look, name = 'Value' } = options
@@ -138,7 +138,9 @@ function read(
   const nodes: Node[] = []
   const known = new Map<string, Node>()
   const add = (own: string) => {
-    const series = Round.seriesOf(scene, options, isField ? own : name, isField, mark)
+    const series = Round.seriesOf(
+      scene, { ...options, data: undefined }, isField ? own : name, isField, mark,
+    )
     const node = {
       column: 0, height: 0, ins: [], name: own, outs: [], series, value: 0, y: 0,
     }
@@ -161,7 +163,9 @@ function read(
 }
 
 /** Puts each node in the column after the longest way to it, with the method of Kahn. */
-function settleColumns(nodes: readonly Node[], isJustified: boolean): void {
+function settleColumns(
+  nodes: readonly Node[], links: readonly Link[], isJustified: boolean,
+): void {
   const waits = new Map(nodes.map((node) => [node, node.ins.length]))
   const queue = nodes.filter(({ ins }) => !ins[0])
   let last = 0
@@ -175,8 +179,14 @@ function settleColumns(nodes: readonly Node[], isJustified: boolean): void {
       if (!waits.get(to)) queue.push(to)
     }
   }
-  const stuck = nodes.find((node) => waits.get(node))
-  if (stuck) throw new RangeError(`A flow cannot return to a node, as it does at '${stuck.name}'.`)
+  // A node after a loop waits too. The way back from it ends inside the loop.
+  const before = new Map<Node, Node>()
+  let stuck: Node | undefined
+  for (const { from, to } of links) if (waits.get(from)) before.set(to, (stuck = from))
+  if (stuck) {
+    for (const {} of nodes) stuck = before.get(stuck)!
+    throw new RangeError(`the flow goes in a circle through '${stuck.name}'`)
+  }
   if (isJustified) for (const node of nodes) if (!node.outs[0]) node.column = last
 }
 
