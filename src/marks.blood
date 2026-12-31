@@ -366,26 +366,37 @@ priv fn half_band(track: Track, scale: sanguine.scale.Scale) -> f64 {
     scale.unit() * track.band / 2.0
 }
 
+/// Returns the space of a cell in the plot, or `.None` for a cell outside it.
+priv fn cell_box(
+    chart: sanguine.chart.Chart, plan: Plan, i: u64, frame: Frame, plot: sanguine.scene.Rect,
+) -> Option<sanguine.scene.Rect> {
+    assert i < plan.spots.len()
+    let spot = plan.spots[i]
+    let mark = chart.marks[spot.mark]
+    let place = plan.places[spot.mark]
+    let ends = spot_ends(plan, spot, frame, plot)
+    if !mark.x.is_empty() {
+        let half = half_band(plan.tracks[place.x], frame.scales[place.x])
+        ends.a.x -= half
+        ends.b.x += half
+    }
+    if !mark.y.is_empty() {
+        let half = half_band(plan.tracks[place.y], frame.scales[place.y])
+        ends.a.y -= half
+        ends.b.y += half
+    }
+    cut(ends, plot)
+}
+
 priv fn place_cells(
     chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
     mut scene: sanguine.scene.Scene,
 ) fails { sanguine.Error } {
     assert m < plan.spot_spans.len()
     let mark = chart.marks[m]
-    let place = plan.places[m]
-    let across = half_band(plan.tracks[place.x], frame.scales[place.x])
-    let down = half_band(plan.tracks[place.y], frame.scales[place.y])
-    let half = (
-        if mark.x.is_empty() { 0.0 } else { across }, if mark.y.is_empty() { 0.0 } else { down },
-    )
     for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
         let spot = plan.spots[i]
-        let ends = spot_ends(plan, spot, frame, scene.plot)
-        ends.a.x -= half.0
-        ends.b.x += half.0
-        ends.a.y -= half.1
-        ends.b.y += half.1
-        let .Some(rect) = cut(ends, scene.plot) else { continue }
+        let .Some(rect) = cell_box(chart, plan, i, frame, scene.plot) else { continue }
         // A small gap separates the cells of a grid. A range keeps its exact ends.
         if !mark.x.is_empty() {
             let gap = std.f64.min(theme.cell.gap, rect.width * 0.2)

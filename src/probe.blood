@@ -213,7 +213,8 @@ priv fn keep_inside(
     }
 }
 
-/// Collects the dots and the cells of a mark. A spot outside the plot has no item.
+/// Collects the dots and the cells of a mark. A spot outside the plot has no item, and two spots
+/// can share a row and a series, so the place of a spot decides.
 priv fn find_spots(
     chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
     is_shared: bool, scene: sanguine.scene.Scene, mut found: Vec<Found>,
@@ -226,12 +227,14 @@ priv fn find_spots(
         let spot = plan.spots[i]
         let at = match scene.items[next] {
             .Cell(cell) => {
-                if cell.row != spot.row || cell.series != spot.series { continue }
+                if cell_box(chart, plan, i, frame, scene.plot).is_none() { continue }
+                assert cell.row == spot.row
                 let rect = cell.rect
                 sanguine.curve.Point { x: rect.x + rect.width / 2.0, y: rect.y + rect.height / 2.0 }
             }
             .Dot(dot) => {
-                if dot.row != spot.row || dot.series != spot.series { continue }
+                if !holds(scene.plot, spot_ends(plan, spot, frame, scene.plot).a) { continue }
+                assert dot.row == spot.row
                 dot.center
             }
             _ => { continue }

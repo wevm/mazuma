@@ -120,6 +120,18 @@ test "the value axis follows a line that joins a missing value" {
     }
 }
 
+test "a reader points at the visible one of two dots with one row and one series" {
+    let data = "\"data\":[{\"a\":0,\"b\":9,\"k\":\"P\"}]"
+    let mark = "{\"type\":\"dot\",\"x\":[\"a\",\"b\"],\"y\":\"k\",\"fill\":\"k\"}"
+    let zoom = "\"zoom\":{\"axis\":\"x\",\"range\":[9,9]}"
+    let chart = sanguine.chart.Chart.parse("{${data},\"marks\":[${mark}],${zoom}}")?
+    let scene = sanguine.layout.explore(chart, sanguine.theme.Theme.preset())?
+    assert scene.items.len() == 1
+    let .Some(probe) = scene.probe else { assert false; return }
+    assert probe.stops.len() == 1
+    assert probe.stops[0].readings[0].text == "9"
+}
+
 test "a range between two rows shows both of them" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     // The distance from 0.1 to 0.4 is no exact double. Its end less this distance lies before 0.1.
