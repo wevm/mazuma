@@ -390,6 +390,13 @@ test "two numbers on a category axis never share a name" {
     let large = serve(["draw"], "k,v\n2.5e17,4\n1e21,5\n")?
     assert large.out.contains(">250000000000000000</text>")
     assert large.out.contains(">1e+21</text>")
+    // Two large numbers of the data never share a name.
+    let near = serve(["draw"], "k,v\n9007199254740992,4\n9007199254740994,5\n1e20,6\n")?
+    for name in ["9007199254740992", "9007199254740994", "100000000000000000000"] {
+        assert near.out.contains(">${name}</text>")
+    }
+    let tree = r#"{"data":[{"name":1e21,"value":1}],"marks":[{"type":"tree"}]}"#
+    assert serve(["draw"], tree)?.out.contains(">1e+21</text>")
 }
 
 test "an empty name takes no space beside a turned one" {
@@ -477,6 +484,14 @@ test "a number on a level axis keeps all of its digits in a narrow chart" {
     assert bars.exit == 0
     assert bars.out.contains(">-20M</text>")
     assert !bars.out.contains("…")
+}
+
+test "a cell holds the largest number of its limit" {
+    let bar = r#"{"type":"bar","x":"k","y":"v"}"#
+    let most = serve(["draw"], "{\"data\":[{\"k\":\"a\",\"v\":1e+100}],\"marks\":[${bar}]}")?
+    assert most.exit == 0
+    let over = serve(["draw"], "{\"data\":[{\"k\":\"a\",\"v\":1.1e100}],\"marks\":[${bar}]}")?
+    assert over.exit != 0
 }
 
 test "a whole number with sixteen digits keeps the last one" {

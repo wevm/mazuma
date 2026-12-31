@@ -257,9 +257,9 @@ priv fn std.bytes.Bytes.push_far_name(mut out: std.bytes.Bytes, size: f64) {
         }
         return
     }
-    // A double keeps 15 digits, and zeros fill the other places.
-    let zeros: u64 = 0
-    while size / power(zeros) >= 1e15 { zeros += 1 }
+    // The fewest digits that give the same number again, and zeros fill the other places.
+    let zeros: u64 = 6
+    while zeros > 0 && (size / power(zeros)).round() * power(zeros) != size { zeros -= 1 }
     out.push_whole((size / power(zeros)).round().to_u64(), false)
     for _ in 0..zeros { out.push_byte('0') }
 }

@@ -154,7 +154,7 @@ priv fn read_word(item: std.json.Value, key: str, path: str) -> str fails { sang
                     sanguine.text.fill("{}.{}", path, key), "the number is too large",
                 )
             }
-            sanguine.number.push_value(mut out, number)
+            sanguine.number.push_name(mut out, number)
             out.to_str() ?? ""
         }
         .Some(_) => {

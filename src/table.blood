@@ -7,8 +7,9 @@ pub const ROWS_MAX: u64 = 100_000
 /// The largest number of columns in one chart.
 pub const COLUMNS_MAX: u64 = 256
 
-/// The largest distance from zero of a number. Sums of all rows then stay finite.
-pub const NUMBER_MAX: f64 = 1e100
+/// The largest distance from zero of a number, 1e100. Sums of all rows then stay finite. The
+/// reader of numbers can be one unit of the last place away, so the limit is one unit above.
+pub const NUMBER_MAX: f64 = 1.0000000000000002e100
 
 pub enum Cell { Empty, Number(f64), Text(str) }
 
