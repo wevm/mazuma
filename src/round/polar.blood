@@ -298,7 +298,7 @@ priv fn place_rings(
             let at = w.place(plan, !is_ring, entry.base)
             let whole = bar_slice(w, is_ring, at, slots, entry.slot, w.start, w.end)
             if !is_ring { whole.inner = w.inner; whole.outer = w.outer }
-            scene.items.push(.Track(whole))
+            scene.items.push(.Track { slice: whole, radius: bar.radius ?? theme.bar.radius })
         }
     }
     for i in span.0..span.1 {

@@ -38,9 +38,9 @@ priv fn draw_item(
             push_path(pointer.outline(), .Some(.Flat(color)), .Some(pen), mut drawing)
         }
         .Stage(stage) => { draw_body(theme, scene, stage.fact, stage.outline(), mut drawing) }
-        .Track(slice) => {
+        .Track { slice, radius } => {
             let paint = sanguine.theme.fade(theme.colors.quiet, 0.12)
-            push_path(slice.outline(0.0, theme.bar.radius), .Some(.Flat(paint)), .None, mut drawing)
+            push_path(slice.outline(0.0, radius), .Some(.Flat(paint)), .None, mut drawing)
         }
     }
 }
@@ -125,7 +125,7 @@ pub fn item_color(theme: sanguine.theme.Theme, scene: Scene, item: Item) -> sang
     match item {
         .Frame(_) => theme.colors.grid,
         .Plain(plain) => theme.item_color(scene.base, plain),
-        .Track(_) => sanguine.theme.fade(theme.colors.quiet, 0.12),
+        .Track { .. } => sanguine.theme.fade(theme.colors.quiet, 0.12),
         .Piece(piece) => {
             sanguine.theme.color_of(theme, scene.base, piece.fact.series, piece.shade)
         }

@@ -33,7 +33,7 @@ priv fn segments_of(item: sanguine.round.Item) -> Vec<sanguine.curve.Segment> {
         .Piece(piece) => piece.slice.outline(piece.gap, piece.radius),
         .Pointer(pointer) => pointer.outline(),
         .Stage(stage) => stage.outline(),
-        .Track(slice) => slice.outline(0.0, 0.0),
+        .Track { slice, .. } => slice.outline(0.0, 0.0),
         .Band(band) => band.path(),
         .Plain(plain) => if plain is .Path(path) { path.segments.clone() } else { [] },
     }

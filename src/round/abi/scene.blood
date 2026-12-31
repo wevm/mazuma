@@ -58,7 +58,7 @@ priv fn write_item(mut w: sanguine.page.Writer, item: sanguine.round.Item) {
         .Plain(_) => "",
         .Pointer(_) => "needle",
         .Stage(_) => "stage",
-        .Track(_) => "track",
+        .Track { .. } => "track",
     })
     if item.fact() is .Some(fact) { write_fact(mut w, fact) }
     match item {
@@ -95,7 +95,7 @@ priv fn write_item(mut w: sanguine.page.Writer, item: sanguine.round.Item) {
             ] { w.pair(part.0, part.1) }
             write_outline(mut w, stage.outline())
         }
-        .Track(slice) => { write_slice(mut w, slice) }
+        .Track { slice, .. } => { write_slice(mut w, slice) }
     }
     w.close('}')
 }

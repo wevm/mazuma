@@ -77,7 +77,7 @@ pub enum Item {
     Pointer(Pointer)
     Stage(Stage)
     /// A pale ring behind a bar.
-    Track(Slice)
+    Track { slice: Slice, radius: f64 }
 }
 
 /// Where a click leads in a tree.
@@ -124,7 +124,7 @@ pub fn Item.fact(item: Item) -> Option<Fact> {
     match item {
         .Band(band) => .Some(band.fact.clone()),
         .Block(block) => .Some(block.fact.clone()),
-        .Frame(_) | .Plain(_) | .Track(_) => .None,
+        .Frame(_) | .Plain(_) | .Track { .. } => .None,
         .Piece(piece) => .Some(piece.fact.clone()),
         .Pointer(pointer) => .Some(pointer.fact.clone()),
         .Stage(stage) => .Some(stage.fact.clone()),
@@ -142,7 +142,7 @@ pub fn Item.heart(item: Item) -> sanguine.curve.Point {
         .Piece(piece) => piece.slice.heart(),
         .Pointer(pointer) => pointer.tip,
         .Stage(stage) => .{ x: stage.middle, y: stage.y + stage.height / 2.0 },
-        .Frame(_) | .Plain(_) | .Track(_) => .{ x: 0.0, y: 0.0 },
+        .Frame(_) | .Plain(_) | .Track { .. } => .{ x: 0.0, y: 0.0 },
     }
 }
 

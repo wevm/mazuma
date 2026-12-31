@@ -103,7 +103,7 @@ test "one whole slice, and a pie of zeros, have a full circle" {
     assert count == 1
     let none = sanguine.testing.round.arrange("[{\"n\":\"a\",\"v\":0}]", PIE)?
     assert none.items.len() == 1
-    assert none.items[0] is .Track(_)
+    assert none.items[0] is .Track { .. }
 }
 
 /// Fails when a label has no owner, or the owner of another row.
@@ -233,5 +233,18 @@ test "a pie that starts at any angle is a whole circle, with a gap after each sl
             if item is .Piece(piece) { turned += piece.slice.sweep().abs() }
         }
         assert (turned - 342.0).abs() < 1e-6
+    }
+}
+
+test "the space of an empty pie and the ring behind a bar have the corners of the mark" {
+    let theme = sanguine.theme.Theme.preset()
+    let pie = r#"{"data":[{"v":0}],"marks":[{"type":"arc","value":"v","end":0,"radius":8}]}"#
+    let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"y\"},\"data\":[{\"n\":\"a\",\"v\":0}]"
+    let bar = r#"{"type":"bar","x":"n","y":"v","background":true,"radius":8}"#
+    for file in [pie, "{${polar},\"marks\":[${bar}]}"] {
+        let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+        // A quarter of a pie has three round corners, and a ring has four.
+        let path = svg.split("fill-opacity=\"0.12\"")[0].split("<path d=\"")
+        assert sanguine.testing.count(path[path.len() - 1].split("\"")[0], "C") > 4
     }
 }

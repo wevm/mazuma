@@ -27,7 +27,7 @@ priv fn place_arc(
     if total <= 0.0 {
         // An empty ring shows the space of data that is still to come.
         let whole = Slice { center: fit.0, inner, outer, start: circle.start, end: circle.end }
-        scene.items.push(.Track(whole))
+        scene.items.push(.Track { slice: whole, radius: arc.radius ?? theme.bar.radius })
         return
     }
     let count: f64 = 0.0
