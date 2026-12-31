@@ -13,7 +13,6 @@ style:
     bindings/ts/src/image.test.ts: { baseline: fail }
     bindings/ts/src/image.ts: { baseline: fail }
     scripts/generate_font.ts: { baseline: fail }
-    ts/src/json.ts: { baseline: fail }
   comment-sentences:
     "*": { baseline: pass }
   blood-indentation:
@@ -61,11 +60,21 @@ style:
     src/theme.test.ts: { baseline: fail }
     test/color.test.ts: { baseline: fail }
     ts/scripts/package.test.ts: { baseline: fail }
+    ts/src/brush.browser.test.ts: { baseline: fail }
+    ts/src/explore.browser.test.ts: { baseline: fail }
     ts/src/extend.browser.test.ts: { baseline: fail }
     ts/src/extend.test.ts: { baseline: fail }
     ts/src/hydrate.browser.test.ts: { baseline: fail }
     ts/src/image.test.ts: { baseline: fail }
+    ts/src/internal/values.test.ts: { baseline: fail }
     ts/src/json.test.ts: { baseline: fail }
+    ts/src/json/labels.test.ts: { baseline: fail }
+    ts/src/json/paints.test.ts: { baseline: fail }
+    ts/src/label.test.ts: { baseline: fail }
+    ts/src/marks/cell.browser.test.ts: { baseline: fail }
+    ts/src/marks/cell.test.ts: { baseline: fail }
+    ts/src/marks/dot.browser.test.ts: { baseline: fail }
+    ts/src/marks/dot.test.ts: { baseline: fail }
     ts/src/mount.browser.test.ts: { baseline: fail }
     ts/src/react.browser.test.tsx: { baseline: fail }
     ts/src/react.test.tsx: { baseline: fail }
@@ -73,6 +82,7 @@ style:
     ts/src/render.browser.test.ts: { baseline: fail }
     ts/src/render.fuzz.test.ts: { baseline: fail }
     ts/src/scale_of.test.ts: { baseline: fail }
+    ts/src/scales/log.test.ts: { baseline: fail }
     ts/src/server.test.ts: { baseline: fail }
     ts/src/styled.test.ts: { baseline: fail }
     ts/src/tooltip.browser.test.ts: { baseline: fail }
@@ -167,7 +177,7 @@ correctness:
     src/color.blood: { baseline: 0.58 }
     src/curve.blood: { baseline: 0.33 }
     src/date.blood: { baseline: 1 }
-    src/domain.blood: { baseline: 0.25 }
+    src/domain.blood: { baseline: 0.31 }
     src/draw.blood: { baseline: 2 }
     src/drawing.blood: { baseline: 0.55 }
     src/edition.blood: { baseline: 0 }
@@ -192,15 +202,15 @@ correctness:
     src/image/png.blood: { baseline: 0.88 }
     src/image/predict.blood: { baseline: 0.67 }
     src/image/raster.blood: { baseline: 1.25 }
-    src/image/shapes.blood: { baseline: 0 }
+    src/image/shapes.blood: { baseline: 0.77 }
     src/image/stroke.blood: { baseline: 1 }
     src/image/tile.blood: { baseline: 0.4 }
     src/image/webp.blood: { baseline: 0.27 }
     src/json.blood: { baseline: 0.64 }
-    src/label.blood: { baseline: 0.6 }
+    src/label.blood: { baseline: 0.76 }
     src/layout.blood: { baseline: 0.32 }
     src/legend.blood: { baseline: 0.33 }
-    src/marks.blood: { baseline: 0.65 }
+    src/marks.blood: { baseline: 0.67 }
     src/names.blood: { baseline: 0.6 }
     src/number.blood: { baseline: 0.94 }
     src/order.blood: { baseline: 1 }
@@ -237,42 +247,57 @@ correctness:
     src/round/probe.blood: { baseline: 0.5 }
     src/round/scene.blood: { baseline: 0.5 }
     src/round/tree.blood: { baseline: 0.53 }
-    src/scale.blood: { baseline: 1 }
+    src/scale.blood: { baseline: 1.19 }
     src/scene.blood: { baseline: 1 }
     src/server/abi/export.blood: { baseline: 0.4 }
     src/server/payload.blood: { baseline: 0.33 }
     src/server/reply.blood: { baseline: 1 }
     src/server/serve.blood: { baseline: 0.15 }
     src/server/want.blood: { baseline: 0.17 }
-    src/spot.blood: { baseline: 1.43 }
-    src/svg.blood: { baseline: 0.59 }
+    src/spot.blood: { baseline: 1.5 }
+    src/svg.blood: { baseline: 0.61 }
     src/symbol.blood: { baseline: 0.33 }
     src/table.blood: { baseline: 0.91 }
     src/text.blood: { baseline: 1.83 }
     src/theme.blood: { baseline: 0.5 }
     src/theme_file.blood: { baseline: 0.71 }
-    src/track.blood: { baseline: 0.25 }
+    src/track.blood: { baseline: 0.4 }
     src/zoom.blood: { baseline: 0.63 }
     ts/scripts/package.ts: { baseline: 0 }
     ts/src/axes.ts: { baseline: 0 }
     ts/src/axis_title.ts: { baseline: 0 }
+    ts/src/brush.ts: { baseline: 0 }
+    ts/src/color_scale.ts: { baseline: 0 }
     ts/src/cursor.ts: { baseline: 0 }
     ts/src/curve.ts: { baseline: 0 }
+    ts/src/curves/basis.ts: { baseline: 0 }
+    ts/src/curves/bump.ts: { baseline: 0 }
+    ts/src/curves/cardinal.ts: { baseline: 0 }
+    ts/src/curves/natural.ts: { baseline: 0 }
     ts/src/date.ts: { baseline: 0 }
+    ts/src/drag.ts: { baseline: 0 }
     ts/src/ends.ts: { baseline: 0 }
+    ts/src/explore.ts: { baseline: 0 }
+    ts/src/gradient.ts: { baseline: 0 }
     ts/src/handler.ts: { baseline: 0 }
     ts/src/hydrate.ts: { baseline: 0 }
     ts/src/image.ts: { baseline: 0 }
+    ts/src/internal/bent.ts: { baseline: 0 }
+    ts/src/internal/beside.ts: { baseline: 0 }
+    ts/src/internal/cut.ts: { baseline: 0 }
     ts/src/internal/dates.ts: { baseline: 0 }
     ts/src/internal/defs.ts: { baseline: 0 }
     ts/src/internal/dom.ts: { baseline: 0 }
     ts/src/internal/drawn.ts: { baseline: 0 }
     ts/src/internal/ends.ts: { baseline: 0 }
     ts/src/internal/entries.ts: { baseline: 0 }
+    ts/src/internal/explorer.ts: { baseline: 0 }
     ts/src/internal/extent.ts: { baseline: 0 }
     ts/src/internal/frame.ts: { baseline: 0 }
     ts/src/internal/header.ts: { baseline: 0 }
     ts/src/internal/identity.ts: { baseline: 0 }
+    ts/src/internal/ink.ts: { baseline: 0 }
+    ts/src/internal/items.ts: { baseline: 0 }
     ts/src/internal/layout.ts: { baseline: 0 }
     ts/src/internal/library.ts: { baseline: 0 }
     ts/src/internal/lines.ts: { baseline: 0 }
@@ -281,9 +306,12 @@ correctness:
     ts/src/internal/paint.ts: { baseline: 0 }
     ts/src/internal/payload.ts: { baseline: 0 }
     ts/src/internal/places.ts: { baseline: 0 }
+    ts/src/internal/play.ts: { baseline: 0 }
     ts/src/internal/refusal.ts: { baseline: 0 }
     ts/src/internal/route.ts: { baseline: 0 }
     ts/src/internal/scene.ts: { baseline: 0 }
+    ts/src/internal/spans.ts: { baseline: 0 }
+    ts/src/internal/spots.ts: { baseline: 0 }
     ts/src/internal/svg.ts: { baseline: 0 }
     ts/src/internal/symbol.ts: { baseline: 0 }
     ts/src/internal/text.ts: { baseline: 0 }
@@ -295,18 +323,26 @@ correctness:
     ts/src/json/axes.ts: { baseline: 0 }
     ts/src/json/bar.ts: { baseline: 0 }
     ts/src/json/broken.ts: { baseline: 0 }
+    ts/src/json/cell.ts: { baseline: 0 }
+    ts/src/json/dot.ts: { baseline: 0 }
+    ts/src/json/labels.ts: { baseline: 0 }
     ts/src/json/legend.ts: { baseline: 0 }
+    ts/src/json/limits.ts: { baseline: 0 }
     ts/src/json/line.ts: { baseline: 0 }
     ts/src/json/lines.ts: { baseline: 0 }
     ts/src/json/marks.ts: { baseline: 0 }
     ts/src/json/paints.ts: { baseline: 0 }
+    ts/src/json/power.ts: { baseline: 0 }
     ts/src/json/reader.ts: { baseline: 0 }
     ts/src/json/rows.ts: { baseline: 0 }
     ts/src/json/rule.ts: { baseline: 0 }
+    ts/src/json/spots.ts: { baseline: 0 }
     ts/src/json/stacks.ts: { baseline: 0 }
     ts/src/json/summary.ts: { baseline: 0 }
+    ts/src/json/text.ts: { baseline: 0 }
     ts/src/json/theme.ts: { baseline: 0 }
     ts/src/json/tooltip.ts: { baseline: 0 }
+    ts/src/json/zoom.ts: { baseline: 0 }
     ts/src/keys.ts: { baseline: 0 }
     ts/src/label.ts: { baseline: 0 }
     ts/src/labels.ts: { baseline: 0 }
@@ -317,14 +353,20 @@ correctness:
     ts/src/look.ts: { baseline: 0 }
     ts/src/marks/area.ts: { baseline: 0 }
     ts/src/marks/bar.ts: { baseline: 0 }
+    ts/src/marks/cell.ts: { baseline: 0 }
+    ts/src/marks/dot.ts: { baseline: 0 }
     ts/src/marks/line.ts: { baseline: 0 }
     ts/src/marks/rule.ts: { baseline: 0 }
+    ts/src/marks/text.ts: { baseline: 0 }
     ts/src/mount.ts: { baseline: 0 }
     ts/src/named.ts: { baseline: 0 }
     ts/src/note.ts: { baseline: 0 }
     ts/src/number.ts: { baseline: 0 }
     ts/src/own_theme.ts: { baseline: 0 }
     ts/src/pattern.ts: { baseline: 0 }
+    ts/src/pinch.ts: { baseline: 0 }
+    ts/src/place.ts: { baseline: 0 }
+    ts/src/ramp.ts: { baseline: 0 }
     ts/src/range.ts: { baseline: 0 }
     ts/src/react/active.ts: { baseline: 0 }
     ts/src/react/chart.tsx: { baseline: 0 }
@@ -340,16 +382,24 @@ correctness:
     ts/src/react/zoom.ts: { baseline: 0 }
     ts/src/render.ts: { baseline: 0 }
     ts/src/render_html.ts: { baseline: 0 }
+    ts/src/reset_button.ts: { baseline: 0 }
     ts/src/scale_of.ts: { baseline: 0 }
     ts/src/scales/band.ts: { baseline: 0 }
     ts/src/scales/linear.ts: { baseline: 0 }
+    ts/src/scales/log.ts: { baseline: 0 }
+    ts/src/scales/power.ts: { baseline: 0 }
     ts/src/scales/time.ts: { baseline: 0 }
     ts/src/shaped.ts: { baseline: 0 }
+    ts/src/shortcuts.ts: { baseline: 0 }
+    ts/src/size_scale.ts: { baseline: 0 }
     ts/src/stack.ts: { baseline: 0 }
     ts/src/styled.ts: { baseline: 0 }
     ts/src/summary.ts: { baseline: 0 }
+    ts/src/template.ts: { baseline: 0 }
     ts/src/tint.ts: { baseline: 0 }
     ts/src/tooltip.ts: { baseline: 0 }
+    ts/src/wheel.ts: { baseline: 0 }
+    ts/src/zoom.ts: { baseline: 0 }
     vitest.config.ts: { baseline: 0 }
   compound-assertions:
     "*": { baseline: pass }
@@ -391,22 +441,26 @@ architecture:
     bindings/ts/src/scale.ts: { baseline: skip }
     scripts/generate_font.ts: { baseline: skip }
     scripts/woff2.ts: { baseline: skip }
+    ts/src/brush.ts: { baseline: skip }
     ts/src/handler.ts: { baseline: skip }
     ts/src/hydrate.ts: { baseline: skip }
+    ts/src/internal/cut.ts: { baseline: skip }
     ts/src/internal/dates.ts: { baseline: skip }
+    ts/src/internal/explorer.ts: { baseline: fail }
     ts/src/internal/frame.ts: { baseline: skip }
+    ts/src/internal/items.ts: { baseline: skip }
     ts/src/internal/lines.ts: { baseline: skip }
     ts/src/internal/numbers.ts: { baseline: skip }
     ts/src/internal/payload.ts: { baseline: skip }
     ts/src/internal/svg.ts: { baseline: skip }
     ts/src/json/axes.ts: { baseline: skip }
     ts/src/json/marks.ts: { baseline: skip }
+    ts/src/json/paints.ts: { baseline: skip }
     ts/src/json/reader.ts: { baseline: skip }
     ts/src/json/rows.ts: { baseline: skip }
     ts/src/json/theme.ts: { baseline: skip }
     ts/src/labels.ts: { baseline: skip }
     ts/src/look.ts: { baseline: skip }
-    ts/src/marks/rule.ts: { baseline: skip }
     ts/src/stack.ts: { baseline: skip }
   tangle:
     "*": { baseline: pass }
@@ -420,6 +474,7 @@ architecture:
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/explorer.ts: { baseline: skip }
     bindings/ts/src/internal/form.ts: { baseline: skip }
     bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/legend.ts: { baseline: skip }
@@ -443,15 +498,22 @@ architecture:
     bindings/ts/src/scale.ts: { baseline: skip }
     bindings/ts/src/scene.ts: { baseline: skip }
     bindings/ts/src/theme.ts: { baseline: skip }
+    scripts/generate_font.ts: { baseline: skip }
     scripts/woff2.ts: { baseline: skip }
     ts/src/axes.ts: { baseline: skip }
     ts/src/axis_title.ts: { baseline: skip }
     ts/src/chart.ts: { baseline: skip }
+    ts/src/explore.ts: { baseline: skip }
+    ts/src/gradient.ts: { baseline: skip }
     ts/src/handler.ts: { baseline: skip }
     ts/src/image.ts: { baseline: skip }
+    ts/src/internal/beside.ts: { baseline: skip }
+    ts/src/internal/cut.ts: { baseline: skip }
     ts/src/internal/entries.ts: { baseline: skip }
+    ts/src/internal/explorer.ts: { baseline: skip }
     ts/src/internal/library.ts: { baseline: skip }
     ts/src/internal/refusal.ts: { baseline: skip }
+    ts/src/internal/spots.ts: { baseline: skip }
     ts/src/internal/types.ts: { baseline: skip }
     ts/src/json/registry.ts: { baseline: skip }
     ts/src/label.ts: { baseline: skip }
@@ -460,14 +522,15 @@ architecture:
     ts/src/look.ts: { baseline: skip }
     ts/src/marks/rule.ts: { baseline: skip }
     ts/src/mount.ts: { baseline: skip }
+    ts/src/note.ts: { baseline: skip }
     ts/src/own_theme.ts: { baseline: skip }
+    ts/src/place.ts: { baseline: skip }
     ts/src/react/children.ts: { baseline: skip }
     ts/src/react/context.ts: { baseline: skip }
     ts/src/react/plot.ts: { baseline: skip }
     ts/src/react/shaped.tsx: { baseline: skip }
     ts/src/react/styled.ts: { baseline: skip }
     ts/src/react/to_text.ts: { baseline: skip }
-    ts/src/react/zoom.ts: { baseline: skip }
     ts/src/render.ts: { baseline: skip }
     ts/src/stack.ts: { baseline: skip }
     ts/src/styled.ts: { baseline: skip }
@@ -483,6 +546,7 @@ architecture:
     bindings/ts/src/internal/core.ts: { baseline: skip }
     bindings/ts/src/internal/custom.ts: { baseline: skip }
     bindings/ts/src/internal/data.ts: { baseline: skip }
+    bindings/ts/src/internal/explorer.ts: { baseline: skip }
     bindings/ts/src/internal/form.ts: { baseline: skip }
     bindings/ts/src/internal/gestures.ts: { baseline: skip }
     bindings/ts/src/internal/legend.ts: { baseline: skip }
@@ -506,15 +570,22 @@ architecture:
     bindings/ts/src/scale.ts: { baseline: skip }
     bindings/ts/src/scene.ts: { baseline: skip }
     bindings/ts/src/theme.ts: { baseline: skip }
+    scripts/generate_font.ts: { baseline: skip }
     scripts/woff2.ts: { baseline: skip }
     ts/src/axes.ts: { baseline: skip }
     ts/src/axis_title.ts: { baseline: skip }
     ts/src/chart.ts: { baseline: skip }
+    ts/src/explore.ts: { baseline: skip }
+    ts/src/gradient.ts: { baseline: skip }
     ts/src/handler.ts: { baseline: skip }
     ts/src/image.ts: { baseline: skip }
+    ts/src/internal/beside.ts: { baseline: skip }
+    ts/src/internal/cut.ts: { baseline: skip }
     ts/src/internal/entries.ts: { baseline: skip }
+    ts/src/internal/explorer.ts: { baseline: skip }
     ts/src/internal/library.ts: { baseline: skip }
     ts/src/internal/refusal.ts: { baseline: skip }
+    ts/src/internal/spots.ts: { baseline: skip }
     ts/src/internal/types.ts: { baseline: skip }
     ts/src/json/registry.ts: { baseline: skip }
     ts/src/label.ts: { baseline: skip }
@@ -523,14 +594,15 @@ architecture:
     ts/src/look.ts: { baseline: skip }
     ts/src/marks/rule.ts: { baseline: skip }
     ts/src/mount.ts: { baseline: skip }
+    ts/src/note.ts: { baseline: skip }
     ts/src/own_theme.ts: { baseline: skip }
+    ts/src/place.ts: { baseline: skip }
     ts/src/react/children.ts: { baseline: skip }
     ts/src/react/context.ts: { baseline: skip }
     ts/src/react/plot.ts: { baseline: skip }
     ts/src/react/shaped.tsx: { baseline: skip }
     ts/src/react/styled.ts: { baseline: skip }
     ts/src/react/to_text.ts: { baseline: skip }
-    ts/src/react/zoom.ts: { baseline: skip }
     ts/src/render.ts: { baseline: skip }
     ts/src/stack.ts: { baseline: skip }
     ts/src/styled.ts: { baseline: skip }
