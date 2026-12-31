@@ -2,7 +2,7 @@ namespace sanguine.page
 
 /// The look of the parts that a host adds to a chart. The client sets the classes and holds no
 /// color, and a page can change the look with its own rules.
-priv const RULES: [str; 30] = [
+priv const RULES: str = std.text.join([
     ".sanguine>svg{display:block;width:100%;height:auto}",
     ".sanguine>svg>text,.sg-cursor,.sg-panel{transition:opacity var(--sg-fade)}",
     ".sanguine[tabindex]{touch-action:pan-y;user-select:none;-webkit-user-select:none}",
@@ -35,10 +35,10 @@ priv const RULES: [str; 30] = [
     // A callout gives way to a panel when it is wider than its card, and a panel takes more lines.
     ".sg-callout{box-shadow:none;white-space:nowrap}",
     ".sg-callout{background:linear-gradient(var(--sg-fill),var(--sg-fill)) var(--sg-card)}",
-]
+], "")
 
 /// The look of the controls for zoom. Only a chart that has zoom carries these rules.
-priv const ZOOM_RULES: [str; 17] = [
+priv const ZOOM_RULES: str = std.text.join([
     ".sg-zoom{position:absolute;inset:0;pointer-events:none}.sg-zoom [hidden]{display:none}",
     ".sg-track,.sg-grip,.sg-area{position:absolute;box-sizing:border-box}",
     ".sg-track{pointer-events:auto;touch-action:none;cursor:grab}.sg-track:active{cursor:grabbing}",
@@ -59,17 +59,17 @@ priv const ZOOM_RULES: [str; 17] = [
     // A callout can lie over the button, and the button still receives the pointer.
     ".sg-panel{z-index:1}",
     ".sg-reset:after{content:\"\";position:absolute;inset:-8px}",
-]
+], "")
 
 /// The look of a legend that responds. Only such a chart carries these rules.
-priv const NAME_RULES: [str; 6] = [
+priv const NAME_RULES: str = std.text.join([
     ".sg-names{position:absolute;inset:0;pointer-events:none}",
     ".sg-names button{position:absolute;margin:0;padding:0;border:0;background:none;outline:none}",
     ".sg-names button{pointer-events:auto;cursor:pointer;border-radius:6px}",
     ".sg-names :focus-visible{outline:2px solid var(--sg-label);outline-offset:1px}",
     ".sanguine>svg>*{transition:opacity var(--sg-fade)}",
     ".sanguine>svg>.sg-pale{opacity:calc(1 - var(--sg-veil))!important}",
-]
+], "")
 
 /// Appends the rules of the default theme. Charts on one page share them, so another theme adds
 /// its own rules and never changes these. `own` holds the rules of such a theme.
@@ -78,7 +78,7 @@ priv fn push_style(mut out: std.bytes.Bytes, own: str, chart: sanguine.chart.Cha
     sanguine.svg.put(mut out, "<style>.sanguine{position:relative;")
     push_values(mut out, preset)
     out.push_byte('}')
-    for rule in RULES { out.push_str(rule) }
+    sanguine.svg.put(mut out, RULES)
     sanguine.svg.put(mut out, ".sg-panel{font:13px/18px ")
     out.push_str(preset.fonts.text.css())
     sanguine.svg.put(mut out, "}")
@@ -86,12 +86,12 @@ priv fn push_style(mut out: std.bytes.Bytes, own: str, chart: sanguine.chart.Cha
     out.push_str(preset.fonts.number.css())
     sanguine.svg.put(mut out, "}")
     if chart.zoom.is_some() {
-        for rule in ZOOM_RULES { out.push_str(rule) }
+        sanguine.svg.put(mut out, ZOOM_RULES)
         sanguine.svg.put(mut out, ".sg-zoom{font:13px/18px ")
         out.push_str(preset.fonts.text.css())
         sanguine.svg.put(mut out, "}")
     }
-    if needs_parts(chart) { for rule in NAME_RULES { out.push_str(rule) } }
+    if needs_parts(chart) { sanguine.svg.put(mut out, NAME_RULES) }
     out.push_str(own)
     sanguine.svg.put(mut out, "</style>")
 }

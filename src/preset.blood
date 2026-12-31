@@ -3,7 +3,12 @@ namespace sanguine.theme
 /// Returns the default theme. Its colors and text sizes follow Apple's Human Interface Guidelines.
 ///
 /// The palette omits indigo and purple. A reader with color blindness cannot tell them from blue.
-pub fn Theme.preset() -> Theme {
+pub fn Theme.preset() -> Theme { PRESET.clone() }
+
+/// The compiler makes the theme, so a library holds its values and no code for them.
+priv const PRESET: Theme = make_preset()
+
+priv fn make_preset() -> Theme {
     Theme {
         colors: .{
             background: Paint { light: 0xFFFFFF, dark: 0x1C1C1E },

@@ -79,6 +79,7 @@
 - **Test that hot paths allocate nothing.** Put `@budget` on a test wrapper. A budget on the hot function itself stops inlining.
 - **Watch what each feature adds to WebAssembly.** A float inside string interpolation pulls in tables that cost kilobytes. Compare the module size before and after a change.
 - **Pass each literal text as a slice.** A `str` argument takes 36 bytes of WebAssembly at each call, and a `[u8]` argument takes 8. `sanguine.text.fill` replaces a text with values in it, because the compiler writes 300 bytes for one.
+- **Let the compiler compute each fixed value.** A `const` can call a function. The module then holds the result, and no code for it.
 
 ## Host Boundary
 
