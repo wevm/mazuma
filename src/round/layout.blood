@@ -431,7 +431,7 @@ priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { sang
         for part in parts { total += part.value }
         let last = parts[parts.len() - 1]
         return .Some(match chart.base.summary {
-            .Average => (format.text(total / parts.len().to_f64()), "Average"),
+            .Average => (format.text(sanguine.layout.average_of(total, parts.len())), "Average"),
             .Last => (format.text(last.value), last.name.clone()),
             .Total | .Hidden => (format.text(total), "Total"),
         })

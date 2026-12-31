@@ -391,8 +391,9 @@ priv fn place_key(
         let style = line.2
         let text = sanguine.text.fit(style.words(line.1), style.face(), limit)
         let base = y + style.line / 2.0 + style.size * 0.35
-        scene.base.texts.push(.{ part: line.0, anchor: .Middle, x: area.x, y: base, text })
         y += style.line
+        if text.is_empty() { continue }
+        scene.base.texts.push(.{ part: line.0, anchor: .Middle, x: area.x, y: base, text })
     }
 }
 

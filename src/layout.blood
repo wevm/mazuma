@@ -475,14 +475,19 @@ pub fn summarize(
     let format = value_format(plan, value_track(place))?
     match chart.summary {
         .Average => {
-            let average = total / count.to_f64()
-            // Decimals add nothing to a key number with four digits or more.
-            if average.abs() >= 1000.0 { average = (average + 0.5).floor() }
-            .Some((format.text(average), "Average"))
+            .Some((format.text(average_of(total, count)), "Average"))
         }
         .Last => .Some((format.text(last), position_name(base, end))),
         .Total | .Hidden => .Some((format.text(total), "Total")),
     }
+}
+
+/// Returns the average as a key number.
+pub fn average_of(total: f64, count: u64) -> f64 {
+    assert count > 0
+    let average = total / count.to_f64()
+    // Decimals add nothing to a key number with four digits or more.
+    if average.abs() >= 1000.0 { (average + 0.5).floor() } else { average }
 }
 
 /// Returns the words for a position on a base axis.

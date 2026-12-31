@@ -168,3 +168,15 @@ test "a field in fill gives its color to every part with the same value" {
         assert found[0].1 == 0 && found[1].1 == 1 && found[2].1 == 0
     }
 }
+
+test "the key number of a pie has the digits and the caption of any other chart" {
+    let mark = r#"{"type":"arc","value":"v","names":"n","inner":0.6}"#
+    let data = r#""data":[{"n":"","v":12500},{"n":"","v":1000.5}]"#
+    let average = sanguine.testing.round.read("{\"summary\":\"average\",${data},\"marks\":[${mark}]}")?
+    let theme = sanguine.theme.Theme.preset()
+    let texts = [text.text.clone() for text in arrange(average, theme)?.base.texts]
+    // Decimals add nothing to a key number with four digits or more.
+    assert texts.contains("6,750")
+    let last = sanguine.testing.round.read("{\"summary\":\"last\",${data},\"marks\":[${mark}]}")?
+    for text in arrange(last, theme)?.base.texts { assert !text.text.is_empty() }
+}
