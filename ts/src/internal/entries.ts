@@ -58,8 +58,8 @@ export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boo
       const ends = { from: 0, to: value, value, ...field.read?.(row, values, scene) }
       if (at === undefined || !(hasGaps || Number.isFinite(ends.value))) continue
       const name = color === fill ? own ?? `${field}` : Numbers.text(row[fill as string])
-      // Marks with the same color share a series.
-      const place = Track.place(names, `${color}${name}`)
+      // Marks with the same color share a series. A value of a field is no name of another field.
+      const place = Track.place(names, `${color ?? !fill}${name}`)
       series[place] ??= { fill: color ?? palette[place % palette.length]!, look, name }
       entries.push({ at, field: `${field}`, row, series: place, ...ends })
     }
