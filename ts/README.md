@@ -141,6 +141,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,320 |
 | `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,283 |
 | `pattern(dots)` | `texture` of a look | A pattern. The others are `checkers`, `cross`, `diagonal`, `grid`, `stripes`, and `waves` | 143 after `look` |
+| `gradient(…)` | `texture` of a look | Colors that change at any angle over the mark or the plot, or along the values of an axis | 507 after `look` |
 | `label()` | `label` of a bar | The values beside the bars | 1,131 |
 | `note('Goal')` | `label` of a rule | Words beside the rule | 525 after `rule` |
 | `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 104 |

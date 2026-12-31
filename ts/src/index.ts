@@ -16,6 +16,7 @@ export type {
   Axis, Ends, Entry, Frame, Heading, Labels, Legend, Look, Offset, Paint, Row, Scale, Scene, Seat,
   Shape, Source, Summary, Texture, Theme, Title, Track, Value,
 } from './internal/types.js'
+export { gradient } from './gradient.js'
 export { keys } from './keys.js'
 export { type Label, label } from './label.js'
 export { labels } from './labels.js'

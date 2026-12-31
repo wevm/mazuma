@@ -114,7 +114,7 @@ export function seriesOf({ axis, data, isUpright, own, x, y }: Found, context: C
     axis,
     data: own.value['data'] === undefined ? undefined : data,
     fill: fillOf(own, context.theme),
-    look: lookOf(own, context.theme),
+    look: lookOf(own, context.theme, {}, isUpright ? axis.y : axis.x),
     // A list of fields names each series by its field.
     name: values[1] === undefined || isRange ? Reader.text(own, 'name') : undefined,
     x: isUpright ? (x[0] as string) : fields,

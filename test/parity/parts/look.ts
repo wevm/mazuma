@@ -52,4 +52,4 @@ export const make: Generator = (random) => {
   }
 }
 
-export const part: Part = { cases: ['patterns', 'rounded'], make }
+export const part: Part = { cases: ['rounded'], make }

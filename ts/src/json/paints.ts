@@ -1,19 +1,23 @@
-/** @module The colors, the patterns, and the paint of a mark in chart files. */
+/** @module The colors, the gradients, the patterns, and the paint of a mark in chart files. */
+import { gradient } from '../gradient.js'
 import type { Look, Paint, Texture, Theme } from '../internal/types.js'
 import { look } from '../look.js'
 import * as Patterns from '../pattern.js'
 import { tintOf } from '../tint.js'
 import * as Reader from './reader.js'
 
-/** Opens a color, a pattern, or a place in the palette. */
+/** Opens a color, a gradient, a pattern, or a place in the palette. */
 const openFill = ({ place, value: { fill } }: Reader.Reader): Reader.Reader =>
-  Reader.open(fill, place('fill'), 'color dark pattern series')
+  Reader.open(fill, place('fill'), 'color dark gradient pattern series')
+
+const isHex = (text: unknown): text is string =>
+  typeof text === 'string' && /^#[0-9a-f]{6}$/i.test(text)
 
 /** Reads a color for light and for dark pages. */
 export function paintOf(own: Reader.Reader): Paint {
   const read = (key: string) => {
     const color = Reader.text(own, key)
-    if (color === undefined || /^#[0-9a-f]{6}$/i.test(color)) return color?.toLowerCase()
+    if (color === undefined || isHex(color)) return color?.toLowerCase()
     throw new Reader.FileError(own.place(key), "expected a color such as '#0088FF'")
   }
   const color = read('color')
@@ -24,6 +28,8 @@ export function paintOf(own: Reader.Reader): Paint {
 /** Returns the field that names the series, or a color. */
 export function fillOf(own: Reader.Reader, theme: Theme): Paint | string | undefined {
   const { fill } = own.value
+  if (typeof fill === 'string' && fill.startsWith('#'))
+    throw new Reader.FileError(own.place('fill'), `a color is an object: {"color": "${fill}"}`)
   if (fill === undefined || typeof fill === 'string') return fill
   const inside = openFill(own)
   const series = Reader.number(inside, 'series', 0, 63)
@@ -32,8 +38,42 @@ export function fillOf(own: Reader.Reader, theme: Theme): Paint | string | undef
     // Two places can have one color, and the number keeps their series apart.
     return [light, dark, opacities[0], opacities[1], Math.floor(series)] as unknown as Paint
   }
-  if (inside.value['pattern'] !== undefined && inside.value['color'] === undefined) return undefined
-  return paintOf(inside)
+  const { color, gradient, pattern } = inside.value
+  // A texture alone keeps the color that the theme picks.
+  return color === undefined && (gradient ?? pattern) !== undefined ? undefined : paintOf(inside)
+}
+
+/** Reads a gradient. `axis` measures the mark. */
+function gradientOf(own: Reader.Reader, axis: string): Texture {
+  const { place, value } = own
+  if (value['pattern'] !== undefined)
+    throw new Reader.FileError(place('pattern'), 'a fill has a gradient or a pattern, and not both')
+  const inside = Reader.open(value['gradient'], place('gradient'), 'angle space stops')
+  const space = Reader.name(inside, 'space', ['data', 'mark', 'plot'])
+  const angle = Reader.number(inside, 'angle', -360, 360)
+  const isData = space === 'data'
+  if (isData && angle !== undefined)
+    throw new Reader.FileError(inside.place('angle'), 'a gradient over the data has no angle')
+  const { stops } = inside.value
+  if (!Array.isArray(stops) || stops.length < 2 || stops.length > 32)
+    throw new Reader.FileError(inside.place('stops'), 'a gradient has 2 to 32 stops')
+  const most = isData ? 1e100 : 1
+  const read = (stop: unknown, i: number): gradient.Stop => {
+    const [at, color, opacity = 1, ...rest] = Array.isArray(stop) ? stop : []
+    const isColor = color == null || color === 'background' || isHex(color)
+    const isPlace = Number.isFinite(at) && at <= most && at >= (isData ? -most : 0)
+    if (!isPlace || !isColor || !(opacity >= 0 && opacity <= 1) || rest.length)
+      throw new Reader.FileError(
+        `${inside.place('stops')}[${i}]`, "expected a stop such as [0, '#0088FF', 0.8]",
+      )
+    return [at, isHex(color) ? [color.toLowerCase(), color.toLowerCase()] : color, opacity]
+  }
+  const colors = stops.map(read)
+  if (colors.some(([at], i) => at < (colors[i - 1]?.[0] ?? -most)))
+    throw new Reader.FileError(inside.place('stops'), 'the places of the stops rise')
+  return isData
+    ? gradient({ axis: axis as 'y', stops: colors })
+    : gradient({ angle, space, stops: colors })
 }
 
 /** Returns the pattern of a color. */
@@ -52,14 +92,17 @@ export function textureOf(own: Reader.Reader): Texture | undefined {
   return Patterns.pattern({ line, path, size })
 }
 
-/** Returns the paint of a mark. A mark without one has the look of the theme. */
+/**
+ * Returns the paint of a mark. A mark without one has the look of the theme. `axis` is the name of
+ * the axis that measures the mark.
+ */
 export function lookOf(
-  own: Reader.Reader, theme: Theme, more: look.Options = {},
+  own: Reader.Reader, theme: Theme, more: look.Options = {}, axis = 'y',
 ): Look | undefined {
   const { dash, fill, stroke } = own.value
-  const isColor = typeof fill === 'object' && fill !== null
+  const inside = typeof fill === 'object' && fill !== null ? openFill(own) : undefined
   // A place in the palette brings the pattern of the theme.
-  const place = isColor ? (fill as { series?: number }).series : undefined
+  const place = inside?.value['series'] as number | undefined
   const { patterns } = theme.sizes ?? {}
   const options: look.Options = {
     ...more,
@@ -73,8 +116,10 @@ export function lookOf(
         : paintOf(Reader.open(stroke, own.place('stroke'), 'color dark')),
     strokeWidth: Reader.number(own, 'stroke_width', 0, 100),
     texture:
-      (isColor ? textureOf(openFill(own)) : undefined) ??
-      (place === undefined ? undefined : patterns?.[place % theme.series.length]),
+      inside?.value['gradient'] !== undefined
+        ? gradientOf(inside, axis)
+        : (inside && textureOf(inside)) ??
+          (place === undefined ? undefined : patterns?.[place % theme.series.length]),
   }
   const isPlain = Object.values(options).every((option) => option === undefined)
   return isPlain ? undefined : look(options)
