@@ -23,14 +23,15 @@ export const area =
     const [source, groupsOf] = Lines.read(scene, options, true)
     const writeLabels = options.label?.(scene, source)
     return () => {
-      const { isLevel, series: all, theme: { background } } = scene
+      const { isLevel, series: known, theme: { background } } = scene
       const [, , entries] = source
       const isOuter = outerOf(scene)
       const isStacked = entries.some(
         (entry) => entry.stack !== undefined && (entry.from || !isOuter(entry)),
       )
-      for (const [series, runs] of groupsOf()) {
-        const draw = (run: readonly Curves.Point[], own = curve) =>
+      for (const [series, whole] of groupsOf()) {
+        const [runs, all, way] = Lines.shownOf(scene, source, whole, options, curve)
+        const draw = (run: readonly Curves.Point[], own = way) =>
           run[1] ? own(run, !!isLevel) : ''
         const tops = runs.map((run) => Lines.pointsOf(scene, source, run))
         const lows = runs.map((run) =>
@@ -38,11 +39,11 @@ export const area =
         )
         const inside = tops.map((run, i) => {
           const top = draw(run)
-          const back = draw([...lows[i]!].reverse(), turn(curve))
+          const back = draw([...lows[i]!].reverse(), turn(way))
           return top && `${top}${back.replace('M', 'L')}Z`
         })
         const isWhole = [...tops, ...lows].flat().every((point) => Lines.holds(scene, point))
-        const { fill } = all[series]!
+        const { fill } = known[series]!
         const plain = isStacked
           ? { 'stroke-width': 1, stroke: background, fill }
           : { fill: fade(fill, 0.16) }
@@ -55,8 +56,8 @@ export const area =
           if (runs.some(([first]) => first?.isRange)) add(lows.map((run) => draw(run)).join(''))
           add(tops.map((run) => draw(run)).join(''))
         }
-        Lines.addPoints(scene, options, series, runs, true)
-        writeLabels?.(runs.flat())
+        Lines.addPoints(scene, options, series, runs, true, all)
+        writeLabels?.(all.flat())
       }
     }
   }

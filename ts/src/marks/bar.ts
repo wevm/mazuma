@@ -71,10 +71,9 @@ function draw({ isLevel, series, shapes }: Scene, [base, values, entries]: Sourc
     if (entry.from && !entry.isRange) root += Numbers.clamp((end - root) / 2, -1.5, 1.5)
     const low = Math.min(root, end)
     const length = Math.abs(end - root)
-    const [x, y, wide, high] = (entry.box = isLevel
-      ? [low, near, length, width]
-      : [near, low, width, length])
-    if (!length) continue
+    entry.box = isLevel ? [low, near, length, width] : [near, low, width, length]
+    if (base.cut?.(entry) || !length) continue
+    const [x, y, wide, high] = entry.box
     const [left, top, right, bottom] = [x, y, x + wide, y + high].map(Numbers.px)
     const d =
       `M${left} ${top}L${right} ${top}L${right} ${bottom}` +

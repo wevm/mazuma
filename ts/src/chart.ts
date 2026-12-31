@@ -56,6 +56,26 @@ export type Active = {
   readonly y: number
 }
 
+/** An end of a range: a value of the axis, a name, a date, or `null` for the end of the data. */
+export type Bound = Date | number | string | null
+
+/** Two ends in any order, or two of them for each axis. */
+export type Range = Ends | { readonly x?: Ends | undefined; readonly y?: Ends | undefined }
+
+type Ends = readonly [from: Bound, to: Bound]
+
+/**
+ * The visible part of a chart. A date counts milliseconds since 1970, and a name has its place in
+ * the data, from 0.
+ */
+export type Visible = {
+  /** Whether a gesture, or the motion after it, moves the range. */
+  readonly isMoving: boolean
+  readonly isZoomed: boolean
+  readonly x?: readonly [from: number, to: number]
+  readonly y?: readonly [from: number, to: number]
+}
+
 /** A chart on the page. The parts for a reader share it. */
 export type Stage = {
   /** Returns the active position. The function `panel` sets it. */
@@ -76,6 +96,17 @@ export type Stage = {
    * `row` is one value of the position, for a tooltip that marks it.
    */
   select?: (index: number, row?: number) => string
+  /**
+   * Moves to a range, or shows all the data with `null`. It returns the visible range, also
+   * without an argument. `isMoving` states that another chart moves this one: the chart then jumps,
+   * and it waits for the next range. The function `explore` sets it.
+   */
+  zoom?: (range?: Range | null, isMoving?: boolean) => Visible | undefined
+  /**
+   * Hears each range that the reader or the application chooses, and none that another chart
+   * sends. A part wraps it.
+   */
+  zoomed?: (visible: Visible) => void
 }
 
 /** A part that responds to a reader. It returns a function that runs after each drawing. */

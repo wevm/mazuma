@@ -91,9 +91,11 @@ export function fromJson(file: object | string): Chart {
     // A chart of rules has no axis with positions.
     !found.some(({ kind }) => kind.isSeries) ||
     parts.some((part) => part.needsFrame?.(own, found))
-  const changes = parts.map((part) => part.chart?.read(own, chart, context))
   const framed = needsFrame ? Axes.withFrame(chart, axes, margin, isLevel) : chart
-  return Object.assign(framed, ...changes) as Chart
+  // A part can extend what the parts before it added.
+  return parts.reduce<Chart>(
+    (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }), framed,
+  )
 }
 
 /** Opens the file. An unknown key is an error. */

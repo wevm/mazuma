@@ -9,6 +9,17 @@ export function place(names: Map<string, number>, name: string): number {
   return names.get(name)!
 }
 
+/** Returns every label that needs space, with the ones from before a range. */
+export const keptOf = ({ labels, whole }: Track): Track['labels'] =>
+  whole ? [...labels, ...whole.labels] : labels
+
+/** Returns the next power of two. Each step of labels then keeps the ones of the next step. */
+export const doubled = (step: number): number => {
+  let power = 1
+  while (power < step) power *= 2
+  return power
+}
+
 /** Returns the pixel of a value. A value outside the domain has a pixel outside the plot. */
 export const px = ({ bend, hi, lo, range: [from, to] }: Track, value: number): number =>
   from + (to - from) * ((bend(value) - bend(lo)) / (bend(hi) - bend(lo)))

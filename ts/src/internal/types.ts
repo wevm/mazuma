@@ -1,5 +1,6 @@
 /** @module The types of a chart. They name each other, so they share one file. */
 import type { Stage } from '../chart.js'
+import type { Curve } from '../curve.js'
 import type { Format } from './numbers.js'
 
 /** A value of the data. A missing value is `null` or `undefined`. */
@@ -313,7 +314,44 @@ export type Source = [
   gaps?: readonly Entry[] | undefined,
   /** The rows that the mark reads. */
   data?: readonly Row[],
-]
+] & {
+  /** Returns the runs of a line or of an area, after every mark. */
+  runsOf?: () => Groups
+}
+
+/** The runs of each series. A gap in the data ends a run. */
+export type Groups = ReadonlyMap<number, Runs>
+export type Runs = readonly (readonly Entry[])[]
+
+/** The runs that a range shows, the runs whose points can have a mark, and the curve. */
+export type Shown = readonly [shown: Runs, all: Runs, curve: Curve]
+
+/** Two ends in units of an axis. An infinite one reaches the edge of the plot. */
+export type Pair = readonly [from: number, to: number]
+
+/** The values of a rule, a point, or a cell on its two axes. */
+export type Spot = readonly [across: Track, down: Track, x: Pair, y: Pair]
+
+/** What a chart that zooms shows. */
+export type Zoom = {
+  readonly axes: readonly Zoomed[]
+  /** The place of the brush. */
+  brush?: Rect
+  /** The ends that fit the visible rows, by the name of each axis. */
+  readonly goals: Readonly<Record<string, Pair>>
+}
+
+/** An axis that a reader can enlarge. A name has its place as its value. */
+export type Zoomed = {
+  /** The first and the last value. */
+  readonly full: Pair
+  /** The shortest range. */
+  readonly least: number
+  readonly name: string
+  /** The part that the chart shows. */
+  readonly range: Pair
+  readonly track: Track
+}
 
 export type Series = {
   /** The shape of its dots. The legend repeats it. */
@@ -412,6 +450,13 @@ export type Track = Omit<Axis, 'scale'> & {
   bend: (value: number) => number
   /** The smallest distance of two positions in units of the data, when `band` differs from it. */
   gap?: number
+  /**
+   * Cuts the box of a bar at the edges of the plot, and returns whether nothing is left. Only an
+   * axis that shows a part of its values has it. The function `zoom` sets it.
+   */
+  cut?: ((entry: Entry) => boolean) | undefined
+  /** Positions that decide the ticks as all of them do. A gesture sets them. */
+  few?: readonly number[]
   /** Returns the range before the ends take round values. Without it, the range is the bars. */
   ends?: Ends | undefined
   /** The places of the marks, from 0, that need no zero: lines, and values with two ends. */
@@ -444,6 +489,8 @@ export type Track = Omit<Axis, 'scale'> & {
   straighten?: (value: number) => number
   /** The distance between two bars in pixels. */
   step?: number
+  /** The axis before a range changed it. Its labels keep their space. */
+  whole?: Track | undefined
 }
 
 /** A side of the plot. */
@@ -462,6 +509,8 @@ export type Scene = {
    * on the base axis answers.
    */
   find?: (stage: Stage, x: number, y: number) => number
+  /** The space of the axes below the plot. Only the frame of `axes` sets it. */
+  foot?: number
   readonly frame: Frame
   /** The opacity of the box behind a text. */
   boxes?: Map<Shape, number>
@@ -511,17 +560,31 @@ export type Scene = {
   readonly shapes: Shape[]
   /** The values of each mark. */
   readonly sources: Source[]
+  /** The values of the marks without a value for each position. */
+  spots?: Spot[]
   readonly texts: Shape[]
   readonly theme: Theme
   /** One sentence for a reader who does not see the chart. */
   title: string
   /** The axes in the order of their first use, by their name. */
   readonly tracks: Record<string, Track>
+  /**
+   * Returns what a range shows of the runs. `place` gives the entries of a run their boxes, and
+   * `hasLabels` states that each entry needs one.
+   */
+  trim?: (
+    source: Source, all: Runs, curve: Curve, place: (run: readonly Entry[]) => void,
+    hasLabels: boolean,
+  ) => Shown
   readonly width: number
+  /** Returns the area that shows a path with these attributes, in place of the plot. */
+  window?: (style: Attributes) => Rect
   /** Writes the gradients and the patterns of a picture. `addServer` sets it. */
   writeServers?: (
     scene: Scene, open: (shape: Shape) => string, body: string,
   ) => readonly [servers: string, body: string]
+  /** What a reader can enlarge. The function `zoom` sets it. */
+  zoom?: Zoom
 }
 
 /** Adds a line of text above the plot. */

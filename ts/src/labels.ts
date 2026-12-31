@@ -60,8 +60,9 @@ export function labels(options: labels.Options): Labels {
   const { isInside, minGap, rotate = 0 } = options
   const angle = (rotate * Math.PI) / 180
   return (scene, seat) => {
-    setLabels(seat, options)
     const { isLevel, side, track } = seat
+    setLabels(track, options)
+    if (track.whole) setLabels(track.whole, options)
     const rises = (side === 'top') !== !!isInside
     const job: Job = {
       ...sizesOf(scene),
@@ -129,6 +130,7 @@ function draw(job: Job): void {
   if (isAuto && options.every === undefined && isBand && needed > band) {
     if (isShort && band >= 36) limit = band - 4
     else every = Math.max(Math.ceil(needed / band), isLevel ? Math.ceil(count / 7) : 1)
+    if (track.cut) every = Track.doubled(every)
   }
   const isWhole = every === 1 && isShort
   const places = all.map(([, value]) => Track.px(track, value))
@@ -142,7 +144,10 @@ function draw(job: Job): void {
   const hasSpace = boxes.map(
     ([wide], i) => !isFixed || (places[i]! >= wide / 2 && places[i]! + wide / 2 <= width),
   )
-  const kept = pick(spans, hasSpace, every, isWhole ? 'all' : (keep ?? 'start'))
+  // A name counts its place among all names, so a range does not change the ones with a label.
+  const first = isBand ? all[0]![1] : 0
+  const after = isBand ? track.names.size - first - count : 0
+  const kept = pick(spans, hasSpace, every, isWhole ? 'all' : (keep ?? 'start'), first, after)
   const right = width - padding
   const roomOf = (at: number) => {
     if (isLevel && rotate)
@@ -213,14 +218,15 @@ function spaceOf(job: Job, width: number): number {
   const { axis, label, options: { isInside }, row, seat } = job
   const { isLevel, track } = seat
   const { hidden, labels: all, scale: { isBand } } = track
-  if (hidden || isInside || !all.length) return 0
+  const kept = Track.keptOf(track)
+  if (hidden || isInside || !kept[0]) return 0
   if (!isLevel) {
-    const most = Math.max(...all.map(([text]) => Text.width(text, axis)))
+    const most = Math.max(...kept.map(([text]) => Text.width(text, axis)))
     return (isBand ? Math.min(most, row * 7) : most) + label
   }
   const room = Math.max(width - padsOf(seat), 1)
-  const band = isBand ? room / (track.hi - track.lo) : room / all.length
-  return Math.max(axis[1], ...all.map(([text]) => boxOf(job, text, band)[1])) + label
+  const band = isBand ? room / (track.hi - track.lo) : room / Math.max(all.length, 1)
+  return Math.max(axis[1], ...kept.map(([text]) => boxOf(job, text, band)[1])) + label
 }
 
 /** Returns the space at the two ends of an axis. */
@@ -230,7 +236,7 @@ function padsOf({ extra: { padding }, track: { pad = 0 } }: Seat): number {
 }
 
 /** Replaces the values with a label. */
-function setLabels({ track }: Seat, { at, step }: labels.Options): void {
+function setLabels(track: Track.Track, { at, step }: labels.Options): void {
   const { hi, lo, scale } = track
   let values = at?.filter((value) => value >= lo && value <= hi)
   if (!values && step) {
@@ -246,7 +252,7 @@ function setLabels({ track }: Seat, { at, step }: labels.Options): void {
 /** Decides which labels stay. */
 function pick(
   spans: readonly Span[], hasSpace: readonly boolean[], every: number,
-  keep: NonNullable<labels.Options['keep']>,
+  keep: NonNullable<labels.Options['keep']>, first: number, after: number,
 ): readonly boolean[] {
   const count = spans.length
   const kept = spans.map(() => false)
@@ -257,11 +263,11 @@ function pick(
     last = spans[i]!
     return true
   }
-  const isNext = (i: number) => i % every === 0
+  const isNext = (i: number) => (first + i) % every === 0
   if (keep === 'all') return spans.map((_, i) => isNext(i) && hasSpace[i]!)
   if (keep === 'end')
     for (let i = count - 1; i >= 0; i--)
-      kept[i] = isNext(count - 1 - i) && hasSpace[i]! && claim(i)
+      kept[i] = (after + count - 1 - i) % every === 0 && hasSpace[i]! && claim(i)
   if (keep === 'start')
     for (let i = 0; i < count; i++) kept[i] = isNext(i) && hasSpace[i]! && claim(i)
   if (keep === 'both') {
@@ -273,9 +279,9 @@ function pick(
     let step = every
     for (; step < count; step++) {
       last = [Infinity, -Infinity]
-      if (spans.every((_, i) => i % step || claim(i))) break
+      if (spans.every((_, i) => (first + i) % step || claim(i))) break
     }
-    return spans.map((_, i) => i % step === 0 && hasSpace[i]!)
+    return spans.map((_, i) => (first + i) % step === 0 && hasSpace[i]!)
   }
   return kept.map((isKept, i) => isKept && hasSpace[i]!)
 }

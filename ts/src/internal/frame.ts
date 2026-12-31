@@ -50,12 +50,21 @@ function seatsOf(scene: Scene): readonly Seat[] {
   return seats
 }
 
+/** Returns the width of the longest label. */
+const widest = (labels: Track.Track['labels'], type: Text.Type) =>
+  labels.reduce((most, [text]) => Math.max(most, Text.width(text, type)), 0)
+
 /** Returns half of each outer label of a level axis with values. They lie past its ends. */
-function overhang(seats: readonly Seat[], type: Text.Type): [left: number, right: number] {
+function overhang(
+  seats: readonly Seat[], type: Text.Type, hasRange: boolean,
+): [left: number, right: number] {
   let [left, right] = [0, 0]
-  for (const { extra: { reverse }, isExact, isLevel, track: { hidden, labels } } of seats) {
+  for (const { extra: { reverse }, isExact, isLevel, track } of seats) {
+    const { hidden, labels } = track
     if (!isLevel || !isExact || hidden || !labels[0]) continue
     const ends = [labels[0], labels.at(-1)!].map(([text]) => Text.width(text, type) / 2)
+    // Any label of a range can reach an end, and the plot must not move when it does.
+    if (hasRange) ends.fill(widest(Track.keptOf(track), type) / 2)
     if (reverse) ends.reverse()
     left = Math.max(left, ends[0]!)
     right = Math.max(right, ends[1]!)
@@ -117,7 +126,7 @@ export function frame(scene: Scene, heading: Heading): () => void {
   }
 
   take(false, 0)
-  const [left, right] = overhang(seats, axis)
+  const [left, right] = overhang(seats, axis, !!scene.zoom)
   // The first label may use the padding of the card, because the labels of the names end there.
   edges.left = Math.max(edges.left + (scene.room?.left ?? 0), left - pad)
   edges.right = Math.max(edges.right, right, scene.room?.right ?? 0)
@@ -134,6 +143,7 @@ export function frame(scene: Scene, heading: Heading): () => void {
   edges.bottom += scene.hang
   take(true, across)
 
+  scene.foot = edges.bottom
   let y = sides.top + edges.top
   const rest = y + (pad + scene.below + edges.bottom)
   scene.height ??= Math.max(
@@ -229,16 +239,15 @@ export function besideOf(scene: Scene, { offset, side }: Seat): number {
 const plainLabels: Labels = (scene, seat) => {
   const { isExact, isLevel, side, track } = seat
   const { axis, label, padding: pad, row } = sizesOf(scene)
-  const { hidden, labels, scale: { isBand } } = track
+  const { hidden, scale: { isBand } } = track
   const [size, line] = axis
-  const widths = hidden ? [] : labels.map(([text]) => Text.width(text, axis))
-  const most = widths.reduce((most, width) => Math.max(most, width), 0)
   const limit = row * rowsMax
   return {
     draw() {
+      const { labels } = track
       const { plot: [, , across], width } = scene
       const band = Track.bandOf(track)
-      const needed = isLevel ? most + 4 : line
+      const needed = isLevel ? widest(labels, axis) + 4 : line
       const isCrowded = isBand && needed > band
       const isShort = isLevel && isBand && !labels[12]
       let every = 1
@@ -248,12 +257,12 @@ const plainLabels: Labels = (scene, seat) => {
       const beside = besideOf(scene, seat)
       /** The two ends of the last label. */
       let [from, to] = [Infinity, -Infinity]
-      for (const [i, [name, value]] of labels.entries()) {
+      for (const [name, value] of labels) {
         const at = Track.px(track, value)
-        const half = (isLevel ? widths[i]! : line) / 2
+        const half = (isLevel ? Text.width(name, axis) : line) / 2
         // A wide number near the side of a small card has no space, and it cannot move.
         const isLost = isLevel && isExact && (at < half || at + half > width)
-        if (i % every || isLost) continue
+        if ((isBand && value % every) || isLost) continue
         const inside = (half: number) => {
           const least = pad + half
           return isLevel && !isExact ? Numbers.clamp(at, least, Math.max(right - half, least)) : at
@@ -280,7 +289,9 @@ const plainLabels: Labels = (scene, seat) => {
       }
     },
     space() {
-      if (!widths.length) return 0
+      const kept = Track.keptOf(track)
+      if (hidden || !kept[0]) return 0
+      const most = widest(kept, axis)
       return (isLevel ? line : isBand ? Math.min(most, limit) : most) + label
     },
   }

@@ -9,7 +9,9 @@ import * as Numbers from './numbers.js'
 import { holds } from './scene.js'
 import { circle, symbolOf } from './symbol.js'
 import * as Track_ from './track.js'
-import type { Attributes, Entry, Scene, Shape, Source, Track } from './types.js'
+import type {
+  Attributes, Entry, Groups, Runs, Scene, Shape, Shown, Source, Track,
+} from './types.js'
 
 export type Options = Entries.Options & {
   /** Joins the points on both sides of a missing value. */
@@ -25,9 +27,6 @@ export type Options = Entries.Options & {
 }
 
 export { holds }
-
-/** The runs of each series. A gap in the data ends a run. */
-export type Groups = ReadonlyMap<number, readonly (readonly Entry[])[]>
 
 /** The largest distance of a point from the chart. SVG readers use single precision. */
 const far = 5e5
@@ -57,8 +56,16 @@ export function read(
   if (isStacked) stack!.settle(scene, source)
   values.ends ??= ends
   base.inset ??= inset
-  return [source, () => groupsOf(all, !!connect)]
+  source.runsOf = () => groupsOf(all, !!connect)
+  return [source, () => source.runsOf!()]
 }
+
+/** Returns what a range shows of the runs. Without one, it is every run. */
+export const shownOf = (
+  scene: Scene, source: Source, all: Runs, { label }: Options, curve: Curves.Curve,
+): Shown =>
+  scene.trim?.(source, all, curve, (run) => pointsOf(scene, source, run), !!label) ??
+  [all, all, curve]
 
 const isKnown = ({ value }: Entry) => Number.isFinite(value)
 
@@ -101,7 +108,8 @@ export function pointOf(
 
 /** Adds a path. A nested document cuts what lies outside the plot, and it needs no identifier. */
 export function addPath(scene: Scene, isWhole: boolean, d: string, style: Attributes): void {
-  const { plot: [x, y, width, height], shapes } = scene
+  const { plot, shapes } = scene
+  const [x, y, width, height] = scene.window?.(style) ?? plot
   const path: Shape = ['path', { d, ...style }]
   const viewBox = [x, y, width, height].map(Numbers.px).join(' ')
   if (d) shapes.push(isWhole ? path : ['svg', { x, y, width, height, viewBox }, [path]])
@@ -119,14 +127,17 @@ export function penOf(
   }
 }
 
-/** Marks the points of a series. Each one is a run of its own, or only the last one has a mark. */
+/**
+ * Marks the points of a series. Each one is a run of its own, or only the last one has a mark.
+ * `all` holds the runs before a range cut them.
+ */
 export function addPoints(
   scene: Scene, options: Options, series: number, runs: readonly (readonly Entry[])[],
-  isArea: boolean,
+  isArea: boolean, all = runs,
 ): void {
   const { look = scene.look, points: shown } = options
-  const { series: all, shapes, theme } = scene
-  const { fill, hue = series } = all[series]!
+  const { shapes, theme } = scene
+  const { fill, hue = series } = scene.series[series]!
   const { size = 8 } = theme.sizes?.dot ?? {}
   const mark = ({ box }: Entry, diameter: number, symbol = circle) => {
     const point: Curves.Point = [box![0], box![1]]
@@ -139,7 +150,7 @@ export function addPoints(
   const lone = (theme.sizes?.line?.width ?? 2) * 2
   for (const run of runs) if (run[0] && !run[1]) mark(run[0], lone)
   if (shown === false || (isArea && !shown)) return
-  const known = runs.flat()
+  const known = all.flat()
   for (const entry of shown ? known : known.slice(-1))
     mark(entry, shown ? size * 0.8 : size, symbolOf(hue))
 }

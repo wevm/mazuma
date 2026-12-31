@@ -203,10 +203,12 @@ function drawBars(scene: Scene, source: Source, look: Look, options: look.Option
       if (entry.from) continue
       const [x, y, wide, high] = plot
       const near = nearOf(entry)
-      const box = isLevel
-        ? { x, y: near, width: wide, height: width }
-        : { x: near, y, width, height: high }
-      shapes.push(['rect', { ...box, rx: 0, fill: fade(theme.quiet, 0.12) }])
+      const box: Rect = isLevel ? [x, near, wide, width] : [near, y, width, high]
+      const back = { ...entry, box }
+      if (base.cut?.(back)) continue
+      const [left, top, across, down] = back.box
+      const place = { x: left, y: top, width: across, height: down }
+      shapes.push(['rect', { ...place, rx: 0, fill: fade(theme.quiet, 0.12) }])
     }
 
   const isOuter = outerOf(scene)
@@ -224,10 +226,11 @@ function drawBars(scene: Scene, source: Source, look: Look, options: look.Option
     }
     const [low, length] = [Math.min(root, end), Math.abs(end - root)]
     entry.box = isLevel ? [low, nearOf(entry), length, width] : [nearOf(entry), low, width, length]
-    if (length <= 0) continue
+    if (base.cut?.(entry) || length <= 0) continue
     const pen = look.edge(scene, entry.series)
     const box = inset(entry.box, pen?.['stroke-width'] as number | undefined)
-    const d = outline(box, roundsOf(entry, isOuter(entry)), Math.min(radius, width / 2), !!isLevel)
+    const round = Math.min(radius, entry.box[isLevel ? 3 : 2] / 2)
+    const d = outline(box, roundsOf(entry, isOuter(entry)), round, !!isLevel)
     entry.shape = shapes.push(['path', { d, ...pen, fill: look.body(scene, entry.series) }])
   }
 }

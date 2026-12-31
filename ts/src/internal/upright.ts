@@ -72,29 +72,29 @@ function writeNames(scene: Scene, track: Track.Track): void {
   const { hang, plot: [, y, across, down], width } = scene
   const { grid, hidden, labels, scale: { isBand } } = track
   const band = Track.bandOf(track)
-  const widths = widthsOf(track)
   // A short list names things, and each name matters. A long list is usually a sequence.
   const isShort = isBand && !labels[12]
-  const needed = widths.reduce((most, width) => Math.max(most, width), 0) + 4
+  const needed = widthsOf(track).reduce((most, width) => Math.max(most, width), 0) + 4
   const step =
     isBand && needed > band && !(isShort && band >= 36)
       ? Math.ceil(Math.max(needed / band, labels.length / 7))
-      : 1
+      : 0
   const edge = width - pad
   /** Moves the middle of a label so that its ends stay on the card. */
   const inside = (at: number, half: number) => Numbers.clamp(at, pad + half, edge - half)
 
   /** The right end of the last label, with the space after it. */
   let last = -Infinity
-  for (const [i, [name, value]] of labels.entries()) {
+  for (const [name, value] of labels) {
     const at = Track.px(track, value)
     if (grid) rule(scene, false, at, y, at, y + down)
-    if (hidden || i % step) continue
+    // The place among all names decides, so a range does not change it.
+    if (hidden || value % step) continue
     let most = across
     if (step < 2 && isShort)
       most = Math.min(at + band / 2, edge) - Math.max(at - band / 2, pad) - 4
     else {
-      const half = widths[i]! / 2
+      const half = Text.width(name, type) / 2
       const middle = inside(at, half)
       if (middle - half < last) continue
       last = middle + half + 4

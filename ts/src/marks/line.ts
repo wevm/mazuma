@@ -21,16 +21,17 @@ export const line =
       if (series >= known) scene.series[series]!.symbol ??= symbolOf(series)
     const writeLabels = options.label?.(scene, source)
     return () => {
-      for (const [series, runs] of groupsOf()) {
+      for (const [series, whole] of groupsOf()) {
+        const [runs, all, draw] = Lines.shownOf(scene, source, whole, options, curve)
         const points = runs.map((run) => Lines.pointsOf(scene, source, run))
         const isWhole = points.flat().every((point) => Lines.holds(scene, point))
         const long = points.filter((run) => run[1])
-        const d = long.map((run) => curve(run, !!scene.isLevel)).join('')
-        const ends = long.flatMap((run) => curve.ends?.(run, !!scene.isLevel) ?? run)
+        const d = long.map((run) => draw(run, !!scene.isLevel)).join('')
+        const ends = long.flatMap((run) => draw.ends?.(run, !!scene.isLevel) ?? run)
         // A gradient adds an element to the picture, so a series without a line asks for none.
         if (d) Lines.addPath(scene, isWhole, d, Lines.penOf(scene, options, series, ends))
-        Lines.addPoints(scene, options, series, runs, false)
-        writeLabels?.(runs.flat())
+        Lines.addPoints(scene, options, series, runs, false, all)
+        writeLabels?.(all.flat())
       }
     }
   }

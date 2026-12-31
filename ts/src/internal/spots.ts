@@ -4,8 +4,10 @@ import { dataOf, ends } from './ends.js'
 import * as Entries from './entries.js'
 import { isMeasure } from './scene.js'
 import * as Track_ from './track.js'
-import type { Ends, Rect, Row, Scene, Track } from './types.js'
+import type { Ends, Pair, Rect, Row, Scene, Track } from './types.js'
 import { measure } from './values.js'
+
+export type { Pair } from './types.js'
 
 /** A field, a number, or a fixed name or date. */
 export type Channel = number | string | { readonly value: number | string }
@@ -28,9 +30,6 @@ export type Lists = Omit<Options, 'x' | 'y'> & {
   readonly x?: Channel | readonly string[] | undefined
   readonly y?: Channel | readonly string[] | undefined
 }
-
-/** Two ends in units of an axis. An infinite end reaches the edge of the plot. */
-export type Pair = readonly [from: number, to: number]
 
 export type Spot = {
   readonly row: Row
@@ -84,6 +83,7 @@ export function read(scene: Scene, options: Options, named = scene.isLevel ? 'y'
     track.points = [...(track.points ?? []), ...ends.flat().filter(Number.isFinite)]
     if (!track.scale.isBand) track.ends ??= rangeOf
   }
+  ;(scene.spots ??= []).push(...spots.map(({ x, y }) => [across, down, x, y] as const))
   return [spots, across, down, isFixed]
 }
 
