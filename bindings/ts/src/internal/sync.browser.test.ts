@@ -75,7 +75,10 @@ test('the charts of a group always show the same range', async () => {
   ]
   for (let count = 0; count < 15; count++) {
     // The last chart has no gestures, and it only follows.
-    await Zoom.act(shown[random.below(2)]!, random)
+    const mover = shown[random.below(2)]!
+    await Zoom.act(mover, random)
+    // The others hear about a range one frame later. They know the last one when the mover rests.
+    await Zoom.rest(mover)
     const ranges = []
     for (const one of shown) ranges.push((await Zoom.rest(one)).x)
     for (const range of ranges) {
