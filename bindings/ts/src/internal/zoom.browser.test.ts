@@ -332,6 +332,17 @@ test('a range that an application sends back late does not stop the next move', 
   expect((await Zoom.rest(shown)).x).toEqual(last)
 })
 
+test('a chart that stops the zoom of one axis still moves the other', async () => {
+  const shown = await Zoom.show({ ...days, zoom: { axis: 'xy' } })
+  shown.chart.zoom({ x: ['2026-02-01', '2026-03-01'], y: [200, 400] })
+  const { x: last } = await Zoom.rest(shown)
+  await shown.chart.update({ ...days, zoom: { axis: 'x', range: ['2026-04-01', null] } })
+  await Zoom.rest(shown)
+  shown.chart.zoom(['2026-01-10', '2026-01-20'])
+  shown.chart.zoom(last)
+  expect((await Zoom.rest(shown)).x).toEqual(last)
+})
+
 test('an open end follows the rows that arrive', async () => {
   const shown = await Zoom.show(days)
   shown.chart.zoom(['2026-04-01', null])

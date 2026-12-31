@@ -193,6 +193,10 @@ export function renew(state: State): void {
       const values = Range.toValues(before[i]!, own)
       return Range.fit(axes[i]!, Range.toShares(axes[i]!, values))
     })
+  // A share means another value on another axis, so the known ranges follow the data as well.
+  const isKnown =
+    before.length === axes.length && axes.every(({ key }, i) => key === before[i]!.key)
+  state.echoes = isKnown ? state.echoes.map(keep) : []
   // At rest, the core decides. It can move the ends to rows.
   if (!isMoving) Motion.rest(motion, ends)
   else Object.assign(motion, { goal: keep(motion.goal), position: keep(motion.position) })
