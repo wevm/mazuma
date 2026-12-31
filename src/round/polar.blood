@@ -42,7 +42,14 @@ priv fn Wheel.band(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool) -> f64 
         return length / count
     }
     assert track.hi > track.lo
-    length * track.band / (track.hi - track.lo)
+    let span = track.hi - track.lo
+    let space = track.band
+    if track.is_bent() && track.kind is .Number(shape) {
+        // The bars lie side by side where the axis is straight.
+        let scale = sanguine.scale.Scale.new(shape, track.lo, track.hi, 0.0, length)
+        space = track.gap * (span / scale.length())
+    }
+    length * space / span
 }
 
 /// Returns the place of a value on one of the two axes.

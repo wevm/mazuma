@@ -433,6 +433,22 @@ test "a circle of one degree draws, also when its ends differ by a bit less" {
     std.r#test.assert_eq("refusal", sanguine.testing.round.refusal("[{\"v\":1}]", mark), "")
 }
 
+test "bars on a log axis share a circle by their ratio" {
+    let data = r#"[{"n":1,"v":1},{"n":10,"v":1},{"n":100,"v":1},{"n":1000,"v":1}]"#
+    let mark = r#"{"type":"bar","x":"n","y":"v","along":"y","width":1}"#
+    let polar = r#""axes":{"x":{"type":"log"}},"coordinates":{"type":"polar"}"#
+    let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
+    let scene = arrange(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    let count: u64 = 0
+    for item in scene.items {
+        let .Piece(piece) = item else { continue }
+        // Four powers of ten with equal ratios take a quarter of the circle each.
+        assert ((piece.slice.end - piece.slice.start).abs() - 90.0).abs() < 1e-6
+        count += 1
+    }
+    std.r#test.assert_eq("bars", count, 4)
+}
+
 test "a value after a gap of an area without points has its own place" {
     let data = r#"[{"n":"a","v":2},{"n":"b"},{"n":"c","v":2}]"#
     let mark = r#"{"type":"area","x":"n","y":"v","points":false,"line":false}"#
