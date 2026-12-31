@@ -174,7 +174,7 @@ pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
         }
     }
     if plan.series.len() > SERIES_MAX {
-        fail refuse("marks", "a chart holds ${SERIES_MAX} series or fewer")
+        fail sanguine.reader.refuse_count("marks", "a chart holds {} series or fewer", SERIES_MAX)
     }
     stack(chart, mut plan)?
     for m in 0..chart.marks.len() {
@@ -204,7 +204,9 @@ priv fn read_mark(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { s
         .Cell | .Dot(_) | .Rule(_) | .Text(_) => { read_spots(chart, m, mut plan)? }
     }
     if plan.entries.len() + plan.spots.len() > ITEMS_MAX {
-        fail refuse("marks[${m}]", "a chart holds ${ITEMS_MAX} items or fewer")
+        fail sanguine.reader.refuse_count(
+            sanguine.chart.path_of(m), "a chart holds {} items or fewer", ITEMS_MAX,
+        )
     }
     plan.entry_spans[m] = (first, plan.entries.len())
     plan.spot_spans[m] = (first_spot, plan.spots.len())
@@ -247,12 +249,18 @@ priv fn find_owner(
     if source.values.len() > 1 { name = field.clone() }
     if source.fill is .Some(column) { name = cell_text(data.cell(column, row)) }
     let series = add_series(mut plan, mark, m, name, source.fill.is_some())
-    let slot = "${m}\n${field}"
+    let slot = sanguine.text.fill("{}\n{}", sanguine.text.count(m), field)
     let is_split = source.fill.is_some() && !(mark.kind is .Line(_))
-    if source.fill.is_some() && (mark.is_flat || !is_split) { slot = "${m}\n${name}" }
-    if mark.stack is .Some(shared) { slot = "stack\n${shared}" }
-    if source.group is .Some(column) { slot = "${slot}\n${cell_text(data.cell(column, row))}" }
-    let owner = Owner { series, stack: plan.stacks.place("${base}\n${slot}") }
+    if source.fill.is_some() && (mark.is_flat || !is_split) {
+        slot = sanguine.text.fill("{}\n{}", sanguine.text.count(m), name)
+    }
+    if mark.stack is .Some(shared) { slot = sanguine.text.fill("stack\n{}", shared) }
+    if source.group is .Some(column) {
+        slot = sanguine.text.fill("{}\n{}", slot, cell_text(data.cell(column, row)))
+    }
+    assert !slot.is_empty()
+    let shared = sanguine.text.fill("{}\n{}", sanguine.text.count(base), slot)
+    let owner = Owner { series, stack: plan.stacks.place(shared) }
     if is_bar { owner.slot = plan.tracks[base].slots.place(slot) }
     owner
 }
@@ -266,7 +274,7 @@ priv fn read_entry(
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
     let place = plan.places[m]
-    let path = "marks[${m}]"
+    let path = sanguine.chart.path_of(m)
     let base_cell = data.cell(source.base, row)
     let entry = Entry { mark: m, series: 0, row, base: 0.0, key: 0 }
     if source.range is .Some(ends) {
@@ -293,7 +301,7 @@ priv fn read_entry(
     entry.key = plan.tracks[across].keys.place(base)
     if owner.is_none() || source.fill.is_some() || source.group.is_some() {
         let field = if source.range is .Some(ends) {
-            "${channel_name(ends.0)} to ${channel_name(ends.1)}"
+            sanguine.text.fill("{} to {}", channel_name(ends.0), channel_name(ends.1))
         } else { data.names()[source.values[f]].clone() }
         owner = .Some(find_owner(chart, m, source, field, row, mut plan))
     }
@@ -310,13 +318,25 @@ priv fn read_entry(
 pub fn add_series(
     mut plan: Plan, mark: sanguine.chart.Mark, m: u64, name: str, is_field: bool,
 ) -> u64 {
-    let owner = if mark.data.is_some() && mark.name.is_none() { "${m}" } else { "" }
+    let owner = if mark.data.is_some() && mark.name.is_none() {
+        sanguine.text.count(m)
+    } else {
+        ""
+    }
     let fixed = match mark.fill {
         .Auto | .Field(_) => "",
-        .Color(ink) => "color ${ink.light} ${ink.dark}",
-        .Series(index) => "series ${index}",
+        .Color(ink) => sanguine.text.fill(
+            "color {} {}",
+            sanguine.text.count(ink.light.to_u64()),
+            sanguine.text.count(ink.dark.to_u64()),
+        ),
+        .Series(index) => sanguine.text.fill("series {}", sanguine.text.count(index)),
     }
-    let key = if is_field { "field\n${name}" } else { "${owner}\n${fixed}\n${name}" }
+    let key = if is_field {
+        sanguine.text.fill("field\n{}", name)
+    } else {
+        sanguine.text.fill("{}\n{}", sanguine.text.fill("{}\n{}", owner, fixed), name)
+    }
     let at = plan.names.place(key)
     if at < plan.series.len() { return at }
     let sample = match mark.kind {
@@ -348,30 +368,49 @@ priv fn find_source(
 ) -> Source fails { sanguine.Error } {
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
-    let path = "marks[${m}]"
+    let path = sanguine.chart.path_of(m)
     let kind = mark.kind.name()
     let base = if place.is_upright { "x" } else { "y" }
     let other = if place.is_upright { "y" } else { "x" }
     let bases = channels_of(mark, place.is_upright)
     let values = channels_of(mark, !place.is_upright)
-    if bases.is_empty() { fail refuse("${path}.${base}", "${kind} needs ${base}") }
-    if bases.len() > 1 { fail refuse("${path}.${base}", "this axis takes one field") }
-    let source = Source { base: find_field(data, bases[0], "${path}.${base}")? }
+    if bases.is_empty() {
+        fail sanguine.reader.refuse_both(
+            sanguine.reader.join(path, base), "{} needs {}", kind, base,
+        )
+    }
+    if bases.len() > 1 {
+        fail refuse(sanguine.reader.join(path, base), "this axis takes one field")
+    }
+    let source = Source { base: find_field(data, bases[0], sanguine.reader.join(path, base))? }
     let ends = ends_of(mark, !place.is_upright)
     match move ends {
         (.Some(from), .Some(to)) => {
-            if !values.is_empty() { fail refuse(path, "use ${other}, or ${other}1 with ${other}2") }
+            if !values.is_empty() {
+                let pair = sanguine.text.fill("{}1 with {}2", other, other)
+                fail sanguine.reader.refuse_both(path, "use {}, or {}", other, pair)
+            }
             source.range = .Some((from, to))
         }
         (.None, .None) => {}
-        _ => { fail refuse(path, "a range needs ${other}1 and ${other}2") }
+        _ => {
+            fail sanguine.reader.refuse_both(path, "a range needs {}1 and {}2", other, other)
+        }
     }
     if source.range.is_none() && values.is_empty() {
-        fail refuse("${path}.${other}", "${kind} needs ${other}")
+        fail sanguine.reader.refuse_both(
+            sanguine.reader.join(path, other), "{} needs {}", kind, other,
+        )
     }
-    for channel in values { source.values.push(find_field(data, channel, "${path}.${other}")?) }
-    if mark.fill is .Field(name) { source.fill = .Some(find_column(data, name, "${path}.fill")?) }
-    if mark.group is .Some(name) { source.group = .Some(find_column(data, name, "${path}.group")?) }
+    for channel in values {
+        source.values.push(find_field(data, channel, sanguine.reader.join(path, other))?)
+    }
+    if mark.fill is .Field(name) {
+        source.fill = .Some(find_column(data, name, sanguine.reader.join(path, "fill"))?)
+    }
+    if mark.group is .Some(name) {
+        source.group = .Some(find_column(data, name, sanguine.reader.join(path, "group"))?)
+    }
     source
 }
 
@@ -391,7 +430,9 @@ priv fn read_channel_value(
         .Text(text) => {
             let time: Option<f64> = .None
             if track.kind is .Time { time = sanguine.date.parse(text) }
-            if time.is_none() { fail refuse(path, "'${text}' is not a number") }
+            if time.is_none() {
+                fail sanguine.reader.refuse_about(path, "'{}' is not a number", text)
+            }
             time
         }
         .Field(name) => {
@@ -457,7 +498,9 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
         if is_above { above[at] = from + length; outer_above[at] = i + 1 }
         else { below[at] = from + length; outer_below[at] = i + 1 }
     }
-    move_baselines(chart, mut plan, above, width)
+    let has_moved = false
+    for mark in chart.marks { if mark.offset is .Center | .Wiggle { has_moved = true } }
+    if has_moved { move_baselines(chart, mut plan, above, width) }
     assert totals.len() == above.len()
 }
 
@@ -524,7 +567,7 @@ priv fn wiggle(plan: Plan, s: u64, width: u64, mut shifts: Vec<f64>) {
 }
 
 /// Returns a key for a position. Equal numbers have equal keys.
-priv fn key_of(value: f64) -> str { "${(value + 0.0).to_bits()}" }
+priv fn key_of(value: f64) -> str { sanguine.text.count((value + 0.0).to_bits()) }
 
 priv fn find_field(
     data: sanguine.table.Table, channel: sanguine.chart.Channel, path: str,
@@ -540,7 +583,7 @@ pub fn find_column(
 ) -> u64 fails { sanguine.Error } {
     let .Some(column) = data.find(name) else {
         let names = std.text.join(data.names().to_vec(), ", ")
-        fail refuse(path, "no column '${name}', the data has: ${names}")
+        fail sanguine.reader.refuse_both(path, "no column '{}', the data has: {}", name, names)
     }
     assert column < data.names().len
     column
@@ -554,8 +597,8 @@ pub fn read_number(
         .Number(value) => .Some(value),
         .Text(text) => {
             let name = data.names()[column]
-            let where = "row ${row + 1} has '${text}'"
-            fail refuse(path, "column '${name}' needs numbers, ${where}")
+            let where = sanguine.text.fill("row {} has '{}'", sanguine.text.count(row + 1), text)
+            fail sanguine.reader.refuse_both(path, "column '{}' needs numbers, {}", name, where)
         }
     }
 }
@@ -575,7 +618,6 @@ priv fn plain_text(value: f64) -> str {
     out.to_str() ?? ""
 }
 
-priv fn refuse(path: str, message: str) -> sanguine.Error {
-    assert !message.is_empty()
-    sanguine.Error { path: path.clone(), message: message.clone() }
+priv fn refuse(path: str, message: [u8]) -> sanguine.Error {
+    sanguine.reader.refuse(path, message)
 }

@@ -1,10 +1,9 @@
 namespace sanguine.chart
 
-/// The keys of a chart.
-pub const KEYS: [str; 18] = [
-    "axes", "color_order", "colors", "data", "events", "height", "legend", "margin", "marks",
-    "radius", "subtitle", "summary", "sync", "theme", "title", "tooltip", "width", "zoom",
-]
+/// The keys of a chart. The compiler joins the two parts.
+pub const KEYS: str = "${FRAME_KEYS} data events marks sync theme zoom"
+priv const FRAME_KEYS: str =
+    "axes color_order colors height legend margin radius subtitle summary title tooltip width"
 
 /// The largest distance of a pixel option.
 priv const PX_MAX: f64 = 4096.0
@@ -79,7 +78,7 @@ priv fn read_corners(r: sanguine.reader.Reader) -> Corners fails { sanguine.Erro
         let all = r.number("radius", 0.0, RADIUS_MAX)? ?? 0.0
         return Corners { bar: .Some(all), card: .Some(all) }
     }
-    let own = sanguine.reader.Reader.open(value, "radius", ["bar", "card"])?
+    let own = sanguine.reader.Reader.open(value, "radius", "bar card")?
     Corners {
         bar: own.number("bar", 0.0, RADIUS_MAX)?,
         card: own.number("card", 0.0, RADIUS_MAX)?,
@@ -92,17 +91,17 @@ priv fn read_colors(
 ) -> Vec<sanguine.paint.Ink> fails { sanguine.Error } {
     let .Some(items) = r.list("colors")? else { return [] }
     if items.is_empty() || items.len() > COLORS_MAX {
-        fail r.refuse("colors", "a chart has 1 to ${COLORS_MAX} colors")
+        fail r.refuse_count("colors", "a chart has 1 to {} colors", COLORS_MAX)
     }
     let inks: Vec<sanguine.paint.Ink> = []
     for i in 0..items.len() {
-        let key = "colors[${i}]"
+        let key = sanguine.text.fill("colors[{}]", sanguine.text.count(i))
         if items[i] is .Str { value: text } {
             let color = sanguine.paint.read_color(r, key, text)?
             inks.push(.{ light: color, dark: color })
             continue
         }
-        let own = sanguine.reader.Reader.open(items[i], r.place(key), ["color", "dark"])?
+        let own = sanguine.reader.Reader.open(items[i], r.place(key), "color dark")?
         inks.push(sanguine.paint.read_ink(own)?)
     }
     assert inks.len() == items.len()
@@ -129,7 +128,7 @@ priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
         }
         return Margin { top: all, right: all, bottom: all, left: all }
     }
-    let r = sanguine.reader.Reader.open(value, "margin", ["bottom", "left", "right", "top"])?
+    let r = sanguine.reader.Reader.open(value, "margin", "bottom left right top")?
     Margin {
         top: r.number("top", 0.0, PX_MAX)? ?? 0.0,
         right: r.number("right", 0.0, PX_MAX)? ?? 0.0,
@@ -147,7 +146,7 @@ pub fn read_mark_list(
     }
     if items.is_empty() { fail r.refuse("marks", "a chart needs one mark or more") }
     if items.len() > MARKS_MAX {
-        fail r.refuse("marks", "a chart holds ${MARKS_MAX} marks or fewer")
+        fail r.refuse_count("marks", "a chart holds {} marks or fewer", MARKS_MAX)
     }
     items
 }
@@ -157,15 +156,17 @@ priv fn read_marks(
 ) -> Vec<Mark> fails { sanguine.Error } {
     let items = read_mark_list(r)?
     let marks: Vec<Mark> = []
-    for i in 0..items.len() { marks.push(read_mark(items[i], "marks[${i}]", mut textures)?) }
+    for i in 0..items.len() {
+        marks.push(read_mark(items[i], sanguine.chart.path_of(i), mut textures)?)
+    }
     marks
 }
 
 /// Keys that every mark accepts.
-priv const COMMON: [str; 15] = [
-    "along", "axis", "data", "fill", "format", "layer", "name", "offset", "type", "x", "x1", "x2",
-    "y", "y1", "y2",
-]
+priv const COMMON: str = "along axis data fill format layer name offset type x x1 x2 y y1 y2"
+
+/// Keys that every mark with a shape accepts.
+priv const SHAPED: str = "${COMMON} ${sanguine.paint.KEYS}"
 
 /// Keys that hold code in TypeScript. A file cannot hold it, and neither can a request.
 priv const CODE: [str; 2] = ["shape", "style"]
@@ -175,26 +176,25 @@ pub fn refuse_code(value: std.json.Value, path: str) fails { sanguine.Error } {
     for key in CODE {
         if value.get_view(key).is_none() { continue }
         let reason = "holds code. Only render, mount, and React take it"
-        fail sanguine.reader.refuse("${path}.${key}", "${key} ${reason}")
+        fail sanguine.reader.refuse_both(sanguine.reader.join(path, key), "{} {}", key, reason)
     }
 }
 
-/// Returns the keys that belong to one kind of mark.
-priv fn own_keys(kind: str) -> Option<Vec<str>> {
-    match kind {
-        "area" => .Some(["connect", "curve", "label", "line", "points", "stack"]),
-        "bar" => .Some([
-            "background", "gap", "group", "label", "min_length", "radius", "size", "stack", "width",
-        ]),
-        "cell" => .Some(["label"]),
-        "dot" => .Some(["label", "size", "size_range", "symbol"]),
-        "line" => .Some(["connect", "curve", "label", "points", "stack"]),
-        "rule" => .Some(["align", "cap", "label"]),
-        "text" => .Some([
-            "anchor", "at", "background", "dx", "dy", "max_width", "position", "rotate", "text",
-        ]),
-        _ => .None,
-    }
+/// The keys of each kind of mark.
+priv const MARK_KEYS: [(str, str); 7] = [
+    ("area", "${SHAPED} connect curve label line points stack"),
+    ("bar", "${SHAPED} background gap group label min_length radius size stack width"),
+    ("cell", "${SHAPED} label"),
+    ("dot", "${SHAPED} label size size_range symbol"),
+    ("line", "${SHAPED} connect curve label points stack"),
+    ("rule", "${SHAPED} align cap label"),
+    ("text", "${COMMON} anchor at background dx dy max_width position rotate text"),
+]
+
+/// Returns the keys of one kind of mark.
+priv fn keys_of(kind: str) -> Option<str> {
+    for row in MARK_KEYS { if row.0 == kind { return .Some(row.1.clone()) } }
+    .None
 }
 
 /// Reads one mark, and adds its texture to `textures`.
@@ -203,13 +203,11 @@ pub fn read_mark(
 ) -> Mark fails { sanguine.Error } {
     let name = ""
     if value.get_view("type") is .Some(.Str { value: found }) { name = found.clone() }
-    let .Some(keys) = own_keys(name) else {
+    let .Some(keys) = keys_of(name) else {
         let list = "area, bar, cell, dot, line, rule, or text"
-        let reason = "'${name}' is not a mark of this library, use ${list}"
-        fail sanguine.reader.refuse("${path}.type", reason)
+        let reason = "'{}' is not a mark of this library, use {}"
+        fail sanguine.reader.refuse_both(sanguine.reader.join(path, "type"), reason, name, list)
     }
-    for key in COMMON { keys.push(key.clone()) }
-    if name != "text" { for key in sanguine.paint.KEYS { keys.push(key.clone()) } }
     refuse_code(value, path)?
     let r = sanguine.reader.Reader.open(value, path, keys)?
     let mark = Mark.new(read_kind(r, name)?)
@@ -261,14 +259,14 @@ priv fn read_line(r: sanguine.reader.Reader) -> Line fails { sanguine.Error } {
     let line = Line { connect: r.flag("connect")? ?? false }
     if r.json("curve") is .Some(.Object { .. }) {
         let .Some(value) = r.json("curve") else { return line }
-        let own = sanguine.reader.Reader.open(value, r.place("curve"), ["tension", "type"])?
+        let own = sanguine.reader.Reader.open(value, r.place("curve"), "tension type")?
         if own.text("type")? != Option.Some("cardinal") {
             fail own.refuse("type", "only cardinal has a tension")
         }
         line.curve = .Some(.Cardinal(own.number("tension", 0.0, 1.0)? ?? 0.0))
     } else if r.text("curve")? is .Some(name) {
         let .Some(curve) = sanguine.curve.Curve.from_name(name) else {
-            fail r.refuse("curve", "'${name}' is not a curve, use linear, monotone, or step")
+            fail r.refuse_about("curve", "'{}' is not a curve, use linear, monotone, or step", name)
         }
         line.curve = .Some(curve)
     }
@@ -292,7 +290,7 @@ priv fn read_dot(r: sanguine.reader.Reader) -> Dot fails { sanguine.Error } {
     if r.text("symbol")? is .Some(name) {
         let .Some(symbol) = Symbol.from_name(name) else {
             let list = "circle, cross, diamond, square, star, triangle, or wye"
-            fail r.refuse("symbol", "expected ${list}")
+            fail r.refuse_about("symbol", "expected {}", list)
         }
         dot.symbol = .Some(symbol)
     }
@@ -320,9 +318,9 @@ priv fn read_label(r: sanguine.reader.Reader) -> Option<Label> fails { sanguine.
         .Some(.Str { value }) => .Some(Label { text: value.clone() }),
         .Some(.Object { .. }) => {
             let .Some(value) = r.json("label") else { return .None }
-            let own = sanguine.reader.Reader.open(value, r.place("label"), [
-                "anchor", "background", "dx", "dy", "position", "rotate", "text",
-            ])?
+            let own = sanguine.reader.Reader.open(
+                value, r.place("label"), "anchor background dx dy position rotate text",
+            )?
             let label = read_label_options(own)?
             label.text = own.text("text")? ?? ""
             .Some(label)
@@ -354,7 +352,7 @@ priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.
 priv fn read_background(r: sanguine.reader.Reader) -> Option<f64> fails { sanguine.Error } {
     if r.json("background") is .Some(.Object { .. }) {
         let .Some(value) = r.json("background") else { return .None }
-        let own = sanguine.reader.Reader.open(value, r.place("background"), ["opacity"])?
+        let own = sanguine.reader.Reader.open(value, r.place("background"), "opacity")?
         return .Some(own.number("opacity", 0.0, 1.0)? ?? 1.0)
     }
     if r.flag("background")? ?? false { .Some(1.0) } else { .None }
@@ -402,7 +400,7 @@ priv fn read_stack(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.E
 }
 
 priv fn read_channels(
-    r: sanguine.reader.Reader, key: str,
+    r: sanguine.reader.Reader, key: [u8],
 ) -> Vec<Channel> fails { sanguine.Error } {
     if r.json(key) is .Some(.List { items }) {
         let channels: Vec<Channel> = []
@@ -418,7 +416,7 @@ priv fn read_channels(
 
 /// Reads a field, a number, or a fixed name.
 pub fn read_channel(
-    r: sanguine.reader.Reader, key: str,
+    r: sanguine.reader.Reader, key: [u8],
 ) -> Option<Channel> fails { sanguine.Error } {
     match r.json(key) {
         .None => .None,
@@ -432,7 +430,7 @@ pub fn read_channel(
         }
         .Some(.Object { .. }) => {
             let .Some(value) = r.json(key) else { return .None }
-            let own = sanguine.reader.Reader.open(value, r.place(key), ["value"])?
+            let own = sanguine.reader.Reader.open(value, r.place(key), "value")?
             let .Some(text) = own.text("value")? else { fail own.refuse("value", "expected text") }
             .Some(.Text(text))
         }
@@ -446,13 +444,13 @@ pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
         .None => .Auto,
         .Some(.Str { value }) => {
             if value.starts_with("#") {
-                fail r.refuse("fill", "a color is an object: {\"color\": \"${value}\"}")
+                fail r.refuse_about("fill", "a color is an object: {\"color\": \"{}\"}", value)
             }
             .Field(value.clone())
         }
         .Some(.Object { .. }) => {
             let .Some(value) = r.json("fill") else { return .Auto }
-            let keys = ["color", "dark", "gradient", "pattern", "series"]
+            let keys = "color dark gradient pattern series"
             let own = sanguine.reader.Reader.open(value, r.place("fill"), keys)?
             if own.number("series", 0.0, 63.0)? is .Some(index) { return .Series(index.to_u64()) }
             // A texture alone keeps the color that the theme picks.

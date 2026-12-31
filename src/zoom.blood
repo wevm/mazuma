@@ -136,11 +136,13 @@ priv fn find_edge(
         .Text(text) => {
             if track.kind is .Category {
                 if track.names.find(text) is .Some(at) { return at.to_f64() }
-                fail refuse("zoom.range", "'${text}' is not a name on this axis")
+                fail sanguine.reader.refuse_about(
+                    "zoom.range", "'{}' is not a name on this axis", text,
+                )
             }
             if track.kind is .Time && sanguine.date.parse(text) is .Some(time) { return time }
             let wanted = if track.kind is .Time { "date" } else { "number" }
-            fail refuse("zoom.range", "'${text}' is not a ${wanted}")
+            fail sanguine.reader.refuse_both("zoom.range", "'{}' is not a {}", text, wanted)
         }
     }
 }

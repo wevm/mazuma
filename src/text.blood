@@ -42,6 +42,28 @@ priv const OTHER: f64 = 680.0
 /// Letters that fill a square, such as Chinese and emoji.
 priv const WIDE: f64 = 1050.0
 
+/// Returns a whole number as a text.
+@inline(never)
+pub fn count(number: u64) -> str { "${number}" }
+
+/// Writes a name in place of the first `{}` in a template, and `other` in place of the second. The
+/// compiler writes 300 bytes of WebAssembly for a text with values in it, and 20 for this call.
+@inline(never)
+pub fn fill(template: [u8], name: str, other: str = "") -> str {
+    assert template.len >= 2
+    let out = std.bytes.Bytes.new()
+    let start: u64 = 0
+    for i in 1..template.len {
+        if template[i - 1] != '{' || template[i] != '}' { continue }
+        out.push_bytes(template[start..i - 1])
+        out.push_str(if start == 0 { name } else { other })
+        start = i + 1
+    }
+    assert start > 0
+    out.push_bytes(template[start..])
+    out.to_str() ?? ""
+}
+
 /// Returns the width of a line in pixels.
 pub fn width(line: str, face: Face) -> f64 {
     assert face.size > 0.0
@@ -64,7 +86,7 @@ pub fn fit(line: str, face: Face, limit_px: f64) -> str {
         end += scalar_len(scalar)
     }
     assert end <= line.len()
-    if end == 0 { "" } else { "${line[0..end].trim()}…" }
+    if end == 0 { "" } else { fill("{}…", line[0..end].trim()) }
 }
 
 /// Returns the lines of a text that continues below when it is too wide. A single word stays whole.
@@ -78,7 +100,7 @@ pub fn wrap(line: str, face: Face, limit_px: f64) -> Vec<str> {
     let used = 0.0
     let kept = 0.0
     // The space at the end closes the last word.
-    for scalar in "${line} ".chars() {
+    for scalar in fill("{} ", line).chars() {
         if scalar == ' ' {
             // The text before this space is one word longer than the last one that fits.
             if last > start && used * face.size / 1000.0 > limit_px {
@@ -103,7 +125,9 @@ priv fn advance(scalar: u32, face: Face) -> f64 {
     let is_square = scalar >= 0x1100 && scalar != 0x2026 && !(scalar >= 0x1E00 && scalar < 0x2E80)
     if is_square { return WIDE }
     match face.letters {
-        .Fixed(em) => if scalar < 32 { 0.0 } else { em * 1000.0 },
+        .Fixed(em) => {
+            if scalar < 32 { 0.0 } else { em * 1000.0 }
+        }
         .Scaled(factor) => letter_width(scalar, face.weight) * factor,
     }
 }

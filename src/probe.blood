@@ -147,7 +147,8 @@ priv fn find_entries(
             // The bars of a mark come after its backdrops, in the order of the entries.
             while next < items.1 && !(scene.items[next] is .Bar(_)) { next += 1 }
             // A bar outside a range has no item.
-            if base.is_cut && !is_bar_of(scene, next, items.1, entry) { continue }
+            let is_cut = base.is_cut
+            if is_cut && !is_bar_of(scene, next, items.1, entry) { continue }
             assert next < items.1
             item = .Some(next)
             if scene.items[next] is .Bar(bar) {
@@ -159,7 +160,9 @@ priv fn find_entries(
         let .Some(value) = entry.value else { continue }
         let text = format.label(value, places)
         if entry.is_range {
-            text = "${format.label(entry.from, places)} to ${format.label(entry.to, places)}"
+            text = sanguine.text.fill(
+                "{} to {}", format.label(entry.from, places), format.label(entry.to, places),
+            )
         }
         if !is_bar && !holds(scene.plot, at) { item = .None }
         let along = across.px(entry.base)
@@ -189,7 +192,9 @@ priv fn is_bar_of(scene: sanguine.scene.Scene, i: u64, end: u64, entry: Entry) -
 pub fn read_format(
     chart: sanguine.chart.Chart, plan: Plan, m: u64,
 ) -> sanguine.number.Format fails { sanguine.Error } {
-    let own = parse_format(chart.marks[m].format, "marks[${m}].format")?
+    let own = parse_format(
+        chart.marks[m].format, sanguine.reader.join(sanguine.chart.path_of(m), "format"),
+    )?
     own ?? value_format(plan, value_track(plan.places[m]))?
 }
 
@@ -261,7 +266,13 @@ priv fn describe_spot(
         if spot.value is .Some(value) {
             reading.text = format.label(value, place.decimals)
         }
-        let title = if y.is_empty() { x } else if x.is_empty() { y } else { "${x}, ${y}" }
+        let title = if y.is_empty() {
+            x
+        } else if x.is_empty() {
+            y
+        } else {
+            sanguine.text.fill("{}, {}", x, y)
+        }
         return Found { along, title, value: center, readings: [reading] }
     }
     if is_shared {

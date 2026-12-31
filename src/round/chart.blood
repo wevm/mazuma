@@ -11,7 +11,7 @@ pub const LINKS_MAX: u64 = 20_000
 pub const DEPTH_MAX: u64 = 32
 
 /// The marks that this library draws in addition to those of the core.
-pub const KINDS: [str; 5] = ["arc", "flow", "funnel", "needle", "tree"]
+pub const KINDS: str = "arc flow funnel needle tree"
 
 /// The place of a label in a slice, in a ring, or in a stage.
 @derive(Copy, Eq)

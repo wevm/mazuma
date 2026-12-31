@@ -97,8 +97,10 @@ priv const NAMED: [Named; 7] = [
     .{ name: "waves", size: 8.0, path: "M0 4Q2 1 4 4T8 4", line: .Some(1.5) },
 ]
 
+priv const NAMES: str = std.text.join([known.name.clone() for known in NAMED], " ")
+
 /// The keys that describe the paint of a mark, beside `fill`.
-pub const KEYS: [str; 6] = ["dash", "ends", "fill_opacity", "opacity", "stroke", "stroke_width"]
+pub const KEYS: str = "dash ends fill_opacity opacity stroke stroke_width"
 
 /// Reads the keys of a mark, and adds its texture to `textures`.
 @inline(never)
@@ -123,17 +125,17 @@ pub fn Look.read(
         }
     }
     if r.json("stroke") is .Some(value) {
-        let own = sanguine.reader.Reader.open(value, r.place("stroke"), ["color", "dark"])?
+        let own = sanguine.reader.Reader.open(value, r.place("stroke"), "color dark")?
         look.stroke = .Some(read_ink(own)?)
     }
-    if r.choice("ends", ["flat", "round"])? is .Some(place) {
+    if r.choice("ends", "flat round")? is .Some(place) {
         look.ends = if place == 0 { .Flat } else { .Round }
     }
     look
 }
 
 /// Reads the lengths of a dash and of the space after it.
-pub fn read_dash(r: sanguine.reader.Reader, key: str) -> (f64, f64) fails { sanguine.Error } {
+pub fn read_dash(r: sanguine.reader.Reader, key: [u8]) -> (f64, f64) fails { sanguine.Error } {
     let expected = "expected two lengths from 0 to 100 pixels, such as [4, 3]"
     let items = r.list(key)? ?? []
     if items.len() != 2 { fail r.refuse(key, expected) }
@@ -159,7 +161,7 @@ pub fn read_ink(r: sanguine.reader.Reader) -> Ink fails { sanguine.Error } {
 
 /// Reads `#RRGGBB`.
 pub fn read_color(
-    r: sanguine.reader.Reader, key: str, text: str,
+    r: sanguine.reader.Reader, key: [u8], text: str,
 ) -> u32 fails { sanguine.Error } {
     let .Some(color) = parse_color(text) else {
         fail r.refuse(key, "expected a color such as \"#0088FF\"")
@@ -184,8 +186,9 @@ priv fn parse_color(text: str) -> Option<u32> {
 priv fn read_texture(r: sanguine.reader.Reader) -> Option<Texture> fails { sanguine.Error } {
     let .Some(fill) = r.json("fill") else { return .None }
     if !(fill is .Object { .. }) { return .None }
-    let keys = ["color", "dark", "gradient", "pattern", "series"]
+    let keys = "color dark gradient pattern series"
     let own = sanguine.reader.Reader.open(fill, r.place("fill"), keys)?
+    if own.json("gradient").is_none() && own.json("pattern").is_none() { return .None }
     let has_gradient = own.json("gradient").is_some()
     if has_gradient && own.json("pattern").is_some() {
         fail own.refuse("pattern", "a fill has a gradient or a pattern, and not both")
@@ -203,10 +206,10 @@ pub fn read_pattern(r: sanguine.reader.Reader) -> Option<Pattern> fails { sangui
             if known.name != name { continue }
             return .Some(.{ size: known.size, path: known.path.clone(), line: known.line })
         }
-        let names = sanguine.reader.list([known.name.clone() for known in NAMED])
-        fail r.refuse("pattern", "'${name}' is not a pattern, expected one of: ${names}")
+        let names = sanguine.reader.list(NAMES)
+        fail r.refuse_both("pattern", "'{}' is not a pattern, expected one of: {}", name, names)
     }
-    let own = sanguine.reader.Reader.open(value, r.place("pattern"), ["line", "path", "size"])?
+    let own = sanguine.reader.Reader.open(value, r.place("pattern"), "line path size")?
     let path = own.text("path")? ?? ""
     if !is_outline(path) {
         fail own.refuse("path", "expected the commands and the numbers of an SVG path, M first")
@@ -233,20 +236,22 @@ priv const COMMANDS: str = "MmLlHhVvCcSsQqTtAaZz0123456789., -"
 priv fn read_gradient(r: sanguine.reader.Reader) -> Gradient fails { sanguine.Error } {
     let .Some(value) = r.json("gradient") else { fail r.refuse("gradient", "expected an object") }
     let place = r.place("gradient")
-    let own = sanguine.reader.Reader.open(value, place, ["angle", "space", "stops"])?
+    let own = sanguine.reader.Reader.open(value, place, "angle space stops")?
     let spaces: [Space; 3] = [.Mark, .Plot, .Data]
-    let space = spaces[own.choice("space", ["mark", "plot", "data"])? ?? 0]
+    let space = spaces[own.choice("space", "mark plot data")? ?? 0]
     let angle = own.number("angle", -360.0, 360.0)?
     if space is .Data && angle.is_some() {
         fail own.refuse("angle", "a gradient over the data follows its axis, so it has no angle")
     }
     let items = own.list("stops")? ?? []
     if items.len() < 2 || items.len() > STOPS_MAX {
-        fail own.refuse("stops", "a gradient has 2 to ${STOPS_MAX} stops")
+        fail own.refuse_count("stops", "a gradient has 2 to {} stops", STOPS_MAX)
     }
     let stops: Vec<Stop> = []
     for i in 0..items.len() {
-        let stop = read_stop(items[i], "${place}.stops[${i}]", space)?
+        let stop = read_stop(
+            items[i], sanguine.text.fill("{}.stops[{}]", place, sanguine.text.count(i)), space,
+        )?
         if i > 0 && stop.at < stops[i - 1].at {
             fail own.refuse("stops", "each stop lies at the place of the last one or after it")
         }

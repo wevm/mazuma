@@ -110,7 +110,8 @@ pub fn place_legend(
         let base = middle + style.size * 0.35
         let room = limit - width - 6.0
         let name = sanguine.text.fit(style.words(plan.series[i].name), style.face(), room)
-        if sample is .Ramp { place_ramp(plan, i, x, middle, name, theme, mut scene); continue }
+        let is_ramp = sample is .Ramp
+        if is_ramp { place_ramp(plan, i, x, middle, name, theme, mut scene); continue }
         // A line shows the symbol at its end, and the legend repeats it.
         let shown = sample
         if sample is .Line { shown = sanguine.scene.Sample.Dot(plan.series[i].symbol(i)) }

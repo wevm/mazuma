@@ -62,11 +62,11 @@ pub fn write_picture(
     push_head(mut out, chart, theme, look, own.0)
     push_style(mut out, own.1, chart)
     out.push_bytes(sanguine.svg.write(picture.drawing, look))
-    out.push_str("<script type=\"application/json\">")
+    sanguine.svg.put(mut out, "<script type=\"application/json\">")
     out.push_bytes(write_data(chart, theme, picture, look))
-    out.push_str("</script>")
+    sanguine.svg.put(mut out, "</script>")
     push_parts(mut out, picture.scene)
-    out.push_str("</div>")
+    sanguine.svg.put(mut out, "</div>")
     out
 }
 
@@ -76,28 +76,28 @@ priv fn push_head(
     look: sanguine.svg.Appearance, name: str,
 ) {
     assert chart.width > 0.0
-    out.push_str("<div class=\"sanguine")
-    if !name.is_empty() { out.push_str(" ${name}") }
-    out.push_str("\" style=\"color-scheme:")
+    sanguine.svg.put(mut out, "<div class=\"sanguine")
+    if !name.is_empty() { sanguine.svg.put(mut out, " "); out.push_str(name) }
+    sanguine.svg.put(mut out, "\" style=\"color-scheme:")
     out.push_str(match look { .Auto => "light dark", .Light => "light", .Dark => "dark" })
-    out.push_str(";--sg-radius:")
+    sanguine.svg.put(mut out, ";--sg-radius:")
     sanguine.number.push_px(mut out, theme.tooltip.radius ?? theme.card.radius)
-    out.push_str("px")
+    sanguine.svg.put(mut out, "px")
     if !chart.is_fluid {
-        out.push_str(";max-width:100%;width:")
+        sanguine.svg.put(mut out, ";max-width:100%;width:")
         sanguine.number.push_px(mut out, chart.width)
-        out.push_str("px")
+        sanguine.svg.put(mut out, "px")
     }
-    out.push_str("\">")
+    sanguine.svg.put(mut out, "\">")
 }
 
 /// Appends the parts that a client moves. They stay invisible and silent without one.
 priv fn push_parts(mut out: std.bytes.Bytes, scene: sanguine.scene.Scene) {
-    out.push_str("<svg class=\"sg-cursor\" aria-hidden=\"true\" viewBox=\"0 0 ")
+    sanguine.svg.put(mut out, "<svg class=\"sg-cursor\" aria-hidden=\"true\" viewBox=\"0 0 ")
     sanguine.number.push_px(mut out, scene.width)
     out.push_byte(' ')
     sanguine.number.push_px(mut out, scene.height)
-    out.push_str("\"><path class=\"sg-veil\" d=\"")
+    sanguine.svg.put(mut out, "\"><path class=\"sg-veil\" d=\"")
     let veil: Option<sanguine.scene.Rect> = .None
     if scene.probe is .Some(probe) { veil = probe.veil }
     if veil is .Some(area) {
@@ -106,11 +106,11 @@ priv fn push_parts(mut out: std.bytes.Bytes, scene: sanguine.scene.Scene) {
         push_corner(mut out, 'V', area.y + area.height, .None)
         push_corner(mut out, 'H', area.x, .None)
     }
-    out.push_str("\"/><path class=\"sg-band\"/><path class=\"sg-line\"/>")
+    sanguine.svg.put(mut out, "\"/><path class=\"sg-band\"/><path class=\"sg-line\"/>")
     out.push_str(if veil.is_some() { "<g/>" } else { "<g class=\"sg-ring\"/>" })
-    out.push_str("<g class=\"sg-points\"/></svg>")
-    out.push_str("<div class=\"sg-panel\" aria-hidden=\"true\"></div>")
-    out.push_str("<div class=\"sg-voice\" aria-live=\"polite\"></div>")
+    sanguine.svg.put(mut out, "<g class=\"sg-points\"/></svg>")
+    sanguine.svg.put(mut out, "<div class=\"sg-panel\" aria-hidden=\"true\"></div>")
+    sanguine.svg.put(mut out, "<div class=\"sg-voice\" aria-live=\"polite\"></div>")
 }
 
 /// Appends one step of an outline.

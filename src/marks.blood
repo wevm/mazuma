@@ -14,7 +14,9 @@ priv fn place_mark(
         .Dot(dot) => { place_dots(chart, plan, m, dot, frame, theme, mut scene)? }
         .Line(options) => { place_lines(chart, plan, m, options, false, frame, theme, mut scene)? }
         .Rule(options) => { place_rules(chart, plan, m, options, frame, theme, mut scene)? }
-        .Text(_) => { place_texts(chart, plan, m, frame, theme, mut scene)? }
+        .Text(_) => {
+            place_texts(chart, plan, m, frame, theme, mut scene)?
+        }
     }
 }
 

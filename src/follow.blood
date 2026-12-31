@@ -10,7 +10,7 @@ priv fn find_axis(
         if !is_read(chart.marks[m]) { continue }
         if plan.tracks[base_track(plan.places[m])].options.name == name { return .Some(m) }
     }
-    fail refuse("tooltip.axis", "'${name}' is not the base axis of a mark")
+    fail sanguine.reader.refuse_about("tooltip.axis", "'{}' is not the base axis of a mark", name)
 }
 
 /// Returns the position of each row on an axis in units of the data, or NaN for a row without one.

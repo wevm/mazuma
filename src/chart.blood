@@ -408,6 +408,12 @@ pub struct Chart {
 /// Returns a mark without positions.
 pub fn Mark.new(move kind: Kind) -> Mark { Mark { kind } }
 
+/// Returns the place of a mark in the chart file, for a mistake in it.
+@inline(never)
+pub fn path_of(mark: u64) -> str {
+    sanguine.text.fill("marks[{}]", sanguine.text.count(mark))
+}
+
 /// Returns the axis with a name.
 pub fn Chart.axis(chart: Chart, name: str) -> Option<u64> {
     for i in 0..chart.axes.len() { if chart.axes[i].name == name { return .Some(i) } }

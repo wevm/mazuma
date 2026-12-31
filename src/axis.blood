@@ -172,7 +172,7 @@ priv fn keep_labels(
         spans.push(taken.span(at, boxes[i]))
     }
     match track.options.labeling {
-        .All => { for i in 0..count { kept[i] = (first + i) % step == 0 } }
+        .All => { kept = [(first + i) % step == 0 for i in 0..count] }
         // Names shorten later, so the ones that a short list keeps always fit.
         .Auto | .Start | .Wrap => {
             for i in 0..count {

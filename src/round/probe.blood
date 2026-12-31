@@ -143,9 +143,15 @@ priv fn polar_stops(
         }
         let text = format.label(value, places)
         if entry.is_range {
-            text = "${format.label(entry.from, places)} to ${format.label(entry.to, places)}"
+            text = sanguine.text.fill(
+                "{} to {}", format.label(entry.from, places), format.label(entry.to, places),
+            )
         }
-        let key = if is_shared { "${entry.key}" } else { "${i}" }
+        let key = if is_shared {
+            sanguine.text.count(entry.key)
+        } else {
+            sanguine.text.count(i)
+        }
         let place = index.place(key)
         if place == stops.len() {
             let title = sanguine.layout.position_name(base, entry.base)
@@ -184,6 +190,14 @@ priv fn corner_of(path: [sanguine.curve.Segment], corner: u64) -> sanguine.curve
     .{ x: 0.0, y: 0.0 }
 }
 
+/// Returns one name for a mark, a series, and a row.
+priv fn name_dot(mark: u64, series: u64, row: u64) -> str {
+    let owner = sanguine.text.fill(
+        "{} {}", sanguine.text.count(mark), sanguine.text.count(series),
+    )
+    sanguine.text.fill("{} {}", owner, sanguine.text.count(row))
+}
+
 /// Returns the item of each value: its bar, or the dot of its line.
 priv fn item_places(plan: sanguine.layout.Plan, scene: Scene) -> Vec<Option<u64>> {
     let found = Vec.filled<Option<u64>>(plan.entries.len(), .None)
@@ -202,7 +216,7 @@ priv fn item_places(plan: sanguine.layout.Plan, scene: Scene) -> Vec<Option<u64>
             }
             .Plain(.Dot(dot)) => {
                 let .Some(series) = dot.series else { continue }
-                let at = dots.place("${dot.mark} ${series} ${dot.row}")
+                let at = dots.place(name_dot(dot.mark, series, dot.row))
                 if at == dot_items.len() { dot_items.push(i) } else { dot_items[at] = i }
             }
             .Plain(.Path(path)) => { paths[path.mark * width + path.series] = .Some(i) }
@@ -212,7 +226,7 @@ priv fn item_places(plan: sanguine.layout.Plan, scene: Scene) -> Vec<Option<u64>
     for i in 0..plan.entries.len() {
         let entry = plan.entries[i]
         if found[i].is_some() || entry.value.is_none() { continue }
-        found[i] = if dots.find("${entry.mark} ${entry.series} ${entry.row}") is .Some(dot) {
+        found[i] = if dots.find(name_dot(entry.mark, entry.series, entry.row)) is .Some(dot) {
             .Some(dot_items[dot])
         } else { paths[entry.mark * width + entry.series] }
     }

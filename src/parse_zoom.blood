@@ -2,9 +2,7 @@
 namespace sanguine.chart
 
 /// The keys of the options for zoom.
-priv const ZOOM_KEYS: [str; 8] = [
-    "axis", "brush", "by", "drag", "range", "refit", "reset", "snap",
-]
+priv const ZOOM_KEYS: str = "axis brush by drag range refit reset snap"
 
 /// Reads `true`, or the options for zoom.
 pub fn read_zoom(r: sanguine.reader.Reader) -> Option<Zoom> fails { sanguine.Error } {
@@ -13,13 +11,13 @@ pub fn read_zoom(r: sanguine.reader.Reader) -> Option<Zoom> fails { sanguine.Err
     let own = sanguine.reader.Reader.open(value, "zoom", ZOOM_KEYS)?
     let zoom = Zoom {
         has_brush: own.flag("brush")? ?? false,
-        is_pan: own.choice("drag", ["pan", "select"])? == Option.Some(0),
+        is_pan: own.choice("drag", "pan select")? == Option.Some(0),
         is_refit: own.flag("refit")? ?? true,
         is_snapped: own.flag("snap")? ?? false,
     }
     if own.json("reset") is .Some(.Str { value: words }) { zoom.reset = words.clone() }
     else if own.flag("reset")? == Option.Some(false) { zoom.reset = "" }
-    zoom.ways = match own.choice("axis", ["x", "xy", "y"])? {
+    zoom.ways = match own.choice("axis", "x xy y")? {
         .None => .Auto,
         .Some(0) => .X,
         .Some(1) => .Both,
@@ -65,7 +63,7 @@ priv fn read_ranges(
         }
         return
     }
-    let r = sanguine.reader.Reader.open(value, path, ["x", "y"])?
+    let r = sanguine.reader.Reader.open(value, path, "x y")?
     if r.list("x")? is .Some(items) { zoom.x = .Some(read_range(items, r.place("x"))?) }
     if r.list("y")? is .Some(items) { zoom.y = .Some(read_range(items, r.place("y"))?) }
 }
@@ -98,9 +96,9 @@ pub fn read_sync(r: sanguine.reader.Reader) -> Option<Sync> fails { sanguine.Err
     let sync = Sync {}
     if value is .Str { value: group } { sync.group = group.clone() }
     else {
-        let own = sanguine.reader.Reader.open(value, "sync", ["group", "match", "max_distance"])?
+        let own = sanguine.reader.Reader.open(value, "sync", "group match max_distance")?
         sync.group = own.text("group")? ?? ""
-        sync.reach = match own.choice("match", ["index", "nearest", "value"])? {
+        sync.reach = match own.choice("match", "index nearest value")? {
             .None | .Some(0) => .Index,
             .Some(1) => .Nearest,
             .Some(_) => .Value,

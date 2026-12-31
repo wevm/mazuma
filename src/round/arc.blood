@@ -73,7 +73,9 @@ priv fn place_needle(
     if domain.is_none() && whole > 0.0 { domain = .Some((0.0, whole)) }
     let .Some(ends) = domain else {
         let reason = "a needle needs two ends, or a pie with values"
-        fail sanguine.reader.refuse("marks[${m}].domain", reason)
+        fail sanguine.reader.refuse(
+            sanguine.reader.join(sanguine.chart.path_of(m), "domain"), reason,
+        )
     }
     let circle = needle.circle
     let fit = fit_circle(circle, if circle.center.is_some() { scene.base.plot } else { area })

@@ -23,10 +23,12 @@ pub fn Writer.close(mut w: Writer, bracket: u8) {
     w.is_next = true
 }
 
-pub fn Writer.key(mut w: Writer, name: str) {
-    assert !name.is_empty()
-    w.text(name)
-    w.out.push_byte(':')
+pub fn Writer.key(mut w: Writer, name: [u8]) {
+    assert name.len > 0
+    w.separate()
+    w.out.push_byte('"')
+    sanguine.svg.put(mut w.out, name)
+    sanguine.svg.put(mut w.out, "\":")
     w.is_next = false
 }
 
@@ -50,13 +52,13 @@ pub fn Writer.px(mut w: Writer, value: f64) {
 }
 
 /// Writes one number under a key.
-pub fn Writer.pair(mut w: Writer, name: str, px: f64) {
+pub fn Writer.pair(mut w: Writer, name: [u8], px: f64) {
     w.key(name)
     w.px(px)
 }
 
 /// Writes one text under a key.
-pub fn Writer.word(mut w: Writer, name: str, text: str) {
+pub fn Writer.word(mut w: Writer, name: [u8], text: str) {
     w.key(name)
     w.text(text)
 }
@@ -66,12 +68,12 @@ pub fn Writer.text(mut w: Writer, text: str) {
     w.out.push_byte('"')
     for scalar in text.chars() {
         match scalar {
-            '"' => { w.out.push_str("\\\"") }
-            '\\' => { w.out.push_str("\\\\") }
+            '"' => { sanguine.svg.put(mut w.out, "\\\"") }
+            '\\' => { sanguine.svg.put(mut w.out, "\\\\") }
             _ => {
                 // An HTML element would end at its closing tag, even inside a string.
                 if scalar < 32 || scalar == '<' {
-                    w.out.push_str("\\u")
+                    sanguine.svg.put(mut w.out, "\\u")
                     w.out.push_hex(scalar.to_u64(), 4, .Upper)
                 } else { let _ = w.out.push_scalar(scalar) }
             }

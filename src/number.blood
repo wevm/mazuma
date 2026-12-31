@@ -202,17 +202,18 @@ priv fn Format.wrap(
     assert scale > 0.0
     let digits = std.bytes.Bytes.new()
     digits.push_decimal((value / scale).abs(), places, zeros, f.grouped)
-    let body = digits.to_str() ?? ""
-    let sign = if value < 0.0 && has_digit(body) { "-" } else { "" }
-    "${sign}${f.prefix}${body}${unit}${f.suffix}"
+    let out = std.bytes.Bytes.new()
+    if value < 0.0 && has_digit(digits.view_of()) { out.push_byte('-') }
+    out.push_str(f.prefix)
+    out.push_bytes(digits)
+    out.push_str(unit)
+    out.push_str(f.suffix)
+    out.to_str() ?? ""
 }
 
 /// Returns whether a number still differs from zero after rounding.
-priv fn has_digit(body: str) -> bool {
-    for i in 0..body.len() {
-        let byte = body.byte(i)
-        if byte >= '1' && byte <= '9' { return true }
-    }
+priv fn has_digit(body: [u8]) -> bool {
+    for byte in body { if byte >= '1' && byte <= '9' { return true } }
     false
 }
 
@@ -250,7 +251,7 @@ priv fn std.bytes.Bytes.push_decimal(
 }
 
 priv fn std.bytes.Bytes.push_whole(mut out: std.bytes.Bytes, value: u64, grouped: bool) {
-    let digits = "${value}"
+    let digits = sanguine.text.count(value)
     let count = digits.len()
     assert count > 0
     for i in 0..count {

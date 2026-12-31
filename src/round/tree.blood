@@ -115,7 +115,9 @@ priv fn paint_nodes(
         }
         if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
             let most = sanguine.layout.SERIES_MAX
-            fail sanguine.reader.refuse("marks[${m}]", "a chart holds ${most} series or fewer")
+            fail sanguine.reader.refuse_count(
+                sanguine.chart.path_of(m), "a chart holds {} series or fewer", most,
+            )
         }
     }
     series
@@ -127,7 +129,10 @@ priv fn open_node(tree: Tree, m: u64) -> u64 fails { sanguine.Error } {
     for place in tree.root {
         let below = tree.nodes.children(node)
         if place >= below.len() || !tree.nodes.is_branch(below[place]) {
-            fail sanguine.reader.refuse("marks[${m}].root", "the data has no branch at this place")
+            fail sanguine.reader.refuse(
+                sanguine.reader.join(sanguine.chart.path_of(m), "root"),
+                "the data has no branch at this place",
+            )
         }
         node = below[place]
     }

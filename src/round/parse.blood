@@ -1,9 +1,9 @@
 namespace sanguine.round
 
 /// The keys that each mark of this library accepts, beside its paint.
-priv const COMMON: [str; 8] = ["data", "fill", "format", "label", "layer", "name", "names", "type"]
+priv const COMMON: str = "data fill format label layer name names type"
 
-priv const CIRCLE: [str; 5] = ["center", "end", "inner", "outer", "start"]
+priv const CIRCLE: str = "center end inner outer start"
 
 /// The largest angle in a chart file.
 priv const ANGLE_MAX: f64 = 720.0
@@ -12,8 +12,7 @@ priv const PX_MAX: f64 = 4096.0
 
 /// Reads a chart from a JSON value.
 pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
-    let keys: Vec<str> = sanguine.chart.KEYS.to_vec()
-    keys.push("coordinates")
+    let keys = sanguine.text.fill("{} coordinates", sanguine.chart.KEYS)
     let r = sanguine.reader.Reader.open(value, "", keys)?
     let polar = read_polar(r)?
     let items = sanguine.chart.read_mark_list(r)?
@@ -21,7 +20,7 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
     let marks: Vec<Mark> = []
     let bases: Vec<sanguine.chart.Mark> = []
     for i in 0..items.len() {
-        let path = "marks[${i}]"
+        let path = sanguine.chart.path_of(i)
         let read = if polar.is_some() { read_polar_mark(items[i], path, mut textures)? }
             else { read_mark(r, items[i], path, mut textures)? }
         bases.push(read.0)
@@ -52,11 +51,10 @@ priv fn needs_rows(marks: [Mark], bases: [sanguine.chart.Mark]) -> bool {
 
 priv fn read_polar(r: sanguine.reader.Reader) -> Option<Polar> fails { sanguine.Error } {
     let .Some(value) = r.json("coordinates") else { return .None }
-    let keys: Vec<str> = CIRCLE.to_vec()
-    for key in ["angle", "label_angle", "type"] { keys.push(key.clone()) }
+    let keys = sanguine.text.fill("{} angle label_angle type", CIRCLE)
     let own = sanguine.reader.Reader.open(value, "coordinates", keys)?
     if own.text("type")? != Option.Some("polar") { fail own.refuse("type", "expected polar") }
-    let is_x_angle = own.choice("angle", ["x", "y"])? != Option.Some(1)
+    let is_x_angle = own.choice("angle", "x y")? != Option.Some(1)
     let circle = read_circle(own)?
     // Bars around the center leave a quarter of the circle to their names.
     if !is_x_angle && own.json("end").is_none() { circle.end = circle.start - 270.0 }
@@ -100,9 +98,9 @@ priv fn read_polar_mark(
 ) -> (sanguine.chart.Mark, Mark) fails { sanguine.Error } {
     let kind = kind_of(value)
     if kind == "text" { return read_words(value, path)? }
-    if !sanguine.reader.holds(["area", "bar", "line"], kind) {
-        let reason = "'${kind}' has no polar form, use area, bar, line, or text"
-        fail sanguine.reader.refuse("${path}.type", reason)
+    if !sanguine.reader.holds("area bar line", kind) {
+        let reason = "'{}' has no polar form, use area, bar, line, or text"
+        fail sanguine.reader.refuse_about(sanguine.reader.join(path, "type"), reason, kind)
     }
     let .Object { keys, values } = value else {
         fail sanguine.reader.refuse(path, "expected an object")
@@ -112,7 +110,7 @@ priv fn read_polar_mark(
     let words = Words.Auto
     for i in 0..keys.len() {
         if keys[i] == "label" {
-            words = read_label(values[i], "${path}.label", false)?
+            words = read_label(values[i], sanguine.reader.join(path, "label"), false)?
             continue
         }
         plain.push(keys[i], values[i])
@@ -121,7 +119,7 @@ priv fn read_polar_mark(
     if base.kind is .Area(line) | .Line(line) {
         if line.curve is .Some(curve) && !(curve is .Linear) {
             let reason = "polar axes join points with straight lines"
-            fail sanguine.reader.refuse("${path}.curve", reason)
+            fail sanguine.reader.refuse(sanguine.reader.join(path, "curve"), reason)
         }
     }
     (base, Mark { shape: .Plain, words })
@@ -135,7 +133,7 @@ priv fn kind_of(value: std.json.Value) -> str {
 priv fn read_words(
     value: std.json.Value, path: str,
 ) -> (sanguine.chart.Mark, Mark) fails { sanguine.Error } {
-    let r = sanguine.reader.Reader.open(value, path, ["dx", "dy", "fill", "layer", "text", "type"])?
+    let r = sanguine.reader.Reader.open(value, path, "dx dy fill layer text type")?
     let base = sanguine.chart.Mark.new(.Cell)
     base.fill = sanguine.chart.read_fill(r)?
     base.layer = r.number("layer", -1e6, 1e6)? ?? 0.0
@@ -149,23 +147,20 @@ priv fn read_words(
 }
 
 /// Returns the keys that belong to one kind of mark.
-priv fn own_keys(kind: str) -> Option<Vec<str>> {
-    let own: Vec<str> = match kind {
-        "arc" => ["gap", "radius", "sort", "value", "weight"],
-        "flow" => ["align", "curve", "node_gap", "node_width", "source", "target", "value"],
-        "funnel" => ["direction", "end", "gap", "value", "width"],
-        "needle" => ["domain", "value"],
-        "tree" => [
-            "aspect", "depth", "drill", "gap", "header", "layout", "padding", "root", "sort",
-            "value",
-        ],
+priv fn own_keys(kind: str) -> Option<str> {
+    let own = match kind {
+        "arc" => "gap radius sort value weight",
+        "flow" => "align curve node_gap node_width source target value",
+        "funnel" => "direction end gap value width",
+        "needle" => "domain value",
+        "tree" => "aspect depth drill gap header layout padding root sort value",
         _ => { return .None }
     }
     let is_circle = kind == "arc" || kind == "needle" || kind == "tree"
-    if is_circle { for key in CIRCLE { own.push(key.clone()) } }
-    for key in COMMON { own.push(key.clone()) }
-    for key in sanguine.paint.KEYS { own.push(key.clone()) }
-    .Some(own)
+    if is_circle { own = sanguine.text.fill("{} {}", own, CIRCLE) }
+    .Some(
+        sanguine.text.fill("{} {}", sanguine.text.fill("{} {}", own, COMMON), sanguine.paint.KEYS),
+    )
 }
 
 priv fn read_mark(
@@ -176,8 +171,8 @@ priv fn read_mark(
     if kind == "text" { return read_words(value, path)? }
     let .Some(keys) = own_keys(kind) else {
         let list = "arc, flow, funnel, needle, text, or tree"
-        let reason = "'${kind}' does not fit beside round marks, use ${list}"
-        fail sanguine.reader.refuse("${path}.type", reason)
+        let reason = "'{}' does not fit beside round marks, use {}"
+        fail sanguine.reader.refuse_both(sanguine.reader.join(path, "type"), reason, kind, list)
     }
     sanguine.chart.refuse_code(value, path)?
     let r = sanguine.reader.Reader.open(value, path, keys)?
@@ -217,9 +212,7 @@ priv fn read_label(
             .Shown(Label { text: text.clone() })
         }
         _ => {
-            let r = sanguine.reader.Reader.open(value, path, [
-                "anchor", "dx", "dy", "offset", "position", "text",
-            ])?
+            let r = sanguine.reader.Reader.open(value, path, "anchor dx dy offset position text")?
             let spot = sanguine.chart.read_spot(r)?
             if spot.is_some() && !has_spots {
                 fail r.refuse("position", "only a funnel takes a place in pixels")
@@ -292,8 +285,8 @@ priv fn read_needle(r: sanguine.reader.Reader) -> Needle fails { sanguine.Error 
 priv fn read_funnel(r: sanguine.reader.Reader) -> Funnel fails { sanguine.Error } {
     Funnel {
         value: read_field(r, "value")?,
-        is_pointed: r.choice("end", ["flat", "point"])? == Option.Some(1),
-        is_rising: r.choice("direction", ["down", "up"])? == Option.Some(1),
+        is_pointed: r.choice("end", "flat point")? == Option.Some(1),
+        is_rising: r.choice("direction", "down up")? == Option.Some(1),
         gap: r.number("gap", 0.0, PX_MAX)?,
         width: r.number("width", 0.05, 1.0)? ?? 1.0,
     }

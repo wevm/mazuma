@@ -121,7 +121,9 @@ priv const EMPTY: sanguine.scene.Rect = sanguine.scene.Rect {
 pub fn check_size(chart: sanguine.chart.Chart) fails { sanguine.Error } {
     let min = sanguine.chart.SIZE_MIN.to_u64()
     let max = sanguine.chart.SIZE_MAX.to_u64()
-    let limits = "expected ${min} to ${max}"
+    let limits = sanguine.text.fill(
+        "expected {} to {}", sanguine.text.count(min), sanguine.text.count(max),
+    )
     if !is_size(chart.width) { fail refuse("width", limits) }
     if chart.height is .Some(height) && !is_size(height) { fail refuse("height", limits) }
 }
@@ -142,7 +144,8 @@ priv fn place_plot(
     let sides = Sides { left: pad, right: pad, top: above, bottom: pad }
     add_legend(legend, theme.space.legend, mut sides)
     // The brush lies between the labels of the axis and the legend.
-    if chart.zoom is .Some(zoom) && zoom.has_brush { sides.bottom += BRUSH + theme.space.label }
+    let has_brush = chart.zoom is .Some(zoom) && zoom.has_brush
+    if has_brush { sides.bottom += BRUSH + theme.space.label }
     if has_top_title(plan) { sides.top += theme.type_of(.AxisTitle).line + 4.0 }
     let axes = Sides {}
     for t in 0..plan.tracks.len() {
@@ -490,7 +493,7 @@ pub fn value_format(plan: Plan, t: u64) -> sanguine.number.Format fails { sangui
     let track = plan.tracks[t]
     if track.is_percent { return sanguine.number.Format.plain() }
     if track.kind is .Time { return sanguine.number.Format.plain() }
-    let found = parse_format(track.options.format, "${path_of(track)}.format")?
+    let found = parse_format(track.options.format, sanguine.reader.join(path_of(track), "format"))?
     found ?? sanguine.number.Format.plain()
 }
 
@@ -506,14 +509,18 @@ pub fn capitalize(word: str) -> str {
 
 /// Returns one sentence that says what the chart holds.
 priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str fails { sanguine.Error } {
-    let kind = if chart.marks.len() == 1 { "${chart.marks[0].kind.name()} chart" } else { "chart" }
+    let kind = if chart.marks.len() == 1 {
+        sanguine.text.fill("{} chart", chart.marks[0].kind.name())
+    } else {
+        "chart"
+    }
     let first = chart.marks[0].kind.name()
     for mark in chart.marks { if mark.kind is .Bar(_) { first = "bar" } }
-    if chart.marks.len() > 1 && first != "rule" { kind = "${first} chart" }
+    if chart.marks.len() > 1 && first != "rule" { kind = sanguine.text.fill("{} chart", first) }
     let subject = if chart.title.is_empty() {
         capitalize(kind)
     } else {
-        "${chart.title}, ${kind}"
+        sanguine.text.fill("{}, {}", chart.title, kind)
     }
     let least = std.f64.INFINITY
     let most = std.f64.NEG_INFINITY
@@ -526,13 +533,19 @@ priv fn describe(chart: sanguine.chart.Chart, plan: Plan) -> str fails { sanguin
         else if ends is .Some(found) { ends = .Some((found.0, found.1, entry.base)) }
     }
     let .Some(range) = ends else {
-        if plan.spots.is_empty() { return "${subject} without data" }
-        return "${subject} with ${plan.spots.len()} items"
+        if plan.spots.is_empty() { return sanguine.text.fill("{} without data", subject) }
+        return sanguine.text.fill(
+            "{} with {} items", subject, sanguine.text.count(plan.spots.len()),
+        )
     }
     let place = plan.places[range.0]
     let format = value_format(plan, value_track(place))?
     let base = plan.tracks[base_track(place)]
-    let span = "values from ${format.text(least)} to ${format.text(most)}"
-    let names = "${position_name(base, range.1)} to ${position_name(base, range.2)}"
-    "${subject} with ${plan.series.len()} series, ${names}, ${span}"
+    let span = sanguine.text.fill("values from {} to {}", format.text(least), format.text(most))
+    let names = sanguine.text.fill(
+        "{} to {}", position_name(base, range.1), position_name(base, range.2),
+    )
+    let count = sanguine.text.count(plan.series.len())
+    let words = sanguine.text.fill("{} with {} series", subject, count)
+    sanguine.text.fill("{}, {}", words, sanguine.text.fill("{}, {}", names, span))
 }

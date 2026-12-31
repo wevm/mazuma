@@ -9,10 +9,12 @@ priv fn read_spots(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { 
     assert m < plan.places.len()
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
-    let path = "marks[${m}]"
+    let path = sanguine.chart.path_of(m)
     check_spot(mark, path)?
     let fill: Option<u64> = .None
-    if mark.fill is .Field(name) { fill = .Some(find_column(data, name, "${path}.fill")?) }
+    if mark.fill is .Field(name) {
+        fill = .Some(find_column(data, name, sanguine.reader.join(path, "fill"))?)
+    }
     let is_shaded = fill is .Some(column) && data.is_numeric(column) && !(mark.kind is .Text(_))
     if is_shaded { plan.shades[m] = find_range(data, fill ?? 0) }
     let rows = if is_fixed(mark) { 1 } else { data.len() }
@@ -40,7 +42,11 @@ priv fn read_spots(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { 
 priv fn check_spot(mark: sanguine.chart.Mark, path: str) fails { sanguine.Error } {
     let kind = mark.kind.name()
     if mark.kind is .Rule(_) | .Text(_) && mark.fill is .Field(_) {
-        fail refuse("${path}.fill", "a ${kind} takes a color or a series, and no field")
+        fail sanguine.reader.refuse_about(
+            sanguine.reader.join(path, "fill"),
+            "a {} takes a color or a series, and no field",
+            kind,
+        )
     }
     let has_x = !mark.x.is_empty() || mark.x1.is_some()
     let has_y = !mark.y.is_empty() || mark.y1.is_some()
@@ -49,9 +55,9 @@ priv fn check_spot(mark: sanguine.chart.Mark, path: str) fails { sanguine.Error 
     if !mark.x.is_empty() && mark.x1.is_some() { fail refuse(path, "use x, or x1 with x2") }
     if !mark.y.is_empty() && mark.y1.is_some() { fail refuse(path, "use y, or y1 with y2") }
     if mark.kind is .Dot(_) | .Text(_) {
-        if !has_x || !has_y { fail refuse(path, "${kind} needs x and y") }
+        if !has_x || !has_y { fail sanguine.reader.refuse_about(path, "{} needs x and y", kind) }
     }
-    if !has_x && !has_y { fail refuse(path, "${kind} needs x or y") }
+    if !has_x && !has_y { fail sanguine.reader.refuse_about(path, "{} needs x or y", kind) }
     let is_full = !mark.x.is_empty() && !mark.y.is_empty()
     if mark.kind is .Rule(_) && is_full {
         fail refuse(path, "a rule needs a direction: x, y, x with y1 and y2, or y with x1 and x2")
@@ -108,7 +114,7 @@ priv fn find_position(
         let name = match channel { .Number(value) => plain_text(value), _ => channel_name(channel) }
         let found = plan.tracks[t].names.find(name)
         if found is .Some(at) { return .Some(at.to_f64()) }
-        fail refuse(path, "no category '${name}'")
+        fail sanguine.reader.refuse_about(path, "no category '{}'", name)
     }
     read_channel_value(plan.tracks[t], data, channel, row, path)?
 }
@@ -122,13 +128,15 @@ priv fn read_details(
     assert m < plan.places.len()
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
-    let path = "marks[${m}]"
+    let path = sanguine.chart.path_of(m)
     let values = channels_of(mark, !plan.places[m].is_upright)
     let y = if plan.places[m].is_upright { spot.y1 } else { spot.x1 }
     let is_category = plan.tracks[value_track(plan.places[m])].kind is .Category
     if y.is_finite() && !is_category { spot.value = .Some(y) }
     if mark.kind is .Dot(dot) && dot.size is .Some(.Field(name)) {
-        spot.size = read_number(data, find_column(data, name, "${path}.size")?, spot.row, path)?
+        spot.size = read_number(
+            data, find_column(data, name, sanguine.reader.join(path, "size"))?, spot.row, path,
+        )?
         if spot.size.is_none() { spot.size = .Some(0.0) }
     }
     if mark.kind is .Text(text) && text.text is .Some(channel) {
@@ -136,7 +144,9 @@ priv fn read_details(
             .Text(words) => { spot.text = words.clone() }
             .Number(value) => { spot.value = .Some(value) }
             .Field(name) => {
-                match data.cell(find_column(data, name, "${path}.text")?, spot.row) {
+                match data.cell(
+                    find_column(data, name, sanguine.reader.join(path, "text"))?, spot.row,
+                ) {
                     .Empty => { spot.value = .None }
                     .Number(value) => { spot.value = .Some(value) }
                     .Text(words) => { spot.text = words.clone() }

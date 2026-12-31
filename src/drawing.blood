@@ -512,7 +512,11 @@ priv fn Theme.draw_swatch(
         .Ramp => { push_box(mut drawing, rect, 0.0, .Flat(color), .None) }
         .Dot(symbol) => {
             let shape = theme.point(color, rect.width, opacity)
-            let pen: Option<Pen> = if theme.dot.hollow { shape.1 } else { .None }
+            let pen: Option<Pen> = if theme.dot.hollow {
+                shape.1
+            } else {
+                .None
+            }
             push_symbol(mut drawing.shapes, symbol, center, rect.width, shape.0, pen)
         }
         .Line => {
@@ -548,7 +552,9 @@ priv fn Theme.draw_text(
         paint = colors.label
         halo = .None
     }
-    if text.fill is .Some(fill) { paint = fill_color(theme, fill, 0, .None) }
+    if text.fill is .Some(fill) {
+        paint = fill_color(theme, fill, 0, .None)
+    }
     drawing.shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })
 }
 

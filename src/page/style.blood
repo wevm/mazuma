@@ -75,18 +75,25 @@ priv const NAME_RULES: [str; 6] = [
 /// its own rules and never changes these. `own` holds the rules of such a theme.
 priv fn push_style(mut out: std.bytes.Bytes, own: str, chart: sanguine.chart.Chart) {
     let preset = sanguine.theme.Theme.preset()
-    out.push_str("<style>.sanguine{position:relative;")
+    sanguine.svg.put(mut out, "<style>.sanguine{position:relative;")
     push_values(mut out, preset)
     out.push_byte('}')
     for rule in RULES { out.push_str(rule) }
-    out.push_str(".sg-panel{font:13px/18px ${preset.fonts.text.css()}}")
-    out.push_str(".sg-panel b{font-family:${preset.fonts.number.css()}}")
+    sanguine.svg.put(mut out, ".sg-panel{font:13px/18px ")
+    out.push_str(preset.fonts.text.css())
+    sanguine.svg.put(mut out, "}")
+    sanguine.svg.put(mut out, ".sg-panel b{font-family:")
+    out.push_str(preset.fonts.number.css())
+    sanguine.svg.put(mut out, "}")
     if chart.zoom.is_some() {
         for rule in ZOOM_RULES { out.push_str(rule) }
-        out.push_str(".sg-zoom{font:13px/18px ${preset.fonts.text.css()}}")
+        sanguine.svg.put(mut out, ".sg-zoom{font:13px/18px ")
+        out.push_str(preset.fonts.text.css())
+        sanguine.svg.put(mut out, "}")
     }
     if needs_parts(chart) { for rule in NAME_RULES { out.push_str(rule) } }
-    out.push_str("${own}</style>")
+    out.push_str(own)
+    sanguine.svg.put(mut out, "</style>")
 }
 
 /// Appends the values that the rules read.
@@ -100,9 +107,9 @@ priv fn push_values(mut out: std.bytes.Bytes, theme: sanguine.theme.Theme) {
     push_color(mut out, "line", colors.baseline)
     push_color(mut out, "raised", theme.tooltip.background)
     push_color(mut out, "fill", theme.tooltip.highlight)
-    out.push_str("--sg-veil:")
+    sanguine.svg.put(mut out, "--sg-veil:")
     sanguine.number.push_px(mut out, theme.hover.veil)
-    out.push_str(";--sg-fade:")
+    sanguine.svg.put(mut out, ";--sg-fade:")
     sanguine.number.push_px(mut out, theme.motion.fade_s)
     out.push_byte('s')
 }
@@ -129,7 +136,7 @@ priv fn describe_theme(theme: sanguine.theme.Theme, has_zoom: bool) -> (str, str
         push_type(mut rules, theme, theme.text.tooltip)
     }
     open_rule(mut rules, " b")
-    rules.push_str("font-family:")
+    sanguine.svg.put(mut rules, "font-family:")
     rules.push_str(theme.fonts.number.css())
     open_rule(mut rules, " .sg-dim")
     push_number(mut rules, "opacity:", theme.hover.dim)
@@ -151,7 +158,7 @@ priv fn describe_theme(theme: sanguine.theme.Theme, has_zoom: bool) -> (str, str
 /// Closes the last rule, and opens one for a part of the theme.
 priv fn open_rule(mut out: std.bytes.Bytes, part: str) {
     assert !part.is_empty()
-    out.push_str("}.")
+    sanguine.svg.put(mut out, "}.")
     out.push_byte(CLASS)
     out.push_str(part)
     out.push_byte('{')
@@ -177,7 +184,7 @@ priv fn push_type(
     })
     push_number(mut out, " ", style.size)
     push_number(mut out, "px/", style.line)
-    out.push_str("px ")
+    sanguine.svg.put(mut out, "px ")
     out.push_str(theme.font(style.font).css())
     out.push_str(match style.case {
         .Authored => ";text-transform:none",
@@ -193,15 +200,17 @@ priv fn push_shadow(mut out: std.bytes.Bytes, tooltip: sanguine.theme.Tooltip) {
     push_number(mut out, ";box-shadow:0 8px 28px rgb(0 0 0/", tooltip.shadow * 0.13)
     push_number(mut out, "),0 1px 3px rgb(0 0 0/", tooltip.shadow * 0.13)
     push_number(mut out, "),inset 0 0 0 ", tooltip.edge)
-    out.push_str("px var(--sg-line)")
+    sanguine.svg.put(mut out, "px var(--sg-line)")
 }
 
 /// Appends a color that follows the light or the dark setting of its element.
 priv fn push_color(mut out: std.bytes.Bytes, name: str, paint: sanguine.theme.Paint) {
     assert !name.is_empty()
-    out.push_str("--sg-${name}:light-dark(")
+    sanguine.svg.put(mut out, "--sg-")
+    out.push_str(name)
+    sanguine.svg.put(mut out, ":light-dark(")
     out.push_str(color_text(paint.light, paint.light_opacity))
     out.push_byte(',')
     out.push_str(color_text(paint.dark, paint.dark_opacity))
-    out.push_str(");")
+    sanguine.svg.put(mut out, ");")
 }

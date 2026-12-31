@@ -171,7 +171,9 @@ priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
     match shape {
         .Linear => value,
         // A value of zero has no logarithm. It lies far below every domain.
-        .Log => if value > 0.0 { value.log10() } else { -1e4 },
+        .Log => {
+            if value > 0.0 { value.log10() } else { -1e4 }
+        }
         .Power(exponent) => {
             let size = std.f64.pow(value.abs(), exponent)
             if value < 0.0 { -size } else { size }
@@ -184,7 +186,7 @@ priv fn Shape.straighten(shape: Shape, value: f64) -> f64 {
     assert !value.is_nan()
     match shape {
         .Linear => value,
-        .Log => std.f64.pow(10.0, value),
+        .Log => { std.f64.pow(10.0, value) }
         .Power(exponent) => {
             let size = std.f64.pow(value.abs(), 1.0 / exponent)
             if value < 0.0 { -size } else { size }

@@ -7,6 +7,8 @@ namespace sanguine.theme
 priv const FONTS_FIRST: str = "-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, "
 priv const FONTS_LAST: str = "'Helvetica Neue', sans-serif"
 
+priv const SYSTEM: str = "${FONTS_FIRST}${FONTS_LAST}"
+
 /// A color in light and in dark surroundings, as `0xRRGGBB` with an opacity.
 @derive(Copy, Eq)
 pub struct Paint {
@@ -211,8 +213,8 @@ pub fn Font.css(font: Font) -> str {
         // CSS accepts a name without quotes when it is one word that starts with a letter.
         let is_word = family.byte(0) >= 'A' || family == "-apple-system"
         for i in 0..family.len() { if family.byte(i) == ' ' { is_word = false } }
-        names.push(if family == "system" { "${FONTS_FIRST}${FONTS_LAST}" }
-            else if is_word { family.clone() } else { "'${family}'" })
+        names.push(if family == "system" { SYSTEM.clone() }
+            else if is_word { family.clone() } else { sanguine.text.fill("'{}'", family) })
     }
     names
 }
@@ -226,7 +228,7 @@ pub fn Type.face(style: Type) -> sanguine.text.Face {
 /// Returns words in the case of a type. It changes the letters from A to Z only.
 pub fn Type.words(style: Type, words: str) -> str {
     let count = match style.case { .Authored => 0, .Capitalize => 1, .Upper => words.len() }
-    if count == 0 { return words.clone() }
+    if !(count > 0) { return words.clone() }
     // The tables for the letters of all languages take 13 kB of WebAssembly.
     let out = std.bytes.Bytes.new()
     for i in 0..words.len() {

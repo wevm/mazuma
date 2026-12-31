@@ -27,7 +27,8 @@ pub fn make_domains(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
 priv fn category_domain(mut track: Track) fails { sanguine.Error } {
     let options = track.options
     let is_open = options.lo is .Auto && options.hi is .Auto
-    if !is_open || options.tick_step.is_some() || !options.tick_values.is_empty() {
+    let is_fixed = !is_open || options.tick_step.is_some() || !options.tick_values.is_empty()
+    if is_fixed {
         fail refuse(path_of(track), "an axis with names takes no domain and no ticks")
     }
     let count = track.names.list.len()
@@ -95,7 +96,7 @@ priv fn number_domain(
 }
 
 priv fn fail_empty(track: Track) fails { sanguine.Error } {
-    fail refuse("${path_of(track)}.domain", "the data lies outside the domain")
+    fail refuse(sanguine.reader.join(path_of(track), "domain"), "the data lies outside the domain")
 }
 
 /// Returns the number of steps for an axis that names positions. A wide chart has more.
@@ -156,7 +157,9 @@ priv fn name_numbers(
         sanguine.number.Format.plain()
     }
     let is_year = is_year_axis(track, (track.lo, track.hi)) && track.options.format.is_none()
-    let format = parse_format(track.options.format, "${path_of(track)}.format")? ?? preset
+    let format = parse_format(
+        track.options.format, sanguine.reader.join(path_of(track), "format"),
+    )? ?? preset
     for value in values {
         let needed = decimals ?? sanguine.number.places(value)
         let label = if is_year { plain_text(value) } else { format.tick(value, needed) }
@@ -171,7 +174,10 @@ priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { sanguine.Erro
     let first = (track.lo / step - 1e-9).ceil()
     let last = (track.hi / step + 1e-9).floor()
     if last - first > 1000.0 {
-        fail refuse("${path_of(track)}.tick_step", "the step makes more than 1000 ticks")
+        fail refuse(
+            sanguine.reader.join(path_of(track), "tick_step"),
+            "the step makes more than 1000 ticks",
+        )
     }
     let values: Vec<f64> = []
     for i in 0..std.f64.max(last - first + 1.0, 0.0).to_u64() {
@@ -219,7 +225,10 @@ priv fn time_domain(mut track: Track, width: f64) fails { sanguine.Error } {
         let label = labels[i].clone()
         if track.options.format is .Some(pattern) {
             let .Some(text) = sanguine.date.format(times[i], pattern) else {
-                fail refuse("${path_of(track)}.format", "expected a pattern such as \"%b %d\"")
+                fail refuse(
+                    sanguine.reader.join(path_of(track), "format"),
+                    "expected a pattern such as \"%b %d\"",
+                )
             }
             label = text
         }

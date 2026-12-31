@@ -96,22 +96,22 @@ priv fn set_number(mut theme: Theme, row: u64, value: f64) {
 }
 
 /// The sections of a theme file, with their keys that are no plain number.
-priv const SECTIONS: [(str, [str; 6]); 15] = [
-    ("area", ["", "", "", "", "", ""]),
-    ("bar", ["", "", "", "", "", ""]),
-    ("card", ["", "", "", "", "", ""]),
-    ("cell", ["", "", "", "", "", ""]),
-    ("colors", ["background", "baseline", "grid", "label", "quiet", "series"]),
-    ("dot", ["hollow", "", "", "", "", ""]),
-    ("fonts", ["number", "text", "title", "", "", ""]),
-    ("grid", ["dash", "", "", "", "", ""]),
-    ("hover", ["", "", "", "", "", ""]),
-    ("line", ["", "", "", "", "", ""]),
-    ("motion", ["", "", "", "", "", ""]),
-    ("rule", ["dash", "", "", "", "", ""]),
-    ("space", ["", "", "", "", "", ""]),
-    ("text", ["", "", "", "", "", ""]),
-    ("tooltip", ["background", "highlight", "radius", "", "", ""]),
+priv const SECTIONS: [(str, str); 15] = [
+    ("area", ""),
+    ("bar", ""),
+    ("card", ""),
+    ("cell", ""),
+    ("colors", "background baseline grid label quiet series"),
+    ("dot", "hollow"),
+    ("fonts", "number text title"),
+    ("grid", "dash"),
+    ("hover", ""),
+    ("line", ""),
+    ("motion", ""),
+    ("rule", "dash"),
+    ("space", ""),
+    ("text", ""),
+    ("tooltip", "background highlight radius"),
 ]
 
 /// The texts in the order of `set_type`.
@@ -125,13 +125,13 @@ priv const COLORS: [(str, str); 7] = [
     ("colors", "quiet"), ("tooltip", "background"), ("tooltip", "highlight"),
 ]
 
-priv const PAINT: [str; 5] = ["dark", "dark_opacity", "light", "light_opacity", "pattern"]
+priv const PAINT: str = "dark dark_opacity light light_opacity pattern"
 
 /// Reads a theme from JSON. A key that it leaves out keeps the value of the default theme.
 /// `path` names the place of the theme in each mistake.
 pub fn Theme.read(value: std.json.Value, path: str) -> Theme fails { sanguine.Error } {
-    let names: Vec<str> = ["name"]
-    for section in SECTIONS { names.push(section.0.clone()) }
+    let names = "name"
+    for section in SECTIONS { names = sanguine.text.fill("{} {}", names, section.0) }
     let r = sanguine.reader.Reader.open(value, path, names)?
     let _ = r.text("name")?
     let theme = Theme.preset()
@@ -179,14 +179,15 @@ priv fn read_colors(r: sanguine.reader.Reader, mut theme: Theme) fails { sanguin
 /// Checks the keys of a section, and reads its numbers.
 @inline(never)
 priv fn read_section(
-    r: sanguine.reader.Reader, name: str, others: [str], mut theme: Theme,
+    r: sanguine.reader.Reader, name: str, others: str, mut theme: Theme,
 ) fails { sanguine.Error } {
     assert !name.is_empty()
     let .Some(value) = r.json(name) else { return }
-    let known: Vec<str> = []
-    for number in NUMBERS { if number.section == name { known.push(number.key.clone()) } }
-    for other in others { if !other.is_empty() { known.push(other.clone()) } }
-    if name == "text" { for text in TEXTS { known.push(text.clone()) } }
+    let known = others.clone()
+    for number in NUMBERS {
+        if number.section == name { known = sanguine.text.fill("{} {}", known, number.key) }
+    }
+    if name == "text" { for text in TEXTS { known = sanguine.text.fill("{} {}", known, text) } }
     let own = sanguine.reader.Reader.open(value, r.place(name), known)?
     for row in 0..NUMBERS.len() {
         let number = NUMBERS[row]
@@ -216,11 +217,11 @@ priv fn read_series(
 ) fails { sanguine.Error } {
     let .Some(items) = r.list("series")? else { return }
     if items.is_empty() || items.len() > SERIES_MAX {
-        fail r.refuse("series", "a theme has 1 to ${SERIES_MAX} colors for series")
+        fail r.refuse_count("series", "a theme has 1 to {} colors for series", SERIES_MAX)
     }
     series.clear()
     for i in 0..items.len() {
-        let path = "${r.place("series")}[${i}]"
+        let path = sanguine.text.fill("{}[{}]", r.place("series"), sanguine.text.count(i))
         let paint = read_paint(items[i], path, true)?
         let pattern: Option<sanguine.paint.Pattern> = .None
         if items[i] is .Object { .. } {
@@ -258,7 +259,7 @@ priv fn read_fonts(r: sanguine.reader.Reader, mut fonts: Fonts) fails { sanguine
     let .Some(section) = r.child("fonts") else { return }
     for key in ["number", "text", "title"] {
         let .Some(value) = section.json(key) else { continue }
-        let known = ["families", "letter", "stretch"]
+        let known = "families letter stretch"
         let own = sanguine.reader.Reader.open(value, section.place(key), known)?
         let font = read_font(own)?
         match key {
@@ -273,14 +274,16 @@ priv fn read_fonts(r: sanguine.reader.Reader, mut fonts: Fonts) fails { sanguine
 priv fn read_font(r: sanguine.reader.Reader) -> Font fails { sanguine.Error } {
     let items = r.list("families")? ?? []
     if items.is_empty() || items.len() > FAMILIES_MAX {
-        fail r.refuse("families", "a font has 1 to ${FAMILIES_MAX} families")
+        fail r.refuse_count("families", "a font has 1 to {} families", FAMILIES_MAX)
     }
     let families: Vec<str> = []
     for item in items {
         let name = if item is .Str { value } { value.clone() } else { "" }
         if !is_family(name) {
-            let limits = "${FAMILY_MAX} letters, digits, spaces, and hyphens"
-            fail r.refuse("families", "the name of a font has 1 to ${limits}")
+            let limits = sanguine.text.fill(
+                "{} letters, digits, spaces, and hyphens", sanguine.text.count(FAMILY_MAX),
+            )
+            fail r.refuse_about("families", "the name of a font has 1 to {}", limits)
         }
         families.push(name)
     }
@@ -341,18 +344,18 @@ priv const CASES: [Case; 3] = [.Authored, .Capitalize, .Upper]
 priv fn read_type(
     value: std.json.Value, path: str, preset: Type,
 ) -> Type fails { sanguine.Error } {
-    let known = ["case", "font", "line", "size", "weight"]
+    let known = "case font line size weight"
     let r = sanguine.reader.Reader.open(value, path, known)?
     let style = preset
     style.line = r.number("line", 6.0, 200.0)? ?? preset.line
     style.size = r.number("size", 6.0, 200.0)? ?? preset.size
-    if r.choice("weight", ["regular", "semibold", "bold"])? is .Some(place) {
+    if r.choice("weight", "regular semibold bold")? is .Some(place) {
         style.weight = WEIGHTS[place]
     }
-    if r.choice("font", ["text", "title", "number"])? is .Some(place) {
+    if r.choice("font", "text title number")? is .Some(place) {
         style.font = ROLES[place]
     }
-    if r.choice("case", ["authored", "capitalize", "upper"])? is .Some(place) {
+    if r.choice("case", "authored capitalize upper")? is .Some(place) {
         style.case = CASES[place]
     }
     assert style.size > 0.0

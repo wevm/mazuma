@@ -5,7 +5,7 @@ namespace sanguine.page
 pub fn read_text(input: [u8]) -> str fails { sanguine.Error } {
     try { std.bytes.Bytes.from_vec(input.to_vec()).to_str_range(0, input.len)? } catch {
         std.Malformed { .. } => {
-            fail sanguine.Error { path: "", message: "the chart is not UTF-8 text" }
+            fail sanguine.reader.refuse("", "the chart is not UTF-8 text")
         }
     }
 }

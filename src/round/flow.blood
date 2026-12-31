@@ -33,7 +33,9 @@ priv fn name_nodes(
         let series = sanguine.layout.add_series(mut stock.plan, mark, m, name, is_split)
         if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
             let most = sanguine.layout.SERIES_MAX
-            fail sanguine.reader.refuse("marks[${m}]", "a chart holds ${most} series or fewer")
+            fail sanguine.reader.refuse_count(
+                sanguine.chart.path_of(m), "a chart holds {} series or fewer", most,
+            )
         }
         let value = berths[node].value
         let own = flow.names[node].clone()
@@ -101,7 +103,9 @@ priv fn settle_columns(flow: Flow, m: u64) -> Vec<Berth> fails { sanguine.Error 
         }
         for _ in 0..count { stuck = before[stuck] }
         let name = flow.names[stuck]
-        fail sanguine.reader.refuse("marks[${m}]", "the flow goes in a circle through '${name}'")
+        fail sanguine.reader.refuse_about(
+            sanguine.chart.path_of(m), "the flow goes in a circle through '{}'", name,
+        )
     }
     if flow.is_justified {
         for node in 0..count {
@@ -250,7 +254,7 @@ priv fn place_flow(
             x: plot.x + berths[link.to].column.to_f64() * step,
             y: plot.y + berths[link.to].y + ends[i] + width / 2.0,
         }
-        let name = "${flow.names[link.from]} → ${flow.names[link.to]}"
+        let name = sanguine.text.fill("{} → {}", flow.names[link.from], flow.names[link.to])
         let whole = berths[link.from].value
         scene.items.push(.Band(Band {
             fact: Fact {
@@ -314,13 +318,15 @@ priv fn label_node(
     let anchor: sanguine.scene.Anchor = if is_left { .End } else { .Start }
     let face = theme.type_of(.ValueLabel).face()
     let space = room - away - 4.0
-    let tail = if fact.name.is_empty() { number.clone() } else { " ${number}" }
+    let tail = if fact.name.is_empty() { number.clone() } else { sanguine.text.fill(" {}", number) }
     let words = shorten(fact.name, tail, face, space)
     if !label.text.is_empty() {
         words = sanguine.text.fit(word_lines(chart, label, fact, number)?[0].1, face, space)
     }
     // Without one letter of its name, a number would belong to any node.
-    if words == " ${number}" || sanguine.text.width(words, face) > space { return }
+    if words == sanguine.text.fill(" {}", number) || sanguine.text.width(words, face) > space {
+        return
+    }
     let lines: Vec<(sanguine.scene.Part, str)> = [(.ValueLabel, words)]
     // Nodes without a gap leave no space for every name.
     if lines_height(lines, theme) > rect.height + gap || lines[0].1.is_empty() { return }

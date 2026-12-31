@@ -17,21 +17,27 @@ pub fn parse(text: str) -> std.json.Value fails { sanguine.Error } {
             for i in 0..at {
                 if text.byte(i) == '\n' { line += 1; column = 1 } else { column += 1 }
             }
-            fail refuse("", "invalid JSON at line ${line}, column ${column}")
+            fail refuse_both(
+                "",
+                "invalid JSON at line {}, column {}",
+                sanguine.text.count(line),
+                sanguine.text.count(column),
+            )
         }
     }
 }
 
-/// Opens an object. A key outside `known` is a mistake, and so is a long text.
+/// Opens an object. `known` holds its possible keys, with a space between them. Another key is a
+/// mistake, and so is a long text.
 pub fn Reader.open(
-    value: std.json.Value, path: str, known: [str],
+    value: std.json.Value, path: str, known: [u8],
 ) -> Reader fails { sanguine.Error } {
     assert known.len > 0
     let .Object { keys, values } = value else { fail refuse(path, "expected an object") }
     assert keys.len() == values.len()
     for i in 0..keys.len() {
         if !holds(known, keys[i]) {
-            fail refuse(join(path, keys[i]), "unknown key, expected one of: ${list(known)}")
+            fail refuse_about(join(path, keys[i]), "unknown key, expected one of: {}", list(known))
         }
         if values[i] is .Str { value: text } { check_length(path, keys[i], text)? }
     }
@@ -44,12 +50,12 @@ pub fn at(path: str) -> Reader {
     Reader { value: .Null, path: path.clone() }
 }
 
-/// Returns the names in the order of the alphabet, with commas between them.
-pub fn list(names: [str]) -> str {
-    assert names.len > 0
+/// Returns the words of a text in the order of the alphabet, with commas between them.
+pub fn list(words: [u8]) -> str {
+    let names = std.text.split(text_of(words), " ")
     let out = ""
     let last = ""
-    for _ in 0..names.len {
+    for _ in 0..names.len() {
         let next: Option<str> = .None
         for name in names {
             let is_nearer = if next is .Some(found) { name < found } else { true }
@@ -64,28 +70,45 @@ pub fn list(names: [str]) -> str {
     out
 }
 
+/// Returns the bytes of a literal as a text. Keys and messages travel as bytes, because a `str`
+/// takes four times the code at each call.
+priv fn text_of(bytes: [u8]) -> str { std.text.from_utf8_slice(bytes) ?? "" }
+
+/// Returns the value under a key. The last one wins when an object repeats a key.
+priv fn find(value: std.json.Value, key: [u8]) -> Option<view std.json.Value> {
+    let .Object { keys, values } = value else { return .None }
+    assert key.len > 0
+    assert keys.len() == values.len()
+    let count = keys.len()
+    for i in 1..count + 1 {
+        let known: [u8] = keys[count - i]
+        if known == key { return .Some(values[count - i]) }
+    }
+    .None
+}
+
 /// Returns the place of a key.
-pub fn Reader.place(r: Reader, key: str) -> str { join(r.path, key) }
+pub fn Reader.place(r: Reader, key: [u8]) -> str { join(r.path, key) }
 
 /// Returns a mistake at a key.
-pub fn Reader.refuse(r: Reader, key: str, message: str) -> sanguine.Error {
+pub fn Reader.refuse(r: Reader, key: [u8], message: [u8]) -> sanguine.Error {
     refuse(join(r.path, key), message)
 }
 
 /// Returns the object under a key, or `.None` without one. The caller has checked its keys.
-pub fn Reader.child(r: Reader, key: str) -> Option<Reader> {
-    assert !key.is_empty()
+pub fn Reader.child(r: Reader, key: [u8]) -> Option<Reader> {
+    assert key.len > 0
     let .Some(value) = r.json(key) else { return .None }
     .Some(Reader { value, path: r.place(key) })
 }
 
 /// Returns the JSON under a key.
-pub fn Reader.json(r: Reader, key: str) -> Option<std.json.Value> {
-    if r.value.get_view(key) is .Some(found) { .Some(found.to_owned()) } else { .None }
+pub fn Reader.json(r: Reader, key: [u8]) -> Option<std.json.Value> {
+    if find(r.value, key) is .Some(found) { .Some(found.to_owned()) } else { .None }
 }
 
-pub fn Reader.text(r: Reader, key: str) -> Option<str> fails { sanguine.Error } {
-    match r.value.get_view(key) {
+pub fn Reader.text(r: Reader, key: [u8]) -> Option<str> fails { sanguine.Error } {
+    match find(r.value, key) {
         .None => .None,
         .Some(.Str { value }) => .Some(value.clone()),
         .Some(_) => { fail r.refuse(key, "expected text") }
@@ -95,16 +118,16 @@ pub fn Reader.text(r: Reader, key: str) -> Option<str> fails { sanguine.Error } 
 /// Reads one word of a list, and returns its place in the list.
 @inline(never)
 pub fn Reader.choice(
-    r: Reader, key: str, words: [str],
+    r: Reader, key: [u8], words: [u8],
 ) -> Option<u64> fails { sanguine.Error } {
-    assert words.len > 1
+    assert words.len > 0
     let .Some(word) = r.text(key)? else { return .None }
-    for i in 0..words.len { if words[i] == word { return .Some(i) } }
-    fail r.refuse(key, "expected one of: ${list(words)}")
+    if place_of(words, word) is .Some(found) { return .Some(found) }
+    fail r.refuse_about(key, "expected one of: {}", list(words))
 }
 
-pub fn Reader.flag(r: Reader, key: str) -> Option<bool> fails { sanguine.Error } {
-    match r.value.get_view(key) {
+pub fn Reader.flag(r: Reader, key: [u8]) -> Option<bool> fails { sanguine.Error } {
+    match find(r.value, key) {
         .None => .None,
         .Some(.Bool { value }) => .Some(value),
         .Some(_) => { fail r.refuse(key, "expected true or false") }
@@ -113,17 +136,17 @@ pub fn Reader.flag(r: Reader, key: str) -> Option<bool> fails { sanguine.Error }
 
 /// Reads a number between two limits.
 pub fn Reader.number(
-    r: Reader, key: str, lo: f64, hi: f64,
+    r: Reader, key: [u8], lo: f64, hi: f64,
 ) -> Option<f64> fails { sanguine.Error } {
     assert lo <= hi
-    match r.value.get_view(key) {
+    match find(r.value, key) {
         .None => .None,
         .Some(.Number { value }) => {
             let number = to_number(value)
             if !(number >= lo && number <= hi) {
                 let format = sanguine.number.Format.plain()
-                let limits = "${format.text(lo)} to ${format.text(hi)}"
-                fail r.refuse(key, "expected a number from ${limits}")
+                let limits = sanguine.text.fill("{} to {}", format.text(lo), format.text(hi))
+                fail r.refuse_about(key, "expected a number from {}", limits)
             }
             .Some(number)
         }
@@ -132,8 +155,8 @@ pub fn Reader.number(
 }
 
 /// Returns the items of a list.
-pub fn Reader.list(r: Reader, key: str) -> Option<Vec<std.json.Value>> fails { sanguine.Error } {
-    match r.value.get_view(key) {
+pub fn Reader.list(r: Reader, key: [u8]) -> Option<Vec<std.json.Value>> fails { sanguine.Error } {
+    match find(r.value, key) {
         .None => .None,
         .Some(.List { items }) => .Some(items.view_of().to_vec()),
         .Some(_) => { fail r.refuse(key, "expected a list") }
@@ -146,24 +169,76 @@ pub fn to_number(value: std.json.Number) -> f64 {
 }
 
 /// Returns a mistake at a place.
-pub fn refuse(path: str, message: str) -> sanguine.Error {
-    assert !message.is_empty()
-    sanguine.Error { path: path.clone(), message: message.clone() }
+pub fn refuse(path: str, message: [u8]) -> sanguine.Error {
+    assert message.len > 0
+    sanguine.Error { path: path.clone(), message: text_of(message) }
+}
+
+/// Returns a mistake about something. The first `{}` of the message takes its name.
+@inline(never)
+pub fn refuse_about(path: str, message: [u8], name: str) -> sanguine.Error {
+    refuse(path, sanguine.text.fill(message, name))
+}
+
+/// Returns a mistake about a limit, or about the place of a row.
+@inline(never)
+pub fn refuse_count(path: str, message: [u8], number: u64) -> sanguine.Error {
+    refuse_about(path, message, sanguine.text.count(number))
+}
+
+/// Returns a mistake about two things.
+@inline(never)
+pub fn refuse_both(path: str, message: [u8], name: str, other: str) -> sanguine.Error {
+    refuse(path, sanguine.text.fill(message, name, other))
+}
+
+pub fn Reader.refuse_about(
+    r: Reader, key: [u8], message: [u8], name: str,
+) -> sanguine.Error {
+    refuse_about(join(r.path, key), message, name)
+}
+
+pub fn Reader.refuse_count(
+    r: Reader, key: [u8], message: [u8], number: u64,
+) -> sanguine.Error {
+    refuse_count(join(r.path, key), message, number)
+}
+
+pub fn Reader.refuse_both(
+    r: Reader, key: [u8], message: [u8], name: str, other: str,
+) -> sanguine.Error {
+    refuse_both(join(r.path, key), message, name, other)
 }
 
 /// Refuses a text at a key when it is longer than the limit.
-pub fn check_length(path: str, key: str, text: str) fails { sanguine.Error } {
+pub fn check_length(path: str, key: [u8], text: str) fails { sanguine.Error } {
     if text.len() <= TEXT_MAX { return }
-    fail refuse(join(path, key), "a text holds ${TEXT_MAX} bytes or fewer")
+    fail refuse_count(join(path, key), "a text holds {} bytes or fewer", TEXT_MAX)
 }
 
-/// Returns whether a list holds a name.
-pub fn holds(names: [str], name: str) -> bool {
-    for known in names { if known == name { return true } }
-    false
+/// Returns whether a list of words holds a name.
+pub fn holds(words: [u8], name: [u8]) -> bool { place_of(words, name).is_some() }
+
+/// Returns the place of a name in a list of words.
+priv fn place_of(words: [u8], name: [u8]) -> Option<u64> {
+    assert words.len > 0
+    let start: u64 = 0
+    let count: u64 = 0
+    for i in 0..words.len + 1 {
+        if i < words.len && words[i] != ' ' { continue }
+        if i > start {
+            if words[start..i] == name { return .Some(count) }
+            count += 1
+        }
+        start = i + 1
+    }
+    .None
 }
 
-priv fn join(path: str, key: str) -> str {
-    if key.is_empty() { return path.clone() }
-    if path.is_empty() { key.clone() } else { "${path}.${key}" }
+/// Returns the place of a key in an object.
+@inline(never)
+pub fn join(path: str, key: [u8]) -> str {
+    if key.len == 0 { return path.clone() }
+    let name = text_of(key)
+    if path.is_empty() { name } else { sanguine.text.fill("{}.{}", path, name) }
 }

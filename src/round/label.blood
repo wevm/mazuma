@@ -152,7 +152,7 @@ priv fn label_slices(
         // Short labels keep closer to their slices, and all of them have one form.
         for i in 0..tags.len() {
             if !label.text.is_empty() || tags[i].lines.len() < 2 { continue }
-            tags[i].tail = " ${tags[i].lines[0].1}"
+            tags[i].tail = sanguine.text.fill(" {}", tags[i].lines[0].1)
             tags[i].lines = [(.ValueLabel, tags[i].lines[1].1.clone())]
             tags[i].height = lines_height(tags[i].lines, theme) + 3.0
         }
@@ -305,7 +305,7 @@ priv fn cuts(slice: Slice, spot: Spot) -> bool {
 /// Returns a text with its tail. A long text loses its end, and the tail stays whole.
 priv fn shorten(text: str, tail: str, face: sanguine.text.Face, room: f64) -> str {
     let space = std.f64.max(room - sanguine.text.width(tail, face), 1.0)
-    "${sanguine.text.fit(text, face, space)}${tail}"
+    sanguine.text.fill("{}{}", sanguine.text.fit(text, face, space), tail)
 }
 
 priv fn push_leader(

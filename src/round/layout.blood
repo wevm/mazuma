@@ -113,8 +113,8 @@ priv fn read_parts(
     assert m < chart.base.marks.len()
     let mark = chart.base.marks[m]
     let data = sanguine.layout.rows_of(chart.base, m)
-    let path = "marks[${m}]"
-    let column = sanguine.layout.find_column(data, value, "${path}.value")?
+    let path = sanguine.chart.path_of(m)
+    let column = sanguine.layout.find_column(data, value, sanguine.reader.join(path, "value"))?
     let names = find_names(data, mark, column, path)?
     let fields: Vec<Option<u64>> = []
     for name in [weight.clone(), outer.clone()] {
@@ -126,23 +126,29 @@ priv fn read_parts(
     let shared = mark.name.clone() ?? value.clone()
     let parts: Vec<Part> = []
     for row in 0..data.len() {
-        let amount = read_part(data, column, row, "${path}.value")?
+        let amount = read_part(data, column, row, sanguine.reader.join(path, "value"))?
         let share: Option<f64> = .None
-        if fields[1] is .Some(own) { share = .Some(read_part(data, own, row, "${path}.outer")?) }
-        if share is .Some(found) && found > 2.0 {
-            fail sanguine.reader.refuse("${path}.outer", "a share of the radius is 2 or less")
+        if fields[1] is .Some(own) {
+            share = .Some(read_part(data, own, row, sanguine.reader.join(path, "outer"))?)
         }
-        let name = "${row + 1}"
+        if share is .Some(found) && found > 2.0 {
+            fail sanguine.reader.refuse(
+                sanguine.reader.join(path, "outer"), "a share of the radius is 2 or less",
+            )
+        }
+        let name = sanguine.text.count(row + 1)
         if names is .Some(own) { name = sanguine.layout.cell_text(data.cell(own, row)) }
         let label = if is_own { name } else { shared }
         let series = sanguine.layout.add_series(mut stock.plan, mark, m, label, is_own)
         let angle = amount
-        if fields[0] is .Some(own) { angle = read_part(data, own, row, "${path}.weight")? }
+        if fields[0] is .Some(own) {
+            angle = read_part(data, own, row, sanguine.reader.join(path, "weight"))?
+        }
         parts.push(Part { name, value: amount, weight: angle, outer: share, row, series })
     }
     if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
         let most = sanguine.layout.SERIES_MAX
-        fail sanguine.reader.refuse(path, "a chart holds ${most} series or fewer")
+        fail sanguine.reader.refuse_count(path, "a chart holds {} series or fewer", most)
     }
     parts
 }
@@ -152,10 +158,10 @@ priv fn find_names(
     data: sanguine.table.Table, mark: sanguine.chart.Mark, value: u64, path: str,
 ) -> Option<u64> fails { sanguine.Error } {
     if mark.group is .Some(name) {
-        return .Some(sanguine.layout.find_column(data, name, "${path}.names")?)
+        return .Some(sanguine.layout.find_column(data, name, sanguine.reader.join(path, "names"))?)
     }
     if mark.fill is .Field(name) {
-        return .Some(sanguine.layout.find_column(data, name, "${path}.fill")?)
+        return .Some(sanguine.layout.find_column(data, name, sanguine.reader.join(path, "fill"))?)
     }
     for column in 0..data.names().len {
         if column != value && data.is_text(column) { return .Some(column) }
@@ -170,8 +176,9 @@ priv fn read_part(
     let amount = sanguine.layout.read_number(data, column, row, path)? ?? 0.0
     if amount < 0.0 {
         let name = data.names()[column]
-        let reason = "column '${name}' holds parts, and row ${row + 1} is below zero"
-        fail sanguine.reader.refuse(path, reason)
+        let reason = "column '{}' holds parts, and row {} is below zero"
+        let line = sanguine.text.count(row + 1)
+        fail sanguine.reader.refuse_both(path, reason, name, line)
     }
     amount
 }
@@ -426,7 +433,9 @@ priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { sang
 
 /// Returns the format of the values of a mark.
 priv fn format_of(chart: Chart, m: u64) -> sanguine.number.Format fails { sanguine.Error } {
-    let own = sanguine.layout.parse_format(chart.base.marks[m].format, "marks[${m}].format")?
+    let own = sanguine.layout.parse_format(
+        chart.base.marks[m].format, sanguine.reader.join(sanguine.chart.path_of(m), "format"),
+    )?
     own ?? sanguine.number.Format.plain()
 }
 
@@ -455,9 +464,15 @@ priv fn describe(chart: Chart, stock: Stock) -> str fails { sanguine.Error } {
     }
     let title = chart.base.title
     let subject = if title.is_empty() { sanguine.layout.capitalize(kind) } else {
-        "${title}, ${kind}"
+        sanguine.text.fill("{}, {}", title, kind)
     }
-    if chart.polar.is_some() { return "${subject} with ${stock.plan.series.len()} series" }
-    let .Some(found) = largest else { return "${subject} without data" }
-    "${subject} with ${count} parts, the largest is ${found.0} with ${found.1}"
+    if chart.polar.is_some() {
+        return sanguine.text.fill(
+            "{} with {} series", subject, sanguine.text.count(stock.plan.series.len()),
+        )
+    }
+    let .Some(found) = largest else { return sanguine.text.fill("{} without data", subject) }
+    let words = sanguine.text.fill("{} with {} parts", subject, sanguine.text.count(count))
+    let part = sanguine.text.fill("{} with {}", found.0, found.1)
+    sanguine.text.fill("{}, the largest is {}", words, part)
 }

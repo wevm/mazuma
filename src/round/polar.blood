@@ -82,7 +82,7 @@ priv fn place_polar(
         if !(chart.base.marks[m].kind is .Area(_) | .Line(_)) { continue }
         if sanguine.layout.base_track(plan.places[m]) != angle {
             let reason = "a line runs around the circle, so its names lie on the angle"
-            fail sanguine.reader.refuse("marks[${m}]", reason)
+            fail sanguine.reader.refuse(sanguine.chart.path_of(m), reason)
         }
     }
     let area = name_area(plan, angle, theme, scene.base.plot)
@@ -282,7 +282,7 @@ priv fn place_rings(
     let is_ring = base == w.radius
     if !is_ring && bar.size.is_some() {
         let reason = "a bar that grows from the center takes width, a share of its angle"
-        fail sanguine.reader.refuse("marks[${m}].size", reason)
+        fail sanguine.reader.refuse(sanguine.reader.join(sanguine.chart.path_of(m), "size"), reason)
     }
     let band = w.band(plan, !is_ring)
     // Both kinds divide their band in the same way. An angle counts degrees in place of pixels.

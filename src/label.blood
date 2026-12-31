@@ -96,8 +96,12 @@ pub fn fill_template(
     format: sanguine.number.Format, words: Words,
 ) -> str fails { sanguine.Error } {
     assert m < chart.marks.len()
-    let path = "marks[${m}]"
+    let path = sanguine.chart.path_of(m)
     if template.is_empty() { return format.label(words.value, words.places) }
+    if find_byte(template, '{').is_none() {
+        sanguine.reader.check_length(path, "label", template)?
+        return template.clone()
+    }
     let out = ""
     let start: u64 = 0
     for _ in 0..64 {
@@ -105,7 +109,7 @@ pub fn fill_template(
         let open = start + before
         out.push(template[start..open])
         let .Some(length) = find_byte(template[open..], '}') else {
-            fail refuse("${path}.label", "a brace opens and does not close")
+            fail refuse(sanguine.reader.join(path, "label"), "a brace opens and does not close")
         }
         out.push(template_value(chart, m, row, template[open + 1..open + length], format, words)?)
         start = open + length + 1
@@ -125,7 +129,7 @@ priv fn template_value(
     chart: sanguine.chart.Chart, m: u64, row: u64, key: str, format: sanguine.number.Format,
     words: Words,
 ) -> str fails { sanguine.Error } {
-    let path = "marks[${m}].label"
+    let path = sanguine.reader.join(sanguine.chart.path_of(m), "label")
     let name = key.clone()
     let own = format.clone()
     let is_formatted = false
@@ -363,6 +367,9 @@ priv const LABEL_ROW: f64 = 16.0
 
 /// Moves labels onto the card, and leaves out each one that would cover another text.
 pub fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene) {
+    let has_optional = false
+    for text in scene.texts { if text.is_optional { has_optional = true } }
+    if !has_optional { return }
     let count = (scene.height / LABEL_ROW).ceil().to_u64() + 3
     let rows = Vec.filled<Vec<Extent>>(count, [])
     for text in scene.texts {
