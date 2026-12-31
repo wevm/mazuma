@@ -264,3 +264,14 @@ test "a slice as thin as its corners has no curve without a length" {
         }
     }
 }
+
+test "a slice without an area writes no pattern" {
+    let color = "{\"light\":\"#2F7F86\",\"dark\":\"#6CC5CB\",\"pattern\":\"waves\"}"
+    let data = r#"[{"v":1,"s":0},{"v":2,"s":0}]"#
+    let mark = r#"{"type":"arc","value":"v","outer":"s","label":false}"#
+    let file = "{\"legend\":false,\"data\":${data},\"marks\":[${mark}]}"
+    let own = "{\"colors\":{\"series\":[${color}]}}"
+    let theme = sanguine.theme.Theme.read(sanguine.reader.parse(own)?, "theme")?
+    let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+    assert !svg.contains("<pattern")
+}

@@ -64,6 +64,8 @@ priv fn draw_body(
     theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, fact: Fact,
     segments: [sanguine.curve.Segment], mut drawing: sanguine.theme.Drawing,
 ) {
+    // A shape without an outline needs no pattern.
+    if segments.len == 0 { return }
     let paint = theme.body(scene, fact.mark, fact.series, mut drawing)
     push_path(segments, .Some(paint), theme.edge(scene, fact.mark, fact.series), mut drawing)
 }
