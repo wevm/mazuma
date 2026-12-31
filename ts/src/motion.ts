@@ -54,17 +54,26 @@ function canMove(root: Element, scenes: readonly Scene[]): boolean {
   )
 }
 
-/** Moves the marks when the chart appears, and when it has new data. */
+/**
+ * Moves the marks when the chart appears, and when it has new data. With `explore`, it comes last,
+ * because a range of the reader changes each new drawing first.
+ */
 export const motion = (options: motion.Options = {}): Part => (stage) => {
   const { key, onMotion } = options
   const { destroy, root } = stage
   let active = -1
   let isEntry = false
   let last: { readonly element: Element; readonly scene: Scene } | undefined
+  let seconds = 0
   let select: typeof stage.select
   let stop: ReturnType<typeof Player.play>
   const tell = (isMoving: boolean) => onMotion?.({ isEntry, isMoving })
 
+  /** Keeps the tooltip on the marks. The first step has the seconds of its way. */
+  const follow = () => {
+    if (active >= 0) stage.follow ? stage.follow(seconds) : select!(active)
+    seconds = 0
+  }
   const settle = () => {
     if (!stop) return
     stop()
@@ -86,8 +95,7 @@ export const motion = (options: motion.Options = {}): Part => (stage) => {
     const { scene } = stage
     const { element, scene: before } = last ?? {}
     if (before === scene) return
-    const next = { element: root.lastElementChild!, scene }
-    last = next
+    last = { element: root.lastElementChild!, scene }
     const isSame = scene.data === before?.data && scene.marks === before.marks
     // A new width does not start a motion, and it does not end one. A picture from a server is on
     // the page already, and it does not enter.
@@ -95,16 +103,17 @@ export const motion = (options: motion.Options = {}): Part => (stage) => {
     const name = before ? 'update' : 'enter'
     const { [name]: own = true } = options
     const preset = scene.theme.sizes?.motion?.[name] ?? 0.32
-    const seconds = Numbers.clamp(own === true ? preset : Number(own), 0, secondsMax)
+    seconds = Numbers.clamp(own === true ? preset : Number(own), 0, secondsMax)
     const wasMoving = !!stop
-    const old = stop?.() ?? (before && Player.open(before, element!, key))
+    const old = stop?.()
     stop = undefined
     if (seconds && !isStill && canMove(root, before ? [before, scene] : [scene]))
       stop = Player.play({
         ...options,
-        follow: () => active < 0 || select!(active),
-        next: Player.open(scene, next.element, key),
-        old, seconds, settle,
+        follow,
+        next: Player.open(scene, last.element, key),
+        old: old ?? (before && Player.open(before, element!, key)),
+        seconds, settle,
       })
     // The new picture can be the one that the last motion showed at this moment.
     if (!wasMoving && !stop) return

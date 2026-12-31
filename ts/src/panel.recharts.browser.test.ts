@@ -1,10 +1,13 @@
 import { expect, test } from 'vitest'
+import { commands } from 'vitest/browser'
 import * as Reader from '../../test/browser/reader.js'
 import * as Hovers from '../../test/recharts/hovers.js'
 import { events, mount } from '../../test/typescript.js'
 import { open } from '../../test/typescript_file.js'
 
-test.for(Hovers.names)('a pointer on %s finds the values of Recharts', (name, context) => {
+test.for(Hovers.names)('a pointer on %s finds the values of Recharts', async (name, context) => {
+  // The marks of a chart file enter, and a pointer finds them at rest.
+  await commands.setMedia({ reducedMotion: 'reduce' })
   const all = Hovers.read(name).map((item) => ({ ...item, chart: open(item.chart) }))
   if (all.some(({ chart }) => !chart)) return context.skip()
   const missed: string[] = []

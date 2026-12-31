@@ -23,7 +23,7 @@ export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> = 
   },
 }
 
-export const pictureIn = (host: Element) => host.querySelector<SVGSVGElement>(':scope>div>svg')!
+export const pictureIn = (host: Element) => host.querySelector<SVGSVGElement>(':scope>div>svg:last-child')!
 
 /** Shows a chart that moves, and collects what it says about its motion. */
 export function show(

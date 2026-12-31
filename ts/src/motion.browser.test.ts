@@ -8,8 +8,9 @@ import { parts } from '../../test/parity/parts.js'
 import type { Json } from '../../test/parity/values.js'
 import * as Outline from '../../test/recharts/outline.js'
 import {
-  bar, type Chart, fromJson, keepColors, label, line, type Moment, type Moving, morph, motion,
-  mount, moved, type Part, render, ruleCursor, tooltip, total,
+  bar, type Chart, fromJson, hydrate, keepColors, label, line, type Moment, type Moving, morph,
+  motion, mount, moved, panel, type Part, render, renderHtml, ruleCursor, type Stage, tooltip,
+  total,
 } from '../../test/typescript.js'
 
 type Sale = { readonly month: string; readonly sales: number }
@@ -270,6 +271,111 @@ describe('a chart file', () => {
     const other = mount(still, fromJson({ ...file, theme }))
     Reader.onClose(other.destroy)
     expect(heights(still)[0]).toBeGreaterThan(50)
+  })
+})
+
+describe('the parts beside a motion', () => {
+  test('the panel glides with the marks, and its point stays on the line', () => {
+    const make = (...sales: readonly number[]): Chart => ({
+      ...toBars(toSales(...sales)), marks: [line({ x: 'month', y: 'sales' })],
+    })
+    let own!: Stage
+    const spy: Part = (stage) => {
+      own = stage
+    }
+    const { at, host, update } = Page.pause(make(10, 90, 40), {}, [panel(), spy])
+    at(1e4)
+    own.select!(1)
+    update(make(50, 20, 80))
+    const surface = host.querySelector<HTMLElement>(':scope>div>div')!
+    expect(surface.textContent).toContain('20')
+    const seen = [0, 50, 100, 200, 400].map((time) => {
+      at(time)
+      const point = host.querySelector(':scope>div>svg>g:nth-child(4)>*')!
+      const [x, y] = point.getAttribute('transform')!.match(/[\d.]+/g)!.map(Number)
+      const path = Page.pictureIn(host).querySelector(':scope>path')!.getAttribute('d')!
+      expect(Outline.reach([x!, y!], Outline.read(path))).toBeLessThan(0.1)
+      return [y!, Number(/,\s*(-?[\d.]+)px/.exec(surface.style.transform)![1])] as const
+    })
+    for (const column of [0, 1]) {
+      const way = seen.map((step) => step[column]!)
+      expect(way).toEqual([...way].sort((a, b) => a - b))
+      expect(way[2]!).toBeGreaterThan(way[0]! + 5)
+      expect(way[2]!).toBeLessThan(way[4]! - 5)
+    }
+  })
+
+  test('a zoom ends a motion, and new data moves the marks in the range of the reader', async () => {
+    const make = (sales: number) => ({
+      axes: { y: { domain: [0, 100] } },
+      data: Array.from({ length: 20 }, (_, i) => ({ name: `n${i}`, sales: sales + i })),
+      marks: [{ type: 'bar', x: 'name', y: 'sales' }],
+      zoom: {},
+    })
+    let own!: Stage
+    const events: Moving[] = []
+    const spy: Part = (stage) => {
+      own = stage
+    }
+    const host = Reader.addElement()
+    const open = (file: object): Chart => {
+      const chart = fromJson(file)
+      const onMotion = (moving: Moving) => void events.push(moving)
+      return { ...chart, parts: [...chart.parts!.slice(0, -1), spy, motion({ onMotion, update: 1 })] }
+    }
+    const view = mount(host, open(make(10)))
+    Reader.onClose(view.destroy)
+    const isMoving = () => events.at(-1)?.isMoving
+    expect(isMoving()).toBe(true)
+    own.zoom!({ x: ['n5', 'n9'] })
+    await expect.poll(isMoving).toBe(false)
+    await expect.poll(() => own.zoom!()).toMatchObject({ isMoving: false, x: [5, 9] })
+    const before = heights(host)
+    expect(before).toHaveLength(5)
+    view.update(open(make(40)))
+    expect(own.zoom!()).toMatchObject({ isMoving: false, x: [5, 9] })
+    expect(isMoving()).toBe(true)
+    expect(heights(host)[0]).toBeCloseTo(before[0]!, 0)
+    await expect.poll(isMoving).toBe(false)
+    expect(heights(host)[0]).toBeGreaterThan(before[0]! * 2)
+  })
+
+  test('a picture of a server rests, and new data moves it', () => {
+    const chart = toBars(toSales(40, 80))
+    for (const width of [500, 400]) {
+      const host = Reader.addElement()
+      host.innerHTML = renderHtml({ ...chart, width: 500 })
+      host.style.width = `${width}px`
+      const events: Moving[] = []
+      const parts = [tooltip(), motion({ onMotion: (moving) => void events.push(moving) })]
+      const view = hydrate(host, { ...chart, parts })
+      Reader.onClose(view.destroy)
+      expect(heights(host)[0]).toBeGreaterThan(20)
+      expect(events).toEqual([])
+      const [small, large] = heights(host)
+      view.update(toBars(toSales(80, 40)))
+      expect(events).toEqual([{ isEntry: false, isMoving: true }])
+      expect(heights(host)[0]).toBeCloseTo(small!, 0)
+      expect(heights(host)[1]).toBeCloseTo(large!, 0)
+    }
+  })
+
+  test('cells keep their columns when a name comes before them', () => {
+    const make = (names: readonly string[]): Chart => fromJson({
+      data: names.flatMap((name) => ['am', 'pm'].map((part) => ({ calls: 4, name, part }))),
+      marks: [{ fill: 'calls', type: 'cell', x: 'name', y: 'part' }],
+    })
+    const { at, host, update } = Page.pause(make(['Tue', 'Wed']))
+    at(1e4)
+    const lefts = () =>
+      [...Page.pictureIn(host).querySelectorAll<SVGGraphicsElement>(':scope>rect')].slice(1)
+        .map((cell) => cell.getBBox().x)
+    const before = lefts()
+    update(make(['Mon', 'Tue', 'Wed']))
+    // The cells of Monday come from the left, and the others start where they were.
+    const [first, , ...others] = lefts()
+    expect(first).toBeLessThan(before[0]!)
+    for (const [i, x] of others.entries()) expect(x).toBeCloseTo(before[i]!, 1)
   })
 })
 

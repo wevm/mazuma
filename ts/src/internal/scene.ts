@@ -41,6 +41,10 @@ export function outerOf({ lasts }: Scene): (entry: Entry) => boolean {
 export const holds = ({ plot }: Scene, point: readonly number[]): boolean =>
   point.every((at, i) => at >= plot[i]! - 0.01 && at <= plot[i]! + plot[i + 2]! + 0.01)
 
-/** Returns every value of a chart. */
+/** Returns every value of a chart, also the ones without a value or outside a range. */
+export const everyOf = ({ sources }: Scene): readonly Entry[] =>
+  sources.flatMap(([, , entries, , , , every = entries]) => every)
+
+/** Returns the values that a chart shows. */
 export const entriesOf = ({ sources }: Scene): readonly Entry[] =>
   sources.flatMap(([, , entries]) => entries)

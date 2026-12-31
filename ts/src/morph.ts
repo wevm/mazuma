@@ -123,13 +123,13 @@ function match(form: Form, old: Form, next: Side, last: Side, base: number) {
       }),
     )
   const [olds, news] = [boxesOf(old), boxesOf(form)]
-  const both = [...news.keys()].filter((name) => olds.has(name))
+  const both = [...news.keys()].filter((name) => olds.has(name) && next.boxes.has(name))
   // The old line can be on its way, and a new value keeps its distance to the ones beside it.
   const toNow = follow(both.map((name) => [next.boxes.get(name)![base]!, olds.get(name)![base]!]))
-  const starts = [...news.keys()].map(
-    (name) =>
+  const starts = [...news].map(
+    ([name, box]) =>
       olds.get(name) ??
-      next.boxes.get(name)!.map((value, i) => (i === base ? toNow(value) : value)),
+      (next.boxes.get(name) ?? box).map((value, i) => (i === base ? toNow(value) : value)),
   )
   const pairs = [
     ...[...news.values()].map((box, i) => [starts[i]![base]!, box[base]!]),

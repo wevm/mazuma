@@ -1,7 +1,7 @@
 /** @module Finds the way of each shape: from an old place, or from where it enters or leaves. */
 import * as Ghost from './ghost.js'
 import { type Form, isLike, type Key, open } from './identity.js'
-import { entriesOf } from './scene.js'
+import { everyOf } from './scene.js'
 import type * as Progress from './progress.js'
 import type { Rect, Scene } from './types.js'
 
@@ -47,7 +47,7 @@ const near = 12
 function cast(scene: Scene, other: Scene | undefined, key?: Key): Side {
   const ghost = Ghost.draw(scene, key, other)
   return {
-    boxes: new Map(entriesOf(ghost).map(({ box, id }) => [`${id}`, box!])),
+    boxes: new Map(everyOf(ghost).flatMap(({ box, id }) => (box ? [[`${id}`, box]] : []))),
     ghosts: new Map(open(ghost).map((form) => [form.name, form])),
     scene,
   }

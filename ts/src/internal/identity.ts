@@ -1,25 +1,32 @@
 /** @module Shapes with names and numbers, so that two drawings of a chart can pair them. */
 import * as Numbers from './numbers.js'
-import { entriesOf } from './scene.js'
+import { entriesOf, everyOf } from './scene.js'
 import type { Entry, Rect, Row, Scene, Shape } from './types.js'
 
 /** The field that names a row, or a function that does from the row and its place in the data. */
 export type Key = string | ((row: Row, index: number) => number | string)
 
 /**
- * Names each value. Without `key`, the position on the base axis names a row. A dot of a scatter
- * chart has no name, and its values stand for it.
+ * Names each value. Without `key`, the position on the base axis names a row. A cell between names
+ * also has the one of the other axis. A dot of a scatter chart has no name, and its values stand
+ * for it.
  */
-export function name({ data, series, sources }: Scene, key?: Key): void {
-  for (const [base, , entries] of sources)
-    for (const entry of entries) {
+export function name(scene: Scene, key?: Key): void {
+  const { data: rows, series, shapes, sources } = scene
+  for (const [base, values, entries, , , data = rows, every = entries] of sources)
+    for (const entry of every) {
       if (entry.id) continue
-      const { at, field, kind, row, series: place, slot } = entry
+      const { at, field, kind, place: spot, row, series: place, slot } = entry
       const own = typeof key === 'function' ? key(row, data.indexOf(row)) : row[key!]
-      const name = kind === 'dot' ? JSON.stringify(row) : base.scale.name(base, at)
+      const { isBand, name: nameOf } = values.scale
+      const other = isBand && nameOf(values, spot![0] === at ? spot![1] : spot![0])
+      const name = kind === 'dot' ? JSON.stringify(row) : [base.scale.name(base, at), other]
       // A line and bars can show one field.
       entry.id = [`${field} ${series[place]?.name} ${slot === undefined}`, `${key ? own : name}`]
     }
+  // An item at a fixed place explains the data, and no source holds it.
+  for (const [, , , , entries = []] of shapes)
+    for (const entry of entries) entry.id ??= [`${entry.kind} ${entry.mark}`, '']
 }
 
 /**
@@ -101,7 +108,9 @@ export function open(
   for (const [tag, , , , own] of shapes)
     if (own?.length === 1 && tag !== 'text') count(own[0]!.id![0])
   return shapes.map((outer, i) => {
-    const [, , inside, , entries = []] = outer
+    const [, , inside, , values = []] = outer
+    // A range hides some values of a line, and they can have no place.
+    const entries = values.filter(({ box }) => box)
     // A nested document cuts a line, and the line is inside it.
     const shape = outer[0] === 'svg' ? (inside![0] as Shape) : outer
     const [tag, { fill, stroke, style }, content] = shape

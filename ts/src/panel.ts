@@ -44,7 +44,9 @@ export const panel = (options: panel.Options = {}): Part => (stage) => {
   let isPointer = false
   let pointer: PointerEvent | undefined
   let words = ''
-  const move = spring((at) => paint(board, at as Goal, draw))
+  /** Where the sign and the panel go, and where they are. */
+  let [goal, now]: (readonly number[])[] = [[], []]
+  const move = spring((at) => paint(board, (now = at) as Goal, draw))
 
   stage.active = () => active
   stage.step = mode.step && ((key) => mode.step!(board, key))
@@ -63,10 +65,20 @@ export const panel = (options: panel.Options = {}): Part => (stage) => {
       const isStill = matchMedia('(prefers-reduced-motion:reduce)').matches
       const isHidden = getComputedStyle(surface).opacity === '0'
       const seconds = isStill || isHidden ? 0 : isPointer ? pace : key
-      move([x, y, ...(place ?? [left, top])], seconds)
+      move((goal = [x, y, ...(place ?? [left, top])]), seconds)
     }
     layer.style.opacity = surface.style.opacity = stop ? '1' : '0'
     return words
+  }
+
+  stage.follow = (seconds) => {
+    const stop = board.stops[board.target[0]]
+    if (!stop) return
+    const { readings } = stop.read()
+    lift(board, readings)
+    mode.lift?.(board, readings)
+    if (seconds) move(goal!, seconds)
+    else paint(board, now as Goal, draw)
   }
 
   /** Moves to what a pointer means. */
@@ -192,6 +204,8 @@ function lift(board: Board, readings: readonly Reading[]): void {
     if (!shape) return []
     const copy = root.lastElementChild!.children[shape]!.cloneNode(true) as SVGElement
     const { style } = copy
+    // The window over marks that move belongs to the picture.
+    copy.removeAttribute('clip-path')
     if (!veil.firstChild) {
       style.stroke = colorOf(label)
       style.strokeWidth = `${line}px`

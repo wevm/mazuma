@@ -2,7 +2,7 @@
 import type { Chart } from '../chart.js'
 import * as Identity from './identity.js'
 import { place } from './layout.js'
-import { entriesOf } from './scene.js'
+import { everyOf } from './scene.js'
 import type { Entry, Heading, Scene, Track } from './types.js'
 
 /**
@@ -17,8 +17,8 @@ export const follow = (pairs: readonly (readonly number[])[]) => (at: number): n
 }
 
 /** Moves the values and the axes of a scene to the ones of another scene. */
-function move({ sources, tracks }: Scene, other?: Scene): void {
-  const olds = other ? entriesOf(other) : []
+function move({ sources, spots = [], tracks }: Scene, other?: Scene): void {
+  const olds = other ? everyOf(other) : []
   const twins = new Map(olds.map((entry) => [`${entry.id}`, entry]))
   const rows = new Set(olds.map(({ id }) => id![1]))
   for (const [name, track] of Object.entries(tracks)) {
@@ -31,9 +31,13 @@ function move({ sources, tracks }: Scene, other?: Scene): void {
       return other === undefined ? [] : [[at, other]]
     })
     const moveTo = follow(isSame ? pairs : [])
-    for (const [base, , entries] of sources)
+    for (const [across, down, x, y] of spots)
+      for (const [own, ends] of [[across, x], [down, y]] as const)
+        // An item without a place on an axis reaches from edge to edge.
+        if (own === track && Number.isFinite(ends[0])) Object.assign(ends, ends.map(moveTo))
+    for (const [base, , entries, , , , every = entries] of sources)
       if (base === track)
-        for (const entry of entries as { -readonly [key in keyof Entry]: Entry[key] }[]) {
+        for (const entry of every as { -readonly [key in keyof Entry]: Entry[key] }[]) {
           const old = twins.get(`${entry.id}`)
           entry.at = old && isSame ? old.at : moveTo(entry.at)
           // A line keeps its values, so a part of it that enters has its true shape.

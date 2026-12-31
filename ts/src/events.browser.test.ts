@@ -95,6 +95,8 @@ test('a function stops the menu of a right click', async () => {
 })
 
 test('a click finds the bar below the pointer, and nothing beside all bars', async () => {
+  // The bars of a chart file grow, and a click meets them at rest.
+  await commands.setMedia({ reducedMotion: 'reduce' })
   const { chart } = Events.read('BarChart__BarChartWithCustomizedEvent')
   const active = new Set<number>()
   const rows: (number | null)[] = []

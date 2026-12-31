@@ -38,7 +38,6 @@ const parts: readonly Registration[] = [
   line,
   linear,
   log,
-  motion,
   power,
   rule,
   summary,
@@ -46,6 +45,8 @@ const parts: readonly Registration[] = [
   time,
   tooltip,
   zoom,
+  // A range of the reader changes each new drawing before the marks move to it.
+  motion,
 ]
 
 /** The limits of the picture in pixels. */

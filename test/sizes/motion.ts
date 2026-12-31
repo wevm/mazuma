@@ -2,7 +2,7 @@ import { bundleOf, type Case } from '../sizes.js'
 
 const parts = ['tooltip', 'keys', 'motion']
 const modules = [
-  'internal/ghost', 'internal/identity', 'internal/player', 'internal/spring', 'internal/ways',
+  'internal/ghost', 'internal/identity', 'internal/player', 'internal/progress', 'internal/ways',
   'keys', 'motion', 'tooltip',
 ]
 const lines = [
