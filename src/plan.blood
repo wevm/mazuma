@@ -157,6 +157,16 @@ pub fn empty_plan() -> Plan {
     Plan { names: sanguine.names.Index.new(), stacks: sanguine.names.Index.new() }
 }
 
+/// Returns a plan that knows the series of another one. A mark that reads its names again then
+/// finds the place of each series.
+pub fn series_plan(plan: Plan) -> Plan {
+    let own = empty_plan()
+    for name in plan.names.list { let _ = own.names.place(name) }
+    own.series = plan.series.clone()
+    assert own.names.list.len() == own.series.len()
+    own
+}
+
 /// Reads the values of every mark, and stacks them.
 pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
     let plan = empty_plan()

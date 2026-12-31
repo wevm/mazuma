@@ -105,6 +105,18 @@ test "an inner radius past the rim of two axes fails with its place" {
     check_refusal("[{\"name\":\"a\",\"value\":1}]", ring, "marks[0].inner")
 }
 
+test "a tree beside another mark has the colors of its own names" {
+    let links = r#"[{"source":"a","target":"b","value":1}]"#
+    let marks = r#"[{"type":"flow","fill":"name"},{"type":"tree","fill":"target"}]"#
+    let chart = sanguine.testing.round.read("{\"data\":${links},\"marks\":${marks}}")?
+    let scene = arrange(chart, sanguine.theme.Theme.preset())?
+    for item in scene.items {
+        if item is .Block(block) && block.fact.mark == 1 {
+            assert scene.base.series[block.fact.series].name == "b"
+        }
+    }
+}
+
 test "a gradient over the data fails without straight axes" {
     let fill = r#""fill":{"gradient":{"space":"data","stops":[[0],[1]]}}"#
     let data = "[{\"n\":\"a\",\"v\":1}]"

@@ -210,7 +210,7 @@ priv fn place_treemap(
 ) fails { sanguine.Error } {
     let shoots = grow(tree)
     // The series exist already, so this finds them again and adds none.
-    let known = Stock { plan: sanguine.layout.empty_plan() }
+    let known = Stock { plan: sanguine.layout.series_plan(stock.plan) }
     shoots.series = paint_nodes(chart, m, tree, shoots, mut known)?
     let node = open_node(tree, m)?
     let area = scene.base.plot
@@ -429,7 +429,7 @@ priv fn place_sunburst(
     theme: sanguine.theme.Theme, mut scene: Scene,
 ) fails { sanguine.Error } {
     let shoots = grow(tree)
-    let known = Stock { plan: sanguine.layout.empty_plan() }
+    let known = Stock { plan: sanguine.layout.series_plan(stock.plan) }
     shoots.series = paint_nodes(chart, m, tree, shoots, mut known)?
     let node = open_node(tree, m)?
     let space = area
