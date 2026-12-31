@@ -43,8 +43,8 @@ function curveOf(own: Reader.Reader): Curves.Curve | undefined {
 export const optionsOf = (found: Found, context: Context): Options => ({
   ...Marks.seriesOf(found, context),
   connect: Reader.flag(found.own, 'connect'),
-  label: labelOf(found.own),
   curve: curveOf(found.own),
+  label: labelOf(found.own),
   points: Reader.flag(found.own, 'points'),
   stack: Stacks.read(found.own),
 })

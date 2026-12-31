@@ -4,6 +4,7 @@ import { make } from './internal/dom.js'
 import { entriesOf } from './internal/scene.js'
 import { circle } from './internal/symbol.js'
 import * as Track from './internal/track.js'
+import type { Shape } from './internal/types.js'
 
 /** Draws a line through the plot, and a point on each line. */
 function draw({ positions, root, scene }: Stage, index: number): void {
@@ -16,14 +17,14 @@ function draw({ positions, root, scene }: Stage, index: number): void {
   const ends = isLevel
     ? { x1: left, y1: at, x2: left + across, y2: at }
     : { x1: at, y1: top, x2: at, y2: top + down }
-  const group = picture.appendChild(make(['g', {}]))
-  group.append(make(['line', { ...ends, 'stroke-width': 1.5, stroke: theme.baseline }]))
+  const shapes: Shape[] = [['line', { ...ends, 'stroke-width': 1.5, stroke: theme.baseline }]]
   for (const { at, box, series: place, shape } of entriesOf(scene)) {
     if (shape || at !== position) continue
     const { fill, symbol = circle } = series[place]!
     const style = { 'stroke-width': 1.5, stroke: theme.background, fill }
-    group.append(make(symbol(box![0], box![1], 10, style)))
+    shapes.push(symbol(box![0], box![1], 10, style))
   }
+  picture.append(make(['g', {}, shapes]))
 }
 
 /** Marks the active position with a line and with the points of the lines. It needs a tooltip. */

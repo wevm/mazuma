@@ -5,11 +5,11 @@ import type { Entry, Offset, Scene, Source } from './internal/types.js'
 
 /** Which values add up, and how. */
 export type Stack = {
-  /** `false` places every series beside the others. */
-  readonly isStacked?: boolean
-  /** Marks with one name share a stack. */
-  readonly name?: string | undefined
-  readonly offset?: Offset
+  /**
+   * Returns whether the values of a line or of an area add up. `hasLayers` states that a field in
+   * `fill` splits an area. Without it, only marks with a name share a stack.
+   */
+  readonly holds: (hasLayers: boolean) => boolean
   /**
    * Returns the name of the place of a value beside others. Values with one name add up. `mark` is
    * the number of the mark. `undefined` keeps the place that the mark chooses.
@@ -162,7 +162,11 @@ export function stack(options: stack.Options = {}): Stack {
   // A stack beside others has the name of its field too, and only its values know it.
   const shared = beside === undefined ? name : undefined
   const own = (scene: Scene, source: Source) => settle(scene, source, offset, shared)
-  return { isStacked, name, offset, place, settle: own }
+  return {
+    holds: (hasLayers) => name !== undefined || (hasLayers && isStacked),
+    place,
+    settle: own,
+  }
 }
 
 /** Remembers the offset of a mark, and stacks the chart with it. */

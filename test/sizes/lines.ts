@@ -13,13 +13,13 @@ const dates = ['internal/dates', 'scales/time']
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_980,
+    budget: 7_720,
     code: bundleOf({ chart, imports, marks: [line], parts }),
     modules: ['-marks/bar', ...dates, ...lines],
     name: 'a line over time with a tooltip and with keys',
   },
   {
-    budget: 8_450,
+    budget: 8_190,
     code: bundleOf({ chart, imports, marks: ["bar({ x: 'month', y: 'revenue' })", line], parts }),
     modules: [...dates, ...lines],
     name: 'bars and a line over time with a tooltip and with keys',

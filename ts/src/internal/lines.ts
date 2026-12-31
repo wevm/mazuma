@@ -42,15 +42,12 @@ export function read(
   const { connect, fill, stack } = options
   const source = Entries.read(scene, options, band, true)
   const [base, values, all] = source
-  const isStacked =
-    stack?.name !== undefined || (isArea && typeof fill === 'string' && stack?.isStacked !== false)
   const mark = scene.sources.length
-  if (isStacked)
-    for (const entry of all) entry.stack = stack!.place(entry, mark)
-  const known = all.filter(isKnown)
-  source[2] = known
-  source[3] = all.map(({ at }) => at)
+  const isStacked = stack?.holds(isArea && typeof fill === 'string')
+  if (isStacked) for (const entry of all) entry.stack = stack!.place(entry, mark)
   if (connect && isStacked) source[4] = all
+  const known = (source[2] = all.filter(isKnown))
+  source[3] = all.map(({ at }) => at)
   base.pad ??= scene.theme.sizes?.space?.inset ?? 5
   if (!isArea) {
     // A line needs no zero, so its values begin where they end.
@@ -97,9 +94,8 @@ export function pointOf(
 ): Curves.Point {
   const { from, isRange, to } = entry
   const end = isEnd ? to : isRange ? from : Numbers.clamp(from, values.lo, values.hi)
-  const [at, value] = [Track_.px(base, entry.at), Track_.px(values, end)].map((px) =>
-    Numbers.clamp(px, -far, far),
-  ) as [number, number]
+  const at = Numbers.clamp(Track_.px(base, entry.at), -far, far)
+  const value = Numbers.clamp(Track_.px(values, end), -far, far)
   return isLevel ? [value, at] : [at, value]
 }
 

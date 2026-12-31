@@ -7,7 +7,7 @@ const modules = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_210,
+    budget: 7_130,
     code: bundleOf({ marks: ["area({ x: 'month', y: 'revenue' })"], parts: [] }),
     modules,
     name: 'an area',

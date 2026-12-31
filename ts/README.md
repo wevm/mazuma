@@ -209,7 +209,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | Part | Place | Purpose | Bytes |
 |---|---|---|---|
 | `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
-| `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
+| `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,813 |
 | `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,258 |
 | `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,168 |
 | `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,871 |
@@ -243,7 +243,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,016 |
 | `time` | `scale` of an axis | Dates by their distance | 1,124 |
 | `number('$,.2f')` | `format` of an axis | Patterns for numbers | 280 |
-| `date('%b %d')` | `format` of an axis | Patterns for dates | 399 |
+| `date('%b %d')` | `format` of an axis | Patterns for dates | 406 |
 | `average`, `last`, `total` | `summary` | The key number above the plot | 376 |
 | `legend()` | `legend` | The names of the series, and colors past the fifth one | 938 |
 | `ramp()` | `legend` | The same names, and the colors of a color scale between two numbers | 252 after `legend` |

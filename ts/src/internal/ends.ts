@@ -47,7 +47,6 @@ export function ends(
   if (isLevel(scene, track) && !isMeasured) track.ticks ??= stepsOf(scene.width)
   let [lo, hi] = dataOf(scene, track)
   if (track.share) return track.share(lo, hi)
-  if (lo > hi) return [0, 1]
   // Zero costs little space when the values reach far past it, and it makes sizes comparable.
   const isNear = (lo > 0 && lo <= hi * 0.4) || (hi < 0 && hi >= lo * 0.4)
   if (hasZero ?? (isMeasured || isNear)) [lo, hi] = [Math.min(lo, 0), Math.max(hi, 0)]
