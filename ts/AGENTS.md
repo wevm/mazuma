@@ -42,9 +42,10 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | A label | `Label` in `label.ts`: `(scene, source, preset) => (entries) => void`. The first call reserves space, and the second one writes to `scene.texts`. Bars call it once, and a line calls it for the entries of each series. `preset` is the place on a mark without a direction | `label.ts`, `extend.test.ts` |
 | The place of words | `Place` in `label.ts`: `write` adds the words, and `isFixed` keeps them where they are | `place.ts` |
 | Labels of an axis | `Labels` and `Title` state their space, and then they draw | `labels.ts`, `axis_title.ts` |
-| Charts without straight axes | `Frame` as `axes: { frame }`. It sets `scene.plot`, and returns the function that draws the card | `extend.test.ts` |
+| Charts without straight axes | A mark sets `scene.frame`, or an app passes `axes: { frame }`. The frame sets `scene.plot`, and returns the function that draws the card. `internal/round.ts` has the frame of every round mark. A mark with straight axes sets `scene.frame ??= upright` | `marks/funnel.ts`, `extend.test.ts` |
 | A legend | `Legend`: the first call reserves space, and the second one draws | `legend.ts`, `named.ts` |
 | A tooltip | `Part` in `chart.ts`: `(stage) => (() => void) \| void`. It sets `stage.positions` and `stage.select`. The returned function runs after each drawing | `tooltip.ts`, `panel.ts`, `extend.browser.test.ts` |
+| A pointer in two directions | `scene.find` returns the place in `stage.positions` below a point | `internal/round.ts` |
 | How a panel answers | `Mode` in `panel.ts`: it lists the stops, finds one for a pointer, and places the panel. A chart without straight axes sets `scene.round` | `shared.ts`, `single.ts`, `around.ts` |
 | Events and links | A part that wraps `stage.select` of the part before it, and passes every argument on | `cursor.ts`, `events.ts`, `linked.ts` |
 | A range that other charts follow | A part calls `stage.zoomed(visible)` after each change of its reader, and `stage.zoom(range, isMoving)` moves it. `linked.ts` wraps the first one, and it reads `scene.zoom.axes` | `linked.browser.test.ts` |
@@ -56,7 +57,7 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | A picture from a server | `isDrawn` of the stage states that the page shows the picture already. Then no part moves it at the start | `hydrate.ts` |
 | A child of `<Chart>` | `asMark` and `asPart` in `react/children.ts` make a component from a function. `layer` draws on top of the chart | `react/shaped.tsx` |
 | A picture as pixels | `image.ts` sends the shapes to `src/image/shapes.blood`. It knows `circle`, `line`, `path`, `rect`, `svg`, `text`, and the two paints in `defs` | `image.test.ts` |
-| A key of a chart file | `Registration` in `json/registry.ts`: `marks`, `scales`, or keys of the chart | `json/rule.ts`, `json/time.ts`, `json/legend.ts` |
+| A key of a chart file | `Registration` in `json/registry.ts`: `marks`, `scales`, or keys of the chart. `file` reads a whole file in another way | `json/rule.ts`, `json/time.ts`, `json/legend.ts` |
 
 These rules hold for each of them.
 
@@ -74,7 +75,8 @@ These rules hold for each of them.
 - **Use operations that are exact by the standard.** These are `+`, `-`, `*`, `/`, `Math.sqrt`, `Math.floor`, `Math.ceil`, and `Math.round` of a positive number. Engines disagree about `**`, `Math.exp`, `Math.log`, `Math.log10`, and `toLocaleString`.
 - **`Numbers.power` returns a power of ten.** The parser of numbers makes it, so each engine has the same double.
 - **`raise` in `internal/bent.ts` computes other powers.** It multiplies square roots, and the core has the same function. `log10` in `scales/log.ts` has the steps of the standard library of Blood.
-- **`Math.sin` and `Math.cos` need a comparison in three engines.** They can differ in the last bit, and the rounding to two decimals hides most of it. Turned labels use them, and `render.browser.test.ts` compares these labels with the core. Do the same for a round chart.
+- **`Math.sin` and `Math.cos` take degrees times π, divided by 180.** They can differ in the last bit, and the rounding to two decimals hides it, unless a pixel lies in the middle of two results. Only a multiple of 30 degrees makes such pixels. There, the exact value is 0.08 units of the last place or more away from the middle of two doubles. Each engine with an error below 0.58 units then returns the same double. `render.browser.test.ts` compares turned labels and round charts with the core in three engines.
+- **A decision never depends on the last bit.** A sum of angles can pass 360 or a multiple of 60 by one bit. `internal/circle.ts` has a small tolerance at each of these places, and the core has the same one.
 - **Every number of the output passes `internal/numbers.ts`.** `px` rounds half away from zero, and `toFixed` does not.
 
 ## The Oracle

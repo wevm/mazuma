@@ -1,6 +1,6 @@
 # Sanguine in TypeScript
 
-Draws bars, lines, areas, dots, cells, rules, and words on a server and in a browser. A bar chart with a tooltip and with keys adds 5,080 bytes to an app, with gzip at level 9.
+Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,102 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet. [A guide](MIGRATION.md) shows how to move from one to the other.
@@ -654,6 +654,111 @@ mount(document.querySelector<HTMLElement>('#volume')!, {
 ```
 
 `linked('share', { match: nearest(864e5) })` takes the nearest position with a distance of one day or less. `linked` comes last in `parts`.
+
+## Round Charts
+
+A chart without straight axes needs no `axes`. Its marks bring their frame, and they leave out the code of the axes.
+
+```ts
+// Draw a ring with its total in the middle, and with words around it.
+import {
+  arc, arcLabel, centered, keys, legend, mount, tooltip, total, unlabeled,
+} from '@wevm/sanguine-typescript'
+
+mount(document.querySelector<HTMLElement>('#fees')!, {
+  data: [
+    { fees: 41200, method: 'Card' },
+    { fees: 18900, method: 'Bank' },
+    { fees: 12300, method: 'Wallet' },
+  ],
+  legend: unlabeled(legend()),
+  marks: [arc({ inner: 0.62, label: arcLabel(), names: 'method', value: 'fees' })],
+  parts: [tooltip(), keys()],
+  summary: centered(total),
+  title: 'Fees by Method',
+})
+```
+
+A narrow ring has no space for the words around it. `unlabeled(legend())` then names the slices below it.
+
+A part of a whole is never negative. A number below zero in the data makes a wrong picture, and `fromJson` refuses it.
+
+### Trees
+
+A treemap and a sunburst take nested data. `drill()` opens a branch with a click or with Enter. The mark and the parts of the chart take the same object.
+
+```ts
+// Draw the size of each module, and open a package with a click.
+import { drill, keys, mount, tooltip, treemap, treemapLabel } from '@wevm/sanguine-typescript'
+
+const open = drill()
+
+mount(document.querySelector<HTMLElement>('#bundle')!, {
+  data: [],
+  marks: [
+    treemap({
+      data: {
+        children: [
+          { children: [{ name: 'dom', value: 130 }, { name: 'core', value: 9 }], name: 'react' },
+          { name: 'charts', value: 108 },
+        ],
+        name: 'app',
+      },
+      drill: open,
+      label: treemapLabel(),
+    }),
+  ],
+  parts: [tooltip(), open, keys()],
+})
+```
+
+### Polar Axes
+
+`polar()` turns the two axes into an angle and a radius. With `angle: 'y'`, the values run around the circle, and each name has a ring.
+
+```ts
+// Compare two products in a radar.
+import { legend, polar, polarArea, render } from '@wevm/sanguine-typescript'
+
+const svg = render({
+  axes: polar({ y: { domain: [0, 100] } }),
+  data: [
+    { a: 80, b: 60, skill: 'Speed' },
+    { a: 90, b: 50, skill: 'Range' },
+    { a: 60, b: 72, skill: 'Price' },
+  ],
+  legend: legend(),
+  marks: [polarArea({ x: 'skill', y: ['a', 'b'] })],
+})
+```
+
+### Round Parts
+
+The last column holds the bytes of a whole chart with the mark, a tooltip, and keys. For the other parts, it holds the bytes that they add to the mark above them. The key number of a ring adds its bytes to a chart with labels.
+
+| Part | Place | Purpose | Bytes |
+|---|---|---|---|
+| `arc` | `marks` | A pie, a ring, or a gauge | 6,460 |
+| `arcLabel()` | `label` of an arc | Words around the circle, with lines to their slices | 1,989 |
+| `arcInside()` | `label` of an arc | Words inside the slices | 1,244 |
+| `corners(4)` | `corners` of an arc or of polar bars | Round corners. Without a number, they follow the theme | 263 |
+| `centered(total)` | `summary` | The key number in the hole of a ring | 426 |
+| `unlabeled(legend())` | `legend` | A legend for a pie without words | 821 |
+| `needle` | `marks` | A pointer to one value of a gauge | 200 |
+| `middle('65%')` | `marks` | Words in the middle of a circle | 119 |
+| `funnel` | `marks` | The stages of a process | 5,260 |
+| `funnelLabel()` | `label` of a funnel | Words in a column beside the stages | 929 |
+| `funnelInside()` | `label` of a funnel | Words on the stages, or at a side of them | 1,265 |
+| `treemap` | `marks` | Nested data as rectangles | 6,584 |
+| `treemapLabel()` | `label` of a treemap | The name and the value of each node | 647 |
+| `drill()` | `drill` of a tree, and `parts` | Branches that open | 552 |
+| `sunburst` | `marks` | Nested data as rings | 6,772 |
+| `sunburstLabel()` | `label` of a sunburst | The name of each node | 1,101 |
+| `flow` | `marks` | Amounts between nodes, as in a Sankey diagram | 6,264 |
+| `flowLabel()` | `label` of a flow | The name and the amount of each node | 1,235 |
+| `polarLine`, `polarArea` | `marks` with `axes: polar()` | A radar | 9,914 |
+| `polarBar` | `marks` with `axes: polar()` | A rose, or rings | 9,781 |
+| `polarLabel()` | `label` of polar bars | The values beside the bars, or inside them | 1,108 |
 
 ## Chart Files
 
