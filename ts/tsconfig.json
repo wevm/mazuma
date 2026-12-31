@@ -9,8 +9,8 @@
     "moduleResolution": "nodenext",
     "target": "es2022",
     "paths": {
-      "@wevm/sanguine": ["./src/index.ts"],
-      "@wevm/sanguine/*": ["./src/*.ts", "./src/*.tsx"]
+      "@wevm/sanguine": ["./src/index.js"],
+      "@wevm/sanguine/*": ["./src/*.js"]
     },
     "types": ["bun"],
 
