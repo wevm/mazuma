@@ -5,7 +5,7 @@ import { inset } from './paint.js'
 import { isMeasure } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
-import type { Heading, Labels, Scene, Seat, Shape, Sides } from './types.js'
+import type { Heading, Labels, Scene, Seat, Shape, Sides, Sizes } from './types.js'
 
 /** The largest width of a name beside the plot, in rows. */
 const rowsMax = 7
@@ -166,7 +166,9 @@ export function frame(scene: Scene, heading: Heading): () => void {
 }
 
 /** Changes the letters of the header, when the theme asks for it. */
-function inCase(heading: Heading, { caption, title }: ReturnType<typeof sizesOf>): Heading {
+export function inCase(
+  heading: Heading, { caption, title }: Pick<Sizes, 'caption' | 'title'>,
+): Heading {
   const [toTitle, toCaption] = ([title, caption] as readonly Text.Type[]).map(
     ([, , , , toCase]) => (text?: string) => (text && toCase ? toCase(text) : text),
   )
@@ -182,7 +184,7 @@ function inCase(heading: Heading, { caption, title }: ReturnType<typeof sizesOf>
 
 const none: Sides & { readonly least?: number } = { bottom: 0, left: 0, right: 0, top: 0 }
 
-function drawCard({ height, shapes, theme, width }: Scene): void {
+export function drawCard({ height, shapes, theme, width }: Scene): void {
   const { edge = 0, radius = 0 } = theme.sizes?.card ?? {}
   const [x, y, wide, high] = inset([0, 0, width, height], edge)
   const pen = edge > 0 && { 'stroke-width': edge, stroke: theme.baseline }

@@ -1,5 +1,5 @@
 /** @module Makes a theme from what it changes. */
-import { frame } from './internal/frame.js'
+import { drawCard, frame, inCase } from './internal/frame.js'
 import { solve } from './internal/paint.js'
 import * as Text from './internal/text.js'
 import type { Paint, Sizes, Texture, Theme } from './internal/types.js'
@@ -83,7 +83,9 @@ export function theme(options: theme.Options): Theme {
     background: paint(colors.background, preset.background),
     baseline: paint(colors.baseline, preset.baseline),
     font: base,
+    drawCard,
     frame,
+    inCase,
     grid: paint(colors.grid, preset.grid),
     label: paint(colors.label, preset.label),
     look: look(),

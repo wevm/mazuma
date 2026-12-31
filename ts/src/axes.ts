@@ -20,11 +20,8 @@ export declare namespace axes {
   }
 }
 
-/**
- * Takes titles, sides, turned labels, and more than two axes. A chart without this function takes
- * the options of `Axis` alone, and it loads less code.
- */
-export function axes(options: axes.Options = {}, { margin }: axes.Space = {}): Axes {
+/** Moves the options that only a frame reads into `extra`, and completes the margin. */
+export function optionsOf(options: axes.Options, { margin }: axes.Space): Axes {
   const own = Object.entries(options).map(([name, axis]) => {
     // The scale writes its own list of labels.
     const { labels: _, ...rest } = axis ?? {}
@@ -35,5 +32,13 @@ export function axes(options: axes.Options = {}, { margin }: axes.Space = {}): A
     typeof margin === 'number'
       ? { bottom: margin, left: margin, right: margin, top: margin }
       : margin && { ...none, ...margin }
-  return { ...Object.fromEntries(own), frame, margin: space }
+  return { ...Object.fromEntries(own), margin: space }
 }
+
+/**
+ * Takes titles, sides, turned labels, and more than two axes. A chart without this function takes
+ * the options of `Axis` alone, and it loads less code.
+ */
+export const axes = (options: axes.Options = {}, space: axes.Space = {}): Axes => ({
+  ...optionsOf(options, space), frame,
+})

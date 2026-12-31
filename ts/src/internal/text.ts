@@ -55,6 +55,10 @@ export function fit(line: string, type: Type, limit: number): string {
   return start && `${start.trim()}…`
 }
 
+/** Returns a text with its tail. A long text loses its end, and the tail stays whole. */
+export const shorten = (line: string, tail: string, type: Type, limit: number): string =>
+  fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
+
 /** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
 export function wrap(text: string, type: Type, limit: number): readonly string[] {
   const lines: string[] = []

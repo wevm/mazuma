@@ -169,6 +169,8 @@ export type Look = {
   readonly isOutlined: boolean
   /** Whether the author turned the dash of a rule off. */
   readonly isSolid: boolean
+  /** Returns a pale form of a color, or the strength that the author chose for the inside. */
+  readonly pale: (paint: Paint, strength: number) => Paint
   /** Returns the attributes of a line with its points, or of the edge of an area. */
   readonly line: (
     scene: Scene, paint: Paint, points?: readonly (readonly [x: number, y: number])[],
@@ -192,9 +194,13 @@ export type Theme = {
   /** The line at zero. */
   readonly baseline: Paint
   readonly font: string
+  /** Draws the card of an own theme, with its corners and its line. */
+  readonly drawCard?: (scene: Scene) => void
   /** Places the header and the axes with the sizes of an own theme. */
   readonly frame?: Frame
   readonly grid: Paint
+  /** Changes the letters of the header. */
+  readonly inCase?: (heading: Heading, sizes: Pick<Sizes, 'caption' | 'title'>) => Heading
   /** The strongest text. */
   readonly label: Paint
   /** The fonts of the numbers in a tooltip. Without them, it has the ones of its text. */
