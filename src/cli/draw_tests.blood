@@ -327,6 +327,19 @@ test "an offset moves a stack, and never a mark without one" {
     }
 }
 
+test "a row without a value changes nothing in a stream" {
+    let rows = r#"{"k":"a","v":2},{"k":"b","v":4},{"k":"c","v":3}"#
+    let area = r#"{"type":"area","x":"k","y":"v","stack":true,"offset":"wiggle"}"#
+    let plain = serve(["draw"], "{\"data\":[${rows}],\"marks\":[${area}]}")?
+    let blank = r#"{"k":"b","v":null}"#
+    let line = r#"{"type":"line","x":"k","y":"v","stack":true,"offset":"wiggle"}"#
+    let whole = serve(["draw"], "{\"data\":[${rows}],\"marks\":[${line}]}")?
+    let own = serve(["draw"], "{\"data\":[${rows},${blank}],\"marks\":[${line}]}")?
+    assert plain.exit == 0
+    // The gap ends the line, and every point stays at its place.
+    assert whole.out.split("<circle")[1] == own.out.split("<circle")[1]
+}
+
 test "a pattern has its dark color on a dark page" {
     let options = r#""data":[{"k":"a","v":5}]"#
     let fill = r##"{"color":"#123456","dark":"#ABCDEF","pattern":"dots"}"##

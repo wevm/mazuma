@@ -557,7 +557,8 @@ priv fn wiggle(plan: Plan, s: u64, width: u64, mut shifts: Vec<f64>) {
     let values = Vec.filled<f64>(layers * width, 0.0)
     for entry in plan.entries {
         if entry.stack != s { continue }
-        values[places[entry.series] * width + entry.key] = entry.value ?? 0.0
+        // Two rows can hold one position, and both of them are a part of the layer.
+        values[places[entry.series] * width + entry.key] += entry.value ?? 0.0
     }
     let baseline = 0.0
     for k in 1..width {
