@@ -1,5 +1,5 @@
 /** @module The ranges of the axes that zoom, in the space where each axis is straight. */
-import { bend, straighten } from './cut.js'
+import { straighten } from './cut.js'
 import * as Numbers from './numbers.js'
 import type { Pair, Zoomed } from './types.js'
 
@@ -10,7 +10,7 @@ export type Point = readonly [x: number, y: number]
 export function straightOf(own: Zoomed): Zoomed {
   const { full, least, range, track } = own
   const [ends, shown] = [full, range].map((pair) =>
-    pair.map((end) => bend(track, end)),
+    pair.map((end) => track.bend(end)),
   ) as unknown as readonly [Pair, Pair]
   // Two rows can have almost the same position.
   const size = ((ends[1] - ends[0]) * least) / (full[1] - full[0])

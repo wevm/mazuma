@@ -170,7 +170,7 @@ export const endsOf = (range: Range | null | undefined, name: string): Ends | un
 
 /** Returns the shortest range of an axis. A line needs two names, and a bar stands alone. */
 function leastOf(scene: Scene, track: Track, snap?: boolean): number {
-  const { band = 0, gap = band, hi, lo, names, scale } = track as Bent
+  const { band = 0, gap = band, hi, lo, names, scale } = track
   if (scale.isBand) return Number(!lo && names.size > 1 && !snap)
   const span = hi - lo
   return isMeasure(scene, track) ? span * 1e-3 : Numbers.clamp(gap, span * 1e-5, span)
@@ -223,12 +223,12 @@ function cut(scene: Scene, { full, name, range, track }: Zoomed): void {
   // Bars need half of a position on each side, and lines need none.
   let [lo, hi] = [range[0] + from - full[0], range[1] + to - full[1]]
   if (lo >= hi) [lo, hi] = [lo - 0.5, hi + 0.5]
-  const [start, end] = [bend(track, from), bend(track, to)]
-  const [first, last] = [lo, hi].map((at) => (bend(track, at) - start) / (end - start)) as
+  const [start, end] = [track.bend(from), track.bend(to)]
+  const [first, last] = [lo, hi].map((at) => (track.bend(at) - start) / (end - start)) as
     [number, number]
   for (const [other, own] of Object.entries(scene.tracks)) {
     if (isLevel(other) !== isLevel(name)) continue
-    const [low, high] = [bend(own, own.lo), bend(own, own.hi)]
+    const [low, high] = [own.bend(own.lo), own.bend(own.hi)]
     const at = (share: number) => straighten(own, low + (high - low) * share)
     const ends: Pair = own === track ? [lo, hi] : [at(first), at(last)]
     const way = isLevel(name) ? 0 : 1
@@ -251,20 +251,9 @@ function cut(scene: Scene, { full, name, range, track }: Zoomed): void {
   }
 }
 
-/** What a scale without equal distances adds to its axis. */
-type Bent = Track & {
-  readonly bend?: (value: number) => number
-  /** The distance of two rows, when the space of a bar differs from it. */
-  readonly gap?: number
-  readonly straighten?: (value: number) => number
-}
-
-/** Moves a value to a space where its axis is straight. */
-export const bend = (track: Track, value: number): number => (track as Bent).bend?.(value) ?? value
-
 /** Moves a value back from the space of `bend`. */
 export const straighten = (track: Track, value: number): number =>
-  (track as Bent).straighten?.(value) ?? value
+  track.straighten?.(value) ?? value
 
 /** Gives an axis new ends, and labels between them. */
 function renew(scene: Scene, track: Track, [lo, hi]: Pair): void {
@@ -336,9 +325,13 @@ const pointsOf = (spots: readonly Spot[], track: Track) =>
  */
 function seen(source: Source, snap: boolean): readonly [] | Pair {
   const [base, , entries] = source
-  const { band = 1, hi, lo } = base
+  const { band = 1, bend, hi, lo } = base
   const all = source.runsOf?.()
-  const half = all ? 0 : band / 2 - 1e-9
+  // Half of the space of a bar follows the straight axis, as the bar does.
+  const unit = (bend(hi) - bend(lo)) / (hi - lo)
+  const half = (band * unit) / 2 - 1e-9
+  /** Returns one side of a bar, and the place of a point. */
+  const move = (at: number, way: number) => all ? at : straighten(base, bend(at) + half * way)
   let [least, most] = [Infinity, -Infinity]
   const see = (from: number, to: number) => {
     least = Math.min(least, from, to)
@@ -349,7 +342,7 @@ function seen(source: Source, snap: boolean): readonly [] | Pair {
   const lists = all ? [...all.values()].flat().map(cut) : [entries]
   for (const list of lists)
     list.forEach(({ at, from, to }, i) => {
-      if (isSeen(base, at - half, at + half)) see(from, to)
+      if (isSeen(base, move(at, -1), move(at, 1))) see(from, to)
       const last = list[i - 1]
       if (!last) return
       for (const edge of edges) {
@@ -370,8 +363,7 @@ function trim(
   // The names outside a snapped range are not there, so no line leads to them.
   if (snap && scale.isBand) return run.filter(({ at }) => isSeen(base, at, at))
   const way = run.length && run.at(-1)!.at >= run[0]!.at ? 1 : -1
-  const { isWhole } = (curve ?? {}) as { readonly isWhole?: boolean }
-  if (isWhole || run.some(({ at }, i) => i && (at - run[i - 1]!.at) * way < 0)) return run
+  if (curve?.isWhole || run.some(({ at }, i) => i && (at - run[i - 1]!.at) * way < 0)) return run
   const [near, far] = way > 0 ? [lo, hi] : [-hi, -lo]
   const first = run.findIndex(({ at }) => at * way >= near)
   const last = run.findLastIndex(({ at }) => at * way <= far)

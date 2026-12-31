@@ -1,5 +1,5 @@
 /** @module Enlarges the area of a drag, or moves the range with the pointer. */
-import { bend, nearest, straighten, zoomingOf } from './internal/cut.js'
+import { nearest, straighten, zoomingOf } from './internal/cut.js'
 import * as Explorer from './internal/explorer.js'
 import * as Numbers from './internal/numbers.js'
 import { fade } from './internal/paint.js'
@@ -30,7 +30,7 @@ function select(
       const value = Spans.valueAt(axis, goal[i]!, [at, at])
       if (!snap) return [at, value] as const
       const row = nearest(scene, track, straighten(track, value))
-      return [px(track, row), Numbers.clamp(bend(track, row), ...full)] as const
+      return [px(track, row), Numbers.clamp(track.bend(row), ...full)] as const
     })
     const [low, high] = ends.sort(([a], [b]) => a - b) as unknown as readonly [Pair, Pair]
     area[way] = low[0]

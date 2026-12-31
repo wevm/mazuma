@@ -128,6 +128,18 @@ test "a range between two rows shows both of them" {
     assert scene.axes[0].domain == (0.1, 0.4)
 }
 
+test "bars on a power axis leave the range at their own edge" {
+    let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"m\",\"y\":\"a\"}]"
+    let data = "\"data\":[{\"m\":1,\"a\":100},{\"m\":4,\"a\":10},{\"m\":9,\"a\":10}]"
+    let axes = "\"axes\":{\"x\":{\"type\":\"power\"}}"
+    // The square roots are 1, 2, and 3, so the space of the first bar ends at 1.5 * 1.5.
+    for case in [(2.2f64, 100.0f64), (2.3, 10.0)] {
+        let zoom = "\"zoom\":{\"range\":[${case.0},6]}"
+        let scene = read("{${data},${marks},${axes},${zoom}}")?
+        assert scene.axes[1].domain == (0.0, case.1)
+    }
+}
+
 test "a snapped range ends its line at the last visible name" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     for is_snapped in [false, true] {
