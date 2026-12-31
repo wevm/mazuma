@@ -290,7 +290,9 @@ test('a chart file picks the panel that its marks need', async () => {
   await commands.point(root, 0.1, 0.5)
   await expect.poll(words).toBe('Dec 1, 2026\nb\n2.5\na\n1.0')
   expect(cornerOf()).toEqual([10, 12])
-  expect(() => fromJson({ ...file, tooltip: { axis: 'x2' } })).toThrow('tooltip.axis')
+  // A picture has no tooltip, so only a page reports this mistake.
+  const wrong = fromJson({ ...file, tooltip: { axis: 'x2' } })
+  expect(() => mount(Reader.addElement(), wrong)).toThrow('tooltip.axis')
   expect(() => fromJson({ ...file, tooltip: { mode: 'one' } })).toThrow('tooltip.mode')
   mount(Reader.addElement(), fromJson({ ...file, tooltip: false }))
   expect(document.querySelectorAll('main:last-child>div>*')).toHaveLength(1)

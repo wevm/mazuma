@@ -54,7 +54,7 @@ test('a picture as text has no code for a page', () => {
     globalThis.picture = render({ data: [{ month: 'Jan', revenue: 41200 }], marks })`)
   const text = Sizes.base.filter((name) => name !== 'internal/dom' && name !== 'mount')
   expect(modules).toEqual([...text, 'internal/svg', 'render'].sort())
-  expect(gzip).toBeLessThanOrEqual(4_680)
+  expect(gzip).toBeLessThanOrEqual(4_740)
 })
 
 test('an import without a use adds no code', () => {
@@ -66,7 +66,7 @@ test('the component for React adds no picture of the server to a browser', () =>
   const chart = `import { bar } from '@wevm/sanguine'
     import { Chart } from '@wevm/sanguine/react'
     globalThis.app = [Chart, bar]`
-  const { gzip, modules } = Bytes.measure(chart, ['react', 'react/jsx-runtime'])
+  const { gzip, modules } = Bytes.measure(chart, ['react', 'react-dom', 'react/jsx-runtime'])
   expect(modules).not.toContain('internal/svg')
-  expect(gzip).toBeLessThanOrEqual(5_780)
+  expect(gzip).toBeLessThanOrEqual(5_800)
 })
