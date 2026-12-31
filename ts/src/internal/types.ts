@@ -308,9 +308,11 @@ export type Source = [
   values: Track,
   entries: readonly Entry[],
   /** Every position, when some of them have no value. */
-  positions?: readonly number[],
+  positions?: readonly number[] | undefined,
   /** Every entry of a mark that joins its gaps in a stack. A later mark can fill one of them. */
-  gaps?: readonly Entry[],
+  gaps?: readonly Entry[] | undefined,
+  /** The rows that the mark reads. */
+  data?: readonly Row[],
 ]
 
 export type Series = {

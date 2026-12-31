@@ -50,7 +50,7 @@ export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boo
     trackOf(scene, axis?.[way] ?? way, i ? measure : scale),
   ) as [Track.Track, Track.Track]
   const entries: Entry[] = []
-  const color = typeof fill === 'string' ? undefined : fill
+  const color = typeof fill === 'object' ? fill : undefined
   for (const field of [options[ways[1]]].flat() as (string & Partial<Range>)[])
     for (const row of data) {
       const at = base.scale.read(base, row[options[ways[0]] as string])
@@ -63,7 +63,6 @@ export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boo
       series[place] ??= { fill: color ?? palette[place % palette.length]!, look, name }
       entries.push({ at, field: `${field}`, row, series: place, ...ends })
     }
-  const source: Source = [base, values, entries]
-  sources.push(source)
-  return source
+  // The rows tell the place of an entry in the data.
+  return sources[sources.push([base, values, entries, , , data]) - 1]!
 }
