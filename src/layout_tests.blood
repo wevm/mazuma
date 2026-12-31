@@ -33,6 +33,16 @@ test "ten thousand random charts keep every mark and label in its place" {
     assert drawn > CHARTS * 9 / 10
 }
 
+test "an axis with a hundred steps holds its values" {
+    let axes = r#"{"y":{"ticks":100}}"#
+    let data = r#"[{"x":1,"y":2020},{"x":2,"y":2090}]"#
+    let text = "{\"axes\":${axes},\"data\":${data},\"marks\":[{\"type\":\"dot\",\"x\":\"x\",\"y\":\"y\"}]}"
+    let scene = arrange(sanguine.chart.Chart.parse(text)?, sanguine.theme.Theme.preset())?
+    for axis in scene.axes {
+        if axis.name == "y" { assert axis.domain.0 <= 2020.0 && axis.domain.1 >= 2090.0 }
+    }
+}
+
 test "a narrow chart keeps short names whole and marks tall" {
     let months = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
