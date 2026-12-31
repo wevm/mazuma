@@ -92,7 +92,7 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 162_500,
+    budget: 163_000,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })], theme: {} })`,
     // A theme is one of the rare options that need the whole core.

@@ -291,7 +291,20 @@ test "a rounding error of a curve is zero, and a tiny number keeps its sign as a
     let bars = serve(["draw"], "k,v\n-1e-7,4\n-0.001,5\n")?
     assert bars.exit == 0
     assert bars.out.contains(">-1e-7</text>")
-    assert bars.out.contains(">0</text>")
+    assert bars.out.contains(">-0.001</text>")
+}
+
+test "two numbers on a category axis never share a name" {
+    let bars = serve(["draw"], "k,v\n0.001,4\n0.0012,5\n1.255,2\n1.25e-7,3\n12345.678,1\n")?
+    assert bars.exit == 0
+    std.r#test.assert_eq("bars", sanguine.testing.count(bars.out, "<path"), 5)
+    for name in ["0.001", "0.0012", "1.255", "1.25e-7", "12345.678"] {
+        assert bars.out.contains(">${name}</text>")
+    }
+    // The names of large numbers have no exponent below 1e21.
+    let large = serve(["draw"], "k,v\n2.5e17,4\n1e21,5\n")?
+    assert large.out.contains(">250000000000000000</text>")
+    assert large.out.contains(">1e+21</text>")
 }
 
 test "a chart without values has no key number" {

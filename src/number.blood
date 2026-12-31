@@ -7,6 +7,9 @@ priv const PLACES_MAX: u64 = 12
 /// The decimals of a number with an exponent. With the digit before them, a double keeps them all.
 priv const FRACTION_MAX: u64 = 14
 
+/// The largest number of decimals that an integer of 64 bits can count.
+priv const DECIMALS_MAX: u64 = 19
+
 /// Above this limit, a scaled number loses whole units.
 priv const EXACT_MAX: f64 = 9e15
 
@@ -221,15 +224,44 @@ priv fn has_digit(body: [u8]) -> bool {
 pub fn push_px(mut out: std.bytes.Bytes, value: f64) {
     assert value.is_finite()
     if value.abs() < 0.005 { return out.push_byte('0') }
-    push_name(mut out, value)
+    if value < 0.0 { out.push_byte('-') }
+    out.push_decimal(value.abs(), 2, .Drop, false)
 }
 
-/// Appends a number as a name, with two decimals at most and without commas.
+/// Appends a number as a name, with all of its digits and without commas. Two numbers of the data
+/// never share a name.
 pub fn push_name(mut out: std.bytes.Bytes, value: f64) {
     assert value.is_finite()
-    // Between these two limits, the number rounds to zero, and zero has no sign.
-    if value <= -0.005 || value < 0.0 && value > -1e-6 { out.push_byte('-') }
-    out.push_decimal(value.abs(), 2, .Drop, false)
+    let size = value.abs()
+    if value < 0.0 { out.push_byte('-') }
+    let is_far = size > EXACT_MAX || size > 0.0 && size < 1e-6
+    if sanguine.edition.is_rare(is_far) { return out.push_far_name(size) }
+    // The first count of decimals that gives the same number again is the shortest one.
+    let count: u64 = 0
+    while count < DECIMALS_MAX && size * power(count) < EXACT_MAX {
+        if (size * power(count)).round() / power(count) == size { break }
+        count += 1
+    }
+    out.push_decimal(size, count, .Drop, false)
+}
+
+/// Appends a very large or a very small number as a name. Numbers below 1e21 have no exponent.
+priv fn std.bytes.Bytes.push_far_name(mut out: std.bytes.Bytes, size: f64) {
+    assert size > 0.0
+    if size < 1e-6 || size >= 1e21 {
+        let text = std.bytes.Bytes.new()
+        text.push_scientific(size, FRACTION_MAX)
+        for byte in text.view_of() {
+            out.push_byte(byte)
+            if byte == 'e' && size > 1.0 { out.push_byte('+') }
+        }
+        return
+    }
+    // A double keeps 15 digits, and zeros fill the other places.
+    let zeros: u64 = 0
+    while size / power(zeros) >= 1e15 { zeros += 1 }
+    out.push_whole((size / power(zeros)).round().to_u64(), false)
+    for _ in 0..zeros { out.push_byte('0') }
 }
 
 /// Appends a number that is not negative.
@@ -237,7 +269,7 @@ priv fn std.bytes.Bytes.push_decimal(
     mut out: std.bytes.Bytes, value: f64, places: u64, zeros: Zeros, grouped: bool,
 ) {
     assert value >= 0.0
-    assert places <= FRACTION_MAX
+    assert places <= DECIMALS_MAX
     let trim = zeros is .Drop
     let count = places
     while count > 0 && value * power(count) > EXACT_MAX { count -= 1 }
