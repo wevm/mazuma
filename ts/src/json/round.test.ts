@@ -53,7 +53,8 @@ test.for([
 
 test('a flow that returns to a node names it', () => {
   const back = [...links, { source: 'b', target: 'a', value: 1 }]
-  expect(() => render(fromJson({ data: back, marks: [{ type: 'flow' }] }))).toThrow("marks[0]: the flow goes in a circle through 'b'")
+  expect(() => render(fromJson({ data: back, marks: [{ type: 'flow' }] })))
+    .toThrow("marks[0]: the flow goes in a circle through 'b'")
 })
 
 test('a tree with more levels than the core draws is a mistake', () => {

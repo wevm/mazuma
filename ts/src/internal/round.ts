@@ -244,6 +244,12 @@ export function show(
   return { ...item, shape: shapes.push(shape) }
 }
 
+/** Tells which value the texts after a place show. */
+export function claim({ shapes, texts }: Scene, { shape }: Item, from: number): void {
+  const entries = shape && shapes[shape - 1]![4]
+  if (entries) for (const text of texts.slice(from)) text[4] = entries
+}
+
 /** Returns a share as a percentage. A small part is still a part. */
 export const percentOf = (share: number): string =>
   share > 0 && share < 0.005 ? '<1%' : Numbers.fixed(share * 100, 0, '%')
@@ -283,8 +289,9 @@ export const heightOf = (lines: readonly Line[]): number =>
 /** Adds lines of text around a middle height. `style` paints words on a mark. */
 export function writeLines(
   scene: Scene, lines: readonly Line[], x: number, middle: number, anchor: string | undefined,
-  style?: Attributes,
+  style?: Attributes, item?: Item,
 ): void {
+  const from = scene.texts.length
   let y = middle - heightOf(lines) / 2
   for (const { isQuiet, text, type } of lines) {
     const [size, line, , , toCase] = type
@@ -297,4 +304,5 @@ export function writeLines(
       })
     y += line
   }
+  if (item) claim(scene, item, from)
 }

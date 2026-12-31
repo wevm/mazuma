@@ -113,6 +113,7 @@ export type Corners = {
  */
 export function outline(scene: Scene, slice: Slice, gap = 0, corners?: Corners): string {
   const { center, end, inner, outer, start } = slice
+  Object.assign(slice, { write: (own: Slice) => outline(scene, own, gap, corners) })
   const sweep = Math.abs(end - start)
   if (outer <= 0 || !sweep) return ''
   if (sweep >= full) return ring(center, outer) + ring(center, inner, true)

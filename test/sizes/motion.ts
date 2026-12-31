@@ -11,13 +11,26 @@ const lines = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 8_700,
+    budget: 9_200,
     code: bundleOf({ parts }),
     modules,
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 11_900,
+    budget: 13_470,
+    code: bundleOf({
+      imports: ['arc'], marks: ["arc({ names: 'month', value: 'revenue' })"], parts,
+    }).replace('motion()', 'motion({ turn: Sanguine.turn })')
+      .replace('import {', "import * as Sanguine from '#sanguine'\n    import {"),
+    modules: [
+      ...modules, '-internal/entries', '-internal/upright', '-internal/values', '-marks/bar',
+      '-scales/band', 'internal/circle', 'internal/frame', 'internal/loops', 'internal/paint',
+      'internal/rings', 'internal/round', 'marks/arc', 'turn',
+    ],
+    name: 'a pie that moves, with a tooltip and with keys',
+  },
+  {
+    budget: 12_450,
     code: bundleOf({ marks: ["line({ x: 'month', y: 'revenue' })"], parts }).replace(
       'motion()', 'motion({ morph: Sanguine.morph })',
     ).replace('import {', "import * as Sanguine from '#sanguine'\n    import {"),
@@ -25,7 +38,7 @@ export const cases: readonly Case[] = [
     name: 'a line that moves when its rows change, with a tooltip and with keys',
   },
   {
-    budget: 9_940,
+    budget: 10_520,
     code: bundleOf({
       imports: ['bar', 'moved'],
       marks: ["moved(bar({ x: 'month', y: 'revenue' }), ({ to }) => to)"],
@@ -35,9 +48,12 @@ export const cases: readonly Case[] = [
     name: 'bars that a function moves, with a tooltip and with keys',
   },
   {
-    budget: 5_870,
+    budget: 5_880,
     code: bundleOf({ parts: ['tooltip', 'keys', 'keepColors'] }),
-    modules: ['internal/symbol', 'curve', 'keep_colors', 'keys', 'named', 'tint', 'tooltip'],
+    modules: [
+      'internal/symbol', 'curve', 'internal/paint', 'keep_colors', 'keys', 'named', 'tint',
+      'tooltip',
+    ],
     name: 'bars that keep the colors of their names, with a tooltip and with keys',
   },
 ]

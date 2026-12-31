@@ -46,7 +46,9 @@ export const flowLabel =
       if (!words || isBare || type[1] > height + nodeGap) continue
       const left = isLeft ? x - offset : x + width + offset
       const line = { text: words, type }
-      Round.writeLines(scene, [line], left + dx, y + height / 2 + dy, isLeft ? 'end' : undefined)
+      Round.writeLines(
+        scene, [line], left + dx, y + height / 2 + dy, isLeft ? 'end' : undefined, undefined, item,
+      )
       optional.add(scene.texts.at(-1)!)
     }
   }

@@ -5,7 +5,7 @@ import * as Numbers from './internal/numbers.js'
 import * as Player from './internal/player.js'
 import { entriesOf } from './internal/scene.js'
 import type { Scene } from './internal/types.js'
-import type { Morph } from './internal/ways.js'
+import type { Morph, Turn } from './internal/ways.js'
 
 export type { Clock } from './internal/player.js'
 
@@ -33,6 +33,8 @@ export declare namespace motion {
     readonly morph?: Morph | undefined
     /** Receives the start and the end of each motion. */
     readonly onMotion?: ((moving: Moving) => void) | undefined
+    /** Moves the marks without straight axes. Without it, such a chart stands still. */
+    readonly turn?: Turn | undefined
     /** Seconds for the marks to move to new values, or `false`. @default 0.32 */
     readonly update?: boolean | number | undefined
   }
@@ -49,14 +51,15 @@ const isFrame = ({ zoom }: Scene) =>
   !!(zoom as { readonly view?: { readonly player?: object } } | undefined)?.view?.player
 
 /** Returns whether a chart has few enough shapes, and a reader sees it. */
-function canMove(root: Element, scenes: readonly Scene[]): boolean {
+function canMove(root: Element, scenes: readonly Scene[], turn: Turn | undefined): boolean {
   const { bottom, left, right, top } = root.getBoundingClientRect()
   return (
     !document.hidden && bottom >= 0 && top < innerHeight && right > left &&
     !matchMedia('(prefers-reduced-motion:reduce)').matches &&
-    // The numbers of a circle have no straight way, so a round chart stands still.
+    // The numbers of a circle have no straight way, and nothing joins a circle and straight axes.
     scenes.every((scene) =>
-      !scene.disc && !isFrame(scene) && !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax],
+      (!scene.disc || turn) && !scene.disc === !scenes[0]!.disc &&
+      !isFrame(scene) && !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax],
     )
   )
 }
@@ -66,7 +69,7 @@ function canMove(root: Element, scenes: readonly Scene[]): boolean {
  * because a range of the reader changes each new drawing first.
  */
 export const motion = (options: motion.Options = {}): Part => (stage) => {
-  const { key, onMotion } = options
+  const { key, onMotion, turn } = options
   const { destroy, root } = stage
   let active = -1
   let isEntry = false
@@ -115,12 +118,12 @@ export const motion = (options: motion.Options = {}): Part => (stage) => {
     const wasMoving = !!stop
     const old = stop?.()
     stop = undefined
-    if (seconds && !isStill && canMove(root, before ? [before, scene] : [scene]))
+    if (seconds && !isStill && canMove(root, before ? [before, scene] : [scene], turn))
       stop = Player.play({
         ...options,
         follow,
-        next: Player.open(scene, last.element, key),
-        old: old ?? (before && Player.open(before, element!, key)),
+        next: Player.open(scene, last.element, key, turn),
+        old: old ?? (before && Player.open(before, element!, key, turn)),
         seconds, settle,
       })
     // The new picture can be the one that the last motion showed at this moment.

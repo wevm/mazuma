@@ -22,7 +22,9 @@ export type Picture = {
 }
 
 /** Reads the shapes of a picture. Its height and the window over its lines move as they do. */
-export function open(scene: Scene, element: Element, key?: Identity.Key): Picture {
+export function open(
+  scene: Scene, element: Element, key?: Identity.Key, turn?: Ways.Turn,
+): Picture {
   const { height, isLevel, sources: [source], width } = scene
   const [start = 0, end = width] = [...(source?.[0].range ?? [])].sort((a, b) => a - b)
   const [from, long] = [start - margin, end - start + margin * 2]
@@ -31,13 +33,14 @@ export function open(scene: Scene, element: Element, key?: Identity.Key): Pictur
   const clip = make(['clipPath', { id }, [['rect', box]]])
   const add = (name: string, own: Element, attributes: Record<string, number>) =>
     Identity.read(name, [own.tagName, attributes], 'other', [], own as SVGElement)
-  Identity.name(scene, key)
+  // A chart without straight axes has no positions that name its values.
+  if (!scene.disc?.wheel === !scene.disc) Identity.name(scene, key)
   return {
     clip, element,
     forms: [
       add('window', clip.firstElementChild!, isLevel ? { height: long } : { width: long }),
       add('size', element, { height }),
-      ...Identity.open(scene, element),
+      ...(scene.disc ? turn!.open(scene, element, key) : Identity.open(scene, element)),
     ],
     scene,
   }
@@ -76,6 +79,7 @@ export declare namespace play {
     readonly seconds: number
     /** Draws the end. */
     readonly settle: () => void
+    readonly turn?: Ways.Turn | undefined
   }
 }
 
@@ -85,10 +89,11 @@ export declare namespace play {
  * nothing.
  */
 export function play(options: play.Options): (() => Picture) | undefined {
-  const { clock, curve, delay = 0, follow, key, morph, next, old, seconds, settle } = options
+  const { clock, curve, delay = 0, follow, key, morph, next, old, seconds, settle, turn } = options
   const { clip, element, forms, scene } = next
   const spring = Progress.create(seconds, curve)
-  const { gone, pairs, ways } = Ways.find(forms, scene, old?.forms ?? [], old?.scene, key, morph)
+  const find = scene.disc ? turn!.find : Ways.find
+  const { gone, pairs, ways } = find(forms, scene, old?.forms ?? [], old?.scene, key, morph)
   const lines = forms.filter(Ways.isLine)
   const [form] = forms as [Identity.Form]
   // The lines of a chart that appears show their true shape, and a growing window shows them.

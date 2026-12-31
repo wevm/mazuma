@@ -101,7 +101,9 @@ export const polarBar =
         // An inner part of a stack has the corners of the mark alone, and not those of the theme.
         const own = isPart && corners?.own === undefined ? undefined : corners
         const d = Circle.outline(scene, slice, hasGap ? stackGap : 0, own)
+        const first = scene.texts.length
         writeLabel?.(entry, slice, isRing)
+        for (const text of scene.texts.slice(first)) text[4] = [entry]
         const shape = Round.paint(scene, options, series, d)
         if (shape) entry.shape = shapes.push(shape)
         entry.slice = slice

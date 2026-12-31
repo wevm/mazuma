@@ -10,7 +10,7 @@ import * as Outline from '../../test/recharts/outline.js'
 import {
   bar, type Chart, fromJson, hydrate, keepColors, label, level, line, type Moment, type Moving, morph,
   motion, mount, moved, panel, type Part, render, renderHtml, ruleCursor, type Stage, tooltip,
-  total,
+  total, turn,
 } from '../../test/typescript.js'
 
 type Sale = { readonly month: string; readonly sales: number }
@@ -597,7 +597,7 @@ describe('random changes of the data', () => {
     const random = Random.create(seed)
     const toChart = Page.kinds[kind]!
     let rows = Changes.begin(random)
-    const { at, host, isMoving, update } = Page.pause(toChart(rows), { morph })
+    const { at, host, isMoving, update } = Page.pause(toChart(rows), { morph, turn })
     for (let turn = 0; turn < 40; turn++) {
       const where = `seed ${seed}, turn ${turn}`
       rows = Changes.change(random, rows)
@@ -628,7 +628,7 @@ describe('random charts', () => {
   }, (part, seed, runs) => {
     const random = Random.create(seed)
     const makers = Object.values(parts).map(({ make }) => make)
-    const { at, host, isMoving, update } = Page.pause(toBars(toSales(4)), { morph })
+    const { at, host, isMoving, update } = Page.pause(toBars(toSales(4)), { morph, turn })
     for (let run = 0; run < runs; run++) {
       const { make } = parts[part]!
       const file = make(random)
@@ -640,7 +640,7 @@ describe('random charts', () => {
       const where = `seed ${seed}, run ${run}`
       update(first, random.pick([90, 1e4]))
       update(last, random.pick([90, 1e4]))
-      for (const time of [30, 120, 250]) {
+      for (const time of [0, 30, 120, 250]) {
         at(time)
         const text = Page.pictureIn(host).outerHTML
         expect(/NaN|Infinity|undefined/.exec(text)?.[0], where).toBeUndefined()

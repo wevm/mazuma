@@ -203,5 +203,5 @@ test('the rules of a handler add little to the reader of chart files', () => {
     globalThis.draw = (file) => render(fromJson(file))`)
   const { gzip } = Bytes.measure(`import { Handler } from '#sanguine/server'
     globalThis.handler = Handler.create()`)
-  expect(gzip - chart.gzip).toBeLessThanOrEqual(4_180)
+  expect(gzip - chart.gzip).toBeLessThanOrEqual(4_830)
 })

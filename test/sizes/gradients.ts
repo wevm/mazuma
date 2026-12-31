@@ -4,7 +4,7 @@ const fill = 'look: look({ texture: gradient({ stops: [[0], [1, null, 0.35]] }) 
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_980,
+    budget: 8_040,
     code: bundleOf({
       imports: ['gradient', 'look'],
       marks: [`bar({ ${fill}, x: 'month', y: 'revenue' })`],

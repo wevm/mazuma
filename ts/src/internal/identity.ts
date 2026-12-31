@@ -48,6 +48,8 @@ export type Form = {
   readonly kind: Kind
   /** No other shape of the drawing has this name. */
   readonly name: string
+  /** The corners of a loop on its way. It still has corners without a row. */
+  names?: readonly string[] | undefined
   /** The numbers on the page. */
   now: readonly number[]
   /** The element, or the nested document that cuts it. */
@@ -58,6 +60,8 @@ export type Form = {
   text: string
   /** The numbers without a motion. */
   readonly to: readonly number[]
+  /** Writes the numbers to the page, when they are no attributes, such as the angles of a slice. */
+  readonly write?: ((element: Element, now: readonly number[]) => void) | undefined
 }
 
 const number = /-?[\d.]+(?:e-?\d+)?/g
@@ -88,7 +92,9 @@ export const isLike = (a: Form, b?: Form): b is Form =>
   a.now.length === b?.now.length && `${wordsOf(a)}` === `${wordsOf(b)}`
 
 /** Writes the numbers of a shape to the page, and gives its values their boxes. */
-export function put({ element, entries, keys, text }: Form, now: readonly number[]): void {
+export function put(form: Form, now: readonly number[]): void {
+  const { element, entries, keys, text, write } = form
+  if (write) return write(element!, now)
   let i = 0
   const parts = text.replace(number, () => Numbers.px(now[i++]!)).split('|')
   for (const [k, key] of keys.entries()) element!.setAttribute(key, parts[k]!)

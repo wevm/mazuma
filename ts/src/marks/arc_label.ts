@@ -131,7 +131,10 @@ function writeSide(
     const short = lines.map((line) => ({
       ...line, text: Text.shorten(line.text, tail, line.type, room),
     }))
-    Round.writeLines(scene, short, x + dx, middle + dy, isRight ? undefined : 'end')
+    Round.writeLines(
+      scene, short, x + dx, middle + dy, isRight ? undefined : 'end', undefined,
+      tag.piece.item,
+    )
   }
 }
 

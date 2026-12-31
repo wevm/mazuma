@@ -354,6 +354,8 @@ export type Slice = {
   readonly inner: number
   readonly outer: number
   readonly start: number
+  /** Writes the outline of a slice with the same gap and the same corners. A motion calls it. */
+  readonly write?: ((slice: Slice) => string) | undefined
 }
 
 /** How values become places on a circle. */

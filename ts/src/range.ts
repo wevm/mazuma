@@ -23,7 +23,9 @@ export function range(low: range.End, high: range.End): Range {
       const { read = (_: unknown, cell: unknown) => cell } = values.scale
       values.ends ??= ends
       free(values, sources.length)
-      const [from, to] = [low, high].map((end) => read(values, cellOf(row, end))) as [number, number]
+      const [from, to] = [low, high].map(
+        (end) => read(values, cellOf(row, end)),
+      ) as [number, number]
       // A row without one of the ends has no value.
       const isKnown = Number.isFinite(from) && Number.isFinite(to)
       return { from, isRange: true, to, value: isKnown ? Math.abs(to - from) : NaN }

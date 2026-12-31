@@ -11,7 +11,8 @@ import * as Reader from './reader.js'
 export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> = {
   ...Object.fromEntries(
     [
-      'areas', 'bars', 'groups', 'level', 'mixed', 'round', 'step', 'time',
+      'areas', 'bars', 'flow', 'funnel', 'gauge', 'groups', 'level', 'mixed', 'pie', 'radar',
+      'rings', 'rose', 'round', 'step', 'sunburst', 'time', 'treemap',
       ...('dot' in Sanguine ? ['circles', 'heat'] : []),
     ].map((name) => [name, (rows: readonly Row[]) => fromJson(all[name]!(rows))]),
   ),
@@ -111,7 +112,7 @@ export function toOptions({ curve, enter, key, update }: Motion): motion.Options
   const linear = (time: number) => time
   return {
     curve: curve === 'linear' ? linear : Sanguine.ease, enter, key: key as motion.Options['key'],
-    morph: Sanguine.morph, update,
+    morph: Sanguine.morph, turn: Sanguine.turn, update,
   }
 }
 

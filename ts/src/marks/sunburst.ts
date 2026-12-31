@@ -72,10 +72,13 @@ export const sunburst =
         const d = Circle.outline(scene, slice, gap)
         const item = { ...part, at: Circle.heartOf(slice) }
         shown.push(node)
-        items.push(
-          Round.show(scene, mark, item, paint(scene, look, node.series, shade, d), { slice }),
+        const own = Round.show(
+          scene, mark, item, paint(scene, look, node.series, shade, d), { slice },
         )
+        items.push(own)
+        const first = scene.texts.length
         label?.(scene, part, slice, shade, options)
+        Round.claim(scene, own, first)
       }
       if (drill) drill.nodes = shown
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]

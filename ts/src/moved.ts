@@ -6,7 +6,7 @@ import type { Shape } from './internal/types.js'
 import type { Start, Way } from './internal/ways.js'
 
 /** A shape at one moment of a motion. The keys depend on the mark. */
-export type Moved = Moved.Bar | Moved.Dot | Moved.Line | Moved.Rule
+export type Moved = Moved.Bar | Moved.Dot | Moved.Line | Moved.Rule | Moved.Slice
 
 export declare namespace Moved {
   type Opacity = {
@@ -28,10 +28,21 @@ export declare namespace Moved {
     readonly y1: number
     readonly y2: number
   }
+  /** A slice of a pie, or a bar around a circle. The angles are degrees, and the center is x, y. */
+  type Slice = Opacity & {
+    readonly end: number
+    readonly inner: number
+    readonly outer: number
+    readonly start: number
+    readonly x: number
+    readonly y: number
+  }
 }
 
 /** One moment of the motion of one shape. */
 export type Moment<shape extends Moved = Moved.Bar> = {
+  /** The center of a chart without straight axes. */
+  readonly center?: readonly [x: number, y: number] | undefined
   /** The number of shapes of this mark that move. */
   readonly count: number
   /** The old shape. It is absent for a shape that enters. */
@@ -82,7 +93,9 @@ export const moved =
         for (const [index, form] of all.entries()) {
           const isGone = gone.includes(form)
           const before = isGone ? form : old?.get(form)
+          const [left, top] = scene.disc?.center ?? []
           const moment = {
+            center: left === undefined ? undefined : [left, top!] as const,
             count: all.length,
             from: before && (describe(before, before.now) as shape),
             index,
@@ -156,6 +169,10 @@ function pointOf({ keys }: Form, numbers: readonly number[]) {
   return { center, radius: Math.max(...far) }
 }
 
+/** Returns whether the numbers of a shape are the ones of a slice. */
+const isSlice = ({ entries: [entry], kind, write }: Form) =>
+  kind === 'bar' && !!write && !!entry?.slice
+
 /** Describes a shape for a function. */
 function describe(form: Form, numbers: readonly number[]): Moved {
   const { entries, keys, kind } = form
@@ -164,6 +181,12 @@ function describe(form: Form, numbers: readonly number[]): Moved {
   if (kind === 'point') {
     const { center, radius } = pointOf(form, numbers)
     return { diameter: radius * 2, opacity, x: center[0], y: center[1] }
+  }
+  if (isSlice(form)) {
+    const [start, end, inner, outer, x, y] = numbers as [
+      number, number, number, number, number, number,
+    ]
+    return { end, inner, opacity, outer, start, x, y }
   }
   if (kind === 'bar') return { height, opacity, width, x, y }
   if (kind === 'line') {
@@ -180,6 +203,10 @@ function describe(form: Form, numbers: readonly number[]): Moved {
 function encode(form: Form, moved: Moved): readonly number[] {
   const { entries, keys, kind, to } = form
   if ('points' in moved) return [...moved.points.flat(), ...to.slice(-1 - entries.length * 4, -1)]
+  if ('inner' in moved) {
+    const { end, inner, outer, start, x, y } = moved
+    return [start, end, inner, outer, x, y]
+  }
   if ('x1' in moved) return keys.map((key) => moved[key as 'x1'])
   const home = to.slice(-5, -1)
   if ('diameter' in moved) {

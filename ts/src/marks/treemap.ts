@@ -69,10 +69,12 @@ export const treemap =
             : (look?.body(scene, node.series) ?? scene.series[node.series]!.fill)
           const item = { ...part, at: [x + width / 2, y + height / 2] as const }
           shown.push(node)
-          items.push(Round.show(
+          const own = Round.show(
             scene, mark, item,
             ['rect', { x: left, y: top, width: wide, height: high, rx, ...pen, fill }], { box },
-          ))
+          )
+          items.push(own)
+          const from = scene.texts.length
           if (!isOpen) label?.(scene, part, box, options)
           else if (hasHeader && level < 2 && height > header * 2.5 && width > 48) {
             const type = typeOf(scene)
@@ -82,6 +84,7 @@ export const treemap =
             y += header
             height -= header
           }
+          Round.claim(scene, own, from)
           const side = Math.min(padding, Math.min(width, height) / 2)
           ;[x, y, width, height] = [x + side, y + side, width - side * 2, height - side * 2]
         }

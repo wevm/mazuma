@@ -88,7 +88,8 @@ const kinds: Readonly<Record<string, Kind>> = {
 
 /** Reads a mark on the two axes. */
 function markOf(
-  mark: unknown, path: string, data: () => readonly Row[], typeOf: (axis: string) => Scale | undefined,
+  mark: unknown, path: string, data: () => readonly Row[],
+  typeOf: (axis: string) => Scale | undefined,
 ): Found {
   const type = Reader.kindOf(mark)
   if (!Object.hasOwn(kinds, type))

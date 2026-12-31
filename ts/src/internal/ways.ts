@@ -44,6 +44,16 @@ export type Morph = {
   readonly ride: (way: Way, line: Way, isLevel?: boolean) => void
 }
 
+/** Moves charts without straight axes. The function `turn` has another way for each shape. */
+export type Turn = {
+  /** Returns the ways of all shapes, and the old shapes without a new one. */
+  readonly find: (
+    forms: readonly Form[], scene: Scene, olds: readonly Form[], last?: Scene,
+  ) => ReturnType<typeof find>
+  /** Reads the shapes of a scene, with a name for each of them. */
+  readonly open: (scene: Scene, picture?: Element, key?: Key) => readonly Form[]
+}
+
 /** The largest distance between a label and its place on the axis, in pixels. */
 const near = 12
 
@@ -77,7 +87,11 @@ function outside(form: Form, { boxes, ghosts }: Side): readonly number[] {
 export function find(
   forms: readonly Form[], scene: Scene, olds: readonly Form[], last?: Scene, key?: Key,
   morph?: Morph,
-) {
+): {
+  readonly gone: Form[]
+  readonly pairs: ReadonlyMap<Form, Form>
+  readonly ways: Way[]
+} {
   const enter = cast(scene, last, key)
   const leave = last && cast(last, scene, key)
   const free = new Map(olds.map((form) => [form.name, form]))

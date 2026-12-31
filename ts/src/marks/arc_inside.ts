@@ -31,6 +31,6 @@ export const arcInside =
       const [x, y] = isCentered ? slice.center : item.at
       const ink = inkOf(scene, item.series)
       const style = isCentered ? undefined : ink ? { fill: ink } : haloOf(scene)
-      Round.writeLines(scene, shown, x + dx, y + dy, 'middle', style)
+      Round.writeLines(scene, shown, x + dx, y + dy, 'middle', style, item)
     }
   }

@@ -39,10 +39,9 @@ function addHost({ width }: Sanguine.Chart): HTMLElement {
   return host
 }
 
-// A radar has no straight axes. One example has a test of its own, because the page scrolls, and
-// another one moves with CSS alone.
+// One example has a test of its own, because the page scrolls, and another one moves with CSS alone.
 const isKnown = (name: string) =>
-  !/Radar|Scroll|Width/.test(name) && ('dot' in Sanguine || !name.startsWith('Scatter'))
+  !/Scroll|Width/.test(name) && ('dot' in Sanguine || !name.startsWith('Scatter'))
 const names = Moves.recordings.map(({ name }) => name).filter(isKnown)
 
 describe('the recorded motions', () => {

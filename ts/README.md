@@ -1,6 +1,6 @@
 # Sanguine in TypeScript
 
-Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,102 bytes to an app, with gzip at level 9.
+Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,119 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet. [A guide](MIGRATION.md) shows how to move from one to the other.
@@ -131,7 +131,7 @@ export function Revenue() {
 }
 ```
 
-A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,862 bytes to an app with React.
+A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,966 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `fromJson`.
 - The marks have the names of their functions, such as `<Bar>`, `<Arc>`, and `<PolarLine>`. `<Middle>` takes its words as `text`. The parts are `Arrows`, `Drill`, `Events`, `Explore`, `KeepColors`, `Keys`, `Linked`, `Motion`, `Names`, `Panel`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name. `Explore` also takes the controls, as in `controls={[drag, pinch]}`, and `Linked` the `group`. React keeps the name `key` for itself, so `Motion` takes `rowKey`. `Drill` takes the object of `drill()` as `by`.
@@ -291,6 +291,7 @@ A new motion can start before the end of the last one. It continues from the pre
 | `enter`, `update` | The seconds for the marks to enter, and to move to new values. `false` turns one of them off. The default is 0.32, or the time of the theme |
 | `key` | The field that names a row, or a function that returns the name. Without it, the position on the base axis is the name |
 | `morph` | The value `morph` lets a line keep its rows while others arrive or leave. Without it, this line fades into the new one |
+| `turn` | The value `turn` moves a chart without straight axes: slices by their angles, and the nodes and links of trees, funnels, and flows. A ring stays closed when its slices change their order. Without it, such a chart stands still |
 | `curve` | `ease`, `easeIn`, `easeInOut`, `easeOut`, `bezier(…)`, or another function from 0 to 1. The default is a spring without a bounce |
 | `delay` | The seconds before the first step |
 | `clock` | Moves the motion in place of the time. It receives a function that shows a share from 0 to 1, and it returns a function that removes its listeners |
@@ -485,76 +486,77 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | Part | Place | Purpose | Bytes |
 |---|---|---|---|
 | `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
-| `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,958 |
-| `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,379 |
-| `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,212 |
-| `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,913 |
-| `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,602 |
-| `layered(…)` | `marks` | Another order from the back to the front | 73 |
-| `range('low', 'high')` | `x` or `y` of a mark | Values with two ends: numbers, or dates on an axis with the scale `time`. An end can be a number, or a fixed date such as `{ value: '2026-12-30' }` | 535 |
-| `colorScale('calls')` | `fill` of a cell or of a dot | A color that becomes stronger with a number. A row without a number is gray | 210 after `dot` |
+| `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,978 |
+| `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,367 |
+| `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,178 |
+| `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,871 |
+| `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,604 |
+| `layered(…)` | `marks` | Another order from the back to the front | 75 |
+| `range('low', 'high')` | `x` or `y` of a mark | Values with two ends: numbers, or dates on an axis with the scale `time`. An end can be a number, or a fixed date such as `{ value: '2026-12-30' }` | 575 |
+| `colorScale('calls')` | `fill` of a cell or of a dot | A color that becomes stronger with a number. A row without a number is gray | 208 after `dot` |
 | `sizeScale('votes')` | `size` of a dot | An area that grows with a number | 107 after `dot` |
-| `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,356 |
-| `text` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,149 |
-| `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,412 |
-| `pattern(dots)` | `texture` of a look | A pattern. The others are `checkers`, `cross`, `diagonal`, `grid`, `stripes`, and `waves` | 157 after `look` |
-| `gradient(…)` | `texture` of a look | Colors that change at any angle over the mark or the plot, or along the values of an axis | 477 after `look` |
-| `label(…)` | `label` of each mark, except a rule | The values beside the marks, or other words from a function | 1,780 |
-| `place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 974 after `label` |
+| `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,336 |
+| `text` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,159 |
+| `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,435 |
+| `pattern(dots)` | `texture` of a look | A pattern. The others are `checkers`, `cross`, `diagonal`, `grid`, `stripes`, and `waves` | 155 after `look` |
+| `gradient(…)` | `texture` of a look | Colors that change at any angle over the mark or the plot, or along the values of an axis | 480 after `look` |
+| `label(…)` | `label` of each mark, except a rule | The values beside the marks, or other words from a function | 1,776 |
+| `place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 979 after `label` |
 | `template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 689 after `label` |
-| `note('Goal')` | `label` of a rule | Words beside the rule | 759 after `rule` |
-| `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 127 after `line` |
+| `note('Goal')` | `label` of a rule | Words beside the rule | 766 after `rule` |
+| `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 126 after `line` |
 | `cardinal()`, `natural` | `curve` of a line | Smooth lines through the points. They can pass a peak of the data | 106, 244 after `line` |
-| `basis`, `basisClosed`, `basisOpen` | `curve` of a line | Smooth lines near the points. The closed one returns to its start | 211 after `line` |
+| `basis`, `basisClosed`, `basisOpen` | `curve` of a line | Smooth lines near the points. The closed one returns to its start | 209 after `line` |
 | `bumpX`, `bumpY` | `curve` of a line | Lines that leave each point level, or straight up | 99 after `line` |
-| `straightClosed` | `curve` of a line | Straight lines that return to their start | 31 after `line` |
-| `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,575 |
-| `level(…)` | `axes` | The same, with values that grow to the right | 2,596 |
-| `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 446 after `axes` |
-| `labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 2,043 after `axes` |
-| `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 372 after `axes` |
-| `zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,903 |
-| `brush` | `brush` of `zoom` | The whole level axis below the plot, with two handles | 1,747 after `explore` |
+| `straightClosed` | `curve` of a line | Straight lines that return to their start | 35 after `line` |
+| `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,521 |
+| `level(…)` | `axes` | The same, with values that grow to the right | 2,623 |
+| `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 449 after `axes` |
+| `labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 2,051 after `axes` |
+| `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 459 after `axes` |
+| `zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,910 |
+| `brush` | `brush` of `zoom` | The whole level axis below the plot, with two handles | 1,744 after `explore` |
 | `band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
-| `linear` | `scale` of an axis | Numbers by their distance | 760 |
-| `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,203 |
-| `power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,053 |
-| `time` | `scale` of an axis | Dates by their distance | 1,164 |
-| `number('$,.2f')` | `format` of an axis | Patterns for numbers | 293 |
-| `date('%b %d')` | `format` of an axis | Patterns for dates | 399 |
-| `average`, `last`, `total` | `summary` | The key number above the plot | 379 |
-| `legend()` | `legend` | The names of the series, and colors past the fifth one | 977 |
-| `ramp()` | `legend` | The same names, and the colors of a color scale between two numbers | 255 after `legend` |
-| `named(['Card'])` | `legend` | Colors that stay with their names | 428 after `legend` |
-| `tint` | `legend` | The colors past the fifth series, without names | 227 |
-| `theme(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `axes` and of `look` | 5,539 |
-| `tooltip()` | `parts` | The values at the pointer or below a finger | 613 |
-| `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 153 |
-| `styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 663 |
-| `shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 434 |
-| `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 292 |
-| `arrows()` | `parts` | Every key of a panel, in place of `keys()` | 371 after `panel` |
-| `events(…)` | `parts` | Functions for a hover, a click, and each event of the DOM. It also moves the active position | 711 |
-| `linked('sales')` | `parts` | One position for every chart of a group. `match` takes `byRow`, `byPosition`, or `nearest()` | 803 |
-| `names(…)` | `parts` | Names in the legend that respond | 917 |
-| `panel(…)` | `parts` | A tooltip with colors, sums, and signs, in place of `tooltip()` | 5,333 |
+| `linear` | `scale` of an axis | Numbers by their distance | 757 |
+| `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,229 |
+| `power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,049 |
+| `time` | `scale` of an axis | Dates by their distance | 1,440 |
+| `number('$,.2f')` | `format` of an axis | Patterns for numbers | 288 |
+| `date('%b %d')` | `format` of an axis | Patterns for dates | 408 |
+| `average`, `last`, `total` | `summary` | The key number above the plot | 403 |
+| `legend()` | `legend` | The names of the series, and colors past the fifth one | 975 |
+| `ramp()` | `legend` | The same names, and the colors of a color scale between two numbers | 254 after `legend` |
+| `named(['Card'])` | `legend` | Colors that stay with their names | 421 after `legend` |
+| `tint` | `legend` | The colors past the fifth series, without names | 223 |
+| `theme(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `axes` and of `look` | 5,567 |
+| `tooltip()` | `parts` | The values at the pointer or below a finger | 624 |
+| `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 156 |
+| `styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 830 |
+| `shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 609 |
+| `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 285 |
+| `arrows()` | `parts` | Every key of a panel, in place of `keys()` | 372 after `panel` |
+| `events(…)` | `parts` | Functions for a hover, a click, and each event of the DOM. It also moves the active position | 742 |
+| `linked('sales')` | `parts` | One position for every chart of a group. `match` takes `byRow`, `byPosition`, or `nearest()` | 791 |
+| `names(…)` | `parts` | Names in the legend that respond | 926 |
+| `panel(…)` | `parts` | A tooltip with colors, sums, and signs, in place of `tooltip()` | 5,470 |
 | `around`, `single` | `mode` of a panel | Another way to answer a pointer: for charts without straight axes, and for dots and cells | 1,836 and 1,185 after `panel` |
 | `bandCursor`, `crossCursor`, `lineCursor` | `cursor` of a panel | Another sign at the position | 8 |
 | `byName`, `byValue` | `order` of a panel | The order of the values | 28 |
 | `click` | `trigger` of a panel | A click opens the panel | 43 |
 | `follow('x')` | `join` of a panel | The axis with the positions, for marks on two base axes | 192 |
 | `inPlot`, `onMark` | `target` of a panel | What answers a pointer | 51 and 162 |
-| `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,700 after `zoom` |
-| `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,155 after `explore` |
-| `pinch` | `explore` | Two fingers | 616 after `explore` |
-| `resetButton()` | `explore` | A button that shows all the data | 526 after `explore` |
-| `shortcuts` | `explore` | Keys that change the range | 676 after `explore` |
-| `wheel` | `explore` | A wheel and a trackpad | 497 after `explore` |
-| `motion()` | `parts` | The marks enter, move, and leave | 3,517 |
-| `morph` | `morph` of `motion` | Lines whose rows arrive or leave | 1,757 after `motion` |
-| `ease`, `bezier(…)` | `curve` of `motion` | A curve of CSS in place of the spring | 101 after `motion` |
-| `moved(…)` | `marks` | A function that moves one mark | 1,232 after `motion` |
-| `keepColors()` | `parts` | Colors that stay with their names | 755 |
+| `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,712 after `zoom` |
+| `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,153 after `explore` |
+| `pinch` | `explore` | Two fingers | 615 after `explore` |
+| `resetButton()` | `explore` | A button that shows all the data | 522 after `explore` |
+| `shortcuts` | `explore` | Keys that change the range | 672 after `explore` |
+| `wheel` | `explore` | A wheel and a trackpad | 496 after `explore` |
+| `motion()` | `parts` | The marks enter, move, and leave | 4,074 |
+| `morph` | `morph` of `motion` | Lines whose rows arrive or leave | 1,792 after `motion` |
+| `turn` | `turn` of `motion` | A chart without straight axes: its slices, loops, trees, funnels, and flows | 2,769 after `motion` |
+| `ease`, `bezier(…)` | `curve` of `motion` | A curve of CSS in place of the spring | 108 after `motion` |
+| `moved(…)` | `marks` | A function that moves one mark | 1,318 after `motion` |
+| `keepColors()` | `parts` | Colors that stay with their names | 760 |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.
 
@@ -771,7 +773,7 @@ const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
 ```
 
-`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 49,866 bytes. A mistake throws a `FileError` with its place, such as `marks[0].fill`, and with the words of the command line. A chart with several mistakes reports one of them, and the command line can report another one first.
+`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 91,300 bytes. A mistake throws a `FileError` with its place, such as `marks[0].fill`, and with the words of the command line. A chart with several mistakes reports one of them, and the command line can report another one first.
 
 A file holds no functions, so the second argument takes the ones of an app: `on`, `onClick`, `onHover`, `onLegend`, `onMotion`, and `onZoom`. `motion` takes the options of [`motion`](#motion), and `false` lets the marks jump.
 

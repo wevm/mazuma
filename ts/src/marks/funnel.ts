@@ -91,7 +91,9 @@ export const funnel =
           scene, mark, { ...part, at: [middle, y + height / 2] },
           Round.paint(scene, options, part.series, d), { box },
         )
+        const from = scene.texts.length
         words?.write({ height, item, lower, middle, upper, y }, Math.max(side - space, 0))
+        Round.claim(scene, item, from)
         return item
       })
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
