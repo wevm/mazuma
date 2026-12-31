@@ -10,7 +10,7 @@ import * as Stacks from './stacks.js'
 export const bar: Registration = {
   // A later mark can change the stack of a bar with a label, and only this frame measures again.
   needsFrame: (_, found) =>
-    found.some(({ own }) => own.value['label'] && own.value['type'] === 'bar') &&
+    found.some(({ own: { value } }) => value['type'] === 'bar' && value['label'] !== undefined) &&
     found.length > 1 &&
     found.some(({ own }) => own.value['stack'] || own.value['offset']),
   marks: {
