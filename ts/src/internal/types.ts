@@ -190,10 +190,14 @@ export type Entry = {
   readonly isRange?: boolean
   /** The number of its mark, from 1. A stack sets it. */
   mark?: number
+  /** The color of its shape, when the shape has another one than its series. */
+  paint?: Paint
   readonly row: Row
   readonly series: number
   /** The place of its shape in the picture, from 1. A line has one shape for all of its values. */
   shape?: number
+  /** The place of the value between the smallest and the largest one, from 0 to 1. */
+  share?: number
   /** The place of a bar beside others. */
   slot?: number
   /** The name of the stack of an area. The slot names the one of a bar. */
