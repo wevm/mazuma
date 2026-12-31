@@ -35,6 +35,7 @@ export type {
   Axis, ColorScale, Ends, Entry, Frame, Heading, Labels, Legend, Look, Offset, Paint, Row, Scale,
   Scene, Seat, Shape, SizeScale, Source, Summary, Symbol, Texture, Theme, Title, Track, Value,
 } from './internal/types.js'
+export { keepColors } from './keep_colors.js'
 export { keys } from './keys.js'
 export { type Label, label, type Place, type Words } from './label.js'
 export { labels } from './labels.js'
