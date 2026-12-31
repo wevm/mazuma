@@ -309,9 +309,19 @@ priv fn read_entry(
     entry.series = own.series
     entry.slot = own.slot
     entry.stack = own.stack
-    let is_split = source.fill.is_some() && !(mark.kind is .Line(_))
-    entry.is_stacked = is_bar || mark.stack.is_some() || is_split && !mark.is_flat
+    entry.is_stacked = has_stack_of(mark)
     plan.entries.push(entry)
+}
+
+/// Returns whether the values of a mark add up. Bars do, and so do the areas of a field in `fill`.
+priv fn has_stack_of(mark: sanguine.chart.Mark) -> bool {
+    if mark.kind is .Bar(_) || mark.stack.is_some() { return true }
+    mark.kind is .Area(_) && mark.fill is .Field(_) && !mark.is_flat
+}
+
+/// Returns how the values of a mark add up. An offset moves stacks, and never a mark without one.
+pub fn offset_of(mark: sanguine.chart.Mark) -> sanguine.chart.Offset {
+    if has_stack_of(mark) { mark.offset } else { .Sign }
 }
 
 /// Returns the series with a name, and adds it when it is new. Marks of the same field share one.
@@ -488,7 +498,7 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
         let share = if totals[at] > 0.0 { value / totals[at] } else { 0.0 }
         plan.entries[i].share = share
         if !plan.entries[i].is_stacked { plan.entries[i].to = value; continue }
-        let offset = chart.marks[plan.entries[i].mark].offset
+        let offset = offset_of(chart.marks[plan.entries[i].mark])
         let length = if offset is .Percent { share } else { value }
         let is_above = length >= 0.0 || !(offset is .Sign | .Percent)
         let from = if is_above { above[at] } else { below[at] }
@@ -500,7 +510,7 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
         else { below[at] = from + length; outer_below[at] = i + 1 }
     }
     let has_moved = false
-    for mark in chart.marks { if mark.offset is .Center | .Wiggle { has_moved = true } }
+    for mark in chart.marks { if offset_of(mark) is .Center | .Wiggle { has_moved = true } }
     if sanguine.edition.is_rare(has_moved) { move_baselines(chart, mut plan, above, width) }
     assert totals.len() == above.len()
 }
@@ -517,7 +527,7 @@ priv fn move_baselines(
         for i in span.0..span.1 {
             let s = plan.entries[i].stack
             if is_moved[s] { continue }
-            match chart.marks[m].offset {
+            match offset_of(chart.marks[m]) {
                 .Center => {
                     is_moved[s] = true
                     for k in 0..width { shifts[s * width + k] = -tops[s * width + k] / 2.0 }

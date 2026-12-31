@@ -213,7 +213,7 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
             let v = value_track(place)
             let b = base_track(place)
             plan.tracks[v].is_value = true
-            if mark.offset is .Percent { plan.tracks[v].is_percent = true }
+            if offset_of(mark) is .Percent { plan.tracks[v].is_percent = true }
             if mark.kind is .Bar(_) { plan.tracks[b].has_bars = true }
             if !(mark.kind is .Bar(_)) { plan.tracks[b].has_lines = true }
             // The axis of a chart without values keeps its count of steps when they arrive.

@@ -315,6 +315,18 @@ test "an empty name takes no space beside a turned one" {
     assert bars.out.contains(">a</text>")
 }
 
+test "an offset moves a stack, and never a mark without one" {
+    let data = r#""data":[{"k":"a","v":2},{"k":"b","v":4},{"k":"c","v":3}]"#
+    for kind in ["area", "line"] {
+        let mark = "\"type\":\"${kind}\",\"x\":\"k\",\"y\":\"v\""
+        let plain = serve(["draw"], "{${data},\"marks\":[{${mark}}]}")?
+        for offset in ["percent", "wiggle"] {
+            let own = "{${data},\"marks\":[{${mark},\"offset\":\"${offset}\"}]}"
+            assert serve(["draw"], own)?.out == plain.out
+        }
+    }
+}
+
 test "a pattern has its dark color on a dark page" {
     let options = r#""data":[{"k":"a","v":5}]"#
     let fill = r##"{"color":"#123456","dark":"#ABCDEF","pattern":"dots"}"##
