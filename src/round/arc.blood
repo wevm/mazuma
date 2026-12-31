@@ -118,7 +118,7 @@ priv fn place_funnel(
         let words: Vec<(sanguine.scene.Part, str)> = []
         if stock.words[m] is .Some(label) {
             words = word_lines(chart, label, fact, format.text(part.value))?
-            if label.place is .Auto { side = std.f64.max(side, lines_width(words, theme)) }
+            if is_beside(label.place) { side = std.f64.max(side, lines_width(words, theme)) }
         }
         facts.push(fact)
         lines.push(words)
@@ -152,6 +152,9 @@ priv fn place_funnel(
         scene.items.push(.Stage(stage))
     }
 }
+
+/// Returns whether the words of a funnel stand in the column beside it.
+priv fn is_beside(place: Place) -> bool { !(place is .Box(_) | .Center | .Inside) }
 
 priv fn copy_fact(fact: Fact) -> Fact { Fact { name: fact.name.clone(), ..fact } }
 

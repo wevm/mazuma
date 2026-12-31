@@ -292,3 +292,26 @@ test "every ring of a sunburst has the pattern and the strength of its mark" {
     let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
     assert !svg.contains("fill-opacity")
 }
+
+test "words outside of a funnel stand in the column beside it" {
+    let data = r#"[{"n":"Visit","v":9},{"n":"Pay","v":4}]"#
+    let usual = sanguine.testing.round.arrange(data, r#"{"type":"funnel","value":"v"}"#)?
+    for place in ["outside", "end"] {
+        let mark = r#"{"type":"funnel","value":"v","label":{"position":"PLACE"}}"#
+        let scene = sanguine.testing.round.arrange(data, mark.replace("PLACE", place))?
+        std.r#test.assert_eq("texts", scene.base.texts.len(), usual.base.texts.len())
+        for i in 0..scene.base.texts.len() {
+            assert scene.base.texts[i].text == usual.base.texts[i].text
+            assert scene.base.texts[i].x == usual.base.texts[i].x
+        }
+    }
+}
+
+test "a node of a treemap without a name has its value in the first line" {
+    let named = sanguine.testing.round.arrange(r#"[{"name":"a","value":3}]"#, r#"{"type":"tree"}"#)?
+    let bare = sanguine.testing.round.arrange(r#"[{"value":3}]"#, r#"{"type":"tree"}"#)?
+    std.r#test.assert_eq("texts", named.base.texts.len(), 2)
+    std.r#test.assert_eq("texts", bare.base.texts.len(), 1)
+    assert bare.base.texts[0].text == "3"
+    assert bare.base.texts[0].y == named.base.texts[0].y
+}

@@ -409,6 +409,7 @@ priv fn label_block(
     let behind = sanguine.scene.Behind.Series { index: block.fact.series, shade: .None }
     let y = rect.y + 5.0 + label.dy
     for k in 0..words.len() {
+        if words[k].is_empty() { continue }
         if y + style.line > rect.y + rect.height - 2.0 { break }
         let text = sanguine.text.fit(words[k], style.face(), room)
         // A few letters say less than an empty rectangle, and a part of a number is wrong.
