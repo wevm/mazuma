@@ -1,0 +1,1 @@
+{"axes":{"x":{"type":"category"},"x2":{"type":"linear"}},"data":[{"day":"Mon","price":4,"share":0,"sold":30},{"day":"Tue","price":6,"share":100,"sold":25}],"marks":[{"type":"line","x":"day","y":"sold"},{"type":"line","x":"share","y":"price","axis":"x2"}]}

@@ -1,0 +1,1 @@
+{"summary":"last","axes":{"y2":{}},"data":[{"name":"Jan","t":4},{"name":"Feb","t":3,"r":1}],"marks":[{"type":"bar","y":"name","x":["t"]},{"type":"bar","y":"name","x":"r","axis":"y2"}]}

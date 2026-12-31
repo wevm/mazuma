@@ -10,9 +10,15 @@ const sum = (entries: readonly Entry[]) =>
 const write = ({ sources: [source] }: Scene, value: number) =>
   (source![1].format ?? Numbers.plain)(value)
 
+/** Returns the values on the first base axis. A second one has other positions. */
+const mainOf = (scene: Scene) => {
+  const [first] = scene.sources
+  return entriesOf({ ...scene, sources: scene.sources.filter(([base]) => base === first![0]) })
+}
+
 /** Returns the last position with a value. */
 const endOf = (scene: Scene) =>
-  entriesOf(scene).reduce((end, { at }) => Math.max(end, at), -Infinity)
+  mainOf(scene).reduce((end, { at }) => Math.max(end, at), -Infinity)
 
 /** Makes a key number. A chart without a value has none. */
 const show =
@@ -31,8 +37,7 @@ const show =
 
 /** Shows the average of the positions. A stack counts as one value. */
 export const average: Summary = /* @__PURE__ */ show('Average', (scene) => {
-  const all = entriesOf(scene)
-  const value = sum(all) / new Set(all.map(({ at }) => at)).size
+  const value = sum(entriesOf(scene)) / new Set(mainOf(scene).map(({ at }) => at)).size
   // Decimals add nothing to a key number with four digits or more.
   return Math.abs(value) < 1000 ? value : Math.floor(value + 0.5)
 })
@@ -40,7 +45,7 @@ export const average: Summary = /* @__PURE__ */ show('Average', (scene) => {
 /** Shows the values at the last position, with its name. */
 export const last: Summary = /* @__PURE__ */ show(undefined, (scene) => {
   const end = endOf(scene)
-  return sum(entriesOf(scene).filter((entry) => entry.at === end))
+  return sum(mainOf(scene).filter((entry) => entry.at === end))
 })
 
 /** Shows the sum of all values. */
