@@ -342,6 +342,15 @@ test "two colors with the same dark form share one rule" {
     assert std.text.split(bars.out, ".sg-fill-FFFFFF-1000 {").len() == 2
 }
 
+test "a number without space on a level axis does not hide the next one" {
+    let options = r#""width":100,"axes":{"x":{"format":",.0f"}}"#
+    let data = r#""data":[{"k":"","v":-3460470000000}]"#
+    let bar = r#"{"type":"bar","y":"k","x":"v"}"#
+    let bars = serve(["draw"], "{${options},${data},\"marks\":[${bar}]}")?
+    assert bars.exit == 0
+    assert bars.out.contains(">0</text>")
+}
+
 test "the axis of level bars keeps its steps when the values arrive" {
     let options = r#""width":1200"#
     let empty = r#""data":[{"k":"a","v":null}]"#

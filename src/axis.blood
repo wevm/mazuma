@@ -171,16 +171,22 @@ priv fn keep_labels(
     let gap = track.options.min_gap ?? (if track.is_level { 4.0 } else { 0.0 })
     let taken = Taken { is_level: track.is_level, gap }
     let spans: Vec<(f64, f64)> = []
+    // A wide number near the side of a small card has no space, and it cannot move. It then takes
+    // no space from the numbers beside it.
+    let has_space = Vec.filled<bool>(count, true)
+    let is_fixed = track.is_level && is_exact(track) && track.options.rotate == 0.0
     for i in 0..count {
-        let at = move_inside(track, scale.px(track.ticks[i].at), boxes[i].0 / 2.0, edges)
-        spans.push(taken.span(at, boxes[i]))
+        let half = boxes[i].0 / 2.0
+        let px = scale.px(track.ticks[i].at)
+        if is_fixed && (px < half || px + half > edges.0 + edges.1) { has_space[i] = false }
+        spans.push(taken.span(move_inside(track, px, half, edges), boxes[i]))
     }
     match track.options.labeling {
         .All => { sanguine.edition.leave(); kept = [(first + i) % step == 0 for i in 0..count] }
         // Names shorten later, so the ones that a short list keeps always fit.
         .Auto | .Start | .Wrap => {
             for i in 0..count {
-                if (first + i) % step != 0 { continue }
+                if (first + i) % step != 0 || !has_space[i] { continue }
                 let is_whole = step == 1 && is_short_list(track, count)
                 kept[i] = is_whole || taken.claim(spans[i])
             }
@@ -189,7 +195,7 @@ priv fn keep_labels(
             sanguine.edition.leave()
             for k in 0..count {
                 let i = count - 1 - k
-                if (after + k) % step == 0 { kept[i] = taken.claim(spans[i]) }
+                if (after + k) % step == 0 && has_space[i] { kept[i] = taken.claim(spans[i]) }
             }
         }
         .Both => {
@@ -216,14 +222,7 @@ priv fn keep_labels(
             for i in 0..count { kept[i] = (first + i) % every == 0 }
         }
     }
-    // A wide number near the side of a small card has no space, and it cannot move.
-    if track.is_level && is_exact(track) && track.options.rotate == 0.0 {
-        for i in 0..count {
-            let half = boxes[i].0 / 2.0
-            let at = scale.px(track.ticks[i].at)
-            if at < half || at + half > edges.0 + edges.1 { kept[i] = false }
-        }
-    }
+    for i in 0..count { if !has_space[i] { kept[i] = false } }
     kept
 }
 
