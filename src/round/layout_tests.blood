@@ -153,7 +153,9 @@ test "a radar without points tells both ends of a range at the corner of its are
 }
 
 test "a field in fill gives its color to every part with the same value" {
-    let data = r#"[{"n":"Oslo","k":"North","v":7},{"n":"Rome","k":"South","v":2},{"n":"Kiruna","k":"North","v":4}]"#
+    let south = r#"{"n":"Rome","k":"South","v":2}"#
+    let north = r#"{"n":"Kiruna","k":"North","v":4}"#
+    let data = "[{\"n\":\"Oslo\",\"k\":\"North\",\"v\":7},${south},${north}]"
     for kind in ["arc", "funnel"] {
         let mark = r#"{"type":"KIND","value":"v","names":"n","fill":"k"}"#.replace("KIND", kind)
         let scene = sanguine.testing.round.arrange(data, mark)?
@@ -165,19 +167,22 @@ test "a field in fill gives its color to every part with the same value" {
         }
         std.r#test.assert_eq("parts", found.len(), 3)
         assert found[2].0 == "Kiruna"
-        assert found[0].1 == 0 && found[1].1 == 1 && found[2].1 == 0
+        assert found[0].1 == 0
+        assert found[1].1 == 1
+        assert found[2].1 == 0
     }
 }
 
 test "the key number of a pie has the digits and the caption of any other chart" {
     let mark = r#"{"type":"arc","value":"v","names":"n","inner":0.6}"#
     let data = r#""data":[{"n":"","v":12500},{"n":"","v":1000.5}]"#
-    let average = sanguine.testing.round.read("{\"summary\":\"average\",${data},\"marks\":[${mark}]}")?
+    let rest = "${data},\"marks\":[${mark}]}"
+    let average = sanguine.testing.round.read("{\"summary\":\"average\",${rest}")?
     let theme = sanguine.theme.Theme.preset()
     let texts = [text.text.clone() for text in arrange(average, theme)?.base.texts]
     // Decimals add nothing to a key number with four digits or more.
     assert texts.contains("6,750")
-    let last = sanguine.testing.round.read("{\"summary\":\"last\",${data},\"marks\":[${mark}]}")?
+    let last = sanguine.testing.round.read("{\"summary\":\"last\",${rest}")?
     for text in arrange(last, theme)?.base.texts { assert !text.text.is_empty() }
 }
 
@@ -195,7 +200,8 @@ test "a needle has its own color, and its round end is one half of a circle" {
             let last = paths[paths.len() - 1].clone()
             // One curve draws 60 degrees.
             std.r#test.assert_eq("curves", sanguine.testing.count(last.split("\"")[1], "C"), 3)
-            assert last.contains(if own.is_empty() { "fill=\"#000000\"" } else { "fill=\"#FF0000\"" })
+            let color = if own.is_empty() { "#000000" } else { "#FF0000" }
+            assert last.contains("fill=\"${color}\"")
         }
     }
 }
@@ -209,8 +215,8 @@ test "a corner that is larger than its slice becomes as round as the slice permi
         for segment in piece.slice.outline(piece.gap, piece.radius) {
             let to = match segment {
                 .Move(to) | .Line(to) => to,
-                // The first control of a curve over 60 degrees lies near its start. A corner without
-                // space would leave a hole in the outline.
+                // The first control of a curve over 60 degrees lies near its start. A corner
+                // without space would leave a hole in the outline.
                 .Cubic { a, to, .. } => {
                     let reach = std.f64.hypot(a.x - last.x, a.y - last.y)
                     assert reach < piece.slice.outer * 0.36
@@ -239,7 +245,8 @@ test "a pie that starts at any angle is a whole circle, with a gap after each sl
 test "the space of an empty pie and the ring behind a bar have the corners of the mark" {
     let theme = sanguine.theme.Theme.preset()
     let pie = r#"{"data":[{"v":0}],"marks":[{"type":"arc","value":"v","end":0,"radius":8}]}"#
-    let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"y\"},\"data\":[{\"n\":\"a\",\"v\":0}]"
+    let rows = r#""data":[{"n":"a","v":0}]"#
+    let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"y\"},${rows}"
     let bar = r#"{"type":"bar","x":"n","y":"v","background":true,"radius":8}"#
     for file in [pie, "{${polar},\"marks\":[${bar}]}"] {
         let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
@@ -260,7 +267,10 @@ test "a slice as thin as its corners has no curve without a length" {
             if segment is .Cubic { to, .. } {
                 assert std.f64.hypot(to.x - last.x, to.y - last.y) > 1e-6
             }
-            match segment { .Move(to) | .Line(to) | .Cubic { to, .. } => { last = to }, .Close => {} }
+            match segment {
+                .Move(to) | .Line(to) | .Cubic { to, .. } => { last = to }
+                .Close => {}
+            }
         }
     }
 }
@@ -322,7 +332,8 @@ test "an empty tree has no name in its legend" {
     let scene = arrange(sanguine.testing.round.read(file)?, theme)?
     std.r#test.assert_eq("samples", scene.base.swatches.len(), 0)
     std.r#test.assert_eq("left", scene.base.plot.x, theme.space.padding)
-    let gauge = r#"{"legend":"left","data":[],"marks":[{"type":"needle","value":1,"domain":[0,2]}]}"#
+    let needle = r#"{"type":"needle","value":1,"domain":[0,2]}"#
+    let gauge = "{\"legend\":\"left\",\"data\":[],\"marks\":[${needle}]}"
     let svg = draw(sanguine.testing.round.read(gauge)?, theme, .Light)?.to_str() ?? ""
     std.r#test.assert_eq("needles", sanguine.testing.count(svg, "<path"), 1)
     std.r#test.assert_eq("samples", sanguine.testing.count(svg, "<rect"), 1)
@@ -330,21 +341,23 @@ test "an empty tree has no name in its legend" {
 
 test "a label of polar bars has the digits of its own part, and an empty one has no element" {
     let data = r#"[{"n":"a","k":"p","v":0.25},{"n":"a","k":"q","v":0.75},{"n":"","k":"p","v":1}]"#
+    let nameless = data.replace("\"p\"", "\"\"")
     for angle in ["x", "y"] {
         for label in ["true", "\"{k}\""] {
-            let mark = "{\"type\":\"bar\",\"x\":\"n\",\"y\":\"v\",\"fill\":\"k\",\"label\":${label}}"
+            let fields = r#""x":"n","y":"v","fill":"k""#
+            let mark = "{\"type\":\"bar\",${fields},\"label\":${label}}"
             let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"${angle}\"}"
-            let rows = if label == "true" { data.clone() } else { data.replace("\"p\"", "\"\"") }
-            let file = "{${polar},\"data\":${rows},\"marks\":[${mark}]}"
+            let file = if label == "true" { "{${polar},\"data\":${data},\"marks\":[${mark}]}" }
+                else { "{${polar},\"data\":${nameless},\"marks\":[${mark}]}" }
             let theme = sanguine.theme.Theme.preset()
             let texts = arrange(sanguine.testing.round.read(file)?, theme)?.base.texts
-            if label == "true" {
-                assert std.text.join([text.text.clone() for text in texts], " ").contains("0.25")
-            }
+            let has_digits = label != "true"
             for text in texts {
+                if text.text.contains("0.25") { has_digits = true }
                 if text.part is .LegendLabel { continue }
                 assert !text.text.is_empty()
             }
+            assert has_digits
         }
     }
 }
@@ -370,7 +383,8 @@ test "the share of a polar bar below zero has its sign" {
     let mark = r#"{"type":"bar","x":"n","y":"v","fill":"k","label":"{percent}"}"#
     let polar = r#""coordinates":{"type":"polar"}"#
     let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
-    let texts = arrange(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?.base.texts
+    let theme = sanguine.theme.Theme.preset()
+    let texts = arrange(sanguine.testing.round.read(file)?, theme)?.base.texts
     let words = [text.text.clone() for text in texts]
     assert words.contains("-25%")
     assert words.contains("75%")

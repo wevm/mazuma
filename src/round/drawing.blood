@@ -40,7 +40,9 @@ priv fn draw_item(
             let pen = sanguine.theme.Pen { paint: .Flat(theme.colors.background), width: 2.0 }
             push_path(pointer.outline(), .Some(.Flat(color)), .Some(pen), mut drawing)
         }
-        .Stage(stage) => { draw_body(theme, scene, stage.fact, .None, stage.outline(), mut drawing) }
+        .Stage(stage) => {
+            draw_body(theme, scene, stage.fact, .None, stage.outline(), mut drawing)
+        }
         .Track { slice, radius } => {
             let paint = sanguine.theme.fade(theme.colors.quiet, 0.12)
             push_path(slice.outline(0.0, radius), .Some(.Flat(paint)), .None, mut drawing)
