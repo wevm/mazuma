@@ -52,7 +52,9 @@ priv fn write_shapes(
     input: [u8], options: sanguine.image.Options,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
     // The scale must be a number before a curve can divide by it.
-    let scale = std.f64.clamp(options.scale, sanguine.image.SCALE_MIN, sanguine.image.SCALE_MAX)
+    let least = sanguine.image.SCALE_MIN
+    let scale = if options.scale.is_nan() { least }
+        else { std.f64.clamp(options.scale, least, sanguine.image.SCALE_MAX) }
     assert scale > 0.0
     let text = sanguine.host.read_text(input)?
     sanguine.image.write(sanguine.image.read_shapes(text, scale)?, options)?
