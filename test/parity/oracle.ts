@@ -1,0 +1,44 @@
+// Draws a chart with both implementations, and compares the two texts. This file runs in Node and
+// in a page.
+
+import { ChartError, render as draw } from '@wevm/sanguine'
+import { fromJson, render } from '../typescript.js'
+import type { Json } from './charts.js'
+
+export type Difference = {
+  readonly blood: string
+  /** The number of the first line that differs, from 0. */
+  readonly line: number
+  readonly typescript: string
+}
+
+const appearances = ['auto', 'light', 'dark'] as const
+
+// The core refuses a chart that is too small for its labels, and a domain without a value of the
+// data. The implementation in TypeScript draws both, so there is nothing to compare.
+const refused = /is too (narrow|low) for|lies outside the domain/
+
+/**
+ * Returns the first line that differs, or `null`. `turn` picks one of the three appearances. The
+ * result is `undefined` when the core refuses the chart.
+ */
+export function compare(chart: Json, turn = JSON.stringify(chart).length): Difference | null | undefined {
+  const appearance = appearances[turn % appearances.length]!
+  let blood: string
+  try {
+    blood = draw(chart as never, { appearance })
+  } catch (error) {
+    if (error instanceof ChartError && refused.test(error.message)) return undefined
+    throw error
+  }
+  let typescript: string
+  try {
+    typescript = render(fromJson(chart), { appearance })
+  } catch (error) {
+    typescript = String((error as Error).stack)
+  }
+  if (blood === typescript) return null
+  const [a, b] = [blood.split('\n'), typescript.split('\n')]
+  const line = a.findIndex((text, i) => text !== b[i])
+  return { blood: a[line] ?? '', line, typescript: b[line] ?? '' }
+}

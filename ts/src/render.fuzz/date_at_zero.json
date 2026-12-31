@@ -1,0 +1,1 @@
+{"data":[{"day":"1969-12-31","visits":3},{"day":"1970-01-01","visits":5},{"day":"1970-01-02","visits":4}],"marks":[{"type":"line","x":"day","y":"visits"}]}

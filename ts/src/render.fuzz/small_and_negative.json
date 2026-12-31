@@ -1,0 +1,1 @@
+{"axes":{"y":{"format":"$,.2f"}},"data":[{"name":"a","change":-1e-7},{"name":"b","change":0},{"name":"c","change":4e-8}],"marks":[{"type":"bar","x":"name","y":"change","label":true}],"summary":"average"}

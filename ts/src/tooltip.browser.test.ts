@@ -1,0 +1,128 @@
+import { expect, test } from 'vitest'
+import { commands, userEvent } from 'vitest/browser'
+import * as Reader from '../../test/browser/reader.js'
+import {
+  bar, type Chart, keys, legend, level, line, mount, number, ruleCursor, time, tooltip,
+} from '../../test/typescript.js'
+
+const data = [
+  { day: '2026-12-01', month: 'Jan', orders: 4, refunds: 1 },
+  { day: '2026-12-02', month: 'Feb', orders: 9, refunds: 2 },
+  { day: '2026-12-03', month: 'Mar', orders: 6, refunds: 3 },
+]
+const x = 'month'
+const y = ['orders', 'refunds']
+const parts = { keys: keys(), tooltip: tooltip() }
+
+function show(chart: Omit<Chart, 'data'>) {
+  const view = mount(Reader.addElement(), { data, ...chart })
+  Reader.onClose(view.destroy)
+  return view
+}
+
+const panel = () => Reader.find<HTMLElement>('main>div>div')
+/** Returns the visible words of the tooltip, or nothing. */
+const words = () => (panel().style.opacity === '1' ? panel().textContent : '')
+const slider = () => Reader.find<HTMLInputElement>('main input')
+const point = (left: number, top = 0.5) => commands.point('main>div', left, top)
+const opacities = () =>
+  [...document.querySelectorAll<SVGElement>('main path')].map((bar) => bar.style.opacity)
+
+test('the nearest bar answers the pointer, and the other bars become pale', async () => {
+  show({ ...parts, axes: { y: { format: number('$') } }, marks: [bar({ x, y: 'orders' })] })
+  await point(0.5)
+  await expect.poll(words).toBe('Feborders$9')
+  expect(opacities()).toEqual(['0.32', '1', '0.32'])
+  await point(0.02, 0.02)
+  await expect.poll(words).toBe('Janorders$4')
+  await commands.point('body', 0, 0)
+  await expect.poll(words).toBe('')
+  expect(opacities()).toEqual(['1', '1', '1'])
+})
+
+test('the panel stays on the card at each position', async () => {
+  show({ ...parts, marks: [bar({ x, y })], title: 'Orders' })
+  await userEvent.tab()
+  for (const _ of data) {
+    const [card, own] = ['main>div', 'main>div>div'].map((selector) =>
+      Reader.find(selector).getBoundingClientRect(),
+    ) as [DOMRect, DOMRect]
+    expect(own.left).toBeGreaterThanOrEqual(card.left - 0.5)
+    expect(own.right).toBeLessThanOrEqual(card.right + 0.5)
+    expect(own.top).toBeGreaterThanOrEqual(card.top - 0.5)
+    await userEvent.keyboard('{ArrowRight}')
+  }
+})
+
+test('a touch shows a value until the next touch beside the chart', async () => {
+  show({ ...parts, marks: [bar({ x, y: 'orders' })] })
+  Reader.addElement().style.height = '100px'
+  await commands.tap('main>div', 0.5, 0.5)
+  await expect.poll(words).toBe('Feborders9')
+  await commands.tap('main>div', 0.1, 0.5)
+  await expect.poll(words).toBe('Janorders4')
+  await commands.tap('main:last-of-type', 0.5, 0.5)
+  await expect.poll(words).toBe('')
+})
+
+test('the keys move through the bars, and a screen reader has the values', async () => {
+  show({ ...parts, marks: [bar({ x, y: 'orders' })], title: 'Orders' })
+  // The browser puts a new slider in its middle.
+  await userEvent.tab()
+  expect(document.activeElement).toBe(slider())
+  expect(slider().ariaLabel).toBe(
+    'Orders, bar chart with 1 series, Jan to Mar, values from 4 to 9',
+  )
+  await userEvent.keyboard('{Home}')
+  await expect.poll(words).toBe('Janorders4')
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.poll(words).toBe('Feborders9')
+  expect(slider().ariaValueText).toBe('Feb,,orders,9')
+  await userEvent.keyboard('{End}')
+  await expect.poll(words).toBe('Marorders6')
+  await userEvent.keyboard('{Escape}')
+  expect(words()).toBe('')
+  await userEvent.keyboard('{ArrowLeft}')
+  await expect.poll(words).toBe('Feborders9')
+  slider().blur()
+  expect(words()).toBe('')
+})
+
+test('level bars answer the height of the pointer, and the arrow down goes down', async () => {
+  show({ ...parts, marks: [bar({ along: level, x: 'orders', y: 'month' })] })
+  await point(0.5, 0.2)
+  await expect.poll(words).toBe('Janorders4')
+  await userEvent.tab()
+  await userEvent.keyboard('{Home}{ArrowDown}')
+  await expect.poll(words).toBe('Feborders9')
+  await userEvent.keyboard('{ArrowUp}')
+  await expect.poll(words).toBe('Janorders4')
+})
+
+test('lines show a rule and a point for each series at the active date', async () => {
+  show({
+    ...parts,
+    axes: { x: { scale: time } },
+    cursor: ruleCursor(),
+    legend: legend(),
+    marks: [line({ x: 'day', y })],
+  })
+  await point(0.5)
+  await expect.poll(words).toBe('Dec 2, 2026orders9refunds2')
+  const sign = Reader.find('main svg>g')
+  expect([...sign.children].map((shape) => shape.tagName)).toEqual(['line', 'circle', 'path'])
+  await commands.point('body', 0, 0)
+  await expect.poll(() => document.querySelector('main svg>g')).toBeNull()
+})
+
+test('an update keeps the active position, and the end removes the listeners', async () => {
+  const chart = show({ ...parts, marks: [bar({ x, y: 'orders' })] })
+  await point(0.5)
+  await expect.poll(words).toBe('Feborders9')
+  const next = data.map((row) => ({ ...row, orders: row.orders * 2 }))
+  chart.update({ data: next, marks: [bar({ x, y: 'orders' })] })
+  expect(words()).toBe('Feborders18')
+  chart.destroy()
+  await point(0.1)
+  expect(Reader.find('main>div').children).toHaveLength(1)
+})
