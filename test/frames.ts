@@ -1,5 +1,6 @@
-// Measures the frames of a zoom gesture in Chromium. Run `bun test/frames.ts` after a build.
-// The gesture drags the window of the brush across the data, one step for each frame.
+// Measures the frames of a zoom gesture and of a change of the data in Chromium. Run
+// `bun test/frames.ts` after a build. The gesture drags the window of the brush across the data,
+// one step for each frame. The change gives each row a new value.
 
 import * as os from 'node:os'
 import { chromium, type Page } from 'playwright'
@@ -7,6 +8,51 @@ import * as Package from './package.js'
 import * as Site from './site.js'
 
 const steps = 120
+
+/** Records the time of each frame in milliseconds, with its layout. */
+const recorder = `
+const { requestAnimationFrame } = window
+window.times = []
+window.requestAnimationFrame = (run) => requestAnimationFrame((now) => {
+  const start = performance.now()
+  run(now)
+  // The layout belongs to the frame, and the browser would do it after the script.
+  document.querySelector('.sanguine>svg').getBoundingClientRect()
+  window.times.push(performance.now() - start)
+})`
+
+/** Returns a page with `count` bars or points of a line. `change` gives them new values. */
+function toUpdate(count: number, type: 'bar' | 'line'): Site.Page {
+  const script = `
+import { mount } from '@wevm/sanguine'
+const toChart = (turn) => ({
+  data: Array.from({ length: ${count} }, (_, i) => ({
+    at: 'n' + i,
+    value: Math.round(1000 * (50 + 30 * Math.sin(i / 50 + turn) + 10 * Math.sin(i * 1.7))) / 1000,
+  })),
+  height: 400,
+  marks: [{ type: '${type}', x: 'at', y: 'value' }],
+})
+let rest = () => {}
+const onMotion = ({ isMoving }) => isMoving || rest()
+const chart = mount(document.getElementById('chart'), toChart(0), { onMotion })
+await chart.ready
+await new Promise((resolve) => setTimeout(resolve, 1500))
+${recorder}
+let turn = 0
+window.change = async () => {
+  const start = performance.now()
+  const end = new Promise((resolve) => { rest = resolve })
+  await chart.update(toChart(++turn))
+  document.querySelector('.sanguine>svg').getBoundingClientRect()
+  const first = performance.now() - start
+  // A chart with more values than the limit has its new picture now.
+  await Promise.race([end, new Promise((resolve) => setTimeout(resolve, 1500))])
+  return first
+}
+window.isReady = true`
+  return { body: '<div id="chart" style="width:640px"></div>', script }
+}
 
 /** Returns a page with one line of `count` points. `share` is the visible part of them. */
 function toPage(count: number, share: number, isTime: boolean): Site.Page {
@@ -23,15 +69,7 @@ const chart = mount(document.getElementById('chart'), {
   zoom: { brush: true, range: [data[0].at, data[Math.round(${count} * ${share}) - 1].at] },
 })
 await chart.ready
-const { requestAnimationFrame } = window
-window.times = []
-window.requestAnimationFrame = (run) => requestAnimationFrame((now) => {
-  const start = performance.now()
-  run(now)
-  // The layout belongs to the frame, and the browser would do it after the script.
-  document.querySelector('.sanguine>svg').getBoundingClientRect()
-  window.times.push(performance.now() - start)
-})
+${recorder}
 window.isReady = true`
   return { body: '<div id="chart" style="width:640px"></div>', script }
 }
@@ -85,5 +123,30 @@ for (const count of [1_000, 10_000])
       console.log(cells.join(''))
       await page.close()
     }
+
+console.log('')
+console.log('points  mark    frames  median ms  p95 ms  longest ms  drawing ms')
+for (const count of [100, 1_000, 10_000])
+  for (const type of ['bar', 'line'] as const) {
+    const page = await browser.newPage({ viewport: { height: 800, width: 688 } })
+    await page.goto(site.add(toUpdate(count, type)))
+    await page.waitForFunction(() => 'isReady' in window)
+    type Host = { change: () => Promise<number>; times: number[] }
+    const drawings: number[] = []
+    for (let turn = 0; turn < 8; turn++)
+      drawings.push(await page.evaluate(() => (window as unknown as Host).change()))
+    const times = await page.evaluate(() => (window as unknown as Host).times)
+    const cells = [
+      String(count).padEnd(8),
+      type.padEnd(8),
+      String(times.length).padEnd(8),
+      share(times, 0.5).toFixed(1).padEnd(11),
+      share(times, 0.95).toFixed(1).padEnd(8),
+      share(times, 1).toFixed(1).padEnd(12),
+      share(drawings, 0.5).toFixed(1),
+    ]
+    console.log(cells.join(''))
+    await page.close()
+  }
 await browser.close()
 await site.stop()
