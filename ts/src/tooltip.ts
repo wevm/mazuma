@@ -13,8 +13,8 @@ export const tooltip = (): Part => (stage) => {
   root.prepend(panel)
 
   stage.select = (index) => {
-    const { isLevel, series, sources, width } = stage.scene
-    const [base] = sources[0]!
+    // A chart of words alone has no source.
+    const { isLevel, series, sources, sources: [source], width } = stage.scene
     const { children } = root.lastChild as Element
     const at = stage.positions[(active = index)]
     const lines: string[] = []
@@ -30,10 +30,10 @@ export const tooltip = (): Part => (stage) => {
     panel.style.opacity = lines[0] ? '1' : '0'
     if (!lines[0]) return ''
 
-    panel.textContent = [base.scale.name(base, at!), ...lines].join('\n')
+    panel.textContent = [source![0].scale.name(source![0], at!), ...lines].join('\n')
     // The panel moves along its own width, so it never leaves the card. Level bars start on the
     // left, and the panel lies on the right.
-    const x = isLevel ? width : Track.px(base, at!)
+    const x = isLevel ? width : Track.px(source![0], at!)
     panel.style.translate = `calc(${x}px - 100% * ${x / width})`
     return panel.textContent
   }
