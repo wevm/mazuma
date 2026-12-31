@@ -33,6 +33,10 @@ function fieldOf(options: Options, way: 'x' | 'y'): string {
   return (second === undefined && nameOf(first)) || (options.axis?.[way] ?? way)
 }
 
+/** Returns the middle of an item. No name lies between two names, so the first one counts there. */
+const middleOf = ({ scale }: Track.Track, [from, to]: Spots.Pair): number =>
+  scale.isBand ? Math.floor((from + to) / 2) : (from + to) / 2
+
 /**
  * Reads the items of a mark. `paint` then finds their colors, after the legend has set them. `dot`
  * is the shape of a dot, and a cell has none.
@@ -78,7 +82,7 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
     const [measured] = values.scale.isBand ? [] : isUpright ? y : x
     const cell = scale && !dot ? row[scale.field] : measured
     const value = Number.isFinite(cell) ? (cell as number) : NaN
-    const place = [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2] as const
+    const place = [middleOf(across, x), middleOf(down, y)] as const
     return {
       at: place[isUpright ? 0 : 1], field: field ?? '', fields, from: 0,
       kind: dot ? 'dot' : 'cell', mark, place, row,

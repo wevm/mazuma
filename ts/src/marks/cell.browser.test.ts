@@ -23,3 +23,16 @@ test('the cells of the column at the pointer show their numbers', async () => {
   await commands.point('main>div', 0.9, 0.3)
   await expect.poll(words).toBe('9:00\ncalls  61')
 })
+
+test('a cell over two names shows its number and the first name of its middle', async () => {
+  const data = [
+    { calls: 7, from: 'Mon', to: 'Tue' }, { calls: 9, from: 'Wed', to: 'Wed' },
+  ]
+  const marks = [cell({ fill: colorScale('calls'), x1: 'from', x2: 'to' })]
+  const chart = { data, marks, parts: [tooltip(), keys()] }
+  Reader.onClose(mount(Reader.addElement(), chart).destroy)
+  await commands.point('main>div', 0.2, 0.5)
+  await expect.poll(words).toBe('Mon\ncalls  7')
+  await commands.point('main>div', 0.9, 0.5)
+  await expect.poll(words).toBe('Wed\ncalls  9')
+})

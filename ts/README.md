@@ -211,8 +211,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
 | `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
 | `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,258 |
-| `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,148 |
-| `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,846 |
+| `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,168 |
+| `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,871 |
 | `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,580 |
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
 | `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |
