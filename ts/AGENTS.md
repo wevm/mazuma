@@ -99,6 +99,14 @@ FUZZ_RUNS=20000 FUZZ_SEED=7 bun run test --project typescript fuzz
 bun run test --project typescript-browser render
 ```
 
+A change of the code alone keeps every picture and every message. `test/compare.ts` compares two builds of the package.
+
+```sh
+# Keep the build before the change, and compare the new one with it.
+bun test/compare.ts keep /tmp/before
+bun test/compare.ts /tmp/before
+```
+
 A test title names the part, so `-t "charts of rules"` runs one generator. A generator takes its random numbers from `random` alone. The seed and the number of the run then repeat each chart.
 
 ## A Failure
