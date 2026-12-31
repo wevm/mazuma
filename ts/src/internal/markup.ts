@@ -1,0 +1,37 @@
+/** @module A scene as HTML for a page. A browser reads the elements that `dom.ts` would make. */
+import * as Numbers from './numbers.js'
+import { escape } from './svg.js'
+import type { Scene, Shape } from './types.js'
+
+/** Returns the text inside a shape, for a host that fills some shapes itself. */
+export type Fill = (shape: Shape) => string | undefined
+
+/** Writes an element as `Dom.make` makes it. */
+function element(shape: Shape, fill?: Fill): string {
+  const [name, attributes, content = ''] = shape
+  let text = `<${name}`
+  for (const key in attributes) {
+    const value = attributes[key]
+    if (!value) continue
+    const own = typeof value === 'number' ? Numbers.px(value) : value
+    text += ` ${key}="${typeof own === 'object' ? `light-dark(${own.slice(0, 2)})` : escape(own)}"`
+  }
+  const inside = typeof content === 'object'
+    ? content.map((own) => element(own, fill)).join('') : escape(content)
+  return `${text}>${fill?.(shape) ?? inside}</${name}>`
+}
+
+/**
+ * Writes the picture, and the element around it that a client takes over. The picture follows the
+ * width of its element until then.
+ */
+export function write(scene: Scene, fill?: Fill): string {
+  const { height, shapes, theme, title, width } = scene
+  const box = {
+    viewBox: `0 0 ${width} ${Numbers.px(height)}`,
+    role: 'img',
+    'font-family': theme.font,
+    style: 'display:block;pointer-events:none;width:100%',
+  }
+  return `<div>${element(['svg', box, [['title', {}, title], ...shapes]], fill)}</div>`
+}
