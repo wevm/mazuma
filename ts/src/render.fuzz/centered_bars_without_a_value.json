@@ -1,0 +1,1 @@
+{"data":[{"name":"","v":1,"w":null}],"marks":[{"type":"bar","x":"name","y":"w","stack":"a","offset":"center"},{"type":"bar","x":"name","y":"v","stack":"a"}]}

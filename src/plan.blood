@@ -520,6 +520,21 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
     assert totals.len() == above.len()
 }
 
+/// Returns the stacks of a mark, with one place for each value. Bars without a value have no
+/// entries, and the name of their stack finds it.
+priv fn stacks_of(chart: sanguine.chart.Chart, plan: Plan, m: u64) -> Vec<u64> {
+    assert m < chart.marks.len()
+    let span = plan.entry_spans[m]
+    let mark = chart.marks[m]
+    if span.0 < span.1 || mark.group.is_some() {
+        return [plan.entries[i].stack for i in span.0..span.1]
+    }
+    let .Some(name) = mark.stack else { return [] }
+    let base = sanguine.text.count(base_track(plan.places[m]))
+    let key = sanguine.text.fill("{}\nstack\n{}", base, name)
+    if plan.stacks.find(key) is .Some(s) { [s] } else { [] }
+}
+
 /// Moves whole stacks for the center and the wiggle offsets.
 priv fn move_baselines(
     chart: sanguine.chart.Chart, mut plan: Plan, tops: [f64], width: u64,
@@ -527,10 +542,7 @@ priv fn move_baselines(
     let shifts = Vec.filled<f64>(tops.len, 0.0)
     let is_moved = Vec.filled<bool>(plan.stacks.list.len(), false)
     for m in 0..chart.marks.len() {
-        let span = plan.entry_spans[m]
-        if span.0 == span.1 { continue }
-        for i in span.0..span.1 {
-            let s = plan.entries[i].stack
+        for s in stacks_of(chart, plan, m) {
             if is_moved[s] { continue }
             match offset_of(chart.marks[m]) {
                 .Center => {

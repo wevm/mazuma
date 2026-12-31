@@ -425,6 +425,18 @@ test "a row without a value changes nothing in a stream" {
     assert whole.out.split("<circle")[1] == own.out.split("<circle")[1]
 }
 
+test "a bar without values still moves the stack that it shares" {
+    let data = r#""data":[{"k":"a","v":8,"w":null},{"k":"b","v":4,"w":null}]"#
+    let empty = r#""type":"bar","x":"k","y":"w","stack":"s""#
+    let full = r#""type":"bar","x":"k","y":"v","stack":"s""#
+    for name in ["center", "wiggle"] {
+        let offset = "\"offset\":\"${name}\""
+        let first = "{${data},\"marks\":[{${empty},${offset}},{${full}}]}"
+        let second = "{${data},\"marks\":[{${empty}},{${full},${offset}}]}"
+        assert serve(["draw"], first)?.out == serve(["draw"], second)?.out
+    }
+}
+
 test "a pattern has its dark color on a dark page" {
     let options = r#""data":[{"k":"a","v":5}]"#
     let fill = r##"{"color":"#123456","dark":"#ABCDEF","pattern":"dots"}"##

@@ -171,16 +171,13 @@ export function stack(options: stack.Options = {}): Stack {
 
 /** Remembers the offset of a mark, and stacks the chart with it. */
 function settle(
-  scene: Scene, [base, values, entries, places]: Source, offset: Offset,
-  name: string | undefined,
+  scene: Scene, [base, values, entries]: Source, offset: Offset, name: string | undefined,
 ): void {
   const { sources } = scene
   const mark = sources.length
   const at = [...new Set(sources.map(([own]) => own))].indexOf(base)
   for (const entry of entries) entry.mark = mark
-  // A mark without a position is no part of the stack, and its offset moves nothing.
-  const stack = name && (places ?? entries)[0] !== undefined ? `${at} ${name}` : undefined
-  ;(scene.offsets ??= new Map()).set(mark, { ...offset, stack })
+  ;(scene.offsets ??= new Map()).set(mark, { ...offset, stack: name && `${at} ${name}` })
   restack(scene)
   values.ends ??= ends
   if (!offset.isPercent) return
