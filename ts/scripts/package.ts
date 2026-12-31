@@ -14,6 +14,7 @@ function compile(entry: Entry): Entry {
   if (typeof entry === 'object')
     return Object.fromEntries(Object.entries(entry).map(([name, own]) => [name, compile(own)]))
   const file = entry.replace('./src/', './dist/')
+  if (file.endsWith('.wasm')) return file
   return { types: file.replace(/tsx?$/, 'd.ts'), default: file.replace(/tsx?$/, 'js') }
 }
 
@@ -31,6 +32,10 @@ const compiler = path.join(root, 'node_modules/.bin/tsc')
 const command = [compiler, '--noEmit', 'false', '--outDir', path.join(output, 'dist')]
 const result = Bun.spawnSync(command, { cwd: folder, stderr: 'inherit', stdout: 'inherit' })
 if (result.exitCode !== 0) throw new Error('The compiler failed.')
+// The build of the core makes this library.
+fs.copyFileSync(
+  path.join(root, 'bindings/ts/src/internal/image.wasm'), path.join(output, 'dist/image.wasm'),
+)
 for (const name of ['LICENSE', 'README.md'])
   fs.copyFileSync(path.join(name === 'LICENSE' ? root : folder, name), path.join(output, name))
 fs.writeFileSync(path.join(output, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)

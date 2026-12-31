@@ -17,6 +17,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./image": "./src/image.ts",
+    "./image.wasm": "./src/image.wasm",
     "./json": "./src/json.ts",
     "./react": "./src/react.tsx"
   },
