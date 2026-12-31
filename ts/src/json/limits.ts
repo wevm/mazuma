@@ -1,5 +1,6 @@
 /** @module The limits that only the data shows. A page draws past them, and a server refuses. */
 import type { Chart } from '../chart.js'
+import { dataOf } from '../internal/ends.js'
 import type { Axis, Legend, Scale } from '../internal/types.js'
 import { time } from '../scales/time.js'
 import * as Reader from './reader.js'
@@ -17,7 +18,9 @@ const checkScale = (path: string, scale: Scale, step: unknown): Scale => ({
       scale.fit(track, scene)
     } finally {
       const { hi, lo } = track
-      if (scale === time && !(lo >= first && hi <= final))
+      const [least, most] = dataOf(scene, track)
+      // The space of a bar can pass the first year, and no value can.
+      if (scale === time && (least < first || most > final))
         throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
       if (!(lo < hi))
         throw new Reader.FileError(`${path}.domain`, 'the data lies outside the domain')
