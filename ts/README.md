@@ -126,7 +126,7 @@ const svg = render({
 
 A name that starts with `x` is level, and `y` is upright. `axes`, `level`, and `theme` share the code of this frame.
 
-## Dots
+## Dots and Cells
 
 A dot is one row between two axes. Two axes with numbers make a scatter chart, and they need `linear` and `axes()`.
 
@@ -147,6 +147,28 @@ mount(document.querySelector<HTMLElement>('#products')!, {
 ```
 
 The last dot lies on top. It answers a pointer where two dots overlap, and the nearest dot answers beside them.
+
+A cell fills the space of its names, as in a heatmap. The names on the left need `axes()`.
+
+```ts
+// Color each hour of a day by its number of calls.
+import { axes, cell, colorScale, ramp, render } from '@wevm/sanguine-typescript'
+
+const svg = render({
+  axes: axes(),
+  data: [
+    { calls: 48, day: 'Mon', hour: '8:00' },
+    { calls: 61, day: 'Mon', hour: '9:00' },
+    { calls: 41, day: 'Tue', hour: '8:00' },
+    { calls: 54, day: 'Tue', hour: '9:00' },
+  ],
+  legend: ramp(),
+  marks: [cell({ fill: colorScale('calls'), x: 'hour', y: 'day' })],
+  title: 'Calls by Hour',
+})
+```
+
+A cell with `x1` and `x2` reaches from one place to another. Without a place on the other axis, it marks an area from edge to edge.
 
 ## Labels
 
@@ -190,6 +212,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
 | `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,258 |
 | `dot` | `marks` | A dot for each row, as in a scatter chart. `symbol` takes `circle`, `diamond`, `plus`, `square`, `star`, `triangle`, or `wye` | 2,148 |
+| `cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,846 |
 | `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,580 |
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
 | `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |

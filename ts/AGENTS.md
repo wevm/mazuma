@@ -33,6 +33,7 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | Extension | Contract | Proof |
 |---|---|---|
 | A mark | `Mark` in `chart.ts`: `(scene) => () => void`. `internal/entries.ts` reads fields and series | `marks/rule.ts`, `marks/area.ts` |
+| Items on two axes | `read` in `internal/spots.ts` finds the places of a mark, and `internal/items.ts` adds series, colors, and values. A mark without a value for each position stays out of `scene.sources` until the end of the drawing | `marks/dot.ts`, `marks/cell.ts`, `marks/rule.ts` |
 | A scale | `Scale`: `fit` sets `lo`, `hi`, and `labels` of a track. A scale that bends its values also changes `from` and `to` of the entries | `extend.test.ts`, compared with the core |
 | A direction | A function that takes the place of `axes`, with `isLevel` or with an own frame | `level.ts` |
 | A paint | `Look` draws the shapes of a mark. `addServer` in `internal/defs.ts` adds a gradient or a pattern, and returns the `fill` | `look.ts`, `pattern.ts` |

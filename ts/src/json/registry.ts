@@ -30,6 +30,8 @@ export type Context = {
 
 /** One kind of mark. */
 export type Kind = {
+  /** Whether a mark without a range names each number of its fields, as a heatmap does. */
+  readonly isGrid?: boolean
   /** Whether a mark with numbers on its base axis names each of them, as in one bar for a year. */
   readonly isNamed?: boolean
   /** Whether the mark has one value at each position, as areas, bars, and lines do. */

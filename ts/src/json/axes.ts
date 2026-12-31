@@ -65,10 +65,13 @@ export function detect(marks: readonly Found[], name: string): Scale {
   )
   if (kinds.includes(band)) return band
   if (kinds.includes(time)) return time
-  // A bar on numbers names each of them, as in one bar for each year.
-  const isNamed = marks.some(
-    ({ axis, isUpright, kind }) => kind.isNamed && (isUpright ? axis.x : axis.y) === name,
-  )
+  // A bar on numbers names each of them, as in one bar for each year. A cell does the same.
+  const isNamed = marks.some(({ axis, isUpright, kind, own: { value }, x, y }) => {
+    const [first] = axis.x === name ? x : axis.y === name ? y : []
+    if (kind.isGrid)
+      return typeof first === 'string' && value['x1'] === undefined && value['y1'] === undefined
+    return kind.isNamed && (isUpright ? axis.x : axis.y) === name
+  })
   return isNamed ? band : linear
 }
 
