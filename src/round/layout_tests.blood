@@ -222,3 +222,16 @@ test "a corner that is larger than its slice becomes as round as the slice permi
         }
     }
 }
+
+test "a pie that starts at any angle is a whole circle, with a gap after each slice" {
+    let data = r#"[{"v":1},{"v":1},{"v":2}]"#
+    for step in 0..3600 {
+        let start = step.to_f64() / 10.0
+        let mark = "{\"type\":\"arc\",\"value\":\"v\",\"gap\":6,\"start\":${start}}"
+        let turned = 0.0
+        for item in sanguine.testing.round.arrange(data, mark)?.items {
+            if item is .Piece(piece) { turned += piece.slice.sweep().abs() }
+        }
+        assert (turned - 342.0).abs() < 1e-6
+    }
+}

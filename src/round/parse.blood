@@ -72,7 +72,8 @@ priv fn read_circle(r: sanguine.reader.Reader) -> Circle fails { sanguine.Error 
     }
     circle.end = r.number("end", -ANGLE_MAX, ANGLE_MAX)? ?? circle.end
     let sweep = (circle.end - circle.start).abs()
-    if sweep > 360.0 || sweep < 1.0 {
+    // The difference of two angles can pass a whole circle by the last bit.
+    if sweep > 360.0 + 1e-9 || sweep < 1.0 {
         fail r.refuse("end", "a circle has 1 to 360 degrees between start and end")
     }
     circle.inner = r.number("inner", 0.0, 2.0)? ?? 0.0
