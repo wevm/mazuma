@@ -184,6 +184,7 @@ priv fn read_details(
 priv fn Spot.set_words(mut spot: Spot, move words: str) {
     if words.is_empty() { spot.value = .None }
     spot.text = words
+    assert !spot.text.is_empty() || spot.value.is_none()
 }
 
 priv fn find_range(data: sanguine.table.Table, column: u64) -> Option<(f64, f64)> {

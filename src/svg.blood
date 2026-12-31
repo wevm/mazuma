@@ -322,6 +322,7 @@ priv fn push_text(
 
 /// Writes a rotation around a point.
 priv fn push_turn(mut out: std.bytes.Bytes, turn: sanguine.theme.Turn) {
+    assert turn.degrees.is_finite()
     put(mut out, " transform=\"rotate(")
     for part in [turn.degrees, turn.at.x] {
         sanguine.number.push_px(mut out, part)

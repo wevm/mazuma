@@ -311,6 +311,8 @@ priv fn push_on_card(
 
 /// Moves a text with the box behind it.
 priv fn sanguine.scene.Text.move_by(mut text: sanguine.scene.Text, across: f64, down: f64) {
+    assert across.is_finite()
+    assert down.is_finite()
     text.x += across
     text.y += down
     let .Some(rect) = text.box else { return }
@@ -323,6 +325,8 @@ priv fn sanguine.scene.Text.move_by(mut text: sanguine.scene.Text, across: f64, 
 priv fn box_behind(
     text: str, anchor: sanguine.scene.Anchor, x: f64, y: f64, style: sanguine.theme.Type,
 ) -> sanguine.scene.Rect {
+    assert style.size > 0.0
+    assert x.is_finite()
     let rise = style.size * 0.7
     let width = sanguine.text.width(text, style.face())
     let start = match anchor { .Start => x, .Middle => x - width / 2.0, .End => x - width }
