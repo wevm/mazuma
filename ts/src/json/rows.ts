@@ -1,7 +1,7 @@
 /** @module Checks the rows of a chart file, and what the marks read from them. */
 import * as Dates from '../internal/dates.js'
 import { text } from '../internal/numbers.js'
-import type { Row, Scale } from '../internal/types.js'
+import type { Row, Scale, Value } from '../internal/types.js'
 import { band } from '../scales/band.js'
 import { time } from '../scales/time.js'
 import * as Reader from './reader.js'
@@ -14,6 +14,9 @@ const numberMax = 1e100
 
 const refuse = (reason: string) => new Reader.FileError('data', reason)
 
+/** Writes the dates of a chart from code as a file holds them. */
+const toText = (cell: Value): Value => (cell instanceof Date ? cell.toJSON() : cell)
+
 /** Checks that data is a list of objects with one value in each cell. */
 export function open(data: unknown): readonly Row[] {
   if (!Array.isArray(data)) throw refuse('data must be a list of objects')
@@ -23,14 +26,19 @@ export function open(data: unknown): readonly Row[] {
   const names = columnsOf(data)
   if (names.length > columnsMax) throw refuse(`data has more than ${columnsMax} columns`)
   for (const name of names) Reader.checkLength('data', name)
+  let hasDate = false
   for (const [i, row] of data.entries())
     for (const [name, cell] of Object.entries(row)) {
-      if (typeof cell === 'object' && cell)
+      if (cell instanceof Date) hasDate = true
+      else if (typeof cell === 'object' && cell)
         throw refuse(`column '${name}' holds a list or an object, and a cell holds one value`)
       if (typeof cell === 'number' && !(Math.abs(cell) <= numberMax))
         throw refuse(`row ${i + 1} holds a number outside -1e100 to 1e100`)
     }
-  return data
+  if (!hasDate) return data
+  return data.map((row) =>
+    Object.fromEntries(Object.entries<Value>(row).map(([name, cell]) => [name, toText(cell)])),
+  )
 }
 
 /** Returns no rows for a chart that reads no field. */

@@ -10,7 +10,10 @@ function label(track: Track, times: readonly number[]): Track['labels'] {
   return Dates.labels(times).map((name, i) => [track.format?.(times[i]!) ?? name, times[i]!])
 }
 
-/** Places dates such as `2026-12-30` by their distance. A number counts milliseconds since 1970. */
+/**
+ * Places dates such as `2026-12-30` by their distance, and also a `Date`. A number counts
+ * milliseconds since 1970.
+ */
 export const time: Scale = {
   fit(track, scene) {
     let [lo, hi] = (track.ends ?? dataOf)(scene, track)
@@ -30,6 +33,7 @@ export const time: Scale = {
   name: (_, at) => Dates.nameOf(at),
   read(_, cell) {
     if (typeof cell === 'string') return Dates.parse(cell)
+    if (cell instanceof Date) cell = Number(cell)
     return Number.isFinite(cell) ? (cell as number) : undefined
   },
   unit: Dates.day,

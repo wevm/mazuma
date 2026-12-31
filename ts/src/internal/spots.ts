@@ -69,8 +69,8 @@ export function read(
     const endsOf = (track: Track, one?: Channel, first = one, last = one): Pair | undefined => {
       if (first === undefined) return [-Infinity, Infinity]
       const ends = [first, last].map((channel) => {
-        const cell = typeof channel === 'string' ? row[channel] : channel
-        return find(track, typeof cell === 'object' ? cell?.value : cell)
+        if (typeof channel === 'string') return find(track, row[channel])
+        return find(track, typeof channel === 'object' ? channel.value : channel)
       })
       return ends.includes(undefined) ? undefined : (ends as [number, number])
     }

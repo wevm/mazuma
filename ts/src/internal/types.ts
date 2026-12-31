@@ -3,8 +3,8 @@ import type { Stage } from '../chart.js'
 import type { Curve } from '../curve.js'
 import type { Format } from './numbers.js'
 
-/** A value of the data. A missing value is `null` or `undefined`. */
-export type Value = boolean | number | string | null | undefined
+/** A value of the data. A missing value is `null` or `undefined`. Only `time` reads a `Date`. */
+export type Value = Date | boolean | number | string | null | undefined
 
 export type Row = Readonly<Record<string, Value>>
 

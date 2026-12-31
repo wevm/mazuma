@@ -1,10 +1,11 @@
+import { render as core } from '@wevm/sanguine'
 import { expect, test } from 'vitest'
 import * as Charts from '../../test/charts.js'
 import * as Oracle from '../../test/parity/oracle.js'
 import { parts } from '../../test/parity/parts.js'
 import type { Json } from '../../test/parity/values.js'
 import theme from '../../test/theme.json' with { type: 'json' }
-import { fromJson } from '../../test/typescript.js'
+import { fromJson, line, render, time } from '../../test/typescript.js'
 
 /** The shared charts that the parts of the comparison name. */
 const covered = Object.values(parts).flatMap((part) => part.cases ?? []).sort()
@@ -28,6 +29,16 @@ test('the sizes of an own theme reach every part, also one for a reader', () => 
   expect(sizes!.hover).toEqual({ dim: 0.35, line: 3, veil: 0.5 })
   expect(sizes!.cell).toEqual({ gap: 6 })
   expect(sizes!.tooltipTitle!.slice(0, 2)).toEqual([12, 16])
+})
+
+test('a date of JavaScript draws as its text in a file', () => {
+  const rows = [new Date('2026-12-28'), new Date('2026-12-30T10:15:00Z'), new Date(NaN)]
+    .map((day, i) => ({ day, visits: 1204 + i }))
+  const file = { data: rows, marks: [{ type: 'line', x: 'day', y: 'visits' }] }
+  const svg = core(file as never)
+  expect(render(fromJson(file))).toBe(svg)
+  const marks = [line({ x: 'day', y: 'visits' })]
+  expect(render({ axes: { x: { scale: time } }, data: rows, marks })).toBe(svg)
 })
 
 const data = [{ month: 'Jan', sales: 4 }]
