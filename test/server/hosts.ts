@@ -114,7 +114,13 @@ export function startBun(library: Library = 'wasm'): Promise<Host> {
   return start(`bun ${library}`, ['bun', 'bun.ts'], folder)
 }
 
-/** Starts the handler in TypeScript in each runtime. */
+/** The milliseconds that all of the hosts can take to start on a busy machine. */
+export const timeout = 60_000
+
+/**
+ * Starts the handler in TypeScript in each runtime. Two copies of the Workers runtime can pick the
+ * same port, so the other hosts start first.
+ */
 export const startTypescript = (): Promise<readonly Host[]> =>
   startAll([startWorker, startNode, startBun].map((start) => () => start('typescript')))
 

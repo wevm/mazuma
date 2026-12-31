@@ -54,7 +54,8 @@ export function read(own: Reader.Reader): Theme {
   Reader.text(file, 'name')
   const open = (name: string) => {
     const known = [...Object.keys(numbers[name] ?? {}), others[name] ?? ''].join(' ')
-    return Reader.open(file.value[name] ?? {}, `theme.${name}`, known)
+    const { [name]: section = {} } = file.value
+    return Reader.open(section, `theme.${name}`, known)
   }
   const sizes = Object.fromEntries(
     sections.map((name) => {

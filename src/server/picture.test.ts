@@ -16,7 +16,7 @@ beforeAll(async () => {
   const { startBun, startNative, startNode, startWorker } = Hosts
   const others = await Hosts.startAll([startNative, startWorker, startNode, startBun])
   hosts = [...others, ...(await Hosts.startTypescript())]
-})
+}, Hosts.timeout)
 afterAll(async () => {
   await Hosts.stopAll(hosts)
   fs.rmSync(folder, { recursive: true })

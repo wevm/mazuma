@@ -14,8 +14,7 @@ export const legend: Registration = {
   chart: {
     keys: 'color_order legend',
     read(own) {
-      const { legend } = own.value
-      const names = own.value['color_order'] ?? []
+      const { color_order: names = [], legend } = own.value
       const fail = (reason: string) => new Reader.FileError('color_order', reason)
       if (!Array.isArray(names)) throw fail('expected a list')
       if (names.length > 1024) throw fail('expected 1024 names or fewer')
