@@ -6,7 +6,7 @@ A theme is one JSON file with the colors, the fonts, the sizes, and the motion o
 
 | Name | Look |
 |---|---|
-| `system` | Colors of Apple, square corners, and a rounded key number. This is the default |
+| `system` | Colors of Apple, square corners, and the font of the platform. This is the default |
 | `ink` | Black ink on paper, one red accent, serif titles, and dotted gridlines |
 | `soft` | Round corners, wide lines, areas that fade, and slow motion |
 | `blueprint` | White lines on blue, bars with patterns, hollow points, and equal-width letters |

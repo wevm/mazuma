@@ -55,8 +55,6 @@ export const system = {
   fonts: {
     number: {
       families: [
-        'ui-rounded',
-        'SF Pro Rounded',
         'system',
       ],
     },

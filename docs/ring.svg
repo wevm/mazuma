@@ -15,6 +15,6 @@
 <text x="119.62" y="318.72" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Bank</text>
 <text x="386.31" y="235.61" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">53%</text>
 <text x="386.31" y="248.61" font-size="11" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Card</text>
-<text x="240" y="224.8" font-size="28" font-weight="700" font-family="ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif" text-anchor="middle" fill="#000000" class="sg-fill-FFFFFF-1000">$77,600</text>
+<text x="240" y="224.8" font-size="28" font-weight="700" text-anchor="middle" fill="#000000" class="sg-fill-FFFFFF-1000">$77,600</text>
 <text x="240" y="245.55" font-size="13" text-anchor="middle" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Total</text>
 </svg>

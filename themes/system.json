@@ -20,7 +20,7 @@
     ]
   },
   "fonts": {
-    "number": { "families": ["ui-rounded", "SF Pro Rounded", "system"] },
+    "number": { "families": ["system"] },
     "text": { "families": ["system"] },
     "title": { "families": ["system"] }
   },
