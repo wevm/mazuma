@@ -37,6 +37,11 @@ priv fn compose(
     chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, has_probe: bool,
 ) -> sanguine.scene.Scene fails { sanguine.Error } {
     check_size(chart)?
+    for m in 0..chart.marks.len() {
+        // A cell without a place holds the words of a circle, and only a round chart has them.
+        let mark = chart.marks[m]
+        if mark.kind is .Cell { check_spot(mark, sanguine.chart.path_of(m))? }
+    }
     let plan = read_plan(chart)?
     keep_colors(chart.color_order, mut plan.series)
     make_domains(chart, mut plan)?

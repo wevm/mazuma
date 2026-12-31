@@ -486,6 +486,11 @@ test "a number on a level axis keeps all of its digits in a narrow chart" {
     assert !bars.out.contains("…")
 }
 
+test "a cell mark without a place fails" {
+    let cells = serve(["draw"], r#"{"data":[{"v":1}],"marks":[{"type":"cell"}]}"#)?
+    assert cells.exit != 0
+}
+
 test "a cell holds the largest number of its limit" {
     let bar = r#"{"type":"bar","x":"k","y":"v"}"#
     let most = serve(["draw"], "{\"data\":[{\"k\":\"a\",\"v\":1e+100}],\"marks\":[${bar}]}")?
