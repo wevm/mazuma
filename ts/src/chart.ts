@@ -88,6 +88,8 @@ export type Stage = {
   destroy: () => void
   /** Draws another chart, or the last one again. A part can wrap it to change each new chart. */
   draw: (chart?: Chart) => void
+  /** Whether a server drew the picture that is on the page when the parts start. */
+  readonly isDrawn?: boolean
   /** The distinct positions on the base axis, in order. The tooltip sets it. */
   positions: readonly number[]
   /**

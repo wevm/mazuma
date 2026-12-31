@@ -1,0 +1,76 @@
+/** @module Draws a chart on the axes of another one. Its marks come from there, or go there. */
+import type { Chart } from '../chart.js'
+import * as Identity from './identity.js'
+import { place } from './layout.js'
+import { entriesOf } from './scene.js'
+import type { Entry, Scene } from './types.js'
+
+/**
+ * Follows places between known pairs, in the order of the first ones. Past the ends, each place
+ * keeps its distance.
+ */
+export const follow = (pairs: readonly (readonly number[])[]) => (at: number): number => {
+  const i = pairs.findIndex(([from]) => from! >= at)
+  const [a, b] = pairs[i] ?? pairs.at(-1) ?? [at, at]
+  const [c, d] = pairs[i - 1] ?? [a! - 1, b! - 1]
+  return b! + ((at - a!) * (b! - d!)) / (a! - c! || 1)
+}
+
+/** Moves the values and the axes of a scene to the ones of another scene. */
+function move({ sources, tracks }: Scene, other?: Scene): void {
+  const olds = other ? entriesOf(other) : []
+  const twins = new Map(olds.map((entry) => [`${entry.id}`, entry]))
+  const rows = new Set(olds.map(({ id }) => id![1]))
+  for (const [name, track] of Object.entries(tracks)) {
+    const { format, labels, names, scale, slots } = track
+    const twin = other?.tracks[name]
+    const isSame = twin && twin.scale.isBand === scale.isBand
+    // The names that both axes have. A new name lies between the ones beside it.
+    const pairs = [...names].flatMap(([text, at]) => {
+      const other = twin?.names.get(text)
+      return other === undefined ? [] : [[at, other]]
+    })
+    const moveTo = follow(isSame ? pairs : [])
+    for (const [base, , entries] of sources)
+      if (base === track)
+        for (const entry of entries as { -readonly [key in keyof Entry]: Entry[key] }[]) {
+          const old = twins.get(`${entry.id}`)
+          entry.at = old && isSame ? old.at : moveTo(entry.at)
+          // A line keeps its values, so a part of it that enters has its true shape.
+          if (entry.slot === undefined) continue
+          if (old) Object.assign(entry, { from: old.from, slot: old.slot, to: old.to })
+          // A range closes in its middle, and a part of a stack that stays on the part before it.
+          else if (entry.isRange) entry.from = (entry.from + entry.to) / 2
+          else if (!rows.has(entry.id![1])) entry.from = 0
+          // A bar without a length has no shape, and nobody sees the length of this one.
+          if (!old || old.to === old.from) entry.to = entry.from + entry.value * 1e-6
+        }
+    if (isSame)
+      Object.assign(track, twin, {
+        format, labels: labels.map(([text, at]) => [text, moveTo(at)]), names, scale,
+        // A bar can take the place of a line, and the other axis then has no space for it.
+        slots: twin.slots.size ? twin.slots : slots,
+      })
+  }
+}
+
+/**
+ * Draws a scene again with the values and on the axes of another one. Without another one, the bars
+ * have no length.
+ */
+export function draw(own: Scene, key?: Identity.Key, other?: Scene): Scene {
+  const chart: Scene = {
+    ...own,
+    frame(scene, heading) {
+      const draw = own.frame(scene, heading)
+      Identity.name(scene, key)
+      move(scene, other)
+      return draw
+    },
+  }
+  // A scene has every option of its chart, and a title that nobody sees here.
+  const scene = place(chart as unknown as Chart, own.width)
+  // Dots and cells join the values after their drawing.
+  Identity.name(scene, key)
+  return scene
+}

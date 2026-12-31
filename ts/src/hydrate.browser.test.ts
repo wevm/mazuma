@@ -67,7 +67,7 @@ test('a chart at another width, and an element without one, draw at once', () =>
 
 test('a part learns that the picture is on the page already', () => {
   const states: unknown[] = []
-  const part = (stage: Stage) => void states.push((stage as { isDrawn?: boolean }).isDrawn)
+  const part = (stage: Stage) => void states.push(stage.isDrawn)
   for (const html of [renderHtml(make(4)), ''])
     Reader.onClose(hydrate(addElement(html), { ...make(4), parts: [part] }).destroy)
   expect(states).toEqual([true, false])

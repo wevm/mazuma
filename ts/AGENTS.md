@@ -49,7 +49,7 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | Events and links | A part that wraps `stage.select` of the part before it, and passes every argument on | `cursor.ts`, `events.ts`, `linked.ts` |
 | A range that other charts follow | A part calls `stage.zoomed(visible)` after each change of its reader, and `stage.zoom(range, isMoving)` moves it. `linked.ts` wraps the first one, and it reads `scene.zoom.axes` | `linked.browser.test.ts` |
 | Another chart in place of each new one | A part that wraps `stage.draw`. A wrapped `stage.destroy` removes the listeners outside the element | `extend.browser.test.ts` |
-| Motion | `namesOf(scene)` in `internal/identity.ts` names each shape. A part keeps the names of the last drawing, and pairs them | `extend.browser.test.ts` |
+| Motion | `name` and `open` in `internal/identity.ts` name each shape. A part keeps the shapes of the last drawing, and pairs them. A mark sets `entry.shape`, or the last item of the `Shape`, so that a shape follows its value | `motion.ts`, `extend.browser.test.ts` |
 | Zoom | `Control` in `explore.ts`: `(explorer) => (() => void) \| void`. It calls `move` of `internal/explorer.ts`, and `internal/spans.ts` computes the ranges. `scene.zoom` holds the ranges, and `stage.zoom` moves them | `wheel.ts`, `brush.ts` |
 | A range of an axis | `internal/cut.ts` changes the axes before the frame places them. It sets `track.cut` for bars, `track.whole` for the space of the labels, and `scene.trim` for lines | `zoom.ts`, `extend.browser.test.ts` |
 | A mark around another one | `each` in `internal/drawn.ts` runs a function for each shape of a mark, and replaces it | `styled.ts`, `shaped.ts` |

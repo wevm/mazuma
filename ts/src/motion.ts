@@ -1,0 +1,114 @@
+/** @module Moves the marks from one drawing to the next one. */
+import type { Part } from './chart.js'
+import type { Key } from './internal/identity.js'
+import * as Numbers from './internal/numbers.js'
+import * as Player from './internal/player.js'
+import { entriesOf } from './internal/scene.js'
+import type { Scene } from './internal/types.js'
+import type { Morph } from './internal/ways.js'
+
+export type { Clock } from './internal/player.js'
+
+/** Whether a motion starts or ends, and whether the chart appears with it. */
+export type Moving = { readonly isEntry: boolean; readonly isMoving: boolean }
+
+export declare namespace motion {
+  type Options = {
+    readonly clock?: Player.Clock | undefined
+    /**
+     * Turns a share of the time into a share of the way, such as `ease`. Without it, a spring
+     * moves the marks, and it does not bounce.
+     */
+    readonly curve?: ((time: number) => number) | undefined
+    /** Seconds before the first step. @default 0 */
+    readonly delay?: number | undefined
+    /** Seconds for the marks to enter, or `false`. @default 0.32 */
+    readonly enter?: boolean | number | undefined
+    /**
+     * The field that names a row, or a function that does. A mark keeps its name when rows arrive,
+     * leave, or change their order. Without it, the position on the base axis is the name.
+     */
+    readonly key?: Key | undefined
+    /** Moves the lines whose rows arrive or leave. Without it, such a line fades. */
+    readonly morph?: Morph | undefined
+    /** Receives the start and the end of each motion. */
+    readonly onMotion?: ((moving: Moving) => void) | undefined
+    /** Seconds for the marks to move to new values, or `false`. @default 0.32 */
+    readonly update?: boolean | number | undefined
+  }
+}
+
+/** The most values and the most shapes of a chart that moves. */
+const valuesMax = 1_000
+const shapesMax = 2_500
+/** The longest motion in seconds. */
+const secondsMax = 10
+
+/** Returns whether a chart has few enough shapes, and a reader sees it. */
+function canMove(root: Element, scenes: readonly Scene[]): boolean {
+  const { bottom, left, right, top } = root.getBoundingClientRect()
+  return (
+    !document.hidden && bottom >= 0 && top < innerHeight && right > left &&
+    !matchMedia('(prefers-reduced-motion:reduce)').matches &&
+    scenes.every((scene) => !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax])
+  )
+}
+
+/** Moves the marks when the chart appears, and when it has new data. */
+export const motion = (options: motion.Options = {}): Part => (stage) => {
+  const { key, onMotion } = options
+  const { destroy, root } = stage
+  let active = -1
+  let isEntry = false
+  let last: { readonly element: Element; readonly scene: Scene } | undefined
+  let select: typeof stage.select
+  let stop: ReturnType<typeof Player.play>
+  const tell = (isMoving: boolean) => onMotion?.({ isEntry, isMoving })
+
+  const settle = () => {
+    if (!stop) return
+    stop()
+    stop = undefined
+    stage.draw()
+    tell(false)
+  }
+  stage.destroy = () => {
+    settle()
+    destroy()
+  }
+
+  return () => {
+    // Every part has started now, so this one can stand before the tooltip.
+    if (!select && stage.select) {
+      select = stage.select
+      stage.select = (index, row) => select!((active = index), row)
+    }
+    const { scene } = stage
+    const { element, scene: before } = last ?? {}
+    if (before === scene) return
+    const next = { element: root.lastElementChild!, scene }
+    last = next
+    const isSame = scene.data === before?.data && scene.marks === before.marks
+    // A new width does not start a motion, and it does not end one. A picture from a server is on
+    // the page already, and it does not enter.
+    const isStill = before ? isSame && !(stop && scene.width !== before.width) : stage.isDrawn
+    const name = before ? 'update' : 'enter'
+    const { [name]: own = true } = options
+    const preset = scene.theme.sizes?.motion?.[name] ?? 0.32
+    const seconds = Numbers.clamp(own === true ? preset : Number(own), 0, secondsMax)
+    const wasMoving = !!stop
+    const old = stop?.() ?? (before && Player.open(before, element!, key))
+    stop = undefined
+    if (seconds && !isStill && canMove(root, before ? [before, scene] : [scene]))
+      stop = Player.play({
+        ...options,
+        follow: () => active < 0 || select!(active),
+        next: Player.open(scene, next.element, key),
+        old, seconds, settle,
+      })
+    // The new picture can be the one that the last motion showed at this moment.
+    if (!wasMoving && !stop) return
+    isEntry = !before
+    tell(!!stop)
+  }
+}

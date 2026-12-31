@@ -230,6 +230,8 @@ export type Entry = {
   ink?: Paint | undefined
   /** The names of the fields that place an item, and of the one that sets its size. */
   fields?: readonly [x: string, y: string, size?: string]
+  /** The names of its line and of its row. A motion sets them. */
+  id?: readonly [line: string, row: string]
   /** Whether two fields hold its ends. */
   readonly isRange?: boolean
   /** The kind of an item. A bar, a line, and an area have none. */
@@ -542,6 +544,8 @@ export type Scene = {
   items: string
   /** The words for the marks in the description, with a capital. */
   kind?: string
+  /** Take the place of the motion for some of the marks. The function `moved` adds one. */
+  drives?: ((start: unknown) => void)[]
   /** The end of each stack, by its slot, its position, and its sign. */
   readonly lasts: Map<string, Entry>
   /** Whether the values grow to the right. The function `level` sets it. */

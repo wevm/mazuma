@@ -39,8 +39,8 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
       root.lastChild!.replaceWith(Dom.draw(stage.scene))
       refresh()
     },
-    // A part that moves the marks lets the ones on the page rest.
-    isDrawn: isKept,
+    // A part that moves the marks lets the ones of the server rest, also at another width.
+    isDrawn: !!picture,
     root,
   } as unknown as Stage
   const parts = chart.parts?.map((part) => part(stage))

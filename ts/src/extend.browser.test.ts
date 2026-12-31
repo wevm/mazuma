@@ -2,7 +2,7 @@
 
 import { expect, test } from 'vitest'
 import { commands } from 'vitest/browser'
-import { namesOf } from '../src/internal/identity.js'
+import * as Identity from '../src/internal/identity.js'
 import * as Reader from '../../test/browser/reader.js'
 import {
   band, bar, type Chart, mount, type Part, type Scale, type Stage, tooltip,
@@ -94,16 +94,15 @@ test('a part pairs the shapes of two drawings, and moves them from their old pla
   const motion: Part = (stage) => {
     let last = new Map<string, DOMRect>()
     return () => {
-      const { children } = stage.root.lastElementChild!
       const next = new Map<string, DOMRect>()
-      for (const [i, name] of namesOf(stage.scene).entries()) {
-        const element = children[i + 1] as SVGGraphicsElement
-        const box = element.getBoundingClientRect()
+      Identity.name(stage.scene)
+      for (const { element, name } of Identity.open(stage.scene, stage.root.lastElementChild!)) {
+        const box = element!.getBoundingClientRect()
         const old = last.get(name)
         next.set(name, box)
         if (!old || !name.includes('sales') || old.top === box.top) continue
         moved.push(name)
-        element.animate([{ translate: `0 ${old.top - box.top}px` }, { translate: '0 0' }], 50)
+        element!.animate([{ translate: `0 ${old.top - box.top}px` }, { translate: '0 0' }], 50)
       }
       last = next
     }
@@ -112,7 +111,7 @@ test('a part pairs the shapes of two drawings, and moves them from their old pla
   expect(moved).toEqual([])
   // One month leaves, and the others keep their names.
   chart.update({ ...make([5, 9, 6, 7, 3]) })
-  expect(moved).toEqual(['0 sales sales Jan 0'])
+  expect(moved).toEqual(['bar sales sales false,Jan 1'])
   expect(document.getAnimations()).toHaveLength(1)
 })
 
