@@ -122,6 +122,11 @@ priv fn read_parts(
             .Some(sanguine.layout.find_column(data, own, path)?)
         } else { .None })
     }
+    let colors: Option<u64> = .None
+    if mark.fill is .Field(own) {
+        let place = sanguine.reader.join(path, "fill")
+        colors = .Some(sanguine.layout.find_column(data, own, place)?)
+    }
     let is_own = if mark.fill is .Auto { is_split } else { mark.fill is .Field(_) }
     let shared = mark.name.clone() ?? value.clone()
     let parts: Vec<Part> = []
@@ -138,7 +143,10 @@ priv fn read_parts(
         }
         let name = sanguine.text.count(row + 1)
         if names is .Some(own) { name = sanguine.layout.cell_text(data.cell(own, row)) }
-        let label = if is_own { name } else { shared }
+        // A field in `fill` colors the parts, and the field with the names says what they are.
+        let own = if colors is .Some(column) { sanguine.layout.cell_text(data.cell(column, row)) }
+            else { name }
+        let label = if is_own { own } else { shared }
         let series = sanguine.layout.add_series(mut stock.plan, mark, m, label, is_own)
         let angle = amount
         if fields[0] is .Some(own) {

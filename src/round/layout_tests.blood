@@ -151,3 +151,20 @@ test "a radar without points tells both ends of a range at the corner of its are
     assert first.x < second.x
     assert first.x > 0.0
 }
+
+test "a field in fill gives its color to every part with the same value" {
+    let data = r#"[{"n":"Oslo","k":"North","v":7},{"n":"Rome","k":"South","v":2},{"n":"Kiruna","k":"North","v":4}]"#
+    for kind in ["arc", "funnel"] {
+        let mark = r#"{"type":"KIND","value":"v","names":"n","fill":"k"}"#.replace("KIND", kind)
+        let scene = sanguine.testing.round.arrange(data, mark)?
+        assert scene.base.series.len() == 2
+        assert scene.base.series[0].name == "North"
+        let found: Vec<(str, u64)> = []
+        for item in scene.items {
+            if item.fact() is .Some(fact) { found.push((fact.name.clone(), fact.series)) }
+        }
+        std.r#test.assert_eq("parts", found.len(), 3)
+        assert found[2].0 == "Kiruna"
+        assert found[0].1 == 0 && found[1].1 == 1 && found[2].1 == 0
+    }
+}
