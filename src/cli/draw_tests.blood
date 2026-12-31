@@ -171,6 +171,16 @@ test "a theme cannot add an address or a rule to a drawing" {
     }
 }
 
+test "two colors with one light form share one definition on a light page" {
+    let chart = r##"{"data":[{"k":"a","v":5}],"marks":[
+        {"type":"bar","x":"k","y":"v","fill":{"color":"#0088FF","dark":"#111111","pattern":"dots"}},
+        {"type":"bar","x":"k","y":"v","fill":{"color":"#0088FF","dark":"#222222","pattern":"dots"}}
+    ]}"##
+    let light = serve(["draw", "--appearance", "light"], chart)?
+    std.r#test.assert_eq("light", sanguine.testing.count(light.out, "<pattern"), 1)
+    std.r#test.assert_eq("both", sanguine.testing.count(serve(["draw"], chart)?.out, "<pattern"), 2)
+}
+
 test "a gradient and a pattern become one definition for all bars" {
     let blend = "\"gradient\":{\"angle\":45,\"stops\":[[0,\"#0088FF\"],[1,\"background\",0.5]]}"
     let bars = serve(["draw"], sanguine.testing.with_bar(",\"fill\":{${blend}}", ""))?

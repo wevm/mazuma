@@ -21,7 +21,11 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
     let defs = std.bytes.Bytes.new()
     for def in drawing.defs {
         sanguine.edition.leave()
-        names.push(push_def(mut defs, def, appearance))
+        let start = defs.len()
+        let name = push_def(mut defs, def, appearance)
+        // Two colors can have one form in a fixed appearance, and an identifier has one element.
+        if names.contains(name) { defs.truncate(start) }
+        names.push(name)
     }
     let fonts = Fonts {
         number: drawing.fonts.number.css(), text: drawing.fonts.text.css(),
