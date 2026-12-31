@@ -2,11 +2,35 @@
 namespace sanguine.image
 
 /// A value of a sequence.
-pub trait Symbol { fn key(value: Self) -> u32 }
+pub trait Symbol {
+    fn key(value: Self) -> u32
+    /// Returns the price of the value alone.
+    fn price(value: Self, fees: Fees) -> u32
+}
 
-impl Symbol for u8 { fn key(value: Self) -> u32 { value.to_u32() } }
+/// A byte of DEFLATE.
+impl Symbol for u8 {
+    @inline
+    fn key(value: Self) -> u32 { value.to_u32() }
 
-impl Symbol for u32 { fn key(value: Self) -> u32 { value } }
+    @inline
+    fn price(value: Self, fees: Fees) -> u32 { fees.values[value.to_u64()] }
+}
+
+/// A pixel of WebP, as 0xAARRGGBB.
+impl Symbol for u32 {
+    @inline
+    fn key(value: Self) -> u32 { value }
+
+    @inline
+    @overflow(wrap)
+    fn price(value: Self, fees: Fees) -> u32 {
+        let green = fees.values[(value >> 8 & 255).to_u64()]
+        if fees.others.is_empty() { return green }
+        green + fees.others[0][(value >> 16 & 255).to_u64()]
+            + fees.others[1][(value & 255).to_u64()] + fees.others[2][(value >> 24).to_u64()]
+    }
+}
 
 /// The shortest part that the finder looks for.
 pub const SIZE_LEAST: u64 = 3
@@ -29,6 +53,8 @@ pub struct Found {
     pub ends: Vec<u32> = []
     /// The size in the upper 12 bits, and the distance in the lower 20 bits.
     pub repeats: Vec<u32> = []
+    /// The word of the distance of each repeat. The caller fills it in.
+    pub words: Vec<u8> = []
 }
 
 /// Earlier places in binary trees, with one tree for each hash. A tree keeps its places in the

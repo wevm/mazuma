@@ -1,0 +1,387 @@
+/// Pixels as a WebP file without loss. See RFC 9649, chapter 3.
+namespace sanguine.image
+
+/// The first symbol of a size in the alphabet of green, and the length of each alphabet.
+priv const COPY_FIRST: u64 = 256
+priv const GREEN_COUNT: u64 = 280
+priv const CHANNEL_COUNT: u64 = 256
+priv const DISTANCE_COUNT: u64 = 40
+
+/// The words of distances for the pixels around a place. A larger distance adds this number.
+priv const PLANE_COUNT: u64 = 120
+
+/// The distance that the search looks back, in pixels.
+priv const WINDOW_PIXELS: u64 = 524_288
+
+/// The pixels around a place, in the order of their words: the rows above in the upper four bits,
+/// and 8 minus the columns to the left in the lower ones. The table is in section 5.2.2.
+priv const PLANE: [u8; 120] = [
+    0x18, 0x07, 0x17, 0x19, 0x28, 0x06, 0x27, 0x29, 0x16, 0x1A, 0x26, 0x2A, 0x38, 0x05, 0x37, 0x39,
+    0x15, 0x1B, 0x36, 0x3A, 0x25, 0x2B, 0x48, 0x04, 0x47, 0x49, 0x14, 0x1C, 0x35, 0x3B, 0x46, 0x4A,
+    0x24, 0x2C, 0x58, 0x45, 0x4B, 0x34, 0x3C, 0x03, 0x57, 0x59, 0x13, 0x1D, 0x56, 0x5A, 0x23, 0x2D,
+    0x44, 0x4C, 0x55, 0x5B, 0x33, 0x3D, 0x68, 0x02, 0x67, 0x69, 0x12, 0x1E, 0x66, 0x6A, 0x22, 0x2E,
+    0x54, 0x5C, 0x43, 0x4D, 0x65, 0x6B, 0x32, 0x3E, 0x78, 0x01, 0x77, 0x79, 0x53, 0x5D, 0x11, 0x1F,
+    0x64, 0x6C, 0x42, 0x4E, 0x76, 0x7A, 0x21, 0x2F, 0x75, 0x7B, 0x31, 0x3F, 0x63, 0x6D, 0x52, 0x5E,
+    0x00, 0x74, 0x7C, 0x41, 0x4F, 0x10, 0x20, 0x62, 0x6E, 0x30, 0x73, 0x7D, 0x51, 0x5F, 0x40, 0x72,
+    0x7E, 0x61, 0x6F, 0x50, 0x71, 0x7F, 0x60, 0x70,
+]
+
+/// The columns and rows of the neighbors that the search tries at each place.
+priv const AROUND: [(i64, i64); 10] = [
+    (1, 0), (0, 1), (1, 1), (-1, 1), (0, 2), (2, 0), (1, 2), (-1, 2), (2, 1), (-2, 1),
+]
+
+/// Numbers as WebP writes them, with the red, green, blue, and alpha of a pixel in one value.
+pub struct Field {
+    /// Each pixel as `0xAARRGGBB`.
+    pub data: Vec<u32>
+    pub width: u64
+    /// Whether only green differs between the pixels.
+    pub is_plain: bool
+    /// The word of each near distance, by the rows and the columns.
+    priv plane: Vec<u8>
+}
+
+pub fn Field.new(move data: Vec<u32>, width: u64) -> Field {
+    assert width > 0
+    assert data.len() % width == 0
+    let is_plain = true
+    let rest = data[0] & 0xFFFF_00FF
+    for value in data { if value & 0xFFFF_00FF != rest { is_plain = false } }
+    let plane = Vec.filled<u8>(128, 255)
+    for i in 0..PLANE.len { plane[PLANE[i].to_u64()] = i.to_u8() }
+    Field { data, width, is_plain, plane }
+}
+
+pub fn Field.height(field: Field) -> u64 { field.data.len() / field.width }
+
+/// Returns the number that the file has for a distance.
+@overflow(wrap)
+pub fn Field.plane_of(field: Field, distance: u64) -> u64 {
+    let y = distance / field.width
+    let x = distance - y * field.width
+    if x <= 8 && y < 8 {
+        let word = field.plane[y * 16 + 8 - x]
+        if word != 255 { return word.to_u64() + 1 }
+    } else if x + 8 > field.width && y < 7 {
+        return field.plane[(y + 1) * 16 + 8 + field.width - x].to_u64() + 1
+    }
+    distance + PLANE_COUNT
+}
+
+/// Returns the word of a distance.
+@inline
+pub fn Field.word_of(field: Field, distance: u64) -> u8 {
+    distance_word(field.plane_of(distance)).0.to_u8()
+}
+
+/// Returns the distances of the neighbors.
+pub fn Field.near(field: Field) -> Vec<u64> {
+    let width = field.width.to_i64()
+    let near: Vec<u64> = []
+    for step in AROUND {
+        let distance = step.0 + step.1 * width
+        if distance < 1 || near.contains(distance.to_u64()) { continue }
+        near.push(distance.to_u64())
+    }
+    // A picture with one column has no place before in its row.
+    if near.len() < 2 { near.push(near[0] + 1) }
+    near
+}
+
+/// How often each symbol occurs.
+pub struct Tally {
+    pub green: Vec<u32>
+    pub red: Vec<u32>
+    pub blue: Vec<u32>
+    pub alpha: Vec<u32>
+    pub distance: Vec<u32>
+}
+
+pub fn Tally.new() -> Tally {
+    Tally {
+        green: Vec.filled<u32>(GREEN_COUNT, 0), red: Vec.filled<u32>(CHANNEL_COUNT, 0),
+        blue: Vec.filled<u32>(CHANNEL_COUNT, 0), alpha: Vec.filled<u32>(CHANNEL_COUNT, 0),
+        distance: Vec.filled<u32>(DISTANCE_COUNT, 0),
+    }
+}
+
+/// The alphabets of a group.
+priv const PARTS_WEBP: u64 = 5
+
+/// Returns the counts of an alphabet, in the order of the file.
+pub fn Tally.part(tally: Tally, part: u64) -> [u32] {
+    assert part < PARTS_WEBP
+    match part {
+        0 => tally.green,
+        1 => tally.red,
+        2 => tally.blue,
+        3 => tally.alpha,
+        _ => tally.distance,
+    }
+}
+
+/// Counts the symbols of one step at a place.
+@overflow(wrap)
+pub fn Tally.count(mut tally: Tally, field: Field, at: u64, step: u32) {
+    if step == 0 {
+        let value = field.data[at]
+        tally.green[(value >> 8 & 255).to_u64()] += 1
+        tally.red[(value >> 16 & 255).to_u64()] += 1
+        tally.blue[(value & 255).to_u64()] += 1
+        tally.alpha[(value >> 24).to_u64()] += 1
+        return
+    }
+    tally.green[COPY_FIRST + distance_word(size_of(step)).0] += 1
+    tally.distance[field.word_of(distance_of(step)).to_u64()] += 1
+}
+
+/// The words of one group: green with the sizes, red, blue, alpha, and the distances.
+pub struct Words { pub all: Vec<Code> }
+
+pub fn Words.new(tally: Tally) -> Words {
+    let all: Vec<Code> = []
+    for part in 0..PARTS_WEBP { all.push(Code.new(tally.part(part), 15)) }
+    assert all.len() == PARTS_WEBP
+    Words { all }
+}
+
+/// Returns the bits of all symbols and of their words, without the bits inside sizes and
+/// distances. These bits do not depend on the group.
+pub fn Tally.bits(tally: Tally) -> u64 {
+    let total: u64 = 0
+    for part in 0..PARTS_WEBP {
+        let counts = tally.part(part)
+        let code = Code.new(counts, 15)
+        let out = Bits.new()
+        push_code(code, mut out)
+        total += out.len()
+        if code.used() > 1 { total += cost_of(counts, code.lengths) }
+    }
+    total
+}
+
+/// The order of the lengths in the file.
+priv const LENGTH_ORDER: [u8; 19] = [
+    17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+]
+
+/// Returns the number of symbols with a word.
+pub fn Code.used(code: Code) -> u64 {
+    let count: u64 = 0
+    for length in code.lengths { if length > 0 { count += 1 } }
+    count
+}
+
+/// Writes the words of an alphabet. See section 6.2.1.
+pub fn push_code(code: Code, mut out: Bits) {
+    let used: Vec<u64> = []
+    for i in 0..code.lengths.len() {
+        if code.lengths[i] > 0 && used.len() < 3 { used.push(i) }
+    }
+    if used.is_empty() { out.push(1, 4); return }
+    // One or two symbols need no lengths.
+    if used.len() <= 2 && used[used.len() - 1] < CHANNEL_COUNT {
+        out.push(1, 1)
+        out.push(used.len() - 1, 1)
+        let is_long = used[0] > 1
+        out.push(if is_long { 1 } else { 0 }, 1)
+        out.push(used[0], if is_long { 8 } else { 1 })
+        if used.len() == 2 { out.push(used[1], 8) }
+        return
+    }
+    out.push(0, 1)
+    let best = Bits.new()
+    let least = std.u64.MAX
+    for kinds in [7u64, 6, 5, 4] {
+        let trial = Bits.new()
+        push_lengths(pack_lengths(code.lengths, kinds), mut trial)
+        if trial.len() < least { least = trial.len(); best = trial }
+    }
+    best.append_to(mut out)
+}
+
+/// Writes the lengths, and first the words for them.
+priv fn push_lengths(items: [Item], mut out: Bits) {
+    let lengths = Code.new(count_items(items), 7)
+    let count = LENGTH_ORDER.len
+    while count > 4 && lengths.lengths[LENGTH_ORDER[count - 1].to_u64()] == 0 { count -= 1 }
+    out.push(count - 4, 4)
+    for i in 0..count { out.push(lengths.lengths[LENGTH_ORDER[i].to_u64()].to_u64(), 3) }
+    // The reader fills the rest with zeros, so the file can leave out the last ones.
+    let kept = items.len
+    let saved: u64 = 0
+    while kept > 0 {
+        let symbol = items[kept - 1].symbol.to_u64()
+        if symbol != 0 && symbol < 17 { break }
+        saved += lengths.lengths[symbol].to_u64()
+        if symbol >= 17 { saved += EXTRA_BITS[symbol - 16] }
+        kept -= 1
+    }
+    if kept >= 2 && saved > 12 {
+        out.push(1, 1)
+        let pairs: u64 = 1
+        while kept - 2 >> pairs * 2 > 0 { pairs += 1 }
+        out.push(pairs - 1, 3)
+        out.push(kept - 2, pairs * 2)
+    } else { out.push(0, 1); kept = items.len }
+    let is_single = lengths.used() == 1
+    for item in items[0..kept] {
+        let symbol = item.symbol.to_u64()
+        // A word is empty when no other one exists.
+        if !is_single { lengths.push(symbol, mut out) }
+        if symbol >= 16 { out.push(item.extra.to_u64(), EXTRA_BITS[symbol - 16]) }
+    }
+}
+
+/// Writes one symbol. A word is empty when no other one exists.
+priv fn Words.push(words: Words, singles: [bool], part: u64, symbol: u64, mut out: Bits) {
+    if !singles[part] { words.all[part].push(symbol, mut out) }
+}
+
+/// Writes the pixels. `groups` chooses the words of each place.
+priv fn push_steps(
+    field: Field, steps: [u32], groups: Groups, words: [Words], mut out: Bits,
+) {
+    let singles = [[code.used() <= 1 for code in group.all] for group in words]
+    let at: u64 = 0
+    for step in steps {
+        let home = groups.at(at)
+        let own = words[home]
+        let single = singles[home].view_of()
+        if step == 0 {
+            let value = field.data[at]
+            own.push(single, 0, (value >> 8 & 255).to_u64(), mut out)
+            own.push(single, 1, (value >> 16 & 255).to_u64(), mut out)
+            own.push(single, 2, (value & 255).to_u64(), mut out)
+            own.push(single, 3, (value >> 24).to_u64(), mut out)
+            at += 1
+            continue
+        }
+        let size = size_of(step)
+        let word = distance_word(size)
+        own.push(single, 0, COPY_FIRST + word.0, mut out)
+        out.push(size - std.compress.deflate.DIST_BASE[word.0].to_u64(), word.1)
+        let far = field.plane_of(distance_of(step))
+        let place = distance_word(far)
+        own.push(single, 4, place.0, mut out)
+        out.push(far - base_of(place), place.1)
+        at += size
+    }
+    assert at == field.data.len()
+}
+
+/// Returns the least number of a word.
+priv fn base_of(word: (u64, u64)) -> u64 {
+    if word.0 < 4 { word.0 + 1 } else { (2 + word.0 % 2 << word.1) + 1 }
+}
+
+/// Which part of the file a field is.
+@derive(Copy, Eq)
+pub enum Role { Picture, Part }
+
+/// Writes a field with the cheapest steps that a few rounds find.
+pub fn push_field(field: Field, role: Role, mut out: Bits) {
+    // No cache of colors. The palette does its work.
+    out.push(0, 1)
+    let search = Search.new(field)
+    let groups = Groups.one()
+    for _ in 0..2 { search.solve(field, groups) }
+    if role is .Picture {
+        groups = search.divide(field)
+        for _ in 0..2 {
+            if groups.count == 1 { break }
+            search.solve(field, groups)
+            groups.improve(field, search.steps)
+            groups.join(field, search.steps)
+        }
+        out.push(if groups.count > 1 { 1 } else { 0 }, 1)
+        if groups.count > 1 {
+            out.push(groups.bits - 2, 3)
+            push_field(groups.field(), .Part, mut out)
+        }
+    }
+    let words = [Words.new(tally) for tally in groups.tallies(field, search.steps)]
+    for group in words { for code in group.all { push_code(code, mut out) } }
+    push_steps(field, search.steps, groups, words, mut out)
+}
+
+/// Writes a picture as WebP.
+pub fn write_webp(canvas: Canvas) -> std.bytes.Bytes {
+    assert canvas.pixels.len() == canvas.width * canvas.height
+    let bits = Bits.new()
+    bits.push(0x2F, 8)
+    bits.push(canvas.width - 1, 14)
+    bits.push(canvas.height - 1, 14)
+    let is_opaque = true
+    for pixel in canvas.pixels { if pixel >> 24 != 255 { is_opaque = false } }
+    bits.push(if is_opaque { 0 } else { 1 }, 1)
+    // The version of the format.
+    bits.push(0, 3)
+    if index(canvas) is .Some(picture) { push_index(picture, mut bits) }
+    else { push_color(canvas, mut bits) }
+    let data = bits.finish()
+    let out = std.bytes.Bytes.new()
+    let padded = data.len() + data.len() % 2
+    out.push_str("RIFF")
+    out.push_u32_le((padded + 12).to_u32())
+    out.push_str("WEBPVP8L")
+    out.push_u32_le(data.len().to_u32())
+    out.push_bytes(data)
+    if data.len() % 2 == 1 { out.push_byte(0) }
+    out
+}
+
+/// Writes a picture with a palette. See section 4.4.
+priv fn push_index(picture: Indexed, mut out: Bits) {
+    let count = picture.colors.len()
+    out.push(1, 1)
+    out.push(3, 2)
+    out.push(count - 1, 8)
+    // Each color is the difference from the one before it.
+    let last: u32 = 0
+    let steps: Vec<u32> = []
+    for color in picture.colors {
+        let value = swap(color)
+        steps.push(subtract(value, last))
+        last = value
+    }
+    push_field(Field.new(steps, count), .Part, mut out)
+    out.push(0, 1)
+    // A few colors leave space for several pixels in one.
+    let depth: u64 = 8
+    while depth > 1 && count <= 1u64 << depth / 2 { depth /= 2 }
+    let share = 8 / depth
+    let width = (picture.width + share - 1) / share
+    let data = Vec.filled<u32>(width * picture.height, 0xFF00_0000)
+    for y in 0..picture.height {
+        for x in 0..picture.width {
+            let cell = picture.cells[y * picture.width + x].to_u32()
+            let at = y * width + x / share
+            data[at] = data[at] | cell << (8 + x % share * depth).to_u32()
+        }
+    }
+    push_field(Field.new(data, width), .Picture, mut out)
+}
+
+/// Swaps red and blue.
+@inline
+pub fn swap(color: u32) -> u32 {
+    color & 0xFF00_FF00 | color << 16 & 0xFF_0000 | color >> 16 & 0xFF
+}
+
+/// Subtracts each channel without a carry to the next one.
+@inline
+@overflow(wrap)
+pub fn subtract(a: u32, b: u32) -> u32 {
+    let even = (a & 0xFF00_FF00) + 0xFF_00FF - (b & 0xFF00_FF00)
+    let odd = (a & 0xFF_00FF) + 0xFF00_FF00 - (b & 0xFF_00FF)
+    even & 0xFF00_FF00 | odd & 0xFF_00FF
+}
+
+/// Writes a picture with all of its colors.
+priv fn push_color(canvas: Canvas, mut out: Bits) {
+    out.push(0, 1)
+    let data = [swap(straight(pixel)) for pixel in canvas.pixels]
+    push_field(Field.new(data, canvas.width), .Picture, mut out)
+}

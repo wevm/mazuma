@@ -81,7 +81,10 @@ priv fn draw(
         return c.error("FILE_REQUIRED", "over MCP, draw needs a file")
     }
     let format: Option<sanguine.image.Format> = .None
-    if options.out is .Some(out) && out.ends_with(".png") { format = .Some(.Png) }
+    if options.out is .Some(out) {
+        if out.ends_with(".png") { format = .Some(.Png) }
+        if out.ends_with(".webp") { format = .Some(.Webp) }
+    }
     let picture = try { render(options, format)? } catch {
         sanguine.Error { path, message } => {
             let error = sanguine.Error { path, message }

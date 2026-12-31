@@ -1,0 +1,278 @@
+/// The parts of a WebP picture that share their words.
+namespace sanguine.image
+
+/// The groups that the search starts with.
+priv const GROUPS_MOST: u64 = 12
+
+/// The sides of a tile are a power of two, and this is the power.
+priv const TILE_BITS: u64 = 5
+priv const TILE_BITS_MOST: u64 = 9
+
+/// The most tiles of a picture.
+priv const TILES_MOST: u64 = 2_600
+
+/// The rounds that move the tiles between the groups.
+priv const ROUNDS_MOVE: u64 = 4
+priv const ROUNDS_JOIN: u64 = 2
+
+/// The group of each tile.
+pub struct Groups {
+    pub count: u64
+    pub bits: u64
+    /// The number of places and of tiles in a row.
+    priv width: u64
+    priv across: u64
+    priv homes: Vec<u32>
+}
+
+/// Returns one group for the whole picture.
+pub fn Groups.one() -> Groups { Groups { count: 1, bits: 0, width: 1, across: 1, homes: [] } }
+
+/// Returns the group of a place.
+@inline
+@overflow(wrap)
+pub fn Groups.at(groups: Groups, at: u64) -> u64 {
+    if groups.count == 1 { return 0 }
+    groups.homes[groups.tile(at)].to_u64()
+}
+
+@inline
+@overflow(wrap)
+priv fn Groups.tile(groups: Groups, at: u64) -> u64 {
+    let y = at / groups.width
+    let x = at - y * groups.width
+    (y >> groups.bits) * groups.across + (x >> groups.bits)
+}
+
+/// Returns the groups as a small picture.
+pub fn Groups.field(groups: Groups) -> Field {
+    assert groups.count > 1
+    Field.new([home << 8 for home in groups.homes], groups.across)
+}
+
+/// Counts the symbols of each group.
+pub fn Groups.tallies(groups: Groups, field: Field, steps: [u32]) -> Vec<Tally> {
+    let tallies: Vec<Tally> = []
+    for _ in 0..groups.count { tallies.push(Tally.new()) }
+    let at: u64 = 0
+    for step in steps {
+        tallies[groups.at(at)].count(field, at, step)
+        at += if step == 0 { 1 } else { size_of(step) }
+    }
+    assert at == field.data.len()
+    tallies
+}
+
+/// Returns the prices of a group.
+pub fn fees_of(tally: Tally, is_plain: bool) -> Fees {
+    let values = prices_of(tally.green)
+    let sizes = Vec.with_capacity<u32>(REPEAT_MOST + 1)
+    sizes.push(0)
+    for size in 1..REPEAT_MOST + 1 {
+        let word = distance_word(size)
+        sizes.push(values[COPY_FIRST + word.0] + word.1.to_u32() * BIT)
+    }
+    let distances = prices_of(tally.distance)
+    for i in 4..distances.len() { distances[i] += ((i - 2) / 2).to_u32() * BIT }
+    let others: Vec<Vec<u32>> = []
+    if !is_plain { for part in 1..4u64 { others.push(prices_of(tally.part(part))) } }
+    Fees { values, others, sizes, distances }
+}
+
+/// The search for the steps of a field.
+pub struct Search {
+    pub steps: Vec<u32> = []
+    priv found: Found
+    priv rules: Rules
+    priv way: Way = Way {}
+}
+
+pub fn Search.new(field: Field) -> Search {
+    let near = field.near()
+    let words = [field.word_of(distance) for distance in near]
+    let tops: Vec<u64> = []
+    for word in 0..24u64 {
+        tops.push(if word < 4 { word + 1 } else { 3 + word % 2 << (word - 2) / 2 })
+    }
+    assert tops[23] == REPEAT_MOST
+    let found = find_repeats(field.data, near, WINDOW_PIXELS)
+    found.words = [field.word_of(distance_of(repeat)) for repeat in found.repeats]
+    Search { found, rules: Rules.new(1, tops, near, words) }
+}
+
+/// Finds new steps with the prices of the last ones.
+pub fn Search.solve(mut search: Search, field: Field, groups: Groups) {
+    let fees: Vec<Fees> = []
+    if search.steps.is_empty() { fees.push(first_fees(field)) }
+    else { fees = groups.fees(field, search.steps) }
+    assert fees.len() == groups.count
+    search.steps.clear()
+    let at: u64 = 0
+    while at < field.data.len() {
+        let next = std.num.min(at + PATH_MOST, field.data.len())
+        search.way.solve(
+            field.data, at, next, search.rules, search.found, groups, fees, mut search.steps,
+        )
+        at = next
+    }
+}
+
+/// Returns the prices of each group.
+priv fn Groups.fees(groups: Groups, field: Field, steps: [u32]) -> Vec<Fees> {
+    [fees_of(tally, field.is_plain) for tally in groups.tallies(field, steps)]
+}
+
+/// Returns prices for the first round. A pixel that repeats its neighbor is no part of the count.
+priv fn first_fees(field: Field) -> Fees {
+    let tally = Tally.new()
+    let last: u32 = 0
+    for i in 0..field.data.len() {
+        if i == 0 || field.data[i] != last { tally.count(field, i, 0) }
+        last = field.data[i]
+    }
+    let total: u32 = 0
+    for count in tally.green { total += count }
+    // Half of the symbols are sizes.
+    for word in 0..24u64 { tally.green[COPY_FIRST + word] = total / 24 + 1 }
+    for word in 0..DISTANCE_COUNT { tally.distance[word] = if word < 8 { 8 } else { 1 } }
+    fees_of(tally, field.is_plain)
+}
+
+/// Divides the picture into groups. The result has one group when more do not pay for themselves.
+pub fn Search.divide(search: Search, field: Field) -> Groups {
+    let bits = TILE_BITS
+    let height = field.height()
+    while (field.width >> bits) * (height >> bits) > TILES_MOST && bits < TILE_BITS_MOST {
+        bits += 1
+    }
+    let side = (1u64 << bits) - 1
+    let across = field.width + side >> bits
+    let tiles = across * (height + side >> bits)
+    if tiles < 2 { return Groups.one() }
+    let groups = Groups {
+        count: 2, bits, width: field.width, across, homes: Vec.filled<u32>(tiles, 0),
+    }
+    // The first groups are tiles that follow each other, with about the same number of steps.
+    let weights = Vec.filled<u32>(tiles, 0)
+    let at: u64 = 0
+    for step in search.steps {
+        weights[groups.tile(at)] += 1
+        at += if step == 0 { 1 } else { size_of(step) }
+    }
+    let count = std.num.min(GROUPS_MOST, search.steps.len() / 64 + 1)
+    if count < 2 { return Groups.one() }
+    let sum: u64 = 0
+    for i in 0..tiles {
+        groups.homes[i] = (sum * count / search.steps.len()).to_u32()
+        sum += weights[i].to_u64()
+    }
+    groups.count = count
+    for _ in 0..ROUNDS_MOVE { groups.improve(field, search.steps) }
+    for _ in 0..ROUNDS_JOIN {
+        groups.join(field, search.steps)
+        groups.improve(field, search.steps)
+        groups.improve(field, search.steps)
+    }
+    groups.join(field, search.steps)
+    if groups.count == 1 { return groups }
+    let whole = Groups.one().tallies(field, search.steps)[0].bits()
+    let parts: u64 = 0
+    for tally in groups.tallies(field, search.steps) { parts += tally.bits() }
+    let map = Bits.new()
+    push_field(groups.field(), .Part, mut map)
+    if parts + map.len() + 3 < whole { groups } else { Groups.one() }
+}
+
+/// Moves each tile to the group with the lowest price.
+pub fn Groups.improve(mut groups: Groups, field: Field, steps: [u32]) {
+    let fees = groups.fees(field, steps)
+    let count = groups.count
+    let sums = Vec.filled<u32>(groups.homes.len() * count, 0)
+    let at: u64 = 0
+    for step in steps {
+        let first = groups.tile(at) * count
+        if step == 0 {
+            let value = field.data[at]
+            for i in 0..count { sums[first + i] += value.price(fees[i]) }
+            at += 1
+            continue
+        }
+        let size = size_of(step)
+        let word = field.word_of(distance_of(step)).to_u64()
+        for i in 0..count { sums[first + i] += fees[i].sizes[size] + fees[i].distances[word] }
+        at += size
+    }
+    for tile in 0..groups.homes.len() {
+        let part = sums[tile * count..(tile + 1) * count]
+        let best: u64 = 0
+        for i in 1..count { if part[i] < part[best] { best = i } }
+        groups.homes[tile] = best.to_u32()
+        // An empty tile takes the group of its neighbor, so the map of the groups stays small.
+        if part[best] == 0 && tile > 0 {
+            let from = if tile % groups.across == 0 { groups.across } else { 1 }
+            groups.homes[tile] = groups.homes[tile - from]
+        }
+    }
+}
+
+/// Joins the two groups that save the most bits, until no pair saves any.
+pub fn Groups.join(mut groups: Groups, field: Field, steps: [u32]) {
+    let tallies = groups.tallies(field, steps)
+    let count = tallies.len()
+    let costs = [tally.bits() for tally in tallies]
+    let pairs = Vec.filled<u64>(count * count, std.u64.MAX)
+    for a in 0..count { for b in a + 1..count { pairs[a * count + b] = both(tallies[a], tallies[b]) } }
+    let alive = Vec.filled<bool>(count, true)
+    let homes: Vec<u32> = [i.to_u32() for i in 0..count]
+    for _ in 1..count {
+        let best: Option<(u64, u64)> = .None
+        let most: u64 = 0
+        for a in 0..count {
+            for b in a + 1..count {
+                if !alive[a] || !alive[b] { continue }
+                let apart = costs[a] + costs[b]
+                let joined = pairs[a * count + b]
+                if joined <= apart && apart - joined >= most {
+                    best = .Some((a, b))
+                    most = apart - joined
+                }
+            }
+        }
+        let .Some(pair) = best else { break }
+        costs[pair.0] = pairs[pair.0 * count + pair.1]
+        alive[pair.1] = false
+        let other = tallies.replace(pair.1, Tally.new()) ?? Tally.new()
+        tallies[pair.0].add(other)
+        for home in mut homes { if home.to_u64() == pair.1 { home = pair.0.to_u32() } }
+        for i in 0..count {
+            if !alive[i] || i == pair.0 { continue }
+            let place = std.num.min(i, pair.0) * count + std.num.max(i, pair.0)
+            pairs[place] = both(tallies[i], tallies[pair.0])
+        }
+    }
+    // The groups that are left take the first numbers.
+    let next: u32 = 0
+    let numbers: Vec<u32> = []
+    for is_alive in alive {
+        numbers.push(next)
+        if is_alive { next += 1 }
+    }
+    groups.count = next.to_u64()
+    for home in mut groups.homes { home = numbers[homes[home.to_u64()].to_u64()] }
+}
+
+pub fn Tally.add(mut tally: Tally, other: Tally) {
+    for i in 0..tally.green.len() { tally.green[i] += other.green[i] }
+    for i in 0..tally.red.len() { tally.red[i] += other.red[i] }
+    for i in 0..tally.blue.len() { tally.blue[i] += other.blue[i] }
+    for i in 0..tally.alpha.len() { tally.alpha[i] += other.alpha[i] }
+    for i in 0..tally.distance.len() { tally.distance[i] += other.distance[i] }
+}
+
+/// Returns the bits of two groups as one.
+priv fn both(a: Tally, b: Tally) -> u64 {
+    let sum = Tally.new()
+    sum.add(a)
+    sum.add(b)
+    sum.bits()
+}

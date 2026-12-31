@@ -45,10 +45,8 @@ priv fn distance_word(distance: u64) -> (u64, u64) {
     (high * 2 + (rest >> high - 1 & 1), high - 1)
 }
 
-/// The prices of one block.
-priv struct Prices { values: Vec<u32>, sizes: Vec<u32>, distances: Vec<u32> }
-
-priv fn Prices.new(counts: Counts) -> Prices {
+/// Returns the prices of a block.
+priv fn Counts.fees(counts: Counts) -> Fees {
     let values = prices_of(counts.values)
     let sizes = Vec.filled<u32>(259, 0)
     for i in 0..std.compress.deflate.LENGTH_BASE.len {
@@ -63,15 +61,15 @@ priv fn Prices.new(counts: Counts) -> Prices {
     for i in 0..distances.len() {
         distances[i] += std.compress.deflate.DIST_EXTRA[i].to_u32() * BIT
     }
-    Prices { values, sizes, distances }
+    Fees { values, sizes, distances }
 }
 
 /// Returns prices for the first round: a value costs six bits, and a repeat about twelve.
-priv fn Prices.first() -> Prices {
+priv fn first_block_fees() -> Fees {
     let counts = Counts.new()
     for i in 0..counts.values.len() { counts.values[i] = if i < END { 4 } else { 40 } }
     for i in 0..counts.distances.len() { counts.distances[i] = 4 }
-    Prices.new(counts)
+    counts.fees()
 }
 
 /// A part of the data, and its steps.
@@ -99,13 +97,15 @@ pub fn deflate(data: [u8], near: [u64]) -> std.bytes.Bytes {
     let close = [distance for distance in near if distance < WINDOW]
     while close.len() < 2 { close.push(close.len() + 1) }
     let found = find_repeats(data, close, WINDOW)
-    let work = Work { found, rules: Rules.new(3, size_tops(), close) }
+    found.words = [distance_word(distance_of(repeat)).0.to_u8() for repeat in found.repeats]
+    let words = [distance_word(distance).0.to_u8() for distance in close]
+    let work = Work { found, rules: Rules.new(3, size_tops(), close, words) }
     let steps: Vec<u32> = []
-    let prices = Prices.first()
+    let fees = [first_block_fees()]
     for _ in 0..ROUNDS_WHOLE {
         steps.clear()
-        work.solve(data, 0, data.len, prices, mut steps)
-        prices = Prices.new(count_steps(data, 0, steps))
+        work.solve(data, 0, data.len, fees, mut steps)
+        fees = [count_steps(data, 0, steps).fees()]
     }
     let out = Bits.new()
     // 32 KiB of window, and the strongest level.
@@ -124,16 +124,13 @@ pub fn deflate(data: [u8], near: [u64]) -> std.bytes.Bytes {
 
 /// Finds the steps from one place to another, in parts that fit one search.
 priv fn Work.solve(
-    mut work: Work, data: [u8], from: u64, to: u64, prices: Prices, mut steps: Vec<u32>,
+    mut work: Work, data: [u8], from: u64, to: u64, fees: [Fees], mut steps: Vec<u32>,
 ) {
     let at = from
     while at < to {
         let next = std.num.min(at + PATH_MOST, to)
         work.way.solve(
-            data, at, next, work.rules, work.found, mut steps,
-            { place => prices.values[data[place].to_u64()] },
-            { _place, size => prices.sizes[size] },
-            { _place, distance => prices.distances[distance_word(distance).0] },
+            data, at, next, work.rules, work.found, Groups.one(), fees, mut steps,
         )
         at = next
     }
@@ -148,7 +145,7 @@ priv fn Work.refine(mut work: Work, data: [u8], block: Block, steps: [u32]) -> V
     let trial: Vec<u32> = []
     for _ in 0..ROUNDS_BLOCK {
         trial.clear()
-        work.solve(data, block.from, block.to, Prices.new(counts), mut trial)
+        work.solve(data, block.from, block.to, [counts.fees()], mut trial)
         counts = count_steps(data, block.from, trial)
         let bits = block_bits(counts)
         if bits >= least { break }

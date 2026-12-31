@@ -8,6 +8,9 @@ pub const PATH_MOST: u64 = 1_048_576
 priv const SIZE_SHORT: u64 = 48
 priv const TRIES_LONG: u64 = 2
 
+/// Where a neighbor repeats this long, no other distance is worth a try.
+priv const SIZE_LONG: u64 = 256
+
 /// The sizes that a format can write, and the distances that are worth a try at each place.
 pub struct Rules {
     /// The least size of a repeat.
@@ -19,16 +22,32 @@ pub struct Rules {
     priv below: Vec<u8>
     /// The place before and the place above come first.
     priv near: Vec<u64>
+    /// The word of each near distance.
+    priv words: Vec<u8>
 }
 
-pub fn Rules.new(least: u64, move tops: Vec<u64>, move near: Vec<u64>) -> Rules {
+pub fn Rules.new(
+    least: u64, move tops: Vec<u64>, move near: Vec<u64>, move words: Vec<u8>,
+) -> Rules {
     assert !tops.is_empty()
     assert near.len() >= 2
+    assert words.len() == near.len()
     let below: Vec<u8> = [0]
     for i in 0..tops.len() {
         while below.len() <= tops[i] { below.push(i.to_u8()) }
     }
-    Rules { least, most: tops[tops.len() - 1], tops, below, near }
+    Rules { least, most: tops[tops.len() - 1], tops, below, near, words }
+}
+
+/// The prices of the symbols of one group.
+pub struct Fees {
+    /// The price of each value of DEFLATE, or of each green of WebP.
+    pub values: Vec<u32>
+    /// The prices of red, blue, and alpha. They are empty when only green differs.
+    pub others: Vec<Vec<u32>> = []
+    /// The price of each size and each word of a distance, with the bits after their words.
+    pub sizes: Vec<u32>
+    pub distances: Vec<u32>
 }
 
 /// The steps of a way, with memory that the next search uses again.
@@ -40,16 +59,15 @@ pub struct Way {
     priv runs: Vec<u64> = []
 }
 
-/// Finds the way with the least price from `from` to `to`, and appends its steps to `steps`.
+/// Finds the way with the least price from `from` to `to`, and appends its steps to `steps`. The
+/// prices of a place are those of its group.
 ///
-/// `single` returns the price of the value at a place. `sized` returns the price of a size at a
-/// place, and `distant` the price of a distance. The search starts at the end, because the rest
-/// of a way does not depend on its start. See Szymanski and Storer, "Data compression via textual
-/// substitution", 1982.
+/// The search starts at the end, because the rest of a way does not depend on its start. See
+/// Szymanski and Storer, "Data compression via textual substitution", 1982.
 @overflow(wrap)
 pub fn Way.solve<T: Symbol>(
-    mut way: Way, data: [T], from: u64, to: u64, rules: Rules, found: Found, mut steps: Vec<u32>,
-    single: (u64) -> u32, sized: (u64, u64) -> u32, distant: (u64, u64) -> u32,
+    mut way: Way, data: [T], from: u64, to: u64, rules: Rules, found: Found, groups: Groups,
+    fees: [Fees], mut steps: Vec<u32>,
 ) {
     assert from < to
     assert to - from <= PATH_MOST
@@ -62,43 +80,49 @@ pub fn Way.solve<T: Symbol>(
     while i > 0 {
         i -= 1
         let at = from + i
-        let best = way.costs[i + 1] + single(at)
+        let fee = fees[groups.at(at)]
+        let best = way.costs[i + 1] + data[at].price(fee)
         let step: u32 = 0
         let was_long = is_long
         way.extend(data, at, rules, 0, 2)
-        is_long = way.runs[0] >= rules.most || way.runs[1] >= rules.most
+        is_long = way.runs[0] >= SIZE_LONG || way.runs[1] >= SIZE_LONG
         if !is_long && was_long { way.recount(data, at + 1, to, rules) }
         if !is_long { way.extend(data, at, rules, 2, rules.near.len()) }
-        for n in 0..if is_long { 2 } else { rules.near.len() } {
+        let near: u64 = if is_long { 2 } else { rules.near.len() }
+        // Most places of a picture lie in a repeat of the full size.
+        if way.runs[0] >= rules.most { near = 1 }
+        for n in 0..near {
             let size = std.num.min(way.runs[n], rules.most)
             if size < rules.least { continue }
-            let distance = rules.near[n]
-            let base = distant(at, distance)
-            let price = base + sized(at, size) + way.costs[i + size]
-            if price < best { best = price; step = pack_repeat(size, distance) }
-            if is_long { continue }
-            let top = rules.below[size].to_u64()
-            let tries = if size > SIZE_SHORT { std.num.min(TRIES_LONG, top) } else { top }
-            for m in 0..tries {
-                let part = rules.tops[top - 1 - m]
-                if part < rules.least { break }
-                let other = base + sized(at, part) + way.costs[i + part]
-                if other < best { best = other; step = pack_repeat(part, distance) }
+            let base = fee.distances[rules.words[n].to_u64()]
+            if way.runs[n] >= rules.most {
+                let price = base + fee.sizes[size] + way.costs[i + size]
+                if price < best { best = price; step = pack_repeat(size, rules.near[n]) }
+                continue
+            }
+            let word = rules.below[size].to_u64()
+            // Sizes with one word cost the same, and the largest one leaves the least to do.
+            let last = if size > SIZE_SHORT { word - TRIES_LONG } else { 0 }
+            while size >= rules.least {
+                let price = base + fee.sizes[size] + way.costs[i + size]
+                if price < best { best = price; step = pack_repeat(size, rules.near[n]) }
+                if word == last { break }
+                word -= 1
+                size = rules.tops[word]
             }
         }
         if entry > 0 && found.places[entry - 1].to_u64() == at {
             entry -= 1
             let first = if entry == 0 { 0 } else { found.ends[entry - 1].to_u64() }
             let part = rules.least
-            for repeat in found.repeats[first..found.ends[entry].to_u64()] {
-                let distance = distance_of(repeat)
-                let base = distant(at, distance)
+            for k in first..found.ends[entry].to_u64() {
+                let repeat = found.repeats[k]
+                let base = fee.distances[found.words[k].to_u64()]
                 let size = std.num.min(size_of(repeat), count - i)
-                // Sizes with one word cost the same, and the largest one leaves the least to do.
                 let word = rules.below[size].to_u64()
                 while size >= part {
-                    let price = base + sized(at, size) + way.costs[i + size]
-                    if price < best { best = price; step = pack_repeat(size, distance) }
+                    let price = base + fee.sizes[size] + way.costs[i + size]
+                    if price < best { best = price; step = pack_repeat(size, distance_of(repeat)) }
                     if word == 0 { break }
                     word -= 1
                     size = rules.tops[word]
@@ -140,7 +164,7 @@ priv fn Way.recount<T: Symbol>(mut way: Way, data: [T], at: u64, to: u64, rules:
     for n in 2..rules.near.len() {
         let distance = rules.near[n]
         let size: u64 = 0
-        while size < rules.most && at + size < to && at + size >= distance {
+        while size < SIZE_LONG && at + size < to && at + size >= distance {
             if data[at + size].key() != data[at + size - distance].key() { break }
             size += 1
         }

@@ -29,3 +29,9 @@ pub fn Bits.finish(move b: Bits) -> std.bytes.Bytes {
     let Bits { bytes, .. } = move b
     bytes
 }
+
+/// Appends all bits to others.
+pub fn Bits.append_to(b: Bits, mut out: Bits) {
+    for byte in b.bytes.view_of() { out.push(byte.to_u64(), 8) }
+    if b.count > 0 { out.push(b.word, b.count) }
+}

@@ -2,7 +2,7 @@
 namespace sanguine.image
 
 @derive(Copy, Eq)
-pub enum Format { Png }
+pub enum Format { Png, Webp }
 
 @derive(Copy)
 pub struct Options {
@@ -26,7 +26,10 @@ pub fn write(
         fail sanguine.Error { path: "", message: "the scale of a picture is 0.5 to 4" }
     }
     let canvas = paint(drawing, scale, options.appearance)?
-    let out = match options.format { .Png => write_png(canvas) }
+    let out = match options.format {
+        .Png => write_png(canvas),
+        .Webp => write_webp(canvas),
+    }
     assert !out.is_empty()
     out
 }
