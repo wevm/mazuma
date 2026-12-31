@@ -270,7 +270,7 @@ priv fn entry_fact(plan: sanguine.layout.Plan, i: u64) -> Fact {
     Fact {
         mark: entry.mark, series: entry.series, row: entry.row,
         name: sanguine.layout.position_name(base, entry.base), value: entry.value ?? 0.0,
-        share: std.f64.max(entry.share, 0.0),
+        share: entry.share,
     }
 }
 

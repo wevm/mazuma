@@ -364,3 +364,14 @@ test "words in the middle of a radar leave its axes alone" {
         std.r#test.assert_eq("marks", scene.items.len(), usual.items.len())
     }
 }
+
+test "the share of a polar bar below zero has its sign" {
+    let data = r#"[{"n":"a","k":"p","v":-1},{"n":"a","k":"q","v":3}]"#
+    let mark = r#"{"type":"bar","x":"n","y":"v","fill":"k","label":"{percent}"}"#
+    let polar = r#""coordinates":{"type":"polar"}"#
+    let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
+    let texts = arrange(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?.base.texts
+    let words = [text.text.clone() for text in texts]
+    assert words.contains("-25%")
+    assert words.contains("75%")
+}
