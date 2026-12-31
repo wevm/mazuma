@@ -157,13 +157,16 @@ priv fn polar_stops(
             sanguine.text.count(i)
         }
         let place = index.place(key)
+        // The two ends of a range are no parts of a sum.
+        let is_part = entry.is_stacked && !entry.is_range
+        let stack: Option<u64> = if is_part { .Some(entry.stack) } else { .None }
         if place == stops.len() {
             let title = sanguine.layout.position_name(base, entry.base)
             stops.push(.{ at, title, readings: [] })
             sums.push(0.0)
-            stacks.push(if entry.is_stacked { .Some(entry.stack) } else { .None })
+            stacks.push(stack)
         }
-        if stacks[place] != Option.Some(entry.stack) { stacks[place] = .None }
+        if stacks[place] != stack { stacks[place] = .None }
         sums[place] += value
         stops[place].readings.push(.{
             mark: entry.mark, series: .Some(entry.series), row: entry.row,

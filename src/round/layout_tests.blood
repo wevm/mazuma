@@ -433,6 +433,17 @@ test "a circle of one degree draws, also when its ends differ by a bit less" {
     std.r#test.assert_eq("refusal", sanguine.testing.round.refusal("[{\"v\":1}]", mark), "")
 }
 
+test "two ranges at one angle of a circle have no sum" {
+    let data = r#"[{"n":"a","v":1,"w":2},{"n":"a","v":3,"w":5}]"#
+    let mark = r#"{"type":"area","x":"n","y1":"v","y2":"w"}"#
+    let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${mark}]}"
+    let scene = explore(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    assert scene.base.probe.is_some()
+    let .Some(probe) = scene.base.probe else { return }
+    assert probe.stops[0].readings.len() == 2
+    assert probe.stops[0].total.is_none()
+}
+
 test "a tooltip has the digits of each part of a stack around a circle" {
     let data = r#"[{"n":"a","k":"p","v":0.69},{"n":"a","k":"q","v":0.01}]"#
     let mark = r#"{"type":"bar","x":"n","y":"v","fill":"k"}"#
