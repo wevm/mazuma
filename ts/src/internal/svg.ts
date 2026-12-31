@@ -38,10 +38,22 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
   const isAuto = appearance === 'auto'
   const place = appearance === 'dark' ? 1 : 0
   const rules = new Set<string>()
+  // Many shapes share a color, and its class and its rules take long to write.
+  const classes = new Map<string, string>()
+  const find = (key: string, paint: Paint): string => {
+    const id = key + paint.join()
+    let name = classes.get(id)
+    if (name) return name
+    // A rule in CSS wins over the attribute with the light color. A stop has a rule of its own.
+    for (const property of key === 'stop-color' ? [key] : ['fill', 'stroke'])
+      rules.add(ruleOf(property, paint))
+    classes.set(id, (name = classOf(key, paint)))
+    return name
+  }
 
   /** Writes the start of an element. A color needs an opacity and a class beside it. */
   const open = ([name, attributes]: Shape) => {
-    const classes: string[] = []
+    const colors: string[] = []
     let text = `<${name}`
     for (const key in attributes) {
       const value = attributes[key]
@@ -49,18 +61,16 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
         const opacity = value[place + 2] as number | undefined
         text += ` ${key}="${colorOf(value[place] as string)}"`
         if (opacity! < 1) text += ` ${kindOf(key)}-opacity="${Numbers.px(opacity!)}"`
-        classes.push(classOf(key, value))
+        colors.push(key)
       } else if (value !== undefined)
         text += ` ${key}="${typeof value === 'number' ? Numbers.px(value) : escape(value)}"`
     }
-    // A rule in CSS wins over the attribute with the light color. A stop has a rule of its own.
-    for (const key of ['fill', 'stroke', 'stop-color']) {
-      const value = attributes[key]
-      if (typeof value !== 'object') continue
-      for (const property of key === 'stop-color' ? [key] : ['fill', 'stroke'])
-        rules.add(ruleOf(property, value))
-    }
-    return isAuto && classes[0] ? `${text} class="${classes.join(' ')}"` : text
+    // The rules have one order, and the classes have the order of the attributes.
+    for (const key of ['fill', 'stroke', 'stop-color'])
+      if (colors.includes(key)) find(key, attributes[key] as Paint)
+    if (!isAuto || !colors[0]) return text
+    const names = colors.map((key) => find(key, attributes[key] as Paint))
+    return `${text} class="${names.join(' ')}"`
   }
 
   const element = (shape: Shape): string => {

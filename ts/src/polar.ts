@@ -114,13 +114,13 @@ function drawGrid(scene: Scene, wheel: Wheel.Wheel, labelAngle?: number): void {
     for (const [, value] of radius.labels) {
       const far = Wheel.placeOf(wheel, radius, value)
       if (far <= 0.5 || (!isRound && angles.length < 3)) continue
-      const open = Circle.write('M', Circle.polar(center, far, start))
-      const corners = angles.map((at, i) =>
-        Circle.write(i ? 'L' : 'M', Circle.polar(center, far, at)),
-      )
+      const pointAt = (command: string, at: number) =>
+        Circle.write(command, Circle.polar(center, far, at))
       const d = !isRound
-        ? `${corners.join('')}Z`
-        : isWhole ? Circle.ring(center, far) : open + Circle.arc(center, far, start, end)
+        ? `${angles.map((at, i) => pointAt(i ? 'L' : 'M', at)).join('')}Z`
+        : isWhole
+          ? Circle.ring(center, far)
+          : pointAt('M', start) + Circle.arc(center, far, start, end)
       const style = { fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }
       shapes.push(['path', { d, ...pen, ...style }])
     }

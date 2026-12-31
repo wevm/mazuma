@@ -15,8 +15,10 @@ export function parse(text: string): number | undefined {
   if (!found) return undefined
   const [, date, time = '00:00', seconds = ':00', fraction = '.', zone = 'Z'] = found
   const local = `${date}T${time}${seconds}`
+  const at = Date.parse(`${local}Z`)
   // A browser moves a day such as February 30 to the next month, or refuses it.
-  if (!new Date(`${local}Z`).toJSON()?.startsWith(local)) return undefined
+  if (new Date(at).getUTCDate() !== Number(date!.slice(8))) return undefined
+  if (zone === 'Z' && fraction === '.') return at
   return Date.parse(local + `${fraction}000`.slice(0, 4) + zone)
 }
 

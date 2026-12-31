@@ -58,7 +58,8 @@ export function kindOf(mark: unknown): string {
 
 /** A label repeats its text for each row, so a long one would make a large picture. */
 export function checkLength(path: string, item: string): void {
-  if (new TextEncoder().encode(item).length > 1000)
+  // A letter takes three bytes or fewer, so a short text needs no count.
+  if (item.length > 333 && new TextEncoder().encode(item).length > 1000)
     throw new FileError(path, 'a text holds 1000 bytes or fewer')
 }
 
