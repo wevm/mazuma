@@ -5,14 +5,15 @@ import type { Entry, Scene, Track } from './types.js'
 
 /** Returns whether an axis measures values. An axis with positions alone does not. */
 export const isMeasure = ({ sources }: Scene, track: Track): boolean =>
-  sources.some(([, values]) => values === track) || !sources.some(([base]) => base === track)
+  sources.some(([, values]) => values === track) ||
+  !(track.cells || sources.some(([base]) => base === track))
 
 /** Returns the distinct positions on a base axis, from the first one to the last one. */
 export const positionsOf = ({ sources }: Scene, track: Track): readonly number[] => {
   const all = sources.flatMap(([base, , entries, positions]) =>
     base === track ? (positions ?? entries.map(({ at }) => at)) : [],
   )
-  return [...new Set(all)].sort((a, b) => a - b)
+  return [...new Set(all.concat(track.cells ?? []))].sort((a, b) => a - b)
 }
 
 /** Returns the smallest distance between two positions. A bar never reaches the next one. */

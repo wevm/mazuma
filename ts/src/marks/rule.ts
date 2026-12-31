@@ -1,16 +1,11 @@
 /** @module Lines across the plot, and segments between two values. */
 import type { Mark } from '../chart.js'
-import { dataOf, ends } from '../internal/ends.js'
-import { trackOf } from '../internal/entries.js'
 import * as Numbers from '../internal/numbers.js'
-import { isMeasure } from '../internal/scene.js'
+import * as Spots from '../internal/spots.js'
 import * as Track_ from '../internal/track.js'
-import type { Dash, Ends, Look, Paint, Row, Scene, Shape, Track } from '../internal/types.js'
-import { measure } from '../internal/values.js'
-import { band } from '../scales/band.js'
+import type { Dash, Look, Paint, Row, Scene, Shape, Track } from '../internal/types.js'
 
-/** A field, a number, or a fixed name or date. */
-export type Channel = number | string | { readonly value: number | string }
+export type { Channel } from '../internal/spots.js'
 
 /** One rule with its place in pixels. */
 export type Line = {
@@ -25,33 +20,21 @@ export type Line = {
 }
 
 export declare namespace rule {
-  type Options = {
+  type Options = Omit<Spots.Options, 'x' | 'y'> & {
     /** Moves a rule on a name to the start or to the end of its band. @default 'middle' */
     readonly align?: 'end' | 'middle' | 'start' | undefined
-    /** Other axes than `x` and `y`, such as `{ y: 'y2' }`. */
-    readonly axis?: { readonly x?: string | undefined; readonly y?: string | undefined } | undefined
     /** The length of a short line across each end in pixels, as in an error bar. */
     readonly cap?: number | undefined
-    /** Rows for this mark alone. */
-    readonly data?: readonly Row[] | undefined
     readonly fill?: Paint | undefined
     /** Whether `y` holds the number of the rule. Without it, the channels decide. */
     readonly isUpright?: boolean | undefined
     /** Writes words beside each rule, such as `note('Goal')`. */
     readonly label?: ((scene: Scene, line: Line, values: Track) => void) | undefined
     readonly look?: Look | undefined
-    readonly x?: Channel | undefined
-    readonly x1?: Channel | undefined
-    readonly x2?: Channel | undefined
-    readonly y?: Channel | undefined
-    readonly y1?: Channel | undefined
-    readonly y2?: Channel | undefined
+    readonly x?: Spots.Channel | undefined
+    readonly y?: Spots.Channel | undefined
   }
 }
-
-/** The two ends of a rule in units of its axes. An infinite end reaches the edge of the plot. */
-type Spot = { readonly row: Row; readonly x: Pair; readonly y: Pair }
-type Pair = readonly [from: number, to: number]
 
 /**
  * Draws a line at `x` or at `y`, or a segment between `y1` and `y2` at each `x`. A mark that names
@@ -60,55 +43,13 @@ type Pair = readonly [from: number, to: number]
 export const rule =
   (options: rule.Options): Mark =>
   (scene) => {
-    const { axis, data = scene.data } = options
-    const { x, x1, x2, y, y1, y2 } = options
-    const isField = (channel: unknown) => typeof channel === 'string'
-    const isFixed = ![x, x1, x2, y, y1, y2].some(isField)
-    const [across, down] = (['x', 'y'] as const).map((way) => {
-      const preset = way === 'y' === !scene.isLevel ? measure : band
-      return trackOf(scene, axis?.[way] ?? way, preset)
-    }) as [Track, Track]
     // The first mark names the chart, and a rule names only a chart of its own.
     scene.kind ??= scene.marks[1] ? 'Chart' : 'Rule chart'
-
-    const spots = (isFixed ? [data[0] ?? {}] : data).flatMap((row): readonly Spot[] => {
-      const endsOf = (track: Track, one?: Channel, first = one, last = one): Pair | undefined => {
-        if (first === undefined) return [-Infinity, Infinity]
-        const ends = [first, last].map((channel) => {
-          const cell =
-            typeof channel === 'string'
-              ? row[channel]
-              : typeof channel === 'object' ? channel.value : channel
-          return find(track, cell)
-        })
-        return ends.includes(undefined) ? undefined : (ends as [number, number])
-      }
-      const [level, upright] = [endsOf(across, x, x1, x2), endsOf(down, y, y1, y2)]
-      return level && upright ? [{ row, x: level, y: upright }] : []
-    })
-    scene.itemCount = (scene.itemCount ?? 0) + spots.length
-    if (scene.itemCount) scene.items = `with ${scene.itemCount} items`
-    for (const [track, ends] of [
-      [across, spots.map((spot) => spot.x)],
-      [down, spots.map((spot) => spot.y)],
-    ] as const) {
-      track.points = [...(track.points ?? []), ...ends.flat().filter(Number.isFinite)]
-      if (!track.scale.isBand) track.ends ??= rangeOf
-    }
+    const [spots, across, down] = Spots.read(scene, options)
     return () => {
       for (const spot of spots) draw(scene, spot, across, down, options)
     }
   }
-
-/** Returns the range of an axis with a rule. An axis with positions alone follows them. */
-const rangeOf: Ends = (scene, track) =>
-  isMeasure(scene, track) ? ends(scene, track) : dataOf(scene, track)
-
-/** Returns the position of a value. A scale without a reader takes numbers. */
-function find(track: Track, cell: unknown): number | undefined {
-  if (track.scale.read) return track.scale.read(track, cell)
-  return Number.isFinite(cell) ? (cell as number) : undefined
-}
 
 /** Returns the pixels between the middle of a name and the start or the end of its band. */
 function shiftOf(track: Track, align: rule.Options['align']): number {
@@ -119,18 +60,17 @@ function shiftOf(track: Track, align: rule.Options['align']): number {
 }
 
 function draw(
-  scene: Scene, { row, x, y }: Spot, across: Track, down: Track, options: rule.Options,
+  scene: Scene, { row, x, y }: Spots.Spot, across: Track, down: Track, options: rule.Options,
 ): void {
   const { plot: [left, top, wide, high], shapes, theme } = scene
   const { align, cap = 0, fill, label, look = scene.look } = options
-  const place = (track: Track, [from, to]: Pair, start: number, length: number) => {
-    const shift = from === to ? shiftOf(track, align) : 0
-    return Number.isFinite(from)
-      ? [Track_.px(track, from) + shift, Track_.px(track, to) + shift]
-      : [start, start + length]
+  const place = (track: Track, pair: Spots.Pair, start: number, length: number): Spots.Pair => {
+    const shift = pair[0] === pair[1] ? shiftOf(track, align) : 0
+    const [from, to] = Spots.pixelsOf(track, pair, start, length)
+    return [from + shift, to + shift]
   }
-  const [x1, x2] = place(across, x, left, wide) as [number, number]
-  const [y1, y2] = place(down, y, top, high) as [number, number]
+  const [x1, x2] = place(across, x, left, wide)
+  const [y1, y2] = place(down, y, top, high)
   const isFull = !Number.isFinite(x[0]) || !Number.isFinite(y[0])
   const isLevel = !Number.isFinite(x[0]) || (y[0] === y[1] && x[0] !== x[1])
   const isInside = x1 >= left - 0.01 && x1 <= left + wide + 0.01 && y1 >= top - 0.01 &&
