@@ -300,7 +300,7 @@ priv fn place_rings(
     if bar.background {
         for i in span.0..span.1 {
             let entry = plan.entries[i]
-            if entry.from != 0.0 && entry.is_stacked { continue }
+            if entry.from != 0.0 && entry.is_stacked && !entry.is_range { continue }
             let at = w.place(plan, !is_ring, entry.base)
             let whole = bar_slice(w, is_ring, at, slots, entry.slot, w.start, w.end)
             if !is_ring { whole.inner = w.inner; whole.outer = w.outer }
@@ -331,7 +331,7 @@ priv fn place_rings(
         }
         if stock.words[m] is .Some(label) {
             let own = scene.base.texts.len()
-            label_bar(chart, stock, label, piece, is_ring, places, theme, mut scene)?
+            label_bar(chart, stock, label, piece, i, is_ring, places, theme, mut scene)?
             claim(mut scene, own, piece.fact)
         }
         scene.items.push(.Piece(piece))
@@ -367,17 +367,19 @@ priv fn lengthen(mut slice: Slice, value: f64, least: f64, is_ring: bool) {
 
 /// Labels a bar. Words on a ring follow its direction.
 priv fn label_bar(
-    chart: Chart, stock: Stock, label: Label, piece: Piece, is_ring: bool, places: u64,
-    theme: sanguine.theme.Theme, mut scene: Scene,
+    chart: Chart, stock: Stock, label: Label, piece: Piece, entry: u64, is_ring: bool,
+    places: u64, theme: sanguine.theme.Theme, mut scene: Scene,
 ) fails { sanguine.Error } {
     let m = piece.fact.mark
     let format = sanguine.layout.read_format(chart.base, stock.plan, m)?
     let text = format.label(piece.fact.value, places)
     if !label.text.is_empty() {
+        // A range is no part of a sum.
+        let is_range = stock.plan.entries[entry].is_range
         let words = sanguine.layout.Words {
             name: stock.plan.series[piece.fact.series].name.clone(),
             category: piece.fact.name.clone(), value: .Some(piece.fact.value),
-            share: .Some(piece.fact.share), places,
+            share: if is_range { .None } else { .Some(piece.fact.share) }, places,
         }
         text = sanguine.layout.fill_template(
             chart.base, m, piece.fact.row, label.text, format, words,

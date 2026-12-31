@@ -402,3 +402,18 @@ test "the share of a polar bar below zero has its sign" {
     assert words.contains("-25%")
     assert words.contains("75%")
 }
+
+test "a range on polar axes has a backdrop, and no share" {
+    let mark = r#"{"type":"bar","x":"n","y1":"a","y2":"b","background":true,"label":"{percent}"}"#
+    let data = r#"[{"n":"p","a":2,"b":5},{"n":"q","a":0,"b":3}]"#
+    for angle in ["x", "y"] {
+        let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"${angle}\"}"
+        let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
+        let theme = sanguine.theme.Theme.preset()
+        let scene = arrange(sanguine.testing.round.read(file)?, theme)?
+        let count: u64 = 0
+        for item in scene.items { if item is .Track { .. } { count += 1 } }
+        std.r#test.assert_eq("backdrops", count, 2)
+        for text in scene.base.texts { assert !text.text.contains("%") }
+    }
+}

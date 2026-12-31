@@ -61,7 +61,7 @@ priv fn place_bars(
         for i in span.0..span.1 {
             let entry = plan.entries[i]
             // The parts of a stack share one backdrop.
-            if entry.from != 0.0 && entry.is_stacked { continue }
+            if entry.from != 0.0 && entry.is_stacked && !entry.is_range { continue }
             let near = across.px(entry.base) + slots.start + entry.slot.to_f64() * slots.step
             let plot = scene.plot
             let shown = visible_part(base, near, slots.width, plot)

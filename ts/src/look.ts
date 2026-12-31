@@ -75,6 +75,8 @@ export function look(options: look.Options = {}): Look {
       opacity === 1 && fillOpacity === undefined && !textureOf(scene, series),
     isOutlined: !!stroke || strokeWidth !== undefined,
     isSolid: dash === false,
+    pale: (paint, strength) =>
+      veil(fillOpacity === undefined ? fade(paint, strength) : veil(paint, fillOpacity), opacity),
     line(scene, paint, points) {
       const { sizes } = scene.theme
       return {
@@ -124,7 +126,7 @@ function paintSample(scene: Scene, series: number, box: Rect, look: Look): Shape
 function paintArea(
   scene: Scene, series: number, isStacked: boolean, look: Look, options: look.Options,
 ): Attributes {
-  const { fillOpacity, opacity = 1, stroke, texture } = options
+  const { stroke, texture } = options
   const { theme: { background, sizes } } = scene
   if (isStacked) {
     // A thin line in the color of the card separates the layers of a stack.
@@ -135,8 +137,7 @@ function paintArea(
   if (texture) return { fill: look.body(scene, series) }
   const { fill } = scene.series[series]!
   const { fade: share = 1, opacity: strength = 0.16 } = sizes?.area ?? {}
-  const pale = fillOpacity === undefined ? fade(fill, strength) : veil(fill, fillOpacity)
-  const near = veil(pale, opacity)
+  const near = look.pale(fill, strength)
   return { fill: share === 1 ? near : fadeOut(scene, near, share) }
 }
 
@@ -200,7 +201,7 @@ function drawBars(scene: Scene, source: Source, look: Look, options: look.Option
   if (options.background)
     for (const entry of entries) {
       // The parts of a stack share one backdrop.
-      if (entry.from) continue
+      if (entry.from && !entry.isRange) continue
       const [x, y, wide, high] = plot
       const near = nearOf(entry)
       const box: Rect = isLevel ? [x, near, wide, width] : [near, y, width, high]

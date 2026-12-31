@@ -55,3 +55,13 @@ test "a narrow chart keeps short names whole and marks tall" {
     assert names >= 6
     assert scene.plot.height >= 160.0
 }
+
+test "each range has a backdrop, also one that starts above zero" {
+    let bar = r#"{"type":"bar","x":"n","y1":"a","y2":"b","background":true}"#
+    let file = "{\"data\":[{\"n\":\"p\",\"a\":2,\"b\":5}],\"marks\":[${bar}]}"
+    let chart = sanguine.chart.Chart.parse(file)?
+    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.preset())?
+    let count: u64 = 0
+    for item in scene.items { if item is .Backdrop(_) { count += 1 } }
+    std.r#test.assert_eq("backdrops", count, 1)
+}
