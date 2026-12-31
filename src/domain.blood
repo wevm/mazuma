@@ -209,6 +209,8 @@ priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { sanguine.Erro
         )
     }
     let values: Vec<f64> = []
+    // A long step on a log axis would add zero, far below the plot.
+    if track.kind is .Number(.Log) { first = std.f64.max(first, 1.0) }
     for i in 0..std.f64.max(last - first + 1.0, 0.0).to_u64() {
         values.push((first + i.to_f64()) * step)
     }
