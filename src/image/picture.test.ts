@@ -73,3 +73,13 @@ test.each(few)('a WebP of $name has the pixels of the PNG', async (item) => {
   expect([webp.width, webp.height]).toEqual([png.width, png.height])
   expect(Buffer.from(webp.data).equals(Buffer.from(png.data))).toBe(true)
 })
+
+// A budget is the size of today with a small margin. The same charts from resvg have 992,395 bytes
+// after "oxipng -o max", and 657,570 bytes after "cwebp -lossless -z 9".
+test.each([
+  ['png', 770_000],
+  ['webp', 584_000],
+] as const)('all shared charts together need %s files of %i bytes or fewer', (format, budget) => {
+  const sizes = Charts.cases.map((item) => draw(item.args, `${item.name}.${format}`).length)
+  expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(budget)
+})

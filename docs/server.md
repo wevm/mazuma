@@ -1,6 +1,6 @@
 # Server
 
-The server returns charts as SVG images. It runs inside a web application, or alone from the command line. Both hosts share one set of rules in Blood. They return the same bytes for the same request.
+The server returns charts as SVG, PNG, or WebP images. It runs inside a web application, or alone from the command line. Both hosts share one set of rules in Blood. They return the same bytes for the same request.
 
 ## Web Application
 
@@ -70,7 +70,41 @@ The last part of the path names the chart. An application can use any path in fr
 | `GET /svg?source=` | The chart as percent-encoded JSON |
 | `POST /svg` | The chart in the body |
 
+`.png` and `.webp` in place of `.svg` return a picture of the same chart, and so do `/png` and `/webp`.
+
 `HEAD` works as `GET` does, without the body. Other methods return the status 405.
+
+## Pictures
+
+A PNG works in mail, in chats, and beside a link. A WebP is about a quarter smaller. An SVG is smaller than both, and it stays sharp at every size.
+
+A picture has fixed colors and pixels. The query changes them.
+
+| Query | Result |
+|---|---|
+| `appearance=dark` | The dark colors. The default is `light` |
+| `scale=1` | The pixels for each pixel of the chart, from 0.5 to 4. The default is 2 |
+| `preview` | The shape of a picture beside a link, 1,200 by 630 pixels. A chart with its own `width` or `height` keeps it |
+
+The query `source` and the queries of an application can stand beside them. An SVG ignores all three.
+
+```ts
+// Print the tag that shows a chart beside a link to the page.
+import { bar } from '@wevm/sanguine'
+import { Handler } from '@wevm/sanguine/server'
+
+const image = Handler.address(
+  { data: [{ month: 'Jan', revenue: 41200 }], marks: [bar({ x: 'month', y: 'revenue' })] },
+  { base: 'https://example.com/charts', format: 'png', isPreview: true },
+)
+console.log(`<meta property="og:image" content="${image}">`)
+```
+
+### Letters
+
+The letters of a picture are those of [Inter](https://rsms.me/inter), and the server holds them. A picture ignores the font of a [theme](theme.md).
+
+Inter covers the languages with Latin, Greek, and Cyrillic letters, Vietnamese, and the usual signs for money and mathematics. Every other character becomes an empty box, such as a Chinese one or an emoji. An SVG has no such limit, because the reader brings the font.
 
 ## Payloads
 
@@ -112,6 +146,10 @@ A request above a limit returns an error, and the server draws nothing for it.
 | Values that the marks read | 5,000 | 413 |
 | Width and height | 40 to 4,096 pixels | 400 |
 | Image | 4,194,304 bytes | 413 |
+| Pixels of a PNG or a WebP | 2,500,000 | 400 |
+| Work for the shapes of a PNG or a WebP | 400 steps for each pixel, and 20 million more | 400 |
+
+A picture takes more time than an SVG. The usual chart needs 0.2 to 0.4 seconds in the command line, and up to twice as long in WebAssembly. The slowest charts at the limit need 2 seconds in the command line and 6 seconds in WebAssembly. The memory stays below 110 MB. Let a cache keep the pictures of a public server, and limit the rate of new ones.
 
 The command line also limits its connections.
 

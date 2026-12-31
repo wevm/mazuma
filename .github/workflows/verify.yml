@@ -179,7 +179,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Check generated constants
-        run: bun scripts/generate_abi.ts --check
+        run: bun scripts/generate_abi.ts --check && bun scripts/generate_font.ts --check
 
       - name: Check types
         run: bun run --cwd bindings/ts check:types

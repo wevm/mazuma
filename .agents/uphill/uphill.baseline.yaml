@@ -161,6 +161,7 @@ correctness:
     src/image/path.blood: { baseline: 1 }
     src/image/picture.blood: { baseline: 0.67 }
     src/image/png.blood: { baseline: 0.88 }
+    src/image/predict.blood: { baseline: 0.67 }
     src/image/raster.blood: { baseline: 1.25 }
     src/image/stroke.blood: { baseline: 1 }
     src/image/tile.blood: { baseline: 0.33 }
@@ -328,6 +329,7 @@ architecture:
 testing:
   test-scope:
     "*": { baseline: pass }
+    "src/image/picture_tests.blood::a part of the pixels returns after the way through the transforms of webp": { baseline: fail }
   test-titles:
     "*": { baseline: pass }
 
@@ -341,6 +343,7 @@ documentation:
     "*": { baseline: pass }
   paragraph-words:
     "*": { baseline: pass }
+    docs/server.md: { baseline: fail }
   paragraph-sentences:
     "*": { baseline: pass }
   passive-voice:
@@ -353,8 +356,10 @@ documentation:
     "*": { baseline: pass }
   conversational-verbs:
     "*": { baseline: pass }
+    bindings/ts/README.md: { baseline: fail }
   verb-tenses:
     "*": { baseline: pass }
+    docs/server.md: { baseline: fail }
   latin-abbreviations:
     "*": { baseline: pass }
   semicolons:

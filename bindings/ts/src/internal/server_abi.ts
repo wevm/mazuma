@@ -29,7 +29,7 @@ export const limit = {
   /** The largest image, in bytes. The sides of an image have the limits of a chart file. */
   image: 4194304,
   /**
-   * The most pixels of a PNG or a WebP. A picture of this size takes about 100 MB of memory, and a
+   * The most pixels of a PNG or a WebP. A picture of this size takes about 80 MB of memory, and a
    * Worker has 128 MB.
    */
   pixels: 2500000,

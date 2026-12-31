@@ -440,6 +440,54 @@ hydrate(document.querySelector('#visits')!)
 
 ## Images
 
+### Pictures
+
+`image` draws a chart as a PNG or a WebP, on a server and in a browser. It returns the bytes of the file.
+
+```ts
+// Save a chart as a picture for a mail.
+import * as fs from 'node:fs'
+import { bar } from '@wevm/sanguine'
+import { image } from '@wevm/sanguine/image'
+
+const chart = {
+  data: [
+    { month: 'Jan', revenue: 41200 },
+    { month: 'Feb', revenue: 38900 },
+  ],
+  marks: [bar({ x: 'month', y: 'revenue' })],
+}
+fs.writeFileSync('revenue.png', image(chart))
+```
+
+| Option | Purpose |
+|---|---|
+| `format` | `'png'` or `'webp'`. The default is `'png'`, and a WebP is about a quarter smaller |
+| `scale` | The pixels for each pixel of the chart, from 0.5 to 4. The default is 2 |
+| `appearance` | `'light'` or `'dark'`. The default is `'light'` |
+| `module` | A compiled `@wevm/sanguine/image.wasm`, for a host that cannot compile at runtime |
+
+A browser waits for `load()` from the same module first. The file has about 335 kB with gzip, because it holds the letters. Only a page that imports `@wevm/sanguine/image` can load it.
+
+```ts
+// Save the chart of a page when the reader clicks a button.
+import { bar } from '@wevm/sanguine'
+import { image, load } from '@wevm/sanguine/image'
+
+const chart = { data: [{ month: 'Jan', visits: 1840 }], marks: [bar({ x: 'month', y: 'visits' })] }
+document.querySelector('#save')!.addEventListener('click', async () => {
+  await load()
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([image(chart)], { type: 'image/png' }))
+  link.download = 'visits.png'
+  link.click()
+})
+```
+
+The [server guide](../../docs/server.md#letters) names the characters that a picture can show. A chart with functions in its marks throws a `ChartError`.
+
+### Addresses
+
 `@wevm/sanguine/server` answers web requests with images. `fetch` takes a `Request` and returns a `Response`. The [server guide](../../docs/server.md) describes the addresses, the limits, and named charts.
 
 ```ts
@@ -459,7 +507,7 @@ console.log(
 | Function | Purpose |
 |---|---|
 | `Handler.create({ charts, module })` | Makes a handler. `charts` holds the named charts |
-| `Handler.address(chart, { base, module })` | Returns the address of an image that holds the chart |
+| `Handler.address(chart, { base, format, isPreview, scale, appearance, module })` | Returns the address of an image that holds the chart. `format` is `'svg'`, `'png'`, or `'webp'`, and `isPreview` gives a picture the shape for a link |
 
 The tests run the handler in workerd, Node, Bun, and Hono. They do not cover Deno and Next.js.
 

@@ -32,9 +32,9 @@
 - [**Own look**](#own-look): colors, fonts, and sizes from a JSON file
 - [**Gradients and patterns**](docs/chart.md#paint): a fill at any angle, or over the values of an axis
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
-- [**CLI**](#cli): an SVG from a file or from standard input
+- [**CLI**](#cli): an SVG, a PNG, or a WebP from a file or from standard input, and a chart in the terminal
 - [**Web**](#web): [React](#react) components or [vanilla JS](#vanilla-js), with a tooltip
-- [**Server**](#server): images from a web address, in a Worker or from the command line
+- [**Server**](#server): SVG, PNG, and WebP images from a web address, in a Worker or from the command line
 - [**Agents**](#agents): a skill and an MCP server from the same command
 
 ## Quick Prompt
@@ -65,6 +65,12 @@ sanguine draw sales.csv --out sales.svg
 
 # Without a file, draw reads standard input and writes standard output.
 cat sales.csv | sanguine draw > sales.svg
+
+# The name of the file decides the format: SVG, PNG, or WebP.
+sanguine draw sales.csv --out sales.png
+
+# In a terminal, draw shows the chart.
+sanguine draw sales.csv
 ```
 
 The input is CSV, TSV, JSON, or a [chart file](docs/chart.md). The [walkthrough](#walkthrough) shows more charts.
