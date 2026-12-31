@@ -179,7 +179,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 953 after `label` |
 | `template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 670 after `label` |
 | `note('Goal')` | `label` of a rule | Words beside the rule | 771 after `rule` |
-| `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 104 |
+| `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 106 |
 | `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,484 |
 | `level(…)` | `axes` | The same, with values that grow to the right | 2,504 |
 | `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 430 after `axes` |
