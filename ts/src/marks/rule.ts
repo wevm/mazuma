@@ -71,7 +71,7 @@ export const rule =
     // The first mark names the chart, and a rule names only a chart of its own.
     scene.kind ??= scene.marks[1] ? 'Chart' : 'Rule chart'
 
-    const spots = (isFixed ? [{}] : data).flatMap((row): readonly Spot[] => {
+    const spots = (isFixed ? [data[0] ?? {}] : data).flatMap((row): readonly Spot[] => {
       const endsOf = (track: Track, one?: Channel, first = one, last = one): Pair | undefined => {
         if (first === undefined) return [-Infinity, Infinity]
         const ends = [first, last].map((channel) => {

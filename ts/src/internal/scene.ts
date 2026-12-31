@@ -36,6 +36,10 @@ export function outerOf({ lasts }: Scene): (entry: Entry) => boolean {
   return (entry) => !!entry.isRange || outer.has(entry)
 }
 
+/** Returns whether a point lies in the plot. */
+export const holds = ({ plot }: Scene, point: readonly number[]): boolean =>
+  point.every((at, i) => at >= plot[i]! - 0.01 && at <= plot[i]! + plot[i + 2]! + 0.01)
+
 /** Returns every value of a chart. */
 export const entriesOf = ({ sources }: Scene): readonly Entry[] =>
   sources.flatMap(([, , entries]) => entries)

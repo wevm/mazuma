@@ -1,4 +1,5 @@
 /** @module Text in the system font: its width, and its place in the picture. */
+import { px } from './numbers.js'
 import type { Attributes, Letters, Scene, Type } from './types.js'
 
 export type { Letters, Type } from './types.js'
@@ -53,6 +54,25 @@ export function fit(line: string, type: Type, limit: number): string {
   }
   return start && `${start.trim()}…`
 }
+
+/** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
+export function wrap(text: string, type: Type, limit: number): readonly string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const [i, word] of text.split(' ').entries()) {
+    const longer = i ? `${line} ${word}` : word
+    // The start of a line is never empty.
+    if (line && width(longer, type) > limit) {
+      lines.push(line)
+      line = word
+    } else line = longer
+  }
+  return [...lines, line]
+}
+
+/** Turns a text around its place. */
+export const turn = (angle: number, x: number, y: number): string =>
+  `rotate(${[angle, x, y].map(px).join(' ')})`
 
 /** Adds a text to the picture. */
 export function write(

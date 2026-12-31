@@ -11,6 +11,14 @@ export function solve([light, dark]: Paint, ...opacities: readonly [number, numb
   return [day, night, ...opacities]
 }
 
+/** Mixes a color into another one. A share of 1 returns `over`. */
+export const mix = (under: string, over: string, share: number) =>
+  [1, 3, 5].reduce((text, at) => {
+    const [a, b] = [under, over].map((color) => Number(`0x${color.slice(at, at + 2)}`))
+    const value = Math.floor(a! + (b! - a!) * share + 0.5)
+    return text + value.toString(16).padStart(2, '0')
+  }, '#')
+
 /** Returns a color with a share of its opacity. */
 export const veil = (paint: Paint, share: number): Paint =>
   share === 1 ? paint : solve(paint, (paint[2] ?? 1) * share, (paint[3] ?? 1) * share)

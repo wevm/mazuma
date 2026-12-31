@@ -1,28 +1,41 @@
 /** @module Words beside a rule. */
-import { writeInside } from './internal/extent.js'
-import * as Numbers from './internal/numbers.js'
-import * as Text from './internal/text.js'
+import { add, formatOf, type Spot } from './internal/beside.js'
+import { keepInside } from './internal/extent.js'
+import type { Format } from './internal/numbers.js'
+import type { Rect } from './internal/types.js'
+import type { Place, Words } from './label.js'
 import type { rule } from './marks/rule.js'
+
+export declare namespace note {
+  type Options = {
+    /** Writes the value. Without it, the value has the format of its axis. */
+    readonly format?: Format | undefined
+    /** Another place or paint, such as `place({ position: 'right' })`. */
+    readonly place?: Place | undefined
+  }
+}
 
 /**
  * Writes words at the start of a level rule, or on top of an upright one. Without words, it writes
  * the value of the rule.
  */
 export const note =
-  (words?: string): NonNullable<rule.Options['label']> =>
-  (scene, { isLevel, value = 0, x1, x2, y1, y2 }, { format = Numbers.fixed, scale, share }) => {
-    const { background, label, sizes } = scene.theme
-    const type = sizes?.label ?? [11, 13, Text.semibold, { 'font-weight': 600 }]
-    // The patterns of these axes write shares and dates, and no value.
-    const text = words ?? (share || scale.unit ? Numbers.fixed : format)(value, 2)
-    const x = isLevel ? Math.min(x1, x2) + 2 : x1
-    const y = isLevel ? y1 - 5 : Math.min(y1, y2) - 6
-    writeInside(scene, text, x, y, type, {
-      'text-anchor': isLevel ? undefined : 'middle',
-      'stroke-width': 3,
-      'stroke-linejoin': 'round',
-      'paint-order': 'stroke',
-      stroke: background,
-      fill: label,
-    })
+  (
+    words?: string | ((words: Words) => string), { format: own, place }: note.Options = {},
+  ): NonNullable<rule.Options['label']> =>
+  (scene, { isLevel, row, value = NaN, x1, x2, y1, y2 }, values) => {
+    const format = own ?? formatOf(values)
+    // A rule at a name has no value.
+    if (words === undefined && Number.isNaN(value)) return
+    const text =
+      typeof words === 'function'
+        ? words({ category: '', format, name: '', places: 2, row, scene, value })
+        : (words ?? format(value, 2))
+    const box: Rect = [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]
+    const spot: Spot = isLevel
+      ? { anchor: 'start', isInside: false, x: box[0] + 2, y: y1 - 5 }
+      : { anchor: 'middle', isInside: false, x: x1, y: box[1] - 6 }
+    const shapes = place?.write(scene, text, spot, box) ?? [add(scene, text, spot)]
+    for (const shape of shapes)
+      if (!place?.isFixed && !shape[1]['transform']) keepInside(scene, shape)
   }

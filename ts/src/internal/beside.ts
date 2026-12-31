@@ -1,0 +1,64 @@
+/** @module Words beside a mark: their type, their place, and their paint. */
+import * as Numbers from './numbers.js'
+import * as Text from './text.js'
+import type { Attributes, Rect, Scene, Shape, Track } from './types.js'
+
+/** The point of a text on the card. */
+export type Spot = {
+  /** The part of the text that lies there. */
+  readonly anchor: 'end' | 'middle' | 'start'
+  /** Whether the text lies on its mark. */
+  readonly isInside: boolean
+  readonly x: number
+  readonly y: number
+}
+
+/** The side of a box: -1, 0, or 1 from left to right, and the same from top to bottom. */
+export type Side = readonly [across: number, down: number]
+
+/** Returns the type of the words beside the marks. */
+export const typeOf = ({ theme: { sizes } }: Scene): Text.Type =>
+  sizes?.label ?? [11, 13, Text.semibold, { 'font-weight': 600 }]
+
+/** Returns the height of a capital letter. */
+export const riseOf = ([size]: Text.Type): number => size * 0.7
+
+/** Returns the format for values of an axis. The pattern of shares and dates writes no value. */
+export const formatOf = ({ format, scale, share }: Track): Numbers.Format =>
+  (!share && !scale.unit && format) ||
+  ((value, places) => (places === undefined ? Numbers.plain(value) : Numbers.fixed(value, places)))
+
+/** Returns the place of a text at one side of a box, or in its middle. */
+export function beside(
+  [x, y, wide, high]: Rect, [across, down]: Side, type: Text.Type, isInside = false,
+): Spot {
+  const gap = isInside ? -5 : 5
+  const [dx, dy] = [across * gap, down * gap]
+  // The letters stand on their place, so a text below the edge starts lower.
+  const drop = dy ? Number(dy > 0) : 0.5
+  return {
+    anchor: dx ? (dx > 0 ? 'start' : 'end') : 'middle',
+    isInside: isInside || (!dx && !dy),
+    x: x + (wide * (across + 1)) / 2 + dx,
+    y: y + (high * (down + 1)) / 2 + dy + riseOf(type) * drop,
+  }
+}
+
+/** Returns a line in the color of the card around the letters. It separates them from the marks. */
+export const haloOf = ({ theme: { background, label } }: Scene): Attributes => ({
+  'stroke-width': 3,
+  'stroke-linejoin': 'round',
+  'paint-order': 'stroke',
+  stroke: background,
+  fill: label,
+})
+
+/** Adds a text, and returns its shape. */
+export function add(
+  scene: Scene, text: string, { anchor, x, y }: Pick<Spot, 'anchor' | 'x' | 'y'>,
+  style = haloOf(scene),
+): Shape {
+  const own = anchor === 'start' ? undefined : anchor
+  Text.write(scene, text, x, y, typeOf(scene), { 'text-anchor': own, ...style })
+  return scene.texts.at(-1)!
+}

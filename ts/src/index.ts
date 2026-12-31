@@ -18,7 +18,7 @@ export type {
 } from './internal/types.js'
 export { gradient } from './gradient.js'
 export { keys } from './keys.js'
-export { type Label, label } from './label.js'
+export { type Label, label, type Place, type Words } from './label.js'
 export { labels } from './labels.js'
 export { layered } from './layered.js'
 export { legend } from './legend.js'
@@ -36,6 +36,7 @@ export { theme } from './own_theme.js'
 export {
   checkers, cross, diagonal, dots, grid, pattern, stripes, waves,
 } from './pattern.js'
+export { place } from './place.js'
 export { range } from './range.js'
 export { render } from './render.js'
 export { band } from './scales/band.js'
@@ -45,6 +46,7 @@ export {
   apart, center, percent, sign, type Stack, stack, together, wiggle, zero,
 } from './stack.js'
 export { average, last, total } from './summary.js'
+export { template } from './template.js'
 export { preset } from './theme.js'
 export { tint } from './tint.js'
 export { tooltip } from './tooltip.js'

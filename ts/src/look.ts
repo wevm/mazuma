@@ -50,17 +50,21 @@ export function look(options: look.Options = {}): Look {
     return pair ? pair.map(Numbers.px).join(' ') : undefined
   }
 
+  /** Returns the texture of a series: the one of the mark, or the pattern of its color. */
+  const textureOf = ({ names, series, theme: { series: palette, sizes } }: Scene, own: number) => {
+    // The key of a color that the author fixed starts with the color, and it has no pattern.
+    const isOwn = [...names.keys()][own]!.startsWith('#')
+    const preset = isOwn ? undefined : sizes?.patterns?.[(series[own]!.hue ?? own) % palette.length]
+    return options.texture ?? preset
+  }
+
   const self: Look = {
     area: (scene, series, isStacked) => paintArea(scene, series, isStacked, self, options),
     bars: (scene, source) => drawBars(scene, source, self, options),
     body(scene, own, place) {
-      const { names, series, theme: { series: palette, sizes } } = scene
-      const { fill, hue = own } = series[own]!
-      // The key of a color that the author fixed starts with the color, and it has no pattern.
-      const isOwn = [...names.keys()][own]!.startsWith('#')
-      const preset = isOwn ? undefined : sizes?.patterns?.[hue % palette.length]
-      const texture = options.texture ?? preset
-      return texture?.(scene, fill, opacity * (fillOpacity ?? 1), place) ??
+      const { series, theme: { sizes } } = scene
+      const { fill } = series[own]!
+      return textureOf(scene, own)?.(scene, fill, opacity * (fillOpacity ?? 1), place) ??
         veil(fill, opacity * (fillOpacity ?? sizes?.bar?.opacity ?? 1))
     },
     dot: (scene, paint, diameter) => paintDot(scene, paint, diameter, options),
@@ -74,6 +78,8 @@ export function look(options: look.Options = {}): Look {
         stroke: veil(stroke ?? series[own]!.fill, opacity),
       }
     },
+    isFlat: (scene, series) =>
+      opacity === 1 && fillOpacity === undefined && !textureOf(scene, series),
     isSolid: dash === false,
     line(scene, paint, points) {
       const { sizes } = scene.theme

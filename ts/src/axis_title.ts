@@ -1,7 +1,6 @@
 /** @module The title of an axis. */
 import { writeInside } from './internal/extent.js'
 import { sizesOf } from './internal/frame.js'
-import * as Numbers from './internal/numbers.js'
 import * as Text from './internal/text.js'
 import type { Title } from './internal/types.js'
 
@@ -37,7 +36,7 @@ export const axisTitle =
         const left = isLeft ? x - far + size * 0.8 : x + across + far
         return Text.write(scene, toCase?.(text) ?? text, left, y + down / 2, type, {
           'text-anchor': 'middle',
-          transform: turn(-90, left, y + down / 2),
+          transform: Text.turn(-90, left, y + down / 2),
           fill: scene.theme.quiet,
         })
       },
@@ -45,7 +44,3 @@ export const axisTitle =
       top: isBeside ? 0 : line + 4,
     }
   }
-
-/** Turns a text around its place. */
-export const turn = (angle: number, x: number, y: number): string =>
-  `rotate(${[angle, x, y].map(Numbers.px).join(' ')})`

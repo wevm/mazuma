@@ -140,6 +140,8 @@ export type Look = {
   readonly dot: (scene: Scene, paint: Paint, diameter: number) => Attributes
   /** Returns the attributes of the line around a shape. */
   readonly edge: (scene: Scene, series: number) => Attributes | undefined
+  /** Whether one solid color fills the shapes of a series. */
+  readonly isFlat: (scene: Scene, series: number) => boolean
   /** Whether the author turned the dash of a rule off. */
   readonly isSolid: boolean
   /** Returns the attributes of a line with its points, or of the edge of an area. */
@@ -197,12 +199,12 @@ export type Entry = {
   from: number
   /** The field, or both fields of a range. */
   readonly field: string
+  /** The color of words inside its shape. Without it, the words have a line around them. */
+  ink?: Paint | undefined
   /** Whether two fields hold its ends. */
   readonly isRange?: boolean
   /** The number of its mark, from 1. A stack sets it. */
   mark?: number
-  /** The color of its shape, when the shape has another one than its series. */
-  paint?: Paint
   readonly row: Row
   readonly series: number
   /** The place of its shape in the picture, from 1. A line has one shape for all of its values. */
@@ -353,6 +355,8 @@ export type Scene = {
   /** The space of the legend below the axis. */
   below: number
   readonly frame: Frame
+  /** The opacity of the box behind a text. */
+  boxes?: Map<Shape, number>
   /** Space below the plot for the labels of bars that hang down. */
   hang: number
   /** Pixels. It has the height that the chart asks for, or the frame decides. */

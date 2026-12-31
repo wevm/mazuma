@@ -1,5 +1,4 @@
 /** @module Other ways to place the labels of an axis. */
-import { turn } from './axis_title.js'
 import { besideOf, sizesOf, writeLabel } from './internal/frame.js'
 import * as Numbers from './internal/numbers.js'
 import { placesOf } from './internal/places.js'
@@ -88,7 +87,7 @@ export function labels(options: labels.Options): Labels {
 
 /** Returns the lines of a label. Only a level axis has space for more than one. */
 const linesOf = ({ axis, options, seat }: Job, text: string, limit: number): readonly string[] =>
-  options.isWrapped && seat.isLevel ? wrap(text, axis, Math.max(limit - 4, 8)) : [text]
+  options.isWrapped && seat.isLevel ? Text.wrap(text, axis, Math.max(limit - 4, 8)) : [text]
 
 /** Returns the width and the height of a label, after its rotation. */
 function boxOf(job: Job, text: string, limit: number): readonly [width: number, height: number] {
@@ -173,7 +172,7 @@ function put(job: Job, text: string, at: number): void {
     const low = isInside ? at - 4 : at + size * 0.35
     return writeLabel(scene, text, left, low, {
       'text-anchor': isStart ? undefined : 'end',
-      transform: rotate ? turn(rotate, left, low) : undefined,
+      transform: rotate ? Text.turn(rotate, left, low) : undefined,
     })
   }
   let low = besideOf(scene, seat)
@@ -183,7 +182,7 @@ function put(job: Job, text: string, at: number): void {
     if (!rises) low -= size * 0.35
     return writeLabel(scene, text, at, low, {
       'text-anchor': isLeft ? 'end' : undefined,
-      transform: turn(rotate, at, low),
+      transform: Text.turn(rotate, at, low),
     })
   }
   const lines = linesOf(job, text, track.scale.isBand ? Track.bandOf(track) : across)
@@ -279,19 +278,4 @@ function pick(
     return spans.map((_, i) => i % step === 0 && hasSpace[i]!)
   }
   return kept.map((isKept, i) => isKept && hasSpace[i]!)
-}
-
-/** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
-function wrap(text: string, type: Text.Type, limit: number): readonly string[] {
-  const lines: string[] = []
-  let line = ''
-  for (const [i, word] of text.split(' ').entries()) {
-    const longer = i ? `${line} ${word}` : word
-    // The start of a line is never empty.
-    if (line && Text.width(longer, type) > limit) {
-      lines.push(line)
-      line = word
-    } else line = longer
-  }
-  return [...lines, line]
 }

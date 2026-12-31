@@ -29,7 +29,7 @@ export const line =
         // A gradient adds an element to the picture, so a series without a line asks for none.
         if (d) Lines.addPath(scene, isWhole, d, Lines.penOf(scene, options, series, long.flat()))
         Lines.addPoints(scene, options, series, runs, false)
+        writeLabels?.(runs.flat())
       }
-      writeLabels?.()
     }
   }

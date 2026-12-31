@@ -6,6 +6,7 @@ import type { Stack } from '../stack.js'
 import { ends, free } from './ends.js'
 import * as Entries from './entries.js'
 import * as Numbers from './numbers.js'
+import { holds } from './scene.js'
 import { circle, symbolOf } from './symbol.js'
 import * as Track_ from './track.js'
 import type { Attributes, Entry, Scene, Shape, Source, Track } from './types.js'
@@ -15,13 +16,15 @@ export type Options = Entries.Options & {
   readonly connect?: boolean | undefined
   /** The way from point to point. @default monotone */
   readonly curve?: Curves.Curve | undefined
-  /** Writes words beside the points. The function `label` needs bars, so an app brings its own. */
+  /** Writes the values beside the points, such as `label()`. */
   readonly label?: Label | undefined
   /** `true` marks each point, and `false` none. Without it, the last point of a line has a mark. */
   readonly points?: boolean | undefined
   /** How the parts of one position add up, such as `together`. */
   readonly stack?: Stack | undefined
 }
+
+export { holds }
 
 /** The runs of each series. A gap in the data ends a run. */
 export type Groups = ReadonlyMap<number, readonly (readonly Entry[])[]>
@@ -99,10 +102,6 @@ export function pointOf(
   ) as [number, number]
   return isLevel ? [value, at] : [at, value]
 }
-
-/** Returns whether a point lies in the plot. */
-export const holds = ({ plot }: Scene, point: Curves.Point): boolean =>
-  point.every((at, i) => at >= plot[i]! - 0.01 && at <= plot[i]! + plot[i + 2]! + 0.01)
 
 /** Adds a path. A nested document cuts what lies outside the plot, and it needs no identifier. */
 export function addPath(scene: Scene, isWhole: boolean, d: string, style: Attributes): void {

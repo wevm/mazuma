@@ -55,8 +55,8 @@ export const area =
           add(tops.map((run) => draw(run)).join(''))
         }
         Lines.addPoints(scene, options, series, runs, true)
+        writeLabels?.(runs.flat())
       }
-      writeLabels?.()
     }
   }
 

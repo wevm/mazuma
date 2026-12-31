@@ -1,7 +1,6 @@
 /** @module Bars in chart files. */
-import { label } from '../label.js'
 import { bar as mark } from '../marks/bar.js'
-import { number } from '../number.js'
+import { labelOf } from './labels.js'
 import * as Marks from './marks.js'
 import { lookOf } from './paints.js'
 import * as Reader from './reader.js'
@@ -21,7 +20,6 @@ export const bar: Registration = {
       keys: 'background gap group label min_length offset radius size stack width',
       read(found, context) {
         const { axis, isUpright, own } = found
-        const format = Reader.text(own, 'format')
         const form = {
           background: Reader.flag(own, 'background') || undefined,
           gap: Reader.number(own, 'gap', 0, 4096),
@@ -32,9 +30,7 @@ export const bar: Registration = {
         }
         return mark({
           ...Marks.seriesOf(found, context),
-          label: Reader.flag(own, 'label')
-            ? label({ format: format === undefined ? undefined : number(format) })
-            : undefined,
+          label: labelOf(own),
           look: lookOf(own, context.theme, form, isUpright ? axis.y : axis.x),
           stack: Stacks.read(own, Reader.text(own, 'group')),
         })

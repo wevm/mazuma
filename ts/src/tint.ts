@@ -1,13 +1,6 @@
 /** @module Lighter colors for the series past the end of the palette. */
+import { mix } from './internal/paint.js'
 import type { Paint, Scene, Theme } from './internal/types.js'
-
-/** Mixes a color into another one. A share of 1 returns `over`. */
-const mix = (under: string, over: string, share: number) =>
-  [1, 3, 5].reduce((text, at) => {
-    const [a, b] = [under, over].map((color) => Number(`0x${color.slice(at, at + 2)}`))
-    const value = Math.floor(a! + (b! - a!) * share + 0.5)
-    return text + value.toString(16).padStart(2, '0')
-  }, '#')
 
 /** Returns the color at a place in the palette. After the last one, it repeats in a pale tint. */
 export function tintOf({ background, series: palette }: Theme, place: number): Paint {

@@ -1,4 +1,5 @@
 /** @module The space of a text on the card. */
+import { runLate } from './scene.js'
 import * as Text from './text.js'
 import type { Scene, Shape } from './types.js'
 
@@ -22,39 +23,48 @@ export function extentOf([, attributes, text]: Shape, type: Text.Type): Extent {
 export const covers = (a: Extent, b: Extent): boolean =>
   a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.low && b.top < a.low
 
+/** Returns the labels that can leave. After every mark, `settle` decides which of them stay. */
+export const optionalOf = (scene: Scene): Set<Shape> =>
+  (scene.optional ??= (runLate(scene, () => settle(scene)), new Set()))
+
 /**
  * Moves the optional labels onto the card, and leaves out each one that would cover another text.
  * Every other text stays.
  */
-export function settle({ height, optional, texts, width }: Scene): void {
+function settle({ height, optional, texts, width }: Scene): void {
   // A turned text takes no space here, and a sample of the legend is no text.
   const taken = texts
     .filter((text) => text[3] && !text[1]['transform'] && !optional?.has(text))
     .map((text) => extentOf(text, text[3]!))
   const kept = texts.flatMap((text) => {
     if (!optional?.has(text)) return [text]
-    const [name, place, words, type] = text
-    const own = extentOf(text, type!)
+    const own = extentOf(text, text[3]!)
     const shift = Math.max(2 - own.left, 0) || Math.min(width - 2 - own.right, 0)
     const moved = { ...own, left: own.left + shift, right: own.right + shift }
     if (moved.left < 0 || moved.right > width || moved.top < 0 || moved.low > height) return []
     if (taken.some((other) => covers(moved, other))) return []
     taken.push(moved)
-    return [[name, { ...place, x: (place['x'] as number) + shift }, words, type] as Shape]
+    move(text, shift)
+    return [text]
   })
   texts.splice(0, texts.length, ...kept)
 }
 
 /** Adds a text, and moves it when it would leave the card. */
 export function writeInside(
-  { texts, width }: { readonly texts: Shape[]; readonly width: number }, text: string, x: number,
-  y: number, type: Text.Type, more: Shape[1],
+  scene: Scene, text: string, x: number, y: number, type: Text.Type, more: Shape[1],
 ): void {
-  const [size, , , style] = type
-  const shape = (x: number, y: number): Shape => [
-    'text', { x, y, 'font-size': size, ...style, ...more }, text, type,
-  ]
-  const { left, right, top } = extentOf(shape(x, y), type)
-  const shift = Math.max(2 - left, 0) || Math.min(width - 2 - right, 0)
-  texts.push(shape(x + shift, y + Math.max(-top, 0)))
+  Text.write(scene, text, x, y, type, more)
+  keepInside(scene, scene.texts.at(-1)!)
+}
+
+/** Moves a text that would leave the card. */
+export function keepInside({ width }: Scene, text: Shape): void {
+  const { left, right, top } = extentOf(text, text[3]!)
+  move(text, Math.max(2 - left, 0) || Math.min(width - 2 - right, 0), Math.max(-top, 0))
+}
+
+function move([, place]: Shape, across: number, down = 0): void {
+  place['x'] = (place['x'] as number) + across
+  place['y'] = (place['y'] as number) + down
 }
