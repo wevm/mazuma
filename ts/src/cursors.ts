@@ -58,7 +58,7 @@ const lineOf =
   }
 
 /** Draws a line through the plot. It is the usual sign of lines. */
-export const lineCursor: Cursor = /* @__PURE__ */ lineOf(false)
+export const lineCursor: Cursor = /*#__PURE__*/ lineOf(false)
 
 /** Draws a line in both directions. */
-export const crossCursor: Cursor = /* @__PURE__ */ lineOf(true)
+export const crossCursor: Cursor = /*#__PURE__*/ lineOf(true)

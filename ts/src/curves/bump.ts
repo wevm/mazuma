@@ -16,6 +16,6 @@ const bump =
       .join('')
 
 /** Draws a line that is level at each point. */
-export const bumpX: Curve = /* @__PURE__ */ bump(true)
+export const bumpX: Curve = /*#__PURE__*/ bump(true)
 /** Draws a line that is upright at each point. */
-export const bumpY: Curve = /* @__PURE__ */ bump(false)
+export const bumpY: Curve = /*#__PURE__*/ bump(false)

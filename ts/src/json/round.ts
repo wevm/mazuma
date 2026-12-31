@@ -1,7 +1,7 @@
 /** @module Charts without straight axes in chart files. */
 import type { Chart, Part } from '../chart.js'
 import { centered } from '../centered.js'
-import type { Row, Theme } from '../internal/types.js'
+import type { Row } from '../internal/types.js'
 import { layered } from '../layered.js'
 import { linear } from '../scales/linear.js'
 import { unlabeled } from '../unlabeled.js'

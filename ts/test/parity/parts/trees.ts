@@ -10,7 +10,7 @@ import {
   toNumber,
   words,
 } from '../values.js'
-import { toCircle, toLabel, toOptions, toRound } from './pies.js'
+import { toCircle, toOptions, toRound } from './pies.js'
 
 type Node = { children?: Node[]; [key: string]: unknown }
 

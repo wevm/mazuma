@@ -38,7 +38,7 @@ export const panel =
     const { content, cursor, mode = shared, place, trigger } = options
     const { root } = stage
     const board = open(stage, mode, options)
-    const { layer, surface, veil } = board
+    const { layer, surface } = board
     /** The row that is active from the start. */
     let first = options.active
     let active: Active | undefined
@@ -110,7 +110,6 @@ export const panel =
     }
 
     return () => {
-      const { scene } = stage
       const [index, row] = board.target
       const usual = renew(board)
       draw = cursor ?? usual

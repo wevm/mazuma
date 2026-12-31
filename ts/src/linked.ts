@@ -1,6 +1,5 @@
 /** @module Charts that share their position and their range. */
 import type { Part, Stage } from './chart.js'
-import * as Numbers from './internal/numbers.js'
 import { nearest as nearestOf } from './internal/pointer.js'
 import { entriesOf } from './internal/scene.js'
 import type { Scene, Track, Zoomed } from './internal/types.js'

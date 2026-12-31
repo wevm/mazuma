@@ -267,7 +267,7 @@ function convertError(chart: Chart, mark: Mark): Row {
   const isUpright = mark.direction === 'y'
   const base = isUpright ? 'x' : 'y'
   const value = isUpright ? 'y' : 'x'
-  const data = rows.map((row, index) => {
+  const data = rows.map((_, index) => {
     const placed = valueOf(chart, owner, { row: index, value: undefined })
     const own =
       owner.kind === 'bar'

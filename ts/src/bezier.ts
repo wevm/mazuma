@@ -19,7 +19,7 @@ export const bezier =
     return at(y1, y2, low)
   }
 
-export const ease = /* @__PURE__ */ bezier(0.25, 0.1, 0.25, 1)
-export const easeIn = /* @__PURE__ */ bezier(0.42, 0, 1, 1)
-export const easeInOut = /* @__PURE__ */ bezier(0.42, 0, 0.58, 1)
-export const easeOut = /* @__PURE__ */ bezier(0, 0, 0.58, 1)
+export const ease = /*#__PURE__*/ bezier(0.25, 0.1, 0.25, 1)
+export const easeIn = /*#__PURE__*/ bezier(0.42, 0, 1, 1)
+export const easeInOut = /*#__PURE__*/ bezier(0.42, 0, 0.58, 1)
+export const easeOut = /*#__PURE__*/ bezier(0, 0, 0.58, 1)

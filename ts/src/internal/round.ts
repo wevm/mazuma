@@ -1,6 +1,5 @@
 /** @module What the marks without straight axes share: a frame, their parts, and their words. */
 import type { Stage } from '../chart.js'
-import type { Point } from '../curve.js'
 import type { Words } from '../label.js'
 import { formatOf, haloOf, typeOf } from './beside.js'
 import { sizesOf } from './frame.js'

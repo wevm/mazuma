@@ -5,7 +5,7 @@ import * as Numbers from '../internal/numbers.js'
 import type { Scale } from '../internal/types.js'
 import { label, name, read } from './linear.js'
 
-const view = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(8))
+const view = /*#__PURE__*/ new DataView(/* @__PURE__ */ new ArrayBuffer(8))
 
 /**
  * Returns the logarithm to the base 10. Engines disagree about the last digit of `Math.log10`, so

@@ -10,7 +10,6 @@ import {
 } from '@wevm/sanguine'
 import { describe, expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
-import * as Reader from '../test/browser/reader.js'
 import * as Random from '../test/fuzz/random.js'
 import * as Outline from '../test/recharts/outline.js'
 

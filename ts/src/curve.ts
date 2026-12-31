@@ -101,6 +101,6 @@ const stepAt = (share: number): Curve => {
   )
 }
 
-export const step: Curve = /* @__PURE__ */ stepAt(0.5)
-export const stepAfter: Curve = /* @__PURE__ */ stepAt(1)
-export const stepBefore: Curve = /* @__PURE__ */ stepAt(0)
+export const step: Curve = /*#__PURE__*/ stepAt(0.5)
+export const stepAfter: Curve = /*#__PURE__*/ stepAt(1)
+export const stepBefore: Curve = /*#__PURE__*/ stepAt(0)

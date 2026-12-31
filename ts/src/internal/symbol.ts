@@ -19,7 +19,7 @@ export const circle: Symbol = (cx, cy, diameter, style) => [
   { cx, cy, r: diameter / 2, ...style },
 ]
 
-export const square: Symbol = /* @__PURE__ */ outline((area) => {
+export const square: Symbol = /*#__PURE__*/ outline((area) => {
   const r = Math.sqrt(area) / 2
   return [
     [-r, -r],
@@ -29,7 +29,7 @@ export const square: Symbol = /* @__PURE__ */ outline((area) => {
   ]
 })
 
-export const diamond: Symbol = /* @__PURE__ */ outline((area) => {
+export const diamond: Symbol = /*#__PURE__*/ outline((area) => {
   const tangent = Math.sqrt(1 / 3)
   const y = Math.sqrt(area / (tangent * 2))
   return [
@@ -40,7 +40,7 @@ export const diamond: Symbol = /* @__PURE__ */ outline((area) => {
   ]
 })
 
-export const triangle: Symbol = /* @__PURE__ */ outline((area) => {
+export const triangle: Symbol = /*#__PURE__*/ outline((area) => {
   const root = Math.sqrt(3)
   const y = -Math.sqrt(area / (root * 3))
   return [

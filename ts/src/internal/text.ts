@@ -14,14 +14,14 @@ const read =
  * Widths of San Francisco from the space to the tilde. A browser on macOS measured them at 11
  * pixels. The digits of a number have equal widths.
  */
-export const regular = /* @__PURE__ */ read(
+export const regular = /*#__PURE__*/ read(
   '7z8tdfhohopvjx8fasasdaho8fda8f8nhohohohohohohohohoho8f8fhohohoefpoiwifk2kcgqg2kwks7lf4ihfy' +
     'ogksllhtllibhvhskniwr2j1idikas8nashofbe2fih8fph8g1a8h3gi7170f977ocgdglh4h3b0ega9gdf8loeqf9' +
     'f5as7dasho',
 )
 
 /** The same widths for semibold and bold text, at 17 pixels. */
-export const semibold = /* @__PURE__ */ read(
+export const semibold = /*#__PURE__*/ read(
   '6o8se9hkhkr1jo8hasascnhk8hcn8h8bhtd2gthihzhbhvgbi2hv8h8hhkhkhkedozj4i8jnjvgcfokako7offijfk' +
     'o6kel0hnl0i7hphek7iwqyj3ihhyas8bashkf9d7fch2fdh2fqaagwgg6w6wfg74omgbg9gxgxb2edaegbf4m6ewfe' +
     'esas78ashk',

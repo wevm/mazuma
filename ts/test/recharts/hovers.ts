@@ -77,7 +77,7 @@ export function compare(
   ])
   const isIn = (number: number, all: readonly number[]) =>
     all.some((other) => Math.abs(other - number) < 0.06)
-  const { text, title = '', values = [] } = hover
+  const { text, values = [] } = hover
   if (text) {
     const [first = ''] = active.title.split(' #')
     const isRow = first !== '' && text.includes(first)

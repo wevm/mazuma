@@ -218,7 +218,7 @@ const percentOf: Numbers.Format = (value, places = 0) =>
   Numbers.fixed(value * 100, Math.max(places - 2, 0), '%')
 
 /** Adds up the values of every field, such as `y: ['card', 'bank']`. */
-export const together: Stack = /* @__PURE__ */ stack({ name: 'stack' })
+export const together: Stack = /*#__PURE__*/ stack({ name: 'stack' })
 
 /** Places the series of `fill` beside each other. */
-export const apart: Stack = /* @__PURE__ */ stack({ isStacked: false })
+export const apart: Stack = /*#__PURE__*/ stack({ isStacked: false })

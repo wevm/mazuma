@@ -41,7 +41,7 @@ const show =
   }
 
 /** Shows the average of the positions. A stack counts as one value. */
-export const average: Summary = /* @__PURE__ */ show('Average', (scene) => {
+export const average: Summary = /*#__PURE__*/ show('Average', (scene) => {
   const value =
     sum(entriesOf(scene)) / new Set(mainOf(scene).map(({ at }) => at)).size
   // Decimals add nothing to a key number with four digits or more.
@@ -49,12 +49,12 @@ export const average: Summary = /* @__PURE__ */ show('Average', (scene) => {
 })
 
 /** Shows the values at the last position, with its name. */
-export const last: Summary = /* @__PURE__ */ show(undefined, (scene) => {
+export const last: Summary = /*#__PURE__*/ show(undefined, (scene) => {
   const end = endOf(scene)
   return sum(mainOf(scene).filter((entry) => entry.at === end))
 })
 
 /** Shows the sum of all values. */
-export const total: Summary = /* @__PURE__ */ show('Total', (scene) =>
+export const total: Summary = /*#__PURE__*/ show('Total', (scene) =>
   sum(entriesOf(scene)),
 )

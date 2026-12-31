@@ -35,30 +35,30 @@ export declare namespace Motion {
   }
 }
 
-export const Arrows = /* @__PURE__ */ asPart<object>(arrows)
+export const Arrows = /*#__PURE__*/ asPart<object>(arrows)
 /**
  * Lets a reader open the branches of a tree. `by` is the object from `drill()` that the mark also
  * has. An app keeps it between two renders, such as with `useState(() => drill())`.
  */
-export const Drill = /* @__PURE__ */ asPart(
+export const Drill = /*#__PURE__*/ asPart(
   ({ by }: { readonly by: Open & Part }) => by,
 )
-export const Events = /* @__PURE__ */ asPart(events)
+export const Events = /*#__PURE__*/ asPart(events)
 /** Lets a reader change the range of `zoom`. It comes after a tooltip, and before `<Keys>`. */
-export const Explore = /* @__PURE__ */ asPart(
+export const Explore = /*#__PURE__*/ asPart(
   ({ controls = [], ...options }: Explore.Props) => explore(controls, options),
 )
-export const KeepColors = /* @__PURE__ */ asPart<object>(keepColors)
-export const Keys = /* @__PURE__ */ asPart<object>(keys)
+export const KeepColors = /*#__PURE__*/ asPart<object>(keepColors)
+export const Keys = /*#__PURE__*/ asPart<object>(keys)
 /** Shares the position and the range with a group. It follows the other parts. */
-export const Linked = /* @__PURE__ */ asPart(
+export const Linked = /*#__PURE__*/ asPart(
   ({ group, ...options }: Linked.Props) => linked(group, options),
 )
 /** Moves the marks. It follows `<Explore>`. */
-export const Motion = /* @__PURE__ */ asPart(
+export const Motion = /*#__PURE__*/ asPart(
   ({ rowKey, ...options }: Motion.Props) => motion({ ...options, key: rowKey }),
 )
-export const Names = /* @__PURE__ */ asPart(names)
-export const Panel = /* @__PURE__ */ asPart(panel)
-export const RuleCursor = /* @__PURE__ */ asPart<object>(ruleCursor)
-export const Tooltip = /* @__PURE__ */ asPart<object>(tooltip)
+export const Names = /*#__PURE__*/ asPart(names)
+export const Panel = /*#__PURE__*/ asPart(panel)
+export const RuleCursor = /*#__PURE__*/ asPart<object>(ruleCursor)
+export const Tooltip = /*#__PURE__*/ asPart<object>(tooltip)

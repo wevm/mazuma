@@ -6,7 +6,7 @@ import type { Symbol } from './internal/types.js'
 export { circle, diamond, square, triangle } from './internal/symbol.js'
 
 /** Two bars that cross. */
-export const plus: Symbol = /* @__PURE__ */ outline((area) => {
+export const plus: Symbol = /*#__PURE__*/ outline((area) => {
   const r = Math.sqrt(area / 5) / 2
   const far = 3 * r
   return [
@@ -26,7 +26,7 @@ export const plus: Symbol = /* @__PURE__ */ outline((area) => {
 })
 
 /** A star with five points. */
-export const star: Symbol = /* @__PURE__ */ outline((area) => {
+export const star: Symbol = /*#__PURE__*/ outline((area) => {
   // The area of a star with a radius of one, and the ratio of its two radii.
   const r = Math.sqrt(area * 0.8908130915292852)
   const ratio = Math.sin(Math.PI / 10) / Math.sin((7 * Math.PI) / 10)
@@ -38,7 +38,7 @@ export const star: Symbol = /* @__PURE__ */ outline((area) => {
 })
 
 /** Three arms, as in the letter Y. */
-export const wye: Symbol = /* @__PURE__ */ outline((area) => {
+export const wye: Symbol = /*#__PURE__*/ outline((area) => {
   const k = 1 / Math.sqrt(12)
   const r = Math.sqrt(area / ((k / 2 + 1) * 3))
   const [x, y] = [r / 2, r * k]

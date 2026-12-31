@@ -52,7 +52,7 @@ function Fill(): React.ReactNode {
 }
 
 /** Draws elements of an app in place of the shapes of a mark. They can have state and events. */
-export const Shaped = /* @__PURE__ */ asMark(
+export const Shaped = /*#__PURE__*/ asMark(
   ({ by, children }: Shaped.Props): Mark =>
     (scene) => {
       const drawings = marksOf(read(children).marks).map((mark) => {

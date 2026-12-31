@@ -45,6 +45,6 @@ const draw = (points: readonly Point[], isUpright: boolean): string => {
 }
 
 /** Draws a smooth line through the points. It can pass a peak of the data. */
-export const natural: Curve = /* @__PURE__ */ Object.assign(draw, {
+export const natural: Curve = /*#__PURE__*/ Object.assign(draw, {
   isWhole: true,
 })

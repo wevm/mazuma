@@ -6,7 +6,6 @@ import {
   day,
   type Generator,
   isRare,
-  type Json,
   type Part,
   sizeOf,
   toFrame,

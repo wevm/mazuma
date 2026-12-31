@@ -139,7 +139,7 @@ const drags =
   }
 
 /** Enlarges the area of a drag. With Shift, the drag moves the range. */
-export const drag: Explorer.Control = /* @__PURE__ */ drags(false)
+export const drag: Explorer.Control = /*#__PURE__*/ drags(false)
 
 /** Moves the range with a drag. With Shift, the drag enlarges its area. */
-export const pan: Explorer.Control = /* @__PURE__ */ drags(true)
+export const pan: Explorer.Control = /*#__PURE__*/ drags(true)

@@ -36,7 +36,7 @@ const first = (points: readonly Point[]): Point =>
   between(points[0]!, points[1]!, 1 / 6)
 
 /** Draws a smooth line between the first point and the last one. */
-export const basis: Curve = /* @__PURE__ */ Object.assign(
+export const basis: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[], isUpright: boolean) =>
     points[2]
       ? write('M', points[0]!) +
@@ -54,7 +54,7 @@ export const basis: Curve = /* @__PURE__ */ Object.assign(
 )
 
 /** Draws a smooth line around its points, back to its start. */
-export const basisClosed: Curve = /* @__PURE__ */ Object.assign(
+export const basisClosed: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[], isUpright: boolean) =>
     points[2]
       ? `${write('M', means(points)[0]!)}${spline(around(points))}Z`
@@ -67,7 +67,7 @@ export const basisClosed: Curve = /* @__PURE__ */ Object.assign(
 )
 
 /** Draws a smooth line without its two ends. Two points have no line. */
-export const basisOpen: Curve = /* @__PURE__ */ Object.assign(
+export const basisOpen: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[]) =>
     points[2] ? write('M', means(points)[0]!) + spline(points.slice(1)) : '',
   { ends: means, isWhole: true },

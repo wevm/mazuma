@@ -1,7 +1,7 @@
 /** @module Shapes with names and numbers, so that two drawings of a chart can pair them. */
 import type { Own } from './drawn.js'
 import * as Numbers from './numbers.js'
-import { entriesOf, everyOf } from './scene.js'
+import { entriesOf } from './scene.js'
 import type { Entry, Rect, Row, Scene, Shape } from './types.js'
 
 /** The field that names a row, or a function that does from the row and its place in the data. */

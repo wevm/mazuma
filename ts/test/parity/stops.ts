@@ -76,7 +76,7 @@ const isRead = ({ type, x, x1, x2, y, y1, y2 }: Json) =>
 function readTypescript(chart: Json, isShared: boolean) {
   const own = fromJson(chart)
   const scene = place(own, own.width ?? 640)
-  const { shapes, sources } = scene
+  const { shapes } = scene
   const { axis, cursor, order } = (chart['tooltip'] ?? {}) as {
     readonly axis?: string
     readonly cursor?: string | false

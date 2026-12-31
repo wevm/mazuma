@@ -1,6 +1,4 @@
 /** @module A chart on its way to a picture. Each part of a chart reads it, and adds to it. */
-import type { Chart } from '../chart.js'
-import type { Format } from './numbers.js'
 import type { Entry, Scene, Track } from './types.js'
 
 /** Returns whether an axis measures values. An axis with positions alone does not. */
