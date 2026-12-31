@@ -117,6 +117,49 @@ jobs:
         env:
           FUZZ_RUNS: 20000
 
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Blood
+        uses: ./.github/actions/setup-blood
+
+      - name: Install Bun
+        uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
+        with:
+          bun-version: 1.4.4
+
+      # Vitest runs in Node.
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Check types
+        run: bun run --cwd ts check:types
+
+      - name: Install browsers
+        run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+
+      - name: Build
+        run: bun run build
+
+      # The core draws each random chart too, and the two texts must have the same bytes.
+      - name: Test
+        run: ./node_modules/.bin/vitest run --project typescript --project typescript-browser
+        env:
+          FUZZ_RUNS: 40000
+
   uphill:
     name: Uphill
     permissions:
