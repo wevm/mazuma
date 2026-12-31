@@ -281,8 +281,10 @@ priv fn read_arc(r: sanguine.reader.Reader) -> Arc fails { sanguine.Error } {
         .Some(.Str { value: name }) => { outer = .Some(name.clone()) }
         .Some(_) => { fail r.refuse("outer", "expected a share of the radius, or a field") }
     }
+    let circle = read_circle(r)?
+    if outer.is_none() { check_rim(r, circle)? }
     Arc {
-        circle: read_circle(r)?, value: read_field(r, "value")?, weight: r.text("weight")?, outer,
+        circle, value: read_field(r, "value")?, weight: r.text("weight")?, outer,
         gap: r.number("gap", 0.0, 90.0)?, radius: r.number("radius", 0.0, PX_MAX)?,
         is_sorted: r.flag("sort")? ?? false,
     }

@@ -103,6 +103,8 @@ test "an inner radius past the rim of two axes fails with its place" {
     }
     let ring = r#"{"type":"tree","layout":"sunburst","inner":1.2}"#
     check_refusal("[{\"name\":\"a\",\"value\":1}]", ring, "marks[0].inner")
+    let pie = r#"{"type":"arc","value":"v","inner":1.5}"#
+    check_refusal("[{\"n\":\"a\",\"v\":1}]", pie, "marks[0].inner")
 }
 
 test "a tree beside another mark has the colors of its own names" {

@@ -61,7 +61,7 @@ priv fn read_sizes(r: sanguine.reader.Reader, mut axis: Axis) fails { sanguine.E
     }
     axis.size = r.number("size", 0.0, PX_MAX)?
     if sanguine.edition.IS_SMALL { return }
-    axis.tick_step = r.number("tick_step", 1e-100, 1e100)?
+    axis.tick_step = r.number("tick_step", 1e-100, sanguine.table.NUMBER_MAX)?
     if r.number("every", 1.0, 1000.0)? is .Some(count) { axis.every = .Some(count.to_u64()) }
     assert axis.exponent > 0.0
 }
@@ -138,7 +138,7 @@ priv fn read_end(
             let own = sanguine.reader.Reader.open(value, r.place("domain"), "add times")?
             .Data {
                 times: own.number("times", -1e6, 1e6)? ?? 1.0,
-                add: own.number("add", -1e100, 1e100)? ?? 0.0,
+                add: own.number("add", -sanguine.table.NUMBER_MAX, sanguine.table.NUMBER_MAX)? ?? 0.0,
             }
         }
         _ => { fail r.refuse("domain", kinds) }
