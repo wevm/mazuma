@@ -1,5 +1,5 @@
 /** @module The types of a chart. They name each other, so they share one file. */
-import type { Curve } from '../curve.js'
+import type { Curve, Point } from '../curve.js'
 import type { Format } from './numbers.js'
 
 /** A value of the data. A missing value is `null` or `undefined`. Only `time` reads a `Date`. */
@@ -325,6 +325,130 @@ export type Round = {
   readonly stops: readonly Stop[]
 }
 
+/** The part of a circle that a mark fills. */
+export type Circle = {
+  /** Two shares of the plot, such as `[0.5, 1]`. Without it, the part fills the plot. */
+  readonly center?: readonly [x: number, y: number] | undefined
+  /** Degrees against the clock from the right. @default a whole circle after `start` */
+  readonly end?: number | undefined
+  /** The hole, as a share of the radius. @default 0 */
+  readonly inner?: number | undefined
+  /** The rim, as a share of the radius. @default 1 */
+  readonly outer?: number | undefined
+  /** @default 90 */
+  readonly start?: number | undefined
+}
+
+/** A part of a ring in pixels. */
+export type Slice = {
+  readonly center: Point
+  readonly end: number
+  readonly inner: number
+  readonly outer: number
+  readonly start: number
+}
+
+/** How values become places on a circle. */
+export type Wheel = Slice & {
+  readonly angle: Track
+  /** The axes that name bars. A line alone starts at the first end of an open circle. */
+  readonly bars: ReadonlySet<Track>
+  readonly radius: Track
+}
+
+/** One part of a whole. */
+export type Part = {
+  /** Its row of the data. */
+  readonly cells?: Row
+  readonly name: string
+  /** Its place in the data, from 0. */
+  readonly row: number
+  readonly series: number
+  /** Its share of the whole, from 0 to 1. */
+  readonly share: number
+  readonly value: number
+}
+
+/** A part with the place of its middle, and with its shape. */
+export type Item = Part & { readonly at: Point; readonly shape?: number | undefined }
+
+/** The items of one mark, for a reader who points at them. */
+export type Group = {
+  readonly format?: Format | undefined
+  /** Whether the items have a share of a whole. */
+  readonly hasShare?: boolean | undefined
+  readonly items: readonly Item[]
+  /** The word for their values. */
+  readonly name: string
+}
+
+/** A node on its way to a shape. */
+export type Node = {
+  readonly children: Node[]
+  readonly depth: number
+  /** The words that decide its color, when a field does. */
+  readonly group: string
+  readonly name: string
+  readonly parent: Node | undefined
+  /** Its place among its siblings. */
+  readonly place: number
+  /** Its place in the order of the data, from 0. */
+  readonly row: number
+  readonly series: number
+  /** Its value, or the sum of its children. */
+  value: number
+}
+
+/** Remembers the open branch, and writes the way to it above the marks. */
+export type Drill = {
+  /** The names above the marks, with the branches that they open. */
+  doors: (readonly [box: Rect, node: Node])[]
+  readonly draw: (scene: Scene, open: Node) => void
+  /** The nodes with a shape, in the order of their drawing. */
+  nodes: readonly Node[]
+  /** The open branch, as a place in each list. */
+  root: readonly number[]
+}
+
+/** What the round marks of one chart share. */
+export type Disc = {
+  /** Returns the space of a circle, without the labels around it. */
+  area?: (plot: Rect) => Rect
+  /** The center and the largest radius of the circles. */
+  center?: readonly [x: number, y: number, radius: number]
+  /** The circle of the first mark with one. */
+  circle?: Circle
+  /** The open branch of a tree. */
+  drill?: Drill
+  /** The first slice of the first pie. */
+  first?: Slice | undefined
+  groups: readonly Group[]
+  /** The height of each mark, for the width of the plot. */
+  heights: ((width: number) => number)[]
+  /** Whether the last item meets the first one. */
+  isChain?: boolean
+  /** Whether the other shapes stay as they are while one is active, as in a treemap. */
+  isPlain?: boolean
+  /** Whether the first pie has a hole with space for the key number. */
+  isOpen?: boolean
+  /** Whether a reader points at one value, and not at each one of an angle or of a radius. */
+  isSingle?: boolean | undefined
+  /** Whether a pie has no labels, so that a legend names its slices. */
+  isUnnamed?: boolean
+  /** Lines below every mark. */
+  readonly lines: Shape[]
+  /** The width of the words beside a circle. */
+  side?: number
+  /** The sum of the first pie with values. */
+  total?: number
+  /** The axes that name bars, in a chart with polar axes. */
+  bars?: Set<Track>
+  /** The polar axes in pixels. */
+  wheel?: Wheel
+  /** The parts that the key number counts. */
+  whole?: Source
+}
+
 /** The two axes of a mark, and its values. */
 export type Source = [
   base: Track,
@@ -526,6 +650,8 @@ export type Sides = Record<Side, number>
 export type Scene = {
   readonly axes?: Readonly<Record<string, Axis | undefined>> | undefined
   readonly data: readonly Row[]
+  /** What the marks without straight axes share. */
+  disc?: Disc
   /** The space of the legend below the axis. */
   below: number
   /**
@@ -578,6 +704,8 @@ export type Scene = {
   offsets?: Map<number, Offset & { readonly stack?: string | undefined }>
   /** The area of the marks. */
   plot: Rect
+  /** The frame of polar axes. It keeps its place beside a mark that brings another one. */
+  readonly polar?: Frame | undefined
   /** Changes what a key of the slider does. */
   press?: (event: KeyboardEvent) => void
   /** Space past the bars for their labels. Only the frame of `axes` reads it. */
