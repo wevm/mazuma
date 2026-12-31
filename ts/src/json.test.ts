@@ -1,11 +1,12 @@
-import { render as core } from '@wevm/sanguine'
-import { expect, test } from 'vitest'
-import * as Charts from '../../test/charts.js'
-import * as Oracle from '../../test/parity/oracle.js'
-import { parts } from '../../test/parity/parts.js'
-import type { Json } from '../../test/parity/values.js'
-import theme from '../../test/theme.json' with { type: 'json' }
-import { fromJson, line, render, time } from '../../test/typescript.js'
+import { line, render, time } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import * as Charts from '../test/charts.js'
+import { render as core } from '../test/oracle.js'
+import * as Oracle from '../test/parity/oracle.js'
+import { parts } from '../test/parity/parts.js'
+import type { Json } from '../test/parity/values.js'
+import theme from '../test/theme.json' with { type: 'json' }
 
 test.for(Charts.cases)('the shared chart $name has the same bytes as the one of the core', (item) => {
   const chart = Charts.read(item) as Json

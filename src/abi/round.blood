@@ -1,0 +1,54 @@
+/// The same three outputs for charts without straight axes.
+namespace sanguine.abi
+
+priv fn write_round(
+    chart: sanguine.round.Chart, output: u32, look: sanguine.svg.Appearance,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let theme = sanguine.theme_of(chart.base)?
+    match output {
+        sanguine.host.OUTPUT_SCENE => write_round_scene(sanguine.round.arrange(chart, theme)?),
+        sanguine.host.OUTPUT_TOOLTIP => write_round_tooltip(chart, theme)?,
+        _ => sanguine.round.draw(chart, theme, look)?,
+    }
+}
+
+priv fn write_round_tooltip(
+    chart: sanguine.round.Chart, theme: sanguine.theme.Theme,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scene = sanguine.round.explore(chart, theme)?
+    let .Some(probe) = scene.base.probe else { return sanguine.host.nothing() }
+    let drawing = sanguine.round.draw_scene(theme, scene)
+    let places: Vec<f64> = []
+    for i in 0..scene.items.len() {
+        // A loop has a point at each value, and no line to follow between two of them.
+        let is_loop = scene.items[i] is .Plain(.Path(_))
+        places.push(if is_loop { 0.0 } else { sanguine.host.place_of(drawing, i) })
+    }
+    assert places.len() == scene.items.len()
+    let circle = describe_circle(chart, scene).to_str() ?? ""
+    sanguine.host.write_reading(.{ probe: probe.clone(), places, circle })
+}
+
+/// Writes how a pointer finds a stop.
+priv fn describe_circle(
+    chart: sanguine.round.Chart, scene: sanguine.round.Scene,
+) -> std.bytes.Bytes {
+    let w = sanguine.host.Writer.new()
+    w.open('{')
+    w.word("aim", match scene.aim {
+        .Angle => "angle",
+        .Radius => "radius",
+        .Shape => "shape",
+    })
+    let is_chain = chart.polar.is_some()
+    for mark in chart.marks { if mark.shape is .Arc(_) | .Funnel(_) { is_chain = true } }
+    w.pair("chain", if is_chain { 1.0 } else { 0.0 })
+    if scene.rings.len() > 1 {
+        w.key("rings")
+        sanguine.host.write_pixels(mut w, [count.to_f64() for count in scene.rings])
+    }
+    w.key("center")
+    sanguine.host.write_pixels(mut w, [scene.center.x, scene.center.y, scene.reach])
+    w.close('}')
+    w.finish()
+}

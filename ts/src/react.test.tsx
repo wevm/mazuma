@@ -1,21 +1,20 @@
 import * as path from 'node:path'
+import { bar } from '@wevm/sanguine'
+import { Chart } from '@wevm/sanguine/react'
 import { renderToString } from 'react-dom/server'
-import { beforeAll, describe, expect } from 'vitest'
-import * as Browsers from '../../test/browsers.js'
-import * as Bundle from '../../test/bundle.js'
-import * as Bytes from '../../test/bytes.js'
-import { root } from '../../test/package.js'
-import { Goals } from '../../test/react/typescript/goals.js'
-import { Revenue } from '../../test/react/typescript/revenue.js'
-import { bar } from '../../test/typescript.js'
-import { Chart } from '../../test/typescript_react.js'
+import { beforeAll, describe, expect } from 'vite-plus/test'
+import * as Browsers from '../test/browsers.js'
+import * as Bundle from '../test/bundle.js'
+import * as Bytes from '../test/bytes.js'
+import { Goals } from '../test/react/goals.js'
+import { Revenue } from '../test/react/revenue.js'
 
 const { test } = Browsers
 
 let script = ''
 beforeAll(async () => {
-  const file = path.join(root, 'test/react/typescript/client.tsx')
-  const bundle = await Bundle.bundle({ file, name: 'react-typescript' })
+  const file = path.join(import.meta.dirname, '../test/react/client.tsx')
+  const bundle = await Bundle.bundle({ file, name: 'react' })
   script = `import ${JSON.stringify(bundle.path)}`
 })
 
@@ -105,7 +104,7 @@ describe.each(Browsers.names)('%s', (browser) => {
 
 test('the component brings no picture of a server and no unused part to a browser', () => {
   const measure = (names: string) =>
-    Bytes.measure(`import { ${names} } from '#sanguine/react'\nglobalThis.app = [${names}]`, [
+    Bytes.measure(`import { ${names} } from '@wevm/sanguine/react'\nglobalThis.app = [${names}]`, [
       'react', 'react-dom', 'react/jsx-runtime',
     ])
   const { gzip, modules } = measure('Bar, Chart')

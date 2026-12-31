@@ -53,9 +53,9 @@ const files = tracked.output
   .map((file) => ({ file, ...Source.read(fs.readFileSync(file, 'utf8')) }))
 const manifests = new Set(['package.blood', 'workspace.blood'])
 const sources = files.filter((entry) => !manifests.has(path.basename(entry.file)))
-// Tests and their tools lie in `*_tests.blood`, in `testing.blood`, and below `test/`.
+// Tests and their tools lie in `*_tests.blood`, in `testing.blood`, and in `src/testing/`.
 // No build contains them.
-const tools = /^test\/|(_tests|\/testing)\.blood$/
+const tools = /^src\/testing\/|(_tests|\/testing)\.blood$/
 const production = sources.filter((entry) => !tools.test(entry.file))
 
 // Lint findings, by file.

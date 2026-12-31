@@ -34,7 +34,7 @@ export function bundleOf(options: bundleOf.Options = {}): string {
   const kinds = marks.map((mark) => mark.split('(')[0]!)
   const names = new Set(['mount', ...imports, ...parts, ...kinds])
   const calls = parts.map((part) => `${part}()`).join(', ')
-  return `import { ${[...names].sort().join(', ')} } from '#sanguine'
+  return `import { ${[...names].sort().join(', ')} } from '@wevm/sanguine'
     const marks = [${marks.join(', ')}]
     mount(document.body, { ${chart} data: ${data}, marks, parts: [${calls}] })`
 }

@@ -1,9 +1,7 @@
 // What a part reads from charts without straight axes, without a page.
 
-import { expect, test } from 'vitest'
-import {
-  type Mark, polar, polarBar, polarLine, render, type Scene,
-} from '../../../test/typescript.js'
+import { type Mark, polar, polarBar, polarLine, render, type Scene } from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
 
 const data = [
   { cost: 2, month: 'Jan', sales: 4 },

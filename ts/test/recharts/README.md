@@ -4,15 +4,15 @@
 
 The source is version 3.11.3 of the `recharts` package, with the example files of recharts/recharts at `42fa457`. Chromium drew each example at 900 by 900 pixels without motion, and a script read the positions from the chart. The recording took place on 2026-12-30.
 
-`convert.ts` turns a recording into a chart file with the same data, plot, and axis ranges. `src/layout.test.ts` then pairs each recorded shape with a shape of the drawn SVG. Two shapes match when every coordinate lies within 1 pixel.
+`convert.ts` turns a recording into a chart file with the same data, plot, and axis ranges. `test/blood/layout.test.ts` then pairs each recorded shape with a shape of the drawn SVG. Two shapes match when every coordinate lies within 1 pixel.
 
 The comparison covers positions, also those of error bars. It does not cover labels, axis text, colors, or shapes that an example draws with its own code.
 
 `still.json` holds two examples without a chart: the 13 places of a label around a rectangle, and the seven symbols. The same test compares them.
 
-`src/paint.images/` holds a picture of the marks in 19 examples about paint. The same version of Recharts drew them in Chromium. The recording hid the text, the axes, the gridlines, the legend, and the tooltip. A pointer was at the middle of `CompareTwoLines`, and on the first name in the legend of `DynamicZIndexLineChart`.
+`src/recharts.paint.images/` holds a picture of the marks in 19 examples about paint. The same version of Recharts drew them in Chromium. The recording hid the text, the axes, the gridlines, the legend, and the tooltip. A pointer was at the middle of `CompareTwoLines`, and on the first name in the legend of `DynamicZIndexLineChart`.
 
-`repaint.ts` adds the paint of each example to its converted chart. `src/paint.test.ts` then compares the pictures. A painted pixel needs a pixel of the same color within 1 pixel in the other picture. An example matches when 0.5% of its painted pixels or fewer have none.
+`repaint.ts` adds the paint of each example to its converted chart. `src/recharts.paint.test.ts` then compares the pictures. A painted pixel needs a pixel of the same color within 1 pixel in the other picture. An example matches when 0.5% of its painted pixels or fewer have none.
 
 The pictures cover colors, gradients, patterns, dashes, layers, and custom shapes. They do not cover labels, the look of a legend, the content of a tooltip, or motion.
 
@@ -22,11 +22,11 @@ The pictures cover colors, gradients, patterns, dashes, layers, and custom shape
 
 A script pointed at the middle of each shape and kept the text of the tooltip. It also pressed keys, and it clicked in three examples.
 
-`round_charts.ts` turns a recording into a chart file. Three tests read it.
+`round_charts.ts` turns a recording into a chart file. Four tests read it.
 
-- `src/round/layout.test.ts` pairs the outlines. Two outlines match when each point of one lies within 1 pixel of the other. It also compares the place of each label with the same words, and the marks of a treemap after a click.
-- `src/round/paint.test.ts` compares `paint.images/` with the same limits as above. Pictures with `__active` in their name show a chart after a click or below a pointer.
-- `bindings/ts/src/internal/round.browser.test.ts` points at the same places, presses the same keys, and clicks. It compares the values.
+- `test/blood/round/layout.test.ts` pairs the outlines. Two outlines match when each point of one lies within 1 pixel of the other. It also compares the place of each label with the same words, and the marks of a treemap after a click.
+- `src/recharts.paint.test.ts` compares the pictures in `src/recharts.paint.images/` with the same limits as above. Pictures with `__active` in their name show a chart after a click or below a pointer.
+- `src/around.browser.test.ts` points at the same places and presses the same keys, and `src/round.browser.test.ts` clicks. They compare the values.
 
 These parts have another look or another place, so no test compares them.
 
@@ -44,7 +44,7 @@ A script moved a real mouse in Chromium. It pointed at places in the plot and dr
 
 After each step, the script read the page. It kept the visible rows, the ends of the axes, the place of each mark, and the text of the tooltip.
 
-`gestures.ts` draws the same examples and repeats the steps in Chromium, Firefox, and WebKit. `bindings/ts/src/internal/explore.browser.test.ts` compares the results. The rows, the ends of the axes, and the values of the tooltip are equal. Each mark lies within 1 pixel.
+`gestures.ts` draws the same examples and repeats the steps in Chromium, Firefox, and WebKit. `src/brush.browser.test.ts` compares the results. The rows, the ends of the axes, and the values of the tooltip are equal. Each mark lies within 1 pixel.
 
 These parts come from the test and not from the library.
 
@@ -65,17 +65,18 @@ These parts have no comparison.
 
 A script moved the mouse, waited for a frame, and then pressed a button. In one example it wrote down each call of a function.
 
-`events.ts` and `examples.tsx` draw the same examples. Three tests repeat the steps in the three browsers.
+`events.ts` and `examples.tsx` draw the same examples. Four tests repeat the steps in the three browsers.
 
-- `events.browser.test.tsx` compares each call with its active position and its place in pixels. It also compares the menu of a right click, the bar below a click, the labels beside the active values, and three crosshairs.
-- `legend.browser.test.ts` compares the opacity, the color, and the layer of each series after each step in a legend.
-- `reach.browser.test.ts` compares the tooltip of a chart in a closed shadow tree.
+- `src/events.browser.test.ts` compares each call with its active position and its place in pixels. It also compares the menu of a right click, the bar below a click, and the labels beside the active values.
+- `src/crosshair.browser.test.tsx` compares three crosshairs.
+- `src/names.browser.test.ts` compares the opacity, the color, and the layer of each series after each step in a legend.
+- `src/round.browser.test.ts` compares the tooltip of a chart in a closed shadow tree.
 
 These parts differ.
 
 - The position when a finger touches the screen. Recharts has none before the first move, and Sanguine has it from the start.
 - The order of the lines after a pointer leaves the legend of `DynamicZIndexLineChart`. In Recharts, it depends on the names before. Sanguine returns to the order of the author.
-- The area that answers a pointer. Recharts uses the plot or a shape, and Sanguine the whole card. The tests set `target` of the tooltip to `plot` or `mark`, and the area is then the same.
+- The area that answers a pointer. Recharts uses the plot or a shape, and Sanguine the whole card. The tests set `target` of the panel to `inPlot` or `onMark`, and the area is then the same.
 - A finger in a test is an event of a script, because Firefox and WebKit on a computer have no touch screen.
 
 ## Motion
@@ -86,7 +87,7 @@ A script replaced the clock of the page. It then stopped each motion at eleven m
 
 `moves.ts` draws the same charts with the duration and the easing of each example. A function of the mark replaces a motion that the example writes by itself.
 
-`bindings/ts/src/internal/animation.browser.test.tsx` moves the clock to the same moments in Chromium, Firefox, and WebKit. Each shape lies within 1 pixel in each frame, and its opacity within 0.02.
+`src/motion.recharts.browser.test.ts` moves the clock to the same moments in Chromium, Firefox, and WebKit. Each shape lies within 1 pixel in each frame, and its opacity within 0.02.
 
 These parts differ.
 
@@ -99,7 +100,7 @@ These parts differ.
 
 `hovers.json` holds the words of the tooltip in 83 examples. It has up to 7 places in each chart with straight axes, and 6 places in one radar. In a scatter chart, the pointer is also on three dots.
 
-`hovers.ts` compares the values. `bindings/ts/src/internal/target.browser.test.ts` points at the same places in the three browsers. The values are equal in all examples. `MultiXAxisExample` has one x axis for each line, so its chart sets `axis` of the tooltip.
+`hovers.ts` compares the values. `src/panel.recharts.browser.test.ts` points at the same places in the three browsers. The values are equal in all examples. `MultiXAxisExample` has one x axis for each line, so its chart sets `axis` of the tooltip.
 
 An example with its own tooltip has other words, so the test compares the row. The recorded third value of a scatter chart is not a part of the test, because the converted chart has a diameter in its place.
 
@@ -123,20 +124,13 @@ The count leaves out these parts, because they belong to all charts and not to o
 - The arrow keys in charts with straight axes. No test compares them.
 - The look of the active mark, the tooltip, and the legend. The themes of the two libraries differ.
 
-## TypeScript Package
+## Both Engines
 
-The package in `ts/` runs on the same recordings. These tests lie in `ts/src/`.
-
-- `recharts.test.ts` compares the places of the marks and of the labels, with straight axes and without them. The SVG also has the bytes of the core.
-- `recharts.paint.test.ts` compares the pictures. `typescript_paint.ts` puts the functions of an example around its marks.
-- `panel.recharts.browser.test.ts` and `around.browser.test.ts` compare the tooltips and the keys.
-- `brush.browser.test.ts` repeats the gestures of the five examples.
-- `events.browser.test.ts`, `names.browser.test.ts`, `crosshair.browser.test.tsx`, and `round.browser.test.ts` repeat the events, the clicks, and the shadow tree.
-- `motion.recharts.browser.test.ts` compares the frames of the examples that move.
+The tests in `src/` draw the examples with the TypeScript engine. `recharts.test.ts` also asserts that its SVG has the bytes of the core, so both engines pass or fail together. The two tests in `test/blood/` draw the examples with the command line.
 
 ## Features
 
-This list compares the exports and the public props of Recharts 3.11.3 with Sanguine. A name in the second column is a key of a [chart file](../../docs/chart.md), an export, or a prop of the [web package](../../bindings/ts/README.md).
+This list compares the exports and the public props of Recharts 3.11.3 with Sanguine. A name in the second column is a key of a [chart file](../../../docs/chart.md), an export, or a prop of the [npm package](../../README.md).
 
 ### Equal Features
 
@@ -151,7 +145,7 @@ This list compares the exports and the public props of Recharts 3.11.3 with Sang
 | `type` of a line: linear, natural, monotone, step, basis, bump, cardinal | `curve` |
 | `connectNulls`, `dot`, `strokeDasharray` | `connect`, `points`, `dash` |
 | `barSize`, `maxBarSize`, `barGap`, `barCategoryGap`, `minPointSize`, `background`, `radius` | `size`, `width`, `gap`, `min_length`, `background`, `radius` |
-| `Cell`, `shape` of a mark | The functions `style` and `shape` |
+| `Cell`, `shape` of a mark | `styled` and `shaped` |
 | `Symbols`, `ZAxis` | `symbol`, `size` with `size_range` |
 | `ErrorBar` | `rule` with two ends and a `cap` |
 | `ReferenceLine`, `ReferenceArea`, `ReferenceDot` | `rule`, `rule` or `cell` with two ends, and `dot` |
@@ -162,8 +156,8 @@ This list compares the exports and the public props of Recharts 3.11.3 with Sang
 | `Tooltip`: `shared`, `cursor`, `defaultIndex` | `tooltip` with `mode`, `cursor`, and `active` |
 | `Brush`: `startIndex`, `endIndex`, `onChange`, `onDragEnd` | `zoom` with `brush` and `range`, and `onZoom` |
 | `syncId`, `syncMethod` with index and value | `sync` with `match` |
-| `onClick`, `onContextMenu`, `onTouchMove`, and the other events of a chart and of a mark | `on`, whose `mark` names the shape |
-| `onMouseEnter`, `onMouseLeave`, and `onClick` of a `Legend` | `onLegend`, or `legend` with `focus` |
+| `onClick`, `onContextMenu`, `onTouchMove`, and the other events of a chart and of a mark | `events` with `on`, whose `mark` names the shape |
+| `onMouseEnter`, `onMouseLeave`, and `onClick` of a `Legend` | `names`, or `legend` with `focus` in a chart file |
 | `content` of a `Legend` | `legend: false`, and an element that reads `useSeries` |
 | `axisId`, `trigger`, `position`, and `itemSorter` of a `Tooltip` | `axis`, `trigger`, `place`, and `order` of `tooltip` |
 | `position` of a `ReferenceLine` | `align` |
@@ -175,7 +169,7 @@ This list compares the exports and the public props of Recharts 3.11.3 with Sang
 | `isAnimationActive`, `animationBegin`, `animationDuration`, `animationEasing`, `animateNewValues` | `motion` with `delay`, `enter`, `update`, and `curve` |
 | `onAnimationStart`, `onAnimationEnd` | `onMotion` |
 | `useXAxisInverseDataSnapScale`, `useXAxisInverseTickSnapScale`, and the ones of the y axis | `snap` of `useScale` |
-| `matchByDataKey`, a match by index, an easing function, `animationInterpolateFn`, `AnimationControllerProvider` | `motion.key`, `motion.curve`, the function `motion` of a mark, `motion.clock` |
+| `matchByDataKey`, a match by index, an easing function, `animationInterpolateFn`, `AnimationControllerProvider` | `motion.key`, `motion.curve`, `moved`, `motion.clock` |
 | `useActiveTooltipLabel`, `useActiveTooltipDataPoints`, `useActiveTooltipCoordinate`, `useIsTooltipActive` | `useActive` |
 | `useXAxisScale`, `useYAxisScale`, their inverse, and the ticks | `useScale` with `px`, `invert`, and `ticks` |
 | `usePlotArea`, `useOffset` | `usePlot` |

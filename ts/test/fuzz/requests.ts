@@ -3,7 +3,7 @@
 import * as http from 'node:http'
 import * as net from 'node:net'
 import * as zlib from 'node:zlib'
-import { Handler } from '@wevm/sanguine/server'
+import type { Handler } from '@wevm/sanguine/server'
 import * as Charts from './charts.js'
 import type { Random } from './random.js'
 
@@ -122,11 +122,9 @@ export function send(address: string, input: Input, timeout: number): Promise<Re
   })
 }
 
-const core = Handler.create()
-
-/** Sends a request to a handler in this process. Without one, the core answers. */
+/** Sends a request to a handler in this process. */
 export async function answer(
-  input: Input, handler: Pick<Handler.Handler, 'fetch'> = core,
+  input: Input, handler: Pick<Handler.Handler, 'fetch'>,
 ): Promise<Reply> {
   const { body, method } = input
   const url = `http://localhost${input.path}`

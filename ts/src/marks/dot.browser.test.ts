@@ -1,9 +1,19 @@
-import { expect, test } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
-import * as Reader from '../../../test/browser/reader.js'
 import {
-  axes, bar, type Chart, dot, fromJson, keys, linear, mount, ruleCursor, sizeScale, tooltip,
-} from '../../../test/typescript.js'
+  axes,
+  bar,
+  type Chart,
+  dot,
+  keys,
+  linear,
+  mount,
+  ruleCursor,
+  sizeScale,
+  tooltip,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Reader from '../../test/browser/reader.js'
 
 const parts = [tooltip(), keys()]
 

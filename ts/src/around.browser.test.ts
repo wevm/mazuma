@@ -1,11 +1,11 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import { commands, page, userEvent } from 'vitest/browser'
-import * as Charts from '../../test/browser/charts.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Recordings from '../../test/browser/recordings.js'
-import * as Examples from '../../test/examples.js'
-import { type Chart, events, mount } from '../../test/typescript.js'
-import { open } from '../../test/typescript_file.js'
+import { type Chart, events, mount } from '@wevm/sanguine'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import { commands, page, userEvent } from 'vite-plus/test/browser'
+import * as Charts from '../test/browser/charts.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Recordings from '../test/browser/recordings.js'
+import * as Examples from '../test/examples.js'
+import { open } from '../test/file.js'
 
 /** Shows a chart in its own size, with a part that reads it. */
 function show(chart: Chart) {

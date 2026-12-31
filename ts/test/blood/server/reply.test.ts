@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect } from 'vitest'
-import * as Browsers from '../../test/browsers.js'
-import * as Hosts from '../../test/server/hosts.js'
-import { encode } from '../../test/server/messages.js'
+import { afterAll, beforeAll, describe, expect } from 'vite-plus/test'
+import * as Browsers from '../../browsers.js'
+import * as Hosts from '../../server/hosts.js'
+import { encode } from '../../server/messages.js'
 
 const { test } = Browsers
 const chart = `{"title":"Sales","data":[{"month":"Jan","sales":4},{"month":"Feb","sales":7}],

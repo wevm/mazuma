@@ -1,0 +1,112 @@
+/// What a reader can point at, as JSON. The tests compare it with the tooltip of the TypeScript
+/// engine.
+namespace sanguine.host
+
+/// A chart with its stops, and with the places of its shapes.
+pub struct Reading {
+    pub probe: sanguine.scene.Probe
+    /// The place of the shape of each item in the picture from 1, or 0 without one. The place of a
+    /// line is negative: a point moves along it, and the line stays as it is.
+    pub places: Vec<f64>
+    /// How a pointer finds a stop around a circle, as JSON, or an empty text.
+    pub circle: str = ""
+}
+
+/// Writes the stops of a chart with straight axes. It is `null` when no mark has a value.
+pub fn write_tooltip(
+    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scene = sanguine.layout.explore(chart, theme)?
+    let .Some(probe) = scene.probe else { return nothing() }
+    let drawing = theme.draw(scene)
+    let places: Vec<f64> = []
+    for i in 0..scene.items.len() {
+        let place = place_of(drawing, i)
+        places.push(match scene.items[i] {
+            .Path(_) => -place,
+            .Bar(_) => if probe.veil.is_some() { place } else { 0.0 },
+            _ => place,
+        })
+    }
+    write_reading(.{ probe: probe.clone(), places })
+}
+
+/// Returns the text of a chart without a stop.
+pub fn nothing() -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    out.push_str("null")
+    out
+}
+
+/// Returns the place of the shape of an item from 1, or 0 without one.
+pub fn place_of(drawing: sanguine.theme.Drawing, item: u64) -> f64 {
+    if drawing.places[item] is .Some(at) { (at + 1).to_f64() } else { 0.0 }
+}
+
+pub fn write_reading(reading: Reading) -> std.bytes.Bytes {
+    let probe = reading.probe
+    let w = Writer.new()
+    w.open('{')
+    w.pair("band", probe.band)
+    w.word("cursor", cursor_name(probe.cursor))
+    w.pair("shared", if probe.is_shared { 1.0 } else { 0.0 })
+    w.word("veil", if probe.veil is .Some(area) { outline_of(area) } else { "" })
+    if !reading.circle.is_empty() { w.key("round"); w.json(reading.circle) }
+    w.key("stops")
+    w.open('[')
+    for stop in probe.stops { write_stop(mut w, stop, reading.places) }
+    w.close(']')
+    w.close('}')
+    w.finish()
+}
+
+/// Returns the area that becomes pale, as the outline of a path.
+priv fn outline_of(area: sanguine.scene.Rect) -> str {
+    let out = std.bytes.Bytes.new()
+    push_step(mut out, 'M', area.x)
+    push_step(mut out, ' ', area.y)
+    push_step(mut out, 'H', area.x + area.width)
+    push_step(mut out, 'V', area.y + area.height)
+    push_step(mut out, 'H', area.x)
+    out.to_str() ?? ""
+}
+
+priv fn push_step(mut out: std.bytes.Bytes, command: u8, px: f64) {
+    out.push_byte(command)
+    sanguine.number.push_px(mut out, px)
+}
+
+priv fn cursor_name(cursor: sanguine.chart.Cursor) -> str {
+    match cursor { .Auto | .Hidden => "none", .Band => "band", .Cross => "cross", .Rule => "rule" }
+}
+
+pub fn write_pixels(mut w: Writer, values: [f64]) {
+    w.open('[')
+    for value in values { w.px(value) }
+    w.close(']')
+}
+
+/// Writes a stop as a list, because a chart can have thousands of them.
+priv fn write_stop(mut w: Writer, stop: sanguine.scene.Stop, places: [f64]) {
+    assert !stop.readings.is_empty()
+    w.open('[')
+    w.px(stop.at.x)
+    w.px(stop.at.y)
+    w.text(stop.title)
+    w.text(stop.total ?? "")
+    w.open('[')
+    for reading in stop.readings {
+        w.open('[')
+        w.px(if reading.series is .Some(s) { s.to_f64() } else { -1.0 })
+        w.text(reading.text)
+        w.value(reading.value)
+        w.px(reading.row.to_f64())
+        w.px(reading.at.x)
+        w.px(reading.at.y)
+        w.px(if reading.item is .Some(item) { places[item] } else { 0.0 })
+        if reading.name is .Some(name) { w.text(name) }
+        w.close(']')
+    }
+    w.close(']')
+    w.close(']')
+}

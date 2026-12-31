@@ -1,49 +1,41 @@
 /// The exports of the library.
 namespace sanguine.abi
 
-/// Turns a chart file into one text.
-///
-/// `input` can hold two more parts, and `sanguine.page.read_chart` states their form. `width_px` is
-/// the width of the container for a chart without its own width, or 0. The function writes nothing
-/// when `out` is too small. It keeps nothing between two calls.
+/// Turns a chart file into one text. `output` and `appearance` take the numbers of
+/// `src/host/contract.blood`. The function writes nothing when `out` is too small. It keeps nothing
+/// between two calls.
 @export("sanguine_draw")
 pub fn draw(
-    input: [u8], output: u32, appearance: u32, width_px: f64, mut out: [u8], mut length: u32,
+    input: [u8], output: u32, appearance: u32, mut out: [u8], mut length: u32,
 ) -> u32 {
-    let status = sanguine.page.STATUS_OK
+    let status = sanguine.host.STATUS_OK
     let text = std.bytes.Bytes.new()
-    try { text = write(input, output, appearance, width_px)? } catch {
+    try { text = write(input, output, appearance)? } catch {
         sanguine.Error { path, message } => {
-            sanguine.edition.leave()
-            status = sanguine.page.STATUS_INVALID
-            text = sanguine.page.describe(path, message)
+            status = sanguine.host.STATUS_INVALID
+            text = sanguine.host.describe(path, message)
         }
     }
     // A drawing and a message both have a text.
     assert text.len() > 0
-    sanguine.page.copy_out(text, status, mut out, mut length)
+    sanguine.host.copy_out(text, status, mut out, mut length)
 }
 
 priv fn write(
-    input: [u8], output: u32, appearance: u32, width_px: f64,
+    input: [u8], output: u32, appearance: u32,
 ) -> std.bytes.Bytes fails { sanguine.Error } {
-    let chart = sanguine.page.read_chart(input)?
-    // A page asks the small core for its picture, and for the marks that move.
-    let is_common = output == sanguine.page.OUTPUT_HTML || output == sanguine.page.OUTPUT_MARKS
-    if !is_common { sanguine.edition.leave() }
-    if output == sanguine.page.OUTPUT_ROWS { return chart.data.pack() }
-    if output == sanguine.page.OUTPUT_FRAME && chart.zoom is .Some(zoom) {
-        chart.zoom = .Some(.{ is_moving: true, ..zoom.clone() })
+    let value = sanguine.reader.parse(sanguine.host.read_text(input)?)?
+    let look = sanguine.host.appearance_of(appearance)
+    if sanguine.round.claims(value) {
+        return write_round(sanguine.round.Chart.from_json(value)?, output, look)?
     }
-    let theme = sanguine.page.settle(mut chart, width_px)?
-    let look = sanguine.page.appearance_of(appearance)
+    let chart = sanguine.chart.Chart.from_json(value)?
+    let theme = sanguine.theme_of(chart)?
     match output {
-        sanguine.page.OUTPUT_HTML => sanguine.page.write_page(chart, theme, look, true)?,
-        sanguine.page.OUTPUT_FRAME => sanguine.page.write_page(chart, theme, look, false)?,
-        sanguine.page.OUTPUT_MARKS => sanguine.page.write_marks(chart, theme, look)?,
-        sanguine.page.OUTPUT_SCENE => {
-            sanguine.page.write_scene(sanguine.layout.arrange(chart, theme)?)
+        sanguine.host.OUTPUT_SCENE => {
+            sanguine.host.write_scene(sanguine.layout.arrange(chart, theme)?)
         }
+        sanguine.host.OUTPUT_TOOLTIP => sanguine.host.write_tooltip(chart, theme)?,
         _ => sanguine.draw(chart, theme, look)?,
     }
 }

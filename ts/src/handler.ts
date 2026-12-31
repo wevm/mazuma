@@ -26,7 +26,7 @@ export type Named =
 
 /**
  * Draws a chart, or the text of a chart file, as the bytes of a PNG or a WebP. The function `image`
- * of `@wevm/sanguine-typescript/image` is one.
+ * of `@wevm/sanguine/image` is one.
  */
 export type Image = (
   chart: Chart | string, options: Omit<Route.Want, 'isPreview'>,

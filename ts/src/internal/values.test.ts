@@ -1,7 +1,17 @@
-import { expect, test } from 'vitest'
 import {
-  area, axes, bar, dot, label, level, line, note, render, rule, together,
-} from '../../../test/typescript.js'
+  area,
+  axes,
+  bar,
+  dot,
+  label,
+  level,
+  line,
+  note,
+  render,
+  rule,
+  together,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
 
 const data = [{ month: 'Jan', sales: 4 }, { month: 'Feb', sales: 7 }]
 const place = { x: 'month', y: 'sales' }

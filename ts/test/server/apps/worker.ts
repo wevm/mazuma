@@ -1,9 +1,11 @@
-// A Worker with the handler alone, and an application with its own charts below /charts.
+// A Worker with the handler in TypeScript, and an application with its own charts below /charts.
 
-import { Hono } from 'hono'
 import { bar } from '@wevm/sanguine'
-import { Handler } from '@wevm/sanguine/server'
-import module from '@wevm/sanguine/server.wasm'
+import { image } from '@wevm/sanguine/image'
+import module from '@wevm/sanguine/image.wasm'
+import { fromJson } from '@wevm/sanguine/json'
+import { type Handler as Types, Handler } from '@wevm/sanguine/server'
+import { Hono } from 'hono'
 
 const sales = [
   { month: 'Jan', revenue: 41200, year: 2025 },
@@ -12,10 +14,13 @@ const sales = [
 ]
 const marks = [bar({ x: 'month', y: 'revenue' })]
 
-const plain = Handler.create({ module })
+// A Worker cannot compile the library for pictures at runtime.
+const draw: Types.Image = (chart, options) => image(chart, { ...options, module })
+
+const plain = Handler.create({ image: draw })
 const named = Handler.create({
   charts: {
-    broken: () => ({ data: sales, marks: [bar({ x: 'month', y: 'profit' })] }),
+    broken: () => fromJson({ data: sales, marks: [{ type: 'bar', x: 'month', y: 'profit' }] }),
     // This name is also a payload. The chart of the application comes first.
     eJyrVspNLMouVrKKjq0FABv6BE0: () => ({ data: sales, marks, title: 'First' }),
     monthly: { draw: () => ({ data: sales, marks }), maxAge: 300 },
@@ -24,7 +29,7 @@ const named = Handler.create({
       return { data: sales.filter((row) => row.year === year), marks, title: `Revenue ${year}` }
     },
   },
-  module,
+  image: draw,
 })
 
 const app = new Hono()

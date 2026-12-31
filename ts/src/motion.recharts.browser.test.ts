@@ -1,11 +1,11 @@
 // Compares each frame of the examples of Recharts that move with the frames of this package.
 
-import { describe, expect, test } from 'vitest'
-import * as Reader from '../../test/browser/reader.js'
-import * as Page from '../../test/browser/typescript_motion.js'
-import * as Moves from '../../test/recharts/moves.js'
-import * as Outline from '../../test/recharts/outline.js'
-import * as Sanguine from '../../test/typescript.js'
+import * as Sanguine from '@wevm/sanguine'
+import { describe, expect, test } from 'vite-plus/test'
+import * as Page from '../test/browser/motion.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Moves from '../test/recharts/moves.js'
+import * as Outline from '../test/recharts/outline.js'
 
 /** The largest distance between two shapes, in pixels. */
 const limit = 1

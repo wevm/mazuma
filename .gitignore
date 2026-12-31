@@ -2,4 +2,5 @@
 .uphill
 dist
 node_modules
+*.tgz
 *.wasm

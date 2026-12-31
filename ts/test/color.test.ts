@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 import * as Color from './color.js'
 
 // The pairs of Sharma, Wu, and Dalal find most mistakes in the formula of the distance.

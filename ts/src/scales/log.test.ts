@@ -1,6 +1,6 @@
-import { render as draw } from '@wevm/sanguine'
-import { expect, test } from 'vitest'
-import { bar, line, log, range, render } from '../../../test/typescript.js'
+import { bar, line, log, range, render } from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { render as draw } from '../../test/oracle.js'
 
 const axes = { y: { scale: log } }
 const data = [

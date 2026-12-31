@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Reads some of the shared charts inside a page.
 
-import type { Chart } from '@wevm/sanguine'
+import type { Chart } from '../file.js'
 
 const files = import.meta.glob<Chart>(
   '../charts/{donut,flow,funnel,heatmap,pie,radar,rings,rose,scatter,sunburst,treemap}.json',

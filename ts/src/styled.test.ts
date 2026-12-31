@@ -1,8 +1,20 @@
-import { expect, test } from 'vitest'
 import {
-  bar, cell, colorScale, dot, dots, type Drawn, line, look, type Mark, pattern, render, rule,
-  shaped, styled,
-} from '../../test/typescript.js'
+  bar,
+  cell,
+  colorScale,
+  dot,
+  dots,
+  type Drawn,
+  line,
+  look,
+  type Mark,
+  pattern,
+  render,
+  rule,
+  shaped,
+  styled,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
 
 const data = [
   { month: 'Jan', profit: 12 },

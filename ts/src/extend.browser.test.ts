@@ -1,12 +1,19 @@
 // Each test adds a part to a chart on a page, as the parts for motion, zoom, and events do.
 
-import { expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
-import * as Identity from '../src/internal/identity.js'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  band, bar, type Chart, mount, type Part, type Scale, type Stage, tooltip,
-} from '../../test/typescript.js'
+  band,
+  bar,
+  type Chart,
+  mount,
+  type Part,
+  type Scale,
+  type Stage,
+  tooltip,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
+import * as Identity from '../src/internal/identity.js'
+import * as Reader from '../test/browser/reader.js'
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
 const make = (values: readonly number[]) => ({

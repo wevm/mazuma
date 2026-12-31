@@ -1,11 +1,9 @@
-import { describe, expect, test } from 'vitest'
-import * as Reader from '../../test/browser/reader.js'
-import * as Page from '../../test/browser/typescript_motion.js'
-import * as Random from '../../test/fuzz/random.js'
-import * as Outline from '../../test/recharts/outline.js'
-import {
-  arc, arcLabel, type Chart, funnel, polar, polarArea, treemap, turn,
-} from '../../test/typescript.js'
+import { arc, arcLabel, type Chart, funnel, polar, polarArea, treemap, turn } from '@wevm/sanguine'
+import { describe, expect, test } from 'vite-plus/test'
+import * as Page from '../test/browser/motion.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Random from '../test/fuzz/random.js'
+import * as Outline from '../test/recharts/outline.js'
 
 type Row = { readonly fees: number; readonly way: string }
 

@@ -1,16 +1,18 @@
-import { expect, test } from 'vitest'
-import * as Bytes from '../../test/bytes.js'
-import * as Search from '../../test/fuzz/search.js'
-import * as Requests from '../../test/fuzz/requests.js'
-import * as Charts from '../../test/fuzz/charts.js'
-import type { Random } from '../../test/fuzz/random.js'
-import { parts } from '../../test/parity/parts.js'
-import mistakes from '../../test/mistakes.json' with { type: 'json' }
-import * as Png from '../../test/png.js'
-import { encode } from '../../test/server/messages.js'
-import { bar, fromJson } from '../../test/typescript.js'
-import { image } from '../../test/typescript_image.js'
-import { Handler } from '../../test/typescript_server.js'
+import { bar } from '@wevm/sanguine'
+import { image } from '@wevm/sanguine/image'
+import { fromJson } from '@wevm/sanguine/json'
+import { Handler } from '@wevm/sanguine/server'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import * as Bytes from '../test/bytes.js'
+import * as Charts from '../test/fuzz/charts.js'
+import type { Random } from '../test/fuzz/random.js'
+import * as Requests from '../test/fuzz/requests.js'
+import * as Search from '../test/fuzz/search.js'
+import mistakes from '../test/mistakes.json' with { type: 'json' }
+import { parts } from '../test/parity/parts.js'
+import * as Png from '../test/png.js'
+import * as Hosts from '../test/server/hosts.js'
+import { encode } from '../test/server/messages.js'
 
 const sales = [
   { month: 'Jan', revenue: 41200, year: 2025 },
@@ -20,6 +22,18 @@ const marks = [bar({ x: 'month', y: 'revenue' })]
 const file = { data: sales, marks: [{ type: 'bar', x: 'month', y: 'revenue' }] }
 
 const own = Handler.create({ image })
+
+let core: Hosts.Host
+beforeAll(async () => {
+  core = await Hosts.startNative()
+})
+afterAll(async () => {
+  Requests.close()
+  await core.stop()
+})
+/** Sends a request to the server of the command line. */
+const askCore = (input: Requests.Input) => Requests.send(core.address, input, 10_000)
+
 const payload = 'eJyrVspNLMouVrKKjq0FABv6BE0'
 const { fetch } = Handler.create({
   charts: {
@@ -136,7 +150,7 @@ test.for([
 ] as const)('a limit at %s has the reply of the core', async ([path, more, words]) => {
   const input = { body: JSON.stringify({ ...file, ...more }), method: 'POST', path: '/svg' }
   const reply = await Requests.answer(input, own)
-  expect(reply).toEqual(await Requests.answer(input))
+  expect(reply).toEqual(await askCore(input))
   expect(JSON.parse(reply.body)).toEqual({ message: expect.stringContaining(words), path })
 })
 
@@ -156,7 +170,10 @@ function make(random: Random): Requests.Input {
 
 /** Returns what differs between the reply of the core and the one of this handler. */
 async function check(input: Requests.Input): Promise<string | null> {
-  const [a, b] = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
+  const [a, b] = await Promise.all([askCore(input), Requests.answer(input, own)])
+  // The HTTP layer of the command line refuses a broken escape by itself, as plain text.
+  if (a.head.includes('content-type: text/plain'))
+    return b.status >= 400 ? null : 'only the core refuses'
   for (const key of ['status', 'head', 'body'] as const)
     if (a[key] !== b[key])
       return `${key}: ${[a, b].map((reply) => String(reply[key]).slice(0, 300))}`
@@ -188,7 +205,7 @@ function makeChanged(random: Random): Requests.Input {
 
 /** A chart with several mistakes reports one of them, and the core can meet another one first. */
 async function checkChanged(input: Requests.Input): Promise<string | null> {
-  const replies = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
+  const replies = await Promise.all([askCore(input), Requests.answer(input, own)])
   return replies.every(({ status }) => status === 400) ? null : check(input)
 }
 
@@ -198,10 +215,10 @@ test(`${Search.runs} changed charts have the replies of the core`, { timeout: 0 
 })
 
 test('the rules of a handler add little to the reader of chart files', () => {
-  const chart = Bytes.measure(`import { render } from '#sanguine'
-    import { fromJson } from '#sanguine/json'
+  const chart = Bytes.measure(`import { render } from '@wevm/sanguine'
+    import { fromJson } from '@wevm/sanguine/json'
     globalThis.draw = (file) => render(fromJson(file))`)
-  const { gzip } = Bytes.measure(`import { Handler } from '#sanguine/server'
+  const { gzip } = Bytes.measure(`import { Handler } from '@wevm/sanguine/server'
     globalThis.handler = Handler.create()`)
   expect(gzip - chart.gzip).toBeLessThanOrEqual(4_830)
 })

@@ -1,5 +1,5 @@
 /// Runs the command line in a test. `package.blood` keeps this file out of each build. It lies here
-/// and not below `test/`, because Blood builds no program that another package depends on.
+/// and not in `src/testing/`, because Blood builds no program that another package depends on.
 namespace sanguine.cli
 
 priv struct Served { out: str, exit: u8, file: str = "" }

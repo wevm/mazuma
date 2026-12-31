@@ -3,7 +3,7 @@
 Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,119 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
-> This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet. [A guide](MIGRATION.md) shows how to move from one to the other.
+> npm does not have this package yet.
 
 Each part of a chart is a value that an app imports. A bundler leaves out the other parts, because no module has a side effect. The [core](../README.md) in Blood is the reference: a test compares the SVG of both byte by byte.
 
@@ -11,7 +11,7 @@ Each part of a chart is a value that an app imports. A bundler leaves out the ot
 
 ```ts
 // Draw the revenue of each month, with a tooltip and with keys.
-import { bar, keys, mount, number, tooltip } from '@wevm/sanguine-typescript'
+import { bar, keys, mount, number, tooltip } from '@wevm/sanguine'
 
 const chart = mount(document.querySelector<HTMLElement>('#revenue')!, {
   axes: { y: { format: number('$') } },
@@ -38,7 +38,7 @@ The colors follow the CSS property `color-scheme` of the page. They need `light-
 
 ```ts
 // Draw one bar to the right for each team.
-import { bar, level, mount } from '@wevm/sanguine-typescript'
+import { bar, level, mount } from '@wevm/sanguine'
 
 mount(document.querySelector<HTMLElement>('#teams')!, {
   axes: level({ x: { ticks: 4 } }),
@@ -59,7 +59,7 @@ A chart has one direction. `x` of each mark holds the numbers, and `y` holds the
 
 ```ts
 // Write a line over time as SVG. It needs no browser.
-import { line, render, time } from '@wevm/sanguine-typescript'
+import { line, render, time } from '@wevm/sanguine'
 
 const svg = render({
   axes: { x: { scale: time } },
@@ -81,7 +81,7 @@ const svg = render({
 
 ```ts
 // Write a chart into the page of a server.
-import { bar, renderHtml } from '@wevm/sanguine-typescript'
+import { bar, renderHtml } from '@wevm/sanguine'
 
 export const chart = {
   data: [
@@ -96,7 +96,7 @@ export const html = `<main id="orders" style="width:720px">${renderHtml(chart)}<
 
 ```ts
 // Make the chart of the server respond to a pointer and to keys.
-import { hydrate, keys, tooltip } from '@wevm/sanguine-typescript'
+import { hydrate, keys, tooltip } from '@wevm/sanguine'
 import { chart } from './chart.js'
 
 hydrate(document.querySelector<HTMLElement>('#orders')!, { ...chart, parts: [tooltip(), keys()] })
@@ -110,8 +110,8 @@ hydrate(document.querySelector<HTMLElement>('#orders')!, { ...chart, parts: [too
 
 ```tsx
 // Draw the revenue of each month, with a tooltip and with keys.
-import { number } from '@wevm/sanguine-typescript'
-import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine-typescript/react'
+import { number } from '@wevm/sanguine'
+import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine/react'
 
 export function Revenue() {
   return (
@@ -154,7 +154,7 @@ Other children lie on top of the chart. These hooks work in them, also on a serv
 
 ```tsx
 // Write the active month in the corner of the chart.
-import { useActive } from '@wevm/sanguine-typescript/react'
+import { useActive } from '@wevm/sanguine/react'
 
 export function Month() {
   const active = useActive()
@@ -170,7 +170,7 @@ An element with events needs `pointerEvents: 'auto'` in its style, because the l
 
 ```ts
 // Paint each loss red, and mark the last month with a circle.
-import { bar, render, shaped, styled } from '@wevm/sanguine-typescript'
+import { bar, render, shaped, styled } from '@wevm/sanguine'
 
 const data = [
   { month: 'Jan', profit: 12 },
@@ -201,8 +201,8 @@ In React, `<Styled by={…}>` and `<Shaped by={…}>` stand around the marks. `S
 ```ts
 // Save a chart as a picture for a mail.
 import * as fs from 'node:fs'
-import { bar } from '@wevm/sanguine-typescript'
-import { image } from '@wevm/sanguine-typescript/image'
+import { bar } from '@wevm/sanguine'
+import { image } from '@wevm/sanguine/image'
 
 const chart = {
   data: [
@@ -214,7 +214,14 @@ const chart = {
 fs.writeFileSync('revenue.png', image(chart))
 ```
 
-The core in Blood paints the pixels and the letters. Its file has 303 kB with gzip, and only an app that imports `/image` can load it. The options `appearance`, `format`, `module`, and `scale` are those of [`@wevm/sanguine`](../bindings/ts/README.md#pictures), and a browser waits for `load()` first.
+The core in Blood paints the pixels and the letters. Its file has 287 kB with gzip, and only an app that imports `/image` can load it. A browser waits for `load()` first.
+
+| Option | Purpose |
+|---|---|
+| `appearance` | `light` or `dark`. A picture cannot follow the setting of its reader. The default is `light` |
+| `format` | `png` or `webp`. A WebP is about a quarter smaller, and some programs for mail show PNG only. The default is `png` |
+| `module` | A compiled `image.wasm`, for a host that cannot compile at runtime |
+| `scale` | The pixels for each pixel of the chart, from 0.5 to 4. The default is 2 |
 
 - `image(chart)` sends the shapes to the core, so a chart can hold functions. The shapes have two decimals. The edge of a curve can then differ from the command line in its shade.
 - `image(text)` takes the text of a chart file. The picture has the bytes of the command line.
@@ -223,8 +230,8 @@ The core in Blood paints the pixels and the letters. Its file has 303 kB with gz
 
 ```ts
 // Serve charts with Bun, and print the address of one.
-import { image } from '@wevm/sanguine-typescript/image'
-import { Handler } from '@wevm/sanguine-typescript/server'
+import { image } from '@wevm/sanguine/image'
+import { Handler } from '@wevm/sanguine/server'
 
 const server = Bun.serve({ fetch: Handler.create({ image }).fetch, port: 3000 })
 const file = {
@@ -239,7 +246,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 - `charts` holds the named charts. Their functions return a chart, and `fromJson` reads one from a file.
 - Without `image`, the addresses with `.png` and `.webp` are unknown.
 - `Handler.address` takes a chart file, because an address holds no functions. It returns a promise.
-- A Worker passes the library for pictures: `image: (chart, options) => image(chart, { ...options, module })`. The file is `@wevm/sanguine-typescript/image.wasm`.
+- A Worker passes the library for pictures: `image: (chart, options) => image(chart, { ...options, module })`. The file is `@wevm/sanguine/image.wasm`.
 
 ## Places
 
@@ -251,7 +258,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 
 ```ts
 // Follow each team by its id, and lock the button while the bars move.
-import { bar, label, level, motion, mount } from '@wevm/sanguine-typescript'
+import { bar, label, level, motion, mount } from '@wevm/sanguine'
 
 const button = document.querySelector('button')!
 const toChart = (data: { id: number; points: number; team: string }[]) => ({
@@ -307,7 +314,7 @@ These charts show their final state at once:
 
 ```ts
 // Let the bars fall from the top of the plot.
-import { bar, motion, mount, moved } from '@wevm/sanguine-typescript'
+import { bar, motion, mount, moved } from '@wevm/sanguine'
 
 mount(document.querySelector<HTMLElement>('#rain')!, {
   data: [
@@ -333,7 +340,7 @@ The usual axes have the names below the plot, and the values on its right. `axes
 // Compare the revenue with a goal and with the share of refunds on a second axis.
 import {
   axes, axisTitle, bar, labels, line, look, note, number, render, rule,
-} from '@wevm/sanguine-typescript'
+} from '@wevm/sanguine'
 
 const svg = render({
   axes: axes({
@@ -361,7 +368,7 @@ A dot is one row between two axes. Two axes with numbers make a scatter chart, a
 
 ```ts
 // Compare the weight with the price, and show the votes as the area of each dot.
-import { axes, dot, linear, mount, sizeScale, tooltip } from '@wevm/sanguine-typescript'
+import { axes, dot, linear, mount, sizeScale, tooltip } from '@wevm/sanguine'
 
 mount(document.querySelector<HTMLElement>('#products')!, {
   axes: axes({ x: { scale: linear } }),
@@ -381,7 +388,7 @@ A cell fills the space of its names, as in a heatmap. The names on the left need
 
 ```ts
 // Color each hour of a day by its number of calls.
-import { axes, cell, colorScale, ramp, render } from '@wevm/sanguine-typescript'
+import { axes, cell, colorScale, ramp, render } from '@wevm/sanguine'
 
 const svg = render({
   axes: axes(),
@@ -403,7 +410,7 @@ A cell with `x1` and `x2` reaches from one place to another. Without a place on 
 
 ```ts
 // Write the share of each method inside its bar, and mark the largest value.
-import { bar, label, place, render, template, text } from '@wevm/sanguine-typescript'
+import { bar, label, place, render, template, text } from '@wevm/sanguine'
 
 const svg = render({
   data: [
@@ -439,7 +446,7 @@ A label without `position` leaves the picture when it would cover another text.
 // Show the last weeks of a year, and write the visible part below the chart.
 import {
   brush, drag, explore, keys, line, mount, pinch, resetButton, shortcuts, time, tooltip, wheel, zoom,
-} from '@wevm/sanguine-typescript'
+} from '@wevm/sanguine'
 
 const visits = Array.from({ length: 365 }, (_, day) => ({
   day: new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10),
@@ -572,7 +579,7 @@ When no value lies in the `domain` of an axis, the plot is empty. The handler of
 // Open the orders of a month with a click, and show the largest value first.
 import {
   arrows, bar, byValue, click, events, legend, mount, names, panel,
-} from '@wevm/sanguine-typescript'
+} from '@wevm/sanguine'
 
 mount(document.querySelector<HTMLElement>('#orders')!, {
   data: [
@@ -611,7 +618,7 @@ mount(document.querySelector<HTMLElement>('#orders')!, {
 
 ```ts
 // Write the active month beside the chart, and start with the last one.
-import { events, line, mount, panel } from '@wevm/sanguine-typescript'
+import { events, line, mount, panel } from '@wevm/sanguine'
 
 const reader = events({
   onHover: (active) => {
@@ -637,7 +644,7 @@ reader.select(1)
 
 ```ts
 // Show the price above the volume of the same days.
-import { bar, line, linked, mount, panel } from '@wevm/sanguine-typescript'
+import { bar, line, linked, mount, panel } from '@wevm/sanguine'
 
 const data = [
   { day: '2026-12-01', price: 184, volume: 5200 },
@@ -665,7 +672,7 @@ A chart without straight axes needs no `axes`. Its marks bring their frame, and 
 // Draw a ring with its total in the middle, and with words around it.
 import {
   arc, arcLabel, centered, keys, legend, mount, tooltip, total, unlabeled,
-} from '@wevm/sanguine-typescript'
+} from '@wevm/sanguine'
 
 mount(document.querySelector<HTMLElement>('#fees')!, {
   data: [
@@ -691,7 +698,7 @@ A treemap and a sunburst take nested data. `drill()` opens a branch with a click
 
 ```ts
 // Draw the size of each module, and open a package with a click.
-import { drill, keys, mount, tooltip, treemap, treemapLabel } from '@wevm/sanguine-typescript'
+import { drill, keys, mount, tooltip, treemap, treemapLabel } from '@wevm/sanguine'
 
 const open = drill()
 
@@ -720,7 +727,7 @@ mount(document.querySelector<HTMLElement>('#bundle')!, {
 
 ```ts
 // Compare two products in a radar.
-import { legend, polar, polarArea, render } from '@wevm/sanguine-typescript'
+import { legend, polar, polarArea, render } from '@wevm/sanguine'
 
 const svg = render({
   axes: polar({ y: { domain: [0, 100] } }),
@@ -766,8 +773,8 @@ The last column holds the bytes of a whole chart with the mark, a tooltip, and k
 
 ```ts
 // Draw a chart file of the command line.
-import { mount } from '@wevm/sanguine-typescript'
-import { fromJson } from '@wevm/sanguine-typescript/json'
+import { mount } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
 
 const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
@@ -779,8 +786,8 @@ A file holds no functions, so the second argument takes the ones of an app: `on`
 
 ```ts
 // Hear the active month of a chart file, and draw without a motion.
-import { mount } from '@wevm/sanguine-typescript'
-import { fromJson } from '@wevm/sanguine-typescript/json'
+import { mount } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
 
 const file = {
   data: [

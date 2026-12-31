@@ -1,9 +1,17 @@
-import { expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  bar, type Chart, hydrate, keys, mount, renderHtml, type Stage, styled, tooltip,
-} from '../../test/typescript.js'
+  bar,
+  type Chart,
+  hydrate,
+  keys,
+  mount,
+  renderHtml,
+  type Stage,
+  styled,
+  tooltip,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
+import * as Reader from '../test/browser/reader.js'
 
 const make = (sales: number): Chart => ({
   data: [{ month: 'Jan', sales }, { month: 'Feb', sales: 2 }],

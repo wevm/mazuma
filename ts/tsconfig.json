@@ -1,23 +1,37 @@
 {
+  // Visit https://aka.ms/tsconfig to read more about this file
   "compilerOptions": {
-    "declaration": true,
-    "erasableSyntaxOnly": true,
-    "exactOptionalPropertyTypes": true,
-    "isolatedModules": true,
+    // Environment Settings
+    // See also https://aka.ms/tsconfig/module
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "module": "nodenext",
-    "moduleDetection": "force",
-    "noEmit": true,
-    "noUncheckedIndexedAccess": true,
-    "outDir": "dist",
-    "rootDir": "src",
-    "skipLibCheck": true,
-    "strict": true,
-    "target": "ES2022",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "paths": {
+      "@wevm/sanguine": ["./src/index.ts"],
+      "@wevm/sanguine/*": ["./src/*.ts", "./src/*.tsx"]
+    },
     "types": ["bun"],
-    "verbatimModuleSyntax": true
+
+    // Other Outputs
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Stricter Typechecking Options
+    "erasableSyntaxOnly": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+
+    // Recommended Options
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true
   },
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
-  "include": ["src"]
+  "exclude": ["dist", "node_modules", "test/dist"]
 }

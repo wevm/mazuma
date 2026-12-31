@@ -2,7 +2,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { root } from '../package.js'
+import { output } from '../package.js'
 import * as Random from './random.js'
 
 /** Reads a whole number from the environment. */
@@ -25,7 +25,7 @@ export declare namespace search {
     /** Returns what is wrong with the answer to an input, or `null`. */
     readonly check: (input: input) => Promise<string | null>
     readonly make: (random: Random.Random) => input
-    /** The start of the name of each file in `dist/fuzz`. */
+    /** The start of the name of each file in `test/dist/fuzz`. */
     readonly name: string
     /** Returns a smaller input that still fails. */
     readonly shrink?: ((input: input) => Promise<input>) | undefined
@@ -34,7 +34,7 @@ export declare namespace search {
   }
 }
 
-/** Returns a report for each failure. `dist/fuzz` then holds its input. */
+/** Returns a report for each failure. `test/dist/fuzz` then holds its input. */
 export async function search<input>(options: search.Options<input>): Promise<readonly string[]> {
   const { check, make, name, shrink } = options
   const reports: string[] = []
@@ -46,7 +46,7 @@ export async function search<input>(options: search.Options<input>): Promise<rea
       const problem = await check(input)
       if (!problem) continue
       const smallest = shrink ? await shrink(input) : input
-      const file = path.join(root, 'dist/fuzz', `${name}-seed-${seed}-run-${run}.json`)
+      const file = path.join(output, 'fuzz', `${name}-seed-${seed}-run-${run}.json`)
       fs.mkdirSync(path.dirname(file), { recursive: true })
       fs.writeFileSync(file, `${JSON.stringify(smallest)}\n`)
       const text = JSON.stringify(smallest).slice(0, 600)

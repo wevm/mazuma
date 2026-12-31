@@ -1,7 +1,8 @@
-import * as Core from '@wevm/sanguine'
-import { expect, test } from 'vitest'
-import * as Charts from '../../test/charts.js'
-import { bar, fromJson, layout, line, linear, scaleOf } from '../../test/typescript.js'
+import { bar, layout, line, linear, scaleOf } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import * as Charts from '../test/charts.js'
+import * as Oracle from '../test/oracle.js'
 
 /** The core writes two decimals, so each pixel can differ by half of the last one. */
 const isNear = (own: number, core: number, limit = 0.0051) =>
@@ -9,20 +10,27 @@ const isNear = (own: number, core: number, limit = 0.0051) =>
 
 // These charts have every kind of axis of this version: names, numbers, dates, and turned ones.
 const names = ['monthly', 'daily', 'level', 'lines', 'two-axes', 'time', 'turned', 'vertical-line']
+/** Turns a value of an axis of the core into a pixel. These axes are straight. */
+function toPixel({ domain, names, range, type }: Oracle.Scene['axes'][number], value: unknown) {
+  const at = type === 'category' ? names!.indexOf(value as string) : (value as number)
+  return range[0] + ((at - domain[0]) / (domain[1] - domain[0])) * (range[1] - range[0])
+}
+
 test.for(Charts.pick(names))('the axes of $name have the pixels of the core', (item) => {
   const file = Charts.read(item)
-  const other = Core.layout(file)
+  const other = Oracle.scene(file)
   const scene = layout(fromJson(file))
   const { height, width, x, y } = other.plot
   for (const [i, end] of [x, y, width, height].entries()) isNear(scene.plot[i]!, end)
   for (const axis of other.axes) {
     const own = scaleOf(scene, axis.name)!
-    const core = Core.Scale.create(axis)
-    expect(own.ticks, axis.name).toEqual(core.ticks)
-    for (const [i, end] of core.range.entries()) isNear(own.range[i]!, end)
-    for (const value of core.ticks) {
+    const { range, type } = axis
+    const ticks = type === 'category' ? axis.ticks.map((at) => axis.names![at]!) : axis.ticks
+    expect(own.ticks, axis.name).toEqual(ticks)
+    for (const [i, end] of range.entries()) isNear(own.range[i]!, end)
+    for (const value of ticks) {
       const px = own.px(value)!
-      isNear(px, core.px(value)!, 0.02)
+      isNear(px, toPixel(axis, value), 0.02)
       const back = own.invert(px)
       if (typeof value === 'string') expect(back).toBe(value)
       else expect(Math.abs((back as number) - value)).toBeLessThan(Math.abs(value) * 1e-9 + 1e-9)

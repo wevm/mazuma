@@ -1,8 +1,9 @@
 // Draws a chart with both implementations, and compares the two texts. This file runs in Node and
 // in a page.
 
-import { ChartError, render as draw } from '@wevm/sanguine'
-import { fromJson, render } from '../typescript.js'
+import { render } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { CoreError, render as draw } from '../oracle.js'
 import type { Json } from './values.js'
 
 export type Difference = {
@@ -31,7 +32,7 @@ export function compare(
   try {
     blood = draw(chart as never, { appearance })
   } catch (error) {
-    if (error instanceof ChartError && refused.test(error.message)) return undefined
+    if (error instanceof CoreError && refused.test(error.message)) return undefined
     throw error
   }
   let typescript: string

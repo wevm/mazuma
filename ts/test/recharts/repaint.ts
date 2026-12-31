@@ -1,8 +1,9 @@
 // Gives the converted charts the paint of their examples: colors, gradients, patterns, layers, and
 // shapes that an application draws. Each entry follows the source of the example.
 
-import type { Chart, Drawn, Line, Mark } from '@wevm/sanguine'
+import type { Chart, Mark, Row } from '../file.js'
 import type { Chart as Recorded } from './convert.js'
+import type { Drawn } from './drawn.js'
 
 type Marks = readonly Mark[]
 type Repaint = (marks: Marks, recorded: Recorded) => Marks
@@ -18,7 +19,7 @@ const line = (mark: Mark | undefined, color: string, keys: object = {}) =>
 
 /** Draws the points of a line as Recharts does: white circles with a thin line around them. */
 const points = (mark: Mark | undefined, color: string, keys: object = {}): Mark => {
-  const { axis, data, x, y } = mark as Line
+  const { axis, data, x, y } = mark!
   const look = { fill: { color: '#FFFFFF' }, size: 6, stroke: { color }, stroke_width: 1 }
   return { ...look, axis, data, type: 'dot', x, y, ...keys } as Mark
 }
@@ -29,7 +30,7 @@ const area = (mark: Mark | undefined, color: string, keys: object = {}) =>
 
 /** Paints each bar with a definition of the application. */
 function define(id: string, definition: string, stroke = 'none') {
-  return ({ height, row, width, x, y }: Drawn<'bar'>) => {
+  return ({ height, row, width, x, y }: Drawn) => {
     const name = `${id}-${row}`
     const box = `x="${x}" y="${y}" width="${width}" height="${height}"`
     return `<defs>${definition.replace(' ', ` id="${name}" `)}</defs>` +
@@ -89,7 +90,7 @@ const station = (mark: Mark | undefined, color: string) => {
 const airport = (mark: Mark | undefined, color: string) =>
   paint(mark, {
     layer: 3,
-    shape: ({ x, y }: Drawn<'dot'>) =>
+    shape: ({ x, y }: Drawn) =>
       `<circle cx="${x}" cy="${y}" r="20" fill="${color}" stroke="#fff" stroke-width="3"/>` +
       `<path transform="translate(${x - 11.9227} ${y - 11.4125}) scale(.1)" ` +
       `fill="#000" fill-rule="evenodd" d="${airplane}"/>`,
@@ -98,7 +99,7 @@ const airport = (mark: Mark | undefined, color: string) =>
 const spikes = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', 'red', 'pink', 'black']
 
 /** Draws a bar as a spike. */
-function spike({ height, row, width, x, y }: Drawn<'bar'>): string {
+function spike({ height, row, width, x, y }: Drawn): string {
   const [low, middle, third] = [y + height, x + width / 2, y + height / 3]
   const d =
     `M${x} ${low}C${x + width / 3} ${low} ${middle} ${third} ${middle} ${y}` +
@@ -158,7 +159,7 @@ export const repaints: Readonly<Record<string, Repaint>> = {
   BarChart__Candlestick: ([bar], { data }) => [
     paint(bar, {
       // The lengths of the bar turn a price into pixels, for the line behind it.
-      shape: ({ from, height, row, to, width, x, y }: Drawn<'bar'>) => {
+      shape: ({ from, height, row, to, width, x, y }: Drawn) => {
         const { close, high, low, open } = data[row] as Readonly<Record<string, number>>
         const px = (price = 0) => y + ((Math.max(from, to) - price) * height) / Math.abs(to - from)
         const line =
@@ -172,7 +173,7 @@ export const repaints: Readonly<Record<string, Repaint>> = {
   BarChart__CustomShapeBarChart: ([bar]) => [paint(bar, { shape: spike })],
   Cell__CellBarExample: ([bar]) => [
     paint(bar, {
-      shape: ({ height, row, width, x, y }: Drawn<'bar'>) =>
+      shape: ({ height, row, width, x, y }: Drawn) =>
         `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="none" ` +
         `stroke="${cells[row]}" stroke-width="${row === 2 ? 4 : 1}"/>`,
     }),
@@ -193,7 +194,7 @@ export const repaints: Readonly<Record<string, Repaint>> = {
   LineChart__CompareTwoLines: ([deposits, compared, value]) => {
     // The pointer of the recording lies on this row.
     const [low, high] = [value, compared].map(
-      (mark) => (mark as Extract<Mark, { type: 'line' }> | undefined)?.data?.[49],
+      (mark) => (mark?.['data'] as readonly Row[] | undefined)?.[49],
     )
     const at = { x: { value: String(low?.['at']) } }
     const dot = { ...at, fill: { color: '#000000' }, size: 8, stroke: { color: '#FFFFFF' } }
@@ -217,7 +218,7 @@ export const repaints: Readonly<Record<string, Repaint>> = {
   LineChart__CustomizedDotLineChart: ([x, y]) => [
     line(x, blue, {
       points: true,
-      shape: (drawn: Drawn<'dot' | 'path'>) =>
+      shape: (drawn: Drawn) =>
         drawn.type === 'path'
           ? null
           : `<svg x="${drawn.x - 10}" y="${drawn.y - 10}" width="20" height="20" fill="red" ` +
@@ -242,7 +243,7 @@ export const repaints: Readonly<Record<string, Repaint>> = {
     paint(bar, {
       fill: { color: '#0EA5E9' },
       // The first bar also draws the frame of the example around the plot.
-      shape: ({ height, row, width, x, y }: Drawn<'bar'>) => {
+      shape: ({ height, row, width, x, y }: Drawn) => {
         const box = `x="${plot.x}" y="${plot.y}" width="${plot.width}" height="${plot.height}"`
         const line = 'fill="none" stroke="#64748b" stroke-dasharray="4 4"'
         const frame = row === 0 ? `<rect ${box} ${line}/>` : ''

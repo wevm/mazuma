@@ -1,7 +1,11 @@
-import { type Chart, render, type Theme } from '@wevm/sanguine'
-import { expect, test } from 'vitest'
-import * as Color from '../test/color.js'
-import * as Themes from '../test/themes.js'
+import type { Paint } from '@wevm/sanguine'
+import { place } from '@wevm/sanguine/internal/layout'
+import { sizeOf } from '@wevm/sanguine/internal/sizes'
+import { expect, test } from 'vite-plus/test'
+import * as Color from '../color.js'
+import { type Chart, open, type Theme } from '../file.js'
+import { render } from '../oracle.js'
+import * as Themes from '../themes.js'
 
 // WCAG 2.2 asks for this contrast of text that is smaller than 18 points.
 const contrastMin = 4.5
@@ -107,12 +111,10 @@ test.each(cases)('$name in $appearance: the text on the tooltip has contrast wit
   const { appearance, theme } = item
   const data = [{ month: 'Jan', sales: 1 }]
   const marks: Chart['marks'] = [{ type: 'bar', x: 'month', y: 'sales' }]
-  const html = render({ data, marks, theme }, { as: 'html' })
-  // The rules of an own theme come after the default ones, so the last value counts.
-  const read = (name: string) => {
-    const pattern = new RegExp(`--sg-${name}:light-dark\\((#\\w{6}),(#\\w{6})\\)`, 'g')
-    return [...html.matchAll(pattern)].at(-1)?.[appearance === 'light' ? 1 : 2]
-  }
-  for (const name of ['label', 'quiet'])
-    expect(contrast(read(name), read('raised')), name).toBeGreaterThanOrEqual(contrastMin)
+  // The panel of the package shows these colors, also the ones of an own theme.
+  const scene = place(open({ data, marks, theme }), 640)
+  const read = (paint: Paint) => paint[appearance === 'light' ? 0 : 1]
+  const { background } = sizeOf(scene, 'tooltip')
+  for (const name of ['label', 'quiet'] as const)
+    expect(contrast(read(scene.theme[name]), read(background)), name).toBeGreaterThanOrEqual(contrastMin)
 })

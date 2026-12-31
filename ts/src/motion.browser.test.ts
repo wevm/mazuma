@@ -1,17 +1,37 @@
-import { describe, expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
-import * as Changes from '../../test/browser/motion.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Page from '../../test/browser/typescript_motion.js'
-import * as Random from '../../test/fuzz/random.js'
-import { parts } from '../../test/parity/parts.js'
-import type { Json } from '../../test/parity/values.js'
-import * as Outline from '../../test/recharts/outline.js'
 import {
-  bar, type Chart, fromJson, hydrate, keepColors, label, level, line, type Moment, type Moving, morph,
-  motion, mount, moved, panel, type Part, render, renderHtml, ruleCursor, type Stage, tooltip,
-  total, turn,
-} from '../../test/typescript.js'
+  bar,
+  type Chart,
+  hydrate,
+  keepColors,
+  label,
+  level,
+  line,
+  type Moment,
+  morph,
+  motion,
+  mount,
+  moved,
+  type Moving,
+  panel,
+  type Part,
+  render,
+  renderHtml,
+  ruleCursor,
+  type Stage,
+  tooltip,
+  total,
+  turn,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { describe, expect, test } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
+import * as Changes from '../test/browser/changes.js'
+import * as Page from '../test/browser/motion.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Random from '../test/fuzz/random.js'
+import { parts } from '../test/parity/parts.js'
+import type { Json } from '../test/parity/values.js'
+import * as Outline from '../test/recharts/outline.js'
 
 type Sale = { readonly month: string; readonly sales: number }
 

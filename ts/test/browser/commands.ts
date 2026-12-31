@@ -3,11 +3,11 @@
 import * as path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Page } from 'playwright'
-import type { BrowserCommand, BrowserCommandContext } from 'vitest/node'
-import type { Chart } from '@wevm/sanguine'
+import type { BrowserCommand, BrowserCommandContext } from 'vite-plus/test/node'
+import type { Chart } from '../file.js'
 import * as Package from '../package.js'
 
-declare module 'vitest/browser' {
+declare module 'vite-plus/test/browser' {
   interface BrowserCommands {
     /** Clicks at a share of the width and the height of an element. */
     readonly clickAt: (selector: string, x: number, y: number) => Promise<void>
@@ -17,10 +17,8 @@ declare module 'vitest/browser' {
     readonly problems: () => Promise<readonly string[]>
     /** Moves the pointer to a share of the width and the height of an element. */
     readonly point: (selector: string, x: number, y: number) => Promise<void>
-    /** Draws a chart in Node, as a server does. */
-    readonly renderChart: (chart: Chart) => Promise<string>
-    /** Draws a chart as a picture in Node, and returns the bytes of the file. */
-    readonly renderImage: (chart: Chart, format: 'png' | 'webp') => Promise<readonly number[]>
+    /** Draws a chart file as a picture in Node, and returns the bytes of the picture. */
+    readonly renderImage: (file: Chart, format: 'png' | 'webp') => Promise<readonly number[]>
     /** Sets the page as a new test finds it. */
     readonly reset: () => Promise<void>
     /** Sets what the reader prefers. */
@@ -41,8 +39,7 @@ export type Media = {
   readonly reducedMotion?: 'no-preference' | 'reduce' | null
 }
 
-type Library = typeof import('@wevm/sanguine')
-type ImageLibrary = typeof import('@wevm/sanguine/image')
+type Library = typeof import('@wevm/sanguine/image')
 
 const reported = new WeakMap<Page, string[]>()
 
@@ -93,20 +90,12 @@ const tap: BrowserCommand<[string, number, number]> = async (context, selector, 
 
 const problems: BrowserCommand<[]> = ({ page }) => reported.get(page)?.splice(0) ?? []
 
-const renderChart: BrowserCommand<[Chart]> = async ({ project }, chart) => {
-  const file = pathToFileURL(path.join(Package.library, 'dist/index.js')).href
+const renderImage: BrowserCommand<[Chart, 'png' | 'webp']> = async ({ project }, file, format) => {
+  const place = pathToFileURL(path.join(Package.library, 'dist/image.js')).href
   const library: Library = Package.isSource
-    ? ((await project.vite.ssrLoadModule('@wevm/sanguine')) as Library)
-    : await import(file)
-  return library.render(chart, { as: 'html' })
-}
-
-const renderImage: BrowserCommand<[Chart, 'png' | 'webp']> = async (context, chart, format) => {
-  const file = pathToFileURL(path.join(Package.library, 'dist/image.js')).href
-  const library: ImageLibrary = Package.isSource
-    ? ((await context.project.vite.ssrLoadModule('@wevm/sanguine/image')) as ImageLibrary)
-    : await import(file)
-  return [...library.image(chart, { format })]
+    ? ((await project.vite.ssrLoadModule(`${Package.name}/image`)) as Library)
+    : await import(place)
+  return [...library.image(JSON.stringify(file), { format })]
 }
 
 const reset: BrowserCommand<[]> = async ({ page }) => {
@@ -131,7 +120,6 @@ export const commands = {
   mouse,
   point,
   problems,
-  renderChart,
   renderImage,
   reset,
   setMedia,

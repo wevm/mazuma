@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Reads the recorded round charts of Recharts inside a page.
 
-import type { Chart } from '@wevm/sanguine'
+import type { Chart } from '../file.js'
 import * as Charts from '../recharts/round_charts.js'
 
 type Recording = { readonly charts: readonly Charts.Recorded[]; readonly name: string }

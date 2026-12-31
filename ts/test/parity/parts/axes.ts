@@ -1,7 +1,7 @@
 // Every option of an axis, and more than two axes.
 
-import { type Generator, isRare, type Json, type Part } from '../values.js'
 import type { Random } from '../../fuzz/random.js'
+import { type Generator, isRare, type Json, type Part } from '../values.js'
 import { make as makeMixed } from './mixed.js'
 
 /** Returns whether every value on an axis is a number. */

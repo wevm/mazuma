@@ -1,38 +1,73 @@
 {
-  "private": true,
-  "name": "@wevm/sanguine-typescript",
+  "scripts": {
+    "build": "zile",
+    "build:blood": "bun scripts/blood.ts",
+    "check": "vp check --fix",
+    "check:types": "tsc",
+    "dev": "zile dev",
+    "pack": "zile publish:prepare && npm pack && zile publish:post",
+    "test": "vp test"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
+    "@fontsource/inter": "6.0.1",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "esbuild": "0.28.2",
+    "eslint-plugin-jsdoc": "50.8.0",
+    "eslint-plugin-tsdoc": "0.3.0",
+    "hono": "5.0.6",
+    "playwright": "1.66.1",
+    "publint": "0.3.25",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite-plus": "1.12.0",
+    "wrangler": "4.177.0",
+    "zile": "0.0.31"
+  },
+  "[!start-pkg]": "",
+  "name": "@wevm/sanguine",
+  "description": "Tiny chart engine for the web.",
+  "type": "module",
   "version": "0.0.0",
+  "main": "./src/index.ts",
+  "sideEffects": false,
   "license": "MIT",
-  "description": "Small charts for the web, in TypeScript.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wevm/sanguine.git",
     "directory": "ts"
   },
-  "type": "module",
-  "sideEffects": false,
-  "main": "./src/index.ts",
   "files": [
-    "dist"
+    "dist",
+    "src",
+    "!src/**/*.fuzz",
+    "!src/**/*.images",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/image.wasm"
   ],
   "exports": {
     ".": "./src/index.ts",
     "./image": "./src/image.ts",
-    "./image.wasm": "./src/image.wasm",
+    "./image.wasm": {
+      "src": "./src/image.wasm",
+      "default": "./dist/image.wasm"
+    },
     "./json": "./src/json.ts",
     "./react": "./src/react.tsx",
     "./server": "./src/server.ts"
   },
   "imports": {
     "#picture": {
-      "workerd": "./src/react/picture.ts",
-      "browser": "./src/react/picture.browser.ts",
-      "default": "./src/react/picture.ts"
+      "types": "./src/react/picture.ts",
+      "workerd": "./dist/react/picture.js",
+      "browser": "./dist/react/picture.browser.js",
+      "default": "./dist/react/picture.js"
     }
-  },
-  "scripts": {
-    "build": "bun scripts/package.ts",
-    "check:types": "tsc"
   },
   "peerDependencies": {
     "react": ">=18",

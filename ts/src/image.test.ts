@@ -1,21 +1,23 @@
-import { image as core } from '@wevm/sanguine/image'
-import { expect, test } from 'vitest'
-import * as Bytes from '../../test/bytes.js'
-import * as Charts from '../../test/charts.js'
-import * as Images from '../../test/images.js'
-import * as Png from '../../test/png.js'
-import { bar, fromJson, type Mark, type Shape, shaped } from '../../test/typescript.js'
-import { image } from '../../test/typescript_image.js'
+import { bar, type Mark, type Shape, shaped } from '@wevm/sanguine'
+import { image } from '@wevm/sanguine/image'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import * as Bytes from '../test/bytes.js'
+import * as Charts from '../test/charts.js'
+import * as Command from '../test/command.js'
+import * as Images from '../test/images.js'
+import * as Png from '../test/png.js'
 
 const data = [{ month: 'Jan', sales: 4 }, { month: 'Feb', sales: 7 }]
 const marks = [bar({ x: 'month', y: 'sales' })]
 const [lines] = Charts.pick(['lines'])
 
-test('the text of a chart file becomes the picture of the core', () => {
-  const chart = Charts.read(lines!)
+test('the text of a chart file becomes the picture of the command line', () => {
+  const text = JSON.stringify(Charts.read(lines!))
   for (const format of ['png', 'webp'] as const) {
-    const options = { appearance: 'dark', format, scale: 1 } as const
-    expect(image(JSON.stringify(chart), options)).toEqual(core(chart, options))
+    const own = image(text, { appearance: 'dark', format, scale: 1 })
+    const other = Command.picture(lines!, format, ['--appearance', 'dark', '--scale', '1'])
+    expect(Buffer.from(own).equals(other)).toBe(true)
   }
 })
 
@@ -27,7 +29,7 @@ const names = [
 test.for(Charts.pick(names))('the shapes of $name make the picture of the core', (item) => {
   const chart = Charts.read(item)
   for (const appearance of ['light', 'dark'] as const) {
-    const [own, other] = [image(fromJson(chart), { appearance }), core(chart, { appearance })]
+    const [own, other] = [fromJson(chart), JSON.stringify(chart)].map((own) => image(own, { appearance }))
       .map((bytes) => Png.read(Buffer.from(bytes))) as [Png.Image, Png.Image]
     expect([own.width, own.height]).toEqual([other.width, other.height])
     // The shapes have two decimals, so the edge of a curve can have another shade.
@@ -66,7 +68,7 @@ test('a chart without a picture names its mistake', () => {
 
 test('no other part of the library brings the code for pictures', () => {
   for (const entry of ['', '/json', '/server']) {
-    const code = `import * as Own from '#sanguine${entry}'\nglobalThis.own = { ...Own }`
+    const code = `import * as Own from '@wevm/sanguine${entry}'\nglobalThis.own = { ...Own }`
     expect(Bytes.measure(code).modules).not.toContain('internal/library')
   }
 })

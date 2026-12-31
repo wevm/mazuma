@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 // Reads what the examples of Recharts did after events of a real mouse and of real fingers.
 
-import type { Chart } from '@wevm/sanguine'
+import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
-import recorded from './events.json'
+import recorded from './events.json' with { type: 'json' }
 
 type Place = readonly [x: number, y: number]
 

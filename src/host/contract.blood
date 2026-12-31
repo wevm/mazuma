@@ -1,0 +1,25 @@
+/// The numbers that cross the boundary. `ts/test/oracle.ts` and `ts/src/image.ts` have the same
+/// ones.
+namespace sanguine.host
+
+/// The output is a picture in SVG.
+pub const OUTPUT_SVG: u32 = 0
+
+/// The output is the scene as JSON, without colors.
+pub const OUTPUT_SCENE: u32 = 1
+
+/// The output is JSON with everything that a tooltip shows.
+pub const OUTPUT_TOOLTIP: u32 = 2
+
+pub const APPEARANCE_AUTO: u32 = 0
+pub const APPEARANCE_LIGHT: u32 = 1
+pub const APPEARANCE_DARK: u32 = 2
+
+/// The buffer holds the output.
+pub const STATUS_OK: u32 = 0
+
+/// The buffer holds the reason as JSON, with `message` and `path`.
+pub const STATUS_INVALID: u32 = 1
+
+/// The buffer is too small, and `length` holds the size that it needs.
+pub const STATUS_GROW: u32 = 2

@@ -1,9 +1,9 @@
-import { expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
-import * as Reader from '../../test/browser/reader.js'
-import * as Hovers from '../../test/recharts/hovers.js'
-import { events, mount } from '../../test/typescript.js'
-import { open } from '../../test/typescript_file.js'
+import { events, mount } from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
+import * as Reader from '../test/browser/reader.js'
+import { open } from '../test/file.js'
+import * as Hovers from '../test/recharts/hovers.js'
 
 test.for(Hovers.names)('a pointer on %s finds the values of Recharts', async (name) => {
   // The marks of a chart file enter, and a pointer finds them at rest.

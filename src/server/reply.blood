@@ -30,9 +30,6 @@ priv const POLICY: str = "default-src 'none'; style-src 'unsafe-inline'; sandbox
 /// A chart in an address never changes. A cache can keep it for one year, the most that HTTP has.
 priv const FOREVER: str = "public, max-age=31536000, immutable"
 
-/// The largest age that an application can choose, in seconds.
-priv const AGE_MAX_S: f64 = 31_536_000.0
-
 priv fn make_reply(
     status: u16, kind: str, cache: str, allow: str, move body: std.bytes.Bytes,
 ) -> Reply {
@@ -61,19 +58,9 @@ priv fn make_problem(refusal: Refusal) -> Reply {
 }
 
 /// Writes a mistake as JSON.
-pub fn problem_text(message: str, path: str) -> std.bytes.Bytes {
+priv fn problem_text(message: str, path: str) -> std.bytes.Bytes {
     assert !message.is_empty()
     let out = std.bytes.Bytes.new()
     out.push_str(std.json.encode(Problem { message: message.clone(), path: path.clone() }))
     out
-}
-
-/// Returns the header for the age that an application chose. Without one, no cache keeps the image,
-/// because it can belong to one reader.
-priv fn cache_text(max_age_s: f64) -> str fails { sanguine.Error } {
-    if !(max_age_s >= 0.0 && max_age_s <= AGE_MAX_S) {
-        fail sanguine.Error { path: "maxAge", message: "expected 0 to 31536000 seconds" }
-    }
-    let age_s = max_age_s.to_u64()
-    if age_s == 0 { "no-store" } else { "public, max-age=${age_s}" }
 }

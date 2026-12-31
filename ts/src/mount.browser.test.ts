@@ -1,10 +1,11 @@
-import { expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
-import * as Picture from '../../test/browser/picture.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Random from '../../test/fuzz/random.js'
-import { parts } from '../../test/parity/parts.js'
-import { bar, fromJson, mount, render } from '../../test/typescript.js'
+import { bar, mount, render } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
+import * as Picture from '../test/browser/picture.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Random from '../test/fuzz/random.js'
+import { parts } from '../test/parity/parts.js'
 
 const data = [
   { month: 'Jan', sales: 4 },

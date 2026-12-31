@@ -1,26 +1,9 @@
 /// A chart inside an address: JSON, compressed with zlib, and then written as base64url.
 namespace sanguine.server
 
-/// The strongest compression. An address is written once and read many times.
-priv const LEVEL: u8 = 9
-
-/// Returns the payload of a chart. It refuses a chart that the server would refuse, apart from a
-/// mistake that only a drawing shows.
-pub fn pack(chart: [u8]) -> str fails { Refusal } {
-    if chart.len() > LIMIT_CHART.to_u64() { fail refuse_chart_size() }
-    let _ = read_chart(chart, .Some(LIMIT_POINTS.to_u64()))?
-    let bytes = std.compress.deflate.deflate_zlib_level(chart, LEVEL)
-    let payload = std.enc.base64_str(bytes, .UrlNoPad)
-    if payload.len() > LIMIT_PAYLOAD.to_u64() {
-        let sizes = "${payload.len()} bytes, and an address holds ${LIMIT_PAYLOAD}"
-        fail refuse(413, "the chart needs ${sizes}, send it to POST /svg")
-    }
-    assert !payload.is_empty()
-    payload
-}
-
 /// Returns the JSON of a payload. A name that is no payload is an unknown address.
 priv fn unpack(payload: str) -> Vec<u8> fails { Refusal } {
+    assert !payload.is_empty()
     let damaged = "the payload of the address is damaged"
     let text = std.bytes.of_str(payload)
     if !is_zlib(text) { fail refuse_address() }

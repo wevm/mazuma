@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest'
-import { fromJson, render } from '../../../test/typescript.js'
+import { render } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
 
 const data = [{ fees: 4, method: 'Card' }, { fees: 2, method: 'Bank' }]
 const arc = { type: 'arc', value: 'fees' }

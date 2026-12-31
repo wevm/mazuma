@@ -1,8 +1,8 @@
 // Stacks with every offset, shared between marks, and bars beside each other.
 
 import { type Generator, isRare, type Json, type Part } from '../values.js'
-import { make as makeMixed } from './mixed.js'
 import { toAreas } from './areas.js'
+import { make as makeMixed } from './mixed.js'
 
 const offsets = ['center', 'percent', 'sign', 'wiggle', 'zero']
 

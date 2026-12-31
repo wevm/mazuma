@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import * as Command from '../test/command.js'
+import { expect, test } from 'vite-plus/test'
+import * as Command from '../command.js'
 
 /** Draws a chart file with these texts in it. */
 const draw = (title: string, more = '') =>

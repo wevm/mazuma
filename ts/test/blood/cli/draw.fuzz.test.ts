@@ -1,9 +1,9 @@
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { expect, test } from 'vitest'
-import * as Command from '../../test/fuzz/command.js'
-import * as Search from '../../test/fuzz/search.js'
-import * as Svg from '../../test/fuzz/svg.js'
+import { expect, test } from 'vite-plus/test'
+import * as Command from '../../fuzz/command.js'
+import * as Search from '../../fuzz/search.js'
+import * as Svg from '../../fuzz/svg.js'
 
 // A chart of a normal size takes a few milliseconds.
 const timeout = 5_000

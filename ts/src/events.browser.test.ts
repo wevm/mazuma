@@ -1,12 +1,23 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import { commands, page, userEvent } from 'vitest/browser'
-import * as Examples from '../../test/examples.js'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Events from '../../test/recharts/events.js'
 import {
-  area, bar, type Chart, events, fromJson, keys, layered, line, mount, panel, type Pointed, tooltip,
-} from '../../test/typescript.js'
+  area,
+  bar,
+  type Chart,
+  events,
+  keys,
+  layered,
+  line,
+  mount,
+  panel,
+  type Pointed,
+  tooltip,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import { commands, page, userEvent } from 'vite-plus/test/browser'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Examples from '../test/examples.js'
+import * as Events from '../test/recharts/events.js'
 
 const root = 'main>div'
 

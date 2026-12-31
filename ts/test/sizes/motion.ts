@@ -21,7 +21,7 @@ export const cases: readonly Case[] = [
     code: bundleOf({
       imports: ['arc'], marks: ["arc({ names: 'month', value: 'revenue' })"], parts,
     }).replace('motion()', 'motion({ turn: Sanguine.turn })')
-      .replace('import {', "import * as Sanguine from '#sanguine'\n    import {"),
+      .replace('import {', "import * as Sanguine from '@wevm/sanguine'\n    import {"),
     modules: [
       ...modules, '-internal/entries', '-internal/upright', '-internal/values', '-marks/bar',
       '-scales/band', 'internal/circle', 'internal/frame', 'internal/loops', 'internal/paint',
@@ -33,7 +33,7 @@ export const cases: readonly Case[] = [
     budget: 12_450,
     code: bundleOf({ marks: ["line({ x: 'month', y: 'revenue' })"], parts }).replace(
       'motion()', 'motion({ morph: Sanguine.morph })',
-    ).replace('import {', "import * as Sanguine from '#sanguine'\n    import {"),
+    ).replace('import {', "import * as Sanguine from '@wevm/sanguine'\n    import {"),
     modules: [...modules, ...lines, 'morph'],
     name: 'a line that moves when its rows change, with a tooltip and with keys',
   },

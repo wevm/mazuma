@@ -1,10 +1,10 @@
-import type { Zoomed } from '@wevm/sanguine'
-import { beforeEach, expect, test } from 'vitest'
-import { page } from 'vitest/browser'
-import * as Marks from '../../test/browser/marks.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Gestures from '../../test/recharts/gestures.js'
-import { fromJson, mount, type Stage } from '../../test/typescript.js'
+import { mount, type Stage } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { beforeEach, expect, test } from 'vite-plus/test'
+import { page } from 'vite-plus/test/browser'
+import * as Marks from '../test/browser/marks.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Gestures from '../test/recharts/gestures.js'
 
 /** The largest distance between two marks, in pixels. */
 const limit = 1
@@ -21,7 +21,7 @@ const host: Gestures.Host<Shown> = {
     let stage!: Stage
     // A chart on a page has the width of its element.
     element.style.width = `${chart.width}px`
-    const file = read(chart, { onZoom: (visible) => onZoom(shown, visible as Zoomed) })
+    const file = read(chart, { onZoom: (visible) => onZoom(shown, visible as Gestures.Zoomed) })
     const find = (own: Stage) => {
       stage = own
     }

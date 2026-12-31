@@ -1,10 +1,9 @@
 // Charts from code have the bytes of the same chart files in the core.
 
-import { type Chart as File, render as draw } from '@wevm/sanguine'
-import { expect, test } from 'vitest'
-import {
-  axes, cell, type Chart, colorScale, label, line, ramp, render, time,
-} from '../../../test/typescript.js'
+import { axes, cell, type Chart, colorScale, label, line, ramp, render, time } from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import type { Chart as File } from '../../test/file.js'
+import { render as draw } from '../../test/oracle.js'
 
 const products = [{ kind: 'A', price: 45 }, { kind: 'B', price: 48 }]
 const calls = [

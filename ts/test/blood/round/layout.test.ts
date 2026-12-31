@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'vitest'
-import * as Command from '../../test/command.js'
-import * as Outline from '../../test/recharts/outline.js'
-import * as Recordings from '../../test/recharts/recordings.js'
-import * as Charts from '../../test/recharts/round_charts.js'
-import * as Shapes from '../../test/recharts/round_shapes.js'
+import { describe, expect, test } from 'vite-plus/test'
+import * as Command from '../../command.js'
+import * as Outline from '../../recharts/outline.js'
+import * as Recordings from '../../recharts/recordings.js'
+import * as Charts from '../../recharts/round_charts.js'
+import * as Shapes from '../../recharts/round_shapes.js'
 
 // The largest distance between two marks, in pixels.
 const limit = 1

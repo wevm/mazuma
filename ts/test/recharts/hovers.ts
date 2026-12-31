@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 // Points at the examples of Recharts, and compares the values with the recorded tooltips.
 
-import type { Active, Chart } from '@wevm/sanguine'
+import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
-import recorded from './hovers.json'
+import recorded from './hovers.json' with { type: 'json' }
 import * as Moves from './moves.js'
 
 /** What the tooltip of Recharts said at a place. An example with its own tooltip has a text. */
@@ -21,6 +21,12 @@ const files = import.meta.glob<{ readonly charts: readonly Convert.Chart[] }>('.
 })
 
 const hovers: Readonly<Record<string, readonly (readonly Hover[])[]>> = recorded
+
+/** The active position, with the text and the value of each item. */
+type Active = {
+  readonly items: readonly { readonly text: string; readonly value: number }[]
+  readonly title: string
+}
 
 /** The examples whose tooltip showed something. */
 export const names = Object.keys(hovers)

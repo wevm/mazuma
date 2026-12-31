@@ -1,7 +1,7 @@
 // Reads the examples of Recharts that show words or symbols alone.
 
 import * as Outline from './outline.js'
-import recorded from './still.json'
+import recorded from './still.json' with { type: 'json' }
 
 type Box = Readonly<Record<'height' | 'width' | 'x' | 'y', number>>
 type Words = readonly [text: string, x: number, y: number, anchor: string]

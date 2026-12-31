@@ -28,18 +28,18 @@ priv fn reply(
 ) -> u32 {
     match picture {
         .Err(sanguine.Error { path, message }) => {
-            let text = sanguine.page.describe(path, message)
-            sanguine.page.copy_out(text, sanguine.page.STATUS_INVALID, mut out, mut length)
+            let text = sanguine.host.describe(path, message)
+            sanguine.host.copy_out(text, sanguine.host.STATUS_INVALID, mut out, mut length)
         }
         .Ok(bytes) => {
             assert !bytes.is_empty()
-            sanguine.page.copy_out(bytes, sanguine.page.STATUS_OK, mut out, mut length)
+            sanguine.host.copy_out(bytes, sanguine.host.STATUS_OK, mut out, mut length)
         }
     }
 }
 
 priv fn options_of(format: u32, appearance: u32, scale: f64) -> sanguine.image.Options {
-    let is_dark = appearance == sanguine.page.APPEARANCE_DARK
+    let is_dark = appearance == sanguine.host.APPEARANCE_DARK
     let is_webp = format == sanguine.image.FORMAT_WEBP
     .{
         format: if is_webp { .Webp } else { .Png },
@@ -54,7 +54,7 @@ priv fn write_shapes(
     // The scale must be a number before a curve can divide by it.
     let scale = std.f64.clamp(options.scale, sanguine.image.SCALE_MIN, sanguine.image.SCALE_MAX)
     assert scale > 0.0
-    let text = sanguine.page.read_text(input)?
+    let text = sanguine.host.read_text(input)?
     sanguine.image.write(sanguine.image.read_shapes(text, scale)?, options)?
 }
 
@@ -65,17 +65,17 @@ priv fn write(
     sanguine.image.write(arrange(input, width_px)?, options)?
 }
 
-/// Reads a chart of either library, and places and paints its shapes.
+/// Reads a chart of either kind, and places and paints its shapes.
 priv fn arrange(
     input: [u8], width_px: f64,
 ) -> sanguine.theme.Drawing fails { sanguine.Error } {
-    let value = sanguine.reader.parse(sanguine.page.read_text(input)?)?
+    let value = sanguine.reader.parse(sanguine.host.read_text(input)?)?
     if sanguine.round.claims(value) {
         let chart = sanguine.round.Chart.from_json(value)?
-        let theme = sanguine.page.settle(mut chart.base, width_px)?
+        let theme = sanguine.host.settle(mut chart.base, width_px)?
         return sanguine.round.draw_scene(theme, sanguine.round.arrange(chart, theme)?)
     }
     let chart = sanguine.chart.Chart.from_json(value)?
-    let theme = sanguine.page.settle(mut chart, width_px)?
+    let theme = sanguine.host.settle(mut chart, width_px)?
     theme.draw(sanguine.layout.arrange(chart, theme)?)
 }

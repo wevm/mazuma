@@ -1,7 +1,7 @@
 // Own themes: colors, fonts, sizes, and patterns.
 
-import whole from '../../theme.json' with { type: 'json' }
 import type { Random } from '../../fuzz/random.js'
+import whole from '../../theme.json' with { type: 'json' }
 import { type Generator, isRare, type Json, type Part } from '../values.js'
 import { make as makeAreas } from './areas.js'
 import { make as makeAxes } from './axes.js'

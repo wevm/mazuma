@@ -1,7 +1,7 @@
 // Gives each test in browser mode an empty page, and fails a test whose page reports an error.
 
-import { afterEach, beforeEach } from 'vitest'
-import { commands } from 'vitest/browser'
+import { afterEach, beforeEach } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
 import * as Reader from './reader.js'
 
 const style = document.createElement('style')

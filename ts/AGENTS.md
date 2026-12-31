@@ -66,7 +66,7 @@ These rules hold for each of them.
 - **An entry with a shape is one element.** `entry.shape` is the place of its shape from 1, because the title is the first child of the picture. `entry.box` is its place in pixels, also for a point of a line.
 - **A paint server is a shape too.** Its element is `defs`. Its name comes from its content, so two charts on one page can share it.
 - **A shape names its values.** `entry.shape` is the shape of one value. A line, a point, and a label have their entries as the fifth item of the shape. A panel, the events, and the legend read them.
-- **The core writes what a panel shows, too.** `panel.test.ts` compares the positions, the words, and the signs with the JSON of a page from the core. `test/parity/stops.ts` holds the comparison.
+- **The core writes what a panel shows, too.** `panel.test.ts` compares the positions, the words, and the signs with the JSON from the core. `test/parity/stops.ts` holds the comparison.
 - **`runLate(scene, step)` runs after every mark.** Labels use it to leave out the ones that cover each other.
 - **The theme has a size for every part.** `Sizes` holds the numbers of `docs/theme.md`, also for cells, tooltips, and motion. A part holds the default of each size that it reads.
 
@@ -82,28 +82,30 @@ These rules hold for each of them.
 
 ## The Oracle
 
-The core in Blood draws each random chart, and so does this package. Both texts must have the same bytes.
+The core in Blood draws each random chart, and so does this package. Both texts must have the same bytes. `test/oracle.ts` calls the core. Every command of this guide runs in `ts/`.
+
+The tests import `@wevm/sanguine`, and this name means the packed package. Zile compiles it and npm packs it at the start of each run, so a test never reads an old build.
 
 ```sh
-# Compile the package. The tests read dist/typescript, and not the source.
-(cd ts && bun run build)
+# Build the command line and the core for the tests. Repeat this after a change in Blood.
+bun run build:blood
 
 # Draw 20,000 random charts of each part. A new seed finds new charts.
-FUZZ_RUNS=20000 FUZZ_SEED=7 node_modules/.bin/vitest run --project typescript fuzz
+FUZZ_RUNS=20000 FUZZ_SEED=7 bun run test --project typescript fuzz
 
 # Draw them in Chromium, Firefox, and WebKit.
-node_modules/.bin/vitest run --project typescript-browser render
+bun run test --project typescript-browser render
 ```
 
 A test title names the part, so `-t "charts of rules"` runs one generator. A generator takes its random numbers from `random` alone. The seed and the number of the run then repeat each chart.
 
 ## A Failure
 
-1. Read the message. It holds the seed, the first line that differs, and the smallest chart that still differs. `test/parity/shrink.ts` finds this chart, and `dist/fuzz/` holds it as a file.
-2. Draw the file with the core: `dist/sanguine draw chart.json`. `blood build sanguine.cli.main --release -o dist/sanguine` builds this program.
-3. Find the owner of the difference in `src/*.blood`, and compare it with the module here.
+1. Read the message. It holds the seed, the first line that differs, and the smallest chart that still differs. `test/parity/shrink.ts` finds this chart, and `test/dist/fuzz/` holds it as a file.
+2. Draw the file with the core: `../dist/sanguine draw chart.json`.
+3. Find the owner of the difference in `../src/*.blood`, and compare it with the module here.
 4. Decide which one is wrong. [The chart format](../docs/chart.md) states what a chart means.
-5. Move the file to `ts/src/render.fuzz/` with a name that states the behavior. The test draws every file of this folder.
+5. Move the file to `src/render.fuzz/` with a name that states the behavior. The test draws every file of this folder.
 
 A chart that the core refuses as too small has no comparison. `refused` in `test/parity/oracle.ts` lists these messages. Do not add a message for another reason.
 
@@ -111,10 +113,10 @@ A chart that the core refuses as too small has no comparison. `refused` in `test
 
 The core can be wrong. An example is a stack that took the last of two rows.
 
-1. Reproduce the mistake with a test in `src/cli/draw_tests.blood`, and watch it fail.
+1. Reproduce the mistake with a test in `../src/cli/draw_tests.blood`, and watch it fail.
 2. Correct the core in a commit of its own, with this test. Describe the behavior of the core alone.
-3. Build the package of the core again: `bun run --cwd bindings/ts build`.
-4. If the picture of a shared chart can change, run `src/cli/draw.test.ts` and `panel.test.ts` once. Look at each new image before you approve it.
+3. Build the core again: `bun run build:blood`.
+4. If the picture of a shared chart can change, run `test/blood/cli/draw.test.ts` and `src/panel.test.ts` once. Look at each new image before you approve it.
 5. Keep the right behavior here. Never copy a mistake to make the bytes equal.
 
 ## Sizes

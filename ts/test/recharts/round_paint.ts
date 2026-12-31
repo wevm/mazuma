@@ -1,7 +1,8 @@
 // Gives the converted round charts the paint of their examples. A style function returns the paint
 // that the recording holds for each shape. Three examples draw shapes of their own.
 
-import type { Chart, Drawn, Mark, Style } from '@wevm/sanguine'
+import type { Chart, Mark } from '../file.js'
+import type { Drawn } from './drawn.js'
 import type { Recorded, Shape } from './round_charts.js'
 import { valuesOf } from './round_shapes.js'
 
@@ -11,7 +12,7 @@ function toColor(color: string, opacity = 1): string {
 }
 
 /** Returns the paint of a recorded shape. */
-function toStyle(shape: Shape): Style {
+function toStyle(shape: Shape): object {
   const { fill = 'none', fill_opacity = 1, opacity = 1, stroke = 'none' } = shape
   const color = toColor(stroke, shape.stroke_opacity)
   const line = { stroke: color, stroke_width: shape.stroke_width ?? 1 }
@@ -22,7 +23,7 @@ function toStyle(shape: Shape): Style {
 const colors = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042']
 
 /** Fills a slice with a gradient that starts at the center of the circle. */
-function radiate({ d, outer, row, x, y }: Drawn<'slice'>): string {
+function radiate({ d, outer, row, x, y }: Drawn): string {
   const place = `cx="${x}" cy="${y}" r="${outer}" gradientUnits="userSpaceOnUse"`
   const stops = [0, 0.8].map(
     (opacity, i) => `<stop offset="${i}" stop-color="${colors[row]}" stop-opacity="${opacity}"/>`,
@@ -34,7 +35,7 @@ function radiate({ d, outer, row, x, y }: Drawn<'slice'>): string {
 }
 
 /** Fills the last slice with squares, and leaves the others to the style. */
-function check({ d, row }: Drawn<'slice'>): string | null {
+function check({ d, row }: Drawn): string | null {
   if (row !== 5) return null
   const tile = '<rect width="5" height="5" fill="#000"/>'
   return (
@@ -44,12 +45,12 @@ function check({ d, row }: Drawn<'slice'>): string | null {
 }
 
 /** Draws a needle as a line with a circle at its center. */
-const point = ({ tip_x, tip_y, x, y }: Drawn<'needle'>) =>
+const point = ({ tip_x, tip_y, x, y }: Drawn) =>
   `<circle cx="${x}" cy="${y}" r="5" fill="#d0d000"/>` +
   `<path d="M${x} ${y}L${tip_x} ${tip_y}" stroke="#d0d000" stroke-width="2"/>`
 
 /** Draws the second slice as the active one: a ring around it, and a line to its words. */
-function activate({ d, end, inner, outer, row, start, x, y }: Drawn<'slice'>): string | null {
+function activate({ d, end, inner, outer, row, start, x, y }: Drawn): string | null {
   if (row !== 1) return null
   const at = (angle: number, radius: number) => {
     const turn = (-angle * Math.PI) / 180
@@ -103,6 +104,6 @@ export function paint(name: string, chart: Chart, recorded: Recorded): Chart {
     return [{ ...mark, ...own, label: false, style } as Mark]
   })
   const hide = (axis: object = {}) => ({ ...axis, grid: false, hidden: true })
-  const { x, y } = (chart.axes ?? {}) as { readonly x?: object; readonly y?: object }
+  const { x, y } = (chart['axes'] ?? {}) as { readonly x?: object; readonly y?: object }
   return { ...chart, axes: { x: hide(x), y: hide(y) }, marks } as Chart
 }

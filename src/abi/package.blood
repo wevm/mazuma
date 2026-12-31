@@ -1,10 +1,10 @@
-/// The interface that every binding shares. It turns one chart into one text.
+/// The core as a WebAssembly library. The tests compare the TypeScript engine with it.
 Package {
     name: "sanguine.abi"
     caps: []
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
-        Dep { name: "sanguine.page", source: .Path { path: "../page" }, caps: [] }
+        Dep { name: "sanguine.host", source: .Path { path: "../host" }, caps: [] }
     ]
     ffi: Ffi { symbols: ["sanguine_*"] }
 }

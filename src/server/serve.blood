@@ -7,20 +7,16 @@ pub enum Step {
     Answer(Reply)
     /// Read the body, and call `answer_body`.
     Body
-    /// Make the chart at this place among the names, and call `answer_chart`.
-    Chart(u64)
 }
 
 /// What an address stands for.
-priv enum Target { Chart(u64), Payload(str), Source }
+priv enum Target { Payload(str), Source }
 
 priv struct Route { target: Target, want: Want, query: str }
 
 /// Reads the method and the address: the path with its query, as the request has it.
-/// `names` holds the charts of the application, and a name comes before a payload.
-pub fn start(method: str, address: str, names: [str]) -> Step {
-    for name in names { assert is_name(name) }
-    let route = try { find_route(address, names)? } catch {
+pub fn start(method: str, address: str) -> Step {
+    let route = try { find_route(address)? } catch {
         problem => { return .Answer(answer_refusal(method, problem)) }
     }
     let is_get = method == "GET" || method == "HEAD"
@@ -31,7 +27,6 @@ pub fn start(method: str, address: str, names: [str]) -> Step {
         let message = "this address takes ${allow}"
         return .Answer(answer_refusal(method, Refusal { status: 405, message, allow }))
     }
-    if route.target is .Chart(place) { return .Chart(place) }
     let drawn = try { draw_limited(route.chart()?, route.want)? } catch {
         problem => { return .Answer(answer_refusal(method, problem)) }
     }
@@ -44,16 +39,6 @@ priv fn Route.chart(route: Route) -> Vec<u8> fails { Refusal } {
     read_source(route.query)?
 }
 
-/// Returns whether an address can hold a name without an escape. See RFC 3986, section 2.3.
-pub fn is_name(name: str) -> bool {
-    for byte in std.bytes.of_str(name) {
-        let is_word = std.text.is_ascii_digit(byte) || (byte | 32) >= 'a' && (byte | 32) <= 'z'
-        let is_mark = byte == '-' || byte == '.' || byte == '_' || byte == '~'
-        if !is_word && !is_mark { return false }
-    }
-    !name.is_empty()
-}
-
 /// Refuses a body that is too large. A host can do this before the body arrives.
 pub fn refuse_body() -> Reply {
     make_problem(refuse(413, "a body holds ${LIMIT_BODY} bytes or fewer"))
@@ -64,30 +49,14 @@ pub fn answer_body(address: str, body: [u8]) -> Reply {
     if body.len() > LIMIT_BODY.to_u64() { return refuse_body() }
     let drawn: Option<Reply> = .None
     try {
-        let want = find_route(address, [])?.want
+        let want = find_route(address)?.want
         drawn = .Some(make_image(want.kind, "no-store", draw_limited(body, want)?))
     } catch { problem => { return make_problem(problem) } }
     drawn ?? refuse_body()
 }
 
-/// Draws a chart of the application. A mistake in it belongs to the application, and not to the
-/// reader. The failure then names the mistake, and the host reports it.
-pub fn answer_chart(
-    method: str, address: str, chart: [u8], max_age_s: f64,
-) -> Reply fails { sanguine.Error } {
-    let cache = cache_text(max_age_s)?
-    let want = try { find_route(address, [])?.want } catch {
-        problem => { return answer_refusal(method, problem) }
-    }
-    let image = try { draw(read_chart(chart, .None)?, want)? } catch {
-        Refusal { message, path, .. } => { fail sanguine.Error { path, message } }
-        sanguine.Error { path, message } => { fail sanguine.Error { path, message } }
-    }
-    finish(method, make_image(want.kind, cache, image))
-}
-
 /// Finds what the last part of the path names. An application can then use any path in front.
-priv fn find_route(address: str, names: [str]) -> Route fails { Refusal } {
+priv fn find_route(address: str) -> Route fails { Refusal } {
     if address.len() > LIMIT_ADDRESS.to_u64() {
         fail refuse(414, "an address holds ${LIMIT_ADDRESS} bytes or fewer, use POST /svg")
     }
@@ -99,7 +68,6 @@ priv fn find_route(address: str, names: [str]) -> Route fails { Refusal } {
     let query = address[std.num.min(mark + 1, address.len())..].clone()
     let want = read_want(found.1, query)?
     let target = if found.0.is_empty() { Target.Source } else { Target.Payload(found.0.clone()) }
-    for i in 0..names.len { if names[i] == found.0 { target = .Chart(i) } }
     Route { target, want, query }
 }
 
@@ -112,7 +80,7 @@ priv fn read_source(query: str) -> Vec<u8> fails { Refusal } {
     std.bytes.of_str(text)
 }
 
-/// A chart of either library.
+/// A chart with straight axes, or one without them.
 priv enum Chart { Plane(sanguine.chart.Chart), Round(sanguine.round.Chart) }
 
 priv fn draw(move chart: Chart, want: Want) -> std.bytes.Bytes fails { sanguine.Error } {
@@ -142,10 +110,11 @@ priv fn draw(move chart: Chart, want: Want) -> std.bytes.Bytes fails { sanguine.
 
 /// Draws a chart from a request, within every limit.
 priv fn draw_limited(input: [u8], want: Want) -> std.bytes.Bytes fails { Refusal } {
-    let chart = read_chart(input, .Some(LIMIT_POINTS.to_u64()))?
+    let chart = read_chart(input)?
     let image = try { draw(chart, want)? } catch {
         sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
     }
+    assert !image.is_empty()
     if image.len() > LIMIT_IMAGE.to_u64() {
         fail refuse(413, "an image holds ${LIMIT_IMAGE} bytes or fewer")
     }
@@ -153,16 +122,14 @@ priv fn draw_limited(input: [u8], want: Want) -> std.bytes.Bytes fails { Refusal
 }
 
 /// Reads a chart, and counts its values before any work with them.
-priv fn read_chart(
-    input: [u8], points_max: Option<u64>,
-) -> Chart fails { Refusal } {
+priv fn read_chart(input: [u8]) -> Chart fails { Refusal } {
     let text = try { std.text.from_utf8_slice(input)? } catch {
         std.Malformed { .. } => { fail refuse(400, "the chart is not UTF-8 text") }
     }
     let chart = try { parse(text)? } catch {
         sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
     }
-    let .Some(most) = points_max else { return chart }
+    let most = LIMIT_POINTS.to_u64()
     let count = match chart {
         .Plane(plane) => sanguine.layout.count_values(plane),
         .Round(round) => round.count_values(),

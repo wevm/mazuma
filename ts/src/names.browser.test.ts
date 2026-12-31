@@ -1,11 +1,21 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import { commands, page, userEvent } from 'vitest/browser'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Events from '../../test/recharts/events.js'
 import {
-  type Chart, events, fromJson, label, legend, bar, line, mount, type Named, names, panel,
-} from '../../test/typescript.js'
+  bar,
+  type Chart,
+  events,
+  label,
+  legend,
+  line,
+  mount,
+  type Named,
+  names,
+  panel,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import { commands, page, userEvent } from 'vite-plus/test/browser'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Events from '../test/recharts/events.js'
 
 const root = 'main>div'
 const buttonOf = (name: string) => `main [role=toolbar] [aria-label="${name}"]`

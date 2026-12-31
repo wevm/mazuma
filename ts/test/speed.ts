@@ -1,9 +1,8 @@
-// Compares the speed of the two implementations in Chromium. Run `bun test/speed.ts` after a build.
-// Both draw the same charts with a tooltip, and without motion. Vite bundles each page as for a
-// release. The site runs on this machine, so the time of a real network comes on top.
+// Measures the speed of charts in Chromium. Run `bun test/speed.ts`. The charts have a tooltip and no
+// motion. Vite bundles each page as for a release. The site runs on this machine, so the time of a
+// real network comes on top.
 
 import * as os from 'node:os'
-import * as path from 'node:path'
 import { type Browser, chromium } from 'playwright'
 import * as Bundle from './bundle.js'
 import * as Package from './package.js'
@@ -12,35 +11,19 @@ import * as Site from './site.js'
 const visits = 30
 const drawings = 200
 
-const typescript = path.join(Package.root, 'dist/typescript/dist')
-
-/** Returns code that draws a chart, and a function that draws the next one. */
-const hosts = {
-  Blood: (type: string, axis: string) => `
-import { mount } from '@wevm/sanguine'
-const toChart = (turn) => ({
-  axes: { x: { type: '${axis}' } },
-  data: toData(turn),
-  marks: [{ type: '${type}', x: 'at', y: 'value' }],
-})
-const start = performance.now()
-const chart = mount(document.getElementById('chart'), toChart(0), { motion: false })
-await chart.ready`,
-  TypeScript: (type: string, axis: string) => `
-import { ${type}, band, keys, mount, ruleCursor, time, tooltip } from '${typescript}/index.js'
+/** Returns code that draws a chart, and a function that makes the next one. */
+const toCode = (type: string, axis: string) => `
+import { ${type}, band, keys, mount, ruleCursor, time, tooltip } from '${Package.name}'
 const parts = [tooltip(), ${type === 'line' ? 'ruleCursor(), ' : ''}keys()]
 const marks = [${type}({ x: 'at', y: 'value' })]
 const axes = { x: { scale: ${axis === 'time' ? 'time' : 'band'} } }
 const toChart = (turn) => ({ axes, data: toData(turn), marks, parts })
 const start = performance.now()
-const chart = mount(document.getElementById('chart'), toChart(0))`,
-} as const
+const chart = mount(document.getElementById('chart'), toChart(0))`
 
 /** Bundles a page with one chart of `count` values. */
-async function toPage(
-  host: keyof typeof hosts, type: string, axis: string, count: number,
-): Promise<Site.Page> {
-  const code = `${hosts[host](type, axis)}
+async function toPage(type: string, axis: string, count: number): Promise<Site.Page> {
+  const code = `${toCode(type, axis)}
 const settle = () => document.querySelector('#chart svg').getBoundingClientRect()
 settle()
 window.first = performance.now() - start
@@ -56,14 +39,14 @@ window.redraw = async () => {
   for (let turn = 1; turn <= ${drawings}; turn++) {
     const next = toChart(turn)
     const start = performance.now()
-    await chart.update(next)
+    chart.update(next)
     settle()
     times.push(performance.now() - start)
   }
   return times
 }
 window.isReady = true`
-  const { path } = await Bundle.bundle({ code, name: `speed-${host}-${type}-${count}` })
+  const { path } = await Bundle.bundle({ code, name: `speed-${type}-${count}` })
   const body = `<div id="chart" style="width:640px"></div>
 <script type="module" src="${path}"></script>`
   return { body }
@@ -103,20 +86,18 @@ const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] }
 console.log(`Chromium ${browser.version()}, ${os.cpus()[0]?.model}`)
 console.log(`${visits} visits with an empty cache, and ${drawings} drawings of new data`)
 console.log('Milliseconds as median and p95. "Page" starts with the navigation.')
-console.log('chart             host        first         page          redraw')
+console.log('chart             first         page          redraw')
 for (const [type, axis, count] of [
   ['bar', 'category', 12],
   ['line', 'time', 100],
   ['line', 'time', 1_000],
-] as const)
-  for (const host of ['Blood', 'TypeScript'] as const) {
-    const { firsts, redraws, wholes } = await measure(
-      browser, site.add(await toPage(host, type, axis, count)),
-    )
-    const cells = [firsts, wholes, redraws].map((times) =>
-      [0.5, 0.95].map((at) => share(times, at).toFixed(1)).join(' / ').padEnd(14),
-    )
-    console.log(`${type} of ${count}`.padEnd(18) + host.padEnd(12) + cells.join(''))
-  }
+] as const) {
+  const address = site.add(await toPage(type, axis, count))
+  const { firsts, redraws, wholes } = await measure(browser, address)
+  const cells = [firsts, wholes, redraws].map((times) =>
+    [0.5, 0.95].map((at) => share(times, at).toFixed(1)).join(' / ').padEnd(14),
+  )
+  console.log(`${type} of ${count}`.padEnd(18) + cells.join(''))
+}
 await browser.close()
 await site.stop()

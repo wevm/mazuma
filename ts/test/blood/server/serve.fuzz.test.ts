@@ -1,9 +1,9 @@
 import * as path from 'node:path'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import * as Requests from '../../test/fuzz/requests.js'
-import * as Search from '../../test/fuzz/search.js'
-import * as Svg from '../../test/fuzz/svg.js'
-import * as Hosts from '../../test/server/hosts.js'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import * as Requests from '../../fuzz/requests.js'
+import * as Search from '../../fuzz/search.js'
+import * as Svg from '../../fuzz/svg.js'
+import * as Hosts from '../../server/hosts.js'
 
 const statuses = [200, 400, 404, 405, 413, 414]
 const timeout = 5_000
@@ -15,20 +15,13 @@ beforeAll(async () => {
 afterAll(() => server?.stop())
 
 let drawn = 0
-/** Returns what is wrong with the replies. The command and the library return the same one. */
-async function compare(input: Requests.Input): Promise<string | null> {
+/** Returns what is wrong with the reply. `src/server.test.ts` compares it with the handler. */
+async function answer(input: Requests.Input): Promise<string | null> {
   if (input.raw !== undefined) return Requests.sendRaw(server.address, input.raw)
-  const [native, library] = await Promise.all([
-    Requests.send(server.address, input, timeout),
-    Requests.answer(input),
-  ])
-  // The HTTP layer of the command refuses a broken escape and a huge address by itself, as plain
-  // text. The library must also refuse them.
+  const native = await Requests.send(server.address, input, timeout)
+  // The HTTP layer refuses a broken escape and a huge address by itself, as plain text.
   if (native.head.includes('content-type: text/plain'))
-    return library.status >= 400 ? null : `only the command refuses, with ${native.status}`
-  for (const key of ['status', 'head', 'body'] as const)
-    if (native[key] !== library[key])
-      return `${key}: ${[native, library].map((reply) => String(reply[key]).slice(0, 200))}`
+    return native.status >= 400 ? null : `plain text with ${native.status}`
   if (!statuses.includes(native.status)) return `status ${native.status}`
   if (input.method === 'HEAD') return native.body === '' ? null : 'HEAD has a body'
   if (native.status === 200) {
@@ -39,14 +32,14 @@ async function compare(input: Requests.Input): Promise<string | null> {
   return problem.message ? null : 'a refusal without a message'
 }
 
-const check = (input: Requests.Input) => compare(input).catch(String)
+const check = (input: Requests.Input) => answer(input).catch(String)
 
 const cases = Search.readCases<Requests.Input>(path.join(import.meta.dirname, 'serve.fuzz'))
-test.each(cases)('the request $name that once failed has one reply from both', async (item) => {
+test.each(cases)('the request $name that once failed has one reply', async (item) => {
   expect(await check(item.input)).toBeNull()
 })
 
-test(`${Search.runs} strange requests have one reply from both`, { timeout: 0 }, async () => {
+test(`${Search.runs} strange requests have one reply`, { timeout: 0 }, async () => {
   const options = { check, make: Requests.make, name: 'serve', workers: 16 }
   expect(await Search.search(options)).toEqual([])
   expect(drawn).toBeGreaterThan(Search.runs / 10)

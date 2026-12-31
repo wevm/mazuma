@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 // Shows the five examples of Recharts that a reader explores, and repeats the recorded gestures.
 
-import { type Chart, type Instance, mount, type Zoomed } from '@wevm/sanguine'
-import { userEvent } from 'vitest/browser'
+import { userEvent } from 'vite-plus/test/browser'
 import * as Pointer from '../browser/pointer.js'
+import type { Chart } from '../file.js'
 
 type Plot = {
   readonly height: number
@@ -13,6 +13,13 @@ type Plot = {
 }
 
 type Row = Readonly<Record<string, number | string>>
+
+/** The visible part of a chart. */
+export type Zoomed = {
+  readonly isMoving: boolean
+  readonly isZoomed: boolean
+  readonly x?: readonly [number, number]
+}
 
 /** A chart after a gesture. */
 export type State = {
@@ -183,19 +190,6 @@ export type Host<chart> = {
   readonly root: string
   readonly track: string
   readonly update: (chart: chart, next: Chart) => void
-}
-
-/** The package that calls the core. */
-export const core: Host<Instance> = {
-  grip: '.sg-track:not([hidden]) .sg-grip',
-  mount(element, chart, onZoom) {
-    const own: Instance = mount(element, chart, { onZoom: (zoomed) => onZoom(own, zoomed) })
-    return own
-  },
-  reset: '.sg-reset',
-  root: '.sanguine',
-  track: '.sg-track',
-  update: (chart, next) => void chart.update(next).catch(reportError),
 }
 
 export type Page<chart> = {

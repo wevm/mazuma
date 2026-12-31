@@ -1,13 +1,12 @@
-import { expect, test } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
-import * as Charts from '../../test/browser/charts.js'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Recordings from '../../test/browser/recordings.js'
-import { fees, modules, people } from '../../test/examples.js'
-import {
-  type Chart, events, fromJson, linked, mount, type Pointed, type Stage, styled,
-} from '../../test/typescript.js'
+import { type Chart, events, linked, mount, type Pointed, type Stage, styled } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Charts from '../test/browser/charts.js'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Recordings from '../test/browser/recordings.js'
+import { fees, modules, people } from '../test/examples.js'
 
 /** Shows a chart file at rest, and returns the part that reads it. */
 function show(file: object, options: events.Options = {}, host: HTMLElement = Reader.addElement()) {

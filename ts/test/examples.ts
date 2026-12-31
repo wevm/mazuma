@@ -1,6 +1,6 @@
 // Small charts for tests of what a reader does. Their values are easy to read in a tooltip.
 
-import type { Chart } from '@wevm/sanguine'
+import type { Chart } from './file.js'
 
 export const revenue: Chart = {
   axes: { y: { format: '$' } },

@@ -1,9 +1,9 @@
 // Rules across the plot, and segments between two values.
 
 import { type Generator, isRare, type Json, type Part, toColor } from '../values.js'
-import { make as makeMixed } from './mixed.js'
 import { toAreas } from './areas.js'
 import { toPaint } from './look.js'
+import { make as makeMixed } from './mixed.js'
 
 export const make: Generator = (random) => {
   const chart = toAreas(makeMixed(random), random)

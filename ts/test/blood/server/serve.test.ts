@@ -1,13 +1,13 @@
 import * as http from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { Chart } from '@wevm/sanguine'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import * as Charts from '../../test/charts.js'
-import * as Command from '../../test/command.js'
-import * as Hosts from '../../test/server/hosts.js'
-import * as Messages from '../../test/server/messages.js'
-import { type Call, type Reply, send } from '../../test/server/send.js'
-import * as Themes from '../../test/themes.js'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import * as Charts from '../../charts.js'
+import * as Command from '../../command.js'
+import type { Chart } from '../../file.js'
+import * as Hosts from '../../server/hosts.js'
+import * as Messages from '../../server/messages.js'
+import { type Call, type Reply, send } from '../../server/send.js'
+import * as Themes from '../../themes.js'
 
 const { count, encode, pad, small } = Messages
 
@@ -299,9 +299,7 @@ const edges: readonly Case[] = [
 
 let hosts: readonly Hosts.Host[] = []
 beforeAll(async () => {
-  const { startBun, startNative, startNode, startWorker } = Hosts
-  const others = await Hosts.startAll([startNative, startWorker, startNode, startBun])
-  hosts = [...others, ...(await Hosts.startTypescript())]
+  hosts = await Hosts.startEach()
 }, Hosts.timeout)
 afterAll(() => Hosts.stopAll(hosts))
 

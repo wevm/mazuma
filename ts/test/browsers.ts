@@ -8,7 +8,7 @@ import {
   type Page,
   webkit,
 } from 'playwright'
-import { test as base } from 'vitest'
+import { test as base } from 'vite-plus/test'
 import * as Site from './site.js'
 
 const engines = { chromium, firefox, webkit }

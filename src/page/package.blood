@@ -1,6 +1,0 @@
-/// A chart as text for a host: HTML with what a reader can point at, or JSON.
-Package {
-    name: "sanguine.page"
-    caps: []
-    deps: [Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }]
-}

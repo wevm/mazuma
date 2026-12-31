@@ -2,7 +2,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { build } from 'vite'
+import { build } from 'vite-plus'
 import { app, packed } from './package.js'
 
 export type Bundle = {

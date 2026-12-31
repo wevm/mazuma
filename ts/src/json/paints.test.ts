@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { fromJson } from '../../../test/typescript.js'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
 
 const data = [{ month: 'Jan', sales: 4 }]
 const draw = (fill: object | string) =>

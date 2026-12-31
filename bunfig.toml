@@ -1,3 +1,0 @@
-[install]
-# The tests install the library in `dist/test`. It finds React and Hono in one flat folder.
-linker = "hoisted"

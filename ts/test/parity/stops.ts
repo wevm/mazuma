@@ -1,13 +1,23 @@
-// Compares what a reader can point at. The core writes it as JSON beside the picture of a page.
+// Compares what a reader can point at. The core writes it as JSON.
 
-import { ChartError, render } from '@wevm/sanguine'
-import { place } from '#sanguine/internal/layout'
-import * as Numbers from '#sanguine/internal/numbers'
-import * as Stops from '#sanguine/internal/stops'
-import * as Track from '#sanguine/internal/track'
 import {
-  around, bandCursor, byName, byValue, follow, fromJson, lineCursor, number, shared, single,
-} from '../typescript.js'
+  around,
+  bandCursor,
+  byName,
+  byValue,
+  follow,
+  lineCursor,
+  number,
+  shared,
+  single,
+} from '@wevm/sanguine'
+import { place } from '@wevm/sanguine/internal/layout'
+import * as Numbers from '@wevm/sanguine/internal/numbers'
+import * as Stops from '@wevm/sanguine/internal/stops'
+import * as Track from '@wevm/sanguine/internal/track'
+import { fromJson } from '@wevm/sanguine/json'
+import type { Chart } from '../file.js'
+import { CoreError, tooltip } from '../oracle.js'
 import { refused } from './oracle.js'
 import type { Json } from './values.js'
 
@@ -16,27 +26,20 @@ const px = (value: number) => Number(Numbers.px(value))
 /** The core writes the value for an application with 12 decimals, and rounds its last digits. */
 const isNear = (a: number, b: number) => Math.abs(a - b) <= 1e-12 + Math.abs(a) * 1e-12
 
-/** Reads the data of the client from a page. */
+/** Returns what the core says about a chart. */
 function readBlood(chart: Json) {
-  const html = render(chart as never, { as: 'html' })
-  const [, json] = html.match(/<script type="application\/json">(.*?)<\/script>/s)!
-  const data = JSON.parse(json!)
-  const shapes = html.split('</script>')[0]!.split('<svg ')[1]!.split('\n').slice(1)
-  // A title, a style, and the paint servers precede the card.
-  const lead = shapes.findIndex((line) => line.startsWith('<rect '))
-  const [, veil] = html.match(/class="sg-veil" d="([^"]*)"/)!
-  const read = ([series, text, value, row, x, y, at, name]: never[]) => ({
-    at: Math.sign(at!) * Math.max(Math.abs(at!) - lead + 1, 0), name, row, series, text, value, x,
-    y,
-  })
-  const stops = data.stops?.map(([x, y, title, total, readings]: never[]) => ({
-    readings: (readings as unknown as never[][]).map(read), title, total, x, y,
+  const found = tooltip(chart as unknown as Chart)
+  if (!found) return undefined
+  const { aim, center = [], chain, rings } = found.round ?? {}
+  const stops = found.stops.map(([x, y, title, total, readings]) => ({
+    readings: readings.map(([series, text, value, row, x, y, at, name]) => (
+      { at, name, row, series, text, value, x, y }
+    )), title, total, x, y,
   }))
-  const { aim, center = [], chain, rings } = data.round ?? {}
   return {
-    band: data.band,
-    circle: aim && { aim, center, isChain: !!chain, isVeiled: !!data.veil, rings },
-    cursor: data.cursor, isShared: !!data.shared, stops: stops ?? [], veil: data.round ? '' : veil,
+    band: found.band,
+    circle: aim && { aim, center, isChain: !!chain, isVeiled: !!found.veil, rings },
+    cursor: found.cursor, isShared: !!found.shared, stops, veil: aim ? '' : found.veil,
   }
 }
 
@@ -102,10 +105,10 @@ export function compare(chart: Json): string | null | undefined {
   try {
     blood = readBlood(chart)
   } catch (error) {
-    if (error instanceof ChartError && refused.test(error.message)) return undefined
+    if (error instanceof CoreError && refused.test(error.message)) return undefined
     throw error
   }
-  if (!blood.stops[0]) return undefined
+  if (!blood?.stops[0]) return undefined
   const typescript = readTypescript(chart, blood.isShared)
   const [circle, own] = [blood, typescript].map((side) => JSON.stringify(side.circle))
   if (circle !== own) return `circle

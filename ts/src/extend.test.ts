@@ -1,10 +1,18 @@
 // Each test adds something from outside, with the types that the parts of the library use.
 
-import { render as draw } from '@wevm/sanguine'
-import { expect, test } from 'vitest'
 import {
-  bar, type Entry, type Frame, type Label, line, type Mark, render, type Scale, type Scene,
-} from '../../test/typescript.js'
+  bar,
+  type Entry,
+  type Frame,
+  type Label,
+  line,
+  type Mark,
+  render,
+  type Scale,
+  type Scene,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { render as draw } from '../test/oracle.js'
 
 const data = [
   { month: 'Jan', sales: 4 },

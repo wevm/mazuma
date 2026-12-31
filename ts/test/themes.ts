@@ -2,11 +2,10 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { Theme } from '@wevm/sanguine'
-import { root } from './package.js'
+import type { Theme } from './file.js'
 
 /** A theme that sets each key. Only the tests have it. */
-export const file = path.join(root, 'test/theme.json')
+export const file = path.join(import.meta.dirname, 'theme.json')
 export const own: Theme = JSON.parse(fs.readFileSync(file, 'utf8'))
 
 /** The attributes of one element. */

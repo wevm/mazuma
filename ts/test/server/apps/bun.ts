@@ -1,7 +1,8 @@
-// The handler behind the HTTP server of Bun.
+// The handler in TypeScript behind the HTTP server of Bun.
 
+import { image } from '@wevm/sanguine/image'
 import { Handler } from '@wevm/sanguine/server'
 
-const { fetch } = Handler.create()
+const { fetch } = Handler.create({ image })
 const server = Bun.serve({ fetch, hostname: '127.0.0.1', port: 0 })
 console.log(`http://127.0.0.1:${server.port}`)

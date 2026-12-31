@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import * as Client from '../../test/server/client.js'
-import * as Hosts from '../../test/server/hosts.js'
-import { encode, small } from '../../test/server/messages.js'
-import { send } from '../../test/server/send.js'
+import { afterAll, beforeAll, describe, expect, test } from 'vite-plus/test'
+import * as Client from '../../server/client.js'
+import * as Hosts from '../../server/hosts.js'
+import { encode, small } from '../../server/messages.js'
+import { send } from '../../server/send.js'
 
 const picture = { path: encode(small) }
 

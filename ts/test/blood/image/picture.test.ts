@@ -2,12 +2,12 @@ import * as childProcess from 'node:child_process'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import * as Charts from '../../test/charts.js'
-import * as Command from '../../test/command.js'
-import * as Images from '../../test/images.js'
-import * as Pictures from '../../test/pictures.js'
-import * as Png from '../../test/png.js'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import * as Charts from '../../charts.js'
+import * as Command from '../../command.js'
+import * as Images from '../../images.js'
+import * as Pictures from '../../pictures.js'
+import * as Png from '../../png.js'
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sanguine-pictures-'))
 let studio: Pictures.Studio

@@ -1,15 +1,16 @@
 // Compares the places of every mark and of every label with the recordings of Recharts.
 
-import { render as core } from '@wevm/sanguine'
-import { describe, expect, test } from 'vitest'
-import { convert } from '../../test/recharts/convert.js'
-import * as Outline from '../../test/recharts/outline.js'
-import * as Recordings from '../../test/recharts/recordings.js'
-import * as Round from '../../test/recharts/round_charts.js'
-import * as RoundShapes from '../../test/recharts/round_shapes.js'
-import * as Shapes from '../../test/recharts/shapes.js'
-import * as Still from '../../test/recharts/still.js'
-import { fromJson, render } from '../../test/typescript.js'
+import { render } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { describe, expect, test } from 'vite-plus/test'
+import { render as core } from '../test/oracle.js'
+import { convert } from '../test/recharts/convert.js'
+import * as Outline from '../test/recharts/outline.js'
+import * as Recordings from '../test/recharts/recordings.js'
+import * as Round from '../test/recharts/round_charts.js'
+import * as RoundShapes from '../test/recharts/round_shapes.js'
+import * as Shapes from '../test/recharts/shapes.js'
+import * as Still from '../test/recharts/still.js'
 
 /** The largest distance between two marks, in pixels. */
 const limit = 1

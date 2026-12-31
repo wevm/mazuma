@@ -1,9 +1,20 @@
-import { expect, test } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  axes, bar, type Chart, keys, legend, level, line, mount, number, ruleCursor, time, tooltip,
-} from '../../test/typescript.js'
+  axes,
+  bar,
+  type Chart,
+  keys,
+  legend,
+  level,
+  line,
+  mount,
+  number,
+  ruleCursor,
+  time,
+  tooltip,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Reader from '../test/browser/reader.js'
 
 const data = [
   { day: '2026-12-01', month: 'Jan', orders: 4, refunds: 1, share: 0.1 },

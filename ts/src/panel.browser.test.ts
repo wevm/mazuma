@@ -1,12 +1,30 @@
-import { describe, expect, test } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  arrows, axes, band, bar, byName, byValue, type Chart, click, crossCursor, events, follow,
-  fromJson, hydrate, inPlot, line, linear, mount, number, panel, renderHtml,
-} from '../../test/typescript.js'
-import * as Examples from '../../test/examples.js'
+  arrows,
+  axes,
+  band,
+  bar,
+  byName,
+  byValue,
+  type Chart,
+  click,
+  crossCursor,
+  events,
+  follow,
+  hydrate,
+  inPlot,
+  line,
+  linear,
+  mount,
+  number,
+  panel,
+  renderHtml,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { describe, expect, test } from 'vite-plus/test'
+import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Examples from '../test/examples.js'
 
 /** Shows a chart, and returns the part that reads it. */
 function show(chart: Omit<Chart, 'parts'>, options: panel.Options = {}) {

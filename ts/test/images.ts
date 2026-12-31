@@ -2,15 +2,16 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { type ExpectStatic, inject } from 'vitest'
-import { root } from './package.js'
+import { type ExpectStatic, inject } from 'vite-plus/test'
+import { output, root } from './package.js'
 import * as Png from './png.js'
 
-declare module 'vitest' {
+declare module 'vite-plus/test' {
   interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown> {
     /**
      * Compares a picture with `<module>.images/<name>.png` beside the test. `-u` replaces the
-     * approved picture. Look at each new one first. A failure leaves the new one in `dist/images`.
+     * approved picture. Look at each new one first. A failure leaves the new one in
+     * `test/dist/images`.
      */
     toMatchImage: (name: string) => R
   }
@@ -49,13 +50,13 @@ export function toMatchImage(this: State, image: Uint8Array, name: string) {
   const isSame = known?.equals(image)
   const share = isSame ? 0 : known ? compare(Png.read(image), Png.read(known)) : 1
   const pass = share <= shareLimit
-  const output = path.join(root, 'dist/images', path.basename(test).split('.')[0]!, `${name}.png`)
+  const made = path.join(output, 'images', path.basename(test).split('.')[0]!, `${name}.png`)
   if (!pass) {
-    fs.mkdirSync(path.dirname(output), { recursive: true })
-    fs.writeFileSync(output, image)
+    fs.mkdirSync(path.dirname(made), { recursive: true })
+    fs.writeFileSync(made, image)
   }
   const reason = isKnown ? `${(share * 100).toFixed(3)}% of its pixels differ` : 'none is approved'
-  const place = path.relative(root, output)
+  const place = path.relative(root, made)
   return { message: () => `${name}: ${reason}. ${place} holds the new picture.`, pass }
 }
 

@@ -3,7 +3,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { Chart, Mark, Row } from '@wevm/sanguine'
+import type { Chart, Mark, Row } from './file.js'
 
 /** The folder with the data of the charts. */
 export const folder = path.join(import.meta.dirname, 'charts')

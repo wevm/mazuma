@@ -2,8 +2,8 @@
 
 import type { Random } from '../../fuzz/random.js'
 import { type Generator, isRare, type Json, type Part } from '../values.js'
-import { make as makeMixed } from './mixed.js'
 import { toPaint } from './look.js'
+import { make as makeMixed } from './mixed.js'
 
 /** Turns the lines of a chart into areas. */
 export function toAreas(chart: Json, random: Random): Json {

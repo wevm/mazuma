@@ -1,26 +1,16 @@
-import * as childProcess from 'node:child_process'
-import * as fs from 'node:fs'
-import * as os from 'node:os'
-import * as path from 'node:path'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import * as Charts from '../../test/charts.js'
-import * as Command from '../../test/command.js'
-import * as Png from '../../test/png.js'
-import * as Hosts from '../../test/server/hosts.js'
-import * as Messages from '../../test/server/messages.js'
-import { type Call, send } from '../../test/server/send.js'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import * as Charts from '../../charts.js'
+import * as Command from '../../command.js'
+import * as Png from '../../png.js'
+import * as Hosts from '../../server/hosts.js'
+import * as Messages from '../../server/messages.js'
+import { type Call, send } from '../../server/send.js'
 
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sanguine-server-'))
 let hosts: readonly Hosts.Host[] = []
 beforeAll(async () => {
-  const { startBun, startNative, startNode, startWorker } = Hosts
-  const others = await Hosts.startAll([startNative, startWorker, startNode, startBun])
-  hosts = [...others, ...(await Hosts.startTypescript())]
+  hosts = await Hosts.startEach()
 }, Hosts.timeout)
-afterAll(async () => {
-  await Hosts.stopAll(hosts)
-  fs.rmSync(folder, { recursive: true })
-})
+afterAll(() => Hosts.stopAll(hosts))
 
 /**
  * Sends a request to each host, and returns the reply that all of them share.
@@ -33,16 +23,6 @@ async function ask(call: Call) {
     expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
   }
   return first!
-}
-
-/** Draws a shared chart with the command line. */
-function draw(item: Charts.Case, name: string, args: readonly string[] = []): Buffer {
-  const file = path.join(folder, name)
-  childProcess.execFileSync(Command.binary, ['draw', ...item.args, ...args, '--out', file], {
-    cwd: Charts.folder,
-    stdio: 'pipe',
-  })
-  return fs.readFileSync(file)
 }
 
 const { encode, small } = Messages
@@ -64,7 +44,7 @@ test.each([
   expect(reply.status).toBe(200)
   expect(reply.headers['content-type']).toBe(`image/${format}`)
   expect(reply.headers['cache-control']).toContain('immutable')
-  expect(reply.body.equals(draw(item, `${item.name}.${format}`, args))).toBe(true)
+  expect(reply.body.equals(Command.picture(item, format, args))).toBe(true)
 })
 
 test('a body and a source become pictures too', async () => {

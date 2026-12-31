@@ -1,27 +1,14 @@
-// Serves whole pages with the packed library: charts from the server, and charts from the browser.
+// Serves whole pages, and the scripts that `bundle.ts` makes for them.
 
 import * as fs from 'node:fs'
 import * as http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import * as path from 'node:path'
-import { type Chart, type Instance, render } from '@wevm/sanguine'
 import { app } from './package.js'
-
-declare global {
-  var chart: Instance
-  var charts: readonly Instance[]
-}
 
 const types: Readonly<Record<string, string>> = {
   '.js': 'text/javascript',
   '.wasm': 'application/wasm',
-}
-
-const imports = {
-  imports: {
-    '@wevm/sanguine': '/node_modules/@wevm/sanguine/dist/index.js',
-    '@wevm/sanguine/client': '/node_modules/@wevm/sanguine/dist/client.js',
-  },
 }
 
 export type Page = {
@@ -76,42 +63,7 @@ function toHtml(page: Page): string {
 <title>Test</title>
 <link rel="icon" href="data:,">
 <style>:root{color-scheme:light dark}${base}${page.style ?? ''}</style>
-<script type="importmap">${JSON.stringify(imports)}</script>
 <body>${page.body}</body>
 ${page.script ? `<script type="module">${page.script}</script>` : ''}
 </html>`
 }
-
-/** A page with a chart from the server. Its script loads the small client alone. */
-export function fromServer(chart: Chart, options = '{}'): Page {
-  return {
-    body: `<main id="chart">${render(chart, { as: 'html' })}</main>`,
-    script: `import { hydrate } from '@wevm/sanguine/client'
-globalThis.chart = hydrate(document.querySelector('#chart'), ${options})`,
-  }
-}
-
-/** A page with a chart that the browser draws. */
-export function fromBrowser(chart: Chart): Page {
-  return {
-    body: '<main id="chart"></main>',
-    script: `import { mount } from '@wevm/sanguine'
-globalThis.chart = mount(document.querySelector('#chart'), ${toCode(chart)})
-await chart.ready`,
-  }
-}
-
-/** A page with several charts. Each key is the id of its chart. */
-export function fromCharts(charts: Readonly<Record<string, Chart>>): Page {
-  const ids = Object.keys(charts)
-  return {
-    body: ids.map((id) => `<main id="${id}"></main>`).join(''),
-    script: `import { mount } from '@wevm/sanguine'
-globalThis.charts = Object.entries(${toCode(charts)}).map(([id, chart]) =>
-  mount(document.getElementById(id), chart))
-await Promise.all(globalThis.charts.map((chart) => chart.ready))`,
-  }
-}
-
-/** Writes a value for a script inside HTML. */
-const toCode = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')

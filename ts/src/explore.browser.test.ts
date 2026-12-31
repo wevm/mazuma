@@ -1,15 +1,37 @@
 // The gestures, the keys, and the brush have the results that they have in the core.
 
-import { load, render as draw } from '@wevm/sanguine'
-import { expect, test } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Range from '../../test/browser/range.js'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  area, axes, bar, basis, brush, cell, type Chart, colorScale, dot, fromJson, gradient, label,
-  layout, line as lineOf, linear, log, look, type Mark, mount, natural, render, text, zoom,
-} from '../../test/typescript.js'
+  area,
+  axes,
+  bar,
+  basis,
+  brush,
+  cell,
+  type Chart,
+  colorScale,
+  dot,
+  gradient,
+  label,
+  layout,
+  line as lineOf,
+  linear,
+  log,
+  look,
+  type Mark,
+  mount,
+  natural,
+  render,
+  text,
+  zoom,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Range from '../test/browser/range.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Random from '../test/fuzz/random.js'
+import { load, render as draw } from '../test/oracle.js'
 
 const { all, day, days, over, weeks } = Range
 
@@ -31,16 +53,16 @@ test('a plain wheel scrolls the page, and a chart without the part takes no whee
   expect(shown.stage.zoom!()).toMatchObject({ isZoomed: false })
   window.scrollTo(0, 0)
 
-  expect(Range.turn(shown.root, [300, 150], { deltaY: 90 })).toBe(true)
-  expect(Range.turn(shown.root, [300, 150], { deltaX: 90 })).toBe(true)
-  expect(Range.turn(plain.root, [300, 150], { ctrlKey: true, deltaY: 90 })).toBe(true)
+  expect(Pointer.wheel(shown.root, [300, 150], { deltaY: 90 })).toBe(true)
+  expect(Pointer.wheel(shown.root, [300, 150], { deltaX: 90 })).toBe(true)
+  expect(Pointer.wheel(plain.root, [300, 150], { ctrlKey: true, deltaY: 90 })).toBe(true)
 })
 
 test('a wheel with Control keeps the value below the pointer in its place', async () => {
   const shown = Range.show(line())
   const before = Range.valueAt(shown, 420)
   for (let count = 0; count < 4; count++)
-    Range.turn(shown.root, [420, 150], { ctrlKey: true, deltaY: -20 })
+    Pointer.wheel(shown.root, [420, 150], { ctrlKey: true, deltaY: -20 })
   const { x } = await Range.rest(shown)
   // A pinch on a trackpad sends its scale as an exponent, so 80 pixels are a factor of e^0.8.
   expect((all[1] - all[0]) / (x![1] - x![0])).toBeCloseTo(Math.exp(0.8), 3)
@@ -52,17 +74,17 @@ test('a wheel with Control keeps the value below the pointer in its place', asyn
 
 test('a swipe to the side moves an enlarged chart, and then the page', async () => {
   const shown = Range.show(line({ range: ['2026-01-10', '2026-02-10'] }))
-  expect(Range.turn(shown.root, [300, 150], { deltaX: 60 })).toBe(false)
+  expect(Pointer.wheel(shown.root, [300, 150], { deltaX: 60 })).toBe(false)
   const { x } = await Range.rest(shown)
   expect(x![0]).toBeGreaterThan(Date.UTC(2026, 0, 10))
   expect(x![1] - x![0]).toBeCloseTo(31 * day, -3)
 
-  expect(Range.turn(shown.root, [300, 150], { deltaX: -5000 })).toBe(false)
+  expect(Pointer.wheel(shown.root, [300, 150], { deltaX: -5000 })).toBe(false)
   // The end of the same movement stays in the chart.
-  expect(Range.turn(shown.root, [300, 150], { deltaX: -50 })).toBe(false)
+  expect(Pointer.wheel(shown.root, [300, 150], { deltaX: -50 })).toBe(false)
   expect((await Range.rest(shown)).x![0]).toBe(all[0])
   await Reader.wait(250)
-  expect(Range.turn(shown.root, [300, 150], { deltaX: -50 })).toBe(true)
+  expect(Pointer.wheel(shown.root, [300, 150], { deltaX: -50 })).toBe(true)
 })
 
 test('a drag enlarges its area, and Escape stops it', async () => {
@@ -107,15 +129,15 @@ test('two fingers keep their values below them, and one finger reads a value', a
   const shown = Range.show(line())
   const { root } = shown
   // One finger scrolls the page, so the chart takes no part in it.
-  expect(Range.touch(root, 'touchstart', [[200, 100]])).toBe(true)
-  expect(Range.touch(root, 'touchmove', [[200, 140]])).toBe(true)
+  expect(Pointer.touch(root, 'touchstart', [[200, 100]])).toBe(true)
+  expect(Pointer.touch(root, 'touchmove', [[200, 140]])).toBe(true)
 
   const values = [Range.valueAt(shown, 250), Range.valueAt(shown, 350)]
-  expect(Range.touch(root, 'touchstart', [[250, 100], [350, 100]])).toBe(false)
-  expect(Range.touch(root, 'touchmove', [[150, 100], [450, 100]])).toBe(false)
+  expect(Pointer.touch(root, 'touchstart', [[250, 100], [350, 100]])).toBe(false)
+  expect(Pointer.touch(root, 'touchmove', [[150, 100], [450, 100]])).toBe(false)
   await expect.poll(() => Math.abs(Range.valueAt(shown, 150) - values[0]!)).toBeLessThan(day / 20)
   expect(Math.abs(Range.valueAt(shown, 450) - values[1]!)).toBeLessThan(day / 20)
-  Range.touch(root, 'touchend', [])
+  Pointer.touch(root, 'touchend', [])
   expect(await Range.rest(shown)).toMatchObject({ isZoomed: true })
 })
 
@@ -316,7 +338,7 @@ test('strange ranges stay in the data', async () => {
 test('a chart with one row or without rows has nothing to enlarge', async () => {
   for (const [id, data] of [['one', [{ orders: 5, week: 'W1' }]], ['none', []]] as const) {
     const shown = Range.show({ ...bars(), data }, id)
-    Range.turn(shown.root, [300, 150], { ctrlKey: true, deltaY: -90 })
+    Pointer.wheel(shown.root, [300, 150], { ctrlKey: true, deltaY: -90 })
     shown.stage.zoom!([0, 1])
     await Pointer.drag(shown.root, [150, 120], [400, 140])
     expect(await Range.rest(shown)).toMatchObject({ isZoomed: false })
@@ -402,7 +424,7 @@ test('a mark that adds its values while it draws adds them once in each frame', 
   const shown = Range.show({ ...line(), marks: [...days.marks, late] })
   const { data } = shown.stage.scene
   for (let count = 0; count < 4; count++) {
-    Range.turn(shown.root, [420, 150], { ctrlKey: true, deltaY: -20 })
+    Pointer.wheel(shown.root, [420, 150], { ctrlKey: true, deltaY: -20 })
     await Reader.nextFrame()
     await Reader.nextFrame()
     expect(shown.stage.scene.sources).toHaveLength(2)
@@ -461,7 +483,7 @@ test('both axes zoom, and a drag along one of them selects a part of that axis',
 })
 
 test.each([1, 2, 3])('random gestures keep the range in the data, seed %i', async (seed) => {
-  const random = Range.createRandom(seed)
+  const random = Random.create(seed)
   for (const [id, chart, full] of [
     ['days', line(), all], ['weeks', bars(), [0, 29]], ['snap', bars({ snap: true }), [0, 29]],
   ] as const) {
@@ -483,7 +505,7 @@ test.each([1, 2, 3])('random gestures keep the range in the data, seed %i', asyn
 })
 
 test('a zoom in and the same zoom out return to the start', async () => {
-  const random = Range.createRandom(5)
+  const random = Random.create(5)
   const shown = Range.show(line())
   for (let run = 0; run < 12; run++) {
     shown.stage.zoom!([all[0] + 30 * day, all[0] + 80 * day])
@@ -491,7 +513,7 @@ test('a zoom in and the same zoom out return to the start', async () => {
     const at = [120 + random.below(400), 150] as const
     const steps = Array.from({ length: 1 + random.below(5) }, () => 1 + random.below(24))
     for (const deltaY of [...steps.map((step) => -step), ...steps])
-      Range.turn(shown.root, at, { ctrlKey: true, deltaY })
+      Pointer.wheel(shown.root, at, { ctrlKey: true, deltaY })
     const { x: end } = await Range.rest(shown)
     expect(Math.abs(end![0] - start![0])).toBeLessThan(day / 1000)
     expect(Math.abs(end![1] - start![1])).toBeLessThan(day / 1000)

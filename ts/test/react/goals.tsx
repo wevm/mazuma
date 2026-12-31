@@ -1,7 +1,7 @@
-// Marks that an application paints: a style for each bar, and an element for each dot.
+// Marks that an application paints: a color for each bar, and an element for each point.
 
+import { Bar, Chart, Line, Shaped, Styled } from '@wevm/sanguine/react'
 import * as React from 'react'
-import { Bar, Chart, Dot } from '@wevm/sanguine/react'
 
 const data = [
   { goal: 45000, month: 'Jan', revenue: 41200 },
@@ -15,7 +15,7 @@ function Flag(props: { readonly month: string; readonly x: number; readonly y: n
   const { month, x, y } = props
   const [count, setCount] = React.useState(0)
   return (
-    <g className="flag" onClick={() => setCount(count + 1)} strokeWidth={2}>
+    <g className="flag" onClick={() => setCount(count + 1)} pointerEvents="auto" strokeWidth={2}>
       <path d={`M${x} ${y}v-16h12l-3 4 3 4h-12`} stroke="currentColor" />
       <title>{`Goal & limit of ${month}: ${count}`}</title>
     </g>
@@ -27,21 +27,24 @@ export function Goals() {
   const [rows, setRows] = React.useState(data)
   return (
     <>
-      <Chart data={rows} onClick={(active) => setPicked(active.title)} title="Goals">
-        <Bar
-          style={(bar) => ({
-            fill: (bar.value ?? 0) > 45000 ? ['#30A46C', '#3DD68C'] : undefined,
-            opacity: picked && bar.datum?.['month'] !== picked ? 0.25 : 1,
+      <Chart data={rows} title="Goals">
+        <Styled
+          by={({ datum, value }) => ({
+            fill: value! > 45000 ? ['#30a46c', '#3dd68c'] : undefined,
+            opacity: picked && datum?.['month'] !== picked ? 0.25 : 1,
           })}
-          x="month"
-          y="revenue"
-        />
-        <Dot
-          shape={(dot) => <Flag month={String(dot.datum?.['month'])} x={dot.x} y={dot.y} />}
-          x="month"
-          y="goal"
-        />
+        >
+          <Bar x="month" y="revenue" />
+        </Styled>
+        <Shaped
+          by={({ datum, x, y }) => datum && <Flag month={String(datum['month'])} x={x} y={y} />}
+        >
+          <Line points x="month" y="goal" />
+        </Shaped>
       </Chart>
+      <button onClick={() => setPicked('Jan')} type="button">
+        Pick
+      </button>
       <button onClick={() => setRows(rows.slice(1))} type="button">
         Remove
       </button>

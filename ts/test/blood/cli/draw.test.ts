@@ -1,8 +1,8 @@
-import { describe, expect } from 'vitest'
-import * as Browsers from '../../test/browsers.js'
-import * as Charts from '../../test/charts.js'
-import * as Command from '../../test/command.js'
-import * as Fonts from '../../test/fonts.js'
+import { describe, expect } from 'vite-plus/test'
+import * as Browsers from '../../browsers.js'
+import * as Charts from '../../charts.js'
+import * as Command from '../../command.js'
+import * as Fonts from '../../fonts.js'
 
 const { test } = Browsers
 const base = 'body{margin:0}svg{display:block}'

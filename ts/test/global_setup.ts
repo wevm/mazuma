@@ -1,11 +1,12 @@
 // Runs once before all tests of a command.
 
 import * as fs from 'node:fs'
-import type { TestProject } from 'vitest/node'
+import * as path from 'node:path'
+import type { TestProject } from 'vite-plus/test/node'
 import * as Command from './command.js'
 import * as Package from './package.js'
 
-declare module 'vitest' {
+declare module 'vite-plus/test' {
   interface ProvidedContext {
     /** Whether a new image replaces the approved one. The option `-u` sets it. */
     readonly isUpdate: boolean
@@ -14,8 +15,11 @@ declare module 'vitest' {
 
 export default function setup(project: TestProject): void {
   project.provide('isUpdate', project.config.snapshotOptions.updateSnapshot === 'all')
-  if (Package.isSource) return
-  if (!fs.existsSync(Command.binary))
-    throw new Error('The command is absent. Run `bun run build` first.')
-  Package.install()
+  const files = [
+    Command.binary, path.join(Package.output, 'oracle.wasm'),
+    path.join(Package.folder, 'src/image.wasm'),
+  ]
+  const absent = files.find((file) => !fs.existsSync(file))
+  if (absent) throw new Error(`${absent} is absent. Run \`bun run build:blood\` first.`)
+  if (!Package.isSource) Package.install()
 }

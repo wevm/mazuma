@@ -1,24 +1,20 @@
-// The examples of Recharts whose code reads the pointer. An application writes them in this way.
+// The examples of Recharts whose code reads the pointer, for the TypeScript package.
 
+import { type Chart as Format, events, type Pointed } from '@wevm/sanguine'
+import { asPart, Chart, usePlot, useScale } from '@wevm/sanguine/react'
 import * as React from 'react'
-import type { Chart as Format, Mark } from '@wevm/sanguine'
-import { Area, Chart, Line, useActive, useScale, usePlot } from '@wevm/sanguine/react'
 
 type Point = readonly [x: number, y: number]
+type On = NonNullable<events.Options['on']>
 
-/** Turns the marks of a chart into components. */
-const toMarks = (marks: readonly Mark[]) =>
-  marks.map(({ type, ...mark }, i) => {
-    const Component = (type === 'area' ? Area : Line) as (props: object) => null
-    return <Component key={i} {...mark} />
-  })
+const Events = asPart(events)
 
 /** Follows the pointer, or each finger. */
 function usePoints() {
   const [points, setPoints] = React.useState<readonly Point[]>([])
-  const follow = ({ points }: { readonly points: readonly Point[] }) => setPoints(points)
+  const follow = ({ points }: Pointed) => setPoints(points)
   const leave = () => setPoints([])
-  const on = { mouseleave: leave, mousemove: follow, touchend: leave, touchmove: follow }
+  const on: On = { mouseleave: leave, mousemove: follow, touchend: leave, touchmove: follow }
   return [points, on] as const
 }
 
@@ -33,12 +29,11 @@ function Layer(props: { readonly chart: Format; readonly children: React.ReactNo
 
 /** Writes the place of the pointer in pixels. */
 export function Pixels({ chart }: { readonly chart: Format }) {
-  const { marks, ...options } = chart
   const [points, on] = usePoints()
   const { height = 0, width = 0 } = chart
   return (
-    <Chart {...options} on={on}>
-      {toMarks(marks)}
+    <Chart chart={chart}>
+      <Events on={on} />
       <Layer chart={chart}>
         {points.map(([x, y], i) => (
           <g className="cross" key={i}>
@@ -73,37 +68,14 @@ function Lines({ at: [x, y], to }: { readonly at: Point; readonly to: 'data' | '
 /** Moves a crosshair from value to value, or from tick to tick. */
 export function Snaps(props: { readonly chart: Format; readonly to: 'data' | 'ticks' }) {
   const { chart, to } = props
-  const { marks, ...options } = chart
   const [points, on] = usePoints()
   return (
-    <Chart {...options} on={on}>
-      {toMarks(marks)}
+    <Chart chart={chart}>
+      <Events on={on} />
       <Layer chart={chart}>
         {points.map((at, i) => (
           <Lines at={at} key={i} to={to} />
         ))}
-      </Layer>
-    </Chart>
-  )
-}
-
-/** Writes each active value beside its place. */
-function Values() {
-  const active = useActive()
-  return active?.items.map(({ value, x, y }, i) => (
-    <text key={i} x={x + 10} y={y + 5}>
-      {value}
-    </text>
-  ))
-}
-
-export function Labels({ chart }: { readonly chart: Format }) {
-  const { marks, ...options } = chart
-  return (
-    <Chart {...options}>
-      {toMarks(marks)}
-      <Layer chart={chart}>
-        <Values />
       </Layer>
     </Chart>
   )

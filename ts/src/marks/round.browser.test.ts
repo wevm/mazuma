@@ -1,10 +1,24 @@
-import { expect, test } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
-import * as Reader from '../../../test/browser/reader.js'
 import {
-  arc, type Chart, drill, flow, flowLabel, funnel, keys, type Mark, mount, needle, polar, polarBar,
-  polarLine, sunburst, tooltip, treemap,
-} from '../../../test/typescript.js'
+  arc,
+  type Chart,
+  drill,
+  flow,
+  flowLabel,
+  funnel,
+  keys,
+  type Mark,
+  mount,
+  needle,
+  polar,
+  polarBar,
+  polarLine,
+  sunburst,
+  tooltip,
+  treemap,
+} from '@wevm/sanguine'
+import { expect, test } from 'vite-plus/test'
+import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Reader from '../../test/browser/reader.js'
 
 const parts = [tooltip(), keys()]
 const data = [

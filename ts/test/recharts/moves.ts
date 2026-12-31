@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
 // Shows the examples of Recharts that move, with the same data, plot, duration, and easing.
 
-import type { Chart, Clock, Drawn, Moment, Motion, Moved, Point } from '@wevm/sanguine'
+import type { motion } from '@wevm/sanguine'
+import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
+import type { Drawn, Moment, Moved, Point } from './drawn.js'
 import * as Outline from './outline.js'
 import * as Round from './round_charts.js'
 
@@ -38,6 +40,14 @@ export type Recording = {
 }
 
 type Marks = Record<string, unknown>[]
+
+/** The options of a motion, with the names of the curves. */
+export type Motion = {
+  readonly curve?: 'ease' | 'linear'
+  readonly enter?: number
+  readonly key?: () => string
+  readonly update?: number
+}
 
 type Example = {
   /** Adds what the example does to its marks. */
@@ -88,8 +98,8 @@ function toRadar(recorded: Convert.Chart): Record<string, unknown> {
 
 /** Moves each point of an outline from the place that `start` returns. */
 const grow =
-  (start: (moment: Moment<'path'>, point: Point) => Point) =>
-  (moment: Moment<'path'>): Moved<'path'> | undefined => {
+  (start: (moment: Moment, point: Point) => Point) =>
+  (moment: Moment): Moved | undefined => {
     const { progress, to } = moment
     if (!to) return undefined
     const points = to.points!.map((point): Point => {
@@ -100,7 +110,7 @@ const grow =
   }
 
 /** A bar that arrives grows at its place, and one that leaves closes there. */
-function growBar({ from, isEntry, plot, progress, to }: Moment<'bar'>): Moved<'bar'> | undefined {
+function growBar({ from, isEntry, plot, progress, to }: Moment): Moved | undefined {
   if (isEntry || (from && to)) return undefined
   const bar = (to ?? from)!
   const height = bar.height * (to ? progress : 1 - progress)
@@ -108,13 +118,13 @@ function growBar({ from, isEntry, plot, progress, to }: Moment<'bar'>): Moved<'b
 }
 
 /** All bars go to the left. */
-function swipe({ from, progress, to }: Moment<'bar'>): Moved<'bar'> {
+function swipe({ from, progress, to }: Moment): Moved {
   const bar = (to ?? from)!
   if (!to) return { ...bar, x: bar.x - bar.width * 2 * progress }
   return { ...bar, x: mix(from?.x ?? bar.x + bar.width * 2, bar.x, progress) }
 }
 
-type Dot = Moment<'dot'>
+type Dot = Moment
 
 const fade = ({ from, progress, to }: Dot) => [
   ...(from ? [{ ...from, opacity: 1 - progress }] : []),
@@ -164,7 +174,7 @@ export const examples: Readonly<Record<string, Example>> = {
   LineChart__LineChartCustomShapeExample: {
     dress: (marks) => {
       for (const mark of marks)
-        mark['shape'] = ({ d, motion }: Drawn<'path'>) => {
+        mark['shape'] = ({ d, motion }: Drawn) => {
           const opacity = motion?.isEntry ? motion.progress : 1
           return `<path d="${d}" fill="none" stroke="#8884d8" opacity="${opacity}"/>`
         }
@@ -181,7 +191,7 @@ export const examples: Readonly<Record<string, Example>> = {
 }
 
 /** Uses the place of the page as the time, as the example with a scrolling page does. */
-export function fromScroll(finish: number): Clock {
+export function fromScroll(finish: number): NonNullable<motion.Options['clock']> {
   return (show) => {
     // The time of Recharts starts with the first event, and not at the top of the page.
     let first: number | undefined

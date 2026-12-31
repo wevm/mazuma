@@ -5,7 +5,7 @@ Package {
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../../" }, caps: [] }
         Dep { name: "sanguine.image", source: .Path { path: "../" }, caps: [] }
-        Dep { name: "sanguine.page", source: .Path { path: "../../page" }, caps: [] }
+        Dep { name: "sanguine.host", source: .Path { path: "../../host" }, caps: [] }
     ]
     ffi: Ffi { symbols: ["sanguine_*"] }
 }

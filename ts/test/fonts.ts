@@ -3,13 +3,13 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import type { Page } from 'playwright'
-import { root } from './package.js'
+import { folder } from './package.js'
 
 /** Returns the CSS rules for the font files. `Test` is the font. Its license is free. */
 export function rules(): string {
   const rules = [400, 600, 700].map((weight) => {
     const file = `node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff2`
-    const data = fs.readFileSync(path.join(root, file)).toString('base64')
+    const data = fs.readFileSync(path.join(folder, file)).toString('base64')
     const source = `url(data:font/woff2;base64,${data})`
     return `@font-face{font-family:'Test';font-weight:${weight};src:${source}}`
   })

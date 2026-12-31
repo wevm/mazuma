@@ -1,10 +1,23 @@
-import { expect, test } from 'vitest'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  bar, byPosition, byRow, type Chart, events, fromJson, line, linked, type Match, mount, nearest,
-  panel, type Part, time, tooltip,
-} from '../../test/typescript.js'
+  bar,
+  byPosition,
+  byRow,
+  type Chart,
+  events,
+  line,
+  linked,
+  type Match,
+  mount,
+  nearest,
+  panel,
+  type Part,
+  time,
+  tooltip,
+} from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
+import { expect, test } from 'vite-plus/test'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Reader from '../test/browser/reader.js'
 
 const day = 864e5
 

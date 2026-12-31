@@ -1,16 +1,26 @@
-import * as React from 'react'
-import { createRoot, hydrateRoot } from 'react-dom/client'
-import { expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
-import * as Reader from '../../test/browser/reader.js'
 import {
-  around, bar, drill, keys, type Part, polar, render, renderHtml, shortcuts, tooltip, treemapLabel,
+  around,
+  bar,
+  drill,
+  keys,
+  type Part,
+  polar,
+  render,
+  renderHtml,
+  shortcuts,
+  tooltip,
+  treemapLabel,
   zoom,
-} from '../../test/typescript.js'
+} from '@wevm/sanguine'
 import {
   Arc, asMark, asPart, Bar, Cell, Chart, Dot, Drill, Explore, Funnel, Keys, Middle, Motion, Panel,
   PolarLine, Shaped, Text, Tooltip, Treemap, useActive, useChart, useScale, useZoom,
-} from '../../test/typescript_react.js'
+} from '@wevm/sanguine/react'
+import * as React from 'react'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+import { expect, test } from 'vite-plus/test'
+import { commands } from 'vite-plus/test/browser'
+import * as Reader from '../test/browser/reader.js'
 
 const parts = [tooltip(), keys()]
 const make = (sales: number) => ({

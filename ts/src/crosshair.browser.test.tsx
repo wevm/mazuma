@@ -1,12 +1,12 @@
+import { fromJson } from '@wevm/sanguine/json'
 import type * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import { page } from 'vitest/browser'
-import * as Pointer from '../../test/browser/pointer.js'
-import * as Reader from '../../test/browser/reader.js'
-import * as Events from '../../test/recharts/events.js'
-import * as Examples from '../../test/recharts/typescript_examples.js'
-import { fromJson } from '../../test/typescript.js'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
+import { page } from 'vite-plus/test/browser'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Reader from '../test/browser/reader.js'
+import * as Events from '../test/recharts/events.js'
+import * as Examples from '../test/recharts/examples.js'
 
 const root = 'main>div>div>div'
 
@@ -25,7 +25,8 @@ afterAll(() => page.viewport(688, 800))
 const data = Events.read('useXAxisInverseDataSnapScale__DataSnapExample').chart
 const ticks = Events.read('useXAxisInverseTickSnapScale__AxisTicksSnapExample').chart
 const pixels = Events.read('getRelativeCoordinate__CrosshairExample').chart
-const y = { ...ticks.axes!['y'], ticks: Events.ticks }
+const axes = ticks['axes'] as Readonly<Record<string, object>>
+const y = { ...axes['y'], ticks: Events.ticks }
 test.each<[string, React.ReactElement<{ chart: { width?: number } }>, readonly Events.Cross[]]>([
   [
     'the place of the pointer', <Examples.Pixels chart={fromJson(pixels)} />,
@@ -37,7 +38,7 @@ test.each<[string, React.ReactElement<{ chart: { width?: number } }>, readonly E
   ],
   [
     'the nearest tick',
-    <Examples.Snaps chart={fromJson({ ...ticks, axes: { ...ticks.axes, y } })} to="ticks" />,
+    <Examples.Snaps chart={fromJson({ ...ticks, axes: { ...axes, y } })} to="ticks" />,
     Events.crosses.ticks,
   ],
 ])('a crosshair shows %s as in Recharts', async (_, element, steps) => {

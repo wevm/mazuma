@@ -39,6 +39,9 @@ jobs:
     name: Core
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ts
 
     steps:
       - name: Clone repository
@@ -63,17 +66,15 @@ jobs:
       - name: Install packages
         run: bun install --frozen-lockfile
 
-      - name: Check types
-        run: ./node_modules/.bin/tsc
-
       - name: Install Chromium
         run: ./node_modules/.bin/playwright install --with-deps chromium-headless-shell
 
-      - name: Build
-        run: bun run build
+      # The command line, the core for a comparison, and the library for pictures.
+      - name: Build the core
+        run: bun run build:blood
 
       - name: Test
-        run: ./node_modules/.bin/vitest run --project core
+        run: bun run test --project core
         env:
           FUZZ_RUNS: 20000
 
@@ -81,6 +82,9 @@ jobs:
     name: Server
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ts
 
     steps:
       - name: Clone repository
@@ -108,12 +112,13 @@ jobs:
       - name: Install browsers
         run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
-      - name: Build
-        run: bun run build
+      # The command line, the core for a comparison, and the library for pictures.
+      - name: Build the core
+        run: bun run build:blood
 
       # The Workers runtime runs on this machine. Nothing is deployed.
       - name: Test
-        run: ./node_modules/.bin/vitest run --project server
+        run: bun run test --project server
         env:
           FUZZ_RUNS: 20000
 
@@ -121,6 +126,9 @@ jobs:
     name: TypeScript
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ts
 
     steps:
       - name: Clone repository
@@ -145,19 +153,26 @@ jobs:
       - name: Install packages
         run: bun install --frozen-lockfile
 
+      - name: Check format and lint
+        run: ./node_modules/.bin/vp check
+
+      - name: Check generated letters
+        run: bun scripts/generate_font.ts --check
+
       - name: Check types
-        run: bun run --cwd ts check:types
+        run: bun run check:types
 
       - name: Install browsers
         run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
-      - name: Build
-        run: bun run build
+      # The command line, the core for a comparison, and the library for pictures.
+      - name: Build the core
+        run: bun run build:blood
 
       # The core draws each random chart too, and the two texts must have the same bytes. Each part
       # draws this number of charts.
       - name: Test
-        run: ./node_modules/.bin/vitest run --project typescript --project typescript-browser
+        run: bun run test --project typescript --project typescript-browser
         env:
           FUZZ_RUNS: 10000
 
@@ -193,49 +208,6 @@ jobs:
         uses: wevm/uphill@be346eff77ac5027a7ffc0d2467e9eb3a93ea573 # main
         with:
           version: 0.0.15
-
-  web:
-    name: Web
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - name: Clone repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install Blood
-        uses: ./.github/actions/setup-blood
-
-      - name: Install Bun
-        uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
-        with:
-          bun-version: 1.4.4
-
-      # Vitest runs in Node.
-      - name: Install Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
-      - name: Install packages
-        run: bun install --frozen-lockfile
-
-      - name: Check generated constants
-        run: bun scripts/generate_abi.ts --check && bun scripts/generate_font.ts --check
-
-      - name: Check types
-        run: bun run --cwd bindings/ts check:types
-
-      - name: Install browsers
-        run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
-
-      - name: Build
-        run: bun run build
-
-      - name: Test
-        run: ./node_modules/.bin/vitest run --project web --project browser
 
 permissions:
   contents: read

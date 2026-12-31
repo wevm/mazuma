@@ -4,6 +4,6 @@ Package {
     caps: []
     deps: [Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }]
     test_deps: [
-        Dep { name: "sanguine.testing", source: .Path { path: "../../test/blood" }, caps: [] }
+        Dep { name: "sanguine.testing", source: .Path { path: "../testing" }, caps: [] }
     ]
 }

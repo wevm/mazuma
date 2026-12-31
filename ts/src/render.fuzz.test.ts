@@ -1,10 +1,10 @@
 import * as path from 'node:path'
-import { expect, test } from 'vitest'
-import * as Search from '../../test/fuzz/search.js'
-import * as Oracle from '../../test/parity/oracle.js'
-import { parts } from '../../test/parity/parts.js'
-import { shrink } from '../../test/parity/shrink.js'
-import type { Json } from '../../test/parity/values.js'
+import { expect, test } from 'vite-plus/test'
+import * as Search from '../test/fuzz/search.js'
+import * as Oracle from '../test/parity/oracle.js'
+import { parts } from '../test/parity/parts.js'
+import { shrink } from '../test/parity/shrink.js'
+import type { Json } from '../test/parity/values.js'
 
 let compared = 0
 /** Returns the first line that the two implementations write in another way. */

@@ -38,13 +38,12 @@ impl http.Handler for Drawer {
         mut h: Self, head: http.RequestHead, rx: [u8], date: [u8], mut tx: std.bytes.Bytes,
     ) -> bool {
         if head.content_length == 0 && !head.chunked { return true }
-        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx), []) {
+        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx)) {
             .Answer(reply) => reply,
             .Body => {
                 if head.content_length <= sanguine.server.LIMIT_BODY.to_u64() { return true }
                 sanguine.server.refuse_body()
             }
-            .Chart(_) => { return true }
         }
         write_reply(reply, date, true, mut tx)
         false
@@ -55,7 +54,7 @@ impl http.Handler for Drawer {
         mut tx: std.bytes.Bytes,
     ) {
         let head = request.head
-        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx), []) {
+        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx)) {
             .Answer(reply) => reply,
             .Body => {
                 let first = request.body.off.to_u64()
@@ -63,7 +62,6 @@ impl http.Handler for Drawer {
                     address_of(head, rx), rx[first..first + request.body.len.to_u64()],
                 )
             }
-            .Chart(_) => { return }
         }
         write_reply(reply, date, close, mut tx)
     }
