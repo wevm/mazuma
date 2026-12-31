@@ -31,8 +31,18 @@ pub struct Pen {
     pub ends: sanguine.paint.Ends = .Auto
 }
 
+/// A rotation around a point, in degrees, clockwise.
+@derive(Copy)
+pub struct Turn { pub degrees: f64, pub at: sanguine.curve.Point }
+
 pub enum Shape {
-    Box { rect: sanguine.scene.Rect, radius: f64, paint: Fill, pen: Option<Pen> }
+    Box {
+        rect: sanguine.scene.Rect
+        radius: f64
+        paint: Fill
+        pen: Option<Pen>
+        turn: Option<Turn>
+    }
     Bar {
         rect: sanguine.scene.Rect
         end: sanguine.scene.End
@@ -321,7 +331,7 @@ pub fn push_box(
 ) {
     assert radius >= 0.0
     let inner = inset(rect, pen)
-    drawing.shapes.push(.Box { rect: inner, radius, paint, pen })
+    drawing.shapes.push(.Box { rect: inner, radius, paint, pen, turn: .None })
 }
 
 priv fn Theme.draw_dot(
@@ -561,7 +571,13 @@ priv fn Theme.draw_text(
     if text.box is .Some(rect) {
         sanguine.edition.leave()
         let ground = veil(colors.background, text.box_opacity)
-        push_box(mut drawing, rect, 3.0, .Flat(ground), .None)
+        // The box turns with its words.
+        let turn: Option<Turn> = .None
+        if text.rotate != 0.0 {
+            turn = .Some(.{ degrees: text.rotate, at: .{ x: text.x, y: text.y } })
+        }
+        let paint_of_box = Fill.Flat(ground)
+        drawing.shapes.push(.Box { rect, radius: 3.0, paint: paint_of_box, pen: .None, turn })
         paint = colors.label
         halo = .None
     }

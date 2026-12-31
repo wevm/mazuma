@@ -55,13 +55,21 @@ priv fn Painter.draw(
     mut p: Painter, drawing: sanguine.theme.Drawing, shape: sanguine.theme.Shape, is_card: bool,
 ) {
     match shape {
-        .Box { rect, radius, paint, pen } => {
+        .Box { rect, radius, paint, pen, turn } => {
             let own = p.scale.rect(rect)
             // The last row of a picture can be a part of a pixel, and the card covers it.
             if is_card && radius == 0.0 { p.fill_all(paint) }
             let most = std.f64.min(own.width, own.height) / 2.0
             let r = std.f64.min(radius * p.scale.factor, most)
-            p.draw_solid(drawing, box(own, .{ a: r, b: r, c: r, d: r }), paint, pen)
+            let corners = Corners { a: r, b: r, c: r, d: r }
+            let .Some(way) = turn else {
+                p.draw_solid(drawing, box(own, corners), paint, pen)
+                return
+            }
+            let at = p.scale.point(way.at)
+            let outline = box(.{ x: own.x - at.x, y: own.y - at.y, ..own }, corners)
+            outline.turn(at, way.degrees * std.f64.PI / 180.0)
+            p.draw_solid(drawing, outline, paint, pen)
         }
         .Bar { rect, end, radius, paint, pen } => {
             let own = p.scale.rect(rect)

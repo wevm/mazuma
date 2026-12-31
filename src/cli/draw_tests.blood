@@ -417,6 +417,23 @@ test "a number without space on a level axis does not hide the next one" {
     assert bars.out.contains(">0</text>")
 }
 
+test "a box moves and turns with the words of its label" {
+    let options = r#""axes":{"y":{"hidden":true}},"data":[{"k":"a","v":3}]"#
+    let bar = r#"{"type":"bar","y":"k","x":"v","label":{"background":true,"dx":-2000}}"#
+    let level = serve(["draw"], "{${options},\"marks\":[${bar}]}")?
+    // The words come back to the card, and the box starts 4 pixels before them.
+    assert level.out.contains(r#"<rect x="-2""#)
+    assert level.out.contains(r#"<text x="2""#)
+    let rows = r#""data":[{"k":"a","v":3}]"#
+    let shown = r#"{"type":"bar","x":"k","y":"v"}"#
+    let goal = r#"{"type":"rule","y":2,"label":{"background":true,"dx":-2000,"text":"Goal"}}"#
+    let rule = serve(["draw"], "{${rows},\"marks\":[${shown},${goal}]}")?
+    assert rule.out.contains(r#"<rect x="-2""#)
+    let turned = goal.replace("-2000", "0,\"position\":\"center\",\"rotate\":-30")
+    let both = serve(["draw"], "{${rows},\"marks\":[${shown},${turned}]}")?
+    assert std.text.split(both.out, r#"transform="rotate(-30 "#).len() == 3
+}
+
 test "the axis of level bars keeps its steps when the values arrive" {
     let options = r#""width":1200"#
     let empty = r#""data":[{"k":"a","v":null}]"#

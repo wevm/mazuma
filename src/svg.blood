@@ -229,13 +229,17 @@ pub fn put(mut out: std.bytes.Bytes, text: [u8]) { out.push_bytes(text) }
 @inline(never)
 priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: Pen) {
     match shape {
-        .Box { rect, radius, paint, pen: edge } => {
+        .Box { rect, radius, paint, pen: edge, turn } => {
             put(mut out, "<rect")
             push_attribute(mut out, "x", rect.x)
             push_attribute(mut out, "y", rect.y)
             push_attribute(mut out, "width", rect.width)
             push_attribute(mut out, "height", rect.height)
             push_attribute(mut out, "rx", radius)
+            if turn is .Some(own) {
+                sanguine.edition.leave()
+                push_turn(mut out, own)
+            }
             let extra = push_pen(mut out, edge, pen)
             push_fill(mut out, "fill", paint, pen, extra)
         }
@@ -301,13 +305,7 @@ priv fn push_text(
         .End => { put(mut out, " text-anchor=\"end\"") }
     }
     if sanguine.edition.is_rare(text.rotate != 0.0) {
-        put(mut out, " transform=\"rotate(")
-        for part in [text.rotate, text.x] {
-            sanguine.number.push_px(mut out, part)
-            out.push_byte(' ')
-        }
-        sanguine.number.push_px(mut out, text.y)
-        put(mut out, ")\"")
+        push_turn(mut out, .{ degrees: text.rotate, at: .{ x: text.x, y: text.y } })
     }
     // Digits of equal width keep the values of an axis in line.
     if text.part is .AxisLabel { put(mut out, " style=\"font-variant-numeric: tabular-nums\"") }
@@ -320,6 +318,17 @@ priv fn push_text(
     out.push_byte('>')
     push_escaped(mut out, text.text)
     put(mut out, "</text>\n")
+}
+
+/// Writes a rotation around a point.
+priv fn push_turn(mut out: std.bytes.Bytes, turn: sanguine.theme.Turn) {
+    put(mut out, " transform=\"rotate(")
+    for part in [turn.degrees, turn.at.x] {
+        sanguine.number.push_px(mut out, part)
+        out.push_byte(' ')
+    }
+    sanguine.number.push_px(mut out, turn.at.y)
+    put(mut out, ")\"")
 }
 
 /// Writes a font that differs from the one of the document.

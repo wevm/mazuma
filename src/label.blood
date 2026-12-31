@@ -274,7 +274,12 @@ priv fn label_rule(
     let y = if is_level { line.y1 - LABEL_GAP } else { std.f64.min(line.y1, line.y2) - 6.0 }
     let words_at = sanguine.scene.Text {
         part, anchor: if is_level { .Start } else { .Middle }, x: x + label.dx, y: y + label.dy,
-        text, rotate: label.rotate,
+        text, rotate: label.rotate, box_opacity: label.background ?? 1.0,
+    }
+    if label.background.is_some() {
+        words_at.box = .Some(box_behind(
+            words_at.text, words_at.anchor, words_at.x, words_at.y, theme.type_of(part),
+        ))
     }
     push_on_card(words_at, theme, mut scene)
 }
@@ -288,12 +293,30 @@ priv fn push_on_card(
     if text.rotate == 0.0 {
         let extent = extent_of(text, theme)
         let left = std.f64.max(2.0 - extent.left, 0.0)
-        text.x += if left > 0.0 { left } else {
-            std.f64.min(scene.width - 2.0 - extent.right, 0.0)
-        }
-        text.y += std.f64.max(-extent.top, 0.0)
+        let right = std.f64.min(scene.width - 2.0 - extent.right, 0.0)
+        text.move_by(if left > 0.0 { left } else { right }, std.f64.max(-extent.top, 0.0))
     }
     scene.texts.push(text)
+}
+
+/// Moves a text with the box behind it.
+priv fn sanguine.scene.Text.move_by(mut text: sanguine.scene.Text, across: f64, down: f64) {
+    text.x += across
+    text.y += down
+    let .Some(rect) = text.box else { return }
+    rect.x += across
+    rect.y += down
+    text.box = .Some(rect)
+}
+
+/// Returns the box behind a text with its point at `x` and `y`.
+priv fn box_behind(
+    text: str, anchor: sanguine.scene.Anchor, x: f64, y: f64, style: sanguine.theme.Type,
+) -> sanguine.scene.Rect {
+    let rise = style.size * 0.7
+    let width = sanguine.text.width(text, style.face())
+    let start = match anchor { .Start => x, .Middle => x - width / 2.0, .End => x - width }
+    .{ x: start - 4.0, y: y - rise - 4.0, width: width + 8.0, height: rise + 8.0 }
 }
 
 /// Places a label beside or inside a rectangle. `gap` is the space to its edge.
@@ -333,11 +356,7 @@ pub fn push_label(
     let x = spot.1 + label.dx
     let y = spot.2 + label.dy
     let box: Option<sanguine.scene.Rect> = .None
-    if label.background.is_some() {
-        let width = sanguine.text.width(text, style.face())
-        let start = match spot.0 { .Start => x, .Middle => x - width / 2.0, .End => x - width }
-        box = .Some(.{ x: start - 4.0, y: y - rise - 4.0, width: width + 8.0, height: rise + 8.0 })
-    }
+    if label.background.is_some() { box = .Some(box_behind(text, spot.0, x, y, style)) }
     scene.texts.push(.{
         part, anchor: spot.0, x, y, text: text.clone(), rotate: label.rotate,
         behind: if is_outside { .Card } else { behind }, box,
@@ -397,7 +416,7 @@ pub fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scen
         if !is_free { continue }
         rows[row].push(extent)
         let moved = text.clone()
-        moved.x += shift
+        moved.move_by(shift, 0.0)
         kept.push(moved)
     }
     scene.texts = kept
