@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  bar, dots, type Drawn, line, look, pattern, render, rule, shaped, styled,
+  bar, cell, colorScale, dot, dots, type Drawn, line, look, type Mark, pattern, render, rule,
+  shaped, styled,
 } from '../../test/typescript.js'
 
 const data = [
@@ -65,4 +66,23 @@ test('a function receives the value, the geometry, and the name of each shape', 
   expect(first!.width).toBeGreaterThan(20)
   expect(path!.d).toMatch(/^M[\d.]/)
   expect([goal!.height, goal!.colors]).toEqual([0, ['#000000', '#ffffff']])
+})
+
+test('a function receives the row of each dot and of each cell', () => {
+  const rows = [...data, { month: 'Apr', profit: null }]
+  const read = (mark: Mark) => {
+    const found: Drawn[] = []
+    render({ data: rows, marks: [styled(mark, (drawn) => void found.push(drawn))] })
+    return found.map(({ datum, name, type, value }) => [type, name, value, datum!['month']])
+  }
+  expect(read(dot(fields))).toEqual([
+    ['circle', 'profit', 12, 'Jan'], ['circle', 'profit', -5, 'Feb'],
+    ['circle', 'profit', 9, 'Mar'],
+  ])
+  // A cell without a number has a place, and it belongs to no series.
+  const shades = read(cell({ fill: colorScale('profit'), x: 'month' }))
+  expect(shades.map(([type, name, , month]) => [type, name, month])).toEqual([
+    ['rect', 'profit', 'Jan'], ['rect', 'profit', 'Feb'], ['rect', 'profit', 'Mar'],
+    ['rect', undefined, 'Apr'],
+  ])
 })

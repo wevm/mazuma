@@ -42,7 +42,9 @@ export const dot =
         const edge = diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
         const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
         item.box = [x - diameter / 2, y - diameter / 2, diameter, diameter]
-        item.shape = shapes.push(symbol(x, y, diameter, style))
+        const shape = symbol(x, y, diameter, style)
+        shape[4] = [item]
+        item.shape = shapes.push(shape)
       }
       writeLabels?.()
     }

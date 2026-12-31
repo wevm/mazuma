@@ -64,7 +64,8 @@ function describe(scene: Scene, shape: Shape, values: readonly Entry[] = []): Dr
     d: attributes['d'] as string | undefined,
     datum: entry?.row,
     height,
-    name: first && scene.series[first.series]!.name,
+    // A cell without a number belongs to no series.
+    name: first && scene.series[first.series]?.name,
     type,
     value: entry?.value,
     width,

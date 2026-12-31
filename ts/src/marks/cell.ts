@@ -55,7 +55,9 @@ export const cell =
         // Words on a pale cell have a line around them, as on the card.
         if (writeLabels && series >= 0)
           item.ink = inkOf(scene, series, share === undefined ? undefined : color)
-        item.shape = scene.shapes.push(draw(scene, item, item.box, color, look))
+        const shape = draw(scene, item, item.box, color, look)
+        shape[4] = [item]
+        item.shape = scene.shapes.push(shape)
       }
       writeLabels?.()
     }
