@@ -73,7 +73,7 @@ pub struct Drawn {
 
 /// Draws the input, and returns the SVG or the path of the file.
 priv fn draw(
-    c: incur.Context, options: Draw,
+    c: incur.Context, options: Draw, output: std.os.Fd,
 ) -> incur.Outcome needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Tty } {
     // An MCP session uses standard input for its own messages.
     if options.file is .None && std.os.args().contains("--mcp") {
@@ -84,7 +84,7 @@ priv fn draw(
     let is_seen = options.out.is_none() && !c.agent && !c.format_explicit
     let picture = std.bytes.Bytes.new()
     try {
-        if is_seen && preview(options)? is .Some(screen) {
+        if is_seen && preview(options, output)? is .Some(screen) {
             std.sys.Stdio.write_out(screen)?
             return incur.Outcome.none()
         }

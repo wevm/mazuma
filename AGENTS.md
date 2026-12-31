@@ -182,7 +182,7 @@
 
 - **These rules apply to all text.** They cover Markdown, comments, error messages, command output, commits, and pull requests. Code blocks and inline code are exempt.
 - **Write in Simplified Technical English.** Follow the writing rules of ASD-STE100. Use common words, short sentences, and one meaning for each word.
-- **Each sentence states only one fact.** Do not attach a second fact with a comma and `which`, `who`, `so`, or `since`. This attached fact is a non-restrictive clause. Write "Version 0.0.28. `workspace.blood` pins it."
+- **Each sentence states only one fact.** Do not attach a second fact with a comma and `which`, `who`, `so`, or `since`. This attached fact is a non-restrictive clause. Write "Version 0.0.29. `workspace.blood` pins it."
 - **Describe the code, not the reader.** Avoid second person outside interface copy. Describe behavior in technical terms, not by the experience that it produces.
 - **Use precise verbs in simple tenses.** Write `returns`, `rejects`, or `emits` in place of a conversational verb. Avoid progressive and perfect forms.
 - **Write sentences in the active voice.** Name what performs each action. Use the passive voice only when the agent is unknown or not important.

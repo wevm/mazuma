@@ -42,12 +42,9 @@ priv fn find_screen() -> Option<Screen> needs { std.sys.Env } {
     .Some(.Blocks(if is_full { .Full } else { .Indexed }))
 }
 
-/// Returns the number of columns.
-priv fn count_columns() -> u64 needs { std.sys.Tty } {
-    let output = std.os.from_raw(1)
-    let size = try std.sys.Tty.winsize(output)
-    let _ = std.os.into_raw(move output)
-    let .Ok(found) = size else { return COLUMNS_USUAL }
+/// Returns the number of columns of the terminal that `output` leads to.
+priv fn count_columns(output: std.os.Fd) -> u64 needs { std.sys.Tty } {
+    let .Ok(found) = try std.sys.Tty.winsize(output) else { return COLUMNS_USUAL }
     if found.cols == 0 { COLUMNS_USUAL } else { found.cols.to_u64() }
 }
 
@@ -68,12 +65,12 @@ priv fn find_appearance(
 
 /// Writes the chart for a terminal, or returns `.None` when it can show no picture.
 priv fn preview(
-    options: Draw,
+    options: Draw, output: std.os.Fd,
 ) -> Option<std.bytes.Bytes> needs {
     std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Tty
 } fails { sanguine.Error, std.sys.IoError } {
     let .Some(screen) = find_screen() else { return .None }
-    let columns = std.num.clamp(count_columns(), COLUMNS_LEAST, COLUMNS_MOST)
+    let columns = std.num.clamp(count_columns(output), COLUMNS_LEAST, COLUMNS_MOST)
     let fitted = Draw {
         width: .Some(options.width ?? columns.to_f64() * sanguine.image.CELL_WIDTH),
         ..options.clone()

@@ -22,7 +22,9 @@ priv fn serve(
         try { std.sys.Fs.write("theme.json", std.bytes.of_str(theme))? } catch {
             std.sys.IoError { .. } => { assert false }
         }
-        let exit = run()?
+        let .Some(output) = std.os.Fd.virtual(1) else { fail std.NotFound {} }
+        defer { let _ = std.os.into_raw(move output) }
+        let exit = run(output)?
         let file = std.sys.Fs.read_text("chart.svg") ?? ""
         Served { out: std.sys.Stdio.Capture.stdout_text()?, exit, file }
     }
