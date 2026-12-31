@@ -234,7 +234,10 @@ pub fn parse_format(
 priv fn time_domain(mut track: Track, width: f64) fails { sanguine.Error } {
     if track.lo > track.hi { track.lo = 0.0; track.hi = sanguine.date.DAY }
     let is_known = track.lo >= sanguine.date.TIME_MIN && track.hi <= sanguine.date.TIME_MAX
-    if !is_known { fail refuse(path_of(track), "a time axis holds the years 1 to 9999") }
+    // The space of a bar can pass the first year, and a range then starts with these ends.
+    if !is_known && !track.is_cut {
+        fail refuse(path_of(track), "a time axis holds the years 1 to 9999")
+    }
     let lo = track.lo
     let hi = track.hi
     if track.has_bars {

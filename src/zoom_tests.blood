@@ -140,6 +140,14 @@ test "bars on a power axis leave the range at their own edge" {
     }
 }
 
+test "a range of bars from the first year has a time axis" {
+    let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"m\",\"y\":\"a\"}]"
+    let data = "\"data\":[{\"m\":\"0001-01-01\",\"a\":1},{\"m\":\"1001-01-01\",\"a\":2}]"
+    let zoom = "\"zoom\":{\"range\":[\"0001-01-01\",null]}"
+    let scene = read("{${data},${marks},${zoom}}")?
+    assert scene.axes[0].domain.0 == sanguine.date.TIME_MIN
+}
+
 test "a snapped range ends its line at the last visible name" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     for is_snapped in [false, true] {
