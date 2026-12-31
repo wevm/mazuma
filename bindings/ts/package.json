@@ -43,9 +43,7 @@
     "./round.wasm": "./src/internal/round.wasm",
     "./sanguine.wasm": "./src/internal/sanguine.wasm",
     "./server": "./src/server.ts",
-    "./server.wasm": "./src/internal/server.wasm",
-    "./themes": "./src/themes.ts",
-    "./themes/*.json": "./src/themes/*.json"
+    "./server.wasm": "./src/internal/server.wasm"
   },
   "engines": {
     "node": ">=22.3"

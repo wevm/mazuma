@@ -2,7 +2,7 @@
 Workspace {
     members: [
         "src", "src/abi", "src/cli", "src/page", "src/round/abi", "src/server", "src/server/abi",
-        "src/themes", "test/blood",
+        "test/blood",
     ]
     toolchain: "0.0.28"
     grants: [

@@ -64,7 +64,7 @@ test "a range over all the data draws the chart without a range" {
 
 priv fn read(text: str) -> sanguine.scene.Scene fails { sanguine.Error } {
     let chart = sanguine.chart.Chart.parse(text)?
-    sanguine.layout.arrange(chart, sanguine.theme.Theme.system())?
+    sanguine.layout.arrange(chart, sanguine.theme.Theme.preset())?
 }
 
 /// Returns the data of five months as a part of a chart file.
@@ -79,7 +79,7 @@ priv fn rows() -> str {
 test "a line at the largest value keeps its whole width" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     let zoom = "\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}"
-    let theme = sanguine.theme.Theme.system()
+    let theme = sanguine.theme.Theme.preset()
     let chart = sanguine.chart.Chart.parse("{${marks},${zoom},${rows()}}")?
     let scene = sanguine.layout.arrange(chart, theme)?
     let drawing = theme.draw(scene)

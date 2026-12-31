@@ -1,6 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { bar, ChartError, layout, render, type ThemeName } from '@wevm/sanguine'
+import { bar, ChartError, layout, render, type Theme } from '@wevm/sanguine'
 import { describe, expect, test } from 'vitest'
 import * as Browsers from '../../../test/browsers.js'
 import * as Bun from '../../../test/bun.js'
@@ -42,16 +42,6 @@ test('Bun draws the bytes of Node', () => {
   expect(Bun.render(charts)).toEqual(charts.map((chart) => render(chart)))
 })
 
-test.each(Themes.names)('the theme %s draws the same bytes from its name and its file', (name) => {
-  for (const item of Charts.pick(['lines', 'patterns'])) {
-    const chart = Charts.read(item)
-    const expected = Command.draw([...item.args, '--theme', Themes.fileOf(name)])
-    expect(expected).toMatch(/^<svg/)
-    expect(render({ ...chart, theme: Themes.read(name) })).toBe(expected)
-    expect(render({ ...chart, theme: name as ThemeName })).toBe(expected)
-  }
-})
-
 test('a compiled core draws the bytes of the core that the library loads', () => {
   for (const [name, chart] of [
     ['round', fees],
@@ -68,6 +58,13 @@ test.each([1e-9, -2.5e-7, 1e16, 9.007e15])('the tooltip receives the value %s', 
   const html = render(chart, { as: 'html' })
   const numbers = html.match(/-?\d+(\.\d+)?(e-?\d+)?/g)?.map(Number)
   expect(numbers).toContain(value)
+})
+
+test('a page gets the times of the motion from a theme', () => {
+  const html = render({ ...revenue, theme: Themes.own }, { as: 'html' })
+  expect(html).toContain('--sg-fade:0.25s')
+  // A pointer moves the tooltip in the first time, and a key moves it in the second one.
+  expect(html).toContain('"motion":[0.3,0.15]')
 })
 
 test('a mistake in a chart names its place', () => {
@@ -98,7 +95,7 @@ test('a mistake in a chart names its place', () => {
 describe.each(Browsers.names)('%s', (browser) => {
   const { test } = Browsers
 
-  test('a chart from the browser loads the core once, and no theme', async ({ visit }) => {
+  test('a chart from the browser loads the core once', async ({ visit }) => {
     const { page, requests } = await visit(browser, Site.fromBrowser(revenue))
     await Reader.point(page, 0.12)
     await Reader.reads(page, 'Jan$41,200')
@@ -108,7 +105,6 @@ describe.each(Browsers.names)('%s', (browser) => {
     await Reader.reads(page, 'Apr$49,800')
     expect(await Reader.rests(page)).toBeGreaterThan(first + 100)
     expect(Reader.wasm(requests)).toHaveLength(1)
-    expect(requests.filter((path) => path.includes('/dist/themes/'))).toEqual([])
   })
 
   test('a page loads the core of its own charts alone', async ({ visit }) => {
@@ -122,46 +118,44 @@ describe.each(Browsers.names)('%s', (browser) => {
     }
   })
 
-  test('two themes on one page keep their looks, and each loads its own file', async ({
+  test('two looks on one page stay apart, and a new theme changes one of them', async ({
     visit,
   }) => {
-    const { page, requests } = await visit(browser, Site.fromThemes(revenue, ['ink', 'soft']))
-    const files = () => requests.filter((path) => path.includes('/dist/themes/')).sort()
-    const read = (theme: string) =>
-      page.evaluate((theme) => {
-        const root = document.querySelector(`#${theme} .sanguine`)
+    const charts = { default: revenue, own: { ...revenue, theme: Themes.own } }
+    const { page } = await visit(browser, Site.fromCharts(charts))
+    const read = (id: string) =>
+      page.evaluate((id) => {
+        const root = document.querySelector(`#${id} .sanguine`)
         const [card, panel] = ['svg>rect', '.sg-panel'].map((selector) => {
           const element = root?.querySelector(selector)
           return element ? getComputedStyle(element) : undefined
         })
         return { card: card?.fill, font: panel?.fontFamily, panel: panel?.backgroundColor }
-      }, theme)
+      }, id)
 
     // A chart keeps its picture after a reader used both of them.
-    for (const theme of ['ink', 'soft']) {
-      await page.locator(`#${theme}`).hover()
-      await page.locator(`#${theme} .sanguine.sg-on`).waitFor()
+    for (const id of Object.keys(charts)) {
+      await page.locator(`#${id}`).hover()
+      await page.locator(`#${id} .sanguine.sg-on`).waitFor()
     }
-    for (const theme of ['ink', 'soft'] as const) {
-      const chart = `#${theme} .sanguine`
+    for (const [id, own] of Object.entries(charts)) {
+      const chart = `#${id} .sanguine`
       const width = await page.locator(chart).evaluate((element) => element.clientWidth)
       await Reader.leave(page, chart)
-      const expected = render({ ...revenue, theme, width })
-      const picture = await Reader.pictures(page, chart, expected)
+      const picture = await Reader.pictures(page, chart, render({ ...own, width }))
       expect(picture.drawn).toBe(picture.expected)
     }
 
-    const [ink, soft] = await Promise.all(['ink', 'soft'].map(read))
-    expect(ink?.card).toBe('rgb(251, 249, 244)')
-    expect(soft?.card).toBe('rgb(255, 255, 255)')
-    expect(ink?.panel).not.toBe(soft?.panel)
-    expect(ink?.font).not.toBe(soft?.font)
-    expect(files().map((path) => path.split('/').at(-1))).toEqual(['ink.js', 'soft.js'])
+    const [first, own] = await Promise.all(['default', 'own'].map(read))
+    expect(first?.card).toBe('rgb(255, 255, 255)')
+    expect(own?.card).toBe('rgb(255, 247, 242)')
+    expect(own?.panel).not.toBe(first?.panel)
+    expect(own?.font).toMatch(/^"?Verdana/)
+    expect(first?.font).not.toContain('Verdana')
 
-    const next = { ...revenue, theme: 'blueprint' } as const
-    await page.evaluate((chart) => globalThis.charts[0]?.update(chart), next)
-    expect((await read('ink')).card).toBe('rgb(28, 79, 150)')
-    expect((await read('soft')).card).toBe('rgb(255, 255, 255)')
-    expect(files()).toHaveLength(3)
+    const theme: Theme = { colors: { background: '#1C4F96' } }
+    await page.evaluate((chart) => globalThis.charts[1]?.update(chart), { ...revenue, theme })
+    expect((await read('default')).card).toBe('rgb(255, 255, 255)')
+    expect((await read('own')).card).toBe('rgb(28, 79, 150)')
   })
 })

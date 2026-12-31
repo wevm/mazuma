@@ -141,67 +141,31 @@
   },
   {
     "name": "own-theme",
-    "args": ["own-theme.json"]
+    "args": ["own-theme.json", "--theme", "../theme.json"]
   },
   {
-    "name": "ink-bars",
-    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "ink"]
+    "name": "own-area",
+    "args": ["time.json", "--theme", "../theme.json"]
   },
   {
-    "name": "ink-lines",
-    "args": ["lines.json", "--theme", "ink"]
+    "name": "own-donut",
+    "args": ["donut.json", "--theme", "../theme.json"]
   },
   {
-    "name": "ink-dots",
-    "args": ["scatter.json", "--theme", "ink"]
+    "name": "own-heatmap",
+    "args": ["heatmap.json", "--theme", "../theme.json"]
   },
   {
-    "name": "ink-heatmap",
-    "args": ["heatmap.json", "--theme", "ink"]
+    "name": "own-level",
+    "args": ["regions.csv", "--y", "region", "--number", "$", "--title", "Revenue by Region", "--label", "--theme", "../theme.json"]
   },
   {
-    "name": "ink-area",
-    "args": ["reference.json", "--theme", "ink"]
+    "name": "own-reference",
+    "args": ["reference.json", "--theme", "../theme.json"]
   },
   {
-    "name": "soft-bars",
-    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "soft"]
-  },
-  {
-    "name": "soft-lines",
-    "args": ["lines.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-dots",
-    "args": ["scatter.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-heatmap",
-    "args": ["heatmap.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-area",
-    "args": ["reference.json", "--theme", "soft"]
-  },
-  {
-    "name": "blueprint-bars",
-    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-lines",
-    "args": ["lines.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-dots",
-    "args": ["scatter.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-heatmap",
-    "args": ["heatmap.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-area",
-    "args": ["reference.json", "--theme", "blueprint"]
+    "name": "own-stacked",
+    "args": ["methods.csv", "--bar", "fees", "--fill", "method", "--title", "Fees by Method", "--summary", "total", "--number", "$", "--theme", "../theme.json"]
   },
   {
     "name": "pie",
@@ -272,126 +236,6 @@
     "args": ["funnel-point.json"]
   },
   {
-    "name": "ink-pie",
-    "args": ["pie.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-donut",
-    "args": ["donut.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-gauge",
-    "args": ["gauge.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-radar",
-    "args": ["radar.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-rings",
-    "args": ["rings.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-rose",
-    "args": ["rose.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-funnel",
-    "args": ["funnel.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-treemap",
-    "args": ["treemap.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-sunburst",
-    "args": ["sunburst.json", "--theme", "ink"]
-  },
-  {
-    "name": "ink-flow",
-    "args": ["flow.json", "--theme", "ink"]
-  },
-  {
-    "name": "soft-pie",
-    "args": ["pie.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-donut",
-    "args": ["donut.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-gauge",
-    "args": ["gauge.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-radar",
-    "args": ["radar.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-rings",
-    "args": ["rings.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-rose",
-    "args": ["rose.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-funnel",
-    "args": ["funnel.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-treemap",
-    "args": ["treemap.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-sunburst",
-    "args": ["sunburst.json", "--theme", "soft"]
-  },
-  {
-    "name": "soft-flow",
-    "args": ["flow.json", "--theme", "soft"]
-  },
-  {
-    "name": "blueprint-pie",
-    "args": ["pie.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-donut",
-    "args": ["donut.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-gauge",
-    "args": ["gauge.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-radar",
-    "args": ["radar.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-rings",
-    "args": ["rings.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-rose",
-    "args": ["rose.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-funnel",
-    "args": ["funnel.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-treemap",
-    "args": ["treemap.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-sunburst",
-    "args": ["sunburst.json", "--theme", "blueprint"]
-  },
-  {
-    "name": "blueprint-flow",
-    "args": ["flow.json", "--theme", "blueprint"]
-  },
-  {
     "name": "zoom-line",
     "args": ["zoom-line.json"]
   },
@@ -402,17 +246,5 @@
   {
     "name": "zoom-scatter",
     "args": ["zoom-scatter.json"]
-  },
-  {
-    "name": "ink-zoom-line",
-    "args": ["zoom-line.json", "--theme", "ink"]
-  },
-  {
-    "name": "soft-zoom-line",
-    "args": ["zoom-line.json", "--theme", "soft"]
-  },
-  {
-    "name": "blueprint-zoom-line",
-    "args": ["zoom-line.json", "--theme", "blueprint"]
   }
 ]

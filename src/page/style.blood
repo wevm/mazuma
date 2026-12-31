@@ -64,7 +64,7 @@ priv const ZOOM_RULES: [str; 17] = [
 /// Appends the rules of the default theme. Charts on one page share them, so another theme adds
 /// its own rules and never changes these. `own` holds the rules of such a theme.
 priv fn push_style(mut out: std.bytes.Bytes, own: str, has_zoom: bool) {
-    let preset = sanguine.theme.Theme.system()
+    let preset = sanguine.theme.Theme.preset()
     out.push_str("<style>.sanguine{position:relative;")
     push_values(mut out, preset)
     out.push_byte('}')

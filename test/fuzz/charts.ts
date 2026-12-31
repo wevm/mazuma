@@ -3,6 +3,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { folder } from '../charts.js'
+import { own } from '../themes.js'
 import type { Random } from './random.js'
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
@@ -57,7 +58,7 @@ const extras: Readonly<Record<string, readonly Json[]>> = {
     { zoom: { brush: true, range: ['2026-02-10', '2026-02-11'], reset: 'W'.repeat(900) } },
     { sync: { group: 'a', match: 'nearest', max_distance: 5 } }, { sync: { group: '' } },
     { margin: { left: 19, right: 3 } }, { title: 'W'.repeat(200) }, { subtitle: '' },
-    { theme: 'ink' }, { theme: 'soft' }, { theme: 'blueprint' }, { colors: ['#112233'] },
+    { theme: own as Json }, { theme: { name: 'plain' } }, { colors: ['#112233'] },
     { theme: { bar: { edge: 40, opacity: 0, stack_gap: 400 }, card: { edge: 9 } } },
     { theme: { fonts: { text: { families: ['A'], letter: 2 } }, space: { padding: 90 } } },
     { theme: { text: { axis: { size: 200, line: 200 } }, dot: { hollow: true, size: 400 } } },

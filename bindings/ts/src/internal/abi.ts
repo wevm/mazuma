@@ -34,8 +34,6 @@ export const status = {
   ok: 0,
   /** The buffer holds the reason as JSON, with `message` and `path`. */
   invalid: 1,
-  /** The core needs the file of a theme. The buffer holds its name. */
-  theme: 3,
   /** The buffer is too small, and `length` holds the size that it needs. */
   grow: 2,
 } as const

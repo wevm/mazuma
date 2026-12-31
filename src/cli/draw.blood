@@ -52,7 +52,7 @@ pub struct Draw {
     pub height: Option<f64>
     /// Radius of the corners in pixels. Corners are square when it is absent.
     pub radius: Option<f64>
-    /// Theme: system, ink, soft, or blueprint, or the path of a theme file.
+    /// Path of a JSON file with an own look: colors, fonts, and sizes.
     pub theme: Option<str>
     /// Colors: auto follows the light or dark setting of the reader.
     pub appearance: Look = Look.Auto
@@ -140,26 +140,20 @@ priv fn frame_chart(
     if options.summary is .Some(summary) {
         chart.summary = match summary { .Average => .Average, .Last => .Last, .Total => .Total }
     }
-    if options.theme is .Some(name) { chart.theme = read_theme(name)? }
-    sanguine.theme_of(chart, sanguine.themes.find)?
+    if options.theme is .Some(path) { chart.theme = .Some(read_theme(path)?) }
+    sanguine.theme_of(chart)?
 }
 
-/// Returns the theme with a name, or the one in a file.
+/// Returns the JSON of a theme file.
 priv fn read_theme(
-    name: str,
-) -> sanguine.chart.Look needs { std.sys.Fs } fails { sanguine.Error } {
-    if name == "system" { return .Preset }
-    if sanguine.reader.holds(sanguine.theme.NAMES, name) { return .Named(name.clone()) }
-    let text = try { std.sys.Fs.read_text(name)? } catch {
-        std.sys.IoError { .. } => {
-            let names = sanguine.reader.list(sanguine.theme.NAMES)
-            fail refuse("--theme takes a file or one of: ${names}. No file is at '${name}'")
-        }
+    path: str,
+) -> std.json.Value needs { std.sys.Fs } fails { sanguine.Error } {
+    let text = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => { fail refuse("--theme cannot read a file at '${path}'") }
         std.Malformed { .. } => { fail refuse("the theme file is not UTF-8 text") }
     }
     if text.len() > THEME_MAX { fail refuse("a theme file holds 64 KiB or less") }
-    assert !sanguine.reader.holds(sanguine.theme.NAMES, name)
-    .File(sanguine.reader.parse(text)?)
+    sanguine.reader.parse(text)?
 }
 
 priv fn read_input(
@@ -186,6 +180,7 @@ priv fn make_chart(options: Draw, input: str) -> sanguine.chart.Chart fails { sa
     }
     if data.len() == 0 { fail refuse("the data has no rows") }
     let marks = make_marks(options, data)?
+    assert !marks.is_empty()
     let chart = sanguine.chart.Chart { data, marks }
     if options.number is .Some(pattern) {
         if sanguine.number.Format.parse(pattern) is .None {

@@ -184,7 +184,7 @@ pub fn chart_of(data: str, mark: str) -> sanguine.round.Chart fails { sanguine.E
 
 /// Lays out a chart with one mark.
 pub fn arrange(data: str, mark: str) -> sanguine.round.Scene fails { sanguine.Error } {
-    sanguine.round.arrange(chart_of(data, mark)?, sanguine.theme.Theme.system())?
+    sanguine.round.arrange(chart_of(data, mark)?, sanguine.theme.Theme.preset())?
 }
 
 /// Returns the message for a chart that the core refuses, or no text for a valid one.
@@ -198,7 +198,7 @@ pub fn time_of(data: str, mark: str) -> u64 fails { sanguine.Error } {
     let least = std.u64.MAX
     for _ in 0..3 {
         let start = std.perf.now_ns()
-        assert !sanguine.round.draw(chart, sanguine.theme.Theme.system(), .Auto)?.is_empty()
+        assert !sanguine.round.draw(chart, sanguine.theme.Theme.preset(), .Auto)?.is_empty()
         least = std.num.min(least, std.perf.now_ns() - start)
     }
     least

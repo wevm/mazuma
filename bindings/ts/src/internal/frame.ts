@@ -22,7 +22,6 @@ export async function load(page: Page.Page): Promise<Page.Tools> {
   const chart = page.chart!
   const tools = await page.load()
   if (!options.module && !tools.isReady(chart)) await tools.loadFor(chart, options)
-  await tools.prepare(chart)
   return tools
 }
 

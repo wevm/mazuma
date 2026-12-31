@@ -2,6 +2,7 @@
 
 import * as childProcess from 'node:child_process'
 import * as Command from '../command.js'
+import * as Themes from '../themes.js'
 import * as Charts from './charts.js'
 import type { Random } from './random.js'
 
@@ -28,7 +29,7 @@ export function make(random: Random): Input {
   for (let count = random.below(4); count > 0; count -= 1) {
     args.push(random.pick(flags))
     const names = seed.text.split('\n')[0]?.split(',') ?? []
-    const words = random.below(4) === 0 ? ['blueprint', 'ink', 'soft', 'system'] : names
+    const words = random.below(4) === 0 ? [Themes.file] : names
     const value = random.below(2) === 0 ? random.pick(words) : String(random.pick(Charts.strange))
     // The operating system allows no zero byte in an argument.
     if (random.below(4) > 0) args.push(value.replaceAll('\u0000', ''))

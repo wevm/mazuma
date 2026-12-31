@@ -44,7 +44,7 @@ pub fn random_chart(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
 
 /// Returns the default theme, or one with random fonts, sizes, and gaps.
 pub fn random_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sanguine.Error } {
-    if random.below(2) == 0 { return sanguine.theme.Theme.system() }
+    if random.below(2) == 0 { return sanguine.theme.Theme.preset() }
     let letters = if random.below(2) == 0 { "letter" } else { "stretch" }
     let width = random.range_f64(0.5, 1.5)
     let texts: Vec<str> = []

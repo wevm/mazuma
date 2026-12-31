@@ -127,14 +127,14 @@ priv const COLORS: [(str, str); 7] = [
 
 priv const PAINT: [str; 5] = ["dark", "dark_opacity", "light", "light_opacity", "pattern"]
 
-/// Reads a theme from JSON. A key that the file leaves out keeps the value of `system`.
+/// Reads a theme from JSON. A key that it leaves out keeps the value of the default theme.
 /// `path` names the place of the theme in each mistake.
 pub fn Theme.read(value: std.json.Value, path: str) -> Theme fails { sanguine.Error } {
     let names: Vec<str> = ["name"]
     for section in SECTIONS { names.push(section.0.clone()) }
     let r = sanguine.reader.Reader.open(value, path, names)?
     let _ = r.text("name")?
-    let theme = Theme.system()
+    let theme = Theme.preset()
     theme.is_preset = false
     fill_theme(r, mut theme)?
     assert !theme.colors.series.is_empty()

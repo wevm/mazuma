@@ -74,16 +74,17 @@ const images: readonly Case[] = [
   },
 ]
 
-const themed = ['blueprint', 'ink', 'soft'].map((name): Case => {
-  const isHeld = name === 'soft'
-  return {
-    body: JSON.stringify({ ...chart, theme: isHeld ? Themes.read(name) : name }),
-    expect: { cache: 'never', status: 200, svg: Command.draw([...lines.args, '--theme', name]) },
-    method: 'POST',
-    path: '/svg',
-    title: `${isHeld ? 'a request holds' : 'a request names'} the theme ${name}`,
-  }
-})
+const themed: Case = {
+  body: JSON.stringify({ ...chart, theme: Themes.own }),
+  expect: {
+    cache: 'never',
+    status: 200,
+    svg: Command.draw([...lines.args, '--theme', Themes.file]),
+  },
+  method: 'POST',
+  path: '/svg',
+  title: 'a request holds its theme',
+}
 
 const kinds = ['donut', 'gauge', 'radar', 'rings', 'funnel', 'treemap', 'sunburst', 'flow']
 const rounds = Charts.pick(kinds).map(
@@ -118,8 +119,7 @@ function refuse(theme: unknown, place: string, message: string): Case {
 }
 const address = 'url(https://example.com/a)'
 const refusedThemes: readonly Case[] = [
-  refuse('neon', 'theme', "'neon' is not a theme"),
-  refuse('../../etc/passwd', 'theme', 'is not a theme'),
+  refuse('../../etc/passwd', 'theme', 'expected an object'),
   refuse({ colors: { label: address } }, 'theme.colors.label', 'expected a color'),
   refuse({ fonts: { text: { families: [address] } } }, 'theme.fonts.text.families', 'font'),
   refuse({ colors: { series: Array(65).fill('#000000') } }, 'theme.colors.series', '1 to 64'),
@@ -330,7 +330,7 @@ function check(item: Case, { body, headers, status }: Reply): void {
 
 test.each([
   ...images,
-  ...themed,
+  themed,
   ...rounds,
   ...trees,
   ...refusals,

@@ -46,7 +46,7 @@ test "a narrow chart keeps short names whole and marks tall" {
     bar.y = [.Field("revenue")]
     let chart = sanguine.chart.Chart { data: table, marks: [bar] }
     chart.width = 342.0
-    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.system())?
+    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.preset())?
     let names: u64 = 0
     for text in scene.texts {
         assert !text.text.contains("…")

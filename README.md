@@ -29,7 +29,7 @@
 - [**Axes**](docs/chart.md#axes): linear, log, power, time, and names, and a second axis on the same plot
 - [**Chart files**](#chart-files): data and marks in one JSON file
 - [**Corners**](#corners): square by default, with a radius for bars and card
-- [**Themes**](#themes): four looks, and JSON files for others
+- [**Own look**](#own-look): colors, fonts, and sizes from a JSON file
 - [**Gradients and patterns**](docs/chart.md#paint): a fill at any angle, or over the values of an axis
 - [**Light and dark**](#light-and-dark): one SVG that follows the setting of the reader
 - [**CLI**](#cli): an SVG from a file or from standard input
@@ -281,20 +281,21 @@ An SVG follows the light or dark setting of the reader. `--appearance` fixes one
 sanguine draw sales.csv --appearance dark --out sales.svg
 ```
 
-### Themes
+### Own Look
 
-`--theme` takes the name of a theme or a [theme file](docs/theme.md). The names are `system`, `ink`, `soft`, and `blueprint`.
+`--theme` takes a JSON file with an own look. The [reference](docs/theme.md) lists its colors, fonts, and sizes.
 
-```sh
-# Draw the same bars in another look.
-sanguine draw fees.csv --bar fees --fill method --theme ink --out fees.svg
+```json
+{
+  "bar": { "radius": 4 },
+  "colors": { "series": ["#3E63DD", "#AD5700", "#30A46C", "#E5484D"] }
+}
 ```
 
-<img alt="Stacked bars in black, red, gray, and ochre on paper" src="docs/ink.svg" width="640">
-
-<img alt="Stacked bars with round corners in pale colors" src="docs/soft.svg" width="640">
-
-<img alt="Stacked bars with patterns in white lines on blue" src="docs/blueprint.svg" width="640">
+```sh
+# Draw the bars in the colors of a brand.
+sanguine draw fees.csv --bar fees --fill method --theme brand.json --out fees.svg
+```
 
 ### Corners
 

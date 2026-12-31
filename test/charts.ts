@@ -3,7 +3,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { Chart, Mark, Row, ThemeName } from '@wevm/sanguine'
+import type { Chart, Mark, Row } from '@wevm/sanguine'
 
 /** The folder with the data of the charts. */
 export const folder = path.join(import.meta.dirname, 'charts')
@@ -37,7 +37,8 @@ export function read(item: Case): Chart {
     const at = args.indexOf(`--${name}`)
     return at < 0 ? undefined : args[at + 1]
   }
-  const theme = option('theme') as ThemeName | undefined
+  const place = option('theme')
+  const theme = place && JSON.parse(fs.readFileSync(path.join(folder, place), 'utf8'))
   if (file.endsWith('.json')) return { ...JSON.parse(text), ...(theme ? { theme } : {}) }
 
   // JavaScript moves a name such as `2026` to the front of an object, so the header decides.

@@ -1,0 +1,76 @@
+{
+  "name": "plum",
+  "colors": {
+    "background": { "light": "#FFF7F2", "dark": "#241A24" },
+    "baseline": { "light": "#B79AA0", "dark": "#7C6473" },
+    "grid": { "light": "#A8776A", "dark": "#D9B8D9", "light_opacity": 0.3, "dark_opacity": 0.2 },
+    "label": { "light": "#3B1F2B", "dark": "#FBEAF0" },
+    "quiet": { "light": "#7A5664", "dark": "#C9A9B6" },
+    "series": [
+      { "light": "#A83268", "dark": "#F27AA9" },
+      { "light": "#2F7F86", "dark": "#6CC5CB", "pattern": "waves" },
+      { "light": "#D9922E", "dark": "#EDB45C" }
+    ]
+  },
+  "fonts": {
+    "number": { "families": ["Courier New", "system"], "letter": 0.6 },
+    "text": { "families": ["Verdana", "system"], "stretch": 1.12 },
+    "title": { "families": ["Georgia", "system"], "stretch": 1.04 }
+  },
+  "text": {
+    "axis": { "size": 12, "line": 16 },
+    "caption": { "size": 14, "line": 20, "font": "title" },
+    "label": { "size": 12, "line": 15, "weight": "bold" },
+    "legend": { "size": 14, "line": 19, "case": "capitalize" },
+    "summary": { "size": 24, "line": 30, "weight": "semibold" },
+    "title": { "size": 20, "line": 28, "weight": "bold", "case": "upper" },
+    "tooltip": { "size": 14, "line": 20 },
+    "tooltip_title": { "size": 12, "line": 16, "weight": "bold", "case": "upper" }
+  },
+  "space": {
+    "header": 30,
+    "inset": 12,
+    "label": 10,
+    "legend": 18,
+    "padding": 26,
+    "row": 36,
+    "swatch": 13
+  },
+  "area": { "fade": 0.25, "opacity": 0.4 },
+  "bar": {
+    "edge": 1.5,
+    "group_gap": 5,
+    "group_share": 0.9,
+    "max_width": 44,
+    "opacity": 0.3,
+    "radius": 4,
+    "share": 0.8,
+    "stack_gap": 3
+  },
+  "card": { "edge": 1, "radius": 14 },
+  "cell": { "gap": 6 },
+  "dot": { "edge": 2, "hollow": true, "size": 9 },
+  "grid": { "dash": [6, 2], "width": 0.5 },
+  "line": { "width": 3 },
+  "rule": { "dash": [2, 4], "width": 2.5 },
+  "tooltip": {
+    "background": { "light": "#FBE9E0", "dark": "#352735" },
+    "edge": 2,
+    "highlight": {
+      "light": "#A83268",
+      "dark": "#F27AA9",
+      "light_opacity": 0.12,
+      "dark_opacity": 0.24
+    },
+    "radius": 8,
+    "shadow": 0.5
+  },
+  "hover": { "dim": 0.35, "line": 3, "veil": 0.5 },
+  "motion": {
+    "enter_s": 0.45,
+    "fade_s": 0.25,
+    "key_s": 0.15,
+    "pointer_s": 0.3,
+    "update_s": 0.4
+  }
+}

@@ -21,7 +21,6 @@ function run(command: readonly string[]): void {
 }
 
 run(['bun', 'scripts/generate_abi.ts', '--check'])
-run(['bun', 'scripts/generate_themes.ts', '--check'])
 for (const { file, name } of libraries) {
   const target = path.join(folder, file)
   run([

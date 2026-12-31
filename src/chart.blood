@@ -234,9 +234,6 @@ pub enum Legend { Auto, Hidden, Top, Right, Bottom, Left }
 @derive(Copy)
 pub struct Corners { pub bar: Option<f64> = .None, pub card: Option<f64> = .None }
 
-/// The theme that a chart asks for. The core knows `system`, and a host reads the other files.
-pub enum Look { Preset, Named(str), File(std.json.Value) }
-
 /// Which values a reader points at.
 @derive(Copy, Eq)
 pub enum Reach {
@@ -349,7 +346,8 @@ pub struct Chart {
     pub margin: Option<Margin> = .None
     pub legend: Legend = Legend.Auto
     pub corners: Corners = Corners {}
-    pub theme: Look = Look.Preset
+    /// The theme of the chart as JSON, in place of the default one.
+    pub theme: Option<std.json.Value> = .None
     /// Colors in place of the palette of the theme.
     pub colors: Vec<sanguine.paint.Ink> = []
     /// The gradients and the patterns of the marks.

@@ -31,9 +31,6 @@ for (const name of ['round.wasm', 'sanguine.wasm', 'server.wasm'])
     path.join(folder, 'src/internal', name),
     path.join(stage, 'dist/internal', name),
   )
-for (const name of fs.readdirSync(path.join(folder, 'src/themes')))
-  if (name.endsWith('.json'))
-    fs.copyFileSync(path.join(folder, 'src/themes', name), path.join(stage, 'dist/themes', name))
 for (const name of ['LICENSE', 'README.md'])
   fs.copyFileSync(path.join(name === 'LICENSE' ? root : folder, name), path.join(stage, name))
 

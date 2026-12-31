@@ -14,7 +14,7 @@ priv const BROKEN: str = "the parts after the chart are not complete"
 pub fn read_chart(input: [u8]) -> sanguine.chart.Chart fails { sanguine.Error } {
     let end = input.len
     for i in 0..input.len { if input[i] == 0 { end = i; break } }
-    let value = sanguine.reader.parse(read_text(input[..end], "chart")?)?
+    let value = sanguine.reader.parse(read_text(input[..end])?)?
     if end == input.len { return sanguine.chart.Chart.from_json(value)? }
     let r = std.bytes.Reader.new(input[end + 1..])
     let ends = [read_double(mut r)? for _ in 0..4]

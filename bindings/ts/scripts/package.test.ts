@@ -14,12 +14,11 @@ const list = (folder: string) =>
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
 
-test('the package holds the compiled modules, three cores, the themes, and nothing else', () => {
+test('the package holds the compiled modules, three cores, and nothing else', () => {
   const sources = list(path.join(Package.root, 'bindings/ts/src'))
   const modules = sources.filter((file) => /^[^.]+\.tsx?$/.test(file))
   expect(modules).toContain('react/chart.tsx')
   const compiled = modules.map((file) => file.replace(/\.tsx?$/, ''))
-  const themes = sources.filter((file) => /^themes\/[^.]+\.json$/.test(file))
   expect(list(Package.library).sort()).toEqual(
     [
       'LICENSE',
@@ -29,7 +28,6 @@ test('the package holds the compiled modules, three cores, the themes, and nothi
         'internal/round.wasm',
         'internal/sanguine.wasm',
         'internal/server.wasm',
-        ...themes,
         ...compiled.flatMap((name) => [`${name}.d.ts`, `${name}.js`]),
       ].map((file) => `dist/${file}`),
     ].sort(),

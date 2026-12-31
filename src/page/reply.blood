@@ -1,33 +1,25 @@
 /// What every library does with a call: it reads the input, and it writes one text.
 namespace sanguine.page
 
-/// A chart names a theme, and the host did not send its file.
-pub struct NeedsTheme { pub name: str }
-
-/// Reads one part of the input.
-pub fn read_text(input: [u8], what: str) -> str fails { sanguine.Error } {
-    assert !what.is_empty()
+/// Reads the text of a chart.
+pub fn read_text(input: [u8]) -> str fails { sanguine.Error } {
     try { std.bytes.Bytes.from_vec(input.to_vec()).to_str_range(0, input.len)? } catch {
         std.Malformed { .. } => {
-            fail sanguine.Error { path: "", message: "the ${what} is not UTF-8 text" }
+            fail sanguine.Error { path: "", message: "the chart is not UTF-8 text" }
         }
     }
 }
 
 /// Fits a chart without its own width to its container, and returns its theme.
 pub fn settle(
-    mut chart: sanguine.chart.Chart, theme_file: [u8], width_px: f64,
-) -> sanguine.theme.Theme fails { sanguine.Error, NeedsTheme } {
-    let file: Option<str> = .None
-    if chart.theme is .Named(name) && sanguine.reader.holds(sanguine.theme.NAMES, name) {
-        if theme_file.len == 0 { fail NeedsTheme { name: name.clone() } }
-        file = .Some(read_text(theme_file, "theme")?)
-    }
+    mut chart: sanguine.chart.Chart, width_px: f64,
+) -> sanguine.theme.Theme fails { sanguine.Error } {
     if chart.is_fluid && width_px > 0.0 {
         let least = sanguine.chart.SIZE_MIN
         chart.width = std.f64.clamp(width_px, least, sanguine.chart.SIZE_MAX)
     }
-    sanguine.theme_of(chart) { _ => file.clone() }?
+    assert chart.width > 0.0
+    sanguine.theme_of(chart)?
 }
 
 pub fn appearance_of(appearance: u32) -> sanguine.svg.Appearance {

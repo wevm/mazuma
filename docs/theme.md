@@ -1,41 +1,12 @@
-# Themes
+# Own Look
 
-A theme is one JSON file with the colors, the fonts, the sizes, and the motion of a chart. The command line, the server, and the web package read the same file. They draw the same picture from it.
+A chart has one look from the start: the default theme. It has the colors of Apple, square corners, and the font of the platform.
 
-## Included Themes
-
-| Name | Look |
-|---|---|
-| `system` | Colors of Apple, square corners, and the font of the platform. This is the default |
-| `ink` | Black ink on paper, one red accent, serif titles, and dotted gridlines |
-| `soft` | Round corners, wide lines, areas that fade, and slow motion |
-| `blueprint` | White lines on blue, bars with patterns, hollow points, and equal-width letters |
-
-The files are in [`themes/`](../themes). A test measures each of them in light and dark. All text has a contrast of 4.5 to 1 or more. Two series stay apart for a reader with color blindness.
-
-## Choose a Theme
-
-A chart file names a theme, or it holds the theme itself.
-
-```json
-{
-  "theme": "ink",
-  "data": [{ "month": "Jan", "revenue": 41200 }],
-  "marks": [{ "type": "bar", "x": "month", "y": "revenue" }]
-}
-```
-
-```sh
-# Draw with an included theme, and with a theme file.
-sanguine draw sales.csv --theme soft --out sales.svg
-sanguine draw sales.csv --theme ./brand.json --out sales.svg
-```
-
-`--theme` wins over the theme of the chart. `radius` and `colors` of a chart win over its theme.
+A theme is one JSON object with the colors, the fonts, the sizes, and the motion of a chart. An own theme changes the default one. The command line, the server, and the web package draw the same picture from it.
 
 ## Write a Theme
 
-A theme file holds only what it changes. Every other key keeps the value of `system`.
+A theme holds only what it changes. Every other key keeps the value of the default theme. [`src/preset.blood`](../src/preset.blood) lists these values.
 
 ```json
 {
@@ -48,11 +19,36 @@ A theme file holds only what it changes. Every other key keeps the value of `sys
     ]
   },
   "bar": { "radius": 4 },
-  "fonts": { "title": { "families": ["Georgia", "serif"] } }
+  "fonts": { "title": { "families": ["Georgia", "system"] } }
 }
 ```
 
 An unknown key is an error, and so is a value outside its limits. The message names the place, such as `theme.bar.radius`.
+
+All text of the default theme has a contrast of 4.5 to 1 or more. Its series stay apart for a reader with color blindness. The core does not check an own theme for either of them.
+
+## Use a Theme
+
+The command line takes the path of a theme file.
+
+```sh
+# Draw with the colors and the fonts of a brand.
+sanguine draw sales.csv --theme brand.json --out sales.svg
+```
+
+A chart file holds the theme itself. The server and the web package take a theme in this place only.
+
+```json
+{
+  "theme": { "bar": { "radius": 4 }, "colors": { "series": ["#3E63DD"] } },
+  "data": [{ "month": "Jan", "revenue": 41200 }],
+  "marks": [{ "type": "bar", "x": "month", "y": "revenue" }]
+}
+```
+
+`--theme` wins over the theme of the chart. `radius` and `colors` of a chart win over its theme.
+
+## Keys
 
 ### Colors
 
@@ -72,7 +68,7 @@ A color is `"#RRGGBB"`, or an object with `light` and `dark`. The object also ta
 
 `fonts.text`, `fonts.title`, and `fonts.number` each hold 1 to 16 `families`. The first font that a reader has wins. `system` stands for the font of the platform. A name has 1 to 64 letters, digits, spaces, and hyphens.
 
-A server cannot measure a font. It assumes the widths of the system font. `stretch` multiplies them, from 0.5 to 2. `letter` replaces them for a font with equal widths. Its unit is the size of the text, from 0.2 to 2.
+A server cannot measure a font. It assumes the widths of the system font. `stretch` multiplies them, from 0.5 to 2. `letter` replaces them for a font with letters of one width. Its unit is the size of the text, from 0.2 to 2.
 
 ### Text
 

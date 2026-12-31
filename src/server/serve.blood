@@ -110,10 +110,10 @@ priv enum Chart { Plane(sanguine.chart.Chart), Round(sanguine.round.Chart) }
 priv fn draw(chart: Chart) -> std.bytes.Bytes fails { sanguine.Error } {
     match chart {
         .Plane(plane) => {
-            sanguine.draw(plane, sanguine.theme_of(plane, sanguine.themes.find)?, .Auto)?
+            sanguine.draw(plane, sanguine.theme_of(plane)?, .Auto)?
         }
         .Round(round) => {
-            let theme = sanguine.theme_of(round.base, sanguine.themes.find)?
+            let theme = sanguine.theme_of(round.base)?
             sanguine.round.draw(round, theme, .Auto)?
         }
     }

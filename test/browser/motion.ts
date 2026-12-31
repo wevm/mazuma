@@ -1,8 +1,9 @@
 /// <reference types="vite/client" />
 // Charts whose data changes at random, and what their frames show.
 
-import { type Chart, mount } from '@wevm/sanguine'
+import { type Chart, mount, type Theme } from '@wevm/sanguine'
 import type { Random } from '../fuzz/random.js'
+import theme from '../theme.json'
 
 /** One row of a changing chart. `other` can be absent, and the line then has a gap. */
 export type Row = {
@@ -22,7 +23,10 @@ const files = import.meta.glob<Chart>('../charts/*.json', { eager: true, import:
 /** The shared charts. They show each option of the format. */
 export const shared: readonly (readonly [name: string, chart: Chart])[] = Object.entries(files)
   .filter(([, chart]) => Array.isArray(chart.marks))
-  .map(([file, chart]) => [file.replace(/^.*\/|\.json$/g, ''), chart])
+  .map(([file, chart]) => {
+    const name = file.replace(/^.*\/|\.json$/g, '')
+    return [name, name === 'own-theme' ? { ...chart, theme: theme as unknown as Theme } : chart]
+  })
 
 /** Turns rows into a chart of each kind. Each kind moves in another way. */
 export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> = {

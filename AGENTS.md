@@ -4,7 +4,7 @@
 
 - **One Blood core draws every chart.** Sanguine turns data into charts for the web, Apple platforms, and the command line. Every host calls the same core. A chart then has the same layout everywhere.
 - **The core never decides a color.** It turns data into marks that hold a part, series, datum, value, and geometry. A theme decides how each part looks.
-- **Themes are JSON that hosts share.** Every host reads the same file and draws the same look. A look that needs code is an extension of one host, not a part of the format.
+- **One look comes with the product.** The core holds the default theme. A chart can hold an own theme as JSON, and every host then draws the same look. A look that needs code is an extension of one host, not a part of the format.
 - **Hosts stay thin and hold no layout.** A host packs options, calls the core, and draws the marks. Layout logic in a host is a defect. It makes the hosts differ.
 - **The core is pure and stateless.** It reads no files, environment, clock, or network. It keeps nothing between calls. Equal input has equal output.
 - **Output is deterministic on every platform.** The same input produces the same bytes natively and in WebAssembly. Ties break by authored order, never by hash order or address.
@@ -107,7 +107,7 @@
 - **Test each palette for color blindness.** Simulate the three common types in light and dark mode. Apple's blue and indigo almost match under one of them. The theme does not place them together.
 - **Text meets the contrast minimum everywhere.** Text up to 17 points needs a ratio of 4.5 to 1. Check light, dark, and increased contrast.
 - **Use system fonts and equal-width digits.** Each host draws with the font of its platform. Changing numbers then keep their width. Text is 11 points or larger.
-- **Key numbers use the plain system font.** Size and weight set them apart from other text. Only the `soft` theme uses a rounded font.
+- **Key numbers use the plain system font.** Size and weight set them apart from other text.
 - **Titles stay quieter than the key number.** A title is regular and gray above a bold number. Without a number, the title takes the primary color.
 - **Translucent material stays on floating parts.** A tooltip can blur what is behind it. Marks, axes, and cards stay solid, and the tooltip is solid when a reader reduces transparency.
 - **The whole plot is one target.** A reader does not need to hit a thin bar or a small point. The nearest value responds to a pointer, a finger, or a key.
@@ -236,8 +236,8 @@
 - **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
 - **Charts without straight axes live in `src/round/`.** The namespace `sanguine.round` is a part of the core. It lays out circles, funnels, trees, and flows, and it uses the axes, labels, and paint of the core. The command line and the server hold both parts.
 - **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`. `testing.blood` replaces its host services in a test, and no build contains this file.
-- **The theme files live in `themes/`.** `scripts/generate_themes.ts` copies them to each host after a change. The `sanguine.theme` namespace reads a theme and paints with it. `src/themes/` holds the files for the command line and the server.
-- **The theme rules live beside the themes.** `themes/themes.test.ts` draws each theme in light and dark. It checks contrast, color blindness, and the size of the text.
+- **The default theme lives in `src/preset.blood`.** `src/theme_file.blood` reads an own theme from JSON. The `sanguine.theme` namespace holds both, and it paints with them.
+- **The theme rules live beside the theme.** `src/theme.test.ts` draws the default theme and `test/theme.json` in light and dark. It checks contrast, color blindness, and the size of the text. Only the tests have the second theme.
 - **The approved images lie beside their tests.** `src/cli/draw.images/` holds the charts of the command line, and `panel.images/` holds the tooltips. `test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
 - **The tools for tests live in `test/`.** `browsers.ts` opens whole pages, and `browser/` serves the tests inside a page. `fuzz/`, `server/`, and `recharts/` hold generators, hosts, and recordings. `blood/` is the package `sanguine.testing`, and no build contains it.
 - **Each test project has one CI job.** `vitest.config.ts` puts each file into `core`, `server`, `web`, or `browser`. The job Web runs the last two. `core` takes every file that no other project names.

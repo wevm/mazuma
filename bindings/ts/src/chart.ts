@@ -1,7 +1,7 @@
 /** @module The chart format as types. The core checks each value, so these types hold no rules. */
 import type { Moment, Moved } from './motion.js'
 import type { Drawn, Item, Row, Value } from './scene.js'
-import type { Name, Pattern, Theme } from './theme.js'
+import type { Pattern, Theme } from './theme.js'
 
 export type { Drawn, Row, Value } from './scene.js'
 
@@ -446,8 +446,8 @@ export type Chart = {
   readonly subtitle?: string | undefined
   readonly sync?: string | Sync | undefined
   readonly summary?: 'average' | 'last' | 'total' | undefined
-  /** The name of a theme, or a theme. @default 'system' */
-  readonly theme?: Name | Theme | undefined
+  /** An own look, in place of the default one. */
+  readonly theme?: Theme | undefined
   readonly title?: string | undefined
   readonly tooltip?: boolean | Tooltip | undefined
   /** Pixels. Without a width, a chart fills its container. */

@@ -487,24 +487,23 @@ The functions receive the geometry in pixels, the `colors` for light and dark, t
 - Labels and the `text` mark take no functions.
 - A chart file, the command line, and `@wevm/sanguine/server` refuse a function.
 
-## Themes
+## Own Look
 
-`theme` takes a name or a [theme](../../docs/theme.md). `@wevm/sanguine/themes` exports the included themes as objects.
+`theme` takes an object with the keys of a [theme](../../docs/theme.md). It changes the default look.
 
 ```ts
-// Draw with the theme ink, and with a change to it.
+// Draw with the color of a brand and round corners.
 import { bar, render } from '@wevm/sanguine'
-import { ink } from '@wevm/sanguine/themes'
 
-const chart = {
+const svg = render({
   data: [{ month: 'Jan', revenue: 41200 }],
   marks: [bar({ x: 'month', y: 'revenue' })],
-}
-const svg = render({ ...chart, theme: 'ink' })
-const round = render({ ...chart, theme: { ...ink, bar: { ...ink.bar, radius: 4 } } })
+  theme: {
+    bar: { radius: 4 },
+    colors: { series: [{ dark: '#849DFF', light: '#3E63DD' }] },
+  },
+})
 ```
-
-With a name, `mount` and React load that theme alone. `render` does not wait, so in a browser it takes the object. A Worker also takes the object. Node, Bun, and Deno read a name from the package.
 
 ## Style
 
@@ -528,6 +527,6 @@ The HTML of a chart has its colors as variables. A page can replace them, such a
 | Error | Cause |
 |---|---|
 | `ChartError` | The core refuses the chart. `path` names the place, such as `marks[0].y` |
-| `LoadError` | The core or a theme did not load |
+| `LoadError` | The core did not load |
 | `MarkupError` | `hydrate` received an element without a chart |
 | `CrashError` | The core stopped. The next call starts a new one |

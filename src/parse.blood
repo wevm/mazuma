@@ -63,14 +63,7 @@ pub fn Chart.frame(
     chart.legend = read_legend(r)?
     chart.corners = read_corners(r)?
     chart.colors = read_colors(r)?
-    chart.theme = match r.json("theme") {
-        .None => .Preset,
-        .Some(.Str { value: name }) => {
-            if name == "system" { .Preset } else { .Named(name.clone()) }
-        }
-        .Some(.Object { .. }) => .File(r.json("theme") ?? .Null),
-        .Some(_) => { fail r.refuse("theme", "expected the name of a theme, or a theme") }
-    }
+    chart.theme = r.json("theme")
     chart.tooltip = read_tooltip(r)?
     chart.sync = read_sync(r)?
     if r.json("margin") is .Some(margin) { chart.margin = .Some(read_margin(margin)?) }

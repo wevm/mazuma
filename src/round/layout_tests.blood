@@ -138,7 +138,7 @@ test "a radar without points tells both ends of a range at the corner of its are
     let polar = "\"coordinates\":{\"type\":\"polar\"}"
     let text = "{\"tooltip\":true,${polar},\"data\":${data},\"marks\":[${mark}]}"
     let chart = sanguine.testing.round.read(text)?
-    let scene = explore(chart, sanguine.theme.Theme.system())?
+    let scene = explore(chart, sanguine.theme.Theme.preset())?
     assert scene.base.probe.is_some()
     let .Some(probe) = scene.base.probe else { return }
     assert probe.stops.len() == 3

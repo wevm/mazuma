@@ -27,19 +27,10 @@ const cases = [
       { name: `phone-${name}`, page: { ...Site.fromBrowser(chart), style: plain }, width: 390 },
     ]
   }),
-  // A theme picks its fonts, so these pages have a file for each of them.
-  ...(['blueprint', 'ink', 'soft'] as const).flatMap((theme) =>
-    ['lines', 'stacked', 'donut', 'treemap'].map((name) => {
-      const chart = Charts.read(Charts.pick([name])[0]!)
-      const page = Site.fromServer({ ...chart, theme })
-      const body = Fonts.pin(page.body)
-      return {
-        name: `desktop-${theme}-${name}`,
-        page: { ...page, body, style: Fonts.all() },
-        width: 688,
-      }
-    }),
-  ),
+  ...Charts.pick(['own-theme', 'own-donut']).map((item) => {
+    const page = { ...Site.fromServer(Charts.read(item)), style: plain }
+    return { name: `desktop-${item.name}`, page, width: 688 }
+  }),
 ]
 
 describe.concurrent.each(cases)('$name', (item) => {

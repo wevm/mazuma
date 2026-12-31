@@ -181,9 +181,6 @@ jobs:
       - name: Check generated constants
         run: bun scripts/generate_abi.ts --check
 
-      - name: Check generated themes
-        run: bun scripts/generate_themes.ts --check
-
       - name: Check types
         run: bun run --cwd bindings/ts check:types
 

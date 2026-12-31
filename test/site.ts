@@ -101,13 +101,14 @@ await chart.ready`,
   }
 }
 
-/** A page with the same chart in several themes. The id of each chart is its theme. */
-export function fromThemes(chart: Chart, themes: readonly string[]): Page {
+/** A page with several charts. Each key is the id of its chart. */
+export function fromCharts(charts: Readonly<Record<string, Chart>>): Page {
+  const ids = Object.keys(charts)
   return {
-    body: themes.map((theme) => `<main id="${theme}"></main>`).join(''),
+    body: ids.map((id) => `<main id="${id}"></main>`).join(''),
     script: `import { mount } from '@wevm/sanguine'
-globalThis.charts = ${JSON.stringify(themes)}.map((theme) =>
-  mount(document.getElementById(theme), { ...${toCode(chart)}, theme }))
+globalThis.charts = Object.entries(${toCode(charts)}).map(([id, chart]) =>
+  mount(document.getElementById(id), chart))
 await Promise.all(globalThis.charts.map((chart) => chart.ready))`,
   }
 }

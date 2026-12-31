@@ -63,7 +63,7 @@ export type { View as Instance } from './internal/view.js'
 export type { Clock, Moment, Motion, Moved, Moving, Point } from './motion.js'
 export * as Scale from './scale.js'
 export type { Scene } from './scene.js'
-export type { Name as ThemeName, Theme } from './theme.js'
+export type { Theme } from './theme.js'
 
 export declare namespace render {
   type Options = {

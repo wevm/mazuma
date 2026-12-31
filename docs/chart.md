@@ -32,7 +32,7 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 | `summary` | `"average"`, `"last"`, or `"total"`: the key number above the plot | |
 | `width` | 40 to 4096 pixels | 640 |
 | `height` | 40 to 4096 pixels | Follows the content |
-| `theme` | The name of a [theme](theme.md), or the theme itself | `"system"` |
+| `theme` | An own look, as an object with the keys of a [theme](theme.md) | The default theme |
 | `colors` | 1 to 64 colors in place of the palette of the theme | Follows the theme |
 | `radius` | Corners in pixels: a number, or `{ "bar": 6, "card": 20 }` | Follows the theme |
 | `legend` | `false` hides the names of the series | `true` |

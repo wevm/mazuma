@@ -24,7 +24,7 @@ export type Options = Omit<Client.attach.Options, 'motion'> &
   }
 
 /** The module `redraw.ts`, with the core and the functions of an application. */
-export type Tools = Pick<typeof Core, 'draw' | 'isReady' | 'loadFor' | 'pack' | 'prepare'> &
+export type Tools = Pick<typeof Core, 'draw' | 'isReady' | 'loadFor' | 'pack'> &
   Pick<typeof Custom, 'apply' | 'read' | 'split'> & {
     readonly run: (page: Page) => Promise<void>
   }

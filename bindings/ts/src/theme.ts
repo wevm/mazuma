@@ -1,7 +1,7 @@
 /** @module A theme file as types. The core checks each value, so these types hold no rules. */
 
 /** One color for every page, or one for light pages and one for dark ones. */
-export type Paint =
+type Paint =
   | string
   | {
       readonly dark: string
@@ -51,7 +51,7 @@ type Dashed = Numbers<'width'> & {
   readonly dash?: readonly [number, number] | null | undefined
 }
 
-/** A theme file. A key that it leaves out keeps the value of `system`. */
+/** A theme file. A key that it leaves out keeps the value of the default theme. */
 export type Theme = {
   readonly area?: Numbers<'fade' | 'opacity'> | undefined
   readonly bar?:
@@ -113,6 +113,3 @@ export type Theme = {
       })
     | undefined
 }
-
-/** A theme that every host knows. */
-export type Name = 'blueprint' | 'ink' | 'soft' | 'system'

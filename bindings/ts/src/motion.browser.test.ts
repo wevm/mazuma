@@ -383,7 +383,8 @@ describe('other charts', () => {
     const own = toBars(toSales(40, 80))
     const { chart, events, host, rest } = await show(own)
     await rest()
-    const next: Chart = { ...toBars(toSales(80, 40)), theme: 'blueprint' }
+    const theme = { card: { edge: 1 }, colors: { background: '#1C4F96' } }
+    const next: Chart = { ...toBars(toSales(80, 40)), theme }
     await chart.update(next)
     expect(events.at(-1)?.isMoving).toBe(true)
     const card = Motion.pictureIn(host).querySelector<SVGGraphicsElement>(':scope>rect')!

@@ -51,23 +51,12 @@ const firstBytes = 1 << 16
 // Memory never shrinks. A Worker has 128 MB, so an instance above this size serves no other call.
 const keptBytes = 1 << 25
 
-/** Returns the file system for an address on the disk, or `undefined` in a host without one. */
-function openDisk(url: URL): typeof import('node:fs') | undefined {
+/** Reads a library from the disk, or returns `undefined` in a host without one. */
+function readFile(url: URL): WebAssembly.Module | undefined {
   const host = globalThis as {
     process?: { getBuiltinModule?: (name: string) => typeof import('node:fs') | undefined }
   }
-  return url.protocol === 'file:' ? host.process?.getBuiltinModule?.('node:fs') : undefined
-}
-
-/** Reads a file of the package as text. A bundler does not follow the address. */
-export function readText(place: string): string | undefined {
-  const url = new URL(place, import.meta.url)
-  return openDisk(url)?.readFileSync(url, 'utf8')
-}
-
-/** Reads a library from the disk, or returns `undefined` in a host without one. */
-function readFile(url: URL): WebAssembly.Module | undefined {
-  const fs = openDisk(url)
+  const fs = url.protocol === 'file:' ? host.process?.getBuiltinModule?.('node:fs') : undefined
   if (!fs) return undefined
   try {
     return new WebAssembly.Module(fs.readFileSync(url))

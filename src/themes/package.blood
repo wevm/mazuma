@@ -1,2 +1,0 @@
-/// The theme files that the command line and the server hold. A browser loads one of them alone.
-Package { name: "sanguine.themes", caps: [] }

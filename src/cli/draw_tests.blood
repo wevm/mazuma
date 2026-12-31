@@ -83,40 +83,40 @@ test "corners are square, and the radius option rounds them" {
     assert round.out.contains("rx=\"6\"")
 }
 
-test "a theme changes the look, and the default theme changes nothing" {
+test "a theme file changes the look, and an empty one changes nothing" {
     let plain = serve(["draw"], sanguine.testing.SALES)?
-    let system = serve(["draw", "--theme", "system"], sanguine.testing.SALES)?
-    assert system.exit == 0
-    assert system.out == plain.out
-    let ink = serve(["draw", "--title", "Sales", "--theme", "ink"], sanguine.testing.SALES)?
-    assert ink.exit == 0
-    assert ink.out.contains("fill=\"#FBF9F4\"")
-    assert ink.out.contains("'New York'")
+    let empty = serve(["draw", "--theme", "theme.json"], sanguine.testing.SALES, "{}")?
+    assert empty.exit == 0
+    assert empty.out == plain.out
+    let title = "\"fonts\":{\"title\":{\"families\":[\"Avenir Next\"]}}"
+    let theme = "{\"colors\":{\"background\":\"#FBF9F4\"},${title}}"
+    let argv: Vec<str> = ["draw", "--title", "Sales", "--theme", "theme.json"]
+    let own = serve(argv, sanguine.testing.SALES, theme)?
+    assert own.exit == 0
+    assert own.out.contains("fill=\"#FBF9F4\"")
+    assert own.out.contains("'Avenir Next'")
 }
 
-test "a theme draws the same bytes from its name, its file, and a chart" {
+test "a theme draws the same bytes from its file and from a chart" {
     let data = "\"data\":[{\"k\":\"a\",\"v\":2},{\"k\":\"b\",\"v\":5}]"
     let marks = "\"marks\":[{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\"}]"
-    for name in ["blueprint", "ink", "soft"] {
-        let text = sanguine.themes.find(name) ?? ""
-        let named = serve(["draw", "--theme", name.clone()], "{${data},${marks}}")?
-        assert named.exit == 0
-        let from_file = serve(["draw", "--theme", "theme.json"], "{${data},${marks}}", text)?
-        assert from_file.out == named.out
-        let chart = serve(["draw"], "{\"theme\":\"${name}\",${data},${marks}}")?
-        assert chart.out == named.out
-        let held = serve(["draw"], "{\"theme\":${text},${data},${marks}}")?
-        assert held.out == named.out
-    }
+    let theme = "{\"name\":\"brand\",\"bar\":{\"radius\":4},\"card\":{\"edge\":1}}"
+    let file = serve(["draw", "--theme", "theme.json"], "{${data},${marks}}", theme)?
+    assert file.exit == 0
+    let held = serve(["draw"], "{\"theme\":${theme},${data},${marks}}")?
+    assert held.out == file.out
+    // The option wins over the chart.
+    let both = "{\"theme\":{\"bar\":{\"radius\":9}},${data},${marks}}"
+    assert serve(["draw", "--theme", "theme.json"], both, theme)?.out == file.out
 }
 
-test "a theme that nobody knows fails and lists the themes" {
+test "a theme has no name to choose it by" {
     let option = serve(["draw", "--theme", "neon"], sanguine.testing.SALES)?
     assert option.exit == 1
-    assert option.out.contains("one of: blueprint, ink, soft, system. No file is at 'neon'")
+    assert option.out.contains("--theme cannot read a file at 'neon'")
     let chart = serve(["draw"], sanguine.testing.with_bar("", "\"theme\":\"neon\","))?
     assert chart.exit == 1
-    assert chart.out.contains("theme: 'neon' is not a theme, expected one of: blueprint, ink")
+    assert chart.out.contains("theme: expected an object")
 }
 
 test "a mistake in a theme names its place" {

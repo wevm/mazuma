@@ -7,7 +7,7 @@ import * as Page from './page.js'
 import * as Render from './render.js'
 
 // The frames of a moving chart need these. One file then has the core and its helpers.
-export { draw, isReady, loadFor, pack, prepare } from './core.js'
+export { draw, isReady, loadFor, pack } from './core.js'
 export { apply, read, split } from './custom.js'
 
 /** Loads what moves the marks, or nothing for a chart that stands still. */
@@ -44,7 +44,6 @@ export async function run(page: Page.Page): Promise<void> {
 
   const { toText } = options
   const chart = page.chart!
-  await Core.prepare(chart)
   const mover = await moving
   if (page.isGone || own !== page.turn) return
   const width = host.clientWidth

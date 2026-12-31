@@ -11,27 +11,12 @@ pub fn draw(
     out
 }
 
-/// Returns the theme of a chart. `file` returns the text of a theme with a name that every host
-/// knows. The core reads no files itself.
-pub fn theme_of(
-    chart: sanguine.chart.Chart, file: str -> Option<str>,
-) -> sanguine.theme.Theme fails { Error } {
-    let base = match chart.theme {
-        .Preset => sanguine.theme.Theme.system(),
-        .File(value) => sanguine.theme.Theme.read(value, "theme")?,
-        .Named(name) => {
-            let .Some(text) = file(name) else { fail refuse_theme(name) }
-            sanguine.theme.Theme.read(sanguine.reader.parse(text)?, "theme")?
-        }
-    }
+/// Returns the theme of a chart, with the corners and the colors that the chart fixes.
+pub fn theme_of(chart: sanguine.chart.Chart) -> sanguine.theme.Theme fails { Error } {
+    let base = if chart.theme is .Some(value) { sanguine.theme.Theme.read(value, "theme")? }
+        else { sanguine.theme.Theme.preset() }
     let theme = base.for_chart(chart)
     assert theme.text.axis.size > 0.0
     assert theme.colors.background.light_opacity == 1.0
     theme
-}
-
-priv fn refuse_theme(name: str) -> Error {
-    assert name != "system"
-    let names = sanguine.reader.list(sanguine.theme.NAMES)
-    sanguine.reader.refuse("theme", "'${name}' is not a theme, expected one of: ${names}")
 }
