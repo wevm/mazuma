@@ -46,6 +46,12 @@ function choose({ ticks = 3 }: Track, lo: number, hi: number): Grid {
 /** Labels the round values between the two ends of an axis. */
 export function label(track: Track, format = track.format ?? Numbers.plain): void {
   const { hi, lo } = track
+  if (lo >= hi) {
+    // No value lies in the domain. An axis far from all of them leaves the plot empty.
+    track.lo = 1e30
+    track.hi = 2e30
+    return
+  }
   const [at, , , places] = choose(track, lo, hi)
   for (let i = Math.ceil(lo / at(1) - 1e-9); i <= hi / at(1) + 1e-9; i++)
     track.labels.push([format(at(i), places, true), at(i)])
