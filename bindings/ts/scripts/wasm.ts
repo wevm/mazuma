@@ -25,7 +25,8 @@ run(['bun', 'scripts/generate_abi.ts', '--check'])
 for (const { file, name } of libraries) {
   const target = path.join(folder, file)
   run([
-    ...['blood', 'build', name, '--release', '--opt', 'z', '--lto', 'full'],
+    // Without `--strip-blame`, each check that can stop the core carries its place in the source.
+    ...['blood', 'build', name, '--release', '--opt', 'z', '--lto', 'full', '--strip-blame'],
     ...['--target', 'wasm32-unknown-unknown', '--emit', 'cdylib', '-o', target],
   ])
   const imports = WebAssembly.Module.imports(new WebAssembly.Module(fs.readFileSync(target)))
