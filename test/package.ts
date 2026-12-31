@@ -32,14 +32,14 @@ export function install(): void {
   fs.writeFileSync(path.join(app, 'tsconfig.json'), '{}\n')
 }
 
-/** Resolves `@wevm/sanguine` and its entries as a module of the application does. */
+/** Resolves both libraries and their entries as a module of the application does. */
 export function packed(): Plugin {
   if (isSource && process.env['CI']) throw new Error('CI tests the packed library alone.')
   return {
     enforce: 'pre',
     name: 'sanguine:packed',
     resolveId(source) {
-      if (isSource || !/^@wevm\/sanguine(\/|$)/.test(source)) return undefined
+      if (isSource || !/^@wevm\/sanguine(-typescript)?(\/|$)/.test(source)) return undefined
       return this.resolve(source, path.join(app, 'index.js'), { skipSelf: true })
     },
   }

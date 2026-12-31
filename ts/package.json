@@ -25,9 +25,9 @@
   },
   "imports": {
     "#picture": {
-      "workerd": "./src/internal/picture.ts",
-      "browser": "./src/internal/picture.browser.ts",
-      "default": "./src/internal/picture.ts"
+      "workerd": "./src/react/picture.ts",
+      "browser": "./src/react/picture.browser.ts",
+      "default": "./src/react/picture.ts"
     }
   },
   "scripts": {
