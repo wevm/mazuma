@@ -348,3 +348,19 @@ test "a label of polar bars has the digits of its own part, and an empty one has
         }
     }
 }
+
+test "words in the middle of a radar leave its axes alone" {
+    let data = r#"[{"n":"a","v":2},{"n":"b","v":5},{"n":"c","v":3}]"#
+    let polar = r#""coordinates":{"type":"polar"}"#
+    let line = r#"{"type":"line","x":"n","y":"v"}"#
+    let words = r#"{"type":"text","text":{"value":"65%"}}"#
+    let theme = sanguine.theme.Theme.preset()
+    let plain = "{${polar},\"data\":${data},\"marks\":[${line}]}"
+    let usual = arrange(sanguine.testing.round.read(plain)?, theme)?
+    for marks in ["${line},${words}", "${words},${line}"] {
+        let file = "{${polar},\"data\":${data},\"marks\":[${marks}]}"
+        let scene = arrange(sanguine.testing.round.read(file)?, theme)?
+        std.r#test.assert_eq("texts", scene.base.texts.len(), usual.base.texts.len() + 1)
+        std.r#test.assert_eq("marks", scene.items.len(), usual.items.len())
+    }
+}

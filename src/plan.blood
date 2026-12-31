@@ -185,6 +185,12 @@ pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
     plan
 }
 
+/// Returns whether a mark has a position on one of its axes.
+priv fn has_place(mark: sanguine.chart.Mark) -> bool {
+    let has_end = mark.x1.is_some() || mark.y1.is_some()
+    has_end || !mark.x.is_empty() || !mark.y.is_empty()
+}
+
 /// Returns whether every position of a mark is a constant.
 priv fn is_fixed(mark: sanguine.chart.Mark) -> bool {
     for channel in mark.x { if channel is .Field(_) { return false } }
@@ -201,7 +207,10 @@ priv fn read_mark(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { s
     let first_spot = plan.spots.len()
     match mark.kind {
         .Area(_) | .Bar(_) | .Line(_) => { read_entries(chart, m, mut plan)? }
-        .Cell | .Dot(_) | .Rule(_) | .Text(_) => { read_spots(chart, m, mut plan)? }
+        .Cell | .Dot(_) | .Rule(_) | .Text(_) => {
+            // The words in the middle of a circle are a mark without positions.
+            if !(mark.kind is .Cell) || has_place(mark) { read_spots(chart, m, mut plan)? }
+        }
     }
     if sanguine.edition.is_rare(plan.entries.len() + plan.spots.len() > ITEMS_MAX) {
         fail sanguine.reader.refuse_count(
