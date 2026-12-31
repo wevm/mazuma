@@ -503,6 +503,17 @@ test "a legend without a name takes no space beside the plot" {
     }
 }
 
+test "a missing number has no color of the scale" {
+    let data = r#""data":[{"d":1,"h":2,"v":1},{"d":2,"h":4,"v":3},{"d":3,"h":4,"v":null}]"#
+    for kind in ["cell", "dot"] {
+        let mark = "{\"type\":\"${kind}\",\"x\":\"d\",\"y\":\"h\",\"fill\":\"v\"}"
+        let drawn = serve(["draw"], "{${data},\"legend\":false,\"marks\":[${mark}]}")?
+        assert drawn.exit == 0
+        // Only the largest number has the full color.
+        std.r#test.assert_eq(kind, sanguine.testing.count(drawn.out, "fill=\"#0088FF\""), 1)
+    }
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1

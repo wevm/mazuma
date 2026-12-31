@@ -165,10 +165,12 @@ priv fn read_details(
         if sanguine.edition.is_rare(is_shaded) {
             name = data.names()[column].clone()
             let number = read_number(data, column, spot.row, path)?
-            if number is .Some(value) && plan.shades[m] is .Some(range) {
+            if mark.kind is .Cell { spot.value = number }
+            // A missing number has no place on the scale, so the item belongs to no series.
+            let .Some(value) = number else { return }
+            if plan.shades[m] is .Some(range) {
                 let span = range.1 - range.0
                 spot.shade = .Some(if span > 0.0 { (value - range.0) / span } else { 1.0 })
-                if mark.kind is .Cell { spot.value = .Some(value) }
             }
         } else {
             name = cell_text(data.cell(column, spot.row))
