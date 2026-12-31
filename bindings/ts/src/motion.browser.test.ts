@@ -27,9 +27,7 @@ async function show(chart: Chart, options: mount.Options = {}, host = Reader.add
   Reader.onClose(instance.destroy)
   await instance.ready
   const rest = () =>
-    expect
-      .poll(() => events.at(-1)?.isMoving, { interval: 8, timeout: 5_000 })
-      .toBe(false)
+    expect.poll(() => events.at(-1)?.isMoving, { interval: 8 }).toBe(false)
   return { chart: instance, events, host, rest }
 }
 
@@ -247,7 +245,7 @@ describe('the end of a motion', () => {
     expect(events.at(-1)?.isMoving).toBe(true)
     chart.zoom({ x: [5, 12] })
     expect(events.at(-1)?.isMoving).toBe(false)
-    await expect.poll(() => chart.zoom()!.isMoving, { timeout: 5_000 }).toBe(false)
+    await expect.poll(() => chart.zoom()!.isMoving).toBe(false)
     await expect.poll(() => Motion.pictureIn(host).querySelector('g')).toBeNull()
     const own = { ...make(5), zoom: { range: { x: [5, 12] as const } } }
     expect(chart.data()!.zoom!.axes[0]!.slice(3, 5)).toEqual([5, 12])

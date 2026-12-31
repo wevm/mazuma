@@ -35,7 +35,8 @@ function check(host: Element, plot: Plot, frame: Moves.Frame, where: string, isB
 describe('the recorded motions', () => {
   const all = Moves.recordings.map(({ name }) => name)
   const names = all.filter((name) => !/Width|Scroll/.test(name))
-  test.each(names)('%s moves as in Recharts', async (name) => {
+  // The test compares each shape in each frame. This takes long on a busy computer.
+  test.each(names)('%s moves as in Recharts', { timeout: 60_000 }, async (name) => {
     const recording = Moves.recordings.find((own) => own.name === name)!
     const charts = Moves.toCharts(recording)
     const { motion } = Moves.examples[name]!

@@ -75,6 +75,8 @@ export default defineConfig({
             viewport: { height: 800, width: 688 },
           },
           exclude: ignored,
+          // WebKit can hold its frames back for a third of a second, and a motion needs a few.
+          expect: { poll: { timeout: 5_000 } },
           include: browser,
           name: isSource ? 'browser (source, not packed)' : 'browser',
           sequence: { groupOrder: 4 },
