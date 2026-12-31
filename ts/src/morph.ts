@@ -180,8 +180,6 @@ const join: Morph['join'] = (form, old, next, last) => {
   const [ahead, back] = [0, 1].map((k) => divide(lasts[k]!, goals[k]!, base, knots, ranges))
   // A place far outside of the card has less precision, and the edges of an area can then differ.
   if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
-  // A place far outside of the card has less precision, and the edges of an area can then differ.
-  if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
   const { aim, from, to, words } = write(ahead!, back!, base)
   form.text = words.join('0')
   return {
