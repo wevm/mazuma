@@ -120,6 +120,14 @@ test "the value axis follows a line that joins a missing value" {
     }
 }
 
+test "a range between two rows shows both of them" {
+    let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
+    // The distance from 0.1 to 0.4 is no exact double. Its end less this distance lies before 0.1.
+    let data = "\"data\":[{\"m\":0.1,\"a\":1},{\"m\":0.4,\"a\":2}]"
+    let scene = read("{${data},${marks},\"zoom\":{\"range\":[null,0.3]}}")?
+    assert scene.axes[0].domain == (0.1, 0.4)
+}
+
 test "a snapped range ends its line at the last visible name" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     for is_snapped in [false, true] {

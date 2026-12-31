@@ -119,7 +119,9 @@ priv fn settle_range(
     if is_snapped && lo > full.0 { lo = nearest_row(track, lo) }
     if is_snapped && hi < full.1 { hi = nearest_row(track, hi) }
     if hi - lo < zoomed.least {
-        lo = std.f64.clamp((lo + hi - zoomed.least) / 2.0, full.0, full.1 - zoomed.least)
+        // Rounding can put the last start of a range just before the first position.
+        let last = std.f64.max(full.1 - zoomed.least, full.0)
+        lo = std.f64.clamp((lo + hi - zoomed.least) / 2.0, full.0, last)
         hi = std.f64.min(lo + zoomed.least, full.1)
     }
     let margin = (full.1 - full.0) * 1e-9
