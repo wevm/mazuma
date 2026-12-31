@@ -62,30 +62,6 @@ export function find(rows: readonly Row[], name: unknown, path: string): void {
   throw new Reader.FileError(path, `no column '${name}', the data has: ${names}`)
 }
 
-/**
- * Keeps the series of a mark with own rows apart from the ones of other marks. A name or a field in
- * `fill` joins them.
- */
-export function alone({ own: { path, value: { data, fill, name } } }: Found, mark: Mark): Mark {
-  if (data === undefined || name !== undefined || typeof fill === 'string') return mark
-  return (scene) => {
-    const { names } = scene
-    const keyOf = (key: string) => `${key} ${path}`
-    const own = {
-      get: (key: string) => names.get(keyOf(key)),
-      has: (key: string) => names.has(keyOf(key)),
-      set: (key: string, place: number) => names.set(keyOf(key), place),
-      get size() {
-        return names.size
-      },
-    }
-    // The mark reads its rows in this call.
-    const draw = mark(Object.assign(scene, { names: own }))
-    Object.assign(scene, { names })
-    return draw
-  }
-}
-
 /** Lets a mark name only the categories that the data has. */
 export const known = ({ axis, own, x, y }: Found, mark: Mark): Mark => (scene) => {
   for (const [name, channels] of [[axis.x, x], [axis.y, y]] as const)

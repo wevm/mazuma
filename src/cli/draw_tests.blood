@@ -651,3 +651,13 @@ test "a cell at a date or at a year fills the space of its position" {
         std.r#test.assert_eq(own[0], sanguine.testing.count(cells.out, width), 3)
     }
 }
+
+test "a name of a list of fields joins no series of another mark" {
+    let rows = r#"[{"m":"a","v":1,"w":2}]"#
+    let line = "\"type\":\"line\",\"x\":\"m\""
+    let list = "{${line},\"y\":[\"v\",\"w\"],\"data\":${rows},\"name\":\"Own\"}"
+    let marks = "[${list},{${line},\"y\":\"v\"}]"
+    let served = serve(["draw"], "{\"data\":${rows},\"marks\":${marks}}")?
+    assert served.exit == 0
+    assert served.out.contains("with 3 series")
+}

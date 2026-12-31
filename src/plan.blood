@@ -328,7 +328,12 @@ pub fn offset_of(mark: sanguine.chart.Mark) -> sanguine.chart.Offset {
 pub fn add_series(
     mut plan: Plan, mark: sanguine.chart.Mark, m: u64, name: str, is_field: bool,
 ) -> u64 {
-    let owner = if mark.data.is_some() && mark.name.is_none() {
+    // A name of a list of fields names none of its series.
+    // A mark without axes has no place and no list.
+    let is_level = m < plan.places.len() && !plan.places[m].is_upright
+    let fields = if is_level { mark.x.len() } else { mark.y.len() }
+    let is_named = mark.name.is_some() && fields <= 1
+    let owner = if mark.data.is_some() && !is_named {
         sanguine.text.count(m)
     } else {
         ""

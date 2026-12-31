@@ -61,7 +61,7 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
   const isSplit = typeof fill === 'string'
   const scale = typeof fill === 'function' ? fill(data) : undefined
   // Rows of its own keep a mark without a name apart from the others.
-  const owner = options.data && own === undefined ? `\n${names.size}` : ''
+  const owner = isSplit || (own !== undefined && !list[1]) || !options.data || `-${names.size}`
   const fields = [fieldOf(options, 'x'), fieldOf(options, 'y')] as const
 
   const seriesOf = (row: Row, field: string | undefined) => {
@@ -69,7 +69,7 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
     if (isFixed && !fill) return -1
     const title = (list[1] ? (field ?? own) : (own ?? field)) ?? (dot ? 'dot' : 'cell')
     const name = isSplit ? Numbers.text(row[fill]) : (scale?.field ?? title)
-    const place = Track.place(names, `${isSplit || color}${name}${isSplit ? '' : owner}`)
+    const place = Track.place(names, `${isSplit || color}${name}${owner}`)
     all[place] ??= { dot, fill: color ?? palette[place % palette.length]!, look, name }
     all[place].scale ??= scale
     return place

@@ -55,12 +55,21 @@ export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boo
   for (const field of [options[ways[1]]].flat() as (string & Partial<Range>)[])
     for (const row of data) {
       const at = base.scale.read(base, row[options[ways[0]] as string])
-      const value = row[field] as number
-      const ends = { from: 0, to: value, value, ...field.read?.(row, values, scene) }
+      const ends = {
+        from: 0,
+        to: row[field] as number,
+        value: row[field] as number,
+        ...field.read?.(row, values, scene),
+      }
       if (at === undefined || !(hasGaps || Number.isFinite(ends.value))) continue
       const name = isField ? Numbers.text(row[fill]) : own ?? `${field}`
       // Marks with the same color share a series. A name in the data differs from one of a field.
-      const place = Track.place(names, `${isField || fill}${name}`)
+      // Rows of its own keep a mark without a name apart.
+      const place = Track.place(
+        names,
+        `${isField || fill}${name}` +
+          `${isField || own !== undefined || !options.data || sources.length}`,
+      )
       series[place] ??= {
         fill: isField || !fill ? palette[place % palette.length]! : fill, look, name,
       }
