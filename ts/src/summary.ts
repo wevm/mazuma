@@ -7,12 +7,12 @@ import type { Entry, Scene, Summary } from './internal/types.js'
 const sum = (entries: readonly Entry[]) =>
   entries.reduce((total, entry) => total + entry.value, 0)
 
-const write = ({ sources: [source] }: Scene, value: number) =>
-  (source![1].format ?? Numbers.plain)(value)
+/** Returns the first mark with a value. */
+const firstOf = ({ sources }: Scene) => sources.find(([, , entries]) => entries[0])
 
-/** Returns the values on the first base axis. A second one has other positions. */
+/** Returns the values on its base axis. A second one has other positions. */
 const mainOf = (scene: Scene) => {
-  const [first] = scene.sources
+  const first = firstOf(scene)
   return entriesOf({ ...scene, sources: scene.sources.filter(([base]) => base === first![0]) })
 }
 
@@ -24,12 +24,13 @@ const endOf = (scene: Scene) =>
 const show =
   (caption: string | undefined, pick: (scene: Scene) => number): Summary =>
   (scene) => {
-    if (!entriesOf(scene)[0]) return undefined
-    const [base] = scene.sources[0]!
+    const first = firstOf(scene)
+    if (!first) return undefined
+    const [base, { format = Numbers.plain }] = first
     return (push) => {
       const { label, sizes } = scene.theme
       const type = sizes?.summary ?? [28, 34, semibold, { 'font-weight': 700 }]
-      const text = write(scene, pick(scene))
+      const text = format(pick(scene))
       push(type[4]?.(text) ?? text, type, label)
       return caption ?? base.scale.name(base, endOf(scene))
     }

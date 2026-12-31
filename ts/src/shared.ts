@@ -35,7 +35,7 @@ export const shared: Mode = {
   },
   isShared: true,
   place({ isCallout, stage: { root, scene }, surface }, { x, y }, readings) {
-    const { isLevel, plot: [left, top, across, down], sources: [source] } = scene
+    const { isLevel, plot: [left, top, across, down] } = scene
     const { offsetHeight: high, offsetWidth: wide } = surface
     const edge = root.clientWidth - wide
     const right = isLevel ? Math.max(...readings.map((own) => own.x)) : x
@@ -43,7 +43,7 @@ export const shared: Mode = {
     if (isCallout) return [right, upper, Numbers.clamp(right - wide / 2, 0, edge), top - high - 8]
 
     // A label can lie right after a level bar. The panel then covers all of it, and not a part.
-    const half = isLevel ? 4 : 12 + Track.bandOf(source![0]) * 0.4
+    const half = isLevel ? 4 : 12 + Track.bandOf(Stops.baseOf(scene, {})!) * 0.4
     const away = Stops.isVeiled(scene) ? half : 12
     const isRight = isLevel || x < left + across / 2
     const low = Math.max(top, top + down - high)

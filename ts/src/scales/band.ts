@@ -14,6 +14,6 @@ export const band: Scale = {
   },
   isBand: true,
   // A mark on another axis can have a position without a name here.
-  name: (track, at) => track.labels[at]?.[0] ?? '',
+  name: (track, at) => track.labels[at | 0]?.[0] ?? '',
   read: (track, cell) => Track.place(track.names, Numbers.text(cell)),
 }

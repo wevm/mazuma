@@ -76,7 +76,7 @@ function readTypescript(chart: Json, isShared: boolean) {
   const sign = round
     ? round.hasRule ? 'rule' : 'none' : nameOf(isShared && shared.signOf!(scene, stops))
   return {
-    band: round ? 0 : px(Track.bandOf(axis ? scene.tracks[axis]! : sources[0]![0])),
+    band: round ? 0 : px(Track.bandOf(axis ? scene.tracks[axis]! : Stops.baseOf(scene, {})!)),
     circle: round && {
       aim: round.aim, center: round.center.map(px), isChain: !!round.isChain,
       isVeiled: !!round.hasVeil, rings: round.rings,

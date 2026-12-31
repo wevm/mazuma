@@ -19,24 +19,10 @@ export function sizesOf({ theme: { sizes } }: Scene) {
 
 const opposite = { bottom: 'top', left: 'right', right: 'left', top: 'bottom' } as const
 
-/** Returns the axes in the order of their first use. The level axis of a mark is the first one. */
-function tracksOf({ isLevel, sources, tracks }: Scene): readonly [string, Track.Track][] {
-  const all = Object.entries(tracks)
-  const known = new Set<Track.Track>()
-  // A mark of a level chart makes its upright axis first.
-  for (const [base, values] of isLevel ? sources : []) {
-    const at = all.findIndex(([, track]) => track === base)
-    const isPair = !known.has(base) && all[at + 1]?.[1] === values
-    if (isPair) all.splice(at, 2, all[at + 1]!, all[at]!)
-    known.add(base)
-  }
-  return all
-}
-
 /** Finds the side of each axis, in the order of their first use. */
 function seatsOf(scene: Scene): readonly Seat[] {
   const seats: Seat[] = []
-  for (const [name, track] of tracksOf(scene)) {
+  for (const [name, track] of scene.order?.(scene) ?? Object.entries(scene.tracks)) {
     const isLevel = name < 'y'
     const { isBand } = track.scale
     const first = seats.find((seat) => seat.isLevel === isLevel)
@@ -45,7 +31,9 @@ function seatsOf(scene: Scene): readonly Seat[] {
     const { extra = {} } = track
     const side = extra.side ?? (first ? opposite[first.side] : preset)
     const isExact = !isBand && isMeasure(scene, track)
-    seats.push({ extra, isExact, isLevel, name, offset: 0, side, space: 0, track })
+    // One grid is enough for marks that grow in both directions.
+    const isFirst = isExact && !(isLevel && seats.some((seat) => seat.isExact))
+    seats.push({ extra, isExact, isFirst, isLevel, name, offset: 0, side, space: 0, track })
   }
   return seats
 }
@@ -193,17 +181,16 @@ export function drawCard({ height, shapes, theme, width }: Scene): void {
 }
 
 /** Draws the gridlines of an axis, and its line at zero. */
-function drawLines(scene: Scene, { isExact, isLevel, name, track }: Seat): void {
+function drawLines(scene: Scene, { isExact, isFirst, isLevel, name, track }: Seat): void {
   const { plot: [x, y, across, down], shapes, theme } = scene
   const { dash, width = 1 } = theme.sizes?.grid ?? {}
   // A second axis has other values, and its lines would mix with those of the first.
-  const isMain = isExact && !name[1]
-  const { grid = isMain, hidden, labels } = track
+  const { grid = isFirst && !name[1], hidden, labels } = track
   for (const [, value] of labels) {
     const at = Track.px(track, value)
     // The zero of a time is a day in 1970.
     const isZero = !value && isExact && !track.scale.unit
-    if (!grid && !(isZero && isMain && !hidden)) continue
+    if (!grid && !(isZero && !name[1] && !hidden)) continue
     const line = isLevel
       ? { x1: at, y1: y, x2: at, y2: y + down }
       : { x1: x, y1: at, x2: x + across, y2: at }
