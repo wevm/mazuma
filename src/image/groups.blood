@@ -179,7 +179,7 @@ pub fn Search.divide(search: Search, field: Field) -> Groups {
     let parts: u64 = 0
     for tally in groups.tallies(field, search.steps) { parts += tally.bits() }
     let map = Bits.new()
-    push_field(groups.field(), .Part, mut map)
+    push_part(groups.field(), mut map)
     if parts + map.len() + 3 < whole { groups } else { Groups.one() }
 }
 
@@ -221,7 +221,9 @@ pub fn Groups.join(mut groups: Groups, field: Field, steps: [u32]) {
     let count = tallies.len()
     let costs = [tally.bits() for tally in tallies]
     let pairs = Vec.filled<u64>(count * count, std.u64.MAX)
-    for a in 0..count { for b in a + 1..count { pairs[a * count + b] = both(tallies[a], tallies[b]) } }
+    for a in 0..count {
+        for b in a + 1..count { pairs[a * count + b] = both(tallies[a], tallies[b]) }
+    }
     let alive = Vec.filled<bool>(count, true)
     let homes: Vec<u32> = [i.to_u32() for i in 0..count]
     for _ in 1..count {

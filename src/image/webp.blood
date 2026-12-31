@@ -276,31 +276,41 @@ priv fn base_of(word: (u64, u64)) -> u64 {
     if word.0 < 4 { word.0 + 1 } else { (2 + word.0 % 2 << word.1) + 1 }
 }
 
-/// Which part of the file a field is.
-@derive(Copy, Eq)
-pub enum Role { Picture, Part }
+/// The rounds for the whole picture, and then for its groups.
+priv const ROUNDS_ONE: u64 = 2
+priv const ROUNDS_GROUPS: u64 = 2
 
-/// Writes a field with the cheapest steps that a few rounds find.
-pub fn push_field(field: Field, role: Role, mut out: Bits) {
+/// Writes a small part of the file: a palette, or the map of the groups.
+pub fn push_part(field: Field, mut out: Bits) {
+    let search = Search.new(field)
+    for _ in 0..ROUNDS_ONE { search.solve(field, Groups.one()) }
     // No cache of colors. The palette does its work.
     out.push(0, 1)
+    push_pixels(field, search, Groups.one(), mut out)
+}
+
+/// Writes the picture itself. Its parts can have their own words.
+priv fn push_picture(field: Field, mut out: Bits) {
     let search = Search.new(field)
-    let groups = Groups.one()
-    for _ in 0..2 { search.solve(field, groups) }
-    if role is .Picture {
-        groups = search.divide(field)
-        for _ in 0..2 {
-            if groups.count == 1 { break }
-            search.solve(field, groups)
-            groups.improve(field, search.steps)
-            groups.join(field, search.steps)
-        }
-        out.push(if groups.count > 1 { 1 } else { 0 }, 1)
-        if groups.count > 1 {
-            out.push(groups.bits - 2, 3)
-            push_field(groups.field(), .Part, mut out)
-        }
+    for _ in 0..ROUNDS_ONE { search.solve(field, Groups.one()) }
+    let groups = search.divide(field)
+    for _ in 0..ROUNDS_GROUPS {
+        if groups.count == 1 { break }
+        search.solve(field, groups)
+        groups.improve(field, search.steps)
+        groups.join(field, search.steps)
     }
+    out.push(0, 1)
+    out.push(if groups.count > 1 { 1 } else { 0 }, 1)
+    if groups.count > 1 {
+        out.push(groups.bits - 2, 3)
+        push_part(groups.field(), mut out)
+    }
+    push_pixels(field, search, groups, mut out)
+}
+
+/// Writes the words of each group, and then the steps.
+priv fn push_pixels(field: Field, search: Search, groups: Groups, mut out: Bits) {
     let words = [Words.new(tally) for tally in groups.tallies(field, search.steps)]
     for group in words { for code in group.all { push_code(code, mut out) } }
     push_steps(field, search.steps, groups, words, mut out)
@@ -319,7 +329,7 @@ pub fn write_webp(canvas: Canvas) -> std.bytes.Bytes {
     // The version of the format.
     bits.push(0, 3)
     if index(canvas) is .Some(picture) { push_index(picture, mut bits) }
-    else { push_color(canvas, mut bits) }
+    else { push_all_colors(canvas, mut bits) }
     let data = bits.finish()
     let out = std.bytes.Bytes.new()
     let padded = data.len() + data.len() % 2
@@ -346,7 +356,7 @@ priv fn push_index(picture: Indexed, mut out: Bits) {
         steps.push(subtract(value, last))
         last = value
     }
-    push_field(Field.new(steps, count), .Part, mut out)
+    push_part(Field.new(steps, count), mut out)
     out.push(0, 1)
     // A few colors leave space for several pixels in one.
     let depth: u64 = 8
@@ -361,7 +371,7 @@ priv fn push_index(picture: Indexed, mut out: Bits) {
             data[at] = data[at] | cell << (8 + x % share * depth).to_u32()
         }
     }
-    push_field(Field.new(data, width), .Picture, mut out)
+    push_picture(Field.new(data, width), mut out)
 }
 
 /// Swaps red and blue.
@@ -380,8 +390,8 @@ pub fn subtract(a: u32, b: u32) -> u32 {
 }
 
 /// Writes a picture with all of its colors.
-priv fn push_color(canvas: Canvas, mut out: Bits) {
+priv fn push_all_colors(canvas: Canvas, mut out: Bits) {
     out.push(0, 1)
     let data = [swap(straight(pixel)) for pixel in canvas.pixels]
-    push_field(Field.new(data, canvas.width), .Picture, mut out)
+    push_picture(Field.new(data, canvas.width), mut out)
 }

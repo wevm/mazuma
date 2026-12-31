@@ -42,7 +42,7 @@ pub fn write(
         let sizes = "${count} pixels, and the most is ${options.pixels_most}"
         fail refuse("the picture has ${sizes}, use a lower scale or size")
     }
-    let canvas = paint(drawing, scale, options.appearance)?
+    let canvas = paint(drawing, scale, options.appearance, .Draw)?
     let out = match options.format {
         .Png => write_png(canvas),
         .Webp => write_webp(canvas),

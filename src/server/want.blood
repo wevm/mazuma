@@ -23,8 +23,8 @@ priv const KINDS: [(str, Kind); 3] = [
 priv const PREVIEW_WIDTH: f64 = 600.0
 priv const PREVIEW_HEIGHT: f64 = 315.0
 
-/// Reads the last part of a path, such as `sales.png` or `png`. It returns the name before the point,
-/// or an empty one for an address without a name.
+/// Reads the last part of a path, such as `sales.png` or `png`. It returns the name before the
+/// point, or an empty one for an address without a name.
 priv fn read_part(part: str) -> Option<(str, Kind)> {
     for known in KINDS {
         if part == known.0 { return .Some(("", known.1)) }
@@ -73,6 +73,9 @@ pub fn Want.shape(want: Want, mut chart: sanguine.chart.Chart) {
     chart.height = .Some(PREVIEW_HEIGHT)
     assert chart.width > 0.0
 }
+
+/// Returns whether a chart needs more height than a preview has. It then follows its content.
+pub fn Want.is_too_low(want: Want, has_failed: bool) -> bool { want.is_preview && has_failed }
 
 /// Writes the shapes as the image that the address asks for.
 pub fn Want.write(

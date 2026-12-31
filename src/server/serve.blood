@@ -118,14 +118,24 @@ priv enum Chart { Plane(sanguine.chart.Chart), Round(sanguine.round.Chart) }
 priv fn draw(move chart: Chart, want: Want) -> std.bytes.Bytes fails { sanguine.Error } {
     match move chart {
         .Plane(plane) => {
-            want.shape(mut plane)
             let theme = sanguine.theme_of(plane)?
-            want.write(theme.draw(sanguine.layout.arrange(plane, theme)?))?
+            want.shape(mut plane)
+            let scene = try sanguine.layout.arrange(plane, theme)
+            if want.is_too_low(scene.is_err()) {
+                plane.height = .None
+                scene = try sanguine.layout.arrange(plane, theme)
+            }
+            want.write(theme.draw(scene?))?
         }
         .Round(round) => {
-            want.shape(mut round.base)
             let theme = sanguine.theme_of(round.base)?
-            want.write(sanguine.round.draw_scene(theme, sanguine.round.arrange(round, theme)?))?
+            want.shape(mut round.base)
+            let scene = try sanguine.round.arrange(round, theme)
+            if want.is_too_low(scene.is_err()) {
+                round.base.height = .None
+                scene = try sanguine.round.arrange(round, theme)
+            }
+            want.write(sanguine.round.draw_scene(theme, scene?))?
         }
     }
 }
