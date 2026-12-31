@@ -416,8 +416,10 @@ function space({ theme: { sizes } }: Scene, name: string, track: Track): void {
 }
 
 /** Returns a test for the values in the plot. The frame removed the box of a bar beside it. */
-const isShown = ({ isLevel, plot }: Scene, base: Track) => ({ at, box, slot }: Entry): boolean => {
-  if (!base.cut) return true
+const isShown = ({ isLevel, plot }: Scene, base: Track) => (entry: Entry): boolean => {
+  const { at, box, kind, slot } = entry
+  // Only a dot or a cell in the plot has a shape, and its mark leaves out the others.
+  if (!base.cut || kind) return true
   if (slot !== undefined) return !!box
   const way = isLevel ? 1 : 0
   const px = Track_.px(base, at) - plot[way]

@@ -49,12 +49,12 @@ function open(own: Reader.Reader, chart: Chart, context: Context): readonly Part
 
 /** Returns the options of the panel. The marks decide what the file leaves open. */
 function optionsOf(
-  own: Reader.Reader, chart: Chart, { found, isLevel }: Context,
+  own: Reader.Reader, chart: Chart, { found }: Context,
 ): panel.Options {
   const all = found.filter(isRead)
   const { cursor, place } = own.value
   const axis = Reader.text(own, 'axis')
-  const baseOf = (mark: Found) => mark.axis[isLevel ? 'y' : 'x']
+  const baseOf = (mark: Found) => mark.axis[mark.isUpright ? 'x' : 'y']
   if (axis !== undefined && !all.some((mark) => baseOf(mark) === axis))
     throw new Reader.FileError(own.place('axis'), `'${axis}' is not the base axis of a mark`)
   const mode = Reader.choice(own, 'mode', { mark: single, shared })

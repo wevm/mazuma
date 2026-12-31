@@ -36,14 +36,13 @@ const host: Gestures.Host<Shown> = {
 }
 
 /** Reads a chart as the recordings describe it. */
-function drawn({ stage: { scene } }: Shown, host: string): Marks.Drawn {
+function drawn({ stage: { active, scene } }: Shown, host: string): Marks.Drawn {
   const { sources, tracks, zoom } = scene
   const svg = document.querySelector(`${host}>div>svg`)!
   const paths = [...svg.querySelectorAll('path[fill="none"][stroke]')]
-  const panel = [...document.querySelectorAll<HTMLElement>(`${host}>div>div`)].find(
-    ({ style }) => style.whiteSpace === 'pre',
-  )
-  const isOn = panel?.style.opacity === '1'
+  const { items = [], title } = active!() ?? {}
+  // Recharts writes each series on a line, as in "x : 103".
+  const lines = items.map(({ name, text }) => `${name} : ${Number(text.replaceAll(',', ''))}`)
   const values = tracks['x']!.names
   return {
     domains: Object.entries(tracks).filter(([name]) => name > 'y' || name === 'y')
@@ -52,7 +51,7 @@ function drawn({ stage: { scene } }: Shown, host: string): Marks.Drawn {
     shapes: paths[0]
       ? paths.flatMap(Marks.pointsOf)
       : sources.flatMap(([, , entries]) => entries.map(({ box }) => [...box!])),
-    tooltip: isOn ? panel!.textContent.replaceAll('  ', ' : ').replaceAll(',', '') : '',
+    tooltip: items[0] ? [title, ...lines].join('\n') : '',
   }
 }
 

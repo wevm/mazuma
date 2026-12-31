@@ -1,0 +1,1 @@
+{"axes":{"y":{"domain":[-800,0]}},"data":[{"name":"","v":0,"w":1}],"marks":[{"type":"dot","x":"name","y":"w","format":".1f"},{"type":"area","x":"name","y":["v"]}]}

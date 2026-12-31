@@ -108,13 +108,9 @@ function show(
   scene: Scene, [base, values, items]: Source, isUpright: boolean, data: readonly Row[],
 ): void {
   const { sources } = scene
-  const known = items.find(({ series }) => series >= 0)
-  // A cell without a number has nothing to tell. A dot still has its place.
-  const shown = items.flatMap((item) => {
-    if (!item.shape || !known || (item.kind === 'cell' && item.series < 0)) return []
-    return [item.series < 0 ? { ...item, series: known.series } : item]
-  })
+  const shown = items.filter(({ shape }) => shape)
   // Items without bars or lines decide the direction in which a reader moves.
   if (!sources[0]) Object.assign(scene, { isLevel: !isUpright })
-  sources.push([base, values, shown, items.map(({ at }) => at), undefined, data])
+  // The hidden items count for the decimals of a tooltip.
+  sources.push([base, values, shown, items.map(({ at }) => at), undefined, data, items])
 }

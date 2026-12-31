@@ -22,8 +22,9 @@ export const tooltip = (): Part => (stage) => {
         if (entry.shape)
           ((root.lastChild as Element).children[entry.shape] as SVGElement).style.cssText =
             `transition:opacity .2s;opacity:${entry.at === (at ?? entry.at) ? 1 : 0.32}`
-        if (entry.at === at)
-          lines.push(`${series[entry.series]!.name}  ${format(entry.value)}`)
+        // A dot or a cell without a number has its place alone.
+        if (entry.at === at && entry.value === entry.value)
+          lines.push(`${series[entry.series]?.name ?? ''}  ${format(entry.value)}`)
       }
     panel.style.opacity = lines[0] ? '1' : '0'
     if (!lines[0]) return ''

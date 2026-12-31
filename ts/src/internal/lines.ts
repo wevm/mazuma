@@ -107,7 +107,10 @@ export function pointOf(
   return isLevel ? [value, at] : [at, value]
 }
 
-/** Adds a path. A nested document cuts what lies outside the plot, and it needs no identifier. */
+/**
+ * Adds a path. A nested document cuts what lies outside the plot, and it needs no identifier.
+ * `runs` holds the values behind the path, also the ones that a range hides.
+ */
 export function addPath(
   scene: Scene, isWhole: boolean, d: string, style: Attributes, runs: Runs,
 ): void {

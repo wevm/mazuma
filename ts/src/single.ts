@@ -23,7 +23,7 @@ function readDot(
   }))
   if (size !== undefined)
     readings.push({ ...readings[1]!, name: fields![2]!, text: Numbers.plain(size), value: size })
-  return { readings, title: series[1] ? series[entry.series]!.name : '' }
+  return { readings, title: (series[1] && series[entry.series]?.name) || '' }
 }
 
 /** Makes a position of each mark. The nearest one answers a pointer at any place of the chart. */

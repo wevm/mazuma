@@ -84,7 +84,7 @@ export const isUpright = ({ tracks }: Scene, track?: Track.Track): boolean =>
 /** Returns the marks with data in their order. A dot joins the scene when it is drawn. */
 function sourcesOf({ sources }: Scene): readonly Source[] {
   const rankOf = (source: Source) => {
-    const [first] = source[2]
+    const [first] = source[6] ?? source[2]
     return first?.kind ? first.mark! - 0.5 : sources.indexOf(source)
   }
   return [...sources].sort((a, b) => rankOf(a) - rankOf(b))
@@ -133,8 +133,9 @@ function find(scene: Scene, source: Source, own?: Numbers.Format): readonly Foun
       box: isBox ? box : undefined,
       shape: kind || isBox ? shape : undefined,
       value: isRange ? to : value || 0,
-      x: Numbers.clamp(x, left, left + across),
-      y: Numbers.clamp(y, top, top + down),
+      // The place of an item sorts it, and an item lies in the plot apart from its last bits.
+      x: kind ? x : Numbers.clamp(x, left, left + across),
+      y: kind ? y : Numbers.clamp(y, top, top + down),
     }
     const read = (): Reading => {
       // A value that a range hides counts too, so the decimals stay the same.
@@ -183,7 +184,9 @@ export function stopsOf(scene: Scene, options: Options = {}): readonly Stop[] {
     const key = Math.round(own.along * 100)
     if (!groups.get(key)?.push(own)) groups.set(key, [own])
   }
-  const nameOf = ({ entry, value }: Found) => ({ name: series[entry.series]!.name, value })
+  const inside = (at: number, start: number, length: number) =>
+    base && 'cut' in base ? Numbers.clamp(at, start, start + length) : at
+  const nameOf = ({ entry, value }: Found) => ({ name: series[entry.series]?.name ?? '', value })
   return [...groups.values()]
     .sort(([a], [b]) => a!.along - b!.along)
     .map((group): Stop => {
@@ -206,8 +209,8 @@ export function stopsOf(scene: Scene, options: Options = {}): readonly Stop[] {
           return { readings, title: title(), total }
         },
         // A bar at the edge of a range has its middle past the plot.
-        x: isLevel ? x : Numbers.clamp(along, left, left + across),
-        y: isLevel ? Numbers.clamp(along, top, top + down) : y,
+        x: isLevel ? x : inside(along, left, across),
+        y: isLevel ? inside(along, top, down) : y,
       }
     })
 }

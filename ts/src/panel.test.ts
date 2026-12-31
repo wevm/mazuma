@@ -1,9 +1,15 @@
+import * as path from 'node:path'
 import { expect, test } from 'vitest'
 import * as Search from '../../test/fuzz/search.js'
 import { parts } from '../../test/parity/parts.js'
 import { shrink } from '../../test/parity/shrink.js'
 import * as Stops from '../../test/parity/stops.js'
 import type { Json } from '../../test/parity/values.js'
+
+const cases = Search.readCases<Json>(path.join(import.meta.dirname, 'panel.fuzz'))
+test.each(cases)('the panel of $name that once differed has the values of the core', (item) => {
+  expect(Stops.compare(item.input)).toBeNull()
+})
 
 test.for(Object.entries(parts))(
   `the values below a pointer are the ones of the core in ${Search.runs} random charts of %s`,

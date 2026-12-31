@@ -61,7 +61,7 @@ function markOf({ scene }: Stage, at: number): Pointed.Mark | undefined {
   const rows = sources[index]?.[5] ?? data
   return {
     index,
-    name: series[entry.series]!.name,
+    name: series[entry.series]?.name ?? '',
     row: other ? undefined : rows.indexOf(entry.row),
     series: entry.series,
   }
