@@ -6,15 +6,22 @@ import type { Scene } from './internal/types.js'
 import type { mount } from './mount.js'
 
 /** Returns the width of a picture from `renderHtml`, or of one that a browser drew. */
-const widthOf = (picture: Element | null) =>
-  Number(
+function widthOf(picture: Element | null) {
+  return Number(
     picture?.getAttribute('viewBox')?.split(' ')[2] ??
       picture?.getAttribute('width'),
   )
+}
 
 /** Writes everything that a reader sees. */
-const textOf = ({ height, shapes, title }: Scene) =>
-  JSON.stringify([height, title, shapes.map((shape) => shape.slice(0, 3))])
+function textOf(scene: Scene) {
+  const { height, shapes, title } = scene
+  return JSON.stringify([
+    height,
+    title,
+    shapes.map((shape) => shape.slice(0, 3)),
+  ])
+}
 
 /**
  * Makes a chart from `renderHtml` respond to a reader, without a new drawing. An element without a

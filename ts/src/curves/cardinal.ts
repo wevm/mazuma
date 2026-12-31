@@ -5,11 +5,10 @@ import { type Curve, type Point, straight, write } from '../curve.js'
  * Draws a smooth line through the points. It can pass a peak of the data, and `monotone` does not.
  * `tension` goes from 0 to 1, and a line with 1 is straight.
  */
-export const cardinal =
-  (tension = 0): Curve =>
-  (points, isUpright) => {
+export function cardinal(tension = 0): Curve {
+  return (points, isUpright) => {
     // Two points have no bend.
-    if (!points[2]) return straight(points, isUpright)
+    if (!points[2]) return straight(points)
     const share = (1 - tension) / 6
     /** Moves a point in the direction from one point to another. */
     const pull = ([x, y]: Point, from: Point, to: Point): Point => [
@@ -25,3 +24,4 @@ export const cardinal =
       })
       .join('')
   }
+}

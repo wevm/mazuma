@@ -19,31 +19,9 @@ export type PolarLabel = (
   source: Source,
 ) => (entry: Entry, slice: Circle.Slice, isRing: boolean) => void
 
-export declare namespace polarBar {
-  type Options = Omit<bar.Options, 'label'> & {
-    /** Whether a pale bar fills the space behind each bar. */
-    readonly background?: boolean | undefined
-    /** Rounds the corners, such as `corners(4)`. */
-    readonly corners?: Circle.Corners | undefined
-    /** Writes the values in a panel. Without it, they have the format of their axis. */
-    readonly format?: Format | undefined
-    /** The distance between bars side by side: pixels for rings, and degrees for slices. */
-    readonly gap?: number | undefined
-    /** Writes the values, such as `polarLabel()`. */
-    readonly label?: PolarLabel | undefined
-    /** The shortest length of a bar in pixels. A value of zero has no bar. */
-    readonly minLength?: number | undefined
-    /** The width of one ring in pixels. */
-    readonly size?: number | undefined
-    /** The share of a position that its bars fill, from 0 to 1. */
-    readonly width?: number | undefined
-  }
-}
-
 /** Draws one bar for each value of a chart with `axes: polar()`. */
-export const polarBar =
-  (options: polarBar.Options): Mark =>
-  (scene) => {
+export function polarBar(options: polarBar.Options): Mark {
+  return (scene) => {
     const source = read(scene, options)
     const [base, , entries] = source
     const disc = Round.open(scene)
@@ -137,6 +115,28 @@ export const polarBar =
       Around.answer(scene)
     }
   }
+}
+
+export declare namespace polarBar {
+  type Options = Omit<bar.Options, 'label'> & {
+    /** Whether a pale bar fills the space behind each bar. */
+    readonly background?: boolean | undefined
+    /** Rounds the corners, such as `corners(4)`. */
+    readonly corners?: Circle.Corners | undefined
+    /** Writes the values in a panel. Without it, they have the format of their axis. */
+    readonly format?: Format | undefined
+    /** The distance between bars side by side: pixels for rings, and degrees for slices. */
+    readonly gap?: number | undefined
+    /** Writes the values, such as `polarLabel()`. */
+    readonly label?: PolarLabel | undefined
+    /** The shortest length of a bar in pixels. A value of zero has no bar. */
+    readonly minLength?: number | undefined
+    /** The width of one ring in pixels. */
+    readonly size?: number | undefined
+    /** The share of a position that its bars fill, from 0 to 1. */
+    readonly width?: number | undefined
+  }
+}
 
 /** Reads the values, and stacks them as the ones of straight bars. */
 function read(scene: Scene, options: polarBar.Options): Source {
@@ -165,12 +165,15 @@ function read(scene: Scene, options: polarBar.Options): Source {
 
 /** Divides the space of a position among its bars: pixels of a ring, or degrees of a slice. */
 function divide(
-  { theme: { sizes } }: Scene,
+  scene: Scene,
   options: polarBar.Options,
   band: number,
   count: number,
   isRing: boolean,
 ): readonly [near: number, width: number, step: number] {
+  const {
+    theme: { sizes },
+  } = scene
   const {
     groupGap = 2,
     groupShare = 0.76,

@@ -6,23 +6,10 @@ import * as Round from '../internal/round.js'
 import type { Words } from '../label.js'
 import type { ArcLabel } from './arc.js'
 
-export declare namespace arcInside {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** `true` puts the words in the middle of the whole circle, as for one value of a ring. */
-    readonly isCentered?: boolean | undefined
-    /** Returns the words. Without it, a slice has its percentage. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** Writes words in the slices of a pie. A slice without space for them has none. */
-export const arcInside =
-  ({ dx = 0, dy = 0, isCentered, text }: arcInside.Options = {}): ArcLabel =>
-  (scene, _, mark) =>
-  (pieces) => {
+export function arcInside(options: arcInside.Options = {}): ArcLabel {
+  const { dx = 0, dy = 0, isCentered, text } = options
+  return (scene, _, mark) => (pieces) => {
     for (const { item, slice } of pieces) {
       const lines = Round.linesOf(
         scene,
@@ -40,3 +27,16 @@ export const arcInside =
       Round.writeLines(scene, shown, x + dx, y + dy, 'middle', style, item)
     }
   }
+}
+
+export declare namespace arcInside {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** `true` puts the words in the middle of the whole circle, as for one value of a ring. */
+    readonly isCentered?: boolean | undefined
+    /** Returns the words. Without it, a slice has its percentage. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}

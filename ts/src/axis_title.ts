@@ -4,18 +4,12 @@ import { sizesOf } from './internal/frame.js'
 import * as Text from './internal/text.js'
 import type { Title } from './internal/types.js'
 
-export declare namespace axisTitle {
-  type Options = {
-    /** Whether the title of an upright axis reads from bottom to top beside its labels. */
-    readonly isTurned?: boolean | undefined
-  }
-}
-
 /** Names an axis. An upright axis has its title on top of its labels, where it reads level. */
-export const axisTitle = (
+export function axisTitle(
   text: string,
-  { isTurned = false }: axisTitle.Options = {},
-): Title => {
+  options: axisTitle.Options = {},
+): Title {
+  const { isTurned = false } = options
   const title: Title = (scene, seat) => {
     const { axis: type } = sizesOf(scene)
     const [size, line, , , toCase] = type as Text.Type
@@ -62,4 +56,11 @@ export const axisTitle = (
     }
   }
   return Object.assign(title, { text })
+}
+
+export declare namespace axisTitle {
+  type Options = {
+    /** Whether the title of an upright axis reads from bottom to top beside its labels. */
+    readonly isTurned?: boolean | undefined
+  }
 }

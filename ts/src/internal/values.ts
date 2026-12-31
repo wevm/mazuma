@@ -19,7 +19,8 @@ type Grid = readonly [
  * density, and the simplicity of each one, as in Talbot, Lin, and Hanrahan, "An Extension of
  * Wilkinson's Algorithm", 2010.
  */
-function choose({ ticks = 3 }: Track, lo: number, hi: number): Grid {
+function choose(track: Track, lo: number, hi: number): Grid {
+  const { ticks = 3 } = track
   let best!: Grid
   // No score is below the first one.
   let most!: number

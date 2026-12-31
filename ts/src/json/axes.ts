@@ -204,17 +204,18 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
 const far = 5e5
 
 /** Keeps the bars beside a fixed domain at a distance that a reader of SVG can hold. */
-export const keepNear =
-  (mark: Mark): Mark =>
-  (scene) => {
+export function keepNear(mark: Mark): Mark {
+  return (scene) => {
     const draw = mark(scene)
     return () => {
       moveNear(scene)
       draw()
     }
   }
+}
 
-function moveNear({ tracks }: Scene): void {
+function moveNear(scene: Scene): void {
+  const { tracks } = scene
   for (const track of Object.values(tracks)) {
     const {
       bend,
@@ -235,12 +236,13 @@ function moveNear({ tracks }: Scene): void {
 }
 
 /** Returns whether an axis has an option that only the frame of `axes` knows. */
-export const isRich = (options: Options): boolean =>
-  (
+export function isRich(options: Options): boolean {
+  return (
     ['ends', 'labels', 'padding', 'reverse', 'side', 'size', 'title'] as const
   ).some((key) => options[key] !== undefined)
+}
 
-const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
+function formatOf(own: Reader.Reader, pattern: string, scale: Scale) {
   try {
     return (scale === time ? date : number)(pattern)
   } catch {
@@ -253,11 +255,8 @@ const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
 }
 
 /** Returns a number, or the time of a date. */
-function valueOf(
-  { place }: Reader.Reader,
-  key: string,
-  value: unknown,
-): number {
+function valueOf(reader: Reader.Reader, key: string, value: unknown): number {
+  const { place } = reader
   const at = typeof value === 'string' ? Dates.parse(value) : value
   if (
     typeof at === 'number' &&
@@ -372,9 +371,11 @@ export function marginOf(
 }
 
 /** Gives a chart the frame with every option. */
-export const withFrame = (
+export function withFrame(
   chart: Chart,
   options: Readonly<Record<string, Options>>,
   margin: Partial<Sides> | number | undefined,
   isLevel: boolean,
-): Chart => ({ ...chart, axes: { ...axes(options, { margin }), isLevel } })
+): Chart {
+  return { ...chart, axes: { ...axes(options, { margin }), isLevel } }
+}

@@ -66,8 +66,9 @@ function checkLinks(
   path: string,
   whole: string,
   nodes: readonly string[] | undefined,
-  { source, target, value }: Fields,
+  fields: Fields,
 ): void {
+  const { source, target, value } = fields
   if (links.length > linksMax)
     throw new Reader.FileError(path, 'a flow holds 20000 links or fewer')
   const known = new Set(nodes)

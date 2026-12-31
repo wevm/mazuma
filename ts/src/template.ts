@@ -38,13 +38,15 @@ export function template(pattern: string): (words: Words) => string {
 }
 
 /** Returns the share of a value in its stack. Values below zero count with their size. */
-function shareOf({ entry, scene }: Words): number {
+function shareOf(words: Words): number {
+  const { entry, scene } = words
   if (!entry) return NaN
   if (entry.share !== undefined) return entry.share
   return sharesOf(scene).get(entry) ?? NaN
 }
 
-function sharesOf({ sources }: Scene): ReadonlyMap<Entry, number> {
+function sharesOf(scene: Scene): ReadonlyMap<Entry, number> {
+  const { sources } = scene
   const totals = new Map<string, number>()
   const keys = new Map<Entry, string>()
   for (const [mark, [base, , entries]] of sources.entries()) {

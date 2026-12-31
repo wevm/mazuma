@@ -7,28 +7,17 @@ import * as Text from '../internal/text.js'
 import type { Words } from '../label.js'
 import type { TreemapLabel } from './treemap.js'
 
-export declare namespace treemapLabel {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** Returns the words. Without it, a node has its name and its value. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** Writes the name of a node in its corner, with the value below it. */
-export const treemapLabel =
-  ({ dx = 0, dy = 0, text }: treemapLabel.Options = {}): TreemapLabel =>
-  (scene, part, [left, top, width, height], mark) => {
+export function treemapLabel(options: treemapLabel.Options = {}): TreemapLabel {
+  const { dx = 0, dy = 0, text } = options
+  return (scene, part, [left, top, width, height], mark) => {
     const { format = Numbers.plain } = mark
     const type = typeOf(scene)
     const [size, line] = type
     const room = width - 12
     if (room < 18 || height < line + 6) return
-    const options = { format: mark.format }
     const words = text
-      ? [Round.linesOf(scene, part, '', options, text)[0]!.text]
+      ? [Round.linesOf(scene, part, '', { format: mark.format }, text)[0]!.text]
       : [part.name, format(part.value)]
     const ink = inkOf(scene, part.series)
     let y = top + 5 + dy
@@ -52,3 +41,14 @@ export const treemapLabel =
       y += line + 1
     }
   }
+}
+
+export declare namespace treemapLabel {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** Returns the words. Without it, a node has its name and its value. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}

@@ -13,23 +13,30 @@ const entities: Readonly<Record<string, string>> = {
 }
 
 /** Makes a text safe inside an element. XML forbids most control characters. */
-export const escape = (text: string): string =>
-  text.replace(
+export function escape(text: string): string {
+  return text.replace(
     /[\0-\x1f"&<>\ufffe\uffff]/g,
     (letter) => entities[letter] ?? ' ',
   )
+}
 
 /** Returns a color without its opacity. */
-const colorOf = (color: string) => color.slice(0, 7).toUpperCase()
+function colorOf(color: string) {
+  return color.slice(0, 7).toUpperCase()
+}
 
 /** Returns the word for a property in the name of its opacity. */
-const kindOf = (property: string) => property.replace('-color', '')
+function kindOf(property: string) {
+  return property.replace('-color', '')
+}
 
 /** Names the class for a dark color. Charts on one page share their classes. */
-const classOf = (property: string, [, dark, , opacity = 1]: Paint) =>
-  `sg-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
+function classOf(property: string, paint: Paint) {
+  const [, dark, , opacity = 1] = paint
+  return `sg-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
+}
 
-const ruleOf = (property: string, paint: Paint) => {
+function ruleOf(property: string, paint: Paint) {
   const [, dark, , opacity = 1] = paint
   const pale = `${kindOf(property)}-opacity: ${Numbers.px(opacity)}`
   return ` .${classOf(property, paint)} { ${property}: ${colorOf(dark)}; ${pale} }`

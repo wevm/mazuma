@@ -7,24 +7,12 @@ import { circle } from '../internal/symbol.js'
 import * as Track from '../internal/track.js'
 import type { Scene, SizeScale, Symbol } from '../internal/types.js'
 
-export declare namespace dot {
-  type Options = Omit<Items.Options, 'x' | 'y'> & {
-    /** The diameter in pixels, or `sizeScale('votes')`. @default 8 */
-    readonly size?: SizeScale | number | undefined
-    /** The shape, such as `diamond` or `star`. @default circle */
-    readonly symbol?: Symbol | undefined
-    readonly x: Channel | readonly string[]
-    readonly y: Channel | readonly string[]
-  }
-}
-
 /**
  * Draws a dot for each row. A later dot lies above the ones before it, and it answers a pointer
  * where they overlap.
  */
-export const dot =
-  (options: dot.Options): Mark =>
-  (scene) => {
+export function dot(options: dot.Options): Mark {
+  return (scene) => {
     const { look = scene.look, size, symbol = circle } = options
     scene.kind ??= 'Dot chart'
     const { across, base, down, items, paint, writeLabels } = Items.read(
@@ -58,6 +46,18 @@ export const dot =
       writeLabels?.()
     }
   }
+}
+
+export declare namespace dot {
+  type Options = Omit<Items.Options, 'x' | 'y'> & {
+    /** The diameter in pixels, or `sizeScale('votes')`. @default 8 */
+    readonly size?: SizeScale | number | undefined
+    /** The shape, such as `diamond` or `star`. @default circle */
+    readonly symbol?: Symbol | undefined
+    readonly x: Channel | readonly string[]
+    readonly y: Channel | readonly string[]
+  }
+}
 
 /** Returns the position of the dot below a pointer, or of the nearest one. */
 const find: NonNullable<Scene['find']> = ({ positions, scene }, x, y) => {

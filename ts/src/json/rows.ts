@@ -13,11 +13,14 @@ const rowsMax = 100_000
 const columnsMax = 256
 const numberMax = 1e100
 
-const refuse = (reason: string) => new Reader.FileError('data', reason)
+function refuse(reason: string) {
+  return new Reader.FileError('data', reason)
+}
 
 /** Writes the dates of a chart from code as a file holds them. */
-const toText = (cell: Value): Value =>
-  cell instanceof Date ? cell.toJSON() : cell
+function toText(cell: Value): Value {
+  return cell instanceof Date ? cell.toJSON() : cell
+}
 
 /** Checks that data is a list of objects with one value in each cell. */
 export function open(data: unknown): readonly Row[] {
@@ -64,9 +67,9 @@ export function checkAbsent(marks: readonly Reader.Json[]): void {
 }
 
 /** Returns the names of the columns in the order of their first use. */
-const columnsOf = (rows: readonly Row[]): readonly string[] => [
-  ...new Set(rows.flatMap((row) => Object.keys(row))),
-]
+function columnsOf(rows: readonly Row[]): readonly string[] {
+  return [...new Set(rows.flatMap((row) => Object.keys(row)))]
+}
 
 /** Checks that the rows have a column. */
 export function find(rows: readonly Row[], name: unknown, path: string): void {
@@ -80,9 +83,9 @@ export function find(rows: readonly Row[], name: unknown, path: string): void {
 }
 
 /** Lets a mark name only the categories of the data, and only the values that an axis reads. */
-export const known =
-  ({ axis, own, x, y }: Found, mark: Mark): Mark =>
-  (scene) => {
+export function known(found: Found, mark: Mark): Mark {
+  const { axis, own, x, y } = found
+  return (scene) => {
     for (const [name, channels] of [
       [axis.x, x],
       [axis.y, y],
@@ -102,6 +105,7 @@ export const known =
       }
     return mark(scene)
   }
+}
 
 /** Checks that a column holds numbers, or dates too. */
 export function checkCells(
@@ -128,10 +132,8 @@ export function checkCells(
 const ways = ['x', 'y'] as const
 
 /** Checks that a mark with one value at each position has one base, and values or a range. */
-function checkSeries(
-  { path, place, value }: Reader.Reader,
-  isUpright: boolean,
-): void {
+function checkSeries(reader: Reader.Reader, isUpright: boolean): void {
+  const { path, place, value } = reader
   const [base, way] = isUpright ? ['x', 'y'] : ['y', 'x']
   const [bases, values, from, to] = [base!, way!, `${way}1`, `${way}2`].map(
     (key) => value[key],
@@ -157,7 +159,8 @@ function checkSeries(
 }
 
 /** Checks the places of a mark that stands alone, as a dot does. */
-function checkSpot({ path, place, value }: Reader.Reader): void {
+function checkSpot(reader: Reader.Reader): void {
+  const { path, place, value } = reader
   const { fill, type } = value
   const fail = (reason: string) => new Reader.FileError(path, reason)
   if ((type === 'rule' || type === 'text') && typeof fill === 'string')
@@ -183,10 +186,8 @@ function checkSpot({ path, place, value }: Reader.Reader): void {
 }
 
 /** Checks the cells that a mark reads from each axis. */
-export function check(
-  { axis, data, isUpright, kind, own, x, y }: Found,
-  scaleOf: (axis: string) => Scale,
-): void {
+export function check(found: Found, scaleOf: (axis: string) => Scale): void {
+  const { axis, data, isUpright, kind, own, x, y } = found
   if (!kind.isSeries) {
     checkSpot(own)
     for (const [name, channels] of [

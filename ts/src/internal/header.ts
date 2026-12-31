@@ -5,12 +5,13 @@ import type { Heading, Push, Scene } from './types.js'
 /** Places the texts above the plot, and leaves `below` under them. It returns the space it uses. */
 export function placeHeader(
   scene: Scene,
-  { subtitle, summary, title }: Heading,
+  heading: Heading,
   pad: number,
   below: number,
   large: Text.Type,
   small: Text.Type,
 ): number {
+  const { subtitle, summary, title } = heading
   const {
     theme: { label, quiet },
     width,
@@ -33,5 +34,5 @@ export function placeHeader(
   push(title, large, show ? quiet : label)
   const caption = show?.(push)
   push(subtitle || caption, small, quiet)
-  return y > pad ? y + below : y
+  return y + (y > pad ? below : 0)
 }

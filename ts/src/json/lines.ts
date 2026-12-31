@@ -46,11 +46,13 @@ export function curveOf(own: Reader.Reader): Curves.Curve | undefined {
   return cardinal(Reader.number(inside, 'tension', 0, 1))
 }
 
-export const optionsOf = (found: Found, context: Context): Options => ({
-  ...Marks.seriesOf(found, context),
-  connect: Reader.flag(found.own, 'connect'),
-  curve: curveOf(found.own),
-  label: labelOf(found.own, found.data),
-  points: Reader.flag(found.own, 'points'),
-  stack: Stacks.read(found.own),
-})
+export function optionsOf(found: Found, context: Context): Options {
+  return {
+    ...Marks.seriesOf(found, context),
+    connect: Reader.flag(found.own, 'connect'),
+    curve: curveOf(found.own),
+    label: labelOf(found.own, found.data),
+    points: Reader.flag(found.own, 'points'),
+    stack: Stacks.read(found.own),
+  }
+}

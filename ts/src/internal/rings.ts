@@ -8,7 +8,12 @@ import type { Form } from './identity.js'
 
 type Pairs = Map<Form, Form>
 
-const markOf = ({ entries: [entry] }: Form) => entry!.mark
+function markOf(form: Form) {
+  const {
+    entries: [entry],
+  } = form
+  return entry!.mark
+}
 
 /** Returns the slices of a mark in their order around the circle. */
 function sort(

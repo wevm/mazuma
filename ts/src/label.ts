@@ -64,24 +64,12 @@ export type Place = {
   ) => readonly Shape[]
 }
 
-export declare namespace label {
-  type Options = {
-    /** Writes the values. Without it, they have the format of their axis. */
-    readonly format?: Numbers.Format | undefined
-    /** Another place or paint, such as `place({ position: 'inside_top' })`. */
-    readonly place?: Place | undefined
-    /** Returns other words, such as `({ row }) => \`${row.orders} orders\``. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /**
  * Writes the value past the end of each bar, or above each point. A label that would cover another
  * text stays out.
  */
-export const label =
-  (options: label.Options = {}): Label =>
-  (scene, source, preset) => {
+export function label(options: label.Options = {}): Label {
+  return (scene, source, preset) => {
     const measure = () => reserve(scene, source, options)
     // The words need every label of the axes, and the frame of level bars measures them.
     if (!scene.isLevel) measure()
@@ -96,9 +84,22 @@ export const label =
       }
     }
   }
+}
+
+export declare namespace label {
+  type Options = {
+    /** Writes the values. Without it, they have the format of their axis. */
+    readonly format?: Numbers.Format | undefined
+    /** Another place or paint, such as `place({ position: 'inside_top' })`. */
+    readonly place?: Place | undefined
+    /** Returns other words, such as `({ row }) => \`${row.orders} orders\``. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}
 
 /** Returns the values without another part of their stack beyond them. */
-function endsOf(scene: Scene, [, values, entries]: Source): readonly Entry[] {
+function endsOf(scene: Scene, source: Source): readonly Entry[] {
+  const [, values, entries] = source
   const isOuter = outerOf(scene)
   // The axis of a stack in percent has no place for the values.
   return entries.filter(
@@ -106,15 +107,19 @@ function endsOf(scene: Scene, [, values, entries]: Source): readonly Entry[] {
   )
 }
 
-const growsOf = ([, { extra }]: Source, { from, isRange, to }: Entry) =>
-  (isRange || to >= from) !== !!extra?.reverse
+function growsOf(source: Source, entry: Entry) {
+  const [, { extra }] = source
+  const { from, isRange, to } = entry
+  return (isRange || to >= from) !== !!extra?.reverse
+}
 
 /** Returns the words of each value with a label. */
 function read(
   scene: Scene,
   source: Source,
-  { format: own, place, text: say }: label.Options,
+  options: label.Options,
 ): ReadonlyMap<Entry, string> {
+  const { format: own, place, text: say } = options
   const [base, values, entries] = source
   // A label of the author stands on each part of a stack, and it shows the value of this part.
   const isOwn = place?.isFixed || say
@@ -166,11 +171,12 @@ function reserve(scene: Scene, source: Source, options: label.Options): void {
 function draw(
   scene: Scene,
   source: Source,
-  { place }: label.Options,
+  options: label.Options,
   entry: Entry,
   text: string,
   preset?: 'center' | 'top',
 ): void {
+  const { place } = options
   const { isLevel, theme } = scene
   const { ink, slot } = entry
   const [{ slots, step = 0 }] = source

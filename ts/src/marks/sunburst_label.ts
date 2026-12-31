@@ -7,20 +7,12 @@ import * as Text from '../internal/text.js'
 import type { Words } from '../label.js'
 import type { SunburstLabel } from './sunburst.js'
 
-export declare namespace sunburstLabel {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** Returns the words. Without it, a slice has its name. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** Writes the name of a slice when one direction has the space for it. */
-export const sunburstLabel =
-  ({ dx = 0, dy = 0, text }: sunburstLabel.Options = {}): SunburstLabel =>
-  (scene, part, slice, shade, { format }) => {
+export function sunburstLabel(
+  options: sunburstLabel.Options = {},
+): SunburstLabel {
+  const { dx = 0, dy = 0, text } = options
+  return (scene, part, slice, shade, { format }) => {
     const words = text
       ? Round.linesOf(scene, part, '', { format }, text)[0]!.text
       : part.name
@@ -44,3 +36,14 @@ export const sunburstLabel =
       ...(ink ? { fill: ink } : haloOf(scene)),
     })
   }
+}
+
+export declare namespace sunburstLabel {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** Returns the words. Without it, a slice has its name. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}

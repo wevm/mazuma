@@ -9,26 +9,9 @@ import * as Text from '../internal/text.js'
 import type { Words } from '../label.js'
 import type { PolarLabel } from './polar_bar.js'
 
-export declare namespace polarLabel {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** Writes the values. Without it, they have the format of their axis. */
-    readonly format?: Numbers.Format | undefined
-    /** The distance from the end of the bar in pixels. @default 6 */
-    readonly offset?: number | undefined
-    /** Returns other words, such as `({ category }) => category`. */
-    readonly text?: ((words: Words) => string) | undefined
-    /** The place inside a bar. Without it, the words stand past its end. */
-    readonly within?: 'end' | 'middle' | 'start' | undefined
-  }
-}
-
 /** Writes the value of each bar. The words on a ring follow its direction. */
-export const polarLabel =
-  (options: polarLabel.Options = {}): PolarLabel =>
-  (scene, [base, values, entries]) => {
+export function polarLabel(options: polarLabel.Options = {}): PolarLabel {
+  return (scene, [base, values, entries]) => {
     const {
       dx = 0,
       dy = 0,
@@ -98,3 +81,20 @@ export const polarLabel =
       })
     }
   }
+}
+
+export declare namespace polarLabel {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** Writes the values. Without it, they have the format of their axis. */
+    readonly format?: Numbers.Format | undefined
+    /** The distance from the end of the bar in pixels. @default 6 */
+    readonly offset?: number | undefined
+    /** Returns other words, such as `({ category }) => category`. */
+    readonly text?: ((words: Words) => string) | undefined
+    /** The place inside a bar. Without it, the words stand past its end. */
+    readonly within?: 'end' | 'middle' | 'start' | undefined
+  }
+}

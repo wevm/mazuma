@@ -3,10 +3,8 @@ import { mix } from './internal/paint.js'
 import type { Paint, Scene, Theme } from './internal/types.js'
 
 /** Returns the color at a place in the palette. After the last one, it repeats in a pale tint. */
-export function tintOf(
-  { background, series: palette }: Theme,
-  place: number,
-): Paint {
+export function tintOf(theme: Theme, place: number): Paint {
+  const { background, series: palette } = theme
   const paint = palette[place % palette.length]!
   const round = Math.min(Math.floor(place / palette.length), 3)
   if (!round) return paint
@@ -18,7 +16,8 @@ export function tintOf(
 }
 
 /** Gives each series after the last color of the palette a lighter tint of a color before it. */
-export function tint({ series, theme }: Scene): void {
+export function tint(scene: Scene): void {
+  const { series, theme } = scene
   for (const [i, own] of series.entries()) {
     const place = own.hue ?? i
     // A color of the author is no part of the palette.

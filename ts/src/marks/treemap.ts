@@ -16,25 +16,12 @@ export type TreemapLabel = (
   box: Rect,
   options: treemap.Options,
 ) => void
-
-export declare namespace treemap {
-  type Options = Tree.Options & {
-    /** The width of a node for each pixel of its height that the layout aims for. @default 1.5 */
-    readonly aspect?: number | undefined
-    /** `false` hides the names of the branches. @default true */
-    readonly header?: boolean | undefined
-    /** Writes the nodes, such as `treemapLabel()`. */
-    readonly label?: TreemapLabel | undefined
-  }
-}
-
 /** The height of the name above a branch. */
 const header = 20
 
 /** Draws every node inside the rectangle of the node above it. */
-export const treemap =
-  (options: treemap.Options): Mark =>
-  (scene) => {
+export function treemap(options: treemap.Options): Mark {
+  return (scene) => {
     const nodes = Tree.read(scene, options, 'Treemap', false)
     const disc = scene.disc!
     const mark = disc.heights.length
@@ -140,9 +127,22 @@ export const treemap =
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
     }
   }
+}
+
+export declare namespace treemap {
+  type Options = Tree.Options & {
+    /** The width of a node for each pixel of its height that the layout aims for. @default 1.5 */
+    readonly aspect?: number | undefined
+    /** `false` hides the names of the branches. @default true */
+    readonly header?: boolean | undefined
+    /** Writes the nodes, such as `treemapLabel()`. */
+    readonly label?: TreemapLabel | undefined
+  }
+}
 
 /** Takes half of the gap from each side that touches another node. */
-function apart([x, y, width, height]: Rect, outer: Rect, half: number): Rect {
+function apart(box: Rect, outer: Rect, half: number): Rect {
+  const [x, y, width, height] = box
   const left = x > outer[0] + 0.01 ? half : 0
   const top = y > outer[1] + 0.01 ? half : 0
   const right = x + width < outer[0] + outer[2] - 0.01 ? half : 0

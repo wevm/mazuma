@@ -3,8 +3,9 @@
 /** A place on a curve: its base axis, and then the other axis. */
 type Point = readonly number[]
 
-const middleOf = (a: Point, b: Point): Point =>
-  a.map((value, i) => (value + b[i]!) / 2)
+function middleOf(a: Point, b: Point): Point {
+  return a.map((value, i) => (value + b[i]!) / 2)
+}
 
 /**
  * Returns the place on the other axis where an outline passes `base`, or `undefined` in a gap.

@@ -46,10 +46,9 @@ function describe(scene: Scene): string {
   )!
   const sorted = all.map((entry) => entry.value).sort((a, b) => a - b)
   const nameOf = (entry: Entry) => base.scale.name(base, entry.at)
-  const join = <item>(items: readonly item[], write: (item: item) => string) =>
-    `${write(items[0]!)} to ${write(items.at(-1)!)}`
   return (
-    `${subject} with ${series.length} series, ${join(all, nameOf)}, ` +
-    `values from ${join(sorted, format)}`
+    `${subject} with ${series.length} series, ` +
+    `${nameOf(all[0])} to ${nameOf(all.at(-1)!)}, ` +
+    `values from ${format(sorted[0]!)} to ${format(sorted.at(-1)!)}`
   )
 }

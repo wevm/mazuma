@@ -8,14 +8,18 @@ import type { Board, Mode } from './mode.js'
 
 type Vector = readonly [x: number, y: number]
 
-const roundOf = ({ round }: Scene): Round => round!
+function roundOf(scene: Scene): Round {
+  const { round } = scene
+  return round!
+}
 
 /** Returns a point of the drawing, seen from the center of the circle. */
-const toVector = (
-  { center: [cx, cy] }: Round,
-  x: number,
-  y: number,
-): Vector => [x - cx, y - cy]
+function toVector(round: Round, x: number, y: number): Vector {
+  const {
+    center: [cx, cy],
+  } = round
+  return [x - cx, y - cy]
+}
 
 /** Moves around a ring with the level arrows, and to another ring with the upright ones. */
 function turn(round: Round, at: number, across: number, down: number): number {
@@ -52,10 +56,11 @@ const spoke: Cursor = ({ scene, x, y }) => {
 }
 
 /** Adds the labels of the active shapes above their copies. */
-function lift(
-  { copies, stage: { root, scene } }: Board,
-  readings: readonly Reading[],
-): void {
+function lift(board: Board, readings: readonly Reading[]): void {
+  const {
+    copies,
+    stage: { root, scene },
+  } = board
   const picture = root.lastElementChild as SVGSVGElement
   const shapes = readings.flatMap(({ shape }) =>
     shape ? [picture.children[shape] as SVGGeometryElement] : [],

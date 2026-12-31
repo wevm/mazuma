@@ -11,7 +11,8 @@ export type Extent = {
 }
 
 /** Returns the space of a text. `type` measures its letters. */
-export function extentOf([, attributes, text]: Shape, type: Text.Type): Extent {
+export function extentOf(shape: Shape, type: Text.Type): Extent {
+  const [, attributes, text] = shape
   const {
     'text-anchor': anchor,
     x,
@@ -25,18 +26,26 @@ export function extentOf([, attributes, text]: Shape, type: Text.Type): Extent {
 }
 
 /** Returns whether two texts lie on each other, or too close beside each other. */
-export const covers = (a: Extent, b: Extent): boolean =>
-  a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.low && b.top < a.low
+export function covers(a: Extent, b: Extent): boolean {
+  return (
+    a.left < b.right + 2 &&
+    b.left < a.right + 2 &&
+    a.top < b.low &&
+    b.top < a.low
+  )
+}
 
 /** Returns the labels that can leave. After every mark, `settle` decides which of them stay. */
-export const optionalOf = (scene: Scene): Set<Shape> =>
-  (scene.optional ??= (runLate(scene, () => settle(scene)), new Set()))
+export function optionalOf(scene: Scene): Set<Shape> {
+  return (scene.optional ??= (runLate(scene, () => settle(scene)), new Set()))
+}
 
 /**
  * Moves the optional labels onto the card, and leaves out each one that would cover another text.
  * Every other text stays.
  */
-function settle({ height, optional, texts, width }: Scene): void {
+function settle(scene: Scene): void {
+  const { height, optional, texts, width } = scene
   // A turned text takes no space here, and a sample of the legend is no text.
   const taken = texts
     .filter((text) => text[3] && !text[1]['transform'] && !optional?.has(text))
@@ -76,7 +85,8 @@ export function writeInside(
 }
 
 /** Moves a text that would leave the card. */
-export function keepInside({ width }: Scene, text: Shape): void {
+export function keepInside(scene: Scene, text: Shape): void {
+  const { width } = scene
   const { left, right, top } = extentOf(text, text[3]!)
   move(
     text,
@@ -85,7 +95,8 @@ export function keepInside({ width }: Scene, text: Shape): void {
   )
 }
 
-function move([, place]: Shape, across: number, down = 0): void {
+function move(shape: Shape, across: number, down = 0): void {
+  const [, place] = shape
   place['x'] = (place['x'] as number) + across
   place['y'] = (place['y'] as number) + down
 }

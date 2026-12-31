@@ -11,35 +11,6 @@ export type { Clock } from './internal/player.js'
 
 /** Whether a motion starts or ends, and whether the chart appears with it. */
 export type Moving = { readonly isEntry: boolean; readonly isMoving: boolean }
-
-export declare namespace motion {
-  type Options = {
-    readonly clock?: Player.Clock | undefined
-    /**
-     * Turns a share of the time into a share of the way, such as `ease`. Without it, a spring
-     * moves the marks, and it does not bounce.
-     */
-    readonly curve?: ((time: number) => number) | undefined
-    /** Seconds before the first step. @default 0 */
-    readonly delay?: number | undefined
-    /** Seconds for the marks to enter, or `false`. @default 0.32 */
-    readonly enter?: boolean | number | undefined
-    /**
-     * The field that names a row, or a function that does. A mark keeps its name when rows arrive,
-     * leave, or change their order. Without it, the position on the base axis is the name.
-     */
-    readonly key?: Key | undefined
-    /** Moves the lines whose rows arrive or leave. Without it, such a line fades. */
-    readonly morph?: Morph | undefined
-    /** Receives the start and the end of each motion. */
-    readonly onMotion?: ((moving: Moving) => void) | undefined
-    /** Moves the marks without straight axes. Without it, such a chart stands still. */
-    readonly turn?: Turn | undefined
-    /** Seconds for the marks to move to new values, or `false`. @default 0.32 */
-    readonly update?: boolean | number | undefined
-  }
-}
-
 /** The most values and the most shapes of a chart that moves. */
 const valuesMax = 1_000
 const shapesMax = 2_500
@@ -47,9 +18,12 @@ const shapesMax = 2_500
 const secondsMax = 10
 
 /** Returns whether a scene is a frame of a zoom. A gesture must not wait for a motion. */
-const isFrame = ({ zoom }: Scene) =>
-  !!(zoom as { readonly view?: { readonly player?: object } } | undefined)?.view
-    ?.player
+function isFrame(scene: Scene) {
+  const { zoom } = scene
+  return !!(
+    zoom as { readonly view?: { readonly player?: object } } | undefined
+  )?.view?.player
+}
 
 /** Returns whether a chart has few enough shapes, and a reader sees it. */
 function canMove(
@@ -80,9 +54,8 @@ function canMove(
  * Moves the marks when the chart appears, and when it has new data. With `explore`, it comes last,
  * because a range of the reader changes each new drawing first.
  */
-export const motion =
-  (options: motion.Options = {}): Part =>
-  (stage) => {
+export function motion(options: motion.Options = {}): Part {
+  return (stage) => {
     const { key, onMotion, turn } = options
     const { destroy, root } = stage
     let active = -1
@@ -157,3 +130,32 @@ export const motion =
       tell(!!stop)
     }
   }
+}
+
+export declare namespace motion {
+  type Options = {
+    readonly clock?: Player.Clock | undefined
+    /**
+     * Turns a share of the time into a share of the way, such as `ease`. Without it, a spring
+     * moves the marks, and it does not bounce.
+     */
+    readonly curve?: ((time: number) => number) | undefined
+    /** Seconds before the first step. @default 0 */
+    readonly delay?: number | undefined
+    /** Seconds for the marks to enter, or `false`. @default 0.32 */
+    readonly enter?: boolean | number | undefined
+    /**
+     * The field that names a row, or a function that does. A mark keeps its name when rows arrive,
+     * leave, or change their order. Without it, the position on the base axis is the name.
+     */
+    readonly key?: Key | undefined
+    /** Moves the lines whose rows arrive or leave. Without it, such a line fades. */
+    readonly morph?: Morph | undefined
+    /** Receives the start and the end of each motion. */
+    readonly onMotion?: ((moving: Moving) => void) | undefined
+    /** Moves the marks without straight axes. Without it, such a chart stands still. */
+    readonly turn?: Turn | undefined
+    /** Seconds for the marks to move to new values, or `false`. @default 0.32 */
+    readonly update?: boolean | number | undefined
+  }
+}

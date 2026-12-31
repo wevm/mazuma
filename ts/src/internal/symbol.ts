@@ -1,23 +1,24 @@
 /** @module The outlines of points. Each one has the area of a circle with the same diameter. */
 import { type Point, straight } from '../curve.js'
-import type { Symbol } from './types.js'
+import type { Attributes, Shape, Symbol } from './types.js'
 
 /** Returns a symbol from the corners of its outline. They depend on the area. */
-export const outline =
-  (corners: (area: number) => readonly Point[]): Symbol =>
-  (x, y, diameter, style) => {
+export function outline(corners: (area: number) => readonly Point[]): Symbol {
+  return (x, y, diameter, style) => {
     const points = corners((Math.PI * diameter * diameter) / 4)
-    const d = `${straight(
-      points.map(([dx, dy]) => [x + dx, y + dy]),
-      false,
-    )}Z`
+    const d = `${straight(points.map(([dx, dy]) => [x + dx, y + dy]))}Z`
     return ['path', { d, ...style }]
   }
+}
 
-export const circle: Symbol = (cx, cy, diameter, style) => [
-  'circle',
-  { cx, cy, r: diameter / 2, ...style },
-]
+export function circle(
+  cx: number,
+  cy: number,
+  diameter: number,
+  style: Attributes,
+): Shape {
+  return ['circle', { cx, cy, r: diameter / 2, ...style }]
+}
 
 export const square: Symbol = /*#__PURE__*/ outline((area) => {
   const r = Math.sqrt(area) / 2
@@ -51,5 +52,6 @@ export const triangle: Symbol = /*#__PURE__*/ outline((area) => {
 })
 
 /** Lines keep different symbols, because color alone is not enough. */
-export const symbolOf = (series: number): Symbol =>
-  [circle, square, diamond, triangle][series % 4]!
+export function symbolOf(series: number): Symbol {
+  return [circle, square, diamond, triangle][series % 4]!
+}

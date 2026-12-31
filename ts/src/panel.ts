@@ -12,29 +12,9 @@ import type { Heading, Reading, Scene, Stop } from './internal/types.js'
 import type { Board, Goal, Mode, Reach, Target, Trigger } from './mode.js'
 import { shared } from './shared.js'
 
-export declare namespace panel {
-  type Options = Stops.Options & {
-    /** The row that is active from the start, from 0. */
-    readonly active?: number | undefined
-    /** Returns own content for the panel. Without it, the panel names each value. */
-    readonly content?: ((active: Active) => Node | string) | undefined
-    /** The sign at the position. `false` hides it. Without it, the marks decide. */
-    readonly cursor?: Cursor | false | undefined
-    /** `single` answers with one mark at a time, for dots and cells. @default shared */
-    readonly mode?: Mode | undefined
-    /** The top left corner of the panel in pixels. Without it, the panel follows the marks. */
-    readonly place?: readonly [left: number, top: number] | undefined
-    /** What answers a pointer. Without it, the whole card does. */
-    readonly target?: Reach | undefined
-    /** `click` opens the panel with a click. Without it, the panel follows the pointer. */
-    readonly trigger?: Trigger | undefined
-  }
-}
-
 /** Shows the values at a position in a panel that glides from place to place. */
-export const panel =
-  (options: panel.Options = {}): Part =>
-  (stage) => {
+export function panel(options: panel.Options = {}): Part {
+  return (stage) => {
     const { content, cursor, mode = shared, place, trigger } = options
     const { root } = stage
     const board = open(stage, mode, options)
@@ -123,6 +103,26 @@ export const panel =
       first = undefined
     }
   }
+}
+
+export declare namespace panel {
+  type Options = Stops.Options & {
+    /** The row that is active from the start, from 0. */
+    readonly active?: number | undefined
+    /** Returns own content for the panel. Without it, the panel names each value. */
+    readonly content?: ((active: Active) => Node | string) | undefined
+    /** The sign at the position. `false` hides it. Without it, the marks decide. */
+    readonly cursor?: Cursor | false | undefined
+    /** `single` answers with one mark at a time, for dots and cells. @default shared */
+    readonly mode?: Mode | undefined
+    /** The top left corner of the panel in pixels. Without it, the panel follows the marks. */
+    readonly place?: readonly [left: number, top: number] | undefined
+    /** What answers a pointer. Without it, the whole card does. */
+    readonly target?: Reach | undefined
+    /** `click` opens the panel with a click. Without it, the panel follows the pointer. */
+    readonly trigger?: Trigger | undefined
+  }
+}
 
 /** Adds the elements of a panel. They stay for each new drawing. */
 function open(stage: Stage, mode: Mode, options: Stops.Options): Board {
@@ -187,10 +187,11 @@ function renew(board: Board): Cursor | undefined {
 }
 
 /** Describes a position for an application. */
-function describe(
-  { stage: { scene }, target: [index, row] }: Board,
-  stop: Stop,
-): Active {
+function describe(board: Board, stop: Stop): Active {
+  const {
+    stage: { scene },
+    target: [index, row],
+  } = board
   const { readings, title, total } = stop.read()
   const items = readings.map(
     ({ box: _, line: __, name, shape: ___, ...own }) => {
@@ -211,13 +212,15 @@ function describe(
 }
 
 /** Returns the words for a reader who does not see the panel. */
-const wordsOf = ({ item, items, row, title }: Active): string =>
-  [
+function wordsOf(active: Active): string {
+  const { item, items, row, title } = active
+  return [
     title,
     ...(row === undefined ? items : [item]).map(({ name, text }) =>
       items[1] ? `${name} ${text}` : text,
     ),
   ].join(', ')
+}
 
 /** Writes the content, and returns where the panel goes. */
 function show(
@@ -291,9 +294,10 @@ function lift(board: Board, readings: readonly Reading[]): void {
 /** Draws the sign, the points, and the panel at one place of their way. */
 function paint(
   board: Board,
-  [x, y, left, top]: Goal,
+  goal: Goal,
   draw: Cursor | false | undefined,
 ): void {
+  const [x, y, left, top] = goal
   const { dots, isCallout, mode, options, points, sign, stage, surface, veil } =
     board
   const { root, scene } = stage
@@ -332,11 +336,12 @@ function paint(
 
 /** Hides the texts below a callout, and returns them. The key number always gives way. */
 function clear(
-  { root, scene }: Stage,
+  stage: Stage,
   left: number,
   right: number,
   top: number,
 ): readonly SVGElement[] {
+  const { root, scene } = stage
   const { plot, shapes, summary, theme } = scene as Heading & Scene
   let isKey = false
   return shapes.flatMap(([name, { fill, 'text-anchor': anchor, x, y }], i) => {

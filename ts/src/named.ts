@@ -8,9 +8,8 @@ import { tint } from './tint.js'
  * that no name of the chart has. Two charts with one list then agree. `next` shows the names, as in
  * `legend: named(['Card', 'Bank'], legend())`.
  */
-export const named =
-  (names: readonly string[], next: Legend = tint): Legend =>
-  (scene) => {
+export function named(names: readonly string[], next: Legend = tint): Legend {
+  return (scene) => {
     const {
       names: keys,
       series,
@@ -40,3 +39,4 @@ export const named =
     }
     return next(scene)
   }
+}

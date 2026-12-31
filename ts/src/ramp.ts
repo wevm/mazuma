@@ -12,19 +12,20 @@ const shares = [0, 0.25, 0.5, 0.75, 1]
  * Names each series as `legend` does. A color scale has a row of its colors between the smallest
  * and the largest number, and it stands there also as the only series.
  */
-export const ramp =
-  (options?: legend.Options): Legend =>
-  (scene) => {
+export function ramp(options?: legend.Options): Legend {
+  return (scene) => {
     for (const series of scene.series)
       if (series.scale) series.sample = sampleOf(scene, series, series.scale)
     return legend(options)(scene)
   }
+}
 
 function sampleOf(
   scene: Scene,
   series: Series,
-  { ends, paint }: Shades,
+  shades: Shades,
 ): NonNullable<Series['sample']> {
+  const { ends, paint } = shades
   const { quiet, sizes } = scene.theme
   const type = sizes?.legend ?? [13, 18]
   const [least, most] = ends.map((end) => Numbers.plain(end)) as [

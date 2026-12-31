@@ -55,9 +55,10 @@ export function create(
 /** Returns where a way would come to rest by its speed, between its last place and its goal. */
 export function aimOf(
   way: Way,
-  { place, rate }: Progress,
+  progress: Progress,
   seconds: number,
 ): readonly number[] {
+  const { place, rate } = progress
   const past = place(way, Math.max(seconds - 0.001, 0))
   return way.now.map((value, i) => {
     const ends = [way.from[i]!, way.aim[i]!, way.to[i]!]

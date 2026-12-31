@@ -26,14 +26,17 @@ export type Children = {
 }
 
 /** Makes a component from the function of a mark, such as `asMark(bar)`. */
-export const asMark = <props>(
+export function asMark<props>(
   mark: (props: props) => Mark,
   layer?: React.ComponentType,
-): Stand<props> => Object.assign(() => null, { layer, mark })
+): Stand<props> {
+  return Object.assign(() => null, { layer, mark })
+}
 
 /** Makes a component from the function of a part, such as `asPart(tooltip)`. */
-export const asPart = <props>(part: (props: props) => Part): Stand<props> =>
-  Object.assign(() => null, { part })
+export function asPart<props>(part: (props: props) => Part): Stand<props> {
+  return Object.assign(() => null, { part })
+}
 
 /** Sorts children into marks, parts, and elements on top. It opens fragments. */
 export function read(children: React.ReactNode): Children {
@@ -61,11 +64,15 @@ export function read(children: React.ReactNode): Children {
 }
 
 /** Returns the marks that children stand for. */
-export const marksOf = (marks: Children['marks']): readonly Mark[] =>
-  marks.map(({ props, type }) => (type as unknown as Stand<Props>).mark!(props))
+export function marksOf(marks: Children['marks']): readonly Mark[] {
+  return marks.map(({ props, type }) =>
+    (type as unknown as Stand<Props>).mark!(props),
+  )
+}
 
-const isPlain = (value: unknown): value is Props =>
-  Object.getPrototypeOf(value ?? '') === Object.prototype
+function isPlain(value: unknown): value is Props {
+  return Object.getPrototypeOf(value ?? '') === Object.prototype
+}
 
 /**
  * Returns whether two values are alike. An app writes new elements and new lists in each render.
@@ -94,12 +101,15 @@ export function isSame(a: unknown, b: unknown, isLive = false): boolean {
 }
 
 /** Returns whether two lists hold the same parts. The functions in their options can be new. */
-export const areSame = (a: readonly Found[], b: readonly Found[]): boolean =>
-  a.length === b.length &&
-  a.every(
-    ({ make, props }, i) =>
-      make === b[i]!.make && isSame(props, b[i]!.props, true),
+export function areSame(a: readonly Found[], b: readonly Found[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      ({ make, props }, i) =>
+        make === b[i]!.make && isSame(props, b[i]!.props, true),
+    )
   )
+}
 
 /**
  * Returns a value whose functions call the ones of the last render. A part starts once, and an app

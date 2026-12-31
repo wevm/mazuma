@@ -128,11 +128,15 @@ export function read(
 }
 
 /** Returns the text between the numbers of a shape. */
-export const wordsOf = ({ text }: Form): readonly string[] => text.split(number)
+export function wordsOf(form: Form): readonly string[] {
+  const { text } = form
+  return text.split(number)
+}
 
 /** Whether the numbers of two shapes mean the same. */
-export const isLike = (a: Form, b?: Form): b is Form =>
-  a.now.length === b?.now.length && `${wordsOf(a)}` === `${wordsOf(b)}`
+export function isLike(a: Form, b?: Form): b is Form {
+  return a.now.length === b?.now.length && `${wordsOf(a)}` === `${wordsOf(b)}`
+}
 
 /** Writes the numbers of a shape to the page, and gives its values their boxes. */
 export function put(form: Form, now: readonly number[]): void {

@@ -126,11 +126,12 @@ export function read(
 /** Reads a mark once for each step through its lists, and calls `add` with the items of a step. */
 export function readLists(
   scene: Scene,
-  { x, y, ...options }: Lists,
+  options: Lists,
   add: (spots: readonly Spot[], step: number) => void,
   named?: string,
   isCell?: boolean,
 ): Reading {
+  const { x, y } = options
   const lists = [[x].flat(), [y].flat()] as const
   let reading!: Reading
   for (
@@ -146,27 +147,33 @@ export function readLists(
 }
 
 /** Returns the pixels of two ends. `start` and `length` belong to the plot. */
-export const pixelsOf = (
+export function pixelsOf(
   track: Track,
-  [from, to]: Pair,
+  pair: Pair,
   start: number,
   length: number,
-): Pair =>
-  Number.isFinite(from)
+): Pair {
+  const [from, to] = pair
+  return Number.isFinite(from)
     ? [Track_.px(track, from), Track_.px(track, to)]
     : [start, start + length]
+}
 
 /**
  * Returns the part of an item inside the plot, or nothing. `more` holds the pixels that the item
  * reaches past its place on each axis.
  */
 export function boxOf(
-  { plot: [left, top, wide, high] }: Scene,
-  { x, y }: Pick<Spot, 'x' | 'y'>,
+  scene: Scene,
+  spot: Pick<Spot, 'x' | 'y'>,
   across: Track,
   down: Track,
   more: readonly number[] = [],
 ): Rect | undefined {
+  const {
+    plot: [left, top, wide, high],
+  } = scene
+  const { x, y } = spot
   const cut = (
     track: Track,
     pair: Pair,

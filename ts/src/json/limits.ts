@@ -11,7 +11,7 @@ const [first, final] = [-62_135_596_800_000, 253_402_300_799_999]
 export const plotMin = 16
 
 /** Refuses an axis without a length, and one with too many ticks. */
-const checkScale = (path: string, scale: Scale, step: unknown): Scale => {
+function checkScale(path: string, scale: Scale, step: unknown): Scale {
   const checkEnds = (track: Track, scene: Scene) => {
     const { hi, lo } = track
     const [least, most] = dataOf(scene, track)
@@ -49,9 +49,8 @@ const checkScale = (path: string, scale: Scale, step: unknown): Scale => {
 }
 
 /** Refuses names beside the plot that need more height than the chart has. */
-const checkLegend =
-  (legend: Legend): Legend =>
-  (scene) => {
+function checkLegend(legend: Legend): Legend {
+  return (scene) => {
     const draw = legend(scene)
     return (
       draw &&
@@ -67,6 +66,7 @@ const checkLegend =
       })
     )
   }
+}
 
 /** Returns a chart of a file that throws a `FileError` for each limit of the core. */
 export function check(chart: Chart, file: object): Chart {

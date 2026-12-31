@@ -7,17 +7,9 @@ import { outerOf } from '../internal/scene.js'
 import { upright } from '../internal/upright.js'
 import { stack } from '../stack.js'
 
-export declare namespace area {
-  type Options = Lines.Options & {
-    /** Whether the area has a line at its edge. Without it, only areas without a stack have one. */
-    readonly line?: boolean | undefined
-  }
-}
-
 /** Fills the space below the values of each series, or between two fields. */
-export const area =
-  (own: area.Options): Mark =>
-  (scene) => {
+export function area(own: area.Options): Mark {
+  return (scene) => {
     const options = { ...own, stack: own.stack ?? stack() }
     const { curve = Curves.monotone, look = scene.look } = options
     scene.frame ??= upright
@@ -76,6 +68,14 @@ export const area =
       }
     }
   }
+}
+
+export declare namespace area {
+  type Options = Lines.Options & {
+    /** Whether the area has a line at its edge. Without it, only areas without a stack have one. */
+    readonly line?: boolean | undefined
+  }
+}
 
 /** Returns the curve of the way back. A step before a point is then a step after it. */
 function turn(curve: Curves.Curve): Curves.Curve {

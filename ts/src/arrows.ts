@@ -6,10 +6,8 @@ import { keys } from './keys.js'
 type Target = readonly [index: number, row?: number | undefined]
 
 /** Returns where a key leads in a chart that shows every value at a position. */
-function stepOf(
-  { active, scene, stops = [] }: Stage,
-  key: string,
-): Target | undefined {
+function stepOf(stage: Stage, key: string): Target | undefined {
+  const { active, scene, stops = [] } = stage
   const { index = -1, row } = active?.() ?? {}
   const { isLevel } = scene
   const last = stops.length - 1
@@ -42,22 +40,24 @@ function stepOf(
  * Takes the place of `keys` for a chart with a panel. The arrows of the other direction choose one
  * value of a position, and a screen reader reads it.
  */
-export const arrows = (): Part => (stage) => {
-  const { root } = stage
-  const refresh = keys()(stage)
-  const input = root.firstElementChild as HTMLInputElement
-  // The focus starts at the first position.
-  input.value = '0'
-  input.onkeydown = (event) => {
-    const { altKey, ctrlKey, key, metaKey } = event
-    if (altKey || ctrlKey || metaKey) return
-    stage.scene.press?.(event)
-    if (key === 'Escape') stage.select!(-1)
-    const target = stage.step ? stage.step(key) : stepOf(stage, key)
-    if (!target) return
-    input.value = `${target[0]}`
-    input.ariaValueText = stage.select!(...target)
-    event.preventDefault()
+export function arrows(): Part {
+  return (stage) => {
+    const { root } = stage
+    const refresh = keys()(stage)
+    const input = root.firstElementChild as HTMLInputElement
+    // The focus starts at the first position.
+    input.value = '0'
+    input.onkeydown = (event) => {
+      const { altKey, ctrlKey, key, metaKey } = event
+      if (altKey || ctrlKey || metaKey) return
+      stage.scene.press?.(event)
+      if (key === 'Escape') stage.select!(-1)
+      const target = stage.step ? stage.step(key) : stepOf(stage, key)
+      if (!target) return
+      input.value = `${target[0]}`
+      input.ariaValueText = stage.select!(...target)
+      event.preventDefault()
+    }
+    return refresh
   }
-  return refresh
 }

@@ -3,9 +3,8 @@ import * as Explorer from './internal/explorer.js'
 import { fade } from './internal/paint.js'
 
 /** Shows a button while a part of the data is hidden. */
-export const resetButton =
-  (words = 'Reset'): Explorer.Control =>
-  (explorer) => {
+export function resetButton(words = 'Reset'): Explorer.Control {
+  return (explorer) => {
     const { layer, stage } = explorer
     const button = layer.appendChild(document.createElement('button'))
     button.type = 'button'
@@ -37,3 +36,4 @@ export const resetButton =
       if (button.hidden) button.style.display = 'none'
     }
   }
+}

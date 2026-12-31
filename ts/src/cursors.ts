@@ -20,7 +20,8 @@ export declare namespace Cursor {
 }
 
 /** Fills the space of the position. It is the usual sign of bars with lines. */
-export const bandCursor: Cursor = ({ base, scene, x, y }) => {
+export function bandCursor(at: Cursor.At): Shape {
+  const { base, scene, x, y } = at
   const band = Track.bandOf(base!)
   const {
     isLevel,
@@ -36,9 +37,8 @@ export const bandCursor: Cursor = ({ base, scene, x, y }) => {
 }
 
 /** Draws a line through the plot, or in both directions. */
-const lineOf =
-  (isCross: boolean): Cursor =>
-  ({ ends: [top, low], scene, x, y }) => {
+function lineOf(isCross: boolean): Cursor {
+  return ({ ends: [top, low], scene, x, y }) => {
     const {
       isLevel,
       plot: [left, , across],
@@ -56,6 +56,7 @@ const lineOf =
       },
     ]
   }
+}
 
 /** Draws a line through the plot. It is the usual sign of lines. */
 export const lineCursor: Cursor = /*#__PURE__*/ lineOf(false)

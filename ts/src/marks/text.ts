@@ -7,26 +7,9 @@ import type { Entry, Row, Value } from '../internal/types.js'
 import { label, type Words } from '../label.js'
 import { place } from '../place.js'
 
-export declare namespace text {
-  type Options = Spots.Lists &
-    place.Options & {
-      /** Writes one item alone. Without it, each item has its words. */
-      readonly at?: 'first' | 'last' | 'max' | 'min' | undefined
-      readonly format?: Format | undefined
-      /** Whether `y` holds the numbers. @default true, without `level` */
-      readonly isUpright?: boolean | undefined
-      /**
-       * A field, a number, fixed words such as `{ value: 'Launch' }`, or a function. Without it, the
-       * words are the number of the item.
-       */
-      readonly text?: Spots.Channel | ((words: Words) => string) | undefined
-    }
-}
-
 /** Writes words at `x` and `y`, such as `text({ position: 'top', x: 'month', y: 'sales' })`. */
-export const text =
-  (options: text.Options): Mark =>
-  (scene) => {
+export function text(options: text.Options): Mark {
+  return (scene) => {
     const { at, format, isUpright = !scene.isLevel, text: own } = options
     scene.kind ??= 'Text chart'
     const steps: (readonly Spots.Spot[])[] = []
@@ -71,6 +54,23 @@ export const text =
       write(at ? choose(entries, at) : entries)
     }
   }
+}
+
+export declare namespace text {
+  type Options = Spots.Lists &
+    place.Options & {
+      /** Writes one item alone. Without it, each item has its words. */
+      readonly at?: 'first' | 'last' | 'max' | 'min' | undefined
+      readonly format?: Format | undefined
+      /** Whether `y` holds the numbers. @default true, without `level` */
+      readonly isUpright?: boolean | undefined
+      /**
+       * A field, a number, fixed words such as `{ value: 'Launch' }`, or a function. Without it, the
+       * words are the number of the item.
+       */
+      readonly text?: Spots.Channel | ((words: Words) => string) | undefined
+    }
+}
 
 /** Returns the first or the last item, or the one with the largest or the smallest number. */
 function choose(

@@ -13,16 +13,18 @@ const kept = new Set(
   ].flatMap((names) => names.split(' ')),
 )
 
-const escape = (text: string) =>
-  text
+function escape(text: string) {
+  return text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('"', '&quot;')
+}
 
-const hyphenate = (name: string) =>
-  name.startsWith('--')
+function hyphenate(name: string) {
+  return name.startsWith('--')
     ? name
     : name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+}
 
 type Props = { readonly [name: string]: unknown }
 

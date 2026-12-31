@@ -18,25 +18,32 @@ export function straightOf(own: Zoomed): Zoomed {
 }
 
 /** A smaller distance than this one is a mistake of rounding. */
-export const isNear = (a: number, b: number, [first, last]: Pair) =>
-  Math.abs(a - b) <= (last - first) * 1e-9
+export function isNear(a: number, b: number, pair: Pair): boolean {
+  const [first, last] = pair
+  return Math.abs(a - b) <= (last - first) * 1e-9
+}
 
 /** Keeps a range inside the data, and at least as long as the shortest one. */
-export function fit(
-  { full: [first, last], least }: Zoomed,
-  [from, to]: Pair,
-): Pair {
+export function fit(zoomed: Zoomed, pair: Pair): Pair {
+  const {
+    full: [first, last],
+    least,
+  } = zoomed
+  const [from, to] = pair
   const span = Numbers.clamp(to - from, least, last - first)
   const start = Numbers.clamp((from + to - span) / 2, first, last - span)
   return [start, start + span]
 }
 
 /** Returns the space of a name before its middle. */
-export const padOf = ({ full, track }: Zoomed) =>
-  track.scale.isBand ? full[0] - (track.whole ?? track).lo : 0
+export function padOf(zoomed: Zoomed): number {
+  const { full, track } = zoomed
+  return track.scale.isBand ? full[0] - (track.whole ?? track).lo : 0
+}
 
 /** Returns the value below a point, when the axis shows a range. */
-export function valueAt(axis: Zoomed, [from, to]: Pair, point: Point): number {
+export function valueAt(axis: Zoomed, pair: Pair, point: Point): number {
+  const [from, to] = pair
   const [start, end] = axis.track.range
   const pad = padOf(axis)
   const share = (point[axis.name < 'y' ? 0 : 1] - start) / (end - start)
@@ -44,14 +51,14 @@ export function valueAt(axis: Zoomed, [from, to]: Pair, point: Point): number {
 }
 
 /** Makes ranges `factor` times shorter, and moves the value below `from` to `to`. */
-export const scale = (
+export function scale(
   axes: readonly Zoomed[],
   start: readonly Pair[],
   factor: number,
   from: Point,
   to = from,
-): readonly Pair[] =>
-  axes.map((axis, i) => {
+): readonly Pair[] {
+  return axes.map((axis, i) => {
     const { full, least } = axis
     const [low, high] = start[i]!
     const room = padOf(axis) * 2
@@ -65,12 +72,14 @@ export const scale = (
     const next = valueAt(axis, start[i]!, from) - valueAt(axis, [0, span], to)
     return fit(axis, [next, next + span])
   })
+}
 
 /** Returns the words for a place on an axis. */
-export function nameOf(
-  { full: [first, last], track }: Zoomed,
-  at: number,
-): string {
+export function nameOf(zoomed: Zoomed, at: number): string {
+  const {
+    full: [first, last],
+    track,
+  } = zoomed
   const { format = Numbers.plain, names, scale } = track
   if (scale.isBand) return [...names.keys()][Math.round(at)] ?? ''
   if (!scale.unit) return format(straighten(track, at))

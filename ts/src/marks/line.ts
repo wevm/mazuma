@@ -5,14 +5,9 @@ import * as Lines from '../internal/lines.js'
 import { symbolOf } from '../internal/symbol.js'
 import { upright } from '../internal/upright.js'
 
-export declare namespace line {
-  type Options = Lines.Options
-}
-
 /** Draws one line for each series. A missing value breaks it. */
-export const line =
-  (options: line.Options): Mark =>
-  (scene) => {
+export function line(options: line.Options): Mark {
+  return (scene) => {
     const { curve = Curves.monotone } = options
     scene.frame ??= upright
     scene.kind ??= 'Line chart'
@@ -54,3 +49,8 @@ export const line =
       }
     }
   }
+}
+
+export declare namespace line {
+  type Options = Lines.Options
+}

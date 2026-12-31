@@ -12,15 +12,6 @@ export type Named = {
   readonly type: 'click' | 'enter' | 'leave'
 }
 
-export declare namespace names {
-  type Options = {
-    /** Whether the other series become pale. A click keeps a name. @default true */
-    readonly focus?: boolean | undefined
-    /** Runs when a reader points at a name, leaves it, or clicks it. */
-    readonly run?: ((named: Named, event: Event) => void) | undefined
-  }
-}
-
 /** Makes the shapes of the other series pale, or none of them. */
 function paint(root: HTMLElement, scene: Scene, chosen: number): void {
   const { hover: { veil = 0.68 } = {}, motion } = scene.theme.sizes ?? {}
@@ -55,7 +46,8 @@ function move(bar: HTMLElement, at: number, event: KeyboardEvent): void {
 }
 
 /** Puts a button over each name. */
-function place(bar: HTMLElement, { named = [], series }: Scene): void {
+function place(bar: HTMLElement, scene: Scene): void {
+  const { named = [], series } = scene
   const buttons = bar.children as HTMLCollectionOf<HTMLButtonElement>
   while (buttons.length > named.length) bar.lastElementChild!.remove()
   // One stop of the Tab key leads to the names, and the arrows move between them.
@@ -77,9 +69,9 @@ function place(bar: HTMLElement, { named = [], series }: Scene): void {
 }
 
 /** Lets a reader choose a series in the legend. The chart needs a legend with names. */
-export const names =
-  ({ focus = true, run }: names.Options = {}): Part =>
-  (stage) => {
+export function names(options: names.Options = {}): Part {
+  const { focus = true, run } = options
+  return (stage) => {
     const { root } = stage
     const bar = document.createElement('div')
     bar.role = 'toolbar'
@@ -148,3 +140,13 @@ export const names =
       show()
     }
   }
+}
+
+export declare namespace names {
+  type Options = {
+    /** Whether the other series become pale. A click keeps a name. @default true */
+    readonly focus?: boolean | undefined
+    /** Runs when a reader points at a name, leaves it, or clicks it. */
+    readonly run?: ((named: Named, event: Event) => void) | undefined
+  }
+}

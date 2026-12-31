@@ -122,7 +122,8 @@ function valuesOf(scene: Scene, source: Source): readonly Value[] {
 }
 
 /** Returns the position with the nearest angle, or with the nearest radius. */
-function find({ positions, scene }: Stage, x: number, y: number): number {
+function find(stage: Stage, x: number, y: number): number {
+  const { positions, scene } = stage
   const {
     aim,
     center: [left, top],

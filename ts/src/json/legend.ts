@@ -48,7 +48,8 @@ export const legend: Registration = {
   },
 }
 
-const sideOf = (legend: unknown) =>
-  typeof legend === 'object'
+function sideOf(legend: unknown) {
+  return typeof legend === 'object'
     ? (legend as { side?: unknown } | null)?.side
     : legend
+}

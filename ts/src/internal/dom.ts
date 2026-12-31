@@ -2,7 +2,8 @@
 import type { Scene, Shape } from './types.js'
 
 /** Makes an element. An attribute of zero has its default value, so it stays out. */
-export function make([name, attributes, content = '']: Shape): SVGElement {
+export function make(shape: Shape): SVGElement {
+  const [name, attributes, content = ''] = shape
   const element = document.createElementNS('http://www.w3.org/2000/svg', name)
   for (const key in attributes) {
     const value = attributes[key]

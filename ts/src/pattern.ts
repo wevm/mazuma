@@ -3,21 +3,10 @@ import { addServer } from './internal/defs.js'
 import { veil } from './internal/paint.js'
 import type { Texture } from './internal/types.js'
 
-export declare namespace pattern {
-  type Tile = {
-    /** The width of the line along the outline. Without it, the outline is full. */
-    readonly line?: number | undefined
-    /** An outline in the syntax of an SVG path. */
-    readonly path: string
-    /** The side of the tile in pixels. @default 8 */
-    readonly size?: number | undefined
-  }
-}
-
 /** Repeats a tile over a pale ground, such as `pattern(dots)`. */
-export const pattern =
-  ({ line, path, size = 8 }: pattern.Tile): Texture =>
-  (scene, paint, opacity, place) => {
+export function pattern(tile: pattern.Tile): Texture {
+  const { line, path, size = 8 } = tile
+  return (scene, paint, opacity, place) => {
     if (typeof place === 'object') return undefined
     const own = veil(paint, opacity)
     const ground = {
@@ -36,6 +25,18 @@ export const pattern =
       ],
     ])
   }
+}
+
+export declare namespace pattern {
+  type Tile = {
+    /** The width of the line along the outline. Without it, the outline is full. */
+    readonly line?: number | undefined
+    /** An outline in the syntax of an SVG path. */
+    readonly path: string
+    /** The side of the tile in pixels. @default 8 */
+    readonly size?: number | undefined
+  }
+}
 
 export const checkers: pattern.Tile = { path: 'M0 0H4V4H0ZM4 4H8V8H4Z' }
 export const cross: pattern.Tile = {

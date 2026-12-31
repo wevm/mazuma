@@ -7,11 +7,16 @@ import type { Wheel } from './types.js'
 export type { Wheel }
 
 /** Returns whether the circle closes, so that the first name follows the last one. */
-export const isWhole = ({ end, start }: Wheel): boolean =>
-  Math.abs(end - start) >= Circle.full
+export function isWhole(wheel: Wheel): boolean {
+  const { end, start } = wheel
+  return Math.abs(end - start) >= Circle.full
+}
 
 /** Returns 1 for a circle against the clock, and -1 for one with the clock. */
-export const wayOf = ({ end, start }: Wheel): number => (end > start ? 1 : -1)
+export function wayOf(wheel: Wheel): number {
+  const { end, start } = wheel
+  return end > start ? 1 : -1
+}
 
 /** Returns the space of one position: degrees around the circle, or pixels along the radius. */
 export function bandOf(wheel: Wheel, track: Track.Track): number {

@@ -5,19 +5,10 @@ import * as Round from '../internal/round.js'
 import * as Text from '../internal/text.js'
 import type { Paint } from '../internal/types.js'
 
-export declare namespace middle {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    readonly fill?: Paint | undefined
-  }
-}
-
 /** Writes words in the middle of the circle of the first mark, such as `middle('65%')`. */
-export const middle =
-  (text: string, { dx = 0, dy = 0, fill }: middle.Options = {}): Mark =>
-  (scene) => {
+export function middle(text: string, options: middle.Options = {}): Mark {
+  const { dx = 0, dy = 0, fill } = options
+  return (scene) => {
     Round.open(scene)
     return () => {
       const {
@@ -30,3 +21,13 @@ export const middle =
       Text.write(scene, text, x + dx, y + dy + type[0] * 0.35, type, style)
     }
   }
+}
+
+export declare namespace middle {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    readonly fill?: Paint | undefined
+  }
+}

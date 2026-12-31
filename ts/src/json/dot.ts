@@ -47,7 +47,8 @@ export const dot: Registration = {
 }
 
 /** Reads a diameter, or a field that sets the area. */
-function sizeOf({ data, own }: Found) {
+function sizeOf(found: Found) {
+  const { data, own } = found
   const { size } = own.value
   Marks.check(own, 'size')
   if (typeof size === 'number' && !(size > 0 && size <= 4096))

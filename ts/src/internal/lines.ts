@@ -76,22 +76,29 @@ export function read(
 }
 
 /** Returns what a range shows of the runs. Without one, it is every run. */
-export const shownOf = (
+export function shownOf(
   scene: Scene,
   source: Source,
   all: Runs,
-  { label }: Options,
+  options: Options,
   curve: Curves.Curve,
-): Shown =>
-  scene.trim?.(
-    source,
-    all,
-    curve,
-    (run) => pointsOf(scene, source, run),
-    !!label,
-  ) ?? [all, all, curve]
+): Shown {
+  const { label } = options
+  return (
+    scene.trim?.(
+      source,
+      all,
+      curve,
+      (run) => pointsOf(scene, source, run),
+      !!label,
+    ) ?? [all, all, curve]
+  )
+}
 
-const isKnown = ({ value }: Entry) => Number.isFinite(value)
+function isKnown(entry: Entry) {
+  const { value } = entry
+  return Number.isFinite(value)
+}
 
 function groupsOf(all: readonly Entry[], isJoined: boolean): Groups {
   const groups = new Map<number, Entry[][]>()
@@ -113,24 +120,27 @@ function inset(track: Track): void {
 }
 
 /** Places the ends of a run, and keeps each one for the reader of the chart. */
-export const pointsOf = (
+export function pointsOf(
   scene: Scene,
   source: Source,
   run: readonly Entry[],
-): Curves.Point[] =>
-  run.map((entry) => {
+): Curves.Point[] {
+  return run.map((entry) => {
     const point = pointOf(scene, source, entry, true)
     entry.box = [...point, 0, 0]
     return point
   })
+}
 
 /** Returns the place of one end of a value. The base of an area stops at the edge of the plot. */
 export function pointOf(
-  { isLevel }: Scene,
-  [base, values]: Source,
+  scene: Scene,
+  source: Source,
   entry: Entry,
   isEnd: boolean,
 ): Curves.Point {
+  const { isLevel } = scene
+  const [base, values] = source
   const { from, isRange, to } = entry
   const end = isEnd
     ? to
@@ -167,10 +177,11 @@ export function addPath(
 /** Returns the attributes of a line with its points, or of the edge of an area. */
 export function penOf(
   scene: Scene,
-  { look = scene.look }: Options,
+  options: Options,
   series: number,
   points?: readonly Curves.Point[],
 ): Attributes {
+  const { look = scene.look } = options
   const { fill } = scene.series[series]!
   if (look) return look.line(scene, fill, points)
   return {

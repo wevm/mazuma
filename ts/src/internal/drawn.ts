@@ -73,9 +73,8 @@ export type Change = (
  * Runs a function for each shape of a mark, after the mark has drawn all of them. `isOwn` states
  * that it draws another shape, and not only another paint. It then runs in each frame of a motion.
  */
-export const each =
-  (mark: Mark, change: Change, isOwn = false): Mark =>
-  (scene) => {
+export function each(mark: Mark, change: Change, isOwn = false): Mark {
+  return (scene) => {
     const { shapes, sources } = scene
     const first = sources.length
     const draw = mark(scene)
@@ -122,6 +121,7 @@ export const each =
       }
     }
   }
+}
 
 function describe(
   scene: Scene,
@@ -157,7 +157,8 @@ function describe(
 }
 
 /** Returns the box of a rule. */
-function boxOf({ x1, x2, y1, y2 }: Attributes) {
+function boxOf(attributes: Attributes) {
+  const { x1, x2, y1, y2 } = attributes
   if (x1 === undefined) return undefined
   const [left, right, top, low] = [x1, x2, y1, y2] as [
     number,

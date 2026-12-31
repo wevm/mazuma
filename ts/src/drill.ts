@@ -13,10 +13,11 @@ function lineOf(node: Node): readonly Node[] {
 }
 
 /** Returns the place of a branch in each list. */
-const wayOf = (node: Node): readonly number[] =>
-  lineOf(node)
+function wayOf(node: Node): readonly number[] {
+  return lineOf(node)
     .slice(1)
     .map(({ place }) => place)
+}
 
 /**
  * Remembers the open branch of a tree. It is a part of the chart too, and it opens a branch with a

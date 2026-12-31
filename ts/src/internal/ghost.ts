@@ -9,17 +9,20 @@ import type { Entry, Scene, Track } from './types.js'
  * Follows places between known pairs, in the order of the first ones. Past the ends, each place
  * keeps its distance.
  */
-export const follow =
-  (pairs: readonly (readonly number[])[]) =>
-  (at: number): number => {
+export function follow(
+  pairs: readonly (readonly number[])[],
+): (at: number) => number {
+  return (at) => {
     const i = pairs.findIndex(([from]) => from! >= at)
     const [a, b] = pairs[i] ?? pairs.at(-1) ?? [at, at]
     const [c, d] = pairs[i - 1] ?? [a! - 1, b! - 1]
     return b! + ((at - a!) * (b! - d!)) / (a! - c! || 1)
   }
+}
 
 /** Moves the values and the axes of a scene to the ones of another scene. */
-function move({ sources, spots = [], tracks }: Scene, other?: Scene): void {
+function move(scene: Scene, other?: Scene): void {
+  const { sources, spots = [], tracks } = scene
   const olds = other ? everyOf(other) : []
   const twins = new Map(olds.map((entry) => [`${entry.id}`, entry]))
   const rows = new Set(olds.map(({ id }) => id![1]))

@@ -9,28 +9,16 @@ export type { Drawn } from './internal/drawn.js'
 /** A color for light and for dark pages, or one color as text for CSS. */
 type Color = Paint | string
 
-export declare namespace styled {
-  type Style = {
-    /** The lengths of a dash and of the space after it. */
-    readonly dash?: readonly number[] | undefined
-    readonly fill?: Color | undefined
-    readonly fillOpacity?: number | undefined
-    readonly opacity?: number | undefined
-    readonly stroke?: Color | undefined
-    readonly strokeWidth?: number | undefined
-  }
-}
-
 /**
  * Paints each shape of a mark with the result of a function, such as
  * `styled(bar({ x: 'month', y: 'profit' }), ({ value }) => value! < 0 ? { fill: 'red' } : {})`. A
  * shape without a result keeps its paint.
  */
-export const styled = (
+export function styled(
   mark: Mark,
   by: (drawn: Drawn) => styled.Style | undefined,
-): Mark =>
-  each(mark, (drawn, shape) => {
+): Mark {
+  return each(mark, (drawn, shape) => {
     const {
       dash,
       fill,
@@ -55,3 +43,16 @@ export const styled = (
     if (strokeWidth !== undefined) attributes['stroke-width'] = strokeWidth
     return [name, attributes, content]
   })
+}
+
+export declare namespace styled {
+  type Style = {
+    /** The lengths of a dash and of the space after it. */
+    readonly dash?: readonly number[] | undefined
+    readonly fill?: Color | undefined
+    readonly fillOpacity?: number | undefined
+    readonly opacity?: number | undefined
+    readonly stroke?: Color | undefined
+    readonly strokeWidth?: number | undefined
+  }
+}

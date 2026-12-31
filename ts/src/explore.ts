@@ -13,21 +13,17 @@ import {
 
 export type { Control } from './internal/explorer.js'
 
-export declare namespace explore {
-  type Options = {
-    /** Hears each new range. */
-    readonly onZoom?: ((visible: Visible) => void) | undefined
-  }
-}
-
 /**
  * Lets a reader move the range of `zoom` with some controls, such as
  * `explore([drag, pinch, wheel])`. It comes after a tooltip, and before `keys`. Without a control,
  * the chart only follows `stage.zoom` and its brush.
  */
-export const explore =
-  (controls: readonly Control[], { onZoom }: explore.Options = {}): Part =>
-  (stage) => {
+export function explore(
+  controls: readonly Control[],
+  options: explore.Options = {},
+): Part {
+  const { onZoom } = options
+  return (stage) => {
     const { root, select } = stage
     const layer = document.createElement('div')
     layer.style.cssText = 'position:absolute;inset:0;pointer-events:none'
@@ -100,3 +96,11 @@ export const explore =
       stage.select!(stage.positions.indexOf(row))
     }
   }
+}
+
+export declare namespace explore {
+  type Options = {
+    /** Hears each new range. */
+    readonly onZoom?: ((visible: Visible) => void) | undefined
+  }
+}

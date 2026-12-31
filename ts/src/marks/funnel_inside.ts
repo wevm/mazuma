@@ -9,19 +9,9 @@ import type { Words } from '../label.js'
 import type { place } from '../place.js'
 import type { FunnelLabel } from './funnel.js'
 
-export declare namespace funnelInside {
-  type Options = Pick<place.Options, 'anchor' | 'dx' | 'dy' | 'position'> & {
-    /** The distance from the edge of the stage in pixels. @default 5 */
-    readonly offset?: number | undefined
-    /** Returns the words. Without it, a stage has its value. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** Writes the words on each stage, or at one of its sides. */
-export const funnelInside =
-  (options: funnelInside.Options = {}): FunnelLabel =>
-  (scene, _, mark) => ({
+export function funnelInside(options: funnelInside.Options = {}): FunnelLabel {
+  return (scene, _, mark) => ({
     wide: 0,
     write({ height, item, lower, middle, upper, y: top }) {
       const {
@@ -82,3 +72,13 @@ export const funnelInside =
       )
     },
   })
+}
+
+export declare namespace funnelInside {
+  type Options = Pick<place.Options, 'anchor' | 'dx' | 'dy' | 'position'> & {
+    /** The distance from the edge of the stage in pixels. @default 5 */
+    readonly offset?: number | undefined
+    /** Returns the words. Without it, a stage has its value. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}

@@ -82,12 +82,11 @@ type Own = Shape & { mover?: number }
  * the shape at this moment. A list of shapes draws each of them, up to eight. `undefined` at the
  * start keeps the motion of the chart. The labels of the mark keep it too.
  */
-export const moved =
-  <shape extends Moved = Moved.Bar>(
-    mark: Mark,
-    move: (moment: Moment<shape>) => shape | readonly shape[] | undefined,
-  ): Mark =>
-  (scene) => {
+export function moved<shape extends Moved = Moved.Bar>(
+  mark: Mark,
+  move: (moment: Moment<shape>) => shape | readonly shape[] | undefined,
+): Mark {
+  return (scene) => {
     const draw = mark(scene)
     return () => {
       const {
@@ -134,6 +133,7 @@ export const moved =
       scene.drives = [...drives, run]
     }
   }
+}
 
 /** Returns the way of a shape that follows a function. */
 function drive(
@@ -197,7 +197,8 @@ function drive(
 }
 
 /** Returns the center of a point, and the largest distance of one of its numbers from there. */
-function pointOf({ keys }: Form, numbers: readonly number[]) {
+function pointOf(form: Form, numbers: readonly number[]) {
+  const { keys } = form
   const [left = 0, top = 0, width = 0, height = 0] = numbers.slice(-5)
   const center = [left + width / 2, top + height / 2] as const
   const far = numbers
@@ -207,8 +208,14 @@ function pointOf({ keys }: Form, numbers: readonly number[]) {
 }
 
 /** Returns whether the numbers of a shape are the ones of a slice. */
-const isSlice = ({ entries: [entry], kind, write }: Form) =>
-  kind === 'bar' && !!write && !!entry?.slice
+function isSlice(form: Form) {
+  const {
+    entries: [entry],
+    kind,
+    write,
+  } = form
+  return kind === 'bar' && !!write && !!entry?.slice
+}
 
 /** Describes a shape for a function. */
 function describe(form: Form, numbers: readonly number[]): Moved {

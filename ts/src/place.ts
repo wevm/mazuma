@@ -15,6 +15,64 @@ import * as Text from './internal/text.js'
 import type { Paint, Scene, Shape } from './internal/types.js'
 import type { Place } from './label.js'
 
+/** Places the words of a label, such as `place({ background: 0.7, position: 'inside_top' })`. */
+export function place(options: place.Options = {}): Place {
+  return {
+    isFixed: options.position !== undefined,
+    write(scene, text, preset, box, entry) {
+      const {
+        anchor = 'start',
+        background,
+        dx = 0,
+        dy = 0,
+        maxWidth,
+        position,
+        rotate,
+      } = options
+      const type = typeOf(scene)
+      const spot = (() => {
+        if (!position) return preset
+        if (typeof position !== 'string') {
+          const [x, y] = position
+          const isInside = x >= 0 && x <= box[2] && y >= 0 && y <= box[3]
+          return { anchor, isInside, x: box[0] + x, y: box[1] + y }
+        }
+        const has = (side: place.Edge) => Number(position.includes(side))
+        const side: Side = [
+          has('right') - has('left'),
+          has('bottom') - has('top'),
+        ]
+        return beside(box, side, type, position.startsWith('inside'))
+      })()
+      const isBoxed = background !== undefined
+      const isBare = isBoxed || !spot.isInside
+      const ink =
+        isBare || !entry
+          ? undefined
+          : entry.slot === undefined
+            ? entry.ink
+            : inkOf(scene, entry.series)
+      const lines = maxWidth ? Text.wrap(text, type, maxWidth) : [text]
+      return lines.map((line, i) => {
+        const x = spot.x + dx
+        const y = spot.y + (dy + (i - (lines.length - 1) / 2) * type[1])
+        const shape = add(
+          scene,
+          line,
+          { ...spot, x, y },
+          {
+            transform: rotate ? Text.turn(rotate, x, y) : undefined,
+            ...(isBoxed || ink ? {} : haloOf(scene)),
+            fill: options.fill ?? ink ?? scene.theme.label,
+          },
+        )
+        if (isBoxed) addBox(scene, shape, background)
+        return shape
+      })
+    },
+  }
+}
+
 export declare namespace place {
   type Edge = 'bottom' | 'left' | 'right' | 'top'
   type Options = {
@@ -40,62 +98,6 @@ export declare namespace place {
     readonly rotate?: number | undefined
   }
 }
-
-/** Places the words of a label, such as `place({ background: 0.7, position: 'inside_top' })`. */
-export const place = (options: place.Options = {}): Place => ({
-  isFixed: options.position !== undefined,
-  write(scene, text, preset, box, entry) {
-    const {
-      anchor = 'start',
-      background,
-      dx = 0,
-      dy = 0,
-      maxWidth,
-      position,
-      rotate,
-    } = options
-    const type = typeOf(scene)
-    const spot = (() => {
-      if (!position) return preset
-      if (typeof position !== 'string') {
-        const [x, y] = position
-        const isInside = x >= 0 && x <= box[2] && y >= 0 && y <= box[3]
-        return { anchor, isInside, x: box[0] + x, y: box[1] + y }
-      }
-      const has = (side: place.Edge) => Number(position.includes(side))
-      const side: Side = [
-        has('right') - has('left'),
-        has('bottom') - has('top'),
-      ]
-      return beside(box, side, type, position.startsWith('inside'))
-    })()
-    const isBoxed = background !== undefined
-    const isBare = isBoxed || !spot.isInside
-    const ink =
-      isBare || !entry
-        ? undefined
-        : entry.slot === undefined
-          ? entry.ink
-          : inkOf(scene, entry.series)
-    const lines = maxWidth ? Text.wrap(text, type, maxWidth) : [text]
-    return lines.map((line, i) => {
-      const x = spot.x + dx
-      const y = spot.y + (dy + (i - (lines.length - 1) / 2) * type[1])
-      const shape = add(
-        scene,
-        line,
-        { ...spot, x, y },
-        {
-          transform: rotate ? Text.turn(rotate, x, y) : undefined,
-          ...(isBoxed || ink ? {} : haloOf(scene)),
-          fill: options.fill ?? ink ?? scene.theme.label,
-        },
-      )
-      if (isBoxed) addBox(scene, shape, background)
-      return shape
-    })
-  },
-})
 
 /** Adds a box behind a text. A text can still move, so its box comes after every mark. */
 function addBox(scene: Scene, text: Shape, opacity: number): void {

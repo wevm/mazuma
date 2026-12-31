@@ -15,19 +15,6 @@ import {
   read,
 } from './children.js'
 import { Context, type State, useDrawing } from './context.js'
-
-export declare namespace Chart {
-  type Props = Partial<Sanguine.Chart> & {
-    /** A whole chart. The other props replace its options, and the children add to it. */
-    readonly chart?: Sanguine.Chart | undefined
-    /** Marks, parts such as `<Tooltip>`, and elements that lie on top of the chart. */
-    readonly children?: React.ReactNode
-    readonly className?: string | undefined
-    readonly id?: string | undefined
-    readonly style?: React.CSSProperties | undefined
-  }
-}
-
 /** The chart of the last render. */
 type Drawing = Children & {
   readonly chart: Sanguine.Chart
@@ -102,6 +89,18 @@ export function Chart(props: Chart.Props): React.ReactElement {
       )}
     </div>
   )
+}
+
+export declare namespace Chart {
+  type Props = Partial<Sanguine.Chart> & {
+    /** A whole chart. The other props replace its options, and the children add to it. */
+    readonly chart?: Sanguine.Chart | undefined
+    /** Marks, parts such as `<Tooltip>`, and elements that lie on top of the chart. */
+    readonly children?: React.ReactNode
+    readonly className?: string | undefined
+    readonly id?: string | undefined
+    readonly style?: React.CSSProperties | undefined
+  }
 }
 
 /** Tells the elements on top about each drawing, and about the active position. */

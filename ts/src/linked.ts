@@ -33,29 +33,35 @@ export type Match = {
 }
 
 /** Returns a name as a number. It can be a date. */
-const toNumber = (text: string) => {
+function toNumber(text: string) {
   const number = Number(text)
   return text.trim() && Number.isFinite(number) ? number : Date.parse(text)
 }
 
-const namesOf = ({ names, scale }: Track): readonly string[] | undefined =>
-  scale.isBand ? [...names.keys()] : undefined
+function namesOf(track: Track): readonly string[] | undefined {
+  const { names, scale } = track
+  return scale.isBand ? [...names.keys()] : undefined
+}
 
 /** Returns the base axis with its names. */
-const baseOf = ({ sources: [source] }: Scene) => {
+function baseOf(scene: Scene) {
+  const {
+    sources: [source],
+  } = scene
   const [base] = source!
   return { base, names: namesOf(base) }
 }
 
 /** Returns the rows at a position. */
-const rowsOf = (
-  { positions, scene, stops }: Stage,
-  index: number,
-): readonly number[] =>
-  stops?.[index]?.read().readings.map(({ row }) => row) ??
-  entriesOf(scene)
-    .filter(({ at }) => at === positions[index])
-    .map(({ row }) => scene.data.indexOf(row))
+function rowsOf(stage: Stage, index: number): readonly number[] {
+  const { positions, scene, stops } = stage
+  return (
+    stops?.[index]?.read().readings.map(({ row }) => row) ??
+    entriesOf(scene)
+      .filter(({ at }) => at === positions[index])
+      .map(({ row }) => scene.data.indexOf(row))
+  )
+}
 
 /** Compares the number of the row. A range shows the same share of the axis. */
 export const byRow: Match = {
@@ -91,24 +97,26 @@ export const byPosition: Match = {
  * Takes the nearest position. `most` is the largest distance, in units of the axis. A date counts
  * in milliseconds.
  */
-export const nearest = (most = Infinity): Match => ({
-  edge(edge, axis) {
-    const { name, value } = edge
-    const own = byPosition.edge(edge, axis)
-    const names = namesOf(axis.track)
-    if (!names || own !== undefined) return own
-    const at = name === undefined ? value : toNumber(name)
-    return nearestOf(names, (other) => Math.abs(toNumber(other) - at))
-  },
-  find({ value }, { positions, scene }) {
-    const { names } = baseOf(scene)
-    const far = positions.map((at) =>
-      Math.abs((names ? toNumber(names[at]!) : at) - value),
-    )
-    const at = nearestOf(far, (size) => size)
-    return far[at]! <= most ? at : -1
-  },
-})
+export function nearest(most = Infinity): Match {
+  return {
+    edge(edge, axis) {
+      const { name, value } = edge
+      const own = byPosition.edge(edge, axis)
+      const names = namesOf(axis.track)
+      if (!names || own !== undefined) return own
+      const at = name === undefined ? value : toNumber(name)
+      return nearestOf(names, (other) => Math.abs(toNumber(other) - at))
+    },
+    find({ value }, { positions, scene }) {
+      const { names } = baseOf(scene)
+      const far = positions.map((at) =>
+        Math.abs((names ? toNumber(names[at]!) : at) - value),
+      )
+      const at = nearestOf(far, (size) => size)
+      return far[at]! <= most ? at : -1
+    },
+  }
+}
 
 type Message = {
   readonly from: Stage
@@ -121,20 +129,13 @@ type Message = {
 /** The name of the event on the document. */
 const event = 'sanguine:linked'
 
-export declare namespace linked {
-  type Options = {
-    /** `byRow`, `byPosition`, or `nearest()`. @default byRow */
-    readonly match?: Match | undefined
-  }
-}
-
 /**
  * Moves the charts of a group together. A chart sends its position and its range to the document,
  * and the others follow. It needs a tooltip, and it follows the other parts in `parts`.
  */
-export const linked =
-  (group: string, { match = byRow }: linked.Options = {}): Part =>
-  (stage) => {
+export function linked(group: string, options: linked.Options = {}): Part {
+  const { match = byRow } = options
+  return (stage) => {
     const { destroy, select, zoomed } = stage
     // A chart that follows sends nothing, so no loop can start.
     let isFollowing = false
@@ -211,3 +212,11 @@ export const linked =
       destroy()
     }
   }
+}
+
+export declare namespace linked {
+  type Options = {
+    /** `byRow`, `byPosition`, or `nearest()`. @default byRow */
+    readonly match?: Match | undefined
+  }
+}

@@ -29,9 +29,9 @@ function controlsOf(
   ])
 }
 
-const draw = (points: readonly Point[], isUpright: boolean): string => {
+function draw(points: readonly Point[], isUpright: boolean): string {
   // Two points have no bend.
-  if (!points[2]) return straight(points, isUpright)
+  if (!points[2]) return straight(points)
   const [xs, ys] = [0, 1].map((axis) =>
     controlsOf(points.map((point) => point[axis]!)),
   )

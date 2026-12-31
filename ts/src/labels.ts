@@ -5,39 +5,17 @@ import { placesOf } from './internal/places.js'
 import * as Text from './internal/text.js'
 import * as Track from './internal/track.js'
 import type { Labels, Scene, Seat } from './internal/types.js'
-
-export declare namespace labels {
-  type Options = {
-    /** The exact values with a label. */
-    readonly at?: readonly number[] | undefined
-    /** Shows one label of this many. */
-    readonly every?: number | undefined
-    /** Whether the labels lie inside the plot. */
-    readonly isInside?: boolean | undefined
-    /** Whether a long name continues on a new line. */
-    readonly isWrapped?: boolean | undefined
-    /**
-     * The labels that stay when they do not fit beside each other. `all` keeps each one, and
-     * `start` and `end` count from an end. `both` keeps the two ends, and `even` keeps equal
-     * distances. Without it, a short list of names shortens them.
-     */
-    readonly keep?: 'all' | 'both' | 'end' | 'even' | 'start' | undefined
-    /** The space between two labels in pixels. */
-    readonly minGap?: number | undefined
-    /** Degrees, clockwise, from -90 to 90. */
-    readonly rotate?: number | undefined
-    /** The distance between two values with a label. */
-    readonly step?: number | undefined
-  }
-}
-
 /** The smallest distance from a turned label to the edge of the card. */
 const edge = 6
 
 /** The two ends of a label along its axis. */
 type Span = readonly [from: number, to: number]
 
-const touches = ([from, to]: Span, [low, high]: Span) => low < to && from < high
+function touches(one: Span, other: Span) {
+  const [from, to] = one
+  const [low, high] = other
+  return low < to && from < high
+}
 
 /** The labels of one axis: their options, their angle, and the sizes of the theme. */
 type Job = ReturnType<typeof sizesOf> & {
@@ -86,15 +64,38 @@ export function labels(options: labels.Options): Labels {
   }
 }
 
+export declare namespace labels {
+  type Options = {
+    /** The exact values with a label. */
+    readonly at?: readonly number[] | undefined
+    /** Shows one label of this many. */
+    readonly every?: number | undefined
+    /** Whether the labels lie inside the plot. */
+    readonly isInside?: boolean | undefined
+    /** Whether a long name continues on a new line. */
+    readonly isWrapped?: boolean | undefined
+    /**
+     * The labels that stay when they do not fit beside each other. `all` keeps each one, and
+     * `start` and `end` count from an end. `both` keeps the two ends, and `even` keeps equal
+     * distances. Without it, a short list of names shortens them.
+     */
+    readonly keep?: 'all' | 'both' | 'end' | 'even' | 'start' | undefined
+    /** The space between two labels in pixels. */
+    readonly minGap?: number | undefined
+    /** Degrees, clockwise, from -90 to 90. */
+    readonly rotate?: number | undefined
+    /** The distance between two values with a label. */
+    readonly step?: number | undefined
+  }
+}
+
 /** Returns the lines of a label. Only a level axis has space for more than one. */
-const linesOf = (
-  { axis, options, seat }: Job,
-  text: string,
-  limit: number,
-): readonly string[] =>
-  options.isWrapped && seat.isLevel
+function linesOf(job: Job, text: string, limit: number): readonly string[] {
+  const { axis, options, seat } = job
+  return options.isWrapped && seat.isLevel
     ? Text.wrap(text, axis, Math.max(limit - 4, 8))
     : [text]
+}
 
 /** Returns the width and the height of a label, after its rotation. */
 function boxOf(
@@ -113,11 +114,8 @@ function boxOf(
 }
 
 /** Moves the middle of a name so that its ends stay on the card. A number stays at its place. */
-function inside(
-  { options, padding, scene, seat }: Job,
-  at: number,
-  half: number,
-): number {
+function inside(job: Job, at: number, half: number): number {
+  const { options, padding, scene, seat } = job
   if (options.isInside || !seat.isLevel || seat.isExact) return at
   const least = padding + half
   return Numbers.clamp(at, least, Math.max(scene.width - padding - half, least))
@@ -263,14 +261,8 @@ function put(job: Job, text: string, at: number): void {
 }
 
 /** Returns the space past the left and the right side that turned labels need. */
-function reachOf({
-  axis,
-  cosine,
-  isLeft,
-  rotate,
-  scene,
-  seat,
-}: Job): readonly [number, number] {
+function reachOf(job: Job): readonly [number, number] {
+  const { axis, cosine, isLeft, rotate, scene, seat } = job
   const { isLevel, track } = seat
   if (!isLevel || !rotate || track.hidden) return [0, 0]
   let far = 0
@@ -319,13 +311,18 @@ function spaceOf(job: Job, width: number): number {
 }
 
 /** Returns the space at the two ends of an axis. */
-function padsOf({ extra: { padding }, track: { pad = 0 } }: Seat): number {
+function padsOf(seat: Seat): number {
+  const {
+    extra: { padding },
+    track: { pad = 0 },
+  } = seat
   const [first, last = first] = [padding ?? pad].flat() as [number, number?]
   return first + last
 }
 
 /** Replaces the values with a label. */
-function setLabels(track: Track.Track, { at, step }: labels.Options): void {
+function setLabels(track: Track.Track, options: labels.Options): void {
+  const { at, step } = options
   const { hi, lo, scale } = track
   let values = at?.filter((value) => value >= lo && value <= hi)
   if (!values && step) {

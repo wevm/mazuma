@@ -3,17 +3,13 @@ import { ends, free } from './internal/ends.js'
 import * as Numbers from './internal/numbers.js'
 import type { Range, Row } from './internal/types.js'
 
-export declare namespace range {
-  /** A field, a number, or a fixed date. */
-  type End = number | string | { readonly value: string }
-}
-
-const nameOf = (end: range.End) =>
-  typeof end === 'number'
+function nameOf(end: range.End) {
+  return typeof end === 'number'
     ? Numbers.plain(end)
     : typeof end === 'object'
       ? end.value
       : end
+}
 
 /**
  * Reads the two ends of a bar or of an area from two fields, such as `y: range('low', 'high')`. A
@@ -45,4 +41,9 @@ export function range(low: range.End, high: range.End): Range {
     },
     toString: () => `${nameOf(low)} to ${nameOf(high)}`,
   }
+}
+
+export declare namespace range {
+  /** A field, a number, or a fixed date. */
+  type End = number | string | { readonly value: string }
 }

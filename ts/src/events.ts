@@ -32,33 +32,9 @@ export declare namespace Pointed {
 
 type Events = HTMLElementEventMap
 
-export declare namespace events {
-  type Options = {
-    /** Runs on an event of the DOM, such as `contextmenu`, `dblclick`, or `touchmove`. */
-    readonly on?:
-      | {
-          readonly [name in keyof Events]?: (
-            pointed: Pointed,
-            event: Events[name],
-          ) => void
-        }
-      | undefined
-    /** Runs on a click, a tap, Enter, or Space at an active position. */
-    readonly onClick?: ((active: Active, event: Event) => void) | undefined
-    /** Runs when the active position changes. */
-    readonly onHover?: ((active: Active | undefined) => void) | undefined
-  }
-  /** The part of one chart. An application calls its functions after `mount`. */
-  type Reader = Part & {
-    /** Returns the active position. */
-    readonly active: () => Active | undefined
-    /** Moves to a position, or away without one. `row` is one value of the position. */
-    readonly select: (index?: number, row?: number) => void
-  }
-}
-
 /** Returns what a shape of the picture shows. A part of the frame shows nothing. */
-function markOf({ scene }: Stage, at: number): Pointed.Mark | undefined {
+function markOf(stage: Stage, at: number): Pointed.Mark | undefined {
+  const { scene } = stage
   const { data, series, sources } = scene
   const [entry, other] = ownersOf(scene, at)
   if (!entry) return undefined
@@ -141,4 +117,29 @@ export function events(options: events.Options = {}): events.Reader {
     active: () => own?.active?.(),
     select: (index = -1, row?: number) => void own?.select?.(index, row),
   })
+}
+
+export declare namespace events {
+  type Options = {
+    /** Runs on an event of the DOM, such as `contextmenu`, `dblclick`, or `touchmove`. */
+    readonly on?:
+      | {
+          readonly [name in keyof Events]?: (
+            pointed: Pointed,
+            event: Events[name],
+          ) => void
+        }
+      | undefined
+    /** Runs on a click, a tap, Enter, or Space at an active position. */
+    readonly onClick?: ((active: Active, event: Event) => void) | undefined
+    /** Runs when the active position changes. */
+    readonly onHover?: ((active: Active | undefined) => void) | undefined
+  }
+  /** The part of one chart. An application calls its functions after `mount`. */
+  type Reader = Part & {
+    /** Returns the active position. */
+    readonly active: () => Active | undefined
+    /** Moves to a position, or away without one. `row` is one value of the position. */
+    readonly select: (index?: number, row?: number) => void
+  }
 }

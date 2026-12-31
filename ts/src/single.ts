@@ -8,10 +8,14 @@ import type { Mode } from './mode.js'
 import { distance } from './shared.js'
 
 /** Returns the values of a dot: its place on both axes, and its size. */
-function readDot(
-  { series }: Scene,
-  { entry, isLevel, read, source: [base, values] }: Stops.Found,
-) {
+function readDot(scene: Scene, found: Stops.Found) {
+  const { series } = scene
+  const {
+    entry,
+    isLevel,
+    read,
+    source: [base, values],
+  } = found
   const { fields, place, size } = entry
   const { shape, ...reading } = read()
   const tracks = isLevel ? [values, base] : [base, values]

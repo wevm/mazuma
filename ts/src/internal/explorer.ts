@@ -64,34 +64,48 @@ export type Control = (explorer: Explorer) => (() => void) | void
 /** The number of ranges that an application can send back late. */
 const echoesMax = 32
 
-const isStill = () => matchMedia('(prefers-reduced-motion:reduce)').matches
+function isStill() {
+  return matchMedia('(prefers-reduced-motion:reduce)').matches
+}
 
 /** Returns the seconds that a motion after a pointer or after a key takes. */
-export const timeOf = (
-  { stage }: Explorer,
+export function timeOf(
+  explorer: Explorer,
   kind: 'key' | 'pointer' = 'pointer',
-): number =>
-  stage.scene.theme.sizes?.motion?.[kind] ?? (kind === 'key' ? 0.1 : 0.2)
+): number {
+  const { stage } = explorer
+  return stage.scene.theme.sizes?.motion?.[kind] ?? (kind === 'key' ? 0.1 : 0.2)
+}
 
 /** Returns a color for the style of an element. */
-export const colorOf = ([light, dark]: Paint): string =>
-  `light-dark(${light},${dark})`
+export function colorOf(paint: Paint): string {
+  const [light, dark] = paint
+  return `light-dark(${light},${dark})`
+}
 
 /** Returns the place of a pointer on the chart. */
 export function pointOf(
-  { stage: { root } }: Explorer,
-  { clientX, clientY }: { clientX: number; clientY: number },
+  explorer: Explorer,
+  event: { clientX: number; clientY: number },
 ): Spans.Point {
+  const {
+    stage: { root },
+  } = explorer
+  const { clientX, clientY } = event
   const { left, top } = root.getBoundingClientRect()
   return [clientX - left, clientY - top]
 }
 
 /** Listens to the chart before the tooltip does. The controls in the layer listen by themselves. */
 export function on<name extends keyof HTMLElementEventMap>(
-  { layer, stage: { root } }: Explorer,
+  explorer: Explorer,
   name: name,
   run: (event: HTMLElementEventMap[name]) => void,
 ): void {
+  const {
+    layer,
+    stage: { root },
+  } = explorer
   const listen = (event: HTMLElementEventMap[name]) => {
     if (layer.isConnected && !layer.contains(event.target as Node)) run(event)
   }
@@ -99,20 +113,20 @@ export function on<name extends keyof HTMLElementEventMap>(
 }
 
 /** Returns whether the chart is already on its way to these ranges. */
-export const isGoal = (
-  { axes, goal }: Explorer,
-  ranges: readonly Pair[],
-): boolean =>
-  axes.every(({ full }, i) =>
+export function isGoal(explorer: Explorer, ranges: readonly Pair[]): boolean {
+  const { axes, goal } = explorer
+  return axes.every(({ full }, i) =>
     ranges[i]!.every((end, k) => Spans.isNear(end, goal[i]![k]!, full)),
   )
+}
 
 /** Returns whether the chart shows all of its data, now or at the end of its way. */
-export const isWhole = (explorer: Explorer): boolean =>
-  isGoal(
+export function isWhole(explorer: Explorer): boolean {
+  return isGoal(
     explorer,
     explorer.axes.map(({ full }) => full),
   )
+}
 
 /** Moves to new ranges. `seconds` is the time of the way, and 0 jumps. */
 export function move(
@@ -137,20 +151,22 @@ export function move(
 }
 
 /** Shows all the data. */
-export const reset = (explorer: Explorer, seconds = timeOf(explorer)): void =>
-  move(
+export function reset(explorer: Explorer, seconds = timeOf(explorer)): void {
+  return move(
     explorer,
     explorer.axes.map(({ full }) => full),
     seconds,
   )
+}
 
 /** Puts the ranges at their goal. */
-const rest = (explorer: Explorer, goal: readonly Pair[]) =>
-  Object.assign(explorer, {
+function rest(explorer: Explorer, goal: readonly Pair[]) {
+  return Object.assign(explorer, {
     goal,
     position: goal,
     speed: goal.map(() => [0, 0]),
   })
+}
 
 /** Keeps the frames simple until `release`. */
 export function hold(explorer: Explorer): void {
@@ -263,9 +279,10 @@ function follow(explorer: Explorer, seconds: number): boolean {
 
 /** Returns ranges as an application reads them. */
 function valuesOf(
-  { axes, stage }: Explorer,
+  explorer: Explorer,
   ends: readonly Pair[],
 ): Pick<Visible, 'x' | 'y'> {
+  const { axes, stage } = explorer
   const { snap } = zoomingOf(stage.scene)!.options
   return Object.fromEntries(
     axes.map(({ name, track }, i) => [
@@ -289,7 +306,8 @@ export function describe(explorer: Explorer): Visible | undefined {
 }
 
 /** Tells a screen reader about the range at the end of the way. */
-export function say({ axes, goal, voice }: Explorer): void {
+export function say(explorer: Explorer): void {
+  const { axes, goal, voice } = explorer
   const ranges = axes.map((axis, i) =>
     goal[i]!.map((end) => Spans.nameOf(axis, end)).join(' – '),
   )
@@ -310,9 +328,12 @@ function tell(explorer: Explorer): void {
 }
 
 /** Returns whether the application sends back a range of this gesture. */
-export const isEcho = (explorer: Explorer, ends: readonly Pair[]): boolean =>
-  explorer.isBusy &&
-  explorer.echoes.includes(JSON.stringify(valuesOf(explorer, ends)))
+export function isEcho(explorer: Explorer, ends: readonly Pair[]): boolean {
+  return (
+    explorer.isBusy &&
+    explorer.echoes.includes(JSON.stringify(valuesOf(explorer, ends)))
+  )
+}
 
 /** Reads the axes of a new drawing. The range of the reader stays when the data changes. */
 export function renew(explorer: Explorer): void {

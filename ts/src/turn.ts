@@ -17,12 +17,20 @@ import type { Own } from './internal/drawn.js'
 import type { Entry, Scene, Shape, Slice } from './internal/types.js'
 import type { Turn, Way } from './internal/ways.js'
 
-const sliceOf = ({ entries: [entry], kind }: Form) =>
-  kind === 'bar' ? entry?.slice : undefined
+function sliceOf(form: Form) {
+  const {
+    entries: [entry],
+    kind,
+  } = form
+  return kind === 'bar' ? entry?.slice : undefined
+}
 
 /** Writes numbers between the words of an attribute. */
-const fill = (words: readonly string[], numbers: readonly number[]) =>
-  words.reduce((text, word, i) => text + Numbers.px(numbers[i - 1]!) + word)
+function fill(words: readonly string[], numbers: readonly number[]) {
+  return words.reduce(
+    (text, word, i) => text + Numbers.px(numbers[i - 1]!) + word,
+  )
+}
 
 /** Gives a slice its angles and its radii as numbers. */
 function toSlice(form: Form, slice: Slice): Form {
@@ -42,7 +50,12 @@ function toSlice(form: Form, slice: Slice): Form {
 }
 
 /** Gives a label its angle beside a slice, and its distance from the center. */
-function toTurned(form: Form, { center: [cx, cy], end, start }: Slice): Form {
+function toTurned(form: Form, slice: Slice): Form {
+  const {
+    center: [cx, cy],
+    end,
+    start,
+  } = slice
   const [x = 0, y = 0, turn] = form.to
   const angle = (Math.atan2(cy - y, x - cx) * 180) / Math.PI
   const middle = (start + end) / 2
@@ -89,10 +102,8 @@ function toLink(form: Form, width: number): Form {
 }
 
 /** Returns the name of a value. The mark, the name of its part, or the field `key` tells it. */
-function nameOf(
-  { field, id, index, mark, row }: Entry,
-  key: Key | undefined,
-): string {
+function nameOf(entry: Entry, key: Key | undefined): string {
+  const { field, id, index, mark, row } = entry
   if (id) return id.join(' ')
   const own =
     typeof key === 'function'
@@ -273,11 +284,8 @@ function placesOf(
 }
 
 /** Returns a number of a loop or of its point in the middle of the circle. A box has no size. */
-function placeIn(
-  { keys, tag, text }: Form,
-  i: number,
-  center: readonly number[],
-): number {
+function placeIn(form: Form, i: number, center: readonly number[]): number {
+  const { keys, tag, text } = form
   const count = text.split(/-?[\d.]+/).length - 1
   if (i < count) return tag === 'circle' && keys[i] === 'r' ? 0 : center[i % 2]!
   return (i - count) % 4 < 2 ? center[(i - count) % 4]! : 0
@@ -376,11 +384,17 @@ const find: Turn['find'] = (forms, scene, olds, last) => {
   return { gone, pairs, ways }
 }
 
-const namesOf = ({ entries }: Form) => entries.map(({ id }) => id![1])
+function namesOf(form: Form) {
+  const { entries } = form
+  return entries.map(({ id }) => id![1])
+}
 
 /** Returns the numbers of a point without a size at a corner of its loop. */
-const rideOf = (form: Form, at: readonly number[]) =>
-  form.now.map((_, i) => (i === form.now.length - 1 ? 0 : placeIn(form, i, at)))
+function rideOf(form: Form, at: readonly number[]) {
+  return form.now.map((_, i) =>
+    i === form.now.length - 1 ? 0 : placeIn(form, i, at),
+  )
+}
 
 /**
  * Moves the slices, the loops, the trees, the funnels, and the flows of a chart without straight

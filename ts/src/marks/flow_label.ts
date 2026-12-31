@@ -7,22 +7,10 @@ import * as Text from '../internal/text.js'
 import type { Words } from '../label.js'
 import type { FlowLabel } from './flow.js'
 
-export declare namespace flowLabel {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** The distance from the node in pixels. @default 6 */
-    readonly offset?: number | undefined
-    /** Returns the words. Without it, a node has its name and its amount. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** Writes words beside the nodes, from the largest one on. Words that cover others stay out. */
-export const flowLabel =
-  ({ dx = 0, dy = 0, offset = 6, text }: flowLabel.Options = {}): FlowLabel =>
-  (scene, nodes, edge, room, mark) => {
+export function flowLabel(options: flowLabel.Options = {}): FlowLabel {
+  const { dx = 0, dy = 0, offset = 6, text } = options
+  return (scene, nodes, edge, room, mark) => {
     const { format = Numbers.plain, nodeGap = 16 } = mark
     const {
       plot: [, , across],
@@ -67,3 +55,16 @@ export const flowLabel =
       optional.add(scene.texts.at(-1)!)
     }
   }
+}
+
+export declare namespace flowLabel {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** The distance from the node in pixels. @default 6 */
+    readonly offset?: number | undefined
+    /** Returns the words. Without it, a node has its name and its amount. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}

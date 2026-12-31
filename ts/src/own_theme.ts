@@ -5,46 +5,6 @@ import * as Text from './internal/text.js'
 import type { Paint, Sizes, Texture, Theme } from './internal/types.js'
 import { look } from './look.js'
 import { preset } from './theme.js'
-
-export declare namespace theme {
-  /** A color as `[light, dark]`, with optional opacities from 0 to 1 after them. */
-  type Color = Paint | string
-  type Font = {
-    /** The first font that a reader has wins. `system` is the font of the platform. */
-    readonly families: readonly string[]
-    /** The width of each letter as a share of its size, for a font with letters of one width. */
-    readonly letter?: number | undefined
-    /** How the widths of the letters differ from the system font. @default 1 */
-    readonly stretch?: number | undefined
-  }
-  type Words = {
-    readonly case?: 'authored' | 'capitalize' | 'upper' | undefined
-    readonly font?: 'number' | 'text' | 'title' | undefined
-    readonly line?: number | undefined
-    readonly size?: number | undefined
-    readonly weight?: 'bold' | 'regular' | 'semibold' | undefined
-  }
-  type Kind = keyof typeof texts
-  type Options = Omit<Sizes, Kind> & {
-    readonly colors?:
-      | {
-          readonly background?: Color | undefined
-          readonly baseline?: Color | undefined
-          readonly grid?: Color | undefined
-          readonly label?: Color | undefined
-          readonly quiet?: Color | undefined
-          readonly series?: readonly Color[] | undefined
-        }
-      | undefined
-    readonly fonts?: {
-      readonly [name in 'number' | 'text' | 'title']?: Font | undefined
-    }
-    /** The pattern of each color in `colors.series`. */
-    readonly patterns?: readonly (Texture | undefined)[] | undefined
-    readonly text?: { readonly [kind in Kind]?: Words | undefined }
-  }
-}
-
 /** The text of the default theme. */
 const texts = {
   axis: { font: 'text', line: 13, size: 11, weight: 'regular' },
@@ -124,6 +84,45 @@ export function theme(options: theme.Options): Theme {
   }
 }
 
+export declare namespace theme {
+  /** A color as `[light, dark]`, with optional opacities from 0 to 1 after them. */
+  type Color = Paint | string
+  type Font = {
+    /** The first font that a reader has wins. `system` is the font of the platform. */
+    readonly families: readonly string[]
+    /** The width of each letter as a share of its size, for a font with letters of one width. */
+    readonly letter?: number | undefined
+    /** How the widths of the letters differ from the system font. @default 1 */
+    readonly stretch?: number | undefined
+  }
+  type Words = {
+    readonly case?: 'authored' | 'capitalize' | 'upper' | undefined
+    readonly font?: 'number' | 'text' | 'title' | undefined
+    readonly line?: number | undefined
+    readonly size?: number | undefined
+    readonly weight?: 'bold' | 'regular' | 'semibold' | undefined
+  }
+  type Kind = keyof typeof texts
+  type Options = Omit<Sizes, Kind> & {
+    readonly colors?:
+      | {
+          readonly background?: Color | undefined
+          readonly baseline?: Color | undefined
+          readonly grid?: Color | undefined
+          readonly label?: Color | undefined
+          readonly quiet?: Color | undefined
+          readonly series?: readonly Color[] | undefined
+        }
+      | undefined
+    readonly fonts?: {
+      readonly [name in 'number' | 'text' | 'title']?: Font | undefined
+    }
+    /** The pattern of each color in `colors.series`. */
+    readonly patterns?: readonly (Texture | undefined)[] | undefined
+    readonly text?: { readonly [kind in Kind]?: Words | undefined }
+  }
+}
+
 /** Returns a color with the digits for a page. */
 function paintOf(color: theme.Color): Paint {
   if (typeof color === 'string') return [color, color]
@@ -134,9 +133,8 @@ function paintOf(color: theme.Color): Paint {
 }
 
 /** Returns the families for CSS. */
-function familiesOf(
-  { families }: theme.Font = { families: ['system'] },
-): string {
+function familiesOf(font: theme.Font = { families: ['system'] }): string {
+  const { families } = font
   const names = families.map((family) => {
     if (family === 'system') return preset.font
     // CSS accepts a name without quotes when it is one word that starts with a letter.

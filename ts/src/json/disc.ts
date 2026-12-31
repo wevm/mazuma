@@ -27,7 +27,8 @@ export type Kind = {
 }
 
 /** Refuses a gradient over the values of an axis. Only a straight axis has places for them. */
-export function refuseValues({ place, value }: Reader.Reader) {
+export function refuseValues(reader: Reader.Reader): void {
+  const { place, value } = reader
   const { gradient } = (value['fill'] ?? {}) as {
     readonly gradient?: { readonly space?: unknown }
   }
@@ -39,7 +40,10 @@ export function refuseValues({ place, value }: Reader.Reader) {
 }
 
 /** Refuses a range. An angle has no part to enlarge. */
-export function refuseZoom({ value: { zoom } }: Reader.Reader): void {
+export function refuseZoom(reader: Reader.Reader): void {
+  const {
+    value: { zoom },
+  } = reader
   if (zoom !== undefined)
     throw new Reader.FileError(
       'zoom',
@@ -48,7 +52,8 @@ export function refuseZoom({ value: { zoom } }: Reader.Reader): void {
 }
 
 /** Returns the options that every round mark takes. */
-export function commonOf(own: Reader.Reader, { theme }: Context) {
+export function commonOf(own: Reader.Reader, context: Context) {
+  const { theme } = context
   refuseValues(own)
   return {
     fill: fillOf(own, theme),
@@ -144,10 +149,9 @@ export function circleOf(own: Reader.Reader) {
 }
 
 /** Refuses a hole as large as its circle. The rim is the whole radius without a number. */
-export function checkRim(
-  { place }: Reader.Reader,
-  { inner = 0, outer = 1 }: Circle,
-): void {
+export function checkRim(reader: Reader.Reader, circle: Circle): void {
+  const { place } = reader
+  const { inner = 0, outer = 1 } = circle
   if (inner >= outer)
     throw new Reader.FileError(
       place('inner'),

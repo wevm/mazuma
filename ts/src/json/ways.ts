@@ -5,7 +5,7 @@ import * as Entries from '../internal/entries.js'
 import * as Numbers from '../internal/numbers.js'
 import { positionsOf, runLate } from '../internal/scene.js'
 import { baseOf, isUpright } from '../internal/stops.js'
-import type { Scale } from '../internal/types.js'
+import type { Scale, Scene } from '../internal/types.js'
 import { band } from '../scales/band.js'
 import { linear } from '../scales/linear.js'
 import type { Context, Found } from './registry.js'
@@ -36,17 +36,18 @@ export function read(found: Found, context: Context): Mark {
 }
 
 /** Returns whether marks grow in both directions. */
-export const areMixed = (marks: readonly Found[], isLevel: boolean): boolean =>
-  marks.some(
+export function areMixed(marks: readonly Found[], isLevel: boolean): boolean {
+  return marks.some(
     ({ isUpright, kind, own }) =>
       isUpright === isLevel && (kind.isSeries || own.value['type'] === 'dot'),
   )
+}
 
 /**
  * Prepares the axes that measure the values of one mark, and hold the positions of another one. A
  * line needs space at the ends of its positions, and such an axis has none.
  */
-export const settle: Mark = (scene) => {
+export function settle(scene: Scene): () => void {
   const { sources } = scene
   for (const [, track] of sources) {
     track.pad = 0
@@ -63,20 +64,22 @@ export const settle: Mark = (scene) => {
 }
 
 /** An axis with years keeps its exact ends, also when it measures values. */
-const withYears = (scale: Scale): Scale => ({
-  ...scale,
-  fit(track, scene) {
-    const positions = positionsOf(scene, track)
-    const areYears = (values: readonly number[]) =>
-      values.every((at) => at >= 1500 && at <= 2200) &&
-      positions.every((at) => at % 1 === 0)
-    if (!positions[0] || !areYears(dataOf(scene, track)))
-      return scale.fit(track, scene)
-    const [lo, hi] = (track.ends ?? ends)(scene, track)
-    const [start, end] = track.domain ?? []
-    track.domain = [start ?? lo, end ?? hi]
-    scale.fit(track, scene)
-    if (!track.format && areYears([track.lo, track.hi]))
-      track.labels = track.labels.map(([, at]) => [Numbers.text(at), at])
-  },
-})
+function withYears(scale: Scale): Scale {
+  return {
+    ...scale,
+    fit(track, scene) {
+      const positions = positionsOf(scene, track)
+      const areYears = (values: readonly number[]) =>
+        values.every((at) => at >= 1500 && at <= 2200) &&
+        positions.every((at) => at % 1 === 0)
+      if (!positions[0] || !areYears(dataOf(scene, track)))
+        return scale.fit(track, scene)
+      const [lo, hi] = (track.ends ?? ends)(scene, track)
+      const [start, end] = track.domain ?? []
+      track.domain = [start ?? lo, end ?? hi]
+      scale.fit(track, scene)
+      if (!track.format && areYears([track.lo, track.hi]))
+        track.labels = track.labels.map(([, at]) => [Numbers.text(at), at])
+    },
+  }
+}

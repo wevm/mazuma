@@ -7,12 +7,12 @@ import type { SizeScale } from './internal/types.js'
  * smallest and of the largest number in pixels. The area grows with the number, because readers
  * compare areas. A row without a number counts as 0.
  */
-export const sizeScale =
-  (
-    field: string,
-    [small, large]: readonly [small: number, large: number] = [6, 40],
-  ): SizeScale =>
-  (items) => {
+export function sizeScale(
+  field: string,
+  range: readonly [small: number, large: number] = [6, 40],
+): SizeScale {
+  const [small, large] = range
+  return (items) => {
     for (const item of items) {
       const [x, y] = item.fields!
       item.fields = [x, y, field]
@@ -24,3 +24,4 @@ export const sizeScale =
       return Math.sqrt(small * small + (large * large - small * small) * share)
     }
   }
+}

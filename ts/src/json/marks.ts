@@ -122,7 +122,11 @@ function growsUp(
 }
 
 /** Returns the names of the axes of a mark. */
-function axisOf({ place, value: { axis } }: Reader.Reader): Found['axis'] {
+function axisOf(reader: Reader.Reader): Found['axis'] {
+  const {
+    place,
+    value: { axis },
+  } = reader
   const names = { x: 'x', y: 'y' }
   if (axis !== undefined && typeof axis !== 'string' && !Array.isArray(axis))
     throw new Reader.FileError(
@@ -162,7 +166,8 @@ function channelsOf(own: Reader.Reader, way: 'x' | 'y'): readonly Channel[] {
 }
 
 /** Checks a field, a number, or a fixed name. */
-export function check({ place, value }: Reader.Reader, key: string): void {
+export function check(reader: Reader.Reader, key: string): void {
+  const { place, value } = reader
   const channel = value[key]
   if (channel === undefined || typeof channel === 'string') return
   const fail = (reason: string) => new Reader.FileError(place(key), reason)
@@ -182,8 +187,9 @@ export function check({ place, value }: Reader.Reader, key: string): void {
 }
 
 /** Returns whether the first mark grows to the right. */
-export const isLevel = (marks: readonly Found[]): boolean =>
-  marks.find(({ kind }) => kind.isSeries)?.isUpright === false
+export function isLevel(marks: readonly Found[]): boolean {
+  return marks.find(({ kind }) => kind.isSeries)?.isUpright === false
+}
 
 /** Checks that the bars of a chart have one direction. */
 export function checkBars(marks: readonly Found[]): void {
@@ -205,10 +211,8 @@ export function kindOf(marks: readonly Found[]): string {
 }
 
 /** Returns the options that bars, lines, and areas share. */
-export function seriesOf(
-  { axis, data, isUpright, own, x, y }: Found,
-  context: Context,
-) {
+export function seriesOf(found: Found, context: Context) {
+  const { axis, data, isUpright, own, x, y } = found
   const [bases, values] = isUpright ? [x, y] : [y, x]
   const isRange = own.value[isUpright ? 'y1' : 'x1'] !== undefined
   const [low, high] = values

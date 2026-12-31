@@ -10,7 +10,7 @@ const pause = 200
  * Enlarges the value below the pointer with Control or Command, and with a pinch on a trackpad. A
  * wheel to the side, or with Shift, moves the range. A plain wheel scrolls the page.
  */
-export const wheel: Explorer.Control = (explorer) => {
+export function wheel(explorer: Explorer.Explorer): (() => void) | void {
   /** The time of the last event that moved the range. */
   let last = -Infinity
   Explorer.on(explorer, 'wheel', (event) => {

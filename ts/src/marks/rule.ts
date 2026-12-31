@@ -27,6 +27,21 @@ export type Line = {
   readonly y2: number
 }
 
+/**
+ * Draws a line at `x` or at `y`, or a segment between `y1` and `y2` at each `x`. A mark that names
+ * a category belongs after the marks with the data, because they decide the order of the names.
+ */
+export function rule(options: rule.Options): Mark {
+  return (scene) => {
+    // The first mark names the chart, and a rule names only a chart of its own.
+    scene.kind ??= scene.marks[1] ? 'Chart' : 'Rule chart'
+    const [spots, across, down] = Spots.read(scene, options)
+    return () => {
+      for (const spot of spots) draw(scene, spot, across, down, options)
+    }
+  }
+}
+
 export declare namespace rule {
   type Options = Omit<Spots.Options, 'x' | 'y'> & {
     /** Moves a rule on a name to the start or to the end of its band. @default 'middle' */
@@ -46,21 +61,6 @@ export declare namespace rule {
   }
 }
 
-/**
- * Draws a line at `x` or at `y`, or a segment between `y1` and `y2` at each `x`. A mark that names
- * a category belongs after the marks with the data, because they decide the order of the names.
- */
-export const rule =
-  (options: rule.Options): Mark =>
-  (scene) => {
-    // The first mark names the chart, and a rule names only a chart of its own.
-    scene.kind ??= scene.marks[1] ? 'Chart' : 'Rule chart'
-    const [spots, across, down] = Spots.read(scene, options)
-    return () => {
-      for (const spot of spots) draw(scene, spot, across, down, options)
-    }
-  }
-
 /** Returns the pixels between the middle of a name and the start or the end of its band. */
 function shiftOf(track: Track, align: rule.Options['align']): number {
   // A name on an axis with lines alone is a point, and has no band.
@@ -71,11 +71,12 @@ function shiftOf(track: Track, align: rule.Options['align']): number {
 
 function draw(
   scene: Scene,
-  { row, x, y }: Spots.Spot,
+  spot: Spots.Spot,
   across: Track,
   down: Track,
   options: rule.Options,
 ): void {
+  const { row, x, y } = spot
   const {
     plot: [left, top, wide, high],
     shapes,
@@ -139,9 +140,11 @@ function draw(
 
 /** Cuts a segment at the edges of the plot. See Liang and Barsky, 1984. */
 function clip(
-  [x1, y1, x2, y2]: readonly number[],
-  [left, top, wide, high]: Scene['plot'],
+  line: readonly number[],
+  plot: Scene['plot'],
 ): readonly number[] | false {
+  const [x1, y1, x2, y2] = line
+  const [left, top, wide, high] = plot
   const [dx, dy] = [x2! - x1!, y2! - y1!]
   let [first, last] = [0, 1]
   const edges = [

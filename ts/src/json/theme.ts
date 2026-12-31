@@ -61,10 +61,11 @@ const others: Readonly<Record<string, string>> = {
 }
 
 /** Returns the name of a key in code. The seconds of a motion have no unit there. */
-const camel = (key: string) =>
-  key
+function camel(key: string) {
+  return key
     .replace(/_s$/, '')
     .replace(/_(.)/g, (_, letter: string) => letter.toUpperCase())
+}
 
 /** Reads the look of a chart. A chart without one has the default theme. */
 export function read(own: Reader.Reader): Theme {

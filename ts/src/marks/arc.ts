@@ -21,28 +21,9 @@ export type ArcLabel = (
   options: arc.Options,
 ) => ((pieces: readonly Piece[]) => void) | undefined
 
-export declare namespace arc {
-  type Options = Round.Rows &
-    Omit<Circle.Circle, 'outer'> & {
-      /** Rounds the corners, such as `corners(8)`. */
-      readonly corners?: Circle.Corners | undefined
-      /** Degrees between two slices. Without it, the gap has a width in pixels. */
-      readonly gap?: number | undefined
-      /** Writes the parts, such as `arcLabel()`. */
-      readonly label?: ArcLabel | undefined
-      /** The rim, as a share of the radius, or a field with the share of each slice. @default 1 */
-      readonly outer?: number | string | undefined
-      /** `true` puts the largest slice first. */
-      readonly sort?: boolean | undefined
-      /** A field that sets the angle in place of `value`. */
-      readonly weight?: string | undefined
-    }
-}
-
 /** Draws one slice for each row. */
-export const arc =
-  (options: arc.Options): Mark =>
-  (scene) => {
+export function arc(options: arc.Options): Mark {
+  return (scene) => {
     const {
       data = scene.data,
       gap,
@@ -138,3 +119,22 @@ export const arc =
       writeLabels?.(pieces)
     }
   }
+}
+
+export declare namespace arc {
+  type Options = Round.Rows &
+    Omit<Circle.Circle, 'outer'> & {
+      /** Rounds the corners, such as `corners(8)`. */
+      readonly corners?: Circle.Corners | undefined
+      /** Degrees between two slices. Without it, the gap has a width in pixels. */
+      readonly gap?: number | undefined
+      /** Writes the parts, such as `arcLabel()`. */
+      readonly label?: ArcLabel | undefined
+      /** The rim, as a share of the radius, or a field with the share of each slice. @default 1 */
+      readonly outer?: number | string | undefined
+      /** `true` puts the largest slice first. */
+      readonly sort?: boolean | undefined
+      /** A field that sets the angle in place of `value`. */
+      readonly weight?: string | undefined
+    }
+}

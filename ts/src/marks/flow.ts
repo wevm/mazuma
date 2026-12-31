@@ -18,30 +18,6 @@ export type FlowLabel = (
   room: number,
   options: flow.Options,
 ) => void
-
-export declare namespace flow {
-  type Options = Round.Options & {
-    /** How far a link stays level, from 0 to 1. @default 0.5 */
-    readonly curve?: number | undefined
-    /** `false` keeps each node beside the one before it. @default true */
-    readonly isJustified?: boolean | undefined
-    /** Writes the nodes, such as `flowLabel()`. */
-    readonly label?: FlowLabel | undefined
-    /** The height between two nodes in pixels. @default 16 */
-    readonly nodeGap?: number | undefined
-    /** The width of a node in pixels. @default 10 */
-    readonly nodeWidth?: number | undefined
-    /** The names of the nodes. A link can then hold their places in the list. */
-    readonly nodes?: readonly string[] | undefined
-    /** The field with the start of a link. @default 'source' */
-    readonly source?: string | undefined
-    /** The field with the end of a link. @default 'target' */
-    readonly target?: string | undefined
-    /** The field with the amounts. @default 'value' */
-    readonly value?: string | undefined
-  }
-}
-
 /** A node on its way to a place. */
 type Node = {
   column: number
@@ -65,13 +41,13 @@ type Link = {
   readonly value: number
 }
 
-const sumOf = (links: readonly Link[]) =>
-  links.reduce((sum, { value }) => sum + value, 0)
+function sumOf(links: readonly Link[]) {
+  return links.reduce((sum, { value }) => sum + value, 0)
+}
 
 /** Draws one link for each row, and the nodes above the links. */
-export const flow =
-  (options: flow.Options): Mark =>
-  (scene) => {
+export function flow(options: flow.Options): Mark {
+  return (scene) => {
     const disc = Round.open(scene)
     const mark = disc.heights.length
     const [nodes, links] = read(scene, options, mark)
@@ -180,6 +156,30 @@ export const flow =
       label?.(scene, boxes, left + last * step, last && step - wide, options)
     }
   }
+}
+
+export declare namespace flow {
+  type Options = Round.Options & {
+    /** How far a link stays level, from 0 to 1. @default 0.5 */
+    readonly curve?: number | undefined
+    /** `false` keeps each node beside the one before it. @default true */
+    readonly isJustified?: boolean | undefined
+    /** Writes the nodes, such as `flowLabel()`. */
+    readonly label?: FlowLabel | undefined
+    /** The height between two nodes in pixels. @default 16 */
+    readonly nodeGap?: number | undefined
+    /** The width of a node in pixels. @default 10 */
+    readonly nodeWidth?: number | undefined
+    /** The names of the nodes. A link can then hold their places in the list. */
+    readonly nodes?: readonly string[] | undefined
+    /** The field with the start of a link. @default 'source' */
+    readonly source?: string | undefined
+    /** The field with the end of a link. @default 'target' */
+    readonly target?: string | undefined
+    /** The field with the amounts. @default 'value' */
+    readonly value?: string | undefined
+  }
+}
 
 /** Reads the nodes and their links. Without a list of nodes, the links name them. */
 function read(

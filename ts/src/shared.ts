@@ -9,11 +9,12 @@ import type { Mode } from './mode.js'
 
 /** Returns how far a value is from a place. The base axis counts first for a box. */
 export function distance(
-  { box, x, y }: Pick<Reading, 'box' | 'x' | 'y'>,
+  reading: Pick<Reading, 'box' | 'x' | 'y'>,
   left: number,
   top: number,
   isLevel?: boolean,
 ): number {
+  const { box, x, y } = reading
   if (!box) return Math.hypot(x - left, y - top)
   const across = Math.max(box[0] - left, left - box[0] - box[2], 0)
   const down = Math.max(box[1] - top, top - box[1] - box[3], 0)

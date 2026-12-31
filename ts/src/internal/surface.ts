@@ -14,22 +14,27 @@ import type {
 } from './types.js'
 
 /** Returns a color for CSS. */
-export const colorOf = (paint: Paint) => `light-dark(${paint.slice(0, 2)})`
+export function colorOf(paint: Paint): string {
+  return `light-dark(${paint.slice(0, 2)})`
+}
 
 /** Returns the font of a text for CSS. */
-const fontOf = ({ theme }: Scene, [size, line, , style = {}]: Type) => {
+function fontOf(scene: Scene, type: Type) {
+  const { theme } = scene
+  const [size, line, , style = {}] = type
   const { 'font-family': family = theme.font, 'font-weight': weight = 400 } =
     style
   return `font:${weight} ${size}px/${line}px ${family};`
 }
 
 /** Gives the panel the look of the theme. */
-export function dress({
-  isCallout,
-  layer,
-  stage: { scene },
-  surface,
-}: Board): void {
+export function dress(board: Board): void {
+  const {
+    isCallout,
+    layer,
+    stage: { scene },
+    surface,
+  } = board
   const { height, theme, width } = scene
   const {
     background,
@@ -59,10 +64,17 @@ export function dress({
 
 /** Writes the values. One is large, a few stand side by side, and others make a list. */
 export function write(
-  { isCallout, stage: { scene }, surface, target }: Board,
-  { items, title, total }: Active,
+  board: Board,
+  active: Active,
   readings: readonly Reading[],
 ): void {
+  const {
+    isCallout,
+    stage: { scene },
+    surface,
+    target,
+  } = board
+  const { items, title, total } = active
   const { series, theme } = scene
   const isOne = !items[1] && (!!scene.round || !series[1])
   const isLarge = isCallout || isOne
@@ -131,7 +143,8 @@ export function write(
 }
 
 /** Returns the point of a series. A series without a symbol has a box. */
-export function sampleOf({ fill, symbol }: Series, more?: Attributes): Shape {
+export function sampleOf(series: Series, more?: Attributes): Shape {
+  const { fill, symbol } = series
   const side = 8.86
   const style = { ...more, fill }
   return (

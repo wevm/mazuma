@@ -3,7 +3,7 @@ import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
-import type { Frame, Paint, Scene } from './types.js'
+import type { Heading, Paint, Scene } from './types.js'
 
 /** The space between the card and its content, and between the plot and its labels. */
 const pad = 20
@@ -14,36 +14,40 @@ const type: Text.Type = [11, 13]
 const [size, line] = type
 
 /** Returns the widths of the labels of an axis. */
-const widthsOf = ({ hidden, labels }: Track.Track): readonly number[] =>
-  hidden ? [] : labels.map(([text]) => Text.width(text, type))
+function widthsOf(track: Track.Track): readonly number[] {
+  const { hidden, labels } = track
+  return hidden ? [] : labels.map(([text]) => Text.width(text, type))
+}
 
 /** Adds a line across the plot. */
 function rule(
-  { shapes }: Scene,
+  scene: Scene,
   stroke: Paint,
   x1: number,
   y1: number,
   x2: number,
   y2: number,
 ): void {
+  const { shapes } = scene
   shapes.push(['line', { x1, y1, x2, y2, 'stroke-width': 1, stroke }])
 }
 
 /** Adds a label. */
-const write = (
+function write(
   scene: Scene,
   text: string,
   x: number,
   y: number,
   anchor?: string,
-): void =>
+): void {
   Text.write(scene, text, x, y, type, {
     'text-anchor': anchor,
     style: 'font-variant-numeric: tabular-nums',
     fill: scene.theme.quiet,
   })
+}
 
-export const upright: Frame = (scene, heading) => {
+export function upright(scene: Scene, heading: Heading): () => void {
   const {
     hang,
     shapes,

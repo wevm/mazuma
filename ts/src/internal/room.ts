@@ -29,10 +29,10 @@ export function neighbor(
 }
 
 /** Returns places that the active marks fill. */
-function sample(
-  { stage: { root } }: Board,
-  readings: readonly Reading[],
-): readonly Place[] {
+function sample(board: Board, readings: readonly Reading[]): readonly Place[] {
+  const {
+    stage: { root },
+  } = board
   const picture = root.lastElementChild as SVGSVGElement
   return readings.flatMap(({ shape, x, y }) => {
     const points: Place[] = [[x, y]]
@@ -60,11 +60,12 @@ function sample(
  */
 export function roomOf(
   board: Board,
-  { x, y }: Stop,
+  stop: Stop,
   readings: readonly Reading[],
   isRight: boolean,
   first?: Place,
 ): Place {
+  const { x, y } = stop
   const {
     stage: { root },
     surface: { offsetHeight: high, offsetWidth: wide },

@@ -19,7 +19,10 @@ import type {
 const rowsMax = 7
 
 /** Returns the sizes that an own theme can change. */
-export function sizesOf({ theme: { sizes } }: Scene) {
+export function sizesOf(scene: Scene) {
+  const {
+    theme: { sizes },
+  } = scene
   const {
     axis = [11, 13],
     caption = [13, 18],
@@ -68,8 +71,12 @@ function seatsOf(scene: Scene): readonly Seat[] {
 }
 
 /** Returns the width of the longest label. */
-const widest = (labels: Track.Track['labels'], type: Text.Type) =>
-  labels.reduce((most, [text]) => Math.max(most, Text.width(text, type)), 0)
+function widest(labels: Track.Track['labels'], type: Text.Type) {
+  return labels.reduce(
+    (most, [text]) => Math.max(most, Text.width(text, type)),
+    0,
+  )
+}
 
 /** Returns half of each outer label of a level axis with values. They lie past its ends. */
 function overhang(
@@ -118,10 +125,11 @@ function natural(
 }
 
 /** Decides the pixels of the two ends of an axis. */
-function setRange(
-  { plot: [x, y, across, down] }: Scene,
-  { extra, isLevel, track }: Seat,
-): void {
+function setRange(scene: Scene, seat: Seat): void {
+  const {
+    plot: [x, y, across, down],
+  } = scene
+  const { extra, isLevel, track } = seat
   const {
     pad = 0,
     scale: { isBand },
@@ -228,8 +236,9 @@ export function frame(scene: Scene, heading: Heading): () => void {
 /** Changes the letters of the header, when the theme asks for it. */
 export function inCase(
   heading: Heading,
-  { caption, title }: Pick<Sizes, 'caption' | 'title'>,
+  types: Pick<Sizes, 'caption' | 'title'>,
 ): Heading {
+  const { caption, title } = types
   const [toTitle, toCaption] = ([title, caption] as readonly Text.Type[]).map(
     ([, , , , toCase]) =>
       (text?: string) =>
@@ -254,7 +263,8 @@ const none: Sides & { readonly least?: number } = {
   top: 0,
 }
 
-export function drawCard({ height, shapes, theme, width }: Scene): void {
+export function drawCard(scene: Scene): void {
+  const { height, shapes, theme, width } = scene
   const { edge = 0, radius = 0 } = theme.sizes?.card ?? {}
   const [x, y, wide, high] = inset([0, 0, width, height], edge)
   const pen = edge > 0 && { 'stroke-width': edge, stroke: theme.baseline }
@@ -263,10 +273,8 @@ export function drawCard({ height, shapes, theme, width }: Scene): void {
 }
 
 /** Draws the gridlines of an axis, and its line at zero. */
-function drawLines(
-  scene: Scene,
-  { isExact, isFirst, isLevel, name, track }: Seat,
-): void {
+function drawLines(scene: Scene, seat: Seat): void {
+  const { isExact, isFirst, isLevel, name, track } = seat
   const {
     plot: [x, y, across, down],
     shapes,
@@ -312,7 +320,8 @@ export function writeLabel(
  * Returns the place of a label beside its axis. For a level axis, it is the height of the letters.
  * For another one, it is the left or the right end of the text.
  */
-export function besideOf(scene: Scene, { offset, side }: Seat): number {
+export function besideOf(scene: Scene, seat: Seat): number {
+  const { offset, side } = seat
   const {
     plot: [x, y, across, down],
   } = scene

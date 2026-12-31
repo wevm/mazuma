@@ -1,10 +1,16 @@
 /** @module A chart inside an address: JSON, compressed with zlib, and then written as base64url. */
 import { limits, Refusal } from './refusal.js'
 
-const damaged = () => new Refusal(400, 'the payload of the address is damaged')
+function damaged() {
+  return new Refusal(400, 'the payload of the address is damaged')
+}
 
-export const refuseSize = (): Refusal =>
-  new Refusal(413, `a chart in an address holds ${limits.chart} bytes or fewer`)
+export function refuseSize(): Refusal {
+  return new Refusal(
+    413,
+    `a chart in an address holds ${limits.chart} bytes or fewer`,
+  )
+}
 
 /** Reads a stream up to a limit, and one byte or more past it when the stream is longer. */
 export async function read(

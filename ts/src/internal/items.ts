@@ -34,8 +34,9 @@ export type Options = Spots.Lists & {
 /** An item with its place on both axes. Its series is -1 when it has the color of the theme. */
 export type Item = Entry & { readonly spot: Spots.Spot }
 
-const nameOf = (channel: unknown) =>
-  typeof channel === 'string' ? channel : undefined
+function nameOf(channel: unknown) {
+  return typeof channel === 'string' ? channel : undefined
+}
 
 /** Returns the name of one field, or the one of its axis. */
 function fieldOf(options: Options, way: 'x' | 'y'): string {
@@ -44,8 +45,11 @@ function fieldOf(options: Options, way: 'x' | 'y'): string {
 }
 
 /** Returns the middle of an item. No name lies between two names, so the first one counts there. */
-const middleOf = ({ scale }: Track.Track, [from, to]: Spots.Pair): number =>
-  scale.isBand ? Math.floor((from + to) / 2) : (from + to) / 2
+function middleOf(track: Track.Track, pair: Spots.Pair): number {
+  const { scale } = track
+  const [from, to] = pair
+  return scale.isBand ? Math.floor((from + to) / 2) : (from + to) / 2
+}
 
 /**
  * Reads the items of a mark. `paint` then finds their colors, after the legend has set them. `dot`
@@ -162,10 +166,11 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
  */
 function show(
   scene: Scene,
-  [base, values, items]: Source,
+  source: Source,
   isUpright: boolean,
   data: readonly Row[],
 ): void {
+  const [base, values, items] = source
   const { sources } = scene
   const shown = items.filter(({ shape }) => shape)
   // Items without bars or lines decide the direction in which a reader moves.

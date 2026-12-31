@@ -77,7 +77,8 @@ function cast(scene: Scene, other: Scene | undefined, key?: Key): Side {
 }
 
 /** Returns the numbers of a shape before it enters, or after it leaves. */
-function outside(form: Form, { boxes, ghosts }: Side): readonly number[] {
+function outside(form: Form, side: Side): readonly number[] {
+  const { boxes, ghosts } = side
   const {
     entries: [entry],
     keys,
@@ -182,11 +183,16 @@ export function find(
 }
 
 /** Whether both shapes show the same rows. */
-const isSame = (...forms: readonly [Form, Form]) => {
+function isSame(...forms: readonly [Form, Form]) {
   const [a, b] = forms.map(({ entries }) => entries.map(({ id }) => id).join())
   return a === b
 }
 
 /** Whether a shape is a line, or a point on it. */
-export const isLine = ({ entries: [entry], kind }: Form) =>
-  kind === 'line' || (kind === 'point' && !entry!.shape)
+export function isLine(form: Form): boolean {
+  const {
+    entries: [entry],
+    kind,
+  } = form
+  return kind === 'line' || (kind === 'point' && !entry!.shape)
+}

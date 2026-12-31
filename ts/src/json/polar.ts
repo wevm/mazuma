@@ -28,7 +28,8 @@ import * as Ways from './ways.js'
 import { wordsOf } from './words.js'
 
 /** Returns the options that lines and areas share. Two points have a straight line between them. */
-const loopOf = ({ own, ...found }: Found, context: Context) => {
+function loopOf(found: Found, context: Context) {
+  const { own } = found
   Lines.curveOf(own)
   const { curve } = own.value
   if (curve !== undefined && curve !== 'linear')
@@ -37,7 +38,7 @@ const loopOf = ({ own, ...found }: Found, context: Context) => {
       'polar axes join points with straight lines',
     )
   return {
-    ...Marks.seriesOf({ ...found, own }, context),
+    ...Marks.seriesOf(found, context),
     connect: Reader.flag(own, 'connect'),
     format: formatOf(own),
     points: Reader.flag(own, 'points'),
@@ -46,7 +47,8 @@ const loopOf = ({ own, ...found }: Found, context: Context) => {
 }
 
 /** Reads the words of a bar. */
-function barLabelOf({ data, own }: Found) {
+function barLabelOf(found: Found) {
+  const { data, own } = found
   const label =
     own.value['label'] === undefined ? undefined : labelOf(own, data)
   if (!label) return undefined

@@ -1,9 +1,8 @@
 /** @module Lines that leave each point level, or straight up. They suit ranks and flows. */
 import { between, type Curve, write } from '../curve.js'
 
-const bump =
-  (isLevel: boolean): Curve =>
-  (points) =>
+function bump(isLevel: boolean): Curve {
+  return (points) =>
     points
       .map((to, i) => {
         const from = points[i - 1]
@@ -14,6 +13,7 @@ const bump =
           : write('C', [from[0], y], [to[0], y], to)
       })
       .join('')
+}
 
 /** Draws a line that is level at each point. */
 export const bumpX: Curve = /*#__PURE__*/ bump(true)

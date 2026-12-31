@@ -12,10 +12,10 @@ export type { Circle, Slice }
 export const full = 359.99
 
 /** Returns the two ends of a circle. */
-export const endsOf = ({
-  start = 90,
-  end = start - 360,
-}: Circle): readonly [number, number] => [start, end]
+export function endsOf(circle: Circle): readonly [number, number] {
+  const { start = 90, end = start - 360 } = circle
+  return [start, end]
+}
 
 /**
  * Returns the cosine and the sine of an angle, with the same bits in every engine. Engines can
@@ -35,7 +35,8 @@ let last = 0
 let turn: Point = [1, 0]
 
 /** Returns the point at an angle and a distance from a center. */
-export function polar([x, y]: Point, radius: number, angle: number): Point {
+export function polar(point: Point, radius: number, angle: number): Point {
+  const [x, y] = point
   const [cosine, sine] = turnOf(angle)
   return [x + radius * cosine, y - radius * sine]
 }
@@ -53,8 +54,11 @@ export function aside(
 }
 
 /** Writes a command of a path with its points. */
-export const write = (command: string, ...points: readonly Point[]): string =>
-  command + points.map((point) => point.map(Numbers.px).join(' ')).join(' ')
+export function write(command: string, ...points: readonly Point[]): string {
+  return (
+    command + points.map((point) => point.map(Numbers.px).join(' ')).join(' ')
+  )
+}
 
 /** Returns an arc that starts at the current point of a path. */
 export function arc(
@@ -87,10 +91,11 @@ export function arc(
 }
 
 /** Returns a circle as a path. A hole turns the other way, so that it stays open. */
-export const ring = (center: Point, radius: number, isHole?: boolean): string =>
-  radius
+export function ring(center: Point, radius: number, isHole?: boolean): string {
+  return radius
     ? `${write('M', polar(center, radius, 90))}${arc(center, radius, 90, isHole ? 450 : -270)}Z`
     : ''
+}
 
 /** Where a corner meets its edge and its arc. */
 export type Touch = {
@@ -220,10 +225,8 @@ export function riseOf(circle: Circle): number {
 }
 
 /** Returns the center of a circle, and the radius that its shares count from. */
-export function fit(
-  circle: Circle,
-  [x, y, width, height]: Rect,
-): readonly [Point, number] {
+export function fit(circle: Circle, box: Rect): readonly [Point, number] {
+  const [x, y, width, height] = box
   if (circle.center) {
     const [across, down] = circle.center
     return [
@@ -245,11 +248,16 @@ export function fit(
 }
 
 /** Returns the point in the middle of a slice. */
-export const heartOf = ({ center, end, inner, outer, start }: Slice): Point =>
-  polar(center, (inner + outer) / 2, (start + end) / 2)
+export function heartOf(slice: Slice): Point {
+  const { center, end, inner, outer, start } = slice
+  return polar(center, (inner + outer) / 2, (start + end) / 2)
+}
 
 /** Returns the angle in the middle of a slice. */
-export const middleOf = ({ end, start }: Slice): number => (start + end) / 2
+export function middleOf(slice: Slice): number {
+  const { end, start } = slice
+  return (start + end) / 2
+}
 
 /**
  * Returns whether a box fits in the middle of a slice after a turn: every corner, and the middle of
@@ -291,5 +299,6 @@ export function holds(
 }
 
 /** Returns a turn between -90 and 90 degrees, so that letters never stand on their heads. */
-export const upright = (turn: number): number =>
-  turn - Math.sign(turn) * Math.round(Math.abs(turn) / 180) * 180
+export function upright(turn: number): number {
+  return turn - Math.sign(turn) * Math.round(Math.abs(turn) / 180) * 180
+}

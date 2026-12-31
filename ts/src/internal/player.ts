@@ -83,9 +83,10 @@ export type Clock = (show: (share: number) => void) => () => void
 
 /** Draws an own shape again. A shape without content belongs to React, and React fills it. */
 function redraw(
-  { element, keys, shape }: Identity.Form,
+  form: Identity.Form,
   moment: Omit<Moment, 'attributes' | 'element'>,
 ): void {
+  const { element, keys, shape } = form
   // A shape that stands still has no numbers of its own.
   const attributes = Object.fromEntries(
     keys.flatMap((key) => {
@@ -100,24 +101,6 @@ function redraw(
   })
   if (typeof next?.[2] === 'object')
     element!.replaceChildren(...next[2].map(make))
-}
-
-export declare namespace play {
-  type Options = {
-    readonly clock?: Clock | undefined
-    readonly curve?: ((time: number) => number) | undefined
-    readonly delay?: number | undefined
-    /** Runs after each frame, when the values have their places. */
-    readonly follow: () => void
-    readonly key?: Identity.Key | undefined
-    readonly morph?: Ways.Morph | undefined
-    readonly next: Picture
-    readonly old: Picture | undefined
-    readonly seconds: number
-    /** Draws the end. */
-    readonly settle: () => void
-    readonly turn?: Ways.Turn | undefined
-  }
 }
 
 /**
@@ -223,5 +206,23 @@ export function play(options: play.Options): (() => Picture) | undefined {
         now: way.now,
       })
     return { ...next, forms: [...gone, ...forms], last }
+  }
+}
+
+export declare namespace play {
+  type Options = {
+    readonly clock?: Clock | undefined
+    readonly curve?: ((time: number) => number) | undefined
+    readonly delay?: number | undefined
+    /** Runs after each frame, when the values have their places. */
+    readonly follow: () => void
+    readonly key?: Identity.Key | undefined
+    readonly morph?: Ways.Morph | undefined
+    readonly next: Picture
+    readonly old: Picture | undefined
+    readonly seconds: number
+    /** Draws the end. */
+    readonly settle: () => void
+    readonly turn?: Ways.Turn | undefined
   }
 }

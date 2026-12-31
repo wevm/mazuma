@@ -82,8 +82,9 @@ function open(
 function optionsOf(
   own: Reader.Reader,
   chart: Chart,
-  { found }: Context,
+  context: Context,
 ): panel.Options {
+  const { found } = context
   const all = found.filter(isRead)
   const { cursor } = own.value
   const axis = Reader.text(own, 'axis')
@@ -124,16 +125,27 @@ function optionsOf(
 }
 
 /** Returns the axis with the positions of a mark. */
-const baseOf = (mark: Found) => mark.axis[mark.isUpright ? 'x' : 'y']
+function baseOf(mark: Found) {
+  return mark.axis[mark.isUpright ? 'x' : 'y']
+}
 
 /** Returns whether a tooltip reads a mark. A rule and a mark at a fixed place explain the data. */
-const isRead = ({ own: { value }, x, y }: Found): boolean =>
-  value['type'] !== 'rule' &&
-  value['type'] !== 'text' &&
-  [...x, ...y].some((channel) => typeof channel === 'string')
+function isRead(found: Found): boolean {
+  const {
+    own: { value },
+    x,
+    y,
+  } = found
+  return (
+    value['type'] !== 'rule' &&
+    value['type'] !== 'text' &&
+    [...x, ...y].some((channel) => typeof channel === 'string')
+  )
+}
 
 /** Returns whether the marks answer one by one, as cells do, and dots on two axes with numbers. */
-function isSingle(all: readonly Found[], { axes }: Chart): boolean {
+function isSingle(all: readonly Found[], chart: Chart): boolean {
+  const { axes } = chart
   const [first] = all
   if (!first || first.kind.isSeries) return false
   if (first.own.value['type'] === 'cell') return true

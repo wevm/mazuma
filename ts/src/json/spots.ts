@@ -8,10 +8,9 @@ import * as Reader from './reader.js'
 import type { Context, Found } from './registry.js'
 
 /** Reads the places, the color, and the paint of a mark. A field with numbers is a color scale. */
-export function optionsOf(
-  { axis, data, isUpright, own }: Found,
-  { theme }: Context,
-) {
+export function optionsOf(found: Found, context: Context) {
+  const { axis, data, isUpright, own } = found
+  const { theme } = context
   const {
     data: rows,
     fill,

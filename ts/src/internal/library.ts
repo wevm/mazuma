@@ -11,7 +11,9 @@ export class LibraryError extends Error {
   override readonly name = 'LibraryError'
 }
 
-const file = () => new URL('../image.wasm', import.meta.url)
+function file() {
+  return new URL('../image.wasm', import.meta.url)
+}
 
 /** Reads the library from the disk of Node, Bun, or Deno. A browser has none. */
 function readFile(): WebAssembly.Module | undefined {

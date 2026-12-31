@@ -3,8 +3,9 @@
 export const day = 864e5
 
 /** Cuts a time to a whole second. Fractions of doubles can lie just below one. */
-export const whole = (time: number): Date =>
-  new Date(Math.floor(time / 1000 + 1e-6) * 1000)
+export function whole(time: number): Date {
+  return new Date(Math.floor(time / 1000 + 1e-6) * 1000)
+}
 
 /**
  * Reads `2026-12-30`, or `2026-12-30T10:15:00Z` with an optional zone such as `+11:00`. The time
@@ -27,8 +28,12 @@ export function parse(text: string): number | undefined {
 }
 
 /** The standard fixes this text, such as `Wed, 30 Dec 2026 10:15:00 GMT`. */
-const monthOf = (at: Date) => at.toUTCString().slice(8, 11)
-const dayOf = (at: Date) => `${monthOf(at)} ${at.getUTCDate()}`
+function monthOf(at: Date) {
+  return at.toUTCString().slice(8, 11)
+}
+function dayOf(at: Date) {
+  return `${monthOf(at)} ${at.getUTCDate()}`
+}
 
 /** Names a moment, such as `Dec 30, 2026`. A time of the day follows when it is not midnight. */
 export function nameOf(time: number): string {

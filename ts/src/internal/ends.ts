@@ -14,10 +14,10 @@ export function rangeOf(
 }
 
 /** Returns a range that has a length. Doubles cannot tell the ticks of a tiny one apart. */
-export function widen([lo, hi]: readonly [number, number]): readonly [
-  lo: number,
-  hi: number,
-] {
+export function widen(
+  range: readonly [number, number],
+): readonly [lo: number, hi: number] {
+  const [lo, hi] = range
   if (lo > hi) return [0, 1]
   const size = Math.max(-lo, hi)
   return hi - lo > size * 1e-9
@@ -26,12 +26,17 @@ export function widen([lo, hi]: readonly [number, number]): readonly [
 }
 
 /** Returns the number of steps for a level axis. A wide chart has more. */
-export const stepsOf = (width: number): number =>
-  Numbers.clamp(Math.floor(width / 110), 2, 8)
+export function stepsOf(width: number): number {
+  return Numbers.clamp(Math.floor(width / 110), 2, 8)
+}
 
 /** Returns whether an axis runs from left to right. */
-export const isLevel = ({ tracks }: Scene, track: Track): boolean =>
-  Object.entries(tracks).some(([name, own]) => own === track && name < 'y')
+export function isLevel(scene: Scene, track: Track): boolean {
+  const { tracks } = scene
+  return Object.entries(tracks).some(
+    ([name, own]) => own === track && name < 'y',
+  )
+}
 
 /** Returns the range of the data on an axis. */
 export function dataOf(
@@ -49,8 +54,9 @@ export function dataOf(
 }
 
 /** Lets a mark leave zero out of its axis. */
-export const free = (track: Track, mark: number): unknown =>
-  (track.free ??= new Set()).add(mark)
+export function free(track: Track, mark: number): unknown {
+  return (track.free ??= new Set()).add(mark)
+}
 
 /**
  * Returns the range of an axis that measures, with zero when the marks need it. `hasZero` decides

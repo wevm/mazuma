@@ -19,7 +19,7 @@ const ways: Readonly<Record<string, Spans.Point>> = {
  * Enlarges the range around the active value with `+`, and makes it longer with `-`. An arrow
  * with Shift moves it, and `0` shows all the data. It needs the part `keys`.
  */
-export const shortcuts: Explorer.Control = (explorer) => {
+export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
   const { stage } = explorer
   Explorer.on(explorer, 'keydown', (event) => {
     const { goal } = explorer

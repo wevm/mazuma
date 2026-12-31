@@ -5,10 +5,10 @@ import type { Attributes, Letters, Scene, Type } from './types.js'
 export type { Letters, Type } from './types.js'
 
 /** Reads a table with two digits in base 36 for each letter from the space to the tilde. */
-const read =
-  (table: string): Letters =>
-  (code) =>
+function read(table: string): Letters {
+  return (code) =>
     parseInt(table.slice(code * 2 - 64, code * 2 - 62), 36) || 680
+}
 
 /**
  * Widths of San Francisco from the space to the tilde. A browser on macOS measured them at 11
@@ -37,7 +37,8 @@ function advance(letter: string, letters: Letters): number {
 }
 
 /** Returns the width of a line in pixels. */
-export function width(line: string, [size, , letters = regular]: Type): number {
+export function width(line: string, type: Type): number {
+  const [size, , letters = regular] = type
   let total = 0
   for (const letter of line) total += advance(letter, letters)
   return (total * size) / 1000
@@ -58,12 +59,14 @@ export function fit(line: string, type: Type, limit: number): string {
 }
 
 /** Returns a text with its tail. A long text loses its end, and the tail stays whole. */
-export const shorten = (
+export function shorten(
   line: string,
   tail: string,
   type: Type,
   limit: number,
-): string => fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
+): string {
+  return fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
+}
 
 /** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
 export function wrap(
@@ -85,18 +88,20 @@ export function wrap(
 }
 
 /** Turns a text around its place. */
-export const turn = (angle: number, x: number, y: number): string =>
-  `rotate(${[angle, x, y].map(px).join(' ')})`
+export function turn(angle: number, x: number, y: number): string {
+  return `rotate(${[angle, x, y].map(px).join(' ')})`
+}
 
 /** Adds a text to the picture. */
 export function write(
-  { texts }: Scene,
+  scene: Scene,
   text: string,
   x: number,
   y: number,
   type: Type,
   more: Attributes,
 ): void {
+  const { texts } = scene
   texts.push([
     'text',
     { x, y, 'font-size': type[0], ...type[3], ...more },

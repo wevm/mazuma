@@ -13,13 +13,14 @@ import * as Reader from './reader.js'
 const offsets = { center, percent, sign, wiggle, zero }
 
 /** Reads where a stack starts. Every mark knows the key, and those without a stack ignore it. */
-export const offsetOf = (own: Reader.Reader) =>
-  Reader.choice(
+export function offsetOf(own: Reader.Reader) {
+  return Reader.choice(
     own,
     'offset',
     offsets,
     'expected center, percent, sign, wiggle, or zero',
   )
+}
 
 /** Reads how the parts of one position add up. `beside` is the field that separates them. */
 export function read(own: Reader.Reader, beside?: string): Stack | undefined {

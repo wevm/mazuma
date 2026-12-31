@@ -19,19 +19,21 @@ type Edges = readonly [ahead: Piece[], back: Piece[]]
 /** A smaller distance than this one is no part of a line, in pixels. */
 const slack = 0.03
 
-const mix = (a: Point, b: Point, share: number): Point =>
-  a.map((value, i) => value + (b[i]! - value) * share)
+function mix(a: Point, b: Point, share: number): Point {
+  return a.map((value, i) => value + (b[i]! - value) * share)
+}
 
 /**
  * Follows the method of de Casteljau, with one share for each of its steps. Three equal shares
  * return a point of the curve, and other ones a control point of a part of it.
  */
-const blend = (piece: Piece, ...shares: readonly number[]): Point =>
-  shares.reduce(
+function blend(piece: Piece, ...shares: readonly number[]): Point {
+  return shares.reduce(
     (points, share) =>
       points.slice(1).map((to, i) => mix(points[i]!, to, share)),
     piece,
   )[0]!
+}
 
 /** Reads a path from lists with its numbers. */
 function read(
@@ -80,12 +82,8 @@ function find(piece: Piece, base: number, at: number): number {
 }
 
 /** Returns the pieces between the knots. A gap has none. */
-const cut = (
-  pieces: readonly Piece[],
-  base: number,
-  knots: readonly number[],
-) =>
-  knots.slice(1).map((end, i) => {
+function cut(pieces: readonly Piece[], base: number, knots: readonly number[]) {
+  return knots.slice(1).map((end, i) => {
     const middle = (knots[i]! + end) / 2
     const piece = pieces.find(
       (own) => own[0]![base]! < middle && own[3]![base]! > middle,
@@ -99,6 +97,7 @@ const cut = (
       [b, b, b],
     ].map((shares) => blend(piece, ...shares))
   })
+}
 
 type Cuts = ReturnType<typeof cut>
 
@@ -236,9 +235,17 @@ const join: Morph['join'] = (form, old, next, last) => {
 }
 
 /** Returns the pixels of the two ends of the base axis of a line. */
-const rangeOf = ({ scene: { sources } }: Side, { entries: [entry] }: Form) =>
-  (sources.find(([, , entries]) => entries.includes(entry!)) ?? sources[0]!)[0]
-    .range
+function rangeOf(side: Side, form: Form) {
+  const {
+    scene: { sources },
+  } = side
+  const {
+    entries: [entry],
+  } = form
+  return (
+    sources.find(([, , entries]) => entries.includes(entry!)) ?? sources[0]!
+  )[0].range
+}
 
 /** Cuts both lines at the knots, and pairs their pieces. */
 function divide(

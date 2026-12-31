@@ -5,19 +5,9 @@ import * as Numbers from '../internal/numbers.js'
 import * as Round from '../internal/round.js'
 import type { Paint } from '../internal/types.js'
 
-export declare namespace needle {
-  type Options = Circle.Circle & {
-    /** The values at the two ends. Without it, the scale is the sum of the first pie. */
-    readonly domain?: readonly [low: number, high: number] | undefined
-    readonly fill?: Paint | undefined
-    readonly value: number
-  }
-}
-
 /** Points from the center of a circle at a value. */
-export const needle =
-  (options: needle.Options): Mark =>
-  (scene) => {
+export function needle(options: needle.Options): Mark {
+  return (scene) => {
     const { heights } = Round.open(scene)
     const mark = heights.length
     heights.push((width) => Math.min(width, 300) * Circle.flatness(options))
@@ -63,3 +53,13 @@ export const needle =
       )
     }
   }
+}
+
+export declare namespace needle {
+  type Options = Circle.Circle & {
+    /** The values at the two ends. Without it, the scale is the sum of the first pie. */
+    readonly domain?: readonly [low: number, high: number] | undefined
+    readonly fill?: Paint | undefined
+    readonly value: number
+  }
+}

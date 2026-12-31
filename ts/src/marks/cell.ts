@@ -15,17 +15,12 @@ import type {
   Shape,
 } from '../internal/types.js'
 
-export declare namespace cell {
-  type Options = Items.Options
-}
-
 /**
  * Draws a cell for each row. `x` and `y` name its place, and `x1` with `x2` are its two ends.
  * Without a place on one axis, the cell reaches from edge to edge.
  */
-export const cell =
-  (options: cell.Options): Mark =>
-  (scene) => {
+export function cell(options: cell.Options): Mark {
+  return (scene) => {
     const { look = scene.look } = options
     scene.kind ??= 'Cell chart'
     const { across, down, isFixed, items, paint, writeLabels } = Items.read(
@@ -86,23 +81,30 @@ export const cell =
       writeLabels?.()
     }
   }
+}
+
+export declare namespace cell {
+  type Options = Items.Options
+}
 
 /** Returns the two ends of a cell. On an axis with names, it fills the space of its names. */
-function fill(
-  { scale: { isBand } }: Track.Track,
-  [from, to]: Spots.Pair,
-): Spots.Pair {
+function fill(track: Track.Track, pair: Spots.Pair): Spots.Pair {
+  const {
+    scale: { isBand },
+  } = track
+  const [from, to] = pair
   const half = isBand ? 0.5 : 0
   return [Math.min(from, to) - half, Math.max(from, to) + half]
 }
 
 function draw(
   scene: Scene,
-  { series, share }: Items.Item,
+  item: Items.Item,
   box: Rect,
   color: Paint,
   look: Look | undefined,
 ): Shape {
+  const { series, share } = item
   // Only an author adds a line around a cell. An item without a series has none.
   const pen =
     series >= 0 && look?.isOutlined ? look.edge(scene, series) : undefined

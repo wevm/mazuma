@@ -8,21 +8,6 @@ import { sizesOf } from '../internal/frame.js'
 import type { Scene } from '../internal/types.js'
 import type { Words } from '../label.js'
 import type { ArcLabel, Piece } from './arc.js'
-
-export declare namespace arcLabel {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** `true` keeps the words also around a small pie. A legend then has no other names. */
-    readonly isFixed?: boolean | undefined
-    /** The distance from the rim in pixels. @default 16 */
-    readonly offset?: number | undefined
-    /** Returns the words. Without it, the percentage stands above the name. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** The space between a circle and its words. */
 const leader = 16
 
@@ -48,9 +33,8 @@ type Spot = {
 }
 
 /** Writes words around a pie. The smallest slices lose them first when the space ends. */
-export const arcLabel =
-  (options: arcLabel.Options = {}): ArcLabel =>
-  (scene, parts, mark) => {
+export function arcLabel(options: arcLabel.Options = {}): ArcLabel {
+  return (scene, parts, mark) => {
     const { isFixed, offset = leader, text } = options
     const {
       axis: [, line],
@@ -118,6 +102,21 @@ export const arcLabel =
         )
     }
   }
+}
+
+export declare namespace arcLabel {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** `true` keeps the words also around a small pie. A legend then has no other names. */
+    readonly isFixed?: boolean | undefined
+    /** The distance from the rim in pixels. @default 16 */
+    readonly offset?: number | undefined
+    /** Returns the words. Without it, the percentage stands above the name. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}
 
 /** Returns the words as one line: the name, and then the number. */
 function shortOf(tag: Tag): Tag {
@@ -207,7 +206,10 @@ function writeSide(
   }
 }
 
-const valueOf = ({ piece }: Tag) => piece.item.value
+function valueOf(tag: Tag) {
+  const { piece } = tag
+  return piece.item.value
+}
 
 /** Leaves out the smallest slices until the words fit in a height. */
 function keepLargest(tags: readonly Tag[], room: number): readonly Tag[] {
@@ -258,13 +260,14 @@ function spotsOf(
 }
 
 /** Returns whether the line from a bend to its words comes close to the circle. */
-function cuts({
-  at,
-  bend,
-  tag: {
-    piece: { slice },
-  },
-}: Spot): boolean {
+function cuts(spot: Spot): boolean {
+  const {
+    at,
+    bend,
+    tag: {
+      piece: { slice },
+    },
+  } = spot
   if (!bend) return false
   const {
     center: [x, y],

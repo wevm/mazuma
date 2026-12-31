@@ -5,20 +5,10 @@ import * as Text from '../internal/text.js'
 import type { Words } from '../label.js'
 import { type FunnelLabel, space } from './funnel.js'
 
-export declare namespace funnelLabel {
-  type Options = {
-    /** Moves the words in pixels. */
-    readonly dx?: number | undefined
-    readonly dy?: number | undefined
-    /** Returns the words. Without it, the value stands above the name. */
-    readonly text?: ((words: Words) => string) | undefined
-  }
-}
-
 /** Writes the stages in a column. A thin line leads from a narrow stage to its words. */
-export const funnelLabel =
-  ({ dx = 0, dy = 0, text }: funnelLabel.Options = {}): FunnelLabel =>
-  (scene, parts, mark) => {
+export function funnelLabel(options: funnelLabel.Options = {}): FunnelLabel {
+  const { dx = 0, dy = 0, text } = options
+  return (scene, parts, mark) => {
     const { format = Numbers.plain } = mark
     const linesOf = (part: Round.Part) =>
       Round.linesOf(scene, part, format(part.value), mark, text)
@@ -56,3 +46,14 @@ export const funnelLabel =
       },
     }
   }
+}
+
+export declare namespace funnelLabel {
+  type Options = {
+    /** Moves the words in pixels. */
+    readonly dx?: number | undefined
+    readonly dy?: number | undefined
+    /** Returns the words. Without it, the value stands above the name. */
+    readonly text?: ((words: Words) => string) | undefined
+  }
+}

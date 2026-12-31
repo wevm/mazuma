@@ -40,14 +40,16 @@ export function find(address: string, hasPictures: boolean): Route {
   }
 }
 
-const refuse = () =>
-  new Refusal(
+function refuse() {
+  return new Refusal(
     404,
     'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
   )
+}
 
 /** Returns the payload of an address. A name that is no payload is an unknown address. */
-export function payloadOf({ name }: Route): string {
+export function payloadOf(route: Route): string {
+  const { name } = route
   if (!isPayload(name)) throw refuse()
   return name
 }

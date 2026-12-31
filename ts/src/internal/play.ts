@@ -95,11 +95,12 @@ function fewOf(scene: Scene, track: Track): readonly number[] {
  * a dense line, no reader sees the curve between two points. The parts of a stack need each point.
  */
 export function thin(
-  [base]: Source,
+  source: Source,
   runs: Runs,
   last: Runs,
   curve: Curve,
 ): Shown {
+  const [base] = source
   const [from, to] = base.range
   const most = Math.abs(to - from) * 4
   const isDense = runs.some((run) => run.length > most && !run[0]!.stack)

@@ -27,29 +27,12 @@ export type FunnelLabel = (
   /** `room` is the width that the column has. */
   readonly write: (stage: Stage, room: number) => void
 }
-
-export declare namespace funnel {
-  type Options = Round.Rows & {
-    /** Pixels between two stages. */
-    readonly gap?: number | undefined
-    /** Whether the last stage ends in a point. */
-    readonly isPointed?: boolean | undefined
-    /** Whether the first stage lies at the bottom. */
-    readonly isRising?: boolean | undefined
-    /** Writes the stages, such as `funnelLabel()`. */
-    readonly label?: FunnelLabel | undefined
-    /** The share of the plot that the widest stage fills. @default 1 */
-    readonly width?: number | undefined
-  }
-}
-
 /** The space on both sides of the words. */
 export const space = 28
 
 /** Draws one stage for each row. The share of a stage counts from the first one. */
-export const funnel =
-  (options: funnel.Options): Mark =>
-  (scene) => {
+export function funnel(options: funnel.Options): Mark {
+  return (scene) => {
     const {
       data = scene.data,
       gap,
@@ -102,7 +85,7 @@ export const funnel =
           [middle + lower / 2, y + height],
           [middle - lower / 2, y + height],
         ]
-        const d = `${straight(corners, false)}Z`
+        const d = `${straight(corners)}Z`
         const box: Rect = [
           middle - Math.max(upper, lower) / 2,
           y,
@@ -127,3 +110,19 @@ export const funnel =
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
     }
   }
+}
+
+export declare namespace funnel {
+  type Options = Round.Rows & {
+    /** Pixels between two stages. */
+    readonly gap?: number | undefined
+    /** Whether the last stage ends in a point. */
+    readonly isPointed?: boolean | undefined
+    /** Whether the first stage lies at the bottom. */
+    readonly isRising?: boolean | undefined
+    /** Writes the stages, such as `funnelLabel()`. */
+    readonly label?: FunnelLabel | undefined
+    /** The share of the plot that the widest stage fills. @default 1 */
+    readonly width?: number | undefined
+  }
+}

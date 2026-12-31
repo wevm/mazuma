@@ -26,12 +26,11 @@ export class FileError extends Error {
 }
 
 /** Gives the place in the file to a mistake that only the data shows. */
-export const placed =
-  <input extends readonly unknown[], output>(
-    path: string,
-    run: (...input: input) => output,
-  ): ((...input: input) => output) =>
-  (...input) => {
+export function placed<input extends readonly unknown[], output>(
+  path: string,
+  run: (...input: input) => output,
+): (...input: input) => output {
+  return (...input) => {
     try {
       return run(...input)
     } catch (error) {
@@ -40,6 +39,7 @@ export const placed =
         : error
     }
   }
+}
 
 /** Opens an object. An unknown key is an error, so a mistake never passes unseen. */
 export function open(value: unknown, path: string, known: string): Reader {
@@ -86,33 +86,32 @@ export function choice<value>(
 }
 
 /** Returns one of the names, as it is. */
-export const name = <const name extends string>(
+export function name<const name extends string>(
   own: Reader,
   key: string,
   names: readonly name[],
   reason?: string,
-): name | undefined => {
+): name | undefined {
   const options = Object.fromEntries(
     names.map((name) => [name, name]),
   ) as Record<string, name>
   return choice(own, key, options, reason)
 }
 
-export function flag(
-  { place, value }: Reader,
-  key: string,
-): boolean | undefined {
+export function flag(reader: Reader, key: string): boolean | undefined {
+  const { place, value } = reader
   const item = value[key]
   if (item === undefined || typeof item === 'boolean') return item
   throw new FileError(place(key), 'expected true or false')
 }
 
 export function number(
-  { place, value }: Reader,
+  reader: Reader,
   key: string,
   least: number,
   most: number,
 ): number | undefined {
+  const { place, value } = reader
   const item = value[key]
   if (
     item === undefined ||
@@ -127,9 +126,10 @@ export function number(
 
 /** Returns the items of a list. */
 export function list(
-  { place, value }: Reader,
+  reader: Reader,
   key: string,
 ): readonly unknown[] | undefined {
+  const { place, value } = reader
   const item = value[key]
   if (item === undefined || Array.isArray(item)) return item
   throw new FileError(place(key), 'expected a list')
@@ -153,10 +153,8 @@ export function pair(
   throw new FileError(own.place(key), reason)
 }
 
-export function text(
-  { place, value }: Reader,
-  key: string,
-): string | undefined {
+export function text(reader: Reader, key: string): string | undefined {
+  const { place, value } = reader
   const item = value[key]
   if (item === undefined || typeof item === 'string') return item
   throw new FileError(place(key), 'expected text')

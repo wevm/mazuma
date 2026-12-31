@@ -67,50 +67,60 @@ export type Zooming<brush extends Placer = Placer> = Zoom & {
 }
 
 /** Returns what the function `zoom` left in a scene. */
-export const zoomingOf = <brush extends Placer>({
-  zoom,
-}: Scene): Zooming<brush> | undefined => zoom as Zooming<brush> | undefined
+export function zoomingOf<brush extends Placer>(
+  scene: Scene,
+): Zooming<brush> | undefined {
+  const { zoom } = scene
+  return zoom as Zooming<brush> | undefined
+}
 
-const isLevel = (name: string) => name < 'y'
+function isLevel(name: string) {
+  return name < 'y'
+}
 
 /** Returns whether a part of a span lies on an axis. */
-const isSeen = ({ cut, hi, lo }: Track, from: number, to: number) =>
-  !cut || (Math.max(from, to) >= lo && Math.min(from, to) <= hi)
+function isSeen(track: Track, from: number, to: number) {
+  const { cut, hi, lo } = track
+  return !cut || (Math.max(from, to) >= lo && Math.min(from, to) <= hi)
+}
 
 /** Returns whether an axis shows a part of an item. */
-function holds(track: Track, [from, to]: Pair, isCell: boolean): boolean {
+function holds(track: Track, pair: Pair, isCell: boolean): boolean {
+  const [from, to] = pair
   // A cell fills the space of its names. One that only touches the edge is not visible.
   const half = isCell ? (track.scale.isBand ? 0.5 : 0) - 1e-9 : 0
   return isSeen(track, Math.min(from, to) - half, Math.max(from, to) + half)
 }
 
 /** Returns axes that show a range. */
-export const withFrame = (
+export function withFrame(
   options: Options,
   axes: Axes,
   view: View = {},
   kept?: Play.Kept,
-): Axes => ({
-  ...axes,
-  frame(scene, heading) {
-    const { player } = view
-    // Each drawing of the application starts with nothing, and its frames share the rest.
-    const own = kept ?? {}
-    if (!player) Object.assign(own, { chart: heading, title: scene.title })
-    const chart = own.chart!
-    const show: Zooming['show'] = (next) => ({
-      ...chart,
-      axes: withFrame(options, axes, next, own),
-      ...(next.player && { marks: [silent] }),
-    })
-    const draw = (scene: Scene) =>
-      frame(scene, chart, options, axes, view, show)
-    return player ? player.play(own, scene, chart, draw) : draw(scene)
-  },
-})
+): Axes {
+  return {
+    ...axes,
+    frame(scene, heading) {
+      const { player } = view
+      // Each drawing of the application starts with nothing, and its frames share the rest.
+      const own = kept ?? {}
+      if (!player) Object.assign(own, { chart: heading, title: scene.title })
+      const chart = own.chart!
+      const show: Zooming['show'] = (next) => ({
+        ...chart,
+        axes: withFrame(options, axes, next, own),
+        ...(next.player && { marks: [silent] }),
+      })
+      const draw = (scene: Scene) =>
+        frame(scene, chart, options, axes, view, show)
+      return player ? player.play(own, scene, chart, draw) : draw(scene)
+    },
+  }
+}
 
 /** Takes the place of the marks in a frame. The player calls the marks of the application. */
-const silent = (scene: Scene) => {
+function silent(scene: Scene) {
   scene.kind = ''
   return () => {}
 }
@@ -185,9 +195,10 @@ function frame(
 /** Finds the axes that zoom, with their ranges. */
 function zoomedOf(
   scene: Scene,
-  { axis, range: preset, snap }: Options,
-  range = preset,
+  options: Options,
+  range = options.range,
 ): readonly Zoomed[] {
+  const { axis, snap } = options
   const {
     sources: [main],
     tracks,
@@ -213,13 +224,14 @@ function zoomedOf(
 type Ends = readonly [Bound, Bound]
 
 /** Returns the two ends of a range for an axis. */
-export const endsOf = (
+export function endsOf(
   range: Range | null | undefined,
   name: string,
-): Ends | undefined =>
-  Array.isArray(range)
+): Ends | undefined {
+  return Array.isArray(range)
     ? (range as Ends)
     : (range as { x?: Ends } | undefined)?.[name[0] as 'x']
+}
 
 /** Returns the shortest range of an axis. A line needs two names, and a bar stands alone. */
 function leastOf(scene: Scene, track: Track, snap?: boolean): number {
@@ -234,10 +246,11 @@ function leastOf(scene: Scene, track: Track, snap?: boolean): number {
 /** Returns the part of a range that the axis has. A range beside the data changes nothing. */
 export function settle(
   scene: Scene,
-  { full, least, track }: Omit<Zoomed, 'range'>,
+  zoomed: Omit<Zoomed, 'range'>,
   snap?: boolean,
   wanted?: Ends,
 ): Pair {
+  const { full, least, track } = zoomed
   if (!wanted) return full
   const [first, last] = full
   const ends = wanted.map((edge, i) => find(track, edge) ?? full[i]!)
@@ -271,11 +284,8 @@ function find(track: Track, edge: Bound): number | undefined {
 }
 
 /** Returns the row that is nearest to a value. The first one of two equal distances wins. */
-export function nearest(
-  { sources }: Scene,
-  track: Track,
-  value: number,
-): number {
+export function nearest(scene: Scene, track: Track, value: number): number {
+  const { sources } = scene
   if (track.scale.isBand) return Math.round(value)
   const own = sources.flatMap(([base, , entries, positions]) =>
     base === track ? (positions ?? entries.map(({ at }) => at)) : [],
@@ -289,7 +299,8 @@ export function nearest(
 }
 
 /** Moves one axis to its range. Every other axis of its direction shows the same share. */
-function cut(scene: Scene, { full, name, range, track }: Zoomed): void {
+function cut(scene: Scene, zoomed: Zoomed): void {
+  const { full, name, range, track } = zoomed
   if (range === full) return
   const { lo: from, hi: to } = track
   // Bars need half of a position on each side, and lines need none.
@@ -326,11 +337,13 @@ function cut(scene: Scene, { full, name, range, track }: Zoomed): void {
 }
 
 /** Moves a value back from the space of `bend`. */
-export const straighten = (track: Track, value: number): number =>
-  track.straighten?.(value) ?? value
+export function straighten(track: Track, value: number): number {
+  return track.straighten?.(value) ?? value
+}
 
 /** Gives an axis new ends, and labels between them. */
-function renew(scene: Scene, track: Track, [lo, hi]: Pair): void {
+function renew(scene: Scene, track: Track, pair: Pair): void {
+  const [lo, hi] = pair
   const { few, labels, names, scale } = track
   if (scale.isBand) {
     const all = [...names.keys()]
@@ -407,13 +420,14 @@ function refit(
   return goals
 }
 
-const pointsOf = (spots: readonly Spot[], track: Track) =>
-  spots
+function pointsOf(spots: readonly Spot[], track: Track) {
+  return spots
     .flatMap(([across, down, x, y]) => [
       ...(across === track ? x : []),
       ...(down === track ? y : []),
     ])
     .filter(Number.isFinite)
+}
 
 /**
  * Returns the ends of the visible values of one mark. A line counts where it crosses the edge of
@@ -456,11 +470,12 @@ function seen(source: Source, snap: boolean): readonly [] | Pair {
 
 /** Returns the part of a run that the plot shows, with the neighbors that shape a curve. */
 function trim(
-  [base]: Source,
+  source: Source,
   run: readonly Entry[],
   curve: Curve | undefined,
   snap: boolean,
 ): readonly Entry[] {
+  const [base] = source
   const { cut, hi, lo, scale } = base
   if (!cut) return run
   // The names outside a snapped range are not there, so no line leads to them.
@@ -506,7 +521,10 @@ function place(
  * Lets a frame leave out names by a power of two. Each step then keeps the labels of the next one,
  * so no label changes its place. A frame reads the step from the space of one name.
  */
-function space({ theme: { sizes } }: Scene, name: string, track: Track): void {
+function space(scene: Scene, name: string, track: Track): void {
+  const {
+    theme: { sizes },
+  } = scene
   const type = sizes?.axis ?? ([11, 13] as const)
   const { labels } = track
   const band = Track_.bandOf(track)
@@ -520,9 +538,9 @@ function space({ theme: { sizes } }: Scene, name: string, track: Track): void {
 }
 
 /** Returns a test for the values in the plot. The frame removed the box of a bar beside it. */
-const isShown =
-  ({ isLevel, plot }: Scene, base: Track) =>
-  (entry: Entry): boolean => {
+function isShown(scene: Scene, base: Track) {
+  const { isLevel, plot } = scene
+  return (entry: Entry): boolean => {
     const { at, box, kind, slot } = entry
     // Only a dot or a cell in the plot has a shape, and its mark leaves out the others.
     if (!base.cut || kind) return true
@@ -531,3 +549,4 @@ const isShown =
     const px = Track_.px(base, at) - plot[way]
     return px >= -0.01 && px <= plot[way + 2]! + 0.01
   }
+}

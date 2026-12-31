@@ -17,39 +17,6 @@ import type {
   Texture,
 } from './internal/types.js'
 
-export declare namespace look {
-  type Options = {
-    /** Whether a pale bar fills the plot behind each bar. */
-    readonly background?: boolean | undefined
-    /** `true` takes the dash of the rules, and `false` makes a line solid. */
-    readonly dash?: Dash | boolean | undefined
-    /** The ends of a line and of its dashes. @default 'round' */
-    readonly ends?: 'flat' | 'round' | undefined
-    /** The opacity of the inside of a shape, from 0 to 1. */
-    readonly fillOpacity?: number | undefined
-    /** The distance between bars side by side in pixels. */
-    readonly gap?: number | undefined
-    /** The shortest length of a bar in pixels. A value of zero has no bar. */
-    readonly minLength?: number | undefined
-    /** The opacity of the whole mark, from 0 to 1. */
-    readonly opacity?: number | undefined
-    /** The corners at the end of a bar in pixels. */
-    readonly radius?: number | undefined
-    /** The width of one bar in pixels. */
-    readonly size?: number | undefined
-    /** The color of the line around a shape. */
-    readonly stroke?: Paint | undefined
-    readonly strokeWidth?: number | undefined
-    /**
-     * Fills bars and areas, such as `gradient({ stops })` or `pattern(dots)`. A line takes a
-     * gradient alone.
-     */
-    readonly texture?: Texture | undefined
-    /** The share of a position that its bars fill, from 0 to 1. */
-    readonly width?: number | undefined
-  }
-}
-
 /** Changes how a mark looks, such as `look({ opacity: 0.5 })`. Its color is `fill` of the mark. */
 export function look(options: look.Options = {}): Look {
   const { dash, fillOpacity, opacity = 1, stroke, strokeWidth } = options
@@ -133,11 +100,42 @@ export function look(options: look.Options = {}): Look {
   return self
 }
 
+export declare namespace look {
+  type Options = {
+    /** Whether a pale bar fills the plot behind each bar. */
+    readonly background?: boolean | undefined
+    /** `true` takes the dash of the rules, and `false` makes a line solid. */
+    readonly dash?: Dash | boolean | undefined
+    /** The ends of a line and of its dashes. @default 'round' */
+    readonly ends?: 'flat' | 'round' | undefined
+    /** The opacity of the inside of a shape, from 0 to 1. */
+    readonly fillOpacity?: number | undefined
+    /** The distance between bars side by side in pixels. */
+    readonly gap?: number | undefined
+    /** The shortest length of a bar in pixels. A value of zero has no bar. */
+    readonly minLength?: number | undefined
+    /** The opacity of the whole mark, from 0 to 1. */
+    readonly opacity?: number | undefined
+    /** The corners at the end of a bar in pixels. */
+    readonly radius?: number | undefined
+    /** The width of one bar in pixels. */
+    readonly size?: number | undefined
+    /** The color of the line around a shape. */
+    readonly stroke?: Paint | undefined
+    readonly strokeWidth?: number | undefined
+    /**
+     * Fills bars and areas, such as `gradient({ stops })` or `pattern(dots)`. A line takes a
+     * gradient alone.
+     */
+    readonly texture?: Texture | undefined
+    /** The share of a position that its bars fill, from 0 to 1. */
+    readonly width?: number | undefined
+  }
+}
+
 /** Returns the pattern that the theme gives the color of a series. */
-function patternOf(
-  { names, series, theme }: Scene,
-  own: number,
-): Texture | undefined {
+function patternOf(scene: Scene, own: number): Texture | undefined {
+  const { names, series, theme } = scene
   // The key of a color that the author fixed starts with the color, and it has no pattern.
   if ([...names.keys()][own]!.startsWith('#')) return undefined
   return theme.sizes?.patterns?.[
@@ -187,11 +185,14 @@ function paintArea(
 }
 
 function paintDot(
-  { theme: { background, sizes } }: Scene,
+  scene: Scene,
   paint: Paint,
   diameter: number,
   options: look.Options,
 ): Attributes {
+  const {
+    theme: { background, sizes },
+  } = scene
   const { fillOpacity, opacity = 1, stroke, strokeWidth = 1 } = options
   const { edge = 1, hollow } = sizes?.dot ?? {}
   const own = veil(paint, opacity)
@@ -226,10 +227,13 @@ function fadeOut(scene: Scene, near: Paint, share: number): string {
 
 /** Returns the width of a bar, the gap beside it, and half of the gap between parts of a stack. */
 function divide(
-  { theme: { sizes } }: Scene,
+  scene: Scene,
   base: Track.Track,
   options: look.Options,
 ): readonly [width: number, gap: number, apart: number] {
+  const {
+    theme: { sizes },
+  } = scene
   const {
     groupGap = 2,
     groupShare = 0.76,
@@ -312,20 +316,23 @@ function drawBars(
 
 /** Returns the round ends of a bar. An inner part of a stack has none. */
 function roundsOf(
-  { from, isRange, to }: Entry,
+  entry: Entry,
   isOuter: boolean,
 ): readonly [start: boolean, end: boolean] {
+  const { from, isRange, to } = entry
   if (isRange) return [true, true]
   return [isOuter && to < from, isOuter && to >= from]
 }
 
 /** Writes a bar as a path. */
 function outline(
-  [x, y, wide, high]: Rect,
-  [start, end]: readonly [boolean, boolean],
+  box: Rect,
+  rounds: readonly [boolean, boolean],
   radius: number,
   isLevel: boolean,
 ): string {
+  const [x, y, wide, high] = box
+  const [start, end] = rounds
   const room = isLevel ? wide : high
   const r = Math.min(radius, start && end ? room / 2 : room)
   const [right, low] = [x + wide, y + high]

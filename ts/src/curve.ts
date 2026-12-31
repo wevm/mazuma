@@ -19,23 +19,27 @@ export type Curve = {
 }
 
 /** Writes a command with its points. */
-export const write = (command: string, ...points: readonly Point[]) =>
-  command + points.flat().map(Numbers.px).join(' ')
+export function write(command: string, ...points: readonly Point[]): string {
+  return command + points.flat().map(Numbers.px).join(' ')
+}
 
 /** Joins the points with straight lines. */
-export const straight: Curve = (points) =>
-  points.map((point, i) => write(i ? 'L' : 'M', point)).join('')
+export function straight(points: readonly Point[]): string {
+  return points.map((point, i) => write(i ? 'L' : 'M', point)).join('')
+}
 
 /** Two points at one position have no slope. */
-const ratio = (over: number, under: number) => under && over / under
+function ratio(over: number, under: number) {
+  return under && over / under
+}
 
 /**
  * Draws a smooth line that never passes a peak or a valley of the data. See Steffen, "A Simple
  * Method for Monotonic Interpolation in One Dimension", 1990.
  */
-export const monotone: Curve = (points, isUpright) => {
+export function monotone(points: readonly Point[], isUpright: boolean): string {
   // Two points have no bend.
-  if (!points[2]) return straight(points, isUpright)
+  if (!points[2]) return straight(points)
   // A curve that runs down the plot is a level curve on its side.
   const turn = ([x, y]: Point): Point => (isUpright ? [y, x] : [x, y])
   const level = points.map(turn)
@@ -70,13 +74,15 @@ export const monotone: Curve = (points, isUpright) => {
 }
 
 /** Returns the point at a share of the way between two others. */
-export const between = (from: Point, to: Point, share: number): Point => [
-  from[0] + (to[0] - from[0]) * share,
-  from[1] + (to[1] - from[1]) * share,
-]
+export function between(from: Point, to: Point, share: number): Point {
+  return [
+    from[0] + (to[0] - from[0]) * share,
+    from[1] + (to[1] - from[1]) * share,
+  ]
+}
 
 /** Draws steps. `share` is the place of each step between two points. */
-const stepAt = (share: number): Curve => {
+function stepAt(share: number): Curve {
   const ends: Curve['ends'] = (points, isUpright) => [
     points[0]!,
     ...points.slice(1).flatMap((to, i): readonly Point[] => {
@@ -96,7 +102,7 @@ const stepAt = (share: number): Curve => {
   ]
   return Object.assign(
     (points: readonly Point[], isUpright: boolean) =>
-      straight(ends(points, isUpright), isUpright),
+      straight(ends(points, isUpright)),
     { ends },
   )
 }

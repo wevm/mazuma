@@ -15,18 +15,9 @@ export type SunburstLabel = (
   options: sunburst.Options,
 ) => void
 
-export declare namespace sunburst {
-  type Options = Tree.Options &
-    Circle.Circle & {
-      /** Writes the nodes, such as `sunburstLabel()`. */
-      readonly label?: SunburstLabel | undefined
-    }
-}
-
 /** Draws one ring for each level. A node lies in the angle of its parent. */
-export const sunburst =
-  (options: sunburst.Options): Mark =>
-  (scene) => {
+export function sunburst(options: sunburst.Options): Mark {
+  return (scene) => {
     const nodes = Tree.read(scene, options, 'Sunburst chart', true)
     const disc = scene.disc!
     const mark = disc.heights.length
@@ -109,6 +100,15 @@ export const sunburst =
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
     }
   }
+}
+
+export declare namespace sunburst {
+  type Options = Tree.Options &
+    Circle.Circle & {
+      /** Writes the nodes, such as `sunburstLabel()`. */
+      readonly label?: SunburstLabel | undefined
+    }
+}
 
 /** Returns a slice in a shade of its series. A texture keeps its form in every shade. */
 function paint(

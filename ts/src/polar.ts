@@ -9,24 +9,6 @@ import * as Round from './internal/round.js'
 import * as Text from './internal/text.js'
 import type { Attributes, Frame, Rect, Scene, Track } from './internal/types.js'
 import * as Wheel from './internal/wheel.js'
-
-export declare namespace polar {
-  type Options = Circle.Circle &
-    axes.Space & {
-      /**
-       * The axis that runs around the circle: `x` for a radar or a rose, `y` for rings.
-       * @default 'x'
-       */
-      readonly angle?: 'x' | 'y' | undefined
-      /** Whether a reader points at one value, and not at each one of an angle or of a ring. */
-      readonly isSingle?: boolean | undefined
-      /** Whether `x` holds the values. Without it, `y` does. */
-      readonly isLevel?: boolean | undefined
-      /** The angle of the values on the radius. Without it, they stand at the start. */
-      readonly labelAngle?: number | undefined
-    }
-}
-
 /** The space between the rim and the names around it. */
 const rim = 9
 
@@ -107,16 +89,36 @@ export function polar(
   } as Axes
 }
 
+export declare namespace polar {
+  type Options = Circle.Circle &
+    axes.Space & {
+      /**
+       * The axis that runs around the circle: `x` for a radar or a rose, `y` for rings.
+       * @default 'x'
+       */
+      readonly angle?: 'x' | 'y' | undefined
+      /** Whether a reader points at one value, and not at each one of an angle or of a ring. */
+      readonly isSingle?: boolean | undefined
+      /** Whether `x` holds the values. Without it, `y` does. */
+      readonly isLevel?: boolean | undefined
+      /** The angle of the values on the radius. Without it, they stand at the start. */
+      readonly labelAngle?: number | undefined
+    }
+}
+
 /** Returns one sentence that says what the chart holds. */
-const titleOf = (
-  { series }: Scene,
+function titleOf(
+  scene: Scene,
   title: string | undefined,
   kind: string,
-): string =>
-  `${title ? `${title}, ${kind.toLowerCase()}` : kind} with ${series.length} series`
+): string {
+  const { series } = scene
+  return `${title ? `${title}, ${kind.toLowerCase()}` : kind} with ${series.length} series`
+}
 
 /** Returns the plot without the space of the names around the rim. */
-function areaOf(scene: Scene, { hidden, labels }: Track, plot: Rect): Rect {
+function areaOf(scene: Scene, track: Track, plot: Rect): Rect {
+  const { hidden, labels } = track
   if (hidden) return plot
   const { axis } = sizesOf(scene)
   const [x, y, width, height] = plot

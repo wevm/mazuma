@@ -8,9 +8,8 @@ import type { ColorScale } from './internal/types.js'
  * Colors cells and dots by the numbers of a field. The smallest number is almost as pale as the
  * card, and the largest one has the whole color of the series. A row without a number is gray.
  */
-export const colorScale =
-  (field: string): ColorScale =>
-  (rows) => {
+export function colorScale(field: string): ColorScale {
+  return (rows) => {
     const numbers = rows
       .map((row) => row[field])
       .filter(Number.isFinite) as number[]
@@ -32,3 +31,4 @@ export const colorScale =
       },
     }
   }
+}

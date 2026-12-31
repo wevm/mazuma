@@ -8,5 +8,6 @@ import * as Markup from './internal/markup.js'
  * follow the property `color-scheme` of the page. When `width` of the chart is the width of its
  * element, the browser keeps the picture. With another width, it draws the chart once more.
  */
-export const renderHtml = (chart: Chart): string =>
-  Markup.write(place(chart, chart.width ?? 640))
+export function renderHtml(chart: Chart): string {
+  return Markup.write(place(chart, chart.width ?? 640))
+}

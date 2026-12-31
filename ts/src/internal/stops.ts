@@ -11,7 +11,7 @@ export type Formats = readonly (Numbers.Format | undefined)[]
 /** Compares two values of one position, as in `Array.sort`. */
 export type Order = (a: Named, b: Named) => number
 
-type Named = { readonly name: string; readonly value: number }
+export type Named = { readonly name: string; readonly value: number }
 
 /** Moves the values of the other axes to the axis of one mark. */
 export type Join = {
@@ -51,13 +51,23 @@ export type Found = {
 }
 
 /** Returns whether a mark has bars. The other marks keep a list of positions. */
-export const hasBars = ([, , , positions]: Source): boolean => !positions
+export function hasBars(source: Source): boolean {
+  const [, , , positions] = source
+  return !positions
+}
 
 /** Returns whether bars alone hold the data. A veil then covers the bars at other positions. */
-export const isVeiled = ({ sources }: Scene): boolean => sources.every(hasBars)
+export function isVeiled(scene: Scene): boolean {
+  const { sources } = scene
+  return sources.every(hasBars)
+}
 
 /** Returns the plot with the labels of its values. A veil then never cuts a label. */
-export function veilOf({ plot: [x, y, width, height], texts }: Scene): Rect {
+export function veilOf(scene: Scene): Rect {
+  const {
+    plot: [x, y, width, height],
+    texts,
+  } = scene
   let [left, top, right, low] = [x, y, x + width, y + height]
   for (const text of texts) {
     if (!text[4]) continue
@@ -79,11 +89,16 @@ export function wordOf(track: Track.Track, at: number): string {
 }
 
 /** Returns whether an axis runs from top to bottom. Two marks with dots can have two directions. */
-export const isUpright = ({ tracks }: Scene, track?: Track.Track): boolean =>
-  Object.keys(tracks).some((name) => tracks[name] === track && name >= 'y')
+export function isUpright(scene: Scene, track?: Track.Track): boolean {
+  const { tracks } = scene
+  return Object.keys(tracks).some(
+    (name) => tracks[name] === track && name >= 'y',
+  )
+}
 
 /** Returns the marks with data in their order. A dot joins the scene when it is drawn. */
-function sourcesOf({ sources }: Scene): readonly Source[] {
+function sourcesOf(scene: Scene): readonly Source[] {
+  const { sources } = scene
   const rankOf = (source: Source) => {
     const [first] = source[6] ?? source[2]
     return first?.kind ? first.mark! - 0.5 : sources.indexOf(source)
@@ -183,15 +198,20 @@ function find(
 }
 
 /** Returns the axis with the positions. The first mark decides, or the author. */
-export const baseOf = (
+export function baseOf(
   scene: Scene,
-  { join }: Options,
-): Track.Track | undefined =>
-  join ? scene.tracks[join.axis] : sourcesOf(scene)[0]?.[0]
+  options: Options,
+): Track.Track | undefined {
+  const { join } = options
+  return join ? scene.tracks[join.axis] : sourcesOf(scene)[0]?.[0]
+}
 
 /** Returns every value in the plot, in the order of the marks. */
-export const list = (scene: Scene, formats: Formats = []): readonly Found[] =>
-  sourcesOf(scene).flatMap((source, i) => find(scene, source, formats[i]))
+export function list(scene: Scene, formats: Formats = []): readonly Found[] {
+  return sourcesOf(scene).flatMap((source, i) =>
+    find(scene, source, formats[i]),
+  )
+}
 
 /** Joins the values at one position, and sorts the positions. Two axes meet at one pixel. */
 export function stopsOf(scene: Scene, options: Options = {}): readonly Stop[] {

@@ -58,10 +58,6 @@ const parts: readonly Registration[] = [
 const least = 40
 const most = 4096
 
-export declare namespace fromJson {
-  export { Options }
-}
-
 /**
  * Reads a chart file, and picks the parts that it needs. The columns of the data decide between
  * names, numbers, and dates, unless the file states the type of an axis. `options` holds the
@@ -161,6 +157,10 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
     ? Axes.withFrame(chart, axes, margin, isLevel)
     : chart
   return extend(framed, context)
+}
+
+export declare namespace fromJson {
+  export { Options }
 }
 
 /** Opens the file. An unknown key is an error. */

@@ -55,9 +55,8 @@ function select(
   return [area, ranges]
 }
 
-const drags =
-  (isPan: boolean): Explorer.Control =>
-  (explorer) => {
+function drags(isPan: boolean): Explorer.Control {
+  return (explorer) => {
     const {
       layer,
       stage: { root },
@@ -137,6 +136,7 @@ const drags =
       box.style.borderColor = Explorer.colorOf(quiet)
     }
   }
+}
 
 /** Enlarges the area of a drag. With Shift, the drag moves the range. */
 export const drag: Explorer.Control = /*#__PURE__*/ drags(false)

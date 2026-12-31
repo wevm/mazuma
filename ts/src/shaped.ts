@@ -9,11 +9,11 @@ import type { Shape } from './internal/types.js'
  * stays. The library writes every text in a safe form. During a motion, the function runs for each
  * frame, and `motion` has the share of the way.
  */
-export const shaped = (
+export function shaped(
   mark: Mark,
   by: (drawn: Drawn) => Shape | readonly Shape[] | undefined,
-): Mark =>
-  each(
+): Mark {
+  return each(
     mark,
     (drawn) => {
       const own = by(drawn)
@@ -25,3 +25,4 @@ export const shaped = (
     },
     true,
   )
+}

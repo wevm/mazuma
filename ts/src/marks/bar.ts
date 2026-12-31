@@ -9,22 +9,9 @@ import type { Label } from '../label.js'
 import { band } from '../scales/band.js'
 import type { Stack } from '../stack.js'
 
-export declare namespace bar {
-  type Options = Entries.Options & {
-    /** Writes the values, such as `label()`. */
-    readonly label?: Label | undefined
-    /**
-     * How the parts of one position add up, such as `together`. Without it, the values of `fill`
-     * stack, and the fields of a list stand beside each other.
-     */
-    readonly stack?: Stack | undefined
-  }
-}
-
 /** Draws one bar for each value. */
-export const bar =
-  (options: bar.Options): Mark =>
-  (scene) => {
+export function bar(options: bar.Options): Mark {
+  return (scene) => {
     const { label, look = scene.look, stack } = options
     const { lasts, sources } = scene
     scene.frame ??= upright
@@ -56,12 +43,24 @@ export const bar =
       writeLabels?.()
     }
   }
+}
+
+export declare namespace bar {
+  type Options = Entries.Options & {
+    /** Writes the values, such as `label()`. */
+    readonly label?: Label | undefined
+    /**
+     * How the parts of one position add up, such as `together`. Without it, the values of `fill`
+     * stack, and the fields of a list stand beside each other.
+     */
+    readonly stack?: Stack | undefined
+  }
+}
 
 /** Draws the bars with the look of the default theme. `look.bars` does the same with options. */
-function draw(
-  { isLevel, series, shapes }: Scene,
-  [base, values, entries]: Source,
-): void {
+function draw(scene: Scene, source: Source): void {
+  const [base, values, entries] = source
+  const { isLevel, series, shapes } = scene
   const count = base.slots.size
   const inner = Track.bandOf(base) * (count > 1 ? 0.76 : 0.68)
   const gap = inner / count > 6 ? 2 : 0

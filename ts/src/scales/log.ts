@@ -37,8 +37,9 @@ function log10(value: number): number {
   return rest + (whole - sum + part) + sum
 }
 
-const decadesOf = (lo: number, hi: number) =>
-  [Math.floor(log10(lo) + 1e-9), Math.ceil(log10(hi) - 1e-9)] as const
+function decadesOf(lo: number, hi: number) {
+  return [Math.floor(log10(lo) + 1e-9), Math.ceil(log10(hi) - 1e-9)] as const
+}
 
 /** A value of zero has no logarithm. It lies far below every axis. */
 const bend: Bend = (value) => (value > 0 ? log10(value) : -1e4)

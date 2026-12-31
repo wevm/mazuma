@@ -64,9 +64,10 @@ export const wiggle: Offset = {
 }
 
 /** Returns the stacks of a chart. Each one holds a pile for each position of its base axis. */
-function stacksOf({
-  sources,
-}: Scene): readonly (readonly [key: string, piles: Entry[][]])[] {
+function stacksOf(
+  scene: Scene,
+): readonly (readonly [key: string, piles: Entry[][]])[] {
+  const { sources } = scene
   const stacks = new Map<string, Map<number, Entry[]>>()
   const bases = [...new Set(sources.map(([base]) => base))]
   /** The positions of each base axis, in the order of their first use. */
@@ -91,7 +92,8 @@ function stacksOf({
 }
 
 /** Gives a missing part of a connected stack no height. The parts above it stay in one piece. */
-function fillGaps({ sources }: Scene): void {
+function fillGaps(scene: Scene): void {
+  const { sources } = scene
   const keysOf = ([base, , entries]: Source) => {
     const names = [...base.slots.keys()]
     const at = sources.findIndex(([own]) => own === base)
@@ -152,19 +154,6 @@ function restack(scene: Scene): void {
   }
 }
 
-export declare namespace stack {
-  type Options = {
-    /** A field that places the values beside each other. */
-    readonly beside?: string | undefined
-    /** `false` places every series beside the others. */
-    readonly isStacked?: boolean | undefined
-    /** Marks with one name share a stack. */
-    readonly name?: string | undefined
-    /** How the parts add up. @default sign */
-    readonly offset?: Offset | undefined
-  }
-}
-
 /** Describes a stack, such as `stack({ offset: percent })`. */
 export function stack(options: stack.Options = {}): Stack {
   const { beside, isStacked = true, name, offset = sign } = options
@@ -184,13 +173,27 @@ export function stack(options: stack.Options = {}): Stack {
   }
 }
 
+export declare namespace stack {
+  type Options = {
+    /** A field that places the values beside each other. */
+    readonly beside?: string | undefined
+    /** `false` places every series beside the others. */
+    readonly isStacked?: boolean | undefined
+    /** Marks with one name share a stack. */
+    readonly name?: string | undefined
+    /** How the parts add up. @default sign */
+    readonly offset?: Offset | undefined
+  }
+}
+
 /** Remembers the offset of a mark, and stacks the chart with it. */
 function settle(
   scene: Scene,
-  [base, values, entries]: Source,
+  source: Source,
   offset: Offset,
   name: string | undefined,
 ): void {
+  const [base, values, entries] = source
   const { sources } = scene
   const mark = sources.length
   const at = [...new Set(sources.map(([own]) => own))].indexOf(base)

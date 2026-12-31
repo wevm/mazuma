@@ -12,6 +12,17 @@ import type { Attributes, Entry } from '../internal/types.js'
 import * as Wheel from '../internal/wheel.js'
 import { stack } from '../stack.js'
 
+/** Draws one line for each series of a chart with `axes: polar()`. */
+export function polarLine(options: polarLine.Options): Mark {
+  return (scene) => {
+    const known = scene.series.length
+    const draw = loops(options, false)(scene)
+    for (const [i, series] of scene.series.entries())
+      if (i >= known) series.symbol ??= symbolOf(i)
+    return draw
+  }
+}
+
 export declare namespace polarLine {
   type Options = Omit<Lines.Options, 'curve' | 'label' | 'points'> & {
     /** Writes the values in a panel. Without it, they have the format of their axis. */
@@ -21,6 +32,12 @@ export declare namespace polarLine {
   }
 }
 
+/** Fills the inside of each line, or the space between two of them in a stack. */
+export function polarArea(options: polarArea.Options): Mark {
+  const { line = true, ...rest } = options
+  return loops({ ...rest, stack: rest.stack ?? stack() }, true, line)
+}
+
 export declare namespace polarArea {
   type Options = polarLine.Options & {
     /** Whether the area has a line at its edge. @default true */
@@ -28,31 +45,16 @@ export declare namespace polarArea {
   }
 }
 
-/** Draws one line for each series of a chart with `axes: polar()`. */
-export const polarLine =
-  (options: polarLine.Options): Mark =>
-  (scene) => {
-    const known = scene.series.length
-    const draw = loops(options, false)(scene)
-    for (const [i, series] of scene.series.entries())
-      if (i >= known) series.symbol ??= symbolOf(i)
-    return draw
-  }
-
-/** Fills the inside of each line, or the space between two of them in a stack. */
-export const polarArea = ({
-  line = true,
-  ...options
-}: polarArea.Options): Mark =>
-  loops({ ...options, stack: options.stack ?? stack() }, true, line)
-
 /** The most values of a line that show a point each. */
 const pointsMax = 24
 
 /** Draws the lines and the areas of a mark, one loop for each series. */
-const loops =
-  (options: polarLine.Options, isArea: boolean, hasEdge = true): Mark =>
-  (scene) => {
+function loops(
+  options: polarLine.Options,
+  isArea: boolean,
+  hasEdge = true,
+): Mark {
+  return (scene) => {
     const disc = Round.open(scene)
     const [source, groupsOf] = Lines.read(scene, options, isArea)
     if (options.format) disc.formats.set(source, options.format)
@@ -100,10 +102,9 @@ const loops =
               ([x, y]) => x === lows[0]![0] && y === lows[0]![1],
             )
             // The base of a loop turns the other way, so that the middle stays open.
-            const back = straight(lows, false)
-            if (end)
-              return `${straight(run, false)}Z${isPoint ? '' : `${back}Z`}`
-            return `${straight(run, false)}${back.replace('M', 'L')}Z`
+            const back = straight(lows)
+            if (end) return `${straight(run)}Z${isPoint ? '' : `${back}Z`}`
+            return `${straight(run)}${back.replace('M', 'L')}Z`
           })
           const plain = isStacked
             ? { 'stroke-width': 1, stroke: background, fill }
@@ -112,7 +113,7 @@ const loops =
           add(inside.join(''), style)
         }
         if (hasEdge) {
-          const d = tops.map((run) => straight(run, false) + end).join('')
+          const d = tops.map((run) => straight(run) + end).join('')
           // The edge of an area has one color, and a gradient crosses the box of a line.
           const box = isArea ? undefined : tops.flat()
           add(d, Lines.penOf(scene, options, series, box))
@@ -132,3 +133,4 @@ const loops =
       Around.answer(scene)
     }
   }
+}

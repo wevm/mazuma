@@ -37,12 +37,8 @@ type Way = 'x' | 'y'
 export type Field = string | Range
 
 /** Returns an axis by its name. The first mark on an axis decides how it reads its values. */
-export const trackOf = (
-  scene: Scene,
-  name: string,
-  scale: Scale,
-): Track.Track =>
-  (scene.tracks[name] ??= {
+export function trackOf(scene: Scene, name: string, scale: Scale): Track.Track {
+  return (scene.tracks[name] ??= {
     bend: (value: number) => value,
     hi: 0,
     labels: [],
@@ -52,6 +48,7 @@ export const trackOf = (
     slots: new Map(),
     ...scene.axes?.[name],
   } as unknown as Track.Track)
+}
 
 /**
  * Finds the two axes of a mark, and reads its values. `scale` is the one of the base axis, when the

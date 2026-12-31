@@ -7,20 +7,10 @@ import { tint } from './tint.js'
 /** The height of one row. */
 const row = 22
 
-export declare namespace legend {
-  type Options = {
-    /**
-     * The side of the plot. The top, the left, and the right need the frame of `axes`, and they
-     * also name one series alone. @default 'bottom'
-     */
-    readonly side?: 'bottom' | 'left' | 'right' | 'top' | undefined
-  }
-}
-
 /** Names each series. One series alone needs no legend, because the title names it. */
-export const legend =
-  ({ side: at }: legend.Options = {}): Legend =>
-  (scene) => {
+export function legend(options: legend.Options = {}): Legend {
+  const { side: at } = options
+  return (scene) => {
     const { series, theme, width } = scene
     tint(scene)
     const isNamed = at || series.some(({ sample }) => sample)
@@ -97,6 +87,17 @@ export const legend =
       })
     }
   }
+}
+
+export declare namespace legend {
+  type Options = {
+    /**
+     * The side of the plot. The top, the left, and the right need the frame of `axes`, and they
+     * also name one series alone. @default 'bottom'
+     */
+    readonly side?: 'bottom' | 'left' | 'right' | 'top' | undefined
+  }
+}
 
 /** Returns the sample of a series: a box, or the point of its line. */
 function sampleOf(scene: Scene, series: number, box: Rect): Shape {

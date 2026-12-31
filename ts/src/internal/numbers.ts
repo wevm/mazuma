@@ -10,22 +10,29 @@ export type Format = (
   isTick?: boolean,
 ) => string
 
-export const clamp = (value: number, least: number, most: number): number =>
-  Math.min(Math.max(value, least), most)
+export function clamp(value: number, least: number, most: number): number {
+  return Math.min(Math.max(value, least), most)
+}
 
 /** Returns an exact power of ten. Engines disagree about the last digit of `10 ** exponent`. */
-export const power = (exponent: number): number => Number(`1e${exponent}`)
+export function power(exponent: number): number {
+  return Number(`1e${exponent}`)
+}
 
 /** Returns the exponent of a value, as it is or after a rounding to some decimals. */
-export const decade = (value: number, digits?: number): number =>
-  Number(value.toExponential(digits).replace(/.*e/, ''))
+export function decade(value: number, digits?: number): number {
+  return Number(value.toExponential(digits).replace(/.*e/, ''))
+}
 
 /** Writes a pixel with two decimals at most. */
-export const px = (value: number): string =>
-  `${(Math.sign(value) * Math.round(Math.abs(value) * 100)) / 100}`
+export function px(value: number): string {
+  return `${(Math.sign(value) * Math.round(Math.abs(value) * 100)) / 100}`
+}
 
 /** Writes a cell of the data as a name. A number keeps all of its digits, without a comma. */
-export const text = (cell: unknown): string => `${cell ?? ''}`
+export function text(cell: unknown): string {
+  return `${cell ?? ''}`
+}
 
 /** The largest number that a double holds with every unit. */
 const exact = 9e15
@@ -72,5 +79,12 @@ export function compact(value: number, places: number): string {
 }
 
 /** Writes all digits in a text, and short units on an axis. */
-export const plain: Format = (value, places, isTick) =>
-  isTick ? compact(value, places!) : write(value, Math.abs(value) < 1 ? 6 : 2)
+export function plain(
+  value: number,
+  places?: number,
+  isTick?: boolean,
+): string {
+  return isTick
+    ? compact(value, places!)
+    : write(value, Math.abs(value) < 1 ? 6 : 2)
+}

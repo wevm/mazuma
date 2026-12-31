@@ -42,9 +42,12 @@ const preset: Full = {
 
 /** Returns the sizes of one kind. An own theme changes a part of them. */
 export function sizeOf<kind extends keyof Full & keyof Sizes>(
-  { theme: { sizes } }: Scene,
+  scene: Scene,
   kind: kind,
 ): Full[kind] {
+  const {
+    theme: { sizes },
+  } = scene
   const [usual, own] = [preset[kind], sizes?.[kind]]
   return (
     Array.isArray(usual) ? (own ?? usual) : { ...usual, ...(own as object) }

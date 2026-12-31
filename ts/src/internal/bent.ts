@@ -26,8 +26,9 @@ export function raise(value: number, exponent: number): number {
 export function setEnds(
   track: Track,
   scene: Scene,
-  [lo, hi]: readonly [least: number, most: number],
+  range: readonly [least: number, most: number],
 ): void {
+  const [lo, hi] = range
   const { bend, domain, pad, straighten } = track
   const positions = positionsOf(scene, track)
   track.gap = gapOf(positions) ?? 1

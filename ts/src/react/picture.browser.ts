@@ -2,4 +2,6 @@
 import type { Chart } from '../chart.js'
 
 /** Returns no text. The component takes over the picture of a server, or draws elements. */
-export const picture = (_: Chart): string => ''
+export function picture(_: Chart): string {
+  return ''
+}

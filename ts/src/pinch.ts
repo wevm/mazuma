@@ -18,7 +18,7 @@ type Squeeze = Event & {
 }
 
 /** Keeps the values below two fingers in their place. One finger scrolls the page. */
-export const pinch: Explorer.Control = (explorer) => {
+export function pinch(explorer: Explorer.Explorer): (() => void) | void {
   let start: Start | undefined
   const end = () => {
     if (start) Explorer.release(explorer)

@@ -37,16 +37,6 @@ export type Handler = {
   /** Answers one request. The last part of the path names the chart. */
   readonly fetch: (request: Request) => Promise<Response>
 }
-
-export declare namespace create {
-  type Options = {
-    /** The charts of the application. `/revenue.svg` draws the chart `revenue`. */
-    readonly charts?: Readonly<Record<string, Named>> | undefined
-    /** Draws the addresses with `.png` and `.webp`. Without it, they are unknown. */
-    readonly image?: Image | undefined
-  }
-}
-
 const caches = {
   /** A chart in an address never changes. One year is the most that HTTP has. */
   forever: 'public, max-age=31536000, immutable',
@@ -111,21 +101,12 @@ export function create(options: create.Options = {}): Handler {
   }
 }
 
-export declare namespace address {
+export declare namespace create {
   type Options = {
-    /** The colors of a PNG or a WebP. An SVG follows the setting of its reader. @default 'light' */
-    readonly appearance?: 'dark' | 'light' | undefined
-    /** The address of the handler, such as `https://example.com/charts`. @default '' */
-    readonly base?: string | URL | undefined
-    /** The kind of the image. Mail, chats, and social networks show PNG. @default 'svg' */
-    readonly format?: Route.Format | 'svg' | undefined
-    /**
-     * Whether a PNG or a WebP has the 1,200 by 630 pixels that chats and social networks show
-     * beside a link. A chart with its own `width` or `height` keeps it. @default false
-     */
-    readonly isPreview?: boolean | undefined
-    /** Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4. @default 2 */
-    readonly scale?: number | undefined
+    /** The charts of the application. `/revenue.svg` draws the chart `revenue`. */
+    readonly charts?: Readonly<Record<string, Named>> | undefined
+    /** Draws the addresses with `.png` and `.webp`. Without it, they are unknown. */
+    readonly image?: Image | undefined
   }
 }
 
@@ -164,6 +145,24 @@ export async function address(
   ].filter(Boolean)
   const end = format === 'svg' || !query[0] ? '' : `?${query.join('&')}`
   return `${String(base).replace(/\/$/, '')}/${payload}.${format}${end}`
+}
+
+export declare namespace address {
+  type Options = {
+    /** The colors of a PNG or a WebP. An SVG follows the setting of its reader. @default 'light' */
+    readonly appearance?: 'dark' | 'light' | undefined
+    /** The address of the handler, such as `https://example.com/charts`. @default '' */
+    readonly base?: string | URL | undefined
+    /** The kind of the image. Mail, chats, and social networks show PNG. @default 'svg' */
+    readonly format?: Route.Format | 'svg' | undefined
+    /**
+     * Whether a PNG or a WebP has the 1,200 by 630 pixels that chats and social networks show
+     * beside a link. A chart with its own `width` or `height` keeps it. @default false
+     */
+    readonly isPreview?: boolean | undefined
+    /** Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4. @default 2 */
+    readonly scale?: number | undefined
+  }
 }
 
 /** Returns the chart in the query. */
@@ -222,7 +221,8 @@ type File = {
 const rounds = ['arc', 'flow', 'funnel', 'needle', 'tree']
 
 /** Returns the largest number of values that the marks read. */
-function countOf({ data: shared = [], marks }: File): number {
+function countOf(file: File): number {
+  const { data: shared = [], marks } = file
   const isField = (channel: unknown) => typeof channel === 'string'
   // A mark beside a round one is one item in the core.
   const isRound = marks.some(({ type }) => rounds.includes(type))
@@ -335,14 +335,16 @@ function toResponse(
   })
 }
 
-const toImage = (body: Uint8Array<ArrayBuffer>, want: Want, cache: string) =>
-  toResponse(200, body, {
+function toImage(body: Uint8Array<ArrayBuffer>, want: Want, cache: string) {
+  return toResponse(200, body, {
     'cache-control': cache,
     'content-type': `image/${want?.format ?? 'svg+xml'}`,
   })
+}
 
 /** Turns a refusal into a reply. No cache keeps it, because a new version can take the request. */
-function toProblem({ allow, message, path, status }: Refusal): Response {
+function toProblem(refusal: Refusal): Response {
+  const { allow, message, path, status } = refusal
   const body = new TextEncoder().encode(JSON.stringify({ message, path }))
   return toResponse(status, body, {
     ...(allow && { allow }),

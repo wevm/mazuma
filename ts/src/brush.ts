@@ -19,15 +19,17 @@ export type Brush = Placer & {
 }
 
 /** Returns the left sides of the two handles. */
-const handlesOf = (
-  [x, , width]: Rect,
-  { full: [first, last], track }: Zoomed,
-  ends: Pair,
-) =>
-  ends.map((end, i) => {
+function handlesOf(box: Rect, zoomed: Zoomed, ends: Pair) {
+  const [x, , width] = box
+  const {
+    full: [first, last],
+    track,
+  } = zoomed
+  return ends.map((end, i) => {
     const share = first < last ? (end - first) / (last - first) : i
     return x + (width - handle) * (track.extra?.reverse ? 1 - share : share)
   }) as [number, number]
+}
 
 function place(scene: Scene, zoomed: Zoomed, handles?: Pair): () => void {
   const axis = Spans.straightOf(zoomed)

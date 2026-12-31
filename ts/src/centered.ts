@@ -9,9 +9,8 @@ import type { Push, Shape, Summary } from './internal/types.js'
  * Places the key number in the hole of the first pie, such as `centered(total)`. A pie with a hole
  * below half of its radius keeps the number above the plot.
  */
-export const centered =
-  (summary: Summary): Summary =>
-  (scene) => {
+export function centered(summary: Summary): Summary {
+  return (scene) => {
     const { circle, isOpen, total } = scene.disc ?? {}
     const show = summary(scene)
     if (!show || !isOpen) return show
@@ -49,3 +48,4 @@ export const centered =
       return ''
     }
   }
+}

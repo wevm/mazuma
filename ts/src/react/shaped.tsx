@@ -17,8 +17,9 @@ type Slots = Map<
 >
 
 /** Returns the elements of a scene. */
-export const slotsOf = (scene: Scene & { slots?: Slots }): Slots =>
-  (scene.slots ??= new Map())
+export function slotsOf(scene: Scene & { slots?: Slots }): Slots {
+  return (scene.slots ??= new Map())
+}
 
 export declare namespace Shaped {
   type Props = {

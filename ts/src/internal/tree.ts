@@ -111,10 +111,9 @@ export function read(
 }
 
 /** Returns the node that fills the plot. */
-export function openOf(
-  [root]: readonly Node[],
-  { drill, root: way = [] }: Options,
-): Node {
+export function openOf(nodes: readonly Node[], options: Options): Node {
+  const [root] = nodes
+  const { drill, root: way = [] } = options
   let node = root!
   for (const place of drill?.root ?? way) node = node.children[place] ?? node
   return node
@@ -129,23 +128,22 @@ export function below(nodes: readonly Node[], open: Node): readonly Node[] {
 }
 
 /** Returns the children with a size. */
-export function ordered(
-  { children }: Node,
-  { sort = true }: Options,
-): readonly Node[] {
+export function ordered(node: Node, options: Options): readonly Node[] {
+  const { children } = node
+  const { sort = true } = options
   const known = children.filter(({ value }) => value > 0)
   return sort ? known.sort((a, b) => b.value - a.value) : known
 }
 
 /** Returns a node as a part of the open one. */
-export const partOf = (
-  { cells, name, row, series, value }: Node,
-  open: Node,
-): Round.Part => ({
-  cells,
-  name,
-  row,
-  series,
-  share: value / open.value,
-  value,
-})
+export function partOf(node: Node, open: Node): Round.Part {
+  const { cells, name, row, series, value } = node
+  return {
+    cells,
+    name,
+    row,
+    series,
+    share: value / open.value,
+    value,
+  }
+}

@@ -7,11 +7,17 @@ import { tintOf } from '../tint.js'
 import * as Reader from './reader.js'
 
 /** Opens a color, a gradient, a pattern, or a place in the palette. */
-const openFill = ({ place, value: { fill } }: Reader.Reader): Reader.Reader =>
-  Reader.open(fill, place('fill'), 'color dark gradient pattern series')
+function openFill(reader: Reader.Reader): Reader.Reader {
+  const {
+    place,
+    value: { fill },
+  } = reader
+  return Reader.open(fill, place('fill'), 'color dark gradient pattern series')
+}
 
-const isHex = (text: unknown): text is string =>
-  typeof text === 'string' && /^#[0-9a-f]{6}$/i.test(text)
+function isHex(text: unknown): text is string {
+  return typeof text === 'string' && /^#[0-9a-f]{6}$/i.test(text)
+}
 
 /** Reads a color for light and for dark pages. */
 export function paintOf(own: Reader.Reader): Paint {

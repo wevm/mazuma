@@ -18,9 +18,12 @@ export function label(
       : (track.format ?? Numbers.plain)(value, placesOf(value), true)
   return values.map((value) => [write(value), value])
 }
-export const name = (_: Track, at: number): string => Numbers.text(at)
-export const read = (_: Track, cell: unknown): number | undefined =>
-  Number.isFinite(cell) ? (cell as number) : undefined
+export function name(_: Track, at: number): string {
+  return Numbers.text(at)
+}
+export function read(_: Track, cell: unknown): number | undefined {
+  return Number.isFinite(cell) ? (cell as number) : undefined
+}
 
 /** Places numbers by their distance. The ends take round values only on an axis that measures. */
 export const linear: Scale = {

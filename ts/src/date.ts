@@ -26,7 +26,9 @@ const weekdays = [
   'Saturday',
 ]
 
-const two = (value: number) => `${value}`.padStart(2, '0')
+function two(value: number) {
+  return `${value}`.padStart(2, '0')
+}
 
 /** The codes of a pattern, as in `strftime`. */
 const codes: Readonly<Record<string, (at: Date) => number | string>> = {
