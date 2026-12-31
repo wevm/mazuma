@@ -28,7 +28,7 @@ type Case = Call & {
    */
   readonly isRefusedEarly?: true
   /**
-   * The implementation in TypeScript has no such chart yet, and it names the absent part. Remove
+   * The implementation in TypeScript has no round chart yet, and it names the absent part. Remove
    * this key together with the last one.
    */
   readonly isLater?: true
@@ -283,7 +283,6 @@ const edges: readonly Case[] = [
   {
     body: count(limits.points, words),
     expect: { message: `${limits.image} bytes or fewer`, status: 413 },
-    isLater: true,
     method: 'POST',
     path: '/svg',
     title: 'an image that repeats a long label is too large',

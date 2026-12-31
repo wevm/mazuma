@@ -24,7 +24,7 @@ afterAll(async () => {
 
 /**
  * Sends a request to each host, and returns the reply that all of them share. `isLater` states that
- * the implementation in TypeScript has no such chart yet.
+ * the implementation in TypeScript has no round chart yet.
  */
 async function ask(call: Call, isLater = false) {
   const replies = await Promise.all(hosts.map((host) => send(host.address, call)))

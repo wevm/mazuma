@@ -106,4 +106,4 @@ export function toZoom(chart: Json, random: Random): Json {
 
 export const make: Generator = (random) => toZoom(random.pick(others)(random), random)
 
-export const part: Part = { cases: ['zoom-bars', 'zoom-line'], make }
+export const part: Part = { cases: ['zoom-bars', 'zoom-line', 'zoom-scatter'], make }

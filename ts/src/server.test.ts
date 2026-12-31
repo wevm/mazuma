@@ -157,8 +157,7 @@ function make(random: Random): Requests.Input {
 async function check(input: Requests.Input): Promise<string | null> {
   const [a, b] = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
   // The lists of the keys and of the marks grow until this library has every part of the core.
-  const list =
-    /unknown key, expected one of: [^"]*|(?<=of this library, use |expected category)[^"]*/
+  const list = /unknown key, expected one of: [^"]*|(?<=of this library, use )[^"]*/
   const isList = list.test(a.body) && a.body.replace(list, '') === b.body.replace(list, '')
   for (const key of isList ? (['status'] as const) : (['status', 'head', 'body'] as const))
     if (a[key] !== b[key])

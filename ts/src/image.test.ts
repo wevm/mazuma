@@ -20,7 +20,10 @@ test('the text of a chart file becomes the picture of the core', () => {
 })
 
 // These charts hold every kind of shape and paint of this version.
-const names = ['monthly', 'lines', 'percent-area', 'own-theme', 'own-area', 'patterns', 'turned']
+const names = [
+  'bars-text', 'gradients', 'heatmap', 'labels', 'lines', 'log', 'monthly', 'own-area', 'own-theme',
+  'patterns', 'percent-area', 'symbols', 'turned', 'zoom-scatter',
+]
 test.for(Charts.pick(names))('the shapes of $name make the picture of the core', (item) => {
   const chart = Charts.read(item)
   for (const appearance of ['light', 'dark'] as const) {
