@@ -91,6 +91,20 @@ test "parts below zero and unknown nodes fail with their place" {
     check_refusal("[{\"n\":\"a\",\"v\":1e400}]", PIE, "row 1 holds a number outside")
 }
 
+test "an inner radius past the rim of two axes fails with its place" {
+    let start = r#"{"data":[{"k":"a","v":2}],"coordinates":{"type":"polar","inner":"#
+    let end = r#"},"marks":[{"type":"bar","x":"k","y":"v"}]}"#
+    for inner in ["1", "2"] {
+        let chart = sanguine.reader.parse("${start}${inner}${end}")?
+        try { let _ = Chart.from_json(chart)? } catch {
+            sanguine.Error { path, .. } => { assert path == "coordinates.inner"; continue }
+        }
+        assert false
+    }
+    let ring = r#"{"type":"tree","layout":"sunburst","inner":1.2}"#
+    check_refusal("[{\"name\":\"a\",\"value\":1}]", ring, "marks[0].inner")
+}
+
 test "a gradient over the data fails without straight axes" {
     let fill = r#""fill":{"gradient":{"space":"data","stops":[[0],[1]]}}"#
     let data = "[{\"n\":\"a\",\"v\":1}]"

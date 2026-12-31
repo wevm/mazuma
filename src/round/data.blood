@@ -33,6 +33,7 @@ priv fn read_tree(
     let is_sunburst = r.choice("layout", "treemap sunburst")? == Option.Some(1)
     let circle = read_circle(r)?
     if is_sunburst && r.json("inner").is_none() { circle.inner = 0.25 }
+    if is_sunburst { check_rim(r, circle)? }
     let root: Vec<u64> = []
     for item in r.list("root")? ?? [] {
         let expected = "expected the places of the open branches, such as [0, 2]"

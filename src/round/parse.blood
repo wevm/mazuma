@@ -69,6 +69,7 @@ priv fn read_polar(r: sanguine.reader.Reader) -> Option<Polar> fails { sanguine.
     if own.text("type")? != Option.Some("polar") { fail own.refuse("type", "expected polar") }
     let is_x_angle = own.choice("angle", "x y")? != Option.Some(1)
     let circle = read_circle(own)?
+    check_rim(own, circle)?
     // Bars around the center leave a quarter of the circle to their names.
     if !is_x_angle && own.json("end").is_none() { circle.end = circle.start - 270.0 }
     if !is_x_angle && own.json("inner").is_none() { circle.inner = 0.25 }
@@ -104,6 +105,13 @@ priv fn read_circle(r: sanguine.reader.Reader) -> Circle fails { sanguine.Error 
         }
     }
     circle
+}
+
+/// Refuses a hole as large as its circle. The rim is the whole radius without a number.
+priv fn check_rim(r: sanguine.reader.Reader, circle: Circle) fails { sanguine.Error } {
+    if circle.inner >= (circle.outer ?? 1.0) {
+        fail r.refuse("inner", "the inner radius is smaller than the outer one")
+    }
 }
 
 /// Reads a mark of the core that lies on polar axes.
