@@ -49,7 +49,7 @@ export type Registration = {
   /** Whether its options need the frame of `axes`. */
   readonly needsFrame?: (own: Reader, found: readonly Found[]) => boolean
   readonly chart?: {
-    readonly keys: string
+    readonly keys?: string
     readonly read: (own: Reader, chart: Chart, context: Context) => Partial<Chart>
   }
   readonly marks?: Readonly<Record<string, Kind>>

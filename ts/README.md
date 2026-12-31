@@ -243,6 +243,85 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 
 `layout(chart)` returns the shapes, the axes, and the values without a drawing. `scaleOf(scene, 'y')` turns a value into a pixel, and back. It adds 350 bytes.
 
+## Motion
+
+`motion()` moves the marks. They enter when the chart appears, and new data moves them to their new places. The axes, the gridlines, and the labels move with them. The texts and the tooltip have the new values at once.
+
+```ts
+// Follow each team by its id, and lock the button while the bars move.
+import { bar, label, level, motion, mount } from '@wevm/sanguine-typescript'
+
+const button = document.querySelector('button')!
+const toChart = (data: { id: number; points: number; team: string }[]) => ({
+  axes: level(),
+  data,
+  marks: [bar({ label: label(), x: 'points', y: 'team' })],
+  parts: [
+    motion({
+      key: 'id',
+      onMotion: ({ isMoving }) => {
+        button.disabled = isMoving
+      },
+    }),
+  ],
+})
+const chart = mount(
+  document.querySelector<HTMLElement>('#league')!,
+  toChart([
+    { id: 1, points: 61, team: 'Reds' },
+    { id: 2, points: 58, team: 'Blues' },
+  ]),
+)
+button.addEventListener('click', () =>
+  chart.update(
+    toChart([
+      { id: 2, points: 64, team: 'Blues' },
+      { id: 1, points: 62, team: 'Reds' },
+    ]),
+  ),
+)
+```
+
+A new motion can start before the end of the last one. It continues from the present place and speed, and no mark passes its new value.
+
+| Option | Purpose |
+|---|---|
+| `enter`, `update` | The seconds for the marks to enter, and to move to new values. `false` turns one of them off. The default is 0.32, or the time of the theme |
+| `key` | The field that names a row, or a function that returns the name. Without it, the position on the base axis is the name |
+| `morph` | The value `morph` lets a line keep its rows while others arrive or leave. Without it, this line fades into the new one |
+| `curve` | `ease`, `easeIn`, `easeInOut`, `easeOut`, `bezier(…)`, or another function from 0 to 1. The default is a spring without a bounce |
+| `delay` | The seconds before the first step |
+| `clock` | Moves the motion in place of the time. It receives a function that shows a share from 0 to 1, and it returns a function that removes its listeners |
+| `onMotion` | Receives `isEntry` and `isMoving` at the start and at the end |
+
+These charts show their final state at once:
+
+- A chart for a reader who prefers reduced motion, outside the view, or on a hidden page.
+- A chart with more than 1,000 values or 2,500 shapes.
+- A chart at a new width, and a chart that a server drew. New data moves both of them.
+
+`moved(mark, …)` replaces the motion of one mark with a function. It runs for each shape in each frame. It returns the shape at this moment, a list of up to eight shapes, or `undefined` at the start to keep the motion of the chart.
+
+```ts
+// Let the bars fall from the top of the plot.
+import { bar, motion, mount, moved } from '@wevm/sanguine-typescript'
+
+mount(document.querySelector<HTMLElement>('#rain')!, {
+  data: [
+    { month: 'Jan', rain: 48 },
+    { month: 'Feb', rain: 35 },
+  ],
+  marks: [
+    moved(bar({ x: 'month', y: 'rain' }), ({ isEntry, plot, progress, to }) =>
+      isEntry && to ? { ...to, y: plot.y + (to.y - plot.y) * progress } : undefined,
+    ),
+  ],
+  parts: [motion()],
+})
+```
+
+`keepColors()` keeps the color of each name while the chart is on the page. A new name takes the first place in the palette that no name of the chart has.
+
 ## Axes
 
 The usual axes have the names below the plot, and the values on its right. `axes()` brings every other option.
@@ -469,6 +548,11 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `resetButton()` | `explore` | A button that shows all the data | 526 after `explore` |
 | `shortcuts` | `explore` | Keys that change the range | 676 after `explore` |
 | `wheel` | `explore` | A wheel and a trackpad | 497 after `explore` |
+| `motion()` | `parts` | The marks enter, move, and leave | 3,517 |
+| `morph` | `morph` of `motion` | Lines whose rows arrive or leave | 1,757 after `motion` |
+| `ease`, `bezier(…)` | `curve` of `motion` | A curve of CSS in place of the spring | 101 after `motion` |
+| `moved(…)` | `marks` | A function that moves one mark | 1,229 after `motion` |
+| `keepColors()` | `parts` | Colors that stay with their names | 755 |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.
 

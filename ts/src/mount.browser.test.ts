@@ -22,7 +22,8 @@ test.for(cases)('elements show the $name of the text on a $scheme page', async (
   const [left, right] = [Reader.addElement(), Reader.addElement()]
   for (let run = 0; run < 20; run++) {
     const chart = fromJson(item.make(Random.create(run)))
-    const view = mount(left, chart)
+    // The marks of a chart file enter, and this test compares the picture at rest.
+    const view = mount(left, { ...chart, parts: [] })
     right.innerHTML = render({ ...chart, width: left.clientWidth })
     const shown = Picture.read(left.querySelector('svg:last-child')!)
     const text = Picture.read(right.querySelector('svg')!)
