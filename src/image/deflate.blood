@@ -23,6 +23,15 @@ priv const ROUNDS_BLOCK: u64 = 3
 priv const PARTS: u64 = 64
 priv const PART_LEAST: u64 = 256
 
+/// A byte of DEFLATE.
+impl Symbol for u8 {
+    @inline
+    fn key(value: Self) -> u32 { value.to_u32() }
+
+    @inline
+    fn price(value: Self, fees: Fees) -> u32 { fees.values[value.to_u64()] }
+}
+
 /// How often each symbol occurs.
 priv struct Counts { values: Vec<u32>, distances: Vec<u32> }
 

@@ -8,30 +8,6 @@ pub trait Symbol {
     fn price(value: Self, fees: Fees) -> u32
 }
 
-/// A byte of DEFLATE.
-impl Symbol for u8 {
-    @inline
-    fn key(value: Self) -> u32 { value.to_u32() }
-
-    @inline
-    fn price(value: Self, fees: Fees) -> u32 { fees.values[value.to_u64()] }
-}
-
-/// A pixel of WebP, as 0xAARRGGBB.
-impl Symbol for u32 {
-    @inline
-    fn key(value: Self) -> u32 { value }
-
-    @inline
-    @overflow(wrap)
-    fn price(value: Self, fees: Fees) -> u32 {
-        let green = fees.values[(value >> 8 & 255).to_u64()]
-        if fees.others.is_empty() { return green }
-        green + fees.others[0][(value >> 16 & 255).to_u64()]
-            + fees.others[1][(value & 255).to_u64()] + fees.others[2][(value >> 24).to_u64()]
-    }
-}
-
 /// The shortest part that the finder looks for.
 pub const SIZE_LEAST: u64 = 3
 

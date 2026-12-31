@@ -31,6 +31,21 @@ priv const AROUND: [(i64, i64); 10] = [
     (1, 0), (0, 1), (1, 1), (-1, 1), (0, 2), (2, 0), (1, 2), (-1, 2), (2, 1), (-2, 1),
 ]
 
+/// A pixel of WebP, as 0xAARRGGBB.
+impl Symbol for u32 {
+    @inline
+    fn key(value: Self) -> u32 { value }
+
+    @inline
+    @overflow(wrap)
+    fn price(value: Self, fees: Fees) -> u32 {
+        let green = fees.values[(value >> 8 & 255).to_u64()]
+        if fees.others.is_empty() { return green }
+        green + fees.others[0][(value >> 16 & 255).to_u64()]
+            + fees.others[1][(value & 255).to_u64()] + fees.others[2][(value >> 24).to_u64()]
+    }
+}
+
 /// Numbers as WebP writes them, with the red, green, blue, and alpha of a pixel in one value.
 pub struct Field {
     /// Each pixel as `0xAARRGGBB`.

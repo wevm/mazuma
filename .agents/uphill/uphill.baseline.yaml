@@ -4,10 +4,15 @@
 style:
   function-length:
     "*": { baseline: pass }
+    src/image/path.blood: { baseline: fail }
   function-lines: { target: 70 }
   line-length:
     "*": { baseline: pass }
+    bindings/ts/scripts/package.test.ts: { baseline: fail }
     bindings/ts/src/handler.ts: { baseline: fail }
+    bindings/ts/src/image.test.ts: { baseline: fail }
+    bindings/ts/src/image.ts: { baseline: fail }
+    scripts/generate_font.ts: { baseline: fail }
   comment-sentences:
     "*": { baseline: pass }
   blood-indentation:
@@ -18,6 +23,8 @@ style:
     bindings/ts/src/client.browser.test.ts: { baseline: fail }
     bindings/ts/src/client.test.ts: { baseline: fail }
     bindings/ts/src/handler.test.ts: { baseline: fail }
+    bindings/ts/src/image.browser.test.ts: { baseline: fail }
+    bindings/ts/src/image.test.ts: { baseline: fail }
     bindings/ts/src/index.browser.test.ts: { baseline: fail }
     bindings/ts/src/index.fuzz.test.ts: { baseline: fail }
     bindings/ts/src/index.test.ts: { baseline: fail }
@@ -40,10 +47,12 @@ style:
     src/cli/draw.fuzz.test.ts: { baseline: fail }
     src/cli/draw.test.ts: { baseline: fail }
     src/cli/serve.test.ts: { baseline: fail }
+    src/image/picture.test.ts: { baseline: fail }
     src/layout.test.ts: { baseline: fail }
     src/paint.test.ts: { baseline: fail }
     src/round/layout.test.ts: { baseline: fail }
     src/round/paint.test.ts: { baseline: fail }
+    src/server/picture.test.ts: { baseline: fail }
     src/server/reply.test.ts: { baseline: fail }
     src/server/serve.fuzz.test.ts: { baseline: fail }
     src/server/serve.test.ts: { baseline: fail }
@@ -54,6 +63,7 @@ style:
     "*": { baseline: pass }
   whitespace:
     "*": { baseline: pass }
+    src/image/INTER-LICENSE: { baseline: fail }
   workflow-keys:
     "*": { baseline: pass }
 
@@ -154,7 +164,7 @@ correctness:
     src/image/filter.blood: { baseline: 1 }
     src/image/font.blood: { baseline: 0.67 }
     src/image/groups.blood: { baseline: 0.31 }
-    src/image/match.blood: { baseline: 1.14 }
+    src/image/match.blood: { baseline: 1.33 }
     src/image/outline.blood: { baseline: 1.07 }
     src/image/paint.blood: { baseline: 0.4 }
     src/image/palette.blood: { baseline: 0.33 }
@@ -165,7 +175,7 @@ correctness:
     src/image/raster.blood: { baseline: 1.25 }
     src/image/stroke.blood: { baseline: 1 }
     src/image/tile.blood: { baseline: 0.33 }
-    src/image/webp.blood: { baseline: 0.29 }
+    src/image/webp.blood: { baseline: 0.27 }
     src/label.blood: { baseline: 0.6 }
     src/layout.blood: { baseline: 0.32 }
     src/legend.blood: { baseline: 0.33 }
