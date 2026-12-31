@@ -108,6 +108,18 @@ test "the value axis fits the visible rows" {
     assert still.axes[1].domain.1 == 1000.0
 }
 
+test "the value axis follows a line that joins a missing value" {
+    let rows = "{\"m\":\"Jan\",\"a\":0},{\"m\":\"Feb\"},{\"m\":\"Mar\"},{\"m\":\"Apr\",\"a\":90}"
+    let data = "\"data\":[${rows}]"
+    for is_connected in [false, true] {
+        let mark = "{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\",\"connect\":${is_connected}}"
+        let scene = read("{${data},\"marks\":[${mark}],\"zoom\":{\"range\":[\"Feb\",\"Mar\"]}}")?
+        let domain = scene.axes[1].domain
+        // The line passes 30 at the first visible name, and 60 at the last one.
+        assert domain == (if is_connected { (30.0, 60.0) } else { (0.0, 100.0) })
+    }
+}
+
 test "a snapped range ends its line at the last visible name" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     for is_snapped in [false, true] {

@@ -244,10 +244,17 @@ priv fn fit_entries(
     let base = plan.tracks[base_track(plan.places[m])]
     let half = if is_bar { base.band / 2.0 - 1e-9 } else { 0.0 }
     let is_joined = base.is_cut && !is_bar && !(is_snapped && base.kind is .Category)
+    let is_connected = match kind {
+        .Area(options) | .Line(options) => options.connect,
+        _ => false,
+    }
     let before = Vec.filled<Option<u64>>(plan.series.len(), .None)
     for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
         let entry = plan.entries[i]
-        if entry.value.is_none() { before[entry.series] = .None; continue }
+        if entry.value.is_none() {
+            if !is_connected { before[entry.series] = .None }
+            continue
+        }
         let has_from = !is_line || entry.is_stacked
         if !base.is_cut || entry.base + half >= base.lo && entry.base - half <= base.hi {
             widen(mut ends, entry.to)
