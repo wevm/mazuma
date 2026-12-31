@@ -5,6 +5,7 @@ import * as Entries from './entries.js'
 import { isMeasure } from './scene.js'
 import * as Track_ from './track.js'
 import type { Ends, Pair, Rect, Row, Scene, Track } from './types.js'
+import { upright } from './upright.js'
 import { measure } from './values.js'
 
 export type { Pair } from './types.js'
@@ -62,6 +63,7 @@ export function read(
 ): Reading {
   const { axis, data = scene.data, x, x1, x2, y, y1, y2 } = options
   const isFixed = ![x, x1, x2, y, y1, y2].some((channel) => typeof channel === 'string')
+  scene.frame ??= upright
   const [across, down] = (['x', 'y'] as const).map((way) =>
     Entries.trackOf(scene, axis?.[way] ?? way, named.includes(way) ? band : measure),
   ) as [Track, Track]

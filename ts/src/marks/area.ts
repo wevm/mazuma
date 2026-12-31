@@ -4,6 +4,7 @@ import * as Curves from '../curve.js'
 import * as Lines from '../internal/lines.js'
 import { fade } from '../internal/paint.js'
 import { outerOf } from '../internal/scene.js'
+import { upright } from '../internal/upright.js'
 import { stack } from '../stack.js'
 
 export declare namespace area {
@@ -19,6 +20,7 @@ export const area =
   (scene) => {
     const options = { ...own, stack: own.stack ?? stack() }
     const { curve = Curves.monotone, look = scene.look } = options
+    scene.frame ??= upright
     scene.kind ??= 'Area chart'
     const [source, groupsOf] = Lines.read(scene, options, true)
     const writeLabels = options.label?.(scene, source)

@@ -531,7 +531,7 @@ export type Scene = {
   ) => number
   /** The space of the axes below the plot. Only the frame of `axes` sets it. */
   foot?: number
-  readonly frame: Frame
+  frame: Frame
   /** The opacity of the box behind a text. */
   boxes?: Map<Shape, number>
   /** Space below the plot for the labels of bars that hang down. */
@@ -541,7 +541,7 @@ export type Scene = {
   /** The number of rules, dots, and other marks without a value for each position. */
   itemCount?: number
   /** The words for a chart without lines and bars, such as `with 4 items`. */
-  items: string
+  items?: string
   /** The words for the marks in the description, with a capital. */
   kind?: string
   /** Take the place of the motion for some of the marks. The function `moved` adds one. */

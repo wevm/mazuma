@@ -4,6 +4,7 @@ import * as Entries from '../internal/entries.js'
 import * as Numbers from '../internal/numbers.js'
 import * as Track from '../internal/track.js'
 import type { Scene, Source } from '../internal/types.js'
+import { upright } from '../internal/upright.js'
 import type { Label } from '../label.js'
 import { band } from '../scales/band.js'
 import type { Stack } from '../stack.js'
@@ -26,6 +27,7 @@ export const bar =
   (scene) => {
     const { label, look = scene.look, stack } = options
     const { lasts, sources } = scene
+    scene.frame ??= upright
     scene.kind = 'Bar chart'
     const source = Entries.read(scene, options, band)
     const [base, values, entries] = source

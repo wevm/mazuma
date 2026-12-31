@@ -3,6 +3,7 @@ import type { Mark } from '../chart.js'
 import * as Curves from '../curve.js'
 import * as Lines from '../internal/lines.js'
 import { symbolOf } from '../internal/symbol.js'
+import { upright } from '../internal/upright.js'
 
 export declare namespace line {
   type Options = Lines.Options
@@ -13,6 +14,7 @@ export const line =
   (options: line.Options): Mark =>
   (scene) => {
     const { curve = Curves.monotone } = options
+    scene.frame ??= upright
     scene.kind ??= 'Line chart'
     const known = scene.series.length
     const [source, groupsOf] = Lines.read(scene, options, false)

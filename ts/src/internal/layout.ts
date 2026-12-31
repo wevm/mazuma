@@ -4,14 +4,12 @@ import * as Theme from '../theme.js'
 import * as Numbers from './numbers.js'
 import { entriesOf } from './scene.js'
 import type { Entry, Scene } from './types.js'
-import { upright } from './upright.js'
 
 /** Places every part of a chart. */
 export function place(chart: Chart, width: number): Scene {
   const { axes, marks, theme = Theme.preset } = chart
   const scene = {
-    frame: upright,
-    // A theme and the function `axes` can bring another frame.
+    // A theme and the function `axes` can bring a frame. Without one, the first mark does.
     ...theme,
     ...axes,
     ...chart,
