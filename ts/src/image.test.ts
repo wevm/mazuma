@@ -52,7 +52,7 @@ test('a chart without a picture names its mistake', () => {
 })
 
 test('no other part of the library brings the code for pictures', () => {
-  for (const entry of ['', '/json']) {
+  for (const entry of ['', '/json', '/server']) {
     const code = `import * as Own from '#sanguine${entry}'\nglobalThis.own = { ...Own }`
     expect(Bytes.measure(code).modules).not.toContain('internal/library')
   }

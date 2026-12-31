@@ -1,0 +1,72 @@
+/** @module What an address asks for: a chart, a kind of image, and the look of a picture. */
+import { isPayload } from './payload.js'
+import { limits, Refusal } from './refusal.js'
+
+/** The formats of a picture. */
+export type Format = 'png' | 'webp'
+
+/** The look of a picture. An SVG has none. */
+export type Want = {
+  readonly appearance: 'dark' | 'light'
+  readonly format: Format
+  /** Whether the picture has the shape that chats and social networks show beside a link. */
+  readonly isPreview: boolean
+  readonly scale: number
+}
+
+export type Route = {
+  /** The name of a chart, or its payload. It is empty when the chart comes with the request. */
+  readonly name: string
+  readonly query: string
+  readonly want: Want | undefined
+}
+
+/** Finds what the last part of the path names. An application can use any path in front. */
+export function find(address: string, hasPictures: boolean): Route {
+  if (address.length > limits.address)
+    throw new Refusal(414, `an address holds ${limits.address} bytes or fewer, use POST /svg`)
+  const [path = '', ...rest] = address.split('?')
+  const query = rest.join('?')
+  const [, name = '', kind] = /(?:^|\/)(?:([^/]+)\.)?(svg|png|webp)$/.exec(path) ?? []
+  if (!kind || (kind !== 'svg' && !hasPictures)) throw refuse()
+  return { name, query, want: kind === 'svg' ? undefined : read(kind as Format, query) }
+}
+
+const refuse = () =>
+  new Refusal(
+    404, 'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
+  )
+
+/** Returns the payload of an address. A name that is no payload is an unknown address. */
+export function payloadOf({ name }: Route): string {
+  if (!isPayload(name)) throw refuse()
+  return name
+}
+
+/** Reads the options of a picture. Other keys change nothing. */
+function read(format: Format, query: string): Want {
+  const appearance = valueOf(query, 'appearance') ?? 'light'
+  if (appearance !== 'dark' && appearance !== 'light')
+    throw new Refusal(400, 'appearance is light or dark')
+  const text = valueOf(query, 'scale') ?? '2'
+  const scale = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text) ? Number(text) : 0
+  if (scale < 0.5 || scale > 4) throw new Refusal(400, 'scale is a number from 0.5 to 4')
+  return { appearance, format, isPreview: valueOf(query, 'preview') !== undefined, scale }
+}
+
+/** Returns the value of a key. Forms and scripts write the same encoding. */
+export function valueOf(query: string, key: string): string | undefined {
+  for (const field of query.split('&')) {
+    const [name, value] = field.split(/=(.*)/s, 2).map(decode)
+    if (name === key) return value ?? ''
+  }
+  return undefined
+}
+
+function decode(text: string): string {
+  try {
+    return decodeURIComponent(text.replaceAll('+', ' '))
+  } catch {
+    throw new Refusal(400, 'the query is not percent-encoded text')
+  }
+}

@@ -12,6 +12,8 @@ export const app = path.join(root, 'dist/test')
 /** The folder of the installed library. */
 export const library = path.join(app, 'node_modules/@wevm/sanguine')
 export const archive = path.join(root, 'dist/npm/sanguine.tgz')
+/** The folder of the compiled implementation in TypeScript. */
+const typescript = path.join(root, 'dist/typescript')
 
 /** Whether the public names mean the source. This mode is for a quick look, and never for CI. */
 export const isSource = process.env['SANGUINE_SOURCE'] === '1'
@@ -24,7 +26,10 @@ export function install(): void {
   fs.mkdirSync(library, { recursive: true })
   const args = ['-xzf', archive, '-C', library, '--strip-components', '1']
   childProcess.execFileSync('tar', args)
+  if (fs.existsSync(typescript)) fs.cpSync(typescript, `${library}-typescript`, { recursive: true })
   fs.writeFileSync(path.join(app, 'package.json'), '{ "private": true, "type": "module" }\n')
+  // Bun would take the paths of the repository, and they lead to the source.
+  fs.writeFileSync(path.join(app, 'tsconfig.json'), '{}\n')
 }
 
 /** Resolves `@wevm/sanguine` and its entries as a module of the application does. */

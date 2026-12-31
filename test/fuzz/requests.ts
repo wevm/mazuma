@@ -73,22 +73,25 @@ export function make(random: Random): Input {
   const item = random.pick(files)
   const text =
     random.below(20) === 0 ? ' '.repeat(random.below(400_000)) : Charts.make(random, item, files)
-  const method = random.below(12) === 0 ? random.pick(['HEAD', 'PUT', 'DELETE', 'POST']) : 'GET'
-  // JavaScript removes a path such as `/./` from an address, so none of these has one.
-  const front = random.below(6) === 0 ? random.pick(['/a', '/a/b', '/svg', '/%2F', '/x.svg']) : ''
   // Each of these requests needs its own connection, so they are rare.
   if (random.below(20) === 0)
     return { method: 'POST', path: '/svg', raw: makeRaw(random, text.slice(0, 2_000)) }
+  return wrap(random, random.below(15) === 0 ? Charts.scramble(random, text) : text)
+}
+
+/** Puts a chart in the path, in the query, or in the body of a request. */
+export function wrap(random: Random, text: string): Input {
+  const method = random.below(12) === 0 ? random.pick(['HEAD', 'PUT', 'DELETE', 'POST']) : 'GET'
+  // JavaScript removes a path such as `/./` from an address, so none of these has one.
+  const front = random.below(6) === 0 ? random.pick(['/a', '/a/b', '/svg', '/%2F', '/x.svg']) : ''
   switch (random.below(5)) {
     case 0:
     case 1:
       return { method, path: `${front}/${makePayload(random, text)}.svg` }
     case 2:
       return { method, path: `${front}/svg?${makeQuery(random, text)}` }
-    default: {
-      const body = random.below(6) === 0 ? Charts.scramble(random, text) : text
-      return { body, method: 'POST', path: `${front}/svg` }
-    }
+    default:
+      return { body: text, method: 'POST', path: `${front}/svg` }
   }
 }
 
@@ -119,10 +122,12 @@ export function send(address: string, input: Input, timeout: number): Promise<Re
   })
 }
 
-const handler = Handler.create()
+const core = Handler.create()
 
-/** Sends a request to the library in this process. */
-export async function answer(input: Input): Promise<Reply> {
+/** Sends a request to a handler in this process. Without one, the core answers. */
+export async function answer(
+  input: Input, handler: Pick<Handler.Handler, 'fetch'> = core,
+): Promise<Reply> {
   const { body, method } = input
   const url = `http://localhost${input.path}`
   const request = new Request(url, body === undefined ? { method } : { body, method })

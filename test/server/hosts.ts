@@ -1,4 +1,4 @@
-// Starts the server in each host: the built command, and the packed library in three runtimes.
+// Starts the server in each host: the built command, and both libraries in three runtimes.
 
 import * as childProcess from 'node:child_process'
 import * as fs from 'node:fs'
@@ -14,13 +14,17 @@ export type Host = {
   readonly stop: () => Promise<number | null>
 }
 
-const folder = path.join(app, 'server')
+/** The library behind a handler: the core in WebAssembly, or the implementation in TypeScript. */
+export type Library = 'typescript' | 'wasm'
+
+const folders = { typescript: path.join(app, 'server-typescript'), wasm: path.join(app, 'server') }
 const signals = ['SIGINT', 'SIGTERM'] as const
 
 /** Runs a command, and waits until it prints its address. */
 async function start(
   name: string,
   command: readonly [string, ...string[]],
+  folder = folders.wasm,
   env: Readonly<Record<string, string>> = {},
 ): Promise<Host> {
   fs.mkdirSync(folder, { recursive: true })
@@ -75,36 +79,44 @@ async function start(
 export const startNative = () => start('native', [Command.binary, 'serve', '--port', '0'])
 
 const apps = path.join(import.meta.dirname, 'apps')
+const sources = { typescript: path.join(apps, 'typescript'), wasm: apps }
 
-/** Copies an application beside the installed library. */
-function copy(name: string): void {
+/** Copies an application beside the installed libraries, and returns its folder. */
+function copy(name: string, library: Library): string {
+  const folder = folders[library]
   fs.mkdirSync(folder, { recursive: true })
-  fs.copyFileSync(path.join(apps, name), path.join(folder, name))
+  fs.copyFileSync(path.join(sources[library], name), path.join(folder, name))
+  return folder
 }
 
 /** Starts the real runtime of Cloudflare Workers on this computer. It deploys nothing. */
-export function startWorker(): Promise<Host> {
-  copy('worker.ts')
+export function startWorker(library: Library = 'wasm'): Promise<Host> {
+  const folder = copy('worker.ts', library)
   const config = { compatibility_date: '2026-12-01', main: 'worker.ts', name: 'sanguine-test' }
   fs.writeFileSync(path.join(folder, 'wrangler.json'), `${JSON.stringify(config)}\n`)
   const wrangler = path.join(root, 'node_modules/.bin/wrangler')
   const options = ['--ip', '127.0.0.1', '--port', '0', '--show-interactive-dev-session=false']
   const env = { CI: '1', WRANGLER_SEND_METRICS: 'false' }
-  return start('workerd', [wrangler, 'dev', ...options], env)
+  return start(`workerd ${library}`, [wrangler, 'dev', ...options], folder, env)
 }
 
-export function startNode(): Promise<Host> {
+export function startNode(library: Library = 'wasm'): Promise<Host> {
+  const folder = folders[library]
   // The oldest version of Node that the package accepts does not read TypeScript.
-  const code = stripTypeScriptTypes(fs.readFileSync(path.join(apps, 'node.ts'), 'utf8'))
+  const code = stripTypeScriptTypes(fs.readFileSync(path.join(sources[library], 'node.ts'), 'utf8'))
   fs.mkdirSync(folder, { recursive: true })
   fs.writeFileSync(path.join(folder, 'node.mjs'), code)
-  return start('node', ['node', 'node.mjs'])
+  return start(`node ${library}`, ['node', 'node.mjs'], folder)
 }
 
-export function startBun(): Promise<Host> {
-  copy('bun.ts')
-  return start('bun', ['bun', 'bun.ts'])
+export function startBun(library: Library = 'wasm'): Promise<Host> {
+  const folder = copy('bun.ts', library)
+  return start(`bun ${library}`, ['bun', 'bun.ts'], folder)
 }
+
+/** Starts the handler in TypeScript in each runtime. */
+export const startTypescript = (): Promise<readonly Host[]> =>
+  startAll([startWorker, startNode, startBun].map((start) => () => start('typescript')))
 
 /** Starts several hosts at once. When one of them fails, none stays behind. */
 export async function startAll(starts: readonly (() => Promise<Host>)[]): Promise<readonly Host[]> {

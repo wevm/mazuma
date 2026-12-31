@@ -6,6 +6,10 @@
     "module": "Preserve",
     "noEmit": true,
     "noUncheckedIndexedAccess": true,
+    "paths": {
+      "@wevm/sanguine-typescript": ["./ts/src/index.ts"],
+      "@wevm/sanguine-typescript/*": ["./ts/src/*.ts"]
+    },
     "skipLibCheck": true,
     "strict": true,
     "target": "ESNext",
