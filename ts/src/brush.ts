@@ -31,9 +31,10 @@ function place(scene: Scene, zoomed: Zoomed, handles?: Pair): () => void {
   const { label = 8, padding = 20 } = space ?? {}
   scene.below += height + label
   return () => {
-    const { below, foot = 0, margin, plot, texts, theme: { quiet } } = scene
+    const { below, foot, plot, texts, theme: { quiet } } = scene
     const [x, y, width, down] = plot
-    const low = margin ? y + down + foot + label : scene.height - padding - below + label
+    const low =
+      foot === undefined ? scene.height - padding - below + label : y + down + foot + label
     // A fixed margin can be too small for the brush, and the brush then stays on the card.
     const top = Math.max(Math.min(low, scene.height - height), 0)
     const rx = Math.min(bar?.radius ?? 0, height / 4)

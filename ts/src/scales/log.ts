@@ -48,11 +48,13 @@ const straighten: Bend = (value) => (value < 0 ? 1 / raise(10, -value) : raise(1
  */
 export const log: Scale = {
   fit(track, scene) {
-    const { ticks = 4 } = track
+    const { ticks } = track
+    const count = ticks ?? 4
     let [least, most] = dataOf(scene, track)
     if (least > most) track.points = [least, most] = [1, 2]
     // An own range changes the domain, and its other results are for a straight axis.
     track.ends?.(scene, track)
+    track.ticks = ticks
     const start = track.domain?.[0] ?? least
     const hasZero = scene.sources.some(([, own], i) => own === track && !track.free?.has(i))
     if (hasZero || start <= 0)
@@ -67,7 +69,7 @@ export const log: Scale = {
     const { hi, lo } = track
     const [first, last] = decadesOf(lo, hi)
     const decades = last - first
-    const step = Math.max(Math.floor((decades + ticks) / (ticks + 1)), 1)
+    const step = Math.max(Math.floor((decades + count) / (count + 1)), 1)
     const values: number[] = []
     for (let exponent = first; exponent <= last; exponent += step)
       // Few powers of ten leave space for 2 and 5 between them.

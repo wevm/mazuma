@@ -5,15 +5,24 @@ import { type Generator, isRare, type Json, type Part } from '../values.js'
 import { make as makeAreas } from './areas.js'
 import { make as makeAxes } from './axes.js'
 import { make as makeBars } from './bars.js'
+import { make as makeCells } from './cells.js'
+import { make as makeCurves } from './curves.js'
+import { make as makeDots } from './dots.js'
+import { make as makeGradients } from './gradients.js'
+import { make as makeLabels } from './labels.js'
 import { make as makeLines } from './lines.js'
 import { make as makeLook } from './look.js'
 import { make as makeRules } from './rules.js'
+import { make as makeScales } from './scales.js'
 import { make as makeStacks } from './stacks.js'
+import { make as makeTexts } from './texts.js'
 import { make as makeTheme } from './theme.js'
+import { make as makeTimes } from './times.js'
 
 const others = [
-  makeAreas, makeAxes, makeBars, makeBars, makeLines, makeLines, makeLook, makeRules, makeStacks,
-  makeTheme,
+  makeAreas, makeAxes, makeBars, makeBars, makeCells, makeCurves, makeDots, makeGradients,
+  makeLabels, makeLines, makeLines, makeLook, makeRules, makeScales, makeStacks, makeTexts,
+  makeTheme, makeTimes,
 ]
 
 /** Returns an end on an axis that holds these cells. */
@@ -35,6 +44,9 @@ function toEdge(random: Random, cells: readonly unknown[], isNamed: boolean): un
   return Number((least + (most - least) * share).toPrecision(12))
 }
 
+const isDate = (cell: unknown) => typeof cell === 'string' && /^\d{4}-\d\d-\d\d/.test(cell)
+const isNumber = (cell: unknown) => cell === null || typeof cell === 'number'
+
 /** Adds a range to a chart. */
 export function toZoom(chart: Json, random: Random): Json {
   const { axes = {}, data, marks } = chart as {
@@ -42,29 +54,50 @@ export function toZoom(chart: Json, random: Random): Json {
     data: readonly Json[]
     marks: readonly Json[]
   }
-  const main = marks.find((mark) => mark['type'] !== 'rule')!
-  const [base, along] = main['y'] === 'name' ? (['y', 'x'] as const) : (['x', 'y'] as const)
-  const names = data.map((row) => row['name'])
-  const values = data.flatMap((row) => ['v', 'w'].map((field) => row[field] ?? null))
-  const isText = names.some((name) => typeof name === 'string' && !/^\d{4}-\d\d-\d\d/.test(name))
-  // Bars name each number, and a file can turn dates into names.
-  const isNumber = names.every((name) => name == null || typeof name === 'number')
-  const isNamed = isText || axes[base]?.['type'] === 'category' ||
-    (isNumber && marks.some((mark) => mark['type'] === 'bar'))
-  const pair = (cells: readonly unknown[], isNamed: boolean) =>
-    [0, 1].map(() => toEdge(random, cells, isNamed))
-  const axis = isRare(random, 2) ? undefined : random.pick([base, along, 'xy'])
-  const ways = axis === 'xy' ? ['x', 'y'] : [axis ?? base]
+  const isSeries = ({ type }: Json) => ['area', 'bar', 'line'].includes(type as string)
+  const first = marks.find(({ type }) => type !== 'rule' && type !== 'text')
+  const main = marks.find(isSeries) ?? first ?? marks[0]!
+  const [base, along] = main['along'] === 'x' || main['y'] === 'name'
+    ? (['y', 'x'] as const)
+    : (['x', 'y'] as const)
+  /** Returns the cells that the marks read on an axis. */
+  const cellsOf = (way: 'x' | 'y'): readonly unknown[] => {
+    const cells = marks.flatMap((mark) => {
+      const fields = [way, `${way}1`, `${way}2`].flatMap((name) => mark[name])
+      const rows = (mark['data'] ?? data) as readonly Json[]
+      const known = fields.filter((field) => typeof field === 'string')
+      return rows.flatMap((row) => known.map((field) => row[field] ?? null))
+    })
+    return cells.length > 0 ? cells : [null]
+  }
+  /** Returns whether an axis has names. Bars name each number. */
+  const isNamed = (way: 'x' | 'y') => {
+    const cells = cellsOf(way)
+    const { type } = axes[way] ?? {}
+    if (type !== undefined) return type === 'category'
+    if (!cells.every(isNumber)) return !cells.every((cell) => cell === null || isDate(cell))
+    return way === base && marks.some(({ type }) => type === 'bar')
+  }
+  const pair = (way: 'x' | 'y') => {
+    const cells = cellsOf(way)
+    return [0, 1].map(() => toEdge(random, cells, isNamed(way)))
+  }
+  const hasBase = first && isSeries(first)
+  const isAuto = isRare(random, 2)
+  const axis = isAuto ? undefined : random.pick([base, along, 'xy'] as const)
+  // Without an axis, cells and dots zoom the axes that their data decides.
+  const hasRange = hasBase || !isAuto
+  const ways = axis === 'xy' ? (['x', 'y'] as const) : [axis ?? base]
   const ranges = Object.fromEntries(
-    ways.map((way) => [way, way === base ? pair(names, isNamed) : pair(values, false)]),
+    ways.map((way) => [way, pair(way)]),
   )
   const range = axis === 'xy' || isRare(random, 4) ? ranges : ranges[ways[0]!]
   return {
     ...chart,
     zoom: isRare(random, 12) || {
       ...(axis && { axis }),
-      ...(ways.includes('x') && isRare(random, 2) && { brush: true }),
-      ...(!isRare(random, 8) && { range }),
+      ...(hasRange && ways.includes('x') && isRare(random, 2) && { brush: true }),
+      ...(hasRange && !isRare(random, 8) && { range }),
       ...(isRare(random, 4) && { refit: random.pick([true, false]) }),
       ...(isRare(random, 3) && { snap: random.pick([true, false]) }),
     },

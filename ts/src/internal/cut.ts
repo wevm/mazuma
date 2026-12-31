@@ -216,9 +216,10 @@ function find(track: Track, edge: Bound): number | undefined {
 /** Returns the row that is nearest to a value. The first one of two equal distances wins. */
 export function nearest({ sources }: Scene, track: Track, value: number): number {
   if (track.scale.isBand) return Math.round(value)
-  const all = sources.flatMap(([base, , entries, positions]) =>
+  const own = sources.flatMap(([base, , entries, positions]) =>
     base === track ? (positions ?? entries.map(({ at }) => at)) : [],
   )
+  const all = [...own, ...(track.cells ?? [])]
   const far = (at: number) => Math.abs(at - value)
   return all.reduce((best, at) => (far(at) < far(best) ? at : best), all[0] ?? value)
 }

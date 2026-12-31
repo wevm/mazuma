@@ -41,14 +41,19 @@ export const zoom: Registration = {
   },
 }
 
-/** Returns the axis with the positions. Points between two axes with numbers have none. */
+/** Returns the axis with the positions. Cells, and dots between two axes with numbers, have none. */
 function baseOf(found: readonly Found[], axes: Axes): 'xy' | Way {
-  const series = found.find(({ kind }) => kind.isSeries)
-  const main = series ?? found.find(({ own }) => own.value['type'] === 'dot')
-  if (!main) return 'xy'
+  // Rules, words, and marks at a fixed place explain the data of the other marks.
+  const main = found.find(
+    ({ kind: { isGrid, isSeries }, own, x, y }) =>
+      (isGrid || isSeries || own.value['type'] === 'dot') &&
+      [...x, ...y].some((channel) => typeof channel === 'string'),
+  )
+  if (!main || main.kind.isGrid) return 'xy'
   const way = main.isUpright ? 'x' : 'y'
   const { scale } = axes[main.axis[way] as Way] ?? {}
-  return series || scale === band || scale === time ? way : 'xy'
+  const hasBase = found.some(({ kind }) => kind.isSeries) || scale === band || scale === time
+  return hasBase ? way : 'xy'
 }
 
 /** Reads the gestures, and the words of the button. */
