@@ -20,6 +20,7 @@ import * as Theme from './json/theme.js'
 import { text } from './json/text.js'
 import { time } from './json/time.js'
 import { tooltip } from './json/tooltip.js'
+import { zoom } from './json/zoom.js'
 import { layered } from './layered.js'
 import { band } from './scales/band.js'
 
@@ -41,6 +42,7 @@ const parts: readonly Registration[] = [
   text,
   time,
   tooltip,
+  zoom,
 ]
 
 /** The limits of the picture in pixels. */

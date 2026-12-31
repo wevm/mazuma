@@ -1,0 +1,120 @@
+// Shows charts of the implementation in TypeScript that zoom, and reads their ranges.
+
+import type * as Random from '../fuzz/random.js'
+import {
+  type Axes, type Chart, brush, type Control, drag, explore, keys, line, mount, type Part, pinch,
+  resetButton, shortcuts, type Stage, time, tooltip, type Visible, wheel, zoom,
+} from '../typescript.js'
+import * as Pointer from './pointer.js'
+import * as Reader from './reader.js'
+import { createRandom, touch, wheel as turn } from './zoom.js'
+
+export { createRandom, touch, turn }
+
+export const day = 864e5
+/** The first and the last day of `days`. */
+export const all = [Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 120)] as const
+
+/** A line over 120 days, with a small wave on a large one. */
+export const days = {
+  data: Array.from({ length: 120 }, (_, i) => ({
+    day: new Date(all[0] + i * day).toISOString().slice(0, 10),
+    sales: Math.round(300 + 200 * Math.sin(i / 15) + 30 * Math.sin(i * 1.7)),
+  })),
+  height: 320,
+  marks: [line({ x: 'day', y: 'sales' })],
+  title: 'Sales',
+} satisfies Chart
+
+/** The values of 30 weeks. */
+export const weeks = Array.from({ length: 30 }, (_, i) => ({
+  orders: 20 + ((i * 37) % 50),
+  week: `W${i + 1}`,
+}))
+
+/** Every way to change a range. */
+export const controls: readonly Control[] = [drag, pinch, wheel, shortcuts, resetButton()]
+
+/** Returns the axes of `days` with a range. */
+export const over = (options: zoom.Options = {}): Axes =>
+  zoom({ brush, ...options }, { x: { scale: time } })
+
+export type Shown = {
+  readonly chart: mount.View
+  /** What the chart told the application, in order. */
+  readonly events: readonly Visible[]
+  /** The selector of the chart. */
+  readonly root: string
+  readonly stage: Stage
+}
+
+/** Shows a chart with a tooltip, with keys, and with controls. It leaves after the test. */
+export function show(chart: Chart, id = 'chart', own: readonly Control[] = controls): Shown {
+  const element = Reader.addElement()
+  element.id = id
+  const events: Visible[] = []
+  let stage!: Stage
+  const find: Part = (own) => {
+    stage = own
+  }
+  const onZoom = (visible: Visible) => events.push(visible)
+  const parts = [tooltip(), explore(own, { onZoom }), keys(), find]
+  const view = mount(element, { ...chart, parts })
+  Reader.onClose(view.destroy)
+  return { chart: view, events, root: `#${id}>div`, stage }
+}
+
+/** Waits until a chart stands still, and returns its range. */
+export async function rest({ stage }: Pick<Shown, 'stage'>): Promise<Visible> {
+  for (let frame = 0; frame < 300; frame++) {
+    await Reader.nextFrame()
+    const visible = stage.zoom!()
+    if (visible && !visible.isMoving) return visible
+  }
+  throw new Error('The chart does not come to rest.')
+}
+
+/** Returns the value of the level axis at a pixel. */
+export function valueAt({ stage }: Shown, px: number): number {
+  const { hi, lo, range: [from, to] } = stage.scene.tracks['x']!
+  return lo + ((px - from) / (to - from)) * (hi - lo)
+}
+
+/** Returns the middle of a handle in pixels of the element. */
+export function handleOf({ root }: Shown, place: number): Pointer.Point {
+  const box = Reader.find(root).getBoundingClientRect()
+  const own = [...document.querySelectorAll(`${root}>svg>rect`)].at(place - 2)!
+  const { height, left, top, width } = own.getBoundingClientRect()
+  return [left + width / 2 - box.left, top + height / 2 - box.top]
+}
+
+/** Returns the two handles that take the keys. */
+export const grips = (root = '#chart>div') =>
+  [...document.querySelectorAll<HTMLElement>(`${root} [role=slider]`)] as [HTMLElement, HTMLElement]
+
+/** Does one random thing that a reader can do. */
+export async function act(shown: Shown, random: Random.Random): Promise<string> {
+  const { root, stage } = shown
+  const [x, y, width, height] = stage.scene.plot
+  const place = (): Pointer.Point => [x + random.below(width), y + random.below(height)]
+  const kind = random.pick(['brush', 'key', 'pinch', 'select', 'swipe', 'wheel', 'wheel'])
+  const at = place()
+  if (kind === 'wheel')
+    turn(root, at, { ctrlKey: true, deltaY: random.pick([-120, -40, -3, 5, 60, 400]) })
+  if (kind === 'swipe') turn(root, at, { deltaX: random.below(400) - 200, deltaY: 1 })
+  if (kind === 'select') await Pointer.drag(root, at, place())
+  if (kind === 'brush') {
+    const from = handleOf(shown, random.below(2))
+    await Pointer.drag(root, from, [random.below(width + 200) - 50, from[1]])
+  }
+  if (kind === 'pinch') {
+    touch(root, 'touchstart', [at, place()])
+    touch(root, 'touchmove', [place(), place()])
+    touch(root, 'touchend', [])
+  }
+  if (kind === 'key') {
+    Reader.find<HTMLElement>(`${root} input`).focus()
+    Reader.press(random.pick(['+', '-', '+', '-', 'ArrowRight', 'Home', 'End']))
+  }
+  return kind
+}

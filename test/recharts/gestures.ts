@@ -173,14 +173,39 @@ const examples: Readonly<Record<string, readonly Example[]>> = {
   ],
 }
 
-export type Page = {
-  readonly charts: readonly Instance[]
+/** What shows the charts. The selectors name its parts inside the element of a chart. */
+export type Host<chart> = {
+  readonly grip: string
+  readonly mount: (
+    element: HTMLElement, chart: Chart, onZoom: (chart: chart, zoomed: Zoomed) => void,
+  ) => chart
+  readonly reset: string
+  readonly root: string
+  readonly track: string
+  readonly update: (chart: chart, next: Chart) => void
+}
+
+/** The package that calls the core. */
+export const core: Host<Instance> = {
+  grip: '.sg-track:not([hidden]) .sg-grip',
+  mount(element, chart, onZoom) {
+    const own: Instance = mount(element, chart, { onZoom: (zoomed) => onZoom(own, zoomed) })
+    return own
+  },
+  reset: '.sg-reset',
+  root: '.sanguine',
+  track: '.sg-track',
+  update: (chart, next) => void chart.update(next).catch(reportError),
+}
+
+export type Page<chart> = {
+  readonly charts: readonly chart[]
   /** Repeats one gesture. `next` holds the plots of Recharts after it, for the same labels. */
   readonly run: (gesture: Gesture, next: readonly State[]) => Promise<void>
 }
 
 /** Shows an example, and does what its application does when the range changes. */
-export async function show(name: string): Promise<Page> {
+export function show<chart>(name: string, host: Host<chart>): Page<chart> {
   const { charts: recorded, steps } = read(name)
   let plots = steps[0]!.charts.map(({ plot }) => plot)
   const draw = (i: number, zoomed?: Zoomed): Chart => {
@@ -197,40 +222,38 @@ export async function show(name: string): Promise<Page> {
     const margin = { bottom, left, right, top }
     return { axes, data, height, legend: false, margin, marks, sync, width, zoom }
   }
-  const charts = recorded.map((_, i): Instance => {
+  const charts = recorded.map((_, i) => {
     const element = document.createElement('div')
     element.id = `chart-${i}`
     document.body.append(element)
-    const chart: Instance = mount(element, draw(i), {
-      onZoom: (zoomed) => {
-        if (!zoomed.isMoving) chart.update(draw(i, zoomed)).catch(reportError)
-      },
+    return host.mount(element, draw(i), (chart, zoomed) => {
+      if (!zoomed.isMoving) host.update(chart, draw(i, zoomed))
     })
-    return chart
   })
-  await Promise.all(charts.map((chart) => chart.ready))
   const run = async (gesture: Gesture, next: readonly State[]) => {
     plots = next.map(({ plot }) => plot)
-    await repeat(gesture)
+    await repeat(gesture, host)
   }
   return { charts, run }
 }
 
 /** Repeats a gesture with a real pointer or a real key. */
-async function repeat(gesture: Gesture): Promise<void> {
+async function repeat(
+  gesture: Gesture, host: Pick<Host<unknown>, 'grip' | 'reset' | 'root' | 'track'>,
+): Promise<void> {
   if (gesture.kind === 'leave') return Pointer.leave()
-  if (gesture.kind === 'reset') return Pointer.click('#chart-0 .sg-reset')
+  if (gesture.kind === 'reset') return Pointer.click(`#chart-0 ${host.reset}`)
   if (gesture.kind === 'key') {
-    const grips = document.querySelectorAll<HTMLElement>('.sg-track:not([hidden]) .sg-grip')
+    const grips = document.querySelectorAll<HTMLElement>(host.grip)
     grips[gesture.handle]!.focus()
     await userEvent.keyboard(`{${gesture.key}}`)
     return
   }
-  const chart = `#chart-${gesture.chart} .sanguine`
+  const chart = `#chart-${gesture.chart} ${host.root}`
   if (gesture.kind === 'hover') return Pointer.move(chart, gesture.at)
   // The brush of Sanguine has another height, and the pointer needs its middle.
   const box = document.querySelector(chart)!.getBoundingClientRect()
-  const track = document.querySelector(`${chart} .sg-track`)!.getBoundingClientRect()
+  const track = document.querySelector(`${chart} ${host.track}`)?.getBoundingClientRect() ?? box
   const top = track.top + track.height / 2 - box.top
   const place = ([x, y]: Point): Point => [x, gesture.part ? top : y]
   await Pointer.drag(chart, place(gesture.from), place(gesture.to))

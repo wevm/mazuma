@@ -1,0 +1,66 @@
+/** @module The ranges of the axes that zoom, in the space where each axis is straight. */
+import { bend, straighten } from './cut.js'
+import * as Numbers from './numbers.js'
+import type { Pair, Zoomed } from './types.js'
+
+/** A place in pixels of the element. */
+export type Point = readonly [x: number, y: number]
+
+/** Returns an axis in the space where it is straight. */
+export function straightOf(own: Zoomed): Zoomed {
+  const { full, least, range, track } = own
+  const [ends, shown] = [full, range].map((pair) =>
+    pair.map((end) => bend(track, end)),
+  ) as unknown as readonly [Pair, Pair]
+  // Two rows can have almost the same position.
+  const size = ((ends[1] - ends[0]) * least) / (full[1] - full[0])
+  return { ...own, full: ends, least: size, range: shown }
+}
+
+/** A smaller distance than this one is a mistake of rounding. */
+export const isNear = (a: number, b: number, [first, last]: Pair) =>
+  Math.abs(a - b) <= (last - first) * 1e-9
+
+/** Keeps a range inside the data, and at least as long as the shortest one. */
+export function fit({ full: [first, last], least }: Zoomed, [from, to]: Pair): Pair {
+  const span = Numbers.clamp(to - from, least, last - first)
+  const start = Numbers.clamp((from + to - span) / 2, first, last - span)
+  return [start, start + span]
+}
+
+/** Returns the space of a name before its middle. */
+export const padOf = ({ full, track }: Zoomed) =>
+  track.scale.isBand ? full[0] - (track.whole ?? track).lo : 0
+
+/** Returns the value below a point, when the axis shows a range. */
+export function valueAt(axis: Zoomed, [from, to]: Pair, point: Point): number {
+  const [start, end] = axis.track.range
+  const pad = padOf(axis)
+  const share = (point[axis.name < 'y' ? 0 : 1] - start) / (end - start)
+  return from - pad + (to - from + pad * 2) * share
+}
+
+/** Makes ranges `factor` times shorter, and moves the value below `from` to `to`. */
+export const scale = (
+  axes: readonly Zoomed[], start: readonly Pair[], factor: number, from: Point, to = from,
+): readonly Pair[] =>
+  axes.map((axis, i) => {
+    const { full, least } = axis
+    const [low, high] = start[i]!
+    const room = padOf(axis) * 2
+    const span =
+      Numbers.clamp((high - low + room) / factor, least + room, full[1] - full[0] + room) - room
+    // The value has its distance from the start of a range of this length.
+    const next = valueAt(axis, start[i]!, from) - valueAt(axis, [0, span], to)
+    return fit(axis, [next, next + span])
+  })
+
+/** Returns the words for a place on an axis. */
+export function nameOf({ full: [first, last], track }: Zoomed, at: number): string {
+  const { format = Numbers.plain, names, scale } = track
+  if (scale.isBand) return [...names.keys()][Math.round(at)] ?? ''
+  if (!scale.unit) return format(straighten(track, at))
+  // A short axis needs the time of the day.
+  const unit = last - first > scale.unit * 8 ? scale.unit : 1
+  return scale.name(track, Math.floor(at / unit) * unit)
+}

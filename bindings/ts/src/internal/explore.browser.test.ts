@@ -15,7 +15,8 @@ describe.each(Gestures.names)('%s', (name) => {
   const { steps } = Gestures.read(name)
 
   test('each gesture has the result that it has in Recharts', { timeout: 60_000 }, async () => {
-    const { charts, run } = await Gestures.show(name)
+    const { charts, run } = Gestures.show(name, Gestures.core)
+    await Promise.all(charts.map((chart) => chart.ready))
     for (const chart of charts) Reader.onClose(chart.destroy)
     for (const [index, { charts: wanted, gesture }] of steps.entries()) {
       if (gesture) await run(gesture, wanted)

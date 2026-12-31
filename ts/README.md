@@ -202,6 +202,54 @@ A pattern names `category`, `name`, `percent`, `value`, or a column of the data.
 
 A label without `position` leaves the picture when it would cover another text.
 
+## Zoom
+
+`zoom` shows a part of an axis, and `explore` lets a reader change it. A picture needs `zoom` alone.
+
+```ts
+// Show the last weeks of a year, and write the visible part below the chart.
+import {
+  brush, drag, explore, keys, line, mount, pinch, resetButton, shortcuts, time, tooltip, wheel, zoom,
+} from '@wevm/sanguine-typescript'
+
+const visits = Array.from({ length: 365 }, (_, day) => ({
+  day: new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10),
+  visits: Math.round(900 + 300 * Math.sin(day / 20)),
+}))
+const controls = [drag, pinch, wheel, shortcuts, resetButton()]
+
+mount(document.querySelector<HTMLElement>('#visits')!, {
+  axes: zoom({ brush, range: ['2026-11-01', null] }, { x: { scale: time } }),
+  data: visits,
+  marks: [line({ x: 'day', y: 'visits' })],
+  parts: [
+    tooltip(),
+    explore(controls, {
+      onZoom({ x = [0, 0] }) {
+        const [from, to] = x.map((at) => new Date(at).toLocaleDateString())
+        document.querySelector('#range')!.textContent = `${from} to ${to}`
+      },
+    }),
+    keys(),
+  ],
+})
+```
+
+| Control | What a reader does |
+|---|---|
+| `drag` | Drags across the plot to enlarge the area. With Shift, the drag moves the range. Escape stops it |
+| `pan` | The same, with the two drags swapped |
+| `pinch` | Moves two fingers. The values below them stay there |
+| `wheel` | Turns the wheel with Control or Command, or pinches a trackpad. A wheel to the side moves the range |
+| `shortcuts` | Presses `+`, `-`, `0`, or an arrow with Shift. It needs `keys()` |
+| `resetButton('Reset')` | Presses the button that shows all the data. A double click does the same with any control |
+
+A page always scrolls over a chart. A plain wheel and one finger never change the range.
+
+The first argument of `zoom` takes the options of the [chart format](../docs/chart.md#zoom): `axis`, `range`, `refit`, `snap`, and `brush`. The second one holds the axes, such as `zoom({ brush }, level())`. New data keeps the range that a reader chose, and a new `range` replaces it.
+
+A part moves the range with `stage.zoom(range)`, and `null` shows all the data. Without an argument, the function returns the visible part. `stage.zoomed` hears each new range.
+
 ## Parts
 
 The last column holds the bytes that a part adds to a bar chart with a tooltip and with keys. Parts share code, so two of them together can add less.
@@ -237,6 +285,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 430 after `axes` |
 | `labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 1,951 after `axes` |
 | `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 371 after `axes` |
+| `zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,798 |
+| `brush` | `brush` of `zoom` | The whole level axis below the plot, with two handles | 1,752 after `explore` |
 | `band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
 | `linear` | `scale` of an axis | Numbers by their distance | 733 |
 | `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,181 |
@@ -253,6 +303,12 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `tooltip()` | `parts` | The values at the pointer or below a finger | 617 |
 | `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 151 |
 | `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 318 |
+| `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,684 after `zoom` |
+| `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,140 after `explore` |
+| `pinch` | `explore` | Two fingers | 611 after `explore` |
+| `resetButton()` | `explore` | A button that shows all the data | 521 after `explore` |
+| `shortcuts` | `explore` | Keys that change the range | 679 after `explore` |
+| `wheel` | `explore` | A wheel and a trackpad | 500 after `explore` |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.
 
@@ -269,7 +325,7 @@ const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
 ```
 
-`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 28,562 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
+`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 38,386 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
 
 ## Own Parts
 

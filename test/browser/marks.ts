@@ -9,7 +9,7 @@ export type Drawn = Omit<State, 'marks' | 'plot'> & {
 }
 
 /** Returns the points that a line passes through. */
-function pointsOf(path: Element): readonly (readonly number[])[] {
+export function pointsOf(path: Element): readonly (readonly number[])[] {
   const steps = path.getAttribute('d')?.match(/[MLC][^MLCZ]*/g) ?? []
   return steps.map((step) => (step.match(/-?[\d.]+/g) ?? []).slice(-2).map(Number))
 }

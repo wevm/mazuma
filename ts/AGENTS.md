@@ -46,7 +46,8 @@ The types are in `src/internal/types.ts`, unless the table names a file. Each pr
 | A tooltip | `Part` in `chart.ts`: `(stage) => (() => void) \| void`. It sets `stage.positions` and `stage.select`. The returned function runs after each drawing | `tooltip.ts`, `extend.browser.test.ts` |
 | Events and links | A part that wraps `stage.select` of the part before it | `cursor.ts`, `extend.browser.test.ts` |
 | Motion | `namesOf(scene)` in `internal/identity.ts` names each shape. A part keeps the names of the last drawing, and pairs them | `extend.browser.test.ts` |
-| Zoom | A scale around another one cuts its range. `stage.draw(chart)` draws each frame | `extend.browser.test.ts` |
+| Zoom | `Control` in `explore.ts`: `(explorer) => (() => void) \| void`. It calls `move` of `internal/explorer.ts`, and `internal/spans.ts` computes the ranges. `scene.zoom` holds the ranges, and `stage.zoom` moves them | `wheel.ts`, `brush.ts` |
+| A range of an axis | `internal/cut.ts` changes the axes before the frame places them. It sets `track.cut` for bars, `track.whole` for the space of the labels, and `scene.trim` for lines | `zoom.ts`, `extend.browser.test.ts` |
 | A key of a chart file | `Registration` in `json/registry.ts`: `marks`, `scales`, or keys of the chart | `json/rule.ts`, `json/time.ts`, `json/legend.ts` |
 
 These rules hold for each of them.

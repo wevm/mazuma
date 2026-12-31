@@ -64,6 +64,14 @@ test.for([
     { data, marks: [{ ...marks[0], fill: { color: '"/><script>' } }] },
     'expected a color',
   ],
+  ['zoom.speed', { data, marks, zoom: { speed: 1 } }, 'unknown key'],
+  ['zoom.axis', { data, marks, zoom: { axis: 'z' } }, 'expected one of'],
+  ['zoom.by', { data, marks, zoom: { by: ['shake'] } }, 'drag, keys, pinch, wheel'],
+  ['zoom.brush', { data, marks, zoom: { axis: 'y', brush: true } }, 'a brush moves the x axis'],
+  ['zoom.range', { data, marks, zoom: { range: ['Jan', 'Dec'] } }, "'Dec' is not a name"],
+  ['zoom.range', { data, marks, zoom: { range: [1] } }, 'expected two ends'],
+  ['zoom.range', { data, marks, zoom: { axis: 'xy', range: [1, 2] } }, 'an object with x and y'],
+  ['zoom.range.y', { data, marks, zoom: { range: { y: [1, 2] } } }, 'does not zoom'],
 ] as const)('a mistake at %s names its place', ([path, chart, message]) => {
   expect(() => fromJson(chart)).toThrow(
     expect.objectContaining({ message: expect.stringContaining(message), name: 'FileError', path }),

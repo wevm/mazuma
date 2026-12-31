@@ -1,0 +1,113 @@
+/**
+ * @module Draws the frames of a gesture. The marks read their rows once, and each frame draws the
+ * same values on other axes.
+ */
+import type { Chart } from '../chart.js'
+import { type Curve, straight } from '../curve.js'
+import { gapOf, positionsOf } from './scene.js'
+import { px } from './track.js'
+import type { Entry, Runs, Scene, Shown, Source, Track } from './types.js'
+
+/** What the frames of one chart share. */
+export type Kept = {
+  /** The parts of the scene that a frame changes, with their values before it. */
+  before?: readonly (readonly [part: object, copy: object])[]
+  /** The chart of the application. */
+  chart?: Chart
+  draws?: readonly (() => void)[]
+  scene?: Scene
+  /** The sentence that says what the chart holds. */
+  title?: string
+}
+
+/**
+ * Takes the place of a frame. `next` places the axes of a scene that already has its values. The
+ * scene of the page then has the shapes of that one.
+ */
+export function play(
+  kept: Kept, scene: Scene, chart: Chart, next: (scene: Scene) => () => void,
+): () => void {
+  if (kept.scene?.width !== scene.width) read(kept, scene, chart)
+  for (const [part, copy] of kept.before!) {
+    for (const key of Object.keys(part)) if (!(key in copy)) delete part[key as keyof typeof part]
+    Object.assign(part, copy)
+  }
+  const own = Object.assign(kept.scene!, { shapes: scene.shapes, texts: scene.texts })
+  const draw = next(own)
+  return () => {
+    for (const step of [draw, ...kept.draws!]) step()
+    Object.assign(scene, own)
+  }
+}
+
+/** Lets the marks read the rows, and remembers the scene as they leave it. */
+function read(kept: Kept, scene: Scene, chart: Chart): void {
+  const own: Scene = {
+    ...scene, lasts: new Map(), marks: chart.marks, names: new Map(), series: [], sources: [],
+    title: kept.title!, tracks: {},
+  }
+  kept.scene = own
+  kept.draws = chart.marks.map((mark) => mark(own))
+  for (const source of own.sources) {
+    const runs = source.runsOf?.()
+    if (runs) source.runsOf = () => runs
+  }
+  const tracks = Object.values(own.tracks)
+  for (const track of tracks) {
+    track.scale.fit(track, own)
+    track.few = fewOf(own, track)
+  }
+  kept.before = [own, ...tracks, ...own.sources].map((part) => [part, { ...part }])
+}
+
+/** Returns the positions that decide the ticks of an axis: two neighbors, and one with decimals. */
+function fewOf(scene: Scene, track: Track): readonly number[] {
+  const all = positionsOf(scene, track)
+  const gap = gapOf(all)
+  const next = all.findIndex((at, i) => i > 0 && at - all[i - 1]! === gap)
+  return [...all.slice(Math.max(next - 1, 0), next + 1), ...all.filter((at) => at % 1).slice(0, 1)]
+}
+
+/**
+ * Returns the points of the runs that change their picture, and `last` for the mark at the end. In
+ * a dense line, no reader sees the curve between two points. The parts of a stack need each point.
+ */
+export function thin(
+  [base]: Source, runs: Runs, last: Runs, curve: Curve,
+): Shown {
+  const [from, to] = base.range
+  const most = Math.abs(to - from) * 4
+  const isDense = runs.some((run) => run.length > most && !run[0]!.stack)
+  const kept = isDense ? runs.map((run) => thinOne(run, base)) : runs
+  return [kept, [...kept, ...last], isDense ? straight : curve]
+}
+
+/**
+ * Returns the first, the lowest, the highest, and the last point in each column of a pixel. See
+ * Jugel et al., "M4: A Visualization-Oriented Time Series Data Aggregation", 2014.
+ */
+function thinOne(run: readonly Entry[], base: Track): readonly Entry[] {
+  const kept = new Set<Entry>()
+  let column: number | undefined
+  let [low, high] = [run[0]!, run[0]!]
+  let isRising = true
+  for (const [i, entry] of run.entries()) {
+    const place = Math.floor(px(base, entry.at))
+    if (place !== column) {
+      for (const end of isRising ? [low, high] : [high, low]) kept.add(end)
+      kept.add(run[i - 1] ?? entry).add(entry)
+      column = place
+      low = high = entry
+    }
+    if (entry.to < low.to) {
+      low = entry
+      isRising = false
+    }
+    if (entry.to > high.to) {
+      high = entry
+      isRising = true
+    }
+  }
+  for (const end of isRising ? [low, high] : [high, low]) kept.add(end)
+  return [...kept.add(run.at(-1)!)]
+}
