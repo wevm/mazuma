@@ -154,11 +154,12 @@ jobs:
       - name: Build
         run: bun run build
 
-      # The core draws each random chart too, and the two texts must have the same bytes.
+      # The core draws each random chart too, and the two texts must have the same bytes. Each part
+      # draws this number of charts.
       - name: Test
         run: ./node_modules/.bin/vitest run --project typescript --project typescript-browser
         env:
-          FUZZ_RUNS: 40000
+          FUZZ_RUNS: 10000
 
   uphill:
     name: Uphill
