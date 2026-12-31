@@ -54,7 +54,7 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
   const add = (own: readonly Spots.Spot[], step: number) => {
     for (const spot of own) spots.push([spot, step])
   }
-  const [, across, down, isFixed] = Spots.readLists(scene, options, add, named)
+  const [, across, down, isFixed] = Spots.readLists(scene, options, add, named, !dot)
   const [base, values] = isUpright ? [across, down] : [down, across]
   const list = [isUpright ? y : x].flat()
   const color = typeof fill === 'object' ? fill : undefined

@@ -208,8 +208,10 @@ priv fn refit(
         }
         for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
             let spot = plan.spots[i]
-            let is_seen = overlaps(plan.tracks[place.x], spot.x1, spot.x2)
-                && overlaps(plan.tracks[place.y], spot.y1, spot.y2)
+            // A cell that only touches the edge of the plot is not visible.
+            let margin = if chart.marks[m].kind is .Cell { 1e-9 } else { 0.0 }
+            let is_seen = overlaps(plan.tracks[place.x], spot.x1 + margin, spot.x2 - margin)
+                && overlaps(plan.tracks[place.y], spot.y1 + margin, spot.y2 - margin)
             if !is_seen { continue }
             for value in [spot.x1, spot.x2] { widen(mut ends[place.x], value) }
             for value in [spot.y1, spot.y2] { widen(mut ends[place.y], value) }

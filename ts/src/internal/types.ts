@@ -329,8 +329,8 @@ export type Shown = readonly [shown: Runs, all: Runs, curve: Curve]
 /** Two ends in units of an axis. An infinite one reaches the edge of the plot. */
 export type Pair = readonly [from: number, to: number]
 
-/** The values of a rule, a point, or a cell on its two axes. */
-export type Spot = readonly [across: Track, down: Track, x: Pair, y: Pair]
+/** The values of a rule, a text, a dot, or a cell on its two axes. */
+export type Spot = readonly [across: Track, down: Track, x: Pair, y: Pair, isCell: boolean]
 
 /** What a chart that zooms shows. */
 export type Zoom = {

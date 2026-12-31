@@ -65,6 +65,13 @@ const isLevel = (name: string) => name < 'y'
 const isSeen = ({ cut, hi, lo }: Track, from: number, to: number) =>
   !cut || (Math.max(from, to) >= lo && Math.min(from, to) <= hi)
 
+/** Returns whether an axis shows a part of an item. */
+function holds(track: Track, [from, to]: Pair, isCell: boolean): boolean {
+  // A cell fills the space of its names. One that only touches the edge is not visible.
+  const half = isCell ? (track.scale.isBand ? 0.5 : 0) - 1e-9 : 0
+  return isSeen(track, Math.min(from, to) - half, Math.max(from, to) + half)
+}
+
 /** Returns axes that show a range. */
 export const withFrame = (
   options: Options, axes: Axes, view: View = {}, kept?: Play.Kept,
@@ -287,7 +294,7 @@ function refit(
   const isCut = zoomed.some(({ full, range }) => range !== full)
   const ends = isCut && isFit ? sources.map((source) => seen(source, snap)) : []
   const spots = (scene.spots ?? []).filter(
-    ([across, down, x, y]) => isSeen(across, ...x) && isSeen(down, ...y),
+    ([across, down, x, y, isCell]) => holds(across, x, isCell) && holds(down, y, isCell),
   )
   for (const [name, track] of Object.entries(tracks)) {
     const isHeld = zoomed.some((own) => isLevel(own.name) === isLevel(name))

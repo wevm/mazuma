@@ -148,6 +148,14 @@ test "a range of bars from the first year has a time axis" {
     assert scene.axes[0].domain.0 == sanguine.date.TIME_MIN
 }
 
+test "the value axis leaves out a cell beside the range" {
+    let marks = "\"marks\":[{\"type\":\"cell\",\"x\":\"m\",\"y1\":0,\"y2\":\"a\"}]"
+    let data = "\"data\":[{\"m\":\"Jan\",\"a\":100},{\"m\":\"Feb\",\"a\":10}]"
+    let zoom = "\"zoom\":{\"axis\":\"x\",\"range\":[\"Feb\",\"Feb\"]}"
+    let scene = read("{${data},${marks},${zoom}}")?
+    assert scene.axes[1].domain == (0.0, 10.0)
+}
+
 test "a snapped range ends its line at the last visible name" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     for is_snapped in [false, true] {
