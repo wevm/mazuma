@@ -97,6 +97,8 @@ priv struct Corner {
     turn: f64
     /// The distance along the edge to the point where the corner meets it.
     along: f64
+    /// The distance from the center of the chart to the center of the corner.
+    distance: f64
 }
 
 /// Returns the outline of a slice.
@@ -123,10 +125,10 @@ pub fn Slice.outline(slice: Slice, gap: f64, radius: f64) -> Vec<sanguine.curve.
     let c = slice.center
     let edges = [(slice.start, sign), (slice.end, -sign)]
     path.push(.Move(aside(c, outer.along, edges[0].0, half * sign)))
-    push_bend(mut path, c, slice.outer, outer, edges[0], half, true)
+    push_bend(mut path, c, slice.outer, outer, edges[0], half, true, sign)
     let turn = outer.turn * sign
     push_arc(mut path, c, slice.outer, slice.start + turn, slice.end - turn)
-    push_bend(mut path, c, slice.outer, outer, edges[1], half, false)
+    push_bend(mut path, c, slice.outer, outer, edges[1], half, false, sign)
     let is_pointed = slice.inner <= 0.0 || half >= slice.inner * sine
     if is_pointed {
         // Both edges meet where each of them is half of the gap away.
@@ -137,10 +139,10 @@ pub fn Slice.outline(slice: Slice, gap: f64, radius: f64) -> Vec<sanguine.curve.
     }
     let inner = fit(slice.inner, half, sine, most, true)
     path.push(.Line(aside(c, inner.along, edges[1].0, half * -sign)))
-    push_bend(mut path, c, slice.inner, inner, edges[1], half, true)
+    push_bend(mut path, c, slice.inner, inner, edges[1], half, true, sign)
     let back = inner.turn * sign
     push_arc(mut path, c, slice.inner, slice.end - back, slice.start + back)
-    push_bend(mut path, c, slice.inner, inner, edges[0], half, false)
+    push_bend(mut path, c, slice.inner, inner, edges[0], half, false, sign)
     path.push(.Close)
     path
 }
@@ -155,21 +157,22 @@ priv fn fit(arc: f64, half: f64, sine: f64, radius: f64, is_inner: bool) -> Corn
     assert arc > 0.0
     assert half >= 0.0
     let room = arc * sine - half
-    let limit = radius
+    // Beside an inner arc of 180 degrees or more, a corner of any size fits.
     let share = if is_inner { 1.0 - sine } else { 1.0 + sine }
-    if sine < 1.0 { limit = std.f64.min(radius, room / share) }
+    let limit = if share > 0.0 { std.f64.min(radius, room / share) } else { radius }
     let size = std.f64.max(limit, 0.0)
     let distance = if is_inner { arc + size } else { arc - size }
     let across = std.f64.min(half + size, distance)
     let along = (distance * distance - across * across).sqrt()
     let turn = if distance > 0.0 { std.f64.asin(across / distance) } else { 0.0 }
-    Corner { turn: turn * 180.0 / std.f64.PI, along }
+    Corner { turn: turn * 180.0 / std.f64.PI, along, distance }
 }
 
 /// Appends the curve of a corner. `edge` holds the angle of its edge, and the way into the slice.
+/// `sign` is the way around the slice, and every corner turns to the same side.
 priv fn push_bend(
     mut path: Vec<sanguine.curve.Segment>, c: sanguine.curve.Point, arc: f64, corner: Corner,
-    edge: (f64, f64), half: f64, is_to_arc: bool,
+    edge: (f64, f64), half: f64, is_to_arc: bool, sign: f64,
 ) {
     assert edge.1.abs() == 1.0
     let on_edge = aside(c, corner.along, edge.0, half * edge.1)
@@ -179,20 +182,11 @@ priv fn push_bend(
     let to = if is_to_arc { on_arc } else { on_edge }
     if std.f64.hypot(to.x - from.x, to.y - from.y) < 1e-6 { return }
     // The circle of the corner touches the arc here, so its center lies on the same line.
-    let own = polar(c, middle_distance(corner, half, arc), angle)
+    let own = polar(c, corner.distance, angle)
     let start = from_point(own, from)
     let end = from_point(own, to)
+    // A corner turns by 180 degrees or less, and the last bit of a half turn can point back.
     let turn = end.0 - start.0
-    if turn > 180.0 { turn -= 360.0 }
-    if turn < -180.0 { turn += 360.0 }
+    turn -= ((turn - sign * 90.0) / 360.0).round() * 360.0
     push_arc(mut path, own, start.1, start.0, start.0 + turn)
-}
-
-/// Returns the distance from the center of the chart to the center of a corner.
-priv fn middle_distance(corner: Corner, half: f64, arc: f64) -> f64 {
-    let sine = (corner.turn * std.f64.PI / 180.0).sin()
-    let cosine = (corner.turn * std.f64.PI / 180.0).cos()
-    assert half >= 0.0
-    if cosine <= 1e-9 { return if sine > 0.0 { half / sine } else { arc } }
-    corner.along / cosine
 }

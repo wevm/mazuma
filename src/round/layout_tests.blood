@@ -199,3 +199,26 @@ test "a needle has its own color, and its round end is one half of a circle" {
         }
     }
 }
+
+test "a corner that is larger than its slice becomes as round as the slice permits" {
+    let data = r#"[{"v":1},{"v":17},{"v":3}]"#
+    let scene = sanguine.testing.round.arrange(data, r#"{"type":"arc","value":"v","radius":400}"#)?
+    for item in scene.items {
+        let .Piece(piece) = item else { continue }
+        let last = piece.slice.center
+        for segment in piece.slice.outline(piece.gap, piece.radius) {
+            let to = match segment {
+                .Move(to) | .Line(to) => to,
+                // The first control of a curve over 60 degrees lies near its start. A corner without
+                // space would leave a hole in the outline.
+                .Cubic { a, to, .. } => {
+                    let reach = std.f64.hypot(a.x - last.x, a.y - last.y)
+                    assert reach < piece.slice.outer * 0.36
+                    to
+                }
+                .Close => { continue }
+            }
+            last = to
+        }
+    }
+}
