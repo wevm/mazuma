@@ -17,7 +17,7 @@ test.for(covered)('the shared chart $0 has the same bytes as the one of the core
 
 const others = Charts.cases.filter(({ name }) => !covered.includes(name))
 test.for(others)('the shared chart $name names the option that is absent', (item) => {
-  expect(() => fromJson(Charts.read(item) as Json)).toThrow(/expected|absent/)
+  expect(() => fromJson(Charts.read(item) as Json)).toThrow(/expected|not a mark|a list/)
 })
 
 test('the sizes of an own theme reach every part, also one for a reader', () => {
@@ -34,16 +34,16 @@ const data = [{ month: 'Jan', sales: 4 }]
 const marks = [{ type: 'bar', x: 'month', y: 'sales' }]
 const fonts = { text: { families: ['a"b'] } }
 test.for([
-  ['marks', { data }, 'expected a list with one mark or more'],
+  ['marks', { data }, 'a chart needs a list of marks'],
   ['titel', { data, marks, titel: 'Sales' }, 'unknown key'],
   ['title', { data, marks, title: 4 }, 'expected text'],
-  ['width', { data, marks, width: 9e9 }, 'expected a number from 40 to 4096'],
-  ['data', { data: 4, marks }, 'expected a list of objects'],
+  ['width', { data, marks, width: 9e9 }, 'expected a number from 40 to 4,096'],
+  ['data', { data: 4, marks }, 'data must be a list of objects'],
   ['axes.y.ticks', { axes: { y: { ticks: 0 } }, data, marks }, 'expected a number from 1 to 100'],
-  ['axes.y.format', { axes: { y: { format: 'x' } }, data, marks }, "'x' is no pattern"],
-  ['axes.y.type', { axes: { y: { type: 'toString' } }, data, marks }, 'expected one of'],
+  ['axes.y.format', { axes: { y: { format: 'x' } }, data, marks }, 'expected a pattern such as'],
+  ['axes.y.type', { axes: { y: { type: 'toString' } }, data, marks }, 'expected category'],
   ['axes.y.domain', { axes: { y: { domain: [4, 1] } }, data, marks }, 'the first end'],
-  ['marks[0].type', { data, marks: [{ type: 'pie' }] }, 'expected one of'],
+  ['marks[0].type', { data, marks: [{ type: 'pie' }] }, 'is not a mark'],
   [
     'axes.y.exponent',
     { axes: { y: { exponent: 0, type: 'power' } }, data, marks },
@@ -56,13 +56,13 @@ test.for([
   ],
   ['axes.z', { axes: { z: {} }, data, marks }, 'starts with x or y'],
   ['theme.bar.radius', { data, marks, theme: { bar: { radius: -1 } } }, 'from 0 to 100'],
-  ['theme.fonts.text.families', { data, marks, theme: { fonts } }, 'fonts'],
+  ['theme.fonts.text.families', { data, marks, theme: { fonts } }, 'the name of a font'],
   ['marks[0].dash', { data, marks: [{ ...marks[0], dash: [0, 0] }] }, '1 pixel or more'],
-  ['marks[0].x', { data, marks: [{ type: 'bar', y: 'sales' }] }, 'expected the name of a field'],
+  ['marks[0].x', { data, marks: [{ type: 'bar', y: 'sales' }] }, 'bar needs x'],
   [
     'marks[0].fill.color',
     { data, marks: [{ ...marks[0], fill: { color: '"/><script>' } }] },
-    'expected a color',
+    'expected a color such as',
   ],
   ['zoom.speed', { data, marks, zoom: { speed: 1 } }, 'unknown key'],
   ['zoom.axis', { data, marks, zoom: { axis: 'z' } }, 'expected one of'],

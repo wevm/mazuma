@@ -14,7 +14,7 @@ export const rule: Registration = {
       read({ axis, data, isUpright, own }, { theme }) {
         const { data: rows, fill } = own.value
         if (typeof fill === 'string')
-          throw new Reader.FileError(own.place('fill'), 'a rule takes a color or a series')
+          throw new Reader.FileError(own.place('fill'), 'a rule takes a color or a series, and no field')
         const words = optionsOf(own)
         const channel = (key: string) => own.value[key] as Channel | undefined
         return mark({

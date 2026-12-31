@@ -103,35 +103,47 @@ function setRadius(own: Reader.Reader, sizes: Record<string, Record<string, unkn
 
 /** Reads `#RRGGBB`, or one color for light surroundings and one for dark ones. */
 function colorOf(value: unknown, path: string, hasPattern = false): Paint {
-  const isHex = (text: unknown): text is string =>
-    typeof text === 'string' && /^#[0-9a-f]{6}$/i.test(text)
-  const fail = () => new Reader.FileError(path, "expected a color such as '#0088FF'")
   if (typeof value === 'string') {
-    if (!isHex(value)) throw fail()
-    return [value.toLowerCase(), value.toLowerCase()]
+    const color = Paints.colorOf(value, path)
+    return [color, color]
   }
-  const known = `dark dark_opacity light light_opacity${hasPattern ? ' pattern' : ''}`
-  const own = Reader.open(value, path, known)
-  const { dark, light } = own.value
-  if (!isHex(light) || !isHex(dark)) throw fail()
+  const own = Reader.open(value, path, 'dark dark_opacity light light_opacity pattern')
+  if (!hasPattern && own.value['pattern'] !== undefined)
+    throw new Reader.FileError(own.place('pattern'), 'only a color of a series has a pattern')
+  const [light, dark] = ['light', 'dark'].map((key) =>
+    Paints.colorOf(Reader.text(own, key) ?? '', own.place(key)),
+  ) as [string, string]
   const [day, night] = ['light_opacity', 'dark_opacity'].map((key) => Reader.number(own, key, 0, 1))
-  const color = [light.toLowerCase(), dark.toLowerCase()] as const
+  const color = [light, dark] as const
   return day === undefined && night === undefined ? color : [...color, day ?? 1, night ?? 1]
 }
 
 function colorsOf(own: Reader.Reader): Readonly<Record<string, Paint>> {
   const names = ['background', 'baseline', 'grid', 'label', 'quiet']
   const known = names.filter((name) => own.value[name] !== undefined)
-  return Object.fromEntries(known.map((name) => [name, colorOf(own.value[name], own.place(name))]))
+  const paints = known.map((name) => [name, colorOf(own.value[name], own.place(name))] as const)
+  // Every other color mixes with the card, so the card itself is solid.
+  const [, , light = 1, dark = 1] = new Map(paints).get('background') ?? []
+  if (Math.min(light as number, dark as number) < 1)
+    throw new Reader.FileError(
+      own.place('background'), 'the background is solid, so it takes no opacity',
+    )
+  return Object.fromEntries(paints)
 }
 
 /** Reads the colors of the series. The ones of a chart win over the ones of its theme. */
 function paletteOf(own: Reader.Reader, colors: unknown) {
-  const isChart = colors !== undefined
-  const [list, path] = isChart ? [colors, 'colors'] : [own.value['series'], own.place('series')]
+  const preset = readPalette(own.value['series'], own.place('series'), false)
+  return readPalette(colors, 'colors', true) ?? preset
+}
+
+function readPalette(list: unknown, path: string, isChart: boolean) {
   if (list === undefined) return undefined
-  if (!Array.isArray(list) || !list.length || list.length > 64)
-    throw new Reader.FileError(path, 'expected 1 to 64 colors')
+  if (!Array.isArray(list)) throw new Reader.FileError(path, 'expected a list')
+  if (!list.length || list.length > 64) {
+    const owner = isChart ? 'a chart has 1 to 64 colors' : 'a theme has 1 to 64 colors for series'
+    throw new Reader.FileError(path, owner)
+  }
   const paints = list.map((color, i) => {
     const place = `${path}[${i}]`
     if (isChart && typeof color === 'object')
@@ -153,10 +165,17 @@ function fontsOf(own: Reader.Reader): NonNullable<make.Options['fonts']> {
       const { families } = font.value
       const isFamily = (family: unknown) =>
         typeof family === 'string' && /^[A-Za-z0-9 -]{1,64}$/.test(family)
-      if (!Array.isArray(families) || !families.length || !families.every(isFamily))
-        throw new Reader.FileError(font.place('families'), 'expected the names of fonts')
+      const fail = (reason: string) => new Reader.FileError(font.place('families'), reason)
+      if (families !== undefined && !Array.isArray(families)) throw fail('expected a list')
+      if (!families?.length || families.length > 16) throw fail('a font has 1 to 16 families')
+      if (!families.every(isFamily))
+        throw fail('the name of a font has 1 to 64 letters, digits, spaces, and hyphens')
       const letter = Reader.number(font, 'letter', 0.2, 2)
       const stretch = Reader.number(font, 'stretch', 0.5, 2)
+      if (letter !== undefined && stretch !== undefined) {
+        const reason = 'a font has a fixed letter or a stretch, and not both'
+        throw new Reader.FileError(font.place('letter'), reason)
+      }
       return [name, { families: families as string[], letter, stretch }]
     }),
   )

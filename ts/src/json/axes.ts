@@ -41,13 +41,26 @@ export function open(own: Reader.Reader): Opened {
   )
 }
 
+/** Checks that marks and axes name each other. */
+export function check(opened: Opened, marks: readonly Found[]): void {
+  const used = new Set(marks.flatMap(({ axis }) => [axis.x, axis.y]))
+  const missing = [...used].find((name) => name[1] && !opened.has(name))
+  if (missing)
+    throw new Reader.FileError(
+      'axes', `a mark uses the axis '${missing}', and axes does not list it`,
+    )
+  const idle = [...opened.keys()].find((name) => !used.has(name))
+  if (idle) throw new Reader.FileError(`axes.${idle}`, 'no mark uses this axis')
+}
+
 /** Returns the scale that a file fixes. */
 export function typeOf(
   opened: Opened, scales: NonNullable<Registration['scales']>, name: string,
 ): Scale | undefined {
   const axis = opened.get(name)
   if (!axis || axis.value['type'] === 'auto') return undefined
-  const scale = Reader.choice(axis, 'type', scales)
+  const names = Object.keys(scales).sort().join(', ').replace(/, (?=[^,]*$)/, ', or ')
+  const scale = Reader.choice(axis, 'type', scales, `expected ${names}`)
   return typeof scale === 'function' ? scale(axis) : scale
 }
 
@@ -84,6 +97,8 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
   const { labels: keep, ticks } = own.value
   // An empty list leaves the choice to the axis.
   const isList = Array.isArray(ticks) && ticks.length > 0
+  if (isList && ticks.length > 1000)
+    throw new Reader.FileError(own.place('ticks'), 'an axis holds 1000 ticks or fewer')
   const modes = { all: 'all', end: 'end', even: 'even', start: 'start', start_end: 'both' } as const
   const isWrapped = keep === 'wrap'
   const mode = {
@@ -91,13 +106,19 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
     every: Reader.number(own, 'every', 1, 1000),
     isInside: Reader.flag(own, 'inside') || undefined,
     isWrapped: isWrapped || undefined,
-    keep: isWrapped || keep === 'auto' ? undefined : Reader.choice(own, 'labels', modes),
+    keep: isWrapped || keep === 'auto' ? undefined : Reader.choice(
+      own, 'labels', modes, 'expected all, start, end, start_end, even, or wrap',
+    ),
     minGap: Reader.number(own, 'min_gap', 0, 4096),
     rotate: Reader.number(own, 'rotate', -90, 90) || undefined,
     step: Reader.number(own, 'tick_step', 1e-100, 1e100),
   }
   const hasMode = Object.values(mode).some((option) => option !== undefined)
   const count = Array.isArray(ticks) ? undefined : Reader.number(own, 'ticks', 1, 100)
+  const { domain } = own.value
+  if (scale === band && ([domain].flat().some((end) => end != null && end !== 'auto') ||
+    mode.step !== undefined || mode.at))
+    throw new Reader.FileError(own.path, 'an axis with names takes no domain and no ticks')
   const options: Options = {
     ...domainOf(own),
     format: pattern === undefined || scale === band ? undefined : formatOf(own, pattern, scale),
@@ -106,7 +127,7 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
     labels: hasMode ? labels(mode) : undefined,
     padding: paddingOf(own),
     reverse: Reader.flag(own, 'reverse') || undefined,
-    scale,
+    scale: guard(own, scale, mode.step),
     side: sideOf(own),
     size: Reader.number(own, 'size', 0, 4096),
     ticks: count === undefined ? undefined : Math.floor(count),
@@ -117,6 +138,27 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
   return Object.fromEntries(known) as Options
 }
 
+/** The years 1 to 9999. */
+const [first, final] = [-62_135_596_800_000, 253_402_300_799_999]
+
+/** Refuses an axis without a length, and one with too many ticks. */
+const guard = ({ place, path }: Reader.Reader, scale: Scale, step?: number): Scale => ({
+  ...scale,
+  fit(track, scene) {
+    try {
+      scale.fit(track, scene)
+    } finally {
+      const { hi, lo } = track
+      if (scale === time && !(lo >= first && hi <= final))
+        throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
+      if (!(lo < hi))
+        throw new Reader.FileError(place('domain'), 'the data lies outside the domain')
+      if (step && Math.floor(hi / step + 1e-9) - Math.ceil(lo / step - 1e-9) > 1000)
+        throw new Reader.FileError(place('tick_step'), 'the step makes more than 1000 ticks')
+    }
+  },
+})
+
 /** Returns whether an axis has an option that only the frame of `axes` knows. */
 export const isRich = (options: Options): boolean =>
   (['ends', 'labels', 'padding', 'reverse', 'side', 'size', 'title'] as const).some(
@@ -126,8 +168,9 @@ export const isRich = (options: Options): boolean =>
 const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
   try {
     return (scale === time ? date : number)(pattern)
-  } catch (error) {
-    throw new Reader.FileError(own.place('format'), (error as Error).message)
+  } catch {
+    const names = scale === time ? '"%b %d"' : '"$,.2f", ".0%", or "~s"'
+    throw new Reader.FileError(own.place('format'), `expected a pattern such as ${names}`)
   }
 }
 
@@ -135,6 +178,8 @@ const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
 function valueOf({ place }: Reader.Reader, key: string, value: unknown): number {
   const at = typeof value === 'string' ? Dates.parse(value) : value
   if (Number.isFinite(at)) return at as number
+  if (key === 'domain')
+    throw new Reader.FileError(place(key), 'expected a number, a date, "auto", or "data"')
   throw new Reader.FileError(place(key), 'expected numbers or dates')
 }
 
@@ -144,13 +189,14 @@ function domainOf(own: Reader.Reader): Pick<Options, 'domain' | 'ends'> {
   const zero = Reader.flag(own, 'zero')
   const next = zero === undefined ? undefined : zero ? fromZero : free
   if (domain === undefined) return { ends: next }
-  const ends = [domain].flat()
+  if (!Array.isArray(domain)) throw new Reader.FileError(own.place('domain'), 'expected a list')
+  const ends: readonly unknown[] = domain
   if (ends.length !== 2)
-    throw new Reader.FileError(own.place('domain'), "expected two ends, such as [0, 'auto']")
+    throw new Reader.FileError(own.place('domain'), 'expected two ends, such as [0, "auto"]')
   /** Returns a change to the end of the data. */
   const changes = ends.map((end) => {
     if (end === 'data') return (data: number) => data
-    if (typeof end !== 'object' || end === null) return null
+    if (typeof end !== 'object' || end === null || Array.isArray(end)) return null
     const change = Reader.open(end, own.place('domain'), 'add times')
     const times = Reader.number(change, 'times', -1e6, 1e6) ?? 1
     const add = Reader.number(change, 'add', -1e100, 1e100) ?? 0
@@ -175,15 +221,14 @@ function paddingOf(own: Reader.Reader): Options['padding'] {
 function sideOf(own: Reader.Reader): Options['side'] {
   const isLevel = own.path.startsWith('axes.x')
   const sides = isLevel ? { bottom: 'bottom', top: 'top' } : { left: 'left', right: 'right' }
-  return Reader.choice(own, 'side', sides as Record<string, NonNullable<Options['side']>>)
+  const reason = isLevel ? 'expected top or bottom' : 'expected left or right'
+  return Reader.choice(own, 'side', sides as Record<string, NonNullable<Options['side']>>, reason)
 }
 
 function titleOf(own: Reader.Reader): Options['title'] {
   const { title } = own.value
-  if (typeof title !== 'object') {
-    const text = Reader.text(own, 'title')
-    return text ? axisTitle(text) : undefined
-  }
+  if (title === undefined || title === '') return undefined
+  if (typeof title === 'string') return axisTitle(title)
   const inside = Reader.open(title, own.place('title'), 'rotate text')
   const text = Reader.text(inside, 'text')
   return text ? axisTitle(text, { isTurned: Reader.flag(inside, 'rotate') }) : undefined

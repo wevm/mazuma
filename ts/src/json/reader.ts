@@ -1,4 +1,5 @@
 /** @module Reads the values of a file, and names the place of each mistake. */
+import * as Numbers from '../internal/numbers.js'
 
 export type Json = Readonly<Record<string, unknown>>
 
@@ -15,9 +16,12 @@ export class FileError extends Error {
   override readonly name = 'FileError'
   /** The place of the mistake, such as `marks[0].fill`. */
   readonly path: string
+  /** The mistake without its place. */
+  readonly reason: string
   constructor(path: string, reason: string) {
     super(path ? `${path}: ${reason}` : reason)
     this.path = path
+    this.reason = reason
   }
 }
 
@@ -26,20 +30,30 @@ export function open(value: unknown, path: string, known: string): Reader {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new FileError(path, 'expected an object')
   const place = (key: string) => (path ? `${path}.${key}` : key)
-  for (const [key, item] of Object.entries(value))
-    if (item !== undefined && !known.split(' ').includes(key))
-      throw new FileError(place(key), `unknown key, expected one of: ${known}`)
+  const keys = [...new Set(known.trim().split(' '))].sort()
+  for (const [key, item] of Object.entries(value)) {
+    if (item !== undefined && !keys.includes(key))
+      throw new FileError(place(key), `unknown key, expected one of: ${keys.join(', ')}`)
+    if (typeof item === 'string') checkLength(place(key), item)
+  }
   return { path, place, value: value as Json }
 }
 
-/** Returns one of the named values. */
+/** A label repeats its text for each row, so a long one would make a large picture. */
+export function checkLength(path: string, item: string): void {
+  if (new TextEncoder().encode(item).length > 1000)
+    throw new FileError(path, 'a text holds 1000 bytes or fewer')
+}
+
+/** Returns one of the named values. `reason` describes them in other words than a list. */
 export function choice<value>(
-  { place, value }: Reader, key: string, options: Readonly<Record<string, value>>,
+  own: Reader, key: string, options: Readonly<Record<string, value>>, reason?: string,
 ): value | undefined {
-  const name = value[key]
+  const name = text(own, key)
   if (name === undefined) return undefined
-  if (typeof name === 'string' && Object.hasOwn(options, name)) return options[name]
-  throw new FileError(place(key), `expected one of: ${Object.keys(options).join(', ')}`)
+  if (Object.hasOwn(options, name)) return options[name]
+  const list = Object.keys(options).sort().join(', ')
+  throw new FileError(own.place(key), reason ?? `expected one of: ${list}`)
 }
 
 /** Returns one of the names, as it is. */
@@ -59,18 +73,20 @@ export function number(
 ): number | undefined {
   const item = value[key]
   if (item === undefined || (typeof item === 'number' && item >= least && item <= most)) return item
-  throw new FileError(place(key), `expected a number from ${least} to ${most}`)
+  if (typeof item !== 'number') throw new FileError(place(key), 'expected a number')
+  const [from, to] = [least, most].map((end) => Numbers.plain(end))
+  throw new FileError(place(key), `expected a number from ${from} to ${to}`)
 }
 
 /** Reads two numbers. */
 export function pair(
   { place, value }: Reader, key: string, least: number, most: number,
+  reason = 'expected two numbers',
 ): readonly [number, number] {
   const own = value[key] as readonly unknown[]
   const isPair = Array.isArray(own) && own.length === 2 &&
     own.every((item) => typeof item === 'number' && item >= least && item <= most)
-  if (!isPair)
-    throw new FileError(place(key), `expected two numbers from ${least} to ${most}`)
+  if (!isPair) throw new FileError(place(key), reason)
   return own as unknown as readonly [number, number]
 }
 

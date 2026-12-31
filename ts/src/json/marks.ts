@@ -5,6 +5,7 @@ import { band } from '../scales/band.js'
 import { fillOf, lookOf } from './paints.js'
 import * as Reader from './reader.js'
 import type { Channel, Context, Found, Kind } from './registry.js'
+import * as Rows from './rows.js'
 
 /** Keys that every mark accepts. */
 const common =
@@ -20,26 +21,35 @@ export function open(
 ): Found {
   const type = (mark as Reader.Json | undefined)?.['type'] as string
   const kind = Object.hasOwn(kinds, type) ? kinds[type]! : undefined
-  if (!kind)
-    throw new Reader.FileError(
-      `${path}.type`, `expected one of: ${Object.keys(kinds).sort().join(', ')}`,
-    )
+  if (!kind) {
+    const names = Object.keys(kinds).sort().join(', ').replace(/, (?=[^,]*$)/, ', or ')
+    const name = typeof type === 'string' ? type : ''
+    const reason = `'${name}' is not a mark of this library, use ${names}`
+    throw new Reader.FileError(`${path}.type`, reason)
+  }
+  for (const key of ['shape', 'style'])
+    if (Object.hasOwn(mark as object, key)) {
+      const reason = `${key} holds code. Only render, mount, and React take it`
+      throw new Reader.FileError(`${path}.${key}`, reason)
+    }
   const own = Reader.open(mark, path, `${common} ${kind.keys}`)
   const { value } = own
   const axis = axisOf(own)
-  const [x, y] = [channelsOf(own, 'x'), channelsOf(own, 'y')]
-  const rows = value['data'] ?? data
-  if (!Array.isArray(rows)) throw new Reader.FileError(own.place('data'), 'expected a list of rows')
+  const [x, y] = [channelsOf(own, 'x', kind), channelsOf(own, 'y', kind)]
+  const rows = value['data'] === undefined ? data : Rows.open(value['data'])
   const isRange = { x: value['x1'] !== undefined, y: value['y1'] !== undefined }
-  if ((!x.length && !y.length) || (kind.isSeries && (!x.length || !y.length)))
-    throw new Reader.FileError(own.place(x.length ? 'y' : 'x'), 'expected the name of a field')
+  if ((!x.length && !y.length) || (kind.isSeries && (!x.length || !y.length))) {
+    const way = x.length ? 'y' : 'x'
+    if (!kind.isSeries) throw new Reader.FileError(path, `${type} needs x or y`)
+    throw new Reader.FileError(own.place(way), `${type} needs ${way}`)
+  }
 
   const isText = (field: Channel) => {
     const cells = rows.map((row: Row) => row[field as string]).filter((cell) => cell != null)
     return cells.length > 0 && cells.every((cell) => typeof cell !== 'number')
   }
   const isUpright = (() => {
-    const stated = Reader.choice(own, 'along', { x: false, y: true })
+    const stated = Reader.choice(own, 'along', { x: false, y: true }, 'expected x or y')
     if (stated !== undefined) return stated
     if (isRange.x !== isRange.y) return isRange.y
     if (y.length > 1 || x.length > 1) return y.length > 1
@@ -47,38 +57,73 @@ export function open(
     if (typeOf(axis.y) === band) return false
     if (typeOf(axis.x) === band) return true
     if (typeof x[0] !== 'string' || typeof y[0] !== 'string') return true
+    for (const [way, field] of [['x', x[0]], ['y', y[0]]] as const)
+      Rows.find(rows, field, own.place(way))
     return !isText(y[0]) || isText(x[0])
   })()
+  for (const field of [...x, ...y]) Rows.find(rows, field, path)
+  const { fill } = value
+  if (typeof fill === 'string' && fill.startsWith('#'))
+    throw new Reader.FileError(own.place('fill'), `a color is an object: {"color": "${fill}"}`)
+  for (const key of ['fill', 'group']) Rows.find(rows, value[key], own.place(key))
   return { axis, data: rows, isUpright, kind, own, x, y }
 }
 
 /** Returns the names of the axes of a mark. */
 function axisOf({ place, value: { axis } }: Reader.Reader): Found['axis'] {
   const names = { x: 'x', y: 'y' }
+  if (axis !== undefined && typeof axis !== 'string' && !Array.isArray(axis))
+    throw new Reader.FileError(place('axis'), 'expected the name of an axis, or two names')
   for (const name of [axis ?? []].flat()) {
-    if (typeof name !== 'string' || !/^[xy]/.test(name))
-      throw new Reader.FileError(place('axis'), 'expected names that start with x or y')
+    if (typeof name !== 'string')
+      throw new Reader.FileError(place('axis'), 'expected the name of an axis')
+    if (!/^[xy]/.test(name))
+      throw new Reader.FileError(place('axis'), 'the name of an axis starts with x or y')
     names[name[0] as 'x' | 'y'] = name
   }
   return names
 }
 
 /** Returns the fields and the constants of a mark on one axis. */
-function channelsOf(own: Reader.Reader, way: 'x' | 'y'): readonly Channel[] {
+function channelsOf(own: Reader.Reader, way: 'x' | 'y', kind: Kind): readonly Channel[] {
   const { place, value } = own
-  const ends = [value[`${way}1`], value[`${way}2`]].filter((end) => end !== undefined)
-  if (ends.length === 1)
-    throw new Reader.FileError(own.path, `a range needs ${way}1 and ${way}2`)
-  if (ends[0] !== undefined && value[way] !== undefined)
-    throw new Reader.FileError(own.path, `use ${way}, or ${way}1 with ${way}2`)
-  const all = value[way] === undefined ? ends : [value[way]].flat()
-  for (const channel of all) {
-    if (typeof channel === 'object' && channel !== null)
-      Reader.text(Reader.open(channel, place(way), 'value'), 'value')
-    else if (typeof channel !== 'string' && !Number.isFinite(channel))
-      throw new Reader.FileError(place(way), 'expected the name of a field, or a number')
+  const list = value[way]
+  if (Array.isArray(list)) {
+    if (!list.length) throw new Reader.FileError(place(way), 'the list is empty')
+    if (list.some((field) => typeof field !== 'string'))
+      throw new Reader.FileError(place(way), 'a list holds field names')
   }
+  for (const key of [way, `${way}1`, `${way}2`]) 
+    if (key !== way || !Array.isArray(list)) check(own, key)
+  const ends = [value[`${way}1`], value[`${way}2`]].filter((end) => end !== undefined)
+  const isWhole = list === undefined || kind.isSeries
+  if (ends.length === 1 && isWhole && list === undefined) {
+    const reason = kind.isSeries ? `a range needs ${way}1 and ${way}2` : pairOf(way)
+    throw new Reader.FileError(own.path, reason)
+  }
+  if (ends[0] !== undefined && !isWhole)
+    throw new Reader.FileError(own.path, ends[1] === undefined ? pairOf(way) : eitherOf(way))
+  const all = list === undefined ? ends : [list].flat()
   return all as unknown as readonly Channel[]
+}
+
+const pairOf = (way: string) => `${way}1 and ${way}2 belong together`
+const eitherOf = (way: string) => `use ${way}, or ${way}1 with ${way}2`
+
+/** Checks a field, a number, or a fixed name. */
+function check({ place, value }: Reader.Reader, key: string): void {
+  const channel = value[key]
+  if (channel === undefined || typeof channel === 'string') return
+  const fail = (reason: string) => new Reader.FileError(place(key), reason)
+  if (typeof channel === 'number') {
+    if (!(Math.abs(channel) <= 1e100)) throw fail('the number is too large')
+  } else if (typeof channel !== 'object' || channel === null || Array.isArray(channel))
+    throw fail('expected a field, a number, or {"value": "…"}')
+  else {
+    const own = Reader.open(channel, place(key), 'value')
+    if (Reader.text(own, 'value') === undefined)
+      throw new Reader.FileError(own.place('value'), 'expected text')
+  }
 }
 
 /** Returns whether every mark grows to the right. A chart has one direction. */
@@ -101,15 +146,26 @@ export function kindOf(marks: readonly Found[]): string {
 
 /** Returns the options that bars, lines, and areas share. */
 export function seriesOf({ axis, data, isUpright, own, x, y }: Found, context: Context) {
-  const isRange = own.value[isUpright ? 'y1' : 'x1'] !== undefined
+  const way = isUpright ? 'y' : 'x'
+  const isRange = own.value[`${way}1`] !== undefined
   const values = isUpright ? y : x
+  if (own.value[way] !== undefined && (isRange || own.value[`${way}2`] !== undefined))
+    throw new Reader.FileError(
+      own.path,
+      isRange && own.value[`${way}2`] !== undefined
+        ? eitherOf(way) : `a range needs ${way}1 and ${way}2`,
+    )
   const [low, high] = values
   const fields: readonly (Range | string)[] = isRange
     ? [range(endOf(low!), endOf(high!))]
     : (values as readonly string[])
   const isField = (channel: unknown) => typeof channel === 'string'
-  if (!isField((isUpright ? x : y)[0]) || (!isRange && !fields.every(isField)))
-    throw new Reader.FileError(own.path, 'expected fields, use a rule for a constant')
+  const bases = isUpright ? x : y
+  if (bases[1] !== undefined)
+    throw new Reader.FileError(own.place(isUpright ? 'x' : 'y'), 'this axis takes one field')
+  for (const [way, all] of [['x', x], ['y', y]] as const)
+    if (!all.every(isField) && !(isRange && all === values))
+      throw new Reader.FileError(own.place(way), 'expected a field, use a rule for a constant')
   return {
     axis,
     data: own.value['data'] === undefined ? undefined : data,

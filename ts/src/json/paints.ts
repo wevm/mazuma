@@ -15,14 +15,15 @@ const isHex = (text: unknown): text is string =>
 
 /** Reads a color for light and for dark pages. */
 export function paintOf(own: Reader.Reader): Paint {
-  const read = (key: string) => {
-    const color = Reader.text(own, key)
-    if (color === undefined || isHex(color)) return color?.toLowerCase()
-    throw new Reader.FileError(own.place(key), "expected a color such as '#0088FF'")
-  }
-  const color = read('color')
-  if (!color) throw new Reader.FileError(own.place('color'), 'expected a color')
-  return [color, read('dark') ?? color]
+  const [light, dark] = [Reader.text(own, 'color') ?? '', Reader.text(own, 'dark')]
+  const color = colorOf(light, own.place('color'))
+  return [color, dark === undefined ? color : colorOf(dark, own.place('dark'))]
+}
+
+/** Reads `#RRGGBB`. */
+export function colorOf(text: string, path: string): string {
+  if (isHex(text)) return text.toLowerCase()
+  throw new Reader.FileError(path, 'expected a color such as "#0088FF"')
 }
 
 /** Returns the field that names the series, or a color. */
@@ -31,6 +32,8 @@ export function fillOf(own: Reader.Reader, theme: Theme): Paint | string | undef
   if (typeof fill === 'string' && fill.startsWith('#'))
     throw new Reader.FileError(own.place('fill'), `a color is an object: {"color": "${fill}"}`)
   if (fill === undefined || typeof fill === 'string') return fill
+  if (typeof fill !== 'object' || fill === null || Array.isArray(fill))
+    throw new Reader.FileError(own.place('fill'), 'expected a field, a color, or a series')
   const inside = openFill(own)
   const series = Reader.number(inside, 'series', 0, 63)
   if (series !== undefined) {
@@ -82,12 +85,18 @@ export function textureOf(own: Reader.Reader): Texture | undefined {
   if (pattern === undefined) return undefined
   const { checkers, cross, diagonal, dots, grid, stripes, waves } = Patterns
   const named = { checkers, cross, diagonal, dots, grid, level: stripes, waves }
-  if (typeof pattern === 'string') return Patterns.pattern(Reader.choice(own, 'pattern', named)!)
+  if (typeof pattern === 'string') {
+    const names = Object.keys(named).sort().join(', ')
+    const reason = `'${pattern}' is not a pattern, expected one of: ${names}`
+    return Patterns.pattern(Reader.choice(own, 'pattern', named, reason)!)
+  }
   const tile = Reader.open(pattern, own.place('pattern'), 'line path size')
   const path = Reader.text(tile, 'path') ?? ''
   // The outline has commands and numbers only, so that it cannot end its attribute.
   if (!/^m[mlhvcsqtaz0-9., -]*$/i.test(path))
-    throw new Reader.FileError(tile.place('path'), 'expected an SVG path, M first')
+    throw new Reader.FileError(tile.place('path'), 
+      'expected the commands and the numbers of an SVG path, M first',
+    )
   const [line, size] = [Reader.number(tile, 'line', 0, 64), Reader.number(tile, 'size', 2, 64)]
   return Patterns.pattern({ line, path, size })
 }
@@ -127,7 +136,9 @@ export function lookOf(
 
 /** Reads the lengths of a dash and of the space after it. */
 export function dashOf(own: Reader.Reader, key: string): readonly [number, number] {
-  const pair = Reader.pair(own, key, 0, 100)
+  if (!Array.isArray(own.value[key])) throw new Reader.FileError(own.place(key), 'expected a list')
+  const reason = 'expected two lengths from 0 to 100 pixels, such as [4, 3]'
+  const pair = Reader.pair(own, key, 0, 100, reason)
   // A renderer draws each dash, so a tiny step would take a long time.
   if (pair[0] + pair[1] < 1)
     throw new Reader.FileError(own.place(key), 'one step takes 1 pixel or more')

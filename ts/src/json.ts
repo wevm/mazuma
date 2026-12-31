@@ -1,6 +1,6 @@
 /** @module Reads a chart file. It knows every part, so an app that imports it has them all. */
 import type { Chart, Mark } from './chart.js'
-import type { Row, Scale } from './internal/types.js'
+import type { Scale } from './internal/types.js'
 import { area } from './json/area.js'
 import * as Axes from './json/axes.js'
 import { bar } from './json/bar.js'
@@ -14,6 +14,7 @@ import * as Marks from './json/marks.js'
 import { power } from './json/power.js'
 import * as Reader from './json/reader.js'
 import type { Context, Found, Registration } from './json/registry.js'
+import * as Rows from './json/rows.js'
 import { rule } from './json/rule.js'
 import { summary } from './json/summary.js'
 import * as Theme from './json/theme.js'
@@ -55,22 +56,26 @@ const most = 4096
  */
 export function fromJson(file: object | string): Chart {
   const own = open(typeof file === 'string' ? JSON.parse(file) : file)
-  const { data = [], marks } = own.value
-  if (!Array.isArray(data)) throw new Reader.FileError('data', 'expected a list of objects')
-  if (!Array.isArray(marks) || !marks[0])
-    throw new Reader.FileError('marks', 'expected a list with one mark or more')
+  const { marks } = own.value
+  if (marks === undefined) throw new Reader.FileError('marks', 'a chart needs a list of marks')
+  if (!Array.isArray(marks)) throw new Reader.FileError('marks', 'expected a list')
+  if (!marks.length) throw new Reader.FileError('marks', 'a chart needs one mark or more')
+  if (marks.length > 256) throw new Reader.FileError('marks', 'a chart holds 256 marks or fewer')
+  const data = Rows.open(own.value['data'] === undefined ? Rows.missing(marks) : own.value['data'])
   const kinds = Object.assign({}, ...parts.map((part) => part.marks))
   const scales = Object.assign({ category: band }, ...parts.map((part) => part.scales))
   const opened = Axes.open(own)
   const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
   const found = marks.map((mark, i) =>
-    Marks.open(data as readonly Row[], mark, `marks[${i}]`, kinds, typeOf),
+    Marks.open(data, mark, `marks[${i}]`, kinds, typeOf),
   )
 
   const names = new Set(found.flatMap(({ axis }) => [axis.x, axis.y]))
   const scaleOf = new Map<string, Scale>(
     [...names].map((name) => [name, typeOf(name) ?? Axes.detect(found, name)]),
   )
+  Axes.check(opened, found)
+  for (const mark of found) Rows.check(mark, (name) => scaleOf.get(name)!)
   const axes = Object.fromEntries(
     [...scaleOf].map(([name, scale]) => [name, Axes.read(opened.get(name), scale)]),
   )
@@ -79,7 +84,7 @@ export function fromJson(file: object | string): Chart {
   const context: Context = { found, isLevel, theme }
   const chart: Chart = {
     axes,
-    data: data as readonly Row[],
+    data,
     height: Reader.number(own, 'height', least, most),
     marks: inOrder(found, found.map((mark) => mark.kind.read(mark, context))),
     subtitle: Reader.text(own, 'subtitle'),
