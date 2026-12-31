@@ -7,7 +7,11 @@ export type Point = readonly [x: number, y: number]
  * Returns the outline of a line, as a path of SVG. `isUpright` states that the points run down the
  * plot.
  */
-export type Curve = (points: readonly Point[], isUpright: boolean) => string
+export type Curve = {
+  (points: readonly Point[], isUpright: boolean): string
+  /** Returns the ends of the parts of the outline. Without it, they are the points. */
+  readonly ends?: (points: readonly Point[]) => readonly Point[]
+}
 
 /** Writes a command with its points. */
 const write = (command: string, ...points: readonly Point[]) =>

@@ -126,6 +126,38 @@ const svg = render({
 
 A name that starts with `x` is level, and `y` is upright. `axes`, `level`, and `theme` share the code of this frame.
 
+## Labels
+
+```ts
+// Write the share of each method inside its bar, and mark the largest value.
+import { bar, label, place, render, template, text } from '@wevm/sanguine-typescript'
+
+const svg = render({
+  data: [
+    { method: 'Card', month: 'Jan', orders: 412 },
+    { method: 'Bank', month: 'Jan', orders: 180 },
+    { method: 'Card', month: 'Feb', orders: 530 },
+    { method: 'Bank', month: 'Feb', orders: 240 },
+  ],
+  marks: [
+    bar({
+      fill: 'method',
+      label: label({ place: place({ position: 'center' }), text: template('{percent}') }),
+      x: 'month',
+      y: 'orders',
+    }),
+    text({
+      at: 'max', background: 1, position: 'inside_top', text: { value: 'Best' }, x: 'month',
+      y: 'orders',
+    }),
+  ],
+})
+```
+
+A pattern names `category`, `name`, `percent`, `value`, or a column of the data. A format can follow it, as in `{orders:$,.0f}`. `text` of a label also takes a function, such as `({ row }) => row.note`.
+
+A label without `position` leaves the picture when it would cover another text.
+
 ## Parts
 
 The last column holds the bytes that a part adds to a bar chart with a tooltip and with keys. Parts share code, so two of them together can add less.
