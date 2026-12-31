@@ -19,29 +19,28 @@ export declare namespace mount {
  */
 export function mount(host: HTMLElement, chart: Chart): mount.View {
   const root = document.createElement('div')
-  const draw = (next = chart) => {
-    chart = next
-    stage.scene = place(chart, root.clientWidth || 640)
-    root.lastChild!.replaceWith(Dom.draw(stage.scene))
-    for (const refresh of parts ?? []) refresh?.()
-  }
-  const stage = { draw, root } as unknown as Stage
-  root.append('')
-  host.replaceChildren(root)
-  const parts = chart.parts?.map((part) => part(stage))
-  draw()
-  let frame = 0
-  // A drawing changes the height too. A browser reports an error for a change inside the observer.
-  const observer = new ResizeObserver(() => {
-    frame = requestAnimationFrame(() => root.clientWidth === stage.scene.width || draw())
-  })
-  observer.observe(root)
-  return {
+  let frame: number | undefined
+  const stage = {
     destroy() {
       observer.disconnect()
-      cancelAnimationFrame(frame)
+      cancelAnimationFrame(frame!)
       root.replaceChildren(root.lastChild!)
     },
-    update: draw,
-  }
+    draw(next = chart) {
+      stage.scene = place((chart = next), root.clientWidth || 640)
+      root.lastChild!.replaceWith(Dom.draw(stage.scene))
+      for (const refresh of parts ?? []) refresh?.()
+    },
+    root,
+  } as unknown as Stage
+  host.replaceChildren(root)
+  root.append('')
+  const parts = chart.parts?.map((part) => part(stage))
+  stage.draw(chart)
+  // A drawing changes the height too. A browser reports an error for a change inside the observer.
+  const observer = new ResizeObserver(() => {
+    frame = requestAnimationFrame(() => root.clientWidth === stage.scene.width || stage.draw())
+  })
+  observer.observe(root)
+  return { destroy: () => stage.destroy(), update: (next) => stage.draw(next) }
 }

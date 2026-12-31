@@ -116,6 +116,24 @@ test('a part pairs the shapes of two drawings, and moves them from their old pla
   expect(document.getAnimations()).toHaveLength(1)
 })
 
+test('a part changes each chart before its drawing, and removes its listeners at the end', () => {
+  let count = 0
+  const limit: Part = (stage) => {
+    const { destroy, draw } = stage
+    stage.draw = (chart) => draw(chart && { ...chart, data: chart.data.slice(0, 2) })
+    stage.destroy = () => {
+      count++
+      destroy()
+    }
+  }
+  const view = mount(Reader.addElement(), { ...make(values), parts: [limit] })
+  expect(texts().slice(0, 3)).toEqual(['Jan', 'Feb', '0'])
+  view.update(make([5, 6, 7]))
+  expect(texts().slice(0, 3)).toEqual(['Jan', 'Feb', '0'])
+  view.destroy()
+  expect(count).toBe(1)
+})
+
 test('a part shows a range of an axis, and draws a frame for each step', () => {
   /** Shows the names from one place to another. */
   const cut = (scale: Scale, from: number, to: number): Scale => ({

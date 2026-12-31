@@ -75,9 +75,14 @@ function draw({ isLevel, series, shapes }: Scene, [base, values, entries]: Sourc
     if (base.cut?.(entry) || !length) continue
     const [x, y, wide, high] = entry.box
     const [left, top, right, bottom] = [x, y, x + wide, y + high].map(Numbers.px)
-    const d =
-      `M${left} ${top}L${right} ${top}L${right} ${bottom}` +
-      `L${left} ${bottom}L${left} ${top}Z`
-    entry.shape = shapes.push(['path', { d, fill: series[entry.series]!.fill }])
+    entry.shape = shapes.push([
+      'path',
+      {
+        d:
+          `M${left} ${top}L${right} ${top}L${right} ${bottom}` +
+          `L${left} ${bottom}L${left} ${top}Z`,
+        fill: series[entry.series]!.fill,
+      },
+    ])
   }
 }

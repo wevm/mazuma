@@ -80,8 +80,10 @@ export type Visible = {
 export type Stage = {
   /** Returns the active position. The function `panel` sets it. */
   active?: () => Active | undefined
-  /** Draws the chart again, or another one. */
-  readonly draw: (chart?: Chart) => void
+  /** Leaves the picture alone. A part wraps it to remove its own listeners. */
+  destroy: () => void
+  /** Draws another chart, or the last one again. A part can wrap it to change each new chart. */
+  draw: (chart?: Chart) => void
   /** The distinct positions on the base axis, in order. The tooltip sets it. */
   positions: readonly number[]
   /**

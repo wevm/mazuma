@@ -21,8 +21,10 @@ const widthsOf = ({ hidden, labels }: Track.Track): readonly number[] =>
 function rule(
   { shapes, theme }: Scene, isZero: boolean, x1: number, y1: number, x2: number, y2: number,
 ): void {
-  const stroke = isZero ? theme.baseline : theme.grid
-  shapes.push(['line', { x1, y1, x2, y2, 'stroke-width': 1, stroke }])
+  shapes.push([
+    'line',
+    { x1, y1, x2, y2, 'stroke-width': 1, stroke: isZero ? theme.baseline : theme.grid },
+  ])
 }
 
 /** Adds a label. */

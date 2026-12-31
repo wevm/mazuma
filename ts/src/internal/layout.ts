@@ -31,8 +31,7 @@ export function place(chart: Chart, width: number): Scene {
   const drawings = marks.map((mark) => mark(scene))
   for (const track of Object.values(scene.tracks)) track.scale.fit(track, scene)
   scene.title = describe(scene, chart.title)
-  const drawAxes = scene.frame(scene, chart)
-  for (const draw of [drawAxes, ...drawings]) draw()
+  for (const draw of [scene.frame(scene, chart), ...drawings]) draw()
   scene.settle?.()
   scene.shapes.push(...scene.texts)
   return scene
