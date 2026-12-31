@@ -304,6 +304,19 @@ test "a chart without values has no key number" {
     }
 }
 
+test "a key number counts only the positions with a value" {
+    let ends = r#"{"k":"c","v":8,"w":4},{"k":"d","v":null,"w":null}"#
+    let data = "\"data\":[{\"k\":\"a\",\"v\":4,\"w\":2},{\"k\":\"b\",\"v\":null,\"w\":6},${ends}]"
+    for kind in ["bar", "line"] {
+        let mark = "{\"type\":\"${kind}\",\"x\":\"k\",\"y\":[\"v\",\"w\"]}"
+        let last = serve(["draw"], "{\"summary\":\"last\",${data},\"marks\":[${mark}]}")?
+        assert last.out.contains(">12</text>")
+        assert last.out.contains(">c</text>")
+        let average = serve(["draw"], "{\"summary\":\"average\",${data},\"marks\":[${mark}]}")?
+        assert average.out.contains(">8</text>")
+    }
+}
+
 test "the axis of level bars keeps its steps when the values arrive" {
     let options = r#""width":1200"#
     let empty = r#""data":[{"k":"a","v":null}]"#

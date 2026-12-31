@@ -450,18 +450,27 @@ pub fn place_header(
 pub fn summarize(
     chart: sanguine.chart.Chart, plan: Plan,
 ) -> Option<(str, str)> fails { sanguine.Error } {
-    let has_value = for entry in plan.entries { if entry.value.is_some() { break true } }
-        else { false }
-    if chart.summary is .Hidden || !has_value { return .None }
-    let total = 0.0
-    let last = 0.0
+    if chart.summary is .Hidden || plan.entries.is_empty() { return .None }
     let place = plan.places[plan.entries[0].mark]
     let base = plan.tracks[base_track(place)]
-    let count = std.num.max(base.keys.values.len(), 1)
-    let end = plan.entries[plan.entries.len() - 1].base
+    let total = 0.0
+    let count: u64 = 0
+    let end = std.f64.NEG_INFINITY
+    // A position without a value has no share in the average, and it is never the last one.
+    let is_known = Vec.filled<bool>(base.keys.values.len(), false)
     for entry in plan.entries {
-        total += entry.value ?? 0.0
-        if entry.key + 1 == count { last += entry.value ?? 0.0; end = entry.base }
+        let .Some(value) = entry.value else { continue }
+        total += value
+        if base_track(plan.places[entry.mark]) != base_track(place) { continue }
+        end = std.f64.max(end, entry.base)
+        if !is_known[entry.key] { count += 1; is_known[entry.key] = true }
+    }
+    if count == 0 { return .None }
+    let last = 0.0
+    for entry in plan.entries {
+        if entry.base == end && base_track(plan.places[entry.mark]) == base_track(place) {
+            last += entry.value ?? 0.0
+        }
     }
     let format = value_format(plan, value_track(place))?
     match chart.summary {
