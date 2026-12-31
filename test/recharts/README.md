@@ -123,6 +123,17 @@ The count leaves out these parts, because they belong to all charts and not to o
 - The arrow keys in charts with straight axes. No test compares them.
 - The look of the active mark, the tooltip, and the legend. The themes of the two libraries differ.
 
+## TypeScript Package
+
+The package in `ts/` runs on the same recordings. These tests lie in `ts/src/`.
+
+- `recharts.test.ts` compares the places of the marks and of the labels, with straight axes and without them. The SVG also has the bytes of the core.
+- `recharts.paint.test.ts` compares the pictures. `typescript_paint.ts` puts the functions of an example around its marks.
+- `panel.recharts.browser.test.ts` and `around.browser.test.ts` compare the tooltips and the keys.
+- `brush.browser.test.ts` repeats the gestures of the five examples.
+- `events.browser.test.ts`, `names.browser.test.ts`, `crosshair.browser.test.tsx`, and `round.browser.test.ts` repeat the events, the clicks, and the shadow tree.
+- `motion.recharts.browser.test.ts` compares the frames of the examples that move.
+
 ## Features
 
 This list compares the exports and the public props of Recharts 3.11.3 with Sanguine. A name in the second column is a key of a [chart file](../../docs/chart.md), an export, or a prop of the [web package](../../bindings/ts/README.md).

@@ -190,7 +190,7 @@ const svg = render({
 })
 ```
 
-The functions receive the geometry in pixels, the `colors`, the `name` of the series, the `value`, and the row as `datum`. A color is a pair for light and dark, or text for CSS. A shape has the names of SVG, and the library escapes every text in it.
+The functions receive the geometry in pixels, the `colors`, the `name` of the series, the `value`, and the row as `datum` with its place `row`. `from` and `to` are the ends of a bar in units of its axis. A slice has `center`, `inner`, `outer`, `start`, and `end`, and a slice, a node, and a link have a `label`. A color is a pair for light and dark, or text for CSS. A shape has the names of SVG, and the library escapes every text in it.
 
 With `motion()`, the function of `shaped` runs for each frame. It receives the geometry of the moment, and `motion` with `isEntry` and `progress`.
 
@@ -771,7 +771,30 @@ const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
 ```
 
-`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 49,866 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
+`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 49,866 bytes. A mistake throws a `FileError` with its place, such as `marks[0].fill`.
+
+A file holds no functions, so the second argument takes the ones of an app: `on`, `onClick`, `onHover`, `onLegend`, `onMotion`, and `onZoom`. `motion` takes the options of [`motion`](#motion), and `false` lets the marks jump.
+
+```ts
+// Hear the active month of a chart file, and draw without a motion.
+import { mount } from '@wevm/sanguine-typescript'
+import { fromJson } from '@wevm/sanguine-typescript/json'
+
+const file = {
+  data: [
+    { month: 'Jan', revenue: 41200 },
+    { month: 'Feb', revenue: 38900 },
+  ],
+  marks: [{ type: 'bar', x: 'month', y: 'revenue' }],
+}
+const chart = fromJson(file, {
+  motion: false,
+  onHover: (active) => {
+    document.title = active?.title ?? 'Revenue'
+  },
+})
+mount(document.querySelector<HTMLElement>('#revenue')!, chart)
+```
 
 ## Own Parts
 

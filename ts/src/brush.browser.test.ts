@@ -12,7 +12,8 @@ const limit = 1
 type Shown = { readonly stage: Stage; readonly view: mount.View }
 
 /** Reads a chart. A recording holds points alone, and each curve passes through them. */
-const read = (chart: object) => fromJson(JSON.stringify(chart).replaceAll('natural', 'monotone'))
+const read = (chart: object, options?: fromJson.Options) =>
+  fromJson(JSON.stringify(chart).replaceAll('natural', 'monotone'), options)
 
 const host: Gestures.Host<Shown> = {
   grip: '[role=slider]',
@@ -20,10 +21,9 @@ const host: Gestures.Host<Shown> = {
     let stage!: Stage
     // A chart on a page has the width of its element.
     element.style.width = `${chart.width}px`
-    const file = read(chart)
+    const file = read(chart, { onZoom: (visible) => onZoom(shown, visible as Zoomed) })
     const find = (own: Stage) => {
       stage = own
-      stage.zoomed = (visible) => onZoom(shown, visible as Zoomed)
     }
     const view = mount(element, { ...file, parts: [...file.parts!, find] })
     const shown = { stage, view }
@@ -59,10 +59,8 @@ beforeEach(async () => {
   await page.viewport(960, 900)
 })
 
-// The other recordings have linked charts.
-const names = ['BarChart__BrushBarChart', 'LineChart__HighlightAndZoomLineChart']
 const title = 'each gesture of %s has the result that it has in Recharts'
-test.for(names)(title, { timeout: 60_000 }, async (name) => {
+test.for(Gestures.names)(title, { timeout: 60_000 }, async (name) => {
   const { charts, run } = Gestures.show(name, host)
   for (const { view } of charts) Reader.onClose(view.destroy)
   for (const [index, { charts: wanted, gesture }] of Gestures.read(name).steps.entries()) {

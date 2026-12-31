@@ -1,6 +1,10 @@
 /** @module What a part of the library adds to the format of chart files. */
 import type { Chart, Mark } from '../chart.js'
+import type { events } from '../events.js'
+import type { explore } from '../explore.js'
 import type { Row, Scale, Theme } from '../internal/types.js'
+import type { motion } from '../motion.js'
+import type { names } from '../names.js'
 import type { Reader } from './reader.js'
 
 /** A field, a number, or a fixed name or date. */
@@ -25,7 +29,21 @@ export type Context = {
   readonly found: readonly Found[]
   /** Whether every mark grows to the right. */
   readonly isLevel: boolean
+  /** What the application hears, and how the chart moves. */
+  readonly options: Options
   readonly theme: Theme
+}
+
+/** The functions of an application. A chart file cannot hold them. */
+export type Options = events.Options & {
+  /** How the marks move. `false` turns the motion off. */
+  readonly motion?: motion.Options | false | undefined
+  /** Runs when a reader points at a name in the legend, leaves it, or clicks it. */
+  readonly onLegend?: names.Options['run']
+  /** Receives the start and the end of each motion. */
+  readonly onMotion?: motion.Options['onMotion']
+  /** Hears each new range of a chart that zooms. */
+  readonly onZoom?: explore.Options['onZoom']
 }
 
 /** One kind of mark. */

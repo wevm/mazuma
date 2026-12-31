@@ -6,6 +6,9 @@ import type { Registration } from './registry.js'
 
 export const motion: Registration = {
   chart: {
-    read: (_, { parts = [] }) => ({ parts: [...parts, keepColors(), part({ morph })] }),
+    read(_, { parts = [] }, { options: { motion, onMotion } }) {
+      if (motion === false) return { parts: [...parts, keepColors()] }
+      return { parts: [...parts, keepColors(), part({ morph, onMotion, ...motion })] }
+    },
   },
 }

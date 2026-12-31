@@ -8,7 +8,6 @@ import * as Fonts from '../../test/fonts.js'
 import * as Images from '../../test/images.js'
 import { root } from '../../test/package.js'
 import * as Png from '../../test/png.js'
-import { open } from '../../test/typescript_file.js'
 
 const { test } = Browsers
 
@@ -35,13 +34,11 @@ function toPage(name: string) {
   return { body: '<main></main>', script: outputFiles[0]!.text, style: style + limit }
 }
 
-const isDrawn = (name: string) => !!open(Charts.read(Charts.pick([name])[0]!))
-
 const names = [
   'daily', 'donut', 'flow', 'funnel', 'heatmap', 'level', 'lines', 'monthly', 'radar', 'rings',
   'rose', 'scatter', 'stacked', 'sunburst', 'treemap', 'two-axes',
 ]
-const cases = names.filter(isDrawn).flatMap((name) => {
+const cases = names.flatMap((name) => {
   const isFluid = !Charts.read(Charts.pick([name])[0]!).width
   // The other package makes a chart with a width smaller, and this one draws it again.
   const widths = isFluid ? [688, 390] : [688]
@@ -49,7 +46,7 @@ const cases = names.filter(isDrawn).flatMap((name) => {
     { file: `${width > 400 ? 'desktop' : 'phone'}-${name}`, name, width }
   ))
 })
-const own = ['own-donut', 'own-theme'].filter(isDrawn).map((name) => (
+const own = ['own-donut', 'own-theme'].map((name) => (
   { file: `desktop-${name}`, name, width: 688 }
 ))
 

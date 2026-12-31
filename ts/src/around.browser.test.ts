@@ -22,9 +22,8 @@ const press = (key: string) => userEvent.keyboard(`{${key}}`)
 beforeAll(() => page.viewport(1024, 900))
 afterAll(() => page.viewport(688, 800))
 
-test('the arrow keys go around a ring, and Escape leaves it', async (context) => {
+test('the arrow keys go around a ring, and Escape leaves it', async () => {
   const chart = open({ ...Examples.fees })
-  if (!chart) return context.skip()
   const { active } = show(chart)
   for (const [key, title] of [
     ['Tab', 'Card'], ['ArrowRight', 'Bank'], ['ArrowDown', 'Cash'], ['ArrowRight', 'Card'],
@@ -37,9 +36,8 @@ test('the arrow keys go around a ring, and Escape leaves it', async (context) =>
   expect(active()).toBeUndefined()
 })
 
-test.for([...Charts.names, ...Charts.spots])('the keys reach every part of the %s', (name, own) => {
+test.for([...Charts.names, ...Charts.spots])('the keys reach every part of the %s', (name) => {
   const chart = open(Charts.read(name))
-  if (!chart) return own.skip()
   const { active, select } = show(chart)
   const input = Reader.find<HTMLInputElement>('main input')
   const count = Number(input.max) + 1
@@ -59,10 +57,9 @@ test.for([...Charts.names, ...Charts.spots])('the keys reach every part of the %
   if (name !== 'scatter') expect(seen.size).toBe(count)
 })
 
-test.for(Recordings.pointed)('a pointer on %s finds the value of Recharts', async (name, own) => {
+test.for(Recordings.pointed)('a pointer on %s finds the value of Recharts', async (name) => {
   const { chart: file, recorded } = Recordings.read(name)
   const chart = open(file)
-  if (!chart) return own.skip()
   const { active } = show(chart)
   const values = () => active()?.items.map(({ value }) => value) ?? []
   for (const hover of recorded.hovers) {
@@ -81,7 +78,7 @@ test.for(Recordings.pressed)('the keys move through %s as in Recharts', async (n
   const { chart: file, recorded } = Recordings.read(name)
   const chart = open(file)
   // The funnel of Recharts stays at its first stage, and a chart without keys has no focus here.
-  if (!chart || name.startsWith('Funnel')) return own.skip()
+  if (name.startsWith('Funnel')) return own.skip()
   const { active } = show(chart)
   for (const { key, tooltip } of recorded.keys) {
     await press(key || 'Tab')
@@ -93,9 +90,8 @@ test.for(Recordings.pressed)('the keys move through %s as in Recharts', async (n
 
 test.for([...Charts.names, ...Charts.spots].flatMap((name) =>
   [240, 342, 640].map((width) => ({ name, width })),
-))('the panel lies beside each mark of a $name of $width pixels', async (item, own) => {
+))('the panel lies beside each mark of a $name of $width pixels', async (item) => {
   const chart = open({ ...Charts.read(item.name), width: item.width })
-  if (!chart) return own.skip()
   await commands.setMedia({ reducedMotion: 'reduce' })
   const { select } = show(chart)
   const card = Reader.find('main>div').getBoundingClientRect()

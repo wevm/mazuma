@@ -44,6 +44,10 @@ const shapesMax = 2_500
 /** The longest motion in seconds. */
 const secondsMax = 10
 
+/** Returns whether a scene is a frame of a zoom. A gesture must not wait for a motion. */
+const isFrame = ({ zoom }: Scene) =>
+  !!(zoom as { readonly view?: { readonly player?: object } } | undefined)?.view?.player
+
 /** Returns whether a chart has few enough shapes, and a reader sees it. */
 function canMove(root: Element, scenes: readonly Scene[]): boolean {
   const { bottom, left, right, top } = root.getBoundingClientRect()
@@ -51,7 +55,9 @@ function canMove(root: Element, scenes: readonly Scene[]): boolean {
     !document.hidden && bottom >= 0 && top < innerHeight && right > left &&
     !matchMedia('(prefers-reduced-motion:reduce)').matches &&
     // The numbers of a circle have no straight way, so a round chart stands still.
-    scenes.every((scene) => !scene.disc && !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax])
+    scenes.every((scene) =>
+      !scene.disc && !isFrame(scene) && !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax],
+    )
   )
 }
 

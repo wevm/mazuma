@@ -659,6 +659,8 @@ export type Sides = Record<Side, number>
 
 export type Scene = {
   readonly axes?: Readonly<Record<string, Axis | undefined>> | undefined
+  /** What the scene comes from. */
+  readonly chart: Heading
   readonly data: readonly Row[]
   /** What the marks without straight axes share. */
   disc?: Disc

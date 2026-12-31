@@ -97,6 +97,12 @@ export const panel = (options: panel.Options = {}): Part => (stage) => {
   root.onpointerleave = ({ pointerType }) => pointerType !== 'touch' && !trigger && leave()
   // The window sees no element of a shadow tree, but it receives the same event.
   listen(stage, (event) => event === pointer || leave())
+  const { destroy } = stage
+  stage.destroy = () => {
+    // No frame of the spring looks for the picture after the end.
+    if (now![0] !== undefined) move(now!, 0)
+    destroy()
+  }
 
   return () => {
     const { scene } = stage

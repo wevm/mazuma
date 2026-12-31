@@ -37,6 +37,9 @@ export const needle =
       ].join('')
       const pen = { 'stroke-width': 2, stroke: theme.background }
       const item = { at: center, name: '', row: 0, series: -1, share, value }
-      Round.show(scene, mark, item, ['path', { d, ...pen, fill: fill ?? theme.label }])
+      const slice = { center, end: angle, inner: 0, outer: outer * reach, start: angle }
+      Round.show(
+        scene, mark, item, ['path', { d, ...pen, fill: fill ?? theme.label }], { slice },
+      )
     }
   }

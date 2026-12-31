@@ -4,7 +4,7 @@ import * as Pointer from '../../test/browser/pointer.js'
 import * as Reader from '../../test/browser/reader.js'
 import {
   arrows, axes, band, bar, byName, byValue, type Chart, click, crossCursor, events, follow,
-  fromJson, inPlot, line, linear, mount, number, panel,
+  fromJson, hydrate, inPlot, line, linear, mount, number, panel, renderHtml,
 } from '../../test/typescript.js'
 import * as Examples from '../../test/examples.js'
 
@@ -60,6 +60,20 @@ test('a callout covers the title, and leaves it alone after the pointer', async 
   await Pointer.leave()
   await expect.poll(words).toBe('')
   expect(Reader.find<SVGElement>('main text').style.opacity).toBe('')
+})
+
+test('a chart that leaves while its panel glides stops without an error', async () => {
+  const chart = { ...visits, width: 640 }
+  const host = Reader.addElement()
+  host.innerHTML = renderHtml(chart)
+  const view = hydrate(host, { ...chart, parts: [panel()] })
+  jump(0.1)
+  await Reader.wait(50)
+  jump(0.9)
+  view.destroy()
+  // The page reports an error of a frame, and the test then fails.
+  await Reader.wait(200)
+  expect(document.querySelectorAll(root)).toHaveLength(1)
 })
 
 test('the panel glides from place to place, and never passes its goal', async () => {

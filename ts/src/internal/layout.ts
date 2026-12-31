@@ -14,6 +14,7 @@ export function place(chart: Chart, width: number): Scene {
     ...axes,
     ...chart,
     below: 0,
+    chart,
     hang: 0,
     lasts: new Map(),
     names: new Map(),
@@ -36,11 +37,11 @@ export function place(chart: Chart, width: number): Scene {
 
 /** Returns one sentence that says what the chart holds. */
 function describe(scene: Scene): string {
-  const { kind, series, sources: [source], title } = scene
+  const { kind, series, sources, title } = scene
   const subject = title ? title + ', ' + kind!.toLowerCase() : kind
   const all = entriesOf(scene)
   if (!all[0]) return `${subject} ${scene.items ?? 'without data'}`
-  const [base, { format = Numbers.plain }] = source!
+  const [base, { format = Numbers.plain }] = sources.find(([, , entries]) => entries[0])!
   const sorted = all.map((entry) => entry.value).sort((a, b) => a - b)
   const nameOf = (entry: Entry) => base.scale.name(base, entry.at)
   const join = <item>(items: readonly item[], write: (item: item) => string) =>

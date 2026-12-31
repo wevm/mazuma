@@ -15,7 +15,7 @@ import { motion } from './json/motion.js'
 import { polar } from './json/polar.js'
 import { power } from './json/power.js'
 import * as Reader from './json/reader.js'
-import type { Context, Found, Registration } from './json/registry.js'
+import type { Context, Found, Options, Registration } from './json/registry.js'
 import { round } from './json/round.js'
 import * as Rows from './json/rows.js'
 import { rule } from './json/rule.js'
@@ -57,11 +57,16 @@ const parts: readonly Registration[] = [
 const least = 40
 const most = 4096
 
+export declare namespace fromJson {
+  export { Options }
+}
+
 /**
  * Reads a chart file, and picks the parts that it needs. The columns of the data decide between
- * names, numbers, and dates, unless the file states the type of an axis.
+ * names, numbers, and dates, unless the file states the type of an axis. `options` holds the
+ * functions of an application, because a file cannot hold them.
  */
-export function fromJson(file: object | string): Chart {
+export function fromJson(file: object | string, options: Options = {}): Chart {
   const own = open(typeof file === 'string' ? JSON.parse(file) : file)
   const { data: table, marks } = own.value
   if (marks === undefined) throw new Reader.FileError('marks', 'a chart needs a list of marks')
@@ -85,7 +90,7 @@ export function fromJson(file: object | string): Chart {
   const other = parts.find(({ file }) => file?.claims(own))?.file
   if (other) {
     const { chart: marked, finish } = other.read(own, theme, scales)
-    const chart = extend({ ...heading, ...marked }, { found: [], isLevel: false, theme })
+    const chart = extend({ ...heading, ...marked }, { found: [], isLevel: false, options, theme })
     return { ...chart, ...finish(chart) }
   }
   const data = Rows.open(table === undefined ? Rows.missing(marks) : table)
@@ -106,7 +111,7 @@ export function fromJson(file: object | string): Chart {
     [...scaleOf].map(([name, scale]) => [name, Axes.read(opened.get(name), scale)]),
   )
   const isLevel = Marks.isLevel(found)
-  const context: Context = { found, isLevel, theme }
+  const context: Context = { found, isLevel, options, theme }
   const chart: Chart = {
     ...heading,
     axes,

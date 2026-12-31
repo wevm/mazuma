@@ -3,7 +3,7 @@ import type { Chart } from '../chart.js'
 import * as Identity from './identity.js'
 import { place } from './layout.js'
 import { everyOf } from './scene.js'
-import type { Entry, Heading, Scene, Track } from './types.js'
+import type { Entry, Scene, Track } from './types.js'
 
 /**
  * Follows places between known pairs, in the order of the first ones. Past the ends, each place
@@ -67,18 +67,17 @@ function move({ sources, spots = [], tracks }: Scene, other?: Scene): void {
  * have no length.
  */
 export function draw(own: Scene, key?: Identity.Key, other?: Scene): Scene {
-  // A scene has the options of its chart. What the marks added to it belongs to the other drawing.
-  const { axes, data, height, legend, marks, summary, theme } = own as Scene & Chart
-  const chart = {
-    axes, data, height, legend, marks, summary, theme,
-    frame(scene: Scene, heading: Heading) {
-      const draw = own.frame(scene, heading)
+  // What the marks added to the scene belongs to the other drawing.
+  const { chart } = own
+  const scene = place({
+    ...(chart as Chart),
+    frame(scene: Scene) {
+      const draw = own.frame(scene, chart)
       Identity.name(scene, key)
       move(scene, other)
       return draw
     },
-  }
-  const scene = place(chart, own.width)
+  } as Chart, own.width)
   // Dots and cells join the values after their drawing.
   Identity.name(scene, key)
   return scene

@@ -8,7 +8,7 @@ import { parts } from '../../test/parity/parts.js'
 import type { Json } from '../../test/parity/values.js'
 import * as Outline from '../../test/recharts/outline.js'
 import {
-  bar, type Chart, fromJson, hydrate, keepColors, label, line, type Moment, type Moving, morph,
+  bar, type Chart, fromJson, hydrate, keepColors, label, level, line, type Moment, type Moving, morph,
   motion, mount, moved, panel, type Part, render, renderHtml, ruleCursor, type Stage, tooltip,
   total,
 } from '../../test/typescript.js'
@@ -51,6 +51,23 @@ describe('the marks of a new chart', () => {
       expect(value[0]!).toBeGreaterThanOrEqual((frames[i - 1]?.value[0] ?? 0) - 0.01)
     }
     expect(Page.pictureIn(host).outerHTML).toBe(Page.draw(host, toBars(toSales(40, 80))))
+  })
+
+  test('level bars with a title grow in their rows', () => {
+    const chart: Chart = {
+      axes: level(), data: toSales(40, 80), height: 200,
+      marks: [bar({ x: 'sales', y: 'month' })], title: 'Sales',
+    }
+    const { at, host } = Page.pause(chart)
+    const middles = () =>
+      [...Page.pictureIn(host).querySelectorAll<SVGGraphicsElement>(':scope>path')].map((own) => {
+        const { height, y } = own.getBBox()
+        return y + height / 2
+      })
+    at(60)
+    const before = middles()
+    at(1e4)
+    for (const [i, y] of middles().entries()) expect(before[i]).toBeCloseTo(y, 1)
   })
 
   test('a window shows a line from its start to its end', () => {

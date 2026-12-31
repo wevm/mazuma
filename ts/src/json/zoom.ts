@@ -20,7 +20,7 @@ type Way = 'x' | 'y'
 export const zoom: Registration = {
   chart: {
     keys: 'zoom',
-    read({ value: { zoom } }, { axes = {}, parts = [] }, { found }) {
+    read({ value: { zoom } }, { axes = {}, parts = [] }, { found, options: { onZoom } }) {
       if (zoom === undefined || zoom === false) return {}
       const own = Reader.open(
         zoom === true ? {} : zoom, 'zoom', 'axis brush by drag range refit reset snap',
@@ -38,7 +38,7 @@ export const zoom: Registration = {
         refit: Reader.flag(own, 'refit'),
         snap: Reader.flag(own, 'snap'),
       }
-      return { axes: part(options, axes), parts: [...parts, explore(controlsOf(own))] }
+      return { axes: part(options, axes), parts: [...parts, explore(controlsOf(own), { onZoom })] }
     },
   },
 }

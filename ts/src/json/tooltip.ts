@@ -3,6 +3,7 @@ import { around } from '../around.js'
 import { arrows } from '../arrows.js'
 import type { Chart, Part } from '../chart.js'
 import { bandCursor, crossCursor, lineCursor } from '../cursors.js'
+import { events } from '../events.js'
 import { follow } from '../follow.js'
 import type { Scale } from '../internal/types.js'
 import { byPosition, byRow, linked, nearest } from '../linked.js'
@@ -23,10 +24,16 @@ export const tooltip: Registration = {
       // A server needs this key, and a chart on a page knows its shapes.
       Reader.flag(own, 'events')
       const { legend } = own.value
-      const hasFocus = typeof legend === 'object' &&
-        Reader.flag(Reader.open(legend, 'legend', 'focus side'), 'focus')
-      const parts = [...(chart.parts ?? []), ...open(own, chart, context), ...link(own)]
-      return { parts: hasFocus ? [...parts, names()] : parts }
+      const { on, onClick, onHover, onLegend: run } = context.options
+      const focus = typeof legend === 'object' &&
+        !!Reader.flag(Reader.open(legend, 'legend', 'focus side'), 'focus')
+      return {
+        parts: [
+          ...(chart.parts ?? []), ...open(own, chart, context), ...link(own),
+          ...(focus || run ? [names({ focus, run })] : []),
+          ...(on || onClick || onHover ? [events({ on, onClick, onHover })] : []),
+        ],
+      }
     },
   },
 }

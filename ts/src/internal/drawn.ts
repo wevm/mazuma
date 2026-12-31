@@ -10,6 +10,8 @@ export type Drawn = Partial<Slice> & {
   readonly d: string | undefined
   /** The row of the data. The line of a series has many rows, so it has none here. */
   readonly datum: Row | undefined
+  /** The two ends of its value on the axis, after stacking. */
+  readonly from: number | undefined
   readonly height: number
   /** The name of a slice, of a node, or of a link. */
   readonly label?: string | undefined
@@ -17,6 +19,9 @@ export type Drawn = Partial<Slice> & {
   readonly motion?: Moving | undefined
   /** The name of the series. */
   readonly name: string | undefined
+  /** The place of the row in the data, from 0. */
+  readonly row: number | undefined
+  readonly to: number | undefined
   /** The element of SVG, such as `path` or `circle`. */
   readonly type: string
   readonly value: number | undefined
@@ -68,6 +73,9 @@ export const each =
       const start = shapes.length
       draw()
       const entries = new Map(own.flatMap(([, , all]) => all.map((entry) => [entry.shape, entry])))
+      const rows = new Map(
+        own.flatMap(([, , , , , data = scene.data]) => data.map((row, i) => [row, i])),
+      )
       for (const [i, shape] of shapes.entries()) {
         const entry = entries.get(i + 1)
         const values = entry ? [entry] : shape[4]
@@ -76,12 +84,12 @@ export const each =
         if (i < start || isExtra) continue
         // A clipped path lies in a document of its own.
         const inner = shape[0] === 'svg' ? (shape[2] as readonly Shape[])[0]! : shape
-        const next = change(describe(scene, inner, values), inner, i)
+        const next = change(describe(scene, inner, values, rows), inner, i)
         if (!next) continue
         const [tag, base] = inner
         const draw = (moment: Moment) => {
           const shape = [tag, { ...base, ...moment.attributes }] as Shape
-          const drawn = { ...describe(scene, shape, values), motion: moment.motion }
+          const drawn = { ...describe(scene, shape, values, rows), motion: moment.motion }
           return change(drawn, inner, i, moment)
         }
         const [name, attributes, content] = inner === shape ? next : [...shape.slice(0, 2), [next]]
@@ -92,7 +100,9 @@ export const each =
     }
   }
 
-function describe(scene: Scene, shape: Shape, values: readonly Entry[] = []): Drawn {
+function describe(
+  scene: Scene, shape: Shape, values: readonly Entry[] = [], rows: ReadonlyMap<Row, number>,
+): Drawn {
   const [type, attributes] = shape
   const [first, second] = values
   const entry = second ? undefined : first
@@ -102,10 +112,13 @@ function describe(scene: Scene, shape: Shape, values: readonly Entry[] = []): Dr
     colors: paints.find((paint) => typeof paint === 'object') as Paint | undefined,
     d: attributes['d'] as string | undefined,
     datum: entry?.row,
+    from: entry?.from,
     height,
     label: entry?.index === undefined ? undefined : entry.field,
     // A cell without a number belongs to no series.
     name: first && scene.series[first.series]?.name,
+    row: entry && (entry.index ?? rows.get(entry.row)),
+    to: entry?.to,
     type,
     value: entry?.value,
     width,

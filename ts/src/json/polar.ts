@@ -111,7 +111,7 @@ function read(
     ]),
   )
   for (const { own } of found) refuseValues(own)
-  const context: Context = { found, isLevel, theme }
+  const context: Context = { found, isLevel, options: {}, theme }
   const layers = all.map((mark) =>
     'kind' in mark
       ? {
