@@ -1,0 +1,258 @@
+/** @module Amounts that move between nodes, as in a Sankey diagram. */
+import type { Mark } from '../chart.js'
+import type { Point } from '../curve.js'
+import * as Circle from '../internal/circle.js'
+import * as Numbers from '../internal/numbers.js'
+import { fade, inset } from '../internal/paint.js'
+import * as Round from '../internal/round.js'
+import type { Rect, Row, Scene } from '../internal/types.js'
+
+/** A node with its box, for the words beside it. */
+export type Box = { readonly box: Rect; readonly item: Round.Item }
+
+/** Writes the words beside the nodes. `room` is the space between two columns, or 0 for one. */
+export type FlowLabel = (
+  scene: Scene, nodes: readonly Box[], edge: number, room: number, options: flow.Options,
+) => void
+
+export declare namespace flow {
+  type Options = Round.Options & {
+    /** How far a link stays level, from 0 to 1. @default 0.5 */
+    readonly curve?: number | undefined
+    /** `false` keeps each node beside the one before it. @default true */
+    readonly isJustified?: boolean | undefined
+    /** Writes the nodes, such as `flowLabel()`. */
+    readonly label?: FlowLabel | undefined
+    /** The height between two nodes in pixels. @default 16 */
+    readonly nodeGap?: number | undefined
+    /** The width of a node in pixels. @default 10 */
+    readonly nodeWidth?: number | undefined
+    /** The names of the nodes. A link can then hold their places in the list. */
+    readonly nodes?: readonly string[] | undefined
+    /** The field with the start of a link. @default 'source' */
+    readonly source?: string | undefined
+    /** The field with the end of a link. @default 'target' */
+    readonly target?: string | undefined
+    /** The field with the amounts. @default 'value' */
+    readonly value?: string | undefined
+  }
+}
+
+/** A node on its way to a place. */
+type Node = {
+  column: number
+  height: number
+  readonly ins: Link[]
+  readonly name: string
+  readonly outs: Link[]
+  readonly series: number
+  value: number
+  y: number
+}
+
+type Link = {
+  /** The distances from the tops of its nodes. */
+  end: number
+  readonly from: Node
+  readonly row: number
+  start: number
+  readonly to: Node
+  readonly value: number
+}
+
+const sumOf = (links: readonly Link[]) => links.reduce((sum, { value }) => sum + value, 0)
+
+/** Draws one link for each row, and the nodes above the links. */
+export const flow =
+  (options: flow.Options): Mark =>
+  (scene) => {
+    const disc = Round.open(scene)
+    const [nodes, links] = read(scene, options, disc.heights.length)
+    disc.heights.push((width) => width * 0.55)
+    settleColumns(nodes, options.isJustified ?? true)
+    Round.describe(scene, 'Flow chart', nodes, options, false)
+    return () => {
+      const { curve = 0.5, format, label, look = scene.look, name = 'Value' } = options
+      const { nodeGap = 16, nodeWidth = 10 } = options
+      const { plot: [left, top, across, down], shapes, theme } = scene
+      const unit = settleHeights(nodes, down, nodeGap)
+      const last = nodes.reduce((most, { column }) => Math.max(most, column), 0)
+      const wide = Math.min(nodeWidth, across / (last + 1) / 2)
+      const step = last ? (across - wide) / last : 0
+      stackLinks(nodes, unit)
+      const items = links.flatMap(({ end, from, row, start, to, value }): Round.Item[] => {
+        if (value <= 0) return []
+        const width = value * unit
+        const { fill: color } = scene.series[from.series]!
+        const a: Point = [left + from.column * step + wide, top + from.y + start + width / 2]
+        const b: Point = [left + to.column * step, top + to.y + end + width / 2]
+        const bend = (b[0] - a[0]) * curve
+        const path = [
+          Circle.write('M', a), Circle.write('C', [a[0] + bend, a[1]], [b[0] - bend, b[1]], b),
+        ]
+        const shape = shapes.push([
+          'path',
+          {
+            d: path.join(''), 'stroke-width': width,
+            // A link is pale, so that links that cross stay visible.
+            stroke: look?.pale(color, 0.3) ?? fade(color, 0.3), fill: 'none',
+            'stroke-linejoin': 'round',
+          },
+        ])
+        return [{
+          at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], name: `${from.name} → ${to.name}`, row,
+          series: from.series, shape, share: value / from.value, value,
+        }]
+      })
+      const boxes = nodes.map(({ column, height, name, series, value, y }, row): Box => {
+        const box: Rect = [left + column * step, top + y, wide, height]
+        const pen = look?.edge(scene, series)
+        const [x, high, width, tall] = inset(box, pen?.['stroke-width'] as number | undefined)
+        const rx = Math.min(theme.sizes?.bar?.radius ?? 0, Math.min(wide, height) / 2)
+        const fill = look?.body(scene, series) ?? scene.series[series]!.fill
+        const shape = shapes.push([
+          'rect', { x, y: high, width, height: tall, rx, ...pen, fill },
+        ])
+        const at: Point = [box[0] + wide / 2, box[1] + height / 2]
+        return { box, item: { at, name, row, series, shape, share: 0, value } }
+      })
+      const all = [...items, ...boxes.map(({ item }) => item)]
+      disc.groups = [...disc.groups, { format, items: all, name }]
+      label?.(scene, boxes, left + last * step, last && step - wide, options)
+    }
+  }
+
+/** Reads the nodes and their links. Without a list of nodes, the links name them. */
+function read(
+  scene: Scene, options: flow.Options, mark: number,
+): readonly [readonly Node[], readonly Link[]] {
+  const { data = scene.data, fill, name = '', nodes: names = [] } = options
+  const { source = 'source', target = 'target', value: field = 'value' } = options
+  const isField = typeof fill === 'string'
+  const nodes: Node[] = []
+  const known = new Map<string, Node>()
+  const add = (own: string) => {
+    const series = Round.seriesOf(scene, options, isField ? own : name, isField, mark)
+    const node = {
+      column: 0, height: 0, ins: [], name: own, outs: [], series, value: 0, y: 0,
+    }
+    if (!known.has(own)) known.set(own, node)
+    nodes.push(node)
+    return node
+  }
+  names.forEach(add)
+  const find = (cell: Row[string]) =>
+    (typeof cell === 'number' && names.length ? nodes[cell] : known.get(Numbers.text(cell))) ??
+    add(Numbers.text(cell))
+  const links = data.map((cells, row): Link => {
+    const [from, to] = [find(cells[source]), find(cells[target])]
+    const link = { end: 0, from, row, start: 0, to, value: Round.numberOf(cells, field) }
+    from.outs.push(link)
+    to.ins.push(link)
+    return link
+  })
+  return [nodes, links]
+}
+
+/** Puts each node in the column after the longest way to it, with the method of Kahn. */
+function settleColumns(nodes: readonly Node[], isJustified: boolean): void {
+  const waits = new Map(nodes.map((node) => [node, node.ins.length]))
+  const queue = nodes.filter(({ ins }) => !ins[0])
+  let last = 0
+  // The loop reads the nodes that it adds.
+  for (const node of queue) {
+    node.value = Math.max(sumOf(node.ins), sumOf(node.outs))
+    last = Math.max(last, node.column)
+    for (const { to } of node.outs) {
+      to.column = Math.max(to.column, node.column + 1)
+      waits.set(to, waits.get(to)! - 1)
+      if (!waits.get(to)) queue.push(to)
+    }
+  }
+  const stuck = nodes.find((node) => waits.get(node))
+  if (stuck) throw new RangeError(`A flow cannot return to a node, as it does at '${stuck.name}'.`)
+  if (isJustified) for (const node of nodes) if (!node.outs[0]) node.column = last
+}
+
+/**
+ * Moves the nodes to their heights, and returns the pixels of one unit. The method is the one of
+ * d3-sankey: each node moves toward the weighted middle of its neighbors, from the right to the
+ * left and back, and nodes that overlap then move apart.
+ */
+function settleHeights(nodes: readonly Node[], height: number, gap: number): number {
+  const columns: Node[][] = []
+  for (const node of nodes) (columns[node.column] ??= []).push(node)
+  // A crowded column has thinner gaps, and half of the height stays for the nodes.
+  const space = columns.reduce(
+    (space, { length }) => (length > 1 ? Math.min(space, height / 2 / (length - 1)) : space), gap,
+  )
+  let unit = Infinity
+  for (const column of columns) {
+    const total = column.reduce((sum, { value }) => sum + value, 0)
+    if (total > 0) unit = Math.min(unit, (height - space * (column.length - 1)) / total)
+  }
+  if (unit === Infinity) unit = 0
+  for (const column of columns)
+    for (const [i, node] of column.entries()) {
+      node.y = i
+      node.height = node.value * unit
+    }
+
+  const part = () => {
+    for (const column of columns) moveApart(column, height, space)
+  }
+  part()
+  let pull = 1
+  for (let pass = 0; pass < 32; pass++) {
+    pull *= 0.99
+    for (const column of [...columns].reverse())
+      for (const node of column) attract(node, node.outs, 'to', pull)
+    part()
+    for (const column of columns) for (const node of column) attract(node, node.ins, 'from', pull)
+    part()
+  }
+  return unit
+}
+
+/** Moves a node toward the weighted middle of its neighbors on one side. */
+function attract(node: Node, links: readonly Link[], side: 'from' | 'to', pull: number): void {
+  let [total, weighted] = [0, 0]
+  for (const { [side]: other, value } of links) {
+    total += value
+    weighted += (other.y + other.height / 2) * value
+  }
+  if (total > 0) node.y += (weighted / total - (node.y + node.height / 2)) * pull
+}
+
+/** Moves the nodes of a column apart: down from the top first, and then up from the bottom. */
+function moveApart(column: readonly Node[], height: number, gap: number): void {
+  const sorted = [...column].sort((a, b) => a.y - b.y)
+  let next = 0
+  for (const node of sorted) {
+    node.y = Math.max(node.y, next)
+    next = node.y + node.height + gap
+  }
+  let limit = height
+  for (const node of sorted.reverse()) {
+    const over = node.y + node.height - limit
+    if (over <= 0) break
+    node.y -= over
+    limit = node.y - gap
+  }
+}
+
+/** Stacks the links at each node in the order of their other ends, so that they do not cross. */
+function stackLinks(nodes: readonly Node[], unit: number): void {
+  for (const { ins, outs } of nodes) {
+    let at = 0
+    for (const link of [...outs].sort((a, b) => a.to.y - b.to.y)) {
+      link.start = at
+      at += link.value * unit
+    }
+    at = 0
+    for (const link of [...ins].sort((a, b) => a.from.y - b.from.y)) {
+      link.end = at
+      at += link.value * unit
+    }
+  }
+}
