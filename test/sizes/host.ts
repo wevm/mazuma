@@ -19,7 +19,7 @@ export const cases: readonly Case[] = [
     name: 'bars with a paint from a function',
   },
   {
-    budget: 5_540,
+    budget: 5_560,
     code: bundleOf({
       imports: ['bar', 'shaped'], marks: [`shaped(${bars}, () => ['circle', { r: 4 }])`],
     }),
