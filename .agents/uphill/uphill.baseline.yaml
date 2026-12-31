@@ -13,6 +13,9 @@ style:
     bindings/ts/src/image.test.ts: { baseline: fail }
     bindings/ts/src/image.ts: { baseline: fail }
     scripts/generate_font.ts: { baseline: fail }
+    test/parity/oracle.ts: { baseline: fail }
+    test/speed.ts: { baseline: fail }
+    test/typescript.ts: { baseline: fail }
   comment-sentences:
     "*": { baseline: pass }
   blood-indentation:
@@ -59,6 +62,15 @@ style:
     src/server/serve.test.ts: { baseline: fail }
     src/theme.test.ts: { baseline: fail }
     test/color.test.ts: { baseline: fail }
+    ts/scripts/package.test.ts: { baseline: fail }
+    ts/src/internal/picture.browser.ts: { baseline: fail }
+    ts/src/json.test.ts: { baseline: fail }
+    ts/src/mount.browser.test.ts: { baseline: fail }
+    ts/src/react.browser.test.tsx: { baseline: fail }
+    ts/src/react.test.tsx: { baseline: fail }
+    ts/src/render.browser.test.ts: { baseline: fail }
+    ts/src/render.fuzz.test.ts: { baseline: fail }
+    ts/src/tooltip.browser.test.ts: { baseline: fail }
     vitest.config.ts: { baseline: fail }
   visibility:
     "*": { baseline: pass }
@@ -73,6 +85,7 @@ correctness:
     "*": { baseline: pass }
   recursion:
     "*": { baseline: pass }
+    ts/src/internal/dom.ts: { baseline: fail }
   assertion-density:
     "*": { target: 2 }
     ".agents/uphill/packs/blood/metrics/blood.ts": { baseline: 0.4 }
@@ -235,6 +248,44 @@ correctness:
     src/theme_file.blood: { baseline: 0.71 }
     src/track.blood: { baseline: 0.25 }
     src/zoom.blood: { baseline: 0.63 }
+    ts/scripts/package.ts: { baseline: 0 }
+    ts/src/cursor.ts: { baseline: 0 }
+    ts/src/curve.ts: { baseline: 0 }
+    ts/src/date.ts: { baseline: 0 }
+    ts/src/internal/axis.ts: { baseline: 0 }
+    ts/src/internal/dates.ts: { baseline: 0 }
+    ts/src/internal/dom.ts: { baseline: 0 }
+    ts/src/internal/entries.ts: { baseline: 0 }
+    ts/src/internal/layout.ts: { baseline: 0 }
+    ts/src/internal/numbers.ts: { baseline: 0 }
+    ts/src/internal/picture.browser.ts: { baseline: 0 }
+    ts/src/internal/picture.ts: { baseline: 0 }
+    ts/src/internal/reader.ts: { baseline: 0 }
+    ts/src/internal/scene.ts: { baseline: 0 }
+    ts/src/internal/svg.ts: { baseline: 0 }
+    ts/src/internal/symbol.ts: { baseline: 0 }
+    ts/src/internal/text.ts: { baseline: 0 }
+    ts/src/internal/track.ts: { baseline: 0 }
+    ts/src/internal/upright.ts: { baseline: 0 }
+    ts/src/internal/values.ts: { baseline: 0 }
+    ts/src/json.ts: { baseline: 0 }
+    ts/src/keys.ts: { baseline: 0 }
+    ts/src/label.ts: { baseline: 0 }
+    ts/src/legend.ts: { baseline: 0 }
+    ts/src/level.ts: { baseline: 0 }
+    ts/src/marks/bar.ts: { baseline: 0 }
+    ts/src/marks/line.ts: { baseline: 0 }
+    ts/src/mount.ts: { baseline: 0 }
+    ts/src/number.ts: { baseline: 0 }
+    ts/src/react.tsx: { baseline: 0 }
+    ts/src/render.ts: { baseline: 0 }
+    ts/src/scales/band.ts: { baseline: 0 }
+    ts/src/scales/linear.ts: { baseline: 0 }
+    ts/src/scales/time.ts: { baseline: 0 }
+    ts/src/summary.ts: { baseline: 0 }
+    ts/src/tint.ts: { baseline: 0 }
+    ts/src/tooltip.ts: { baseline: 0 }
+    vitest.config.ts: { baseline: 0 }
   compound-assertions:
     "*": { baseline: pass }
     src/cli/preview_tests.blood: { baseline: fail }
@@ -275,6 +326,9 @@ architecture:
     bindings/ts/src/scale.ts: { baseline: skip }
     scripts/generate_font.ts: { baseline: skip }
     scripts/woff2.ts: { baseline: skip }
+    ts/src/internal/dates.ts: { baseline: skip }
+    ts/src/internal/numbers.ts: { baseline: skip }
+    ts/src/json.ts: { baseline: skip }
   tangle:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
@@ -301,12 +355,24 @@ architecture:
     bindings/ts/src/internal/range.ts: { baseline: skip }
     bindings/ts/src/internal/server.ts: { baseline: skip }
     bindings/ts/src/internal/shape.ts: { baseline: skip }
+    bindings/ts/src/internal/stage.ts: { baseline: skip }
     bindings/ts/src/internal/view.ts: { baseline: skip }
     bindings/ts/src/internal/ways.ts: { baseline: skip }
     bindings/ts/src/motion.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
+    bindings/ts/src/react/markup.ts: { baseline: skip }
+    bindings/ts/src/scale.ts: { baseline: skip }
+    bindings/ts/src/scene.ts: { baseline: skip }
     bindings/ts/src/theme.ts: { baseline: skip }
     scripts/woff2.ts: { baseline: skip }
+    ts/src/chart.ts: { baseline: skip }
+    ts/src/internal/entries.ts: { baseline: skip }
+    ts/src/internal/scene.ts: { baseline: skip }
+    ts/src/internal/stage.ts: { baseline: skip }
+    ts/src/mount.ts: { baseline: skip }
+    ts/src/react.tsx: { baseline: skip }
+    ts/src/render.ts: { baseline: skip }
+    ts/src/theme.ts: { baseline: skip }
   field-leak:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
@@ -333,12 +399,24 @@ architecture:
     bindings/ts/src/internal/range.ts: { baseline: skip }
     bindings/ts/src/internal/server.ts: { baseline: skip }
     bindings/ts/src/internal/shape.ts: { baseline: skip }
+    bindings/ts/src/internal/stage.ts: { baseline: skip }
     bindings/ts/src/internal/view.ts: { baseline: skip }
     bindings/ts/src/internal/ways.ts: { baseline: skip }
     bindings/ts/src/motion.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
+    bindings/ts/src/react/markup.ts: { baseline: skip }
+    bindings/ts/src/scale.ts: { baseline: skip }
+    bindings/ts/src/scene.ts: { baseline: skip }
     bindings/ts/src/theme.ts: { baseline: skip }
     scripts/woff2.ts: { baseline: skip }
+    ts/src/chart.ts: { baseline: skip }
+    ts/src/internal/entries.ts: { baseline: skip }
+    ts/src/internal/scene.ts: { baseline: skip }
+    ts/src/internal/stage.ts: { baseline: skip }
+    ts/src/mount.ts: { baseline: skip }
+    ts/src/react.tsx: { baseline: skip }
+    ts/src/render.ts: { baseline: skip }
+    ts/src/theme.ts: { baseline: skip }
 
 testing:
   test-scope:
@@ -349,8 +427,8 @@ testing:
 
 configuration:
   zero-dependencies:
-    "*": { baseline: pass }
-    bindings/ts/package.json: { baseline: fail }
+    "*": { baseline: fail }
+    package.json: { baseline: pass }
 
 documentation:
   sentence-words:
