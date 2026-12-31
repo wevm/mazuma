@@ -216,8 +216,9 @@ priv fn Shape.straighten(shape: Shape, value: f64) -> f64 {
 pub fn log_ticks(lo: f64, hi: f64, count: u64) -> Vec<f64> {
     assert lo > 0.0
     assert lo < hi
-    let first = (lo.log10() - 1e-9).floor().to_i64()
-    let last = (hi.log10() + 1e-9).ceil().to_i64()
+    // An axis from 10 to 100 has one decade, also when an end has a rounding error.
+    let first = (lo.log10() + 1e-9).floor().to_i64()
+    let last = (hi.log10() - 1e-9).ceil().to_i64()
     let decades = last - first
     let step = std.num.max((decades + count.to_i64()) / (count.to_i64() + 1), 1)
     let found: Vec<f64> = []
