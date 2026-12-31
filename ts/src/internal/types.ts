@@ -408,6 +408,8 @@ export type Track = Omit<Axis, 'scale'> & {
   band?: number
   /** The positions of cells between the names. Each one takes the space of a bar. */
   cells?: readonly number[]
+  /** Moves a value to a space where the axis is straight. A scale can replace it. */
+  bend: (value: number) => number
   /** Returns the range before the ends take round values. Without it, the range is the bars. */
   ends?: Ends | undefined
   /** The places of the marks, from 0, that need no zero: lines, and values with two ends. */

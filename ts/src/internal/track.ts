@@ -10,8 +10,8 @@ export function place(names: Map<string, number>, name: string): number {
 }
 
 /** Returns the pixel of a value. A value outside the domain has a pixel outside the plot. */
-export const px = ({ hi, lo, range: [from, to] }: Track, value: number): number =>
-  from + (to - from) * ((value - lo) / (hi - lo))
+export const px = ({ bend, hi, lo, range: [from, to] }: Track, value: number): number =>
+  from + (to - from) * ((bend(value) - bend(lo)) / (bend(hi) - bend(lo)))
 
 /** Returns the space of one position in pixels. */
 export const bandOf = ({ band = 1, hi, lo, range: [from, to] }: Track): number =>

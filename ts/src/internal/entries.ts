@@ -28,6 +28,7 @@ export type Field = string | Range
 /** Returns an axis by its name. The first mark on an axis decides how it reads its values. */
 export const trackOf = ({ axes, tracks }: Scene, name: string, scale: Scale): Track.Track =>
   (tracks[name] ??= {
+    bend: (value: number) => value,
     hi: 0,
     labels: [],
     lo: 0,

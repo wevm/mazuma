@@ -14,21 +14,14 @@ const data = [
 
 test('a scale that bends its values draws the axis of the core', () => {
   const bend = (value: number) => Math.sign(value) * Math.sqrt(Math.abs(value))
-  // The marks and the labels lie in the straight space of the scale.
   const root: Scale = {
-    fit(track, scene) {
+    fit(track) {
       const ticks = [4, 5, 6, 7, 8, 9]
-      track.lo = bend(4)
-      track.hi = bend(9)
-      track.labels = ticks.map((value) => [`${value}`, bend(value)])
-      for (const [, values, entries] of scene.sources)
-        for (const entry of values === track ? entries : []) {
-          entry.from = bend(entry.from)
-          entry.to = bend(entry.to)
-        }
+      const labels = ticks.map((value) => [`${value}`, value] as const)
+      Object.assign(track, { bend, hi: 9, labels, lo: 4 })
     },
-    name: (_, at) => `${at * at}`,
-    read: (_, cell) => bend(cell as number),
+    name: (_, at) => `${at}`,
+    read: (_, cell) => cell as number,
   }
   const chart = {
     axes: { y: { scale: root } },
