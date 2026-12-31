@@ -118,13 +118,13 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 284,300 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 404,000 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(284_300)
+  expect(size).toBeLessThanOrEqual(404_000)
 })
 
-test.for(['round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {
+test.for(['image', 'round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {
   const core = read(`${name}.wasm`)
   const brotli = zlib.brotliCompressSync(core).length
   const sizes = `${compress(core)} with gzip, ${brotli} with brotli`

@@ -19,6 +19,8 @@ declare module 'vitest/browser' {
     readonly point: (selector: string, x: number, y: number) => Promise<void>
     /** Draws a chart in Node, as a server does. */
     readonly renderChart: (chart: Chart) => Promise<string>
+    /** Draws a chart as a picture in Node, and returns the bytes of the file. */
+    readonly renderImage: (chart: Chart, format: 'png' | 'webp') => Promise<readonly number[]>
     /** Sets the page as a new test finds it. */
     readonly reset: () => Promise<void>
     /** Sets what the reader prefers. */
@@ -40,6 +42,7 @@ export type Media = {
 }
 
 type Library = typeof import('@wevm/sanguine')
+type ImageLibrary = typeof import('@wevm/sanguine/image')
 
 const reported = new WeakMap<Page, string[]>()
 
@@ -98,6 +101,14 @@ const renderChart: BrowserCommand<[Chart]> = async ({ project }, chart) => {
   return library.render(chart, { as: 'html' })
 }
 
+const renderImage: BrowserCommand<[Chart, 'png' | 'webp']> = async (context, chart, format) => {
+  const file = pathToFileURL(path.join(Package.library, 'dist/image.js')).href
+  const library: ImageLibrary = Package.isSource
+    ? ((await context.project.vite.ssrLoadModule('@wevm/sanguine/image')) as ImageLibrary)
+    : await import(file)
+  return [...library.image(chart, { format })]
+}
+
 const reset: BrowserCommand<[]> = async ({ page }) => {
   if (!reported.has(page)) {
     const problems: string[] = []
@@ -115,4 +126,14 @@ const reset: BrowserCommand<[]> = async ({ page }) => {
 
 const setMedia: BrowserCommand<[Media]> = ({ page }, options) => page.emulateMedia(options)
 
-export const commands = { clickAt, mouse, point, problems, renderChart, reset, setMedia, tap }
+export const commands = {
+  clickAt,
+  mouse,
+  point,
+  problems,
+  renderChart,
+  renderImage,
+  reset,
+  setMedia,
+  tap,
+}

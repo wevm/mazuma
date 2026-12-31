@@ -4,6 +4,7 @@ import type { Chart } from '@wevm/sanguine'
 import { Handler } from '@wevm/sanguine/server'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import * as Package from '../../../test/package.js'
+import * as Png from '../../../test/png.js'
 import * as Hosts from '../../../test/server/hosts.js'
 import { encode } from '../../../test/server/messages.js'
 import { type Call, send } from '../../../test/server/send.js'
@@ -60,6 +61,33 @@ test('the address of a chart draws the same image as its body', async () => {
   const body = JSON.stringify(chart)
   const posted = await fetch(`${origin}/svg`, { body, method: 'POST' })
   expect(await image.text()).toBe(await posted.text())
+})
+
+test('a chart of the application becomes a picture under its own name', async () => {
+  for (const format of ['png', 'webp']) {
+    const reply = await ask({ path: `/charts/monthly.${format}` })
+    expect(reply.headers['content-type']).toBe(`image/${format}`)
+    expect(reply.headers['cache-control']).toBe('public, max-age=300')
+  }
+  const reply = await ask({ path: '/charts/monthly.png?preview' })
+  const { height, width } = Png.read(reply.body)
+  expect([width, height]).toEqual([1_200, 630])
+})
+
+test('the address of a picture carries its options', async () => {
+  const base = `${hosts[0]!.address}/`
+  const plain = Handler.address(chart, { base, format: 'webp' })
+  expect(plain).toMatch(/\.webp$/)
+  expect((await fetch(plain)).headers.get('content-type')).toBe('image/webp')
+  const options = { appearance: 'dark', format: 'png', isPreview: true, scale: 1 } as const
+  const address = Handler.address(chart, { base, ...options })
+  expect(address).toMatch(/\.png\?appearance=dark&preview&scale=1$/)
+  const reply = await fetch(address)
+  const { data: pixels, height, width } = Png.read(Buffer.from(await reply.arrayBuffer()))
+  expect([width, height]).toEqual([600, 315])
+  expect(pixels[0], 'the card is dark').toBeLessThan(64)
+  // An SVG follows its reader, so its address has no options.
+  expect(Handler.address(chart, { ...options, format: 'svg' })).toMatch(/\.svg$/)
 })
 
 test('an address refuses a chart that it cannot hold', () => {
