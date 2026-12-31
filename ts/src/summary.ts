@@ -18,8 +18,8 @@ const endOf = (scene: Scene) =>
 const show =
   (caption: string | undefined, pick: (scene: Scene) => number): Summary =>
   (scene) => {
-    const [base] = scene.sources[0]!
     if (!entriesOf(scene)[0]) return undefined
+    const [base] = scene.sources[0]!
     return (push) => {
       const { label, sizes } = scene.theme
       const type = sizes?.summary ?? [28, 34, semibold, { 'font-weight': 700 }]

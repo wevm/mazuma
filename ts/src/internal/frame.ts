@@ -189,7 +189,8 @@ function drawLines(scene: Scene, { isExact, isLevel, name, track }: Seat): void 
   const { grid = isMain, hidden, labels } = track
   for (const [, value] of labels) {
     const at = Track.px(track, value)
-    const isZero = !value && isExact
+    // The zero of a time is a day in 1970.
+    const isZero = !value && isExact && !track.scale.unit
     if (!grid && !(isZero && isMain && !hidden)) continue
     const line = isLevel
       ? { x1: at, y1: y, x2: at, y2: y + down }
