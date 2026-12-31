@@ -134,21 +134,92 @@
 
 ## TypeScript
 
-- **Treat strict compiler settings as design constraints.** Keep `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` on. Narrow an indexed read before use, and do not assert past it.
-- **All TypeScript and JavaScript lives in `ts/`.** The package, its tests, the tests of the command line, and every script are there. The root has no `package.json`, no lock file, and no `node_modules`. The metrics in `.agents/uphill/packs/` are the exception, because Uphill runs them, and they need no package.
+[The guide of `ts/`](ts/AGENTS.md) holds the rules of the chart engine.
+
+> [!NOTE]
+> The code follows these rules step by step. Its public names are still free functions, such as `bar`, and its files have `snake_case` names. The package has no subpath for each module yet. New code uses the names of the files around it until the rename.
+
+### Compiler
+
+- **Treat strict compiler settings as design constraints.** Keep `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, and `verbatimModuleSyntax` on. The checks for absent returns, overrides, and cases that fall through also stay on.
 - **Every script and source is TypeScript.** Do not add `.js` files. Scripts run directly in Node or Bun, without a build.
-- **Vite+ formats and lints the code.** `bun run check` corrects what it can, and CI runs `vp check` without a correction. The options in `ts/vite.config.ts` are the ones of wevm/ox.
-- **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import modules as namespaces, such as `import * as Scene`.
-- **Prefer plain types over language extras.** Use `type`, not `interface`, and unions or `as const` objects, not enums. Use `readonly T[]` unless code must mutate the array.
-- **Functions take one named options object.** Default it in the signature, and read properties inside the body. Do not destructure parameters.
-- **Function types live beside their function.** Put options, return, and error types in a namespace with the function's name. Export a separate type only when functions share it.
-- **Use classes only for typed errors.** Keep each error in the module that throws it. Name it with its namespace, such as `Scene.LimitError`.
-- **Inference flows from input to output.** Preserve literal types through public helpers. Do not leak `any` through an option, a callback, or a result.
+- **Use only syntax that erases completely.** Keep `erasableSyntaxOnly` on. It refuses enums, namespaces with code, and parameter properties.
+
+### Types
+
+- **Prefer plain types over language extras.** Use `type`, not `interface`, and unions or `as const` objects, not enums. An `interface` is only for ambient declarations.
+- **Data stays read-only unless code mutates.** Write `readonly T[]` and `readonly` properties. A property without `readonly` tells a reader that some code sets it.
+- **Optional properties also accept `undefined` values.** Write `width?: number | undefined`. A caller can then pass on a value that is absent.
+- **Name a type at its second use.** Write a shape in place until another module needs it. An early name adds a jump for the reader.
+- **Shared types live beside their concept.** `Scale.ts` holds `Scale.Scale`. A file with the types of every module hides their owners.
+- **Narrow each value before its use.** Use `!` only where the code above proves the value. Do not use `as` to silence an error.
+
+### Inference
+
+- **Inference flows from input to output.** Use `const` type parameters where a helper must keep literal types. Do not leak `any` through an option, a callback, or a result.
+- **Let return types do the work.** Do not annotate a local variable when the compiler infers its type. State the return type of each exported function.
+- **Check inference with a type test.** Write `expectTypeOf` in a `.test-d.ts` file beside the module. Add one with each change to a public generic type.
+
+### Functions
+
+- **Export functions as declarations, not constants.** Write `export function create(options: create.Options): Mark`. An arrow function is for a callback or for a returned function.
+- **Public functions take one options object.** What the function works on comes first, and `options` comes last. Default it in the signature: `options: create.Options = {}`.
+- **Internal functions may take plain arguments.** Three arguments are the usual limit. Use more when an options object makes the chart in the size budget larger.
+- **Destructure in the body, not signature.** Write `const { inner = 0, label } = options` as the first line. The signature then shows types alone.
+- **Function types live beside their function.** Put them in a `declare namespace` with the name of the function, directly below it. Its members are `Options`, `ReturnType`, and `ErrorType`.
 - **Prefer early returns over nested ternaries.** Use an immediately invoked function when a value needs three or more branches. A ternary with two short branches is fine.
+- **Omit braces around a single statement.** This holds for `if`, `for`, and `while`. A body with a second line or a comment inside takes braces.
+
+### Names
+
+- **Case shows the kind of name.** A public module and its file use `PascalCase`, such as `Bar.ts`. Functions, variables, constants, and files in `internal/` use `camelCase`.
+- **Verbs state the direction of work.** `create` makes a value from options, `from*` reads another form, and `to*` writes one. `is*` returns a boolean, and `assert*` throws.
+- **Names stay short inside their module.** Write `Bar.create`, not `Bar.createBar`. Write `options`, not `barOptions`.
+- **No module takes a global name.** Write `Words`, not `Text`, and `Marker`, not `Symbol`. An editor would otherwise offer the global of the browser first.
+
+### Files
+
+- **All TypeScript and JavaScript lives in `ts/`.** The package, its tests, the tests of the command line, and every script are there. The root has no `package.json`, no lock file, and no `node_modules`. The metrics in `.agents/uphill/packs/` are the exception, because Uphill runs them, and they need no package.
+- **A public module is one namespace.** It holds the functions, types, constants, and errors of one concept. It has no default export.
+- **The index only names the modules.** Each line is `export * as Bar from './Bar.js'`. A flat `export *` mixes the names of two concepts.
+- **Each public module has a subpath.** `@wevm/sanguine/Bar` and `Bar` from the index are the same module. A script writes `exports` in `package.json` from the files.
+- **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import modules as namespaces, such as `import * as Scene`.
+- **Read a module from the top.** Public functions come first, private functions follow, and errors come last. A constant stands above its first use.
+
+### Tree Shaking
+
+- **Each thing has its own binding.** An object with every default is one value, and a bundler keeps all of it. Export single constants and functions instead.
+- **Mark calls at module scope pure.** Write `/*#__PURE__*/` before each call that makes a constant. Use no static class field, because it stays in every bundle.
+- **An option takes values, not flags.** `curve: Curve.step` brings its own code. `curve: 'step'` would bring the code of every curve.
+- **Some bundlers keep a whole namespace.** esbuild 0.28 keeps every function of a module that comes through the index. It drops the unused ones after `import * as Bar from '@wevm/sanguine/Bar'`.
+- **Measure each change to shared code.** A chart with bars, a tooltip, and keys has 5,120 bytes at most. Never shorten a public name to save bytes.
+
+### Errors
+
+- **Use classes only for typed errors.** Each error lives in the module that throws it. Its `name` includes the module, such as `ChartFile.FileError`.
+- **Errors carry facts beside their message.** The constructor takes them as an object. The message names the wrong value and what the code expects.
+- **Exported functions list their possible errors.** `create.ErrorType` is the union of what `create` throws. A caller sees it without a look at the code.
+
+### Public Comments
+
+- **Every public export has an example.** Its TSDoc comment has a summary, `@example`, each `@param`, and `@returns`. The example includes its import, and shows the result in a comment.
+- **Every option states its own default.** Write one sentence for each property, and then `@default`. A reader sees both in the editor.
+- **Write the comment before the code.** A function that is hard to describe has the wrong shape. The comment changes in the same commit as the behavior.
+- **Each file starts with its purpose.** Open it with `/** @module … */` in one sentence. The index holds the long description and the examples of each module.
+
+### Module Tests
+
+- **Group the tests by public function.** Each function has a `describe` block with its name. The titles inside it state behaviors.
+- **Snapshot an error in the test.** Use `toThrowErrorMatchingInlineSnapshot` for a message. A reader then judges the text beside the input.
+- **Assert whole values, not single fields.** Compare the full object after the removal of values that change between runs. A new field then never passes unseen.
+
+### Format
+
+- **Vite+ formats and lints the code.** `bun run check` corrects what it can, and CI runs `vp check` without a correction. The options in `ts/vite.config.ts` are the ones of wevm/ox.
+- **The linter has no private exceptions.** Fix a finding, or change the rule for every file with a reason. A comment that turns a rule off needs the reason beside it.
 
 ## Modules
 
-- **Each module reads as one namespace.** It holds the types, constants, functions, and errors of one concept. Callers read `Module.operation`.
 - **Prefer pure functions over stateful instances.** Add a factory only for real state or shared dependencies. It returns a plain object, and its owner disposes of it.
 - **Importing a module changes nothing else.** Do not register globals or hold mutable singletons. Bundlers can then drop unused code.
 - **Abstract only after three real uses.** Prefer small duplication over flags and modes. A wrapper that only renames a function adds no value.
@@ -225,7 +296,7 @@
 - **Pass the finish gate before each commit.** Run `blood check`, `blood lint`, and `blood test`, and in `ts/` `bun run check` and `bun run check:types`. Then run `uphill --compare HEAD --compact` to find what became worse.
 - **Answer every finding from the linter.** Fix warnings, and fix or justify advice. An `allow` entry in `blood-lint.json` needs a stated reason.
 - **Format Blood manually until a formatter exists.** `blood fmt` is not available yet. The TigerStyle limits and the Uphill checks cover the basics.
-- **Follow the generated rules from Uphill.** Read @.agents/uphill/rules.md before writing code. Run `uphill rules --write` after a change to a metric.
+- **Follow the generated rules from Uphill.** Read @.agents/uphill/rules.md before writing code. The guide in `ts/` names the rules for TypeScript. Run `uphill rules --write` after a change to a metric.
 - **Raise scores with better code only.** Do not weaken a target or remove a metric to pass. Record accepted values with `uphill --update` in the same commit.
 - **Report compiler defects before working around them.** Reproduce the defect in a small file, and open an upstream issue. Link the issue beside the workaround.
 - **Upgrade the compiler in its own commit.** `workspace.blood` pins the version. `.blood-release` names the build of the wevm fork. Blood has no backward compatibility yet. Review each upgrade alone.
@@ -263,10 +334,12 @@
 - **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.
 - **The incur action builds each CLI release.** `release-cli.yml` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
+- **The TypeScript metrics live in `ts/.agents/uphill/`.** The TypeScript pack reads `package.json` and `tsconfig.json` from its own folder. Run `uphill` in `ts/` for its scores.
 - **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.
 
 ## Sources
 
 - **Conventions come from four sibling projects.** General rules adapt `AGENTS.md` in wevm/ondine at `51ba8db` and wevm/zyzz at `fdafe6c`. Writing rules adapt wevm/zeptos at `67db6d3` and wevm/zembed at `eafbc1c`.
+- **TypeScript rules come from wevm/ox.** They adapt its `AGENTS.md` and its code at `67f62c8`. Where the two differ, the code decided.
 - **Blood guidance comes from its own repository.** It adapts the guides and `docs/style.md` in anomalyco/blood at `bcc35df`. A compiler upgrade includes a review of them.
 - **Design rules come from published sources.** They adapt Apple's Human Interface Guidelines, read on 2026-12-30, and emilkowalski/skills at `3ee2f06`. Chart motion draws on benjitaylor/liveline at `0698995`.

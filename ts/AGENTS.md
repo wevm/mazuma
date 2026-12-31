@@ -123,9 +123,8 @@ The core can be wrong. An example is a stack that took the last of two rows.
 
 ## Sizes
 
-`bun run test package` prints each chart that is over its budget. Compare a change with the size before it, because gzip makes the cost of one line hard to guess. These habits keep the code small and plain.
+`bun run test package` prints each chart that is over its budget. Compare a change with the size before it, because gzip makes the cost of one line hard to guess. [The rules for tree shaking](../AGENTS.md#tree-shaking) come first, and these habits then keep the code small.
 
-- **Take values, not flags.** An option that is an imported value costs nothing in a chart without it.
 - **Hold one list, and pass it on.** A second pass over the data is often shorter than a second list.
 - **Repeat a phrase that the bundle already has.** gzip then writes a short reference.
-- **Never shorten a public name for its bytes.** A name costs little, and a reader needs it.
+- **Keep plain arguments in shared modules.** An options object in `internal/text.ts`, `internal/header.ts`, `internal/upright.ts`, and `internal/entries.ts` adds 119 bytes to the chart with bars.
