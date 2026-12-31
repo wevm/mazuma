@@ -153,6 +153,50 @@ One axis names the bars, and the other axis measures them. Bars grow along the a
 
 With a field in `fill`, each value of the field has its own color, and the bars stack. With `"stack": false`, the bars stand beside each other.
 
+## Dot
+
+A dot has `x` and `y`. Each of them is a field, a number, or a fixed name such as `{ "value": "Mar" }`. A list of fields makes one series of each.
+
+```json
+{
+  "data": [
+    { "weight": 84, "price": 45, "votes": 78 },
+    { "weight": 57, "price": 48, "votes": 145 },
+    { "weight": 94, "price": 78, "votes": 142 }
+  ],
+  "marks": [{ "type": "dot", "x": "weight", "y": "price", "size": "votes" }]
+}
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `size` | The diameter in pixels, or a field that sets the area. A missing number counts as 0 | Follows the theme |
+| `size_range` | The diameters of the smallest and of the largest number | `[6, 40]` |
+| `symbol` | `"circle"`, `"cross"`, `"diamond"`, `"square"`, `"star"`, `"triangle"`, or `"wye"` | `"circle"` |
+| `fill` | A color, or a field. Words make one series each, and numbers make a [color scale](#cell) | |
+| `label` | `true` writes the value above the dot | |
+
+## Cell
+
+A cell fills the space of its place on both axes, as in a heatmap. On an axis with dates or with numbers, this space is the smallest distance between two positions.
+
+```json
+{
+  "data": [
+    { "day": "Mon", "hour": "8:00", "calls": 48 },
+    { "day": "Mon", "hour": "9:00", "calls": 61 },
+    { "day": "Tue", "hour": "8:00", "calls": 41 }
+  ],
+  "marks": [{ "type": "cell", "x": "hour", "y": "day", "fill": "calls" }]
+}
+```
+
+`x1` with `x2`, and `y1` with `y2`, are the two ends of an area. Without a place on one axis, the cell reaches from edge to edge.
+
+A field with numbers in `fill` is a color scale. The largest number has the whole color of the series, and the smallest one is almost as pale as the card. The legend shows the scale.
+
+A cell without a number is gray, and such a dot has the color of the text.
+
 ## Paint
 
 These keys change how one mark looks. Every mark takes them, except `text`.
