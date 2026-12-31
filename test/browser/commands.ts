@@ -95,7 +95,9 @@ const reset: BrowserCommand<[]> = async ({ page }) => {
     reported.set(page, problems)
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(message.text())
+      // The test server adds a script with a socket of its own to each page. No chart uses it.
+      const isServer = message.location().url.includes('/@vite/client')
+      if (message.type() === 'error' && !isServer) problems.push(message.text())
     })
   }
   await page.mouse.move(1, 1)
