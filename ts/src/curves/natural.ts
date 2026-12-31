@@ -24,8 +24,7 @@ function controlsOf(values: readonly number[]): readonly (readonly [number, numb
   ])
 }
 
-/** Draws a smooth line through the points. It can pass a peak of the data. */
-export const natural: Curve = (points, isUpright) => {
+const draw = (points: readonly Point[], isUpright: boolean): string => {
   // Two points have no bend.
   if (!points[2]) return straight(points, isUpright)
   const [xs, ys] = [0, 1].map((axis) => controlsOf(points.map((point) => point[axis]!)))
@@ -35,3 +34,6 @@ export const natural: Curve = (points, isUpright) => {
     return write('C', at(0), at(1), to)
   }).join('')
 }
+
+/** Draws a smooth line through the points. It can pass a peak of the data. */
+export const natural: Curve = /* @__PURE__ */ Object.assign(draw, { isWhole: true })

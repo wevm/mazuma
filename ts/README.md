@@ -228,10 +228,10 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 670 after `label` |
 | `note('Goal')` | `label` of a rule | Words beside the rule | 771 after `rule` |
 | `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 127 |
-| `cardinal()`, `natural` | `curve` of a line | Smooth lines through the points. They can pass a peak of the data | 111, 220 |
-| `basis`, `basisClosed`, `basisOpen` | `curve` of a line | Smooth lines near the points. The closed one returns to its start | 197 |
+| `cardinal()`, `natural` | `curve` of a line | Smooth lines through the points. They can pass a peak of the data | 111, 239 |
+| `basis`, `basisClosed`, `basisOpen` | `curve` of a line | Smooth lines near the points. The closed one returns to its start | 204 |
 | `bumpX`, `bumpY` | `curve` of a line | Lines that leave each point level, or straight up | 97 |
-| `straightClosed` | `curve` of a line | Straight lines that return to their start | 22 |
+| `straightClosed` | `curve` of a line | Straight lines that return to their start | 37 |
 | `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,484 |
 | `level(…)` | `axes` | The same, with values that grow to the right | 2,504 |
 | `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 430 after `axes` |
@@ -239,8 +239,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 371 after `axes` |
 | `band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
 | `linear` | `scale` of an axis | Numbers by their distance | 733 |
-| `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,158 |
-| `power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,016 |
+| `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,181 |
+| `power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,026 |
 | `time` | `scale` of an axis | Dates by their distance | 1,124 |
 | `number('$,.2f')` | `format` of an axis | Patterns for numbers | 280 |
 | `date('%b %d')` | `format` of an axis | Patterns for dates | 406 |

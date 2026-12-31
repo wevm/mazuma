@@ -21,6 +21,6 @@ export const cases: readonly Case[] = [
   toCase('basisOpen', 'basis', 7_100),
   toCase('bumpX', 'bump', 7_040),
   toCase('cardinal()', 'cardinal', 7_060),
-  toCase('natural', 'natural', 7_160),
+  toCase('natural', 'natural', 7_180),
   toCase('straightClosed', 'closed', 6_970),
 ]

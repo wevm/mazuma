@@ -13,6 +13,6 @@ const toCase = (scale: string, more: readonly string[], budget: number): Case =>
 
 export const cases: readonly Case[] = [
   toCase('linear', [], 5_860),
-  toCase('log', ['internal/bent', 'scales/log'], 6_290),
-  toCase('power()', ['internal/bent', 'scales/power'], 6_140),
+  toCase('log', ['internal/bent', 'scales/log'], 6_310),
+  toCase('power()', ['internal/bent', 'scales/power'], 6_160),
 ]

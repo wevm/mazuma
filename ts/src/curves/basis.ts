@@ -32,6 +32,7 @@ export const basis: Curve = /* @__PURE__ */ Object.assign(
   {
     ends: (points: readonly Point[]) =>
       points[2] ? [points[0]!, first(points), ...means(reach(points)), points.at(-1)!] : points,
+    isWhole: true,
   },
 )
 
@@ -44,6 +45,7 @@ export const basisClosed: Curve = /* @__PURE__ */ Object.assign(
   {
     ends: (points: readonly Point[]) =>
       points[2] ? [means(points)[0]!, ...means(around(points))] : points,
+    isWhole: true,
   },
 )
 
@@ -51,5 +53,5 @@ export const basisClosed: Curve = /* @__PURE__ */ Object.assign(
 export const basisOpen: Curve = /* @__PURE__ */ Object.assign(
   (points: readonly Point[]) =>
     points[2] ? write('M', means(points)[0]!) + spline(points.slice(1)) : '',
-  { ends: means },
+  { ends: means, isWhole: true },
 )

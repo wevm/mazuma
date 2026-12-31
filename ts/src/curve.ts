@@ -11,6 +11,8 @@ export type Curve = {
   (points: readonly Point[], isUpright: boolean): string
   /** Returns the ends of the parts of the outline. Without it, they are the points. */
   readonly ends?: (points: readonly Point[], isUpright: boolean) => readonly Point[]
+  /** Whether one point changes the whole line. A part of the line then needs every point. */
+  readonly isWhole?: boolean
 }
 
 /** Writes a command with its points. */
