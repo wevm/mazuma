@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "name": "@wevm/sanguine-typescript",
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "Small charts for the web, in TypeScript.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wevm/sanguine.git",
+    "directory": "ts"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "exports": {},
+  "scripts": {
+    "check:types": "tsc"
+  }
+}
