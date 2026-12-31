@@ -7,7 +7,6 @@ priv const ZOOM_KEYS: str = "axis brush by drag range refit reset snap"
 /// Reads `true`, or the options for zoom.
 pub fn read_zoom(r: sanguine.reader.Reader) -> Option<Zoom> fails { sanguine.Error } {
     let .Some(value) = r.json("zoom") else { return .None }
-    sanguine.edition.leave()
     if value is .Bool { value: is_on } { return if is_on { .Some(Zoom {}) } else { .None } }
     let own = sanguine.reader.Reader.open(value, "zoom", ZOOM_KEYS)?
     let zoom = Zoom {
@@ -94,7 +93,6 @@ priv fn read_edge(value: std.json.Value, path: str) -> Edge fails { sanguine.Err
 /// Reads the name of a group, or the options of a link between charts.
 pub fn read_sync(r: sanguine.reader.Reader) -> Option<Sync> fails { sanguine.Error } {
     let .Some(value) = r.json("sync") else { return .None }
-    sanguine.edition.leave()
     let sync = Sync {}
     if value is .Str { value: group } { sync.group = group.clone() }
     else {

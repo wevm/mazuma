@@ -130,7 +130,6 @@ priv const PAINT: str = "dark dark_opacity light light_opacity pattern"
 /// Reads a theme from JSON. A key that it leaves out keeps the value of the default theme.
 /// `path` names the place of the theme in each mistake.
 pub fn Theme.read(value: std.json.Value, path: str) -> Theme fails { sanguine.Error } {
-    sanguine.edition.leave()
     let names = "name"
     for section in SECTIONS { names = sanguine.text.fill("{} {}", names, section.0) }
     let r = sanguine.reader.Reader.open(value, path, names)?

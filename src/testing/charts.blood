@@ -219,7 +219,6 @@ pub fn long_chart(rows: u64) -> sanguine.chart.Chart fails { sanguine.Error } {
 pub fn random_zoom(whole: sanguine.scene.Scene, mut random: std.rand.Rng) -> sanguine.chart.Zoom {
     let zoom = sanguine.chart.Zoom {
         is_refit: random.below(4) > 0, is_snapped: random.below(3) == 0,
-        is_moving: random.below(3) == 0,
     }
     let .Some(found) = whole.zoom else { return zoom }
     // Only the x axis has a brush.
@@ -238,12 +237,6 @@ pub fn random_zoom(whole: sanguine.scene.Scene, mut random: std.rand.Rng) -> san
         ranges.push(.{ from, to: .Number(last) })
     }
     set_ranges(mut zoom, whole, ranges)
-    if zoom.is_moving {
-        for goal in found.goals {
-            let size = goal.2 - goal.1
-            zoom.shown.push((goal.0, goal.1, goal.2 + size * random.range_f64(0.0, 1.0)))
-        }
-    }
     zoom
 }
 

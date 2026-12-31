@@ -64,24 +64,22 @@ pub fn draw(points: [Point], curve: Curve, is_upright: bool) -> Vec<Segment> {
     match curve {
         .Linear => { push_linear(mut path, points) }
         .LinearClosed => {
-            sanguine.edition.leave()
             push_linear(mut path, points)
             path.push(.Close)
         }
         .Monotone => { push_monotone(mut path, points, is_upright) }
-        .Natural => { sanguine.edition.leave(); push_natural(mut path, points) }
-        .Basis => { sanguine.edition.leave(); push_basis(mut path, points) }
-        .BasisClosed => { sanguine.edition.leave(); push_basis_closed(mut path, points) }
-        .BasisOpen => { sanguine.edition.leave(); push_basis_open(mut path, points) }
+        .Natural => push_natural(mut path, points),
+        .Basis => push_basis(mut path, points),
+        .BasisClosed => push_basis_closed(mut path, points),
+        .BasisOpen => push_basis_open(mut path, points),
         .Cardinal(tension) => {
-            sanguine.edition.leave()
             push_cardinal(mut path, points, (1.0 - tension) / 6.0)
         }
         .Step => { push_step(mut path, points, 0.5, is_upright) }
         .StepBefore => { push_step(mut path, points, 0.0, is_upright) }
         .StepAfter => { push_step(mut path, points, 1.0, is_upright) }
-        .BumpX => { sanguine.edition.leave(); push_bump(mut path, points, true) }
-        .BumpY => { sanguine.edition.leave(); push_bump(mut path, points, false) }
+        .BumpX => push_bump(mut path, points, true),
+        .BumpY => push_bump(mut path, points, false),
     }
     assert path.len() >= 1
     path

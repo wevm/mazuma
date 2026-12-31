@@ -43,8 +43,6 @@ pub struct Track {
     is_cut: bool = false
     /// The ticks before the last change. Their labels keep their space.
     spare: Vec<Tick> = []
-    /// The ends that the axis moves to, while a host moves it.
-    goal: Option<(f64, f64)> = .None
 }
 
 priv fn path_of(track: Track) -> str { sanguine.text.fill("axes.{}", track.options.name) }
@@ -63,7 +61,7 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
             }
             let is_unknown = options.name != "x" && options.name != "y"
                 && chart.axis(name).is_none()
-            if sanguine.edition.is_rare(is_unknown) {
+            if is_unknown {
                 fail sanguine.reader.refuse_about(
                     "axes", "a mark uses the axis '{}', and axes does not list it", name,
                 )
@@ -76,7 +74,7 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
         }
     }
     for axis in chart.axes {
-        if sanguine.edition.is_rare(names.find(axis.name).is_none()) {
+        if names.find(axis.name).is_none() {
             fail refuse(sanguine.reader.join("axes", axis.name), "no mark uses this axis")
         }
     }
@@ -96,7 +94,7 @@ priv fn check_directions(chart: sanguine.chart.Chart, plan: Plan) fails { sangui
     for m in 0..chart.marks.len() {
         if !(chart.marks[m].kind is .Area(_) | .Bar(_) | .Line(_)) { continue }
         let place = plan.places[m]
-        if sanguine.edition.is_rare(plan.tracks[value_track(place)].kind is .Category) {
+        if plan.tracks[value_track(place)].kind is .Category {
             let kind = chart.marks[m].kind.name()
             fail sanguine.reader.refuse_about(
                 sanguine.chart.path_of(m), "{} needs numbers on one axis", kind,
@@ -105,7 +103,7 @@ priv fn check_directions(chart: sanguine.chart.Chart, plan: Plan) fails { sangui
         for other in 0..m {
             if !(chart.marks[other].kind is .Bar(_)) { continue }
             if !(chart.marks[m].kind is .Bar(_)) { continue }
-            if sanguine.edition.is_rare(plan.places[other].is_upright != place.is_upright) {
+            if plan.places[other].is_upright != place.is_upright {
                 fail refuse(sanguine.chart.path_of(m), "every bar grows along the same axis")
             }
         }
@@ -179,7 +177,7 @@ priv fn find_kind(
         if mark.kind is .Bar(_) && base_track(place) == t { is_named = true }
         // A heatmap does so on both axes. A cell without a field leaves the axis to the others.
         let is_grid = mark.kind is .Cell && mark.x1.is_none() && mark.y1.is_none()
-        if sanguine.edition.is_rare(is_grid && has_field) { is_named = true }
+        if is_grid && has_field { is_named = true }
     }
     if texts > 0 { return .Category }
     if dates > 0 { return .Time }
@@ -241,7 +239,7 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
         if mark.kind is .Dot(_) {
             for t in [place.x, place.y] { plan.tracks[t].has_points = true }
         }
-        if sanguine.edition.is_rare(mark.kind is .Cell && !is_fixed(mark)) {
+        if mark.kind is .Cell && !is_fixed(mark) {
             for t in [place.x, place.y] { plan.tracks[t].has_spots = true }
             name_cells(mark, m, mut plan)
         }
@@ -311,7 +309,7 @@ priv fn find_band(mut plan: Plan, t: u64) {
     plan.tracks[t].band = if least.is_finite() { least }
     else if plan.tracks[t].kind is .Time { sanguine.date.DAY } else { 1.0 }
     assert plan.tracks[t].band > 0.0
-    if sanguine.edition.is_rare(plan.tracks[t].is_bent()) {
+    if plan.tracks[t].is_bent() {
         let shape = shape_of(plan.tracks[t])
         let gap = std.f64.INFINITY
         for i in 1..std.num.max(values.len(), 1) {
@@ -327,7 +325,7 @@ pub fn Track.is_bent(track: Track) -> bool { track.kind is .Number(.Log | .Power
 
 /// Returns the space of one position in pixels.
 pub fn Track.band_px(track: Track, scale: sanguine.scale.Scale) -> f64 {
-    if !sanguine.edition.is_rare(track.is_bent()) { return scale.unit() * track.band }
+    if !track.is_bent() { return scale.unit() * track.band }
     let span = track.hi - track.lo
     assert span > 0.0
     let ends = scale.range()

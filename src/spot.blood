@@ -16,7 +16,7 @@ priv fn read_spots(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { 
         fill = .Some(find_column(data, name, sanguine.reader.join(path, "fill"))?)
     }
     let is_shaded = fill is .Some(column) && data.is_numeric(column) && !(mark.kind is .Text(_))
-    if sanguine.edition.is_rare(is_shaded) { plan.shades[m] = find_range(data, fill ?? 0) }
+    if is_shaded { plan.shades[m] = find_range(data, fill ?? 0) }
     let rows = if is_fixed(mark) { 1 } else { data.len() }
     let steps = std.num.max(std.num.max(mark.x.len(), mark.y.len()), 1)
     for step in 0..steps {
@@ -141,7 +141,6 @@ priv fn read_details(
         if spot.size.is_none() { spot.size = .Some(0.0) }
     }
     if mark.kind is .Text(text) && text.text is .Some(channel) {
-        sanguine.edition.leave()
         match channel {
             .Text(words) => { spot.set_words(words.clone()) }
             .Number(value) => { spot.value = .Some(value) }
@@ -163,7 +162,7 @@ priv fn read_details(
         name = if values.len() > 1 { field.clone() } else { mark.name.clone() ?? field.clone() }
     }
     if fill is .Some(column) {
-        if sanguine.edition.is_rare(is_shaded) {
+        if is_shaded {
             name = data.names()[column].clone()
             let number = read_number(data, column, spot.row, path)?
             if mark.kind is .Cell { spot.value = number }

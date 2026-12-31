@@ -60,18 +60,10 @@ pub fn Ticks.cover(lo: f64, hi: f64, intervals: u64) -> Ticks {
     best
 }
 
-/// Returns the exponent of the largest power of ten that is not above a value. The small core
-/// counts, because a logarithm needs tables of 4 kB.
+/// Returns the exponent of the largest power of ten that is not above a value.
 priv fn decade(value: f64) -> i64 {
     assert value > 0.0
-    if !sanguine.edition.IS_SMALL { return value.log10().floor().to_i64() }
-    let most = sanguine.number.power(20)
-    if value < 1.0 / most || value >= most { sanguine.edition.leave() }
-    let exponent: i64 = 0
-    while value >= sanguine.number.power((exponent + 1).to_u64()) { exponent += 1 }
-    if exponent > 0 { return exponent }
-    while value < 1.0 / sanguine.number.power((-exponent).to_u64()) { exponent -= 1 }
-    exponent
+    value.log10().floor().to_i64()
 }
 
 /// Returns the ticks inside a range that the author fixed.
@@ -212,11 +204,9 @@ priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
         .Linear => value,
         // A value of zero has no logarithm. It lies far below every domain.
         .Log => {
-            sanguine.edition.leave()
             if value > 0.0 { value.log10() } else { -1e4 }
         }
         .Power(exponent) => {
-            sanguine.edition.leave()
             let size = raise(value.abs(), exponent)
             if value < 0.0 { -size } else { size }
         }
@@ -229,11 +219,9 @@ priv fn Shape.straighten(shape: Shape, value: f64) -> f64 {
     match shape {
         .Linear => value,
         .Log => {
-            sanguine.edition.leave()
             if value < 0.0 { 1.0 / raise(10.0, -value) } else { raise(10.0, value) }
         }
         .Power(exponent) => {
-            sanguine.edition.leave()
             let size = raise(value.abs(), 1.0 / exponent)
             if value < 0.0 { -size } else { size }
         }

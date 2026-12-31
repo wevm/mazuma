@@ -20,7 +20,6 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
     let names: Vec<str> = []
     let defs = std.bytes.Bytes.new()
     for def in drawing.defs {
-        sanguine.edition.leave()
         let start = defs.len()
         let name = push_def(mut defs, def, appearance)
         // Two colors can have one form in a fixed appearance, and an identifier has one element.
@@ -118,7 +117,6 @@ priv fn push_style(
     let known = paints.to_vec()
     let stops: Vec<sanguine.theme.Paint> = []
     for def in defs {
-        sanguine.edition.leave()
         match def {
             .Gradient { stops: own, .. } => {
                 for stop in own {
@@ -237,7 +235,6 @@ priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: P
             push_attribute(mut out, "height", rect.height)
             push_attribute(mut out, "rx", radius)
             if turn is .Some(own) {
-                sanguine.edition.leave()
                 push_turn(mut out, own)
             }
             let extra = push_pen(mut out, edge, pen)
@@ -304,7 +301,7 @@ priv fn push_text(
         .Middle => { put(mut out, " text-anchor=\"middle\"") }
         .End => { put(mut out, " text-anchor=\"end\"") }
     }
-    if sanguine.edition.is_rare(text.rotate != 0.0) {
+    if text.rotate != 0.0 {
         push_turn(mut out, .{ degrees: text.rotate, at: .{ x: text.x, y: text.y } })
     }
     // Digits of equal width keep the values of an axis in line.
@@ -359,7 +356,6 @@ priv fn push_pen(
     }
     match line.paint {
         .Defined(place) => {
-            sanguine.edition.leave()
             put(mut out, " stroke=\"url(#")
             out.push_str(pen.names[place])
             put(mut out, ")\"")
@@ -375,7 +371,6 @@ priv fn push_fill(
 ) {
     match fill {
         .Defined(place) => {
-            sanguine.edition.leave()
             put(mut out, " ")
             out.push_str(property)
             put(mut out, "=\"url(#")

@@ -235,7 +235,7 @@ pub fn push_name(mut out: std.bytes.Bytes, value: f64) {
     let size = value.abs()
     if value < 0.0 { out.push_byte('-') }
     let is_far = size > EXACT_MAX || size > 0.0 && size < 1e-6
-    if sanguine.edition.is_rare(is_far) { return out.push_far_name(size) }
+    if is_far { return out.push_far_name(size) }
     // The first count of decimals that gives the same number again is the shortest one.
     let count: u64 = 0
     while count < DECIMALS_MAX && size * power(count) < EXACT_MAX {
@@ -274,7 +274,7 @@ priv fn std.bytes.Bytes.push_decimal(
     let count = places
     while count > 0 && value * power(count) > EXACT_MAX { count -= 1 }
     let least = if value > 0.0 && value < 1e-6 && trim { true } else { value > EXACT_MAX }
-    if sanguine.edition.is_rare(least) { return out.push_scientific(value, 1) }
+    if least { return out.push_scientific(value, 1) }
     let scale = power(count).to_u64()
     let units = (value * power(count)).round().to_u64()
     let whole = units / scale
@@ -306,7 +306,7 @@ pub fn push_value(mut out: std.bytes.Bytes, value: f64) {
     let size = value.abs()
     if value < 0.0 { out.push_byte('-') }
     let is_far = size > EXACT_MAX || size > 0.0 && size < 1e-6
-    if sanguine.edition.is_rare(is_far) { return out.push_scientific(size, FRACTION_MAX) }
+    if is_far { return out.push_scientific(size, FRACTION_MAX) }
     out.push_decimal(size, PLACES_MAX, .Drop, false)
 }
 

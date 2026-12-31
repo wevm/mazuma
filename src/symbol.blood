@@ -14,9 +14,9 @@ pub fn outline(
         .Square => { let r = area.sqrt() / 2.0; [(-r, -r), (r, -r), (r, r), (-r, r)] }
         .Diamond => diamond(area),
         .Triangle => triangle(area),
-        .Cross => { sanguine.edition.leave(); cross(area) }
-        .Star => { sanguine.edition.leave(); star(area) }
-        .Wye => { sanguine.edition.leave(); wye(area) }
+        .Cross => cross(area),
+        .Star => star(area),
+        .Wye => wye(area),
     }
     let path: Vec<sanguine.curve.Segment> = []
     for i in 0..corners.len() {

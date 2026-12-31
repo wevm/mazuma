@@ -105,7 +105,6 @@ pub fn fill_template(
         sanguine.reader.check_length(path, "label", template)?
         return template.clone()
     }
-    sanguine.edition.leave()
     let out = ""
     let start: u64 = 0
     // Each name takes two braces or more of the text.
@@ -208,7 +207,6 @@ priv fn label_spot(
     let spot = plan.spots[i]
     let mark = chart.marks[spot.mark]
     let .Some(label) = mark.label.clone() else { return }
-    sanguine.edition.leave()
     let text = spot.text.clone()
     if text.is_empty() {
         let place = plan.places[spot.mark]

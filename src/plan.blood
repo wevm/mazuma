@@ -183,7 +183,7 @@ pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
             read_mark(chart, m, mut plan)?
         }
     }
-    if sanguine.edition.is_rare(plan.series.len() > SERIES_MAX) {
+    if plan.series.len() > SERIES_MAX {
         fail sanguine.reader.refuse_count("marks", "a chart holds {} series or fewer", SERIES_MAX)
     }
     stack(chart, mut plan)?
@@ -222,7 +222,7 @@ priv fn read_mark(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { s
             if !(mark.kind is .Cell) || has_place(mark) { read_spots(chart, m, mut plan)? }
         }
     }
-    if sanguine.edition.is_rare(plan.entries.len() + plan.spots.len() > ITEMS_MAX) {
+    if plan.entries.len() + plan.spots.len() > ITEMS_MAX {
         fail sanguine.reader.refuse_count(
             sanguine.chart.path_of(m), "a chart holds {} items or fewer", ITEMS_MAX,
         )
@@ -408,12 +408,12 @@ priv fn find_source(
     let other = if place.is_upright { "y" } else { "x" }
     let bases = channels_of(mark, place.is_upright)
     let values = channels_of(mark, !place.is_upright)
-    if sanguine.edition.is_rare(bases.is_empty()) {
+    if bases.is_empty() {
         fail sanguine.reader.refuse_both(
             sanguine.reader.join(path, base), "{} needs {}", kind, base,
         )
     }
-    if sanguine.edition.is_rare(bases.len() > 1) {
+    if bases.len() > 1 {
         fail refuse(sanguine.reader.join(path, base), "this axis takes one field")
     }
     let source = Source { base: find_field(data, bases[0], sanguine.reader.join(path, base))? }
@@ -428,11 +428,10 @@ priv fn find_source(
         }
         (.None, .None) => {}
         _ => {
-            sanguine.edition.leave()
             fail sanguine.reader.refuse_both(path, "a range needs {}1 and {}2", other, other)
         }
     }
-    if sanguine.edition.is_rare(source.range.is_none() && values.is_empty()) {
+    if source.range.is_none() && values.is_empty() {
         fail sanguine.reader.refuse_both(
             sanguine.reader.join(path, other), "{} needs {}", kind, other,
         )
@@ -503,7 +502,7 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
     let width: u64 = 1
     for track in plan.tracks { width = std.num.max(width, track.keys.values.len()) }
     let cells = plan.stacks.list.len() * width
-    if sanguine.edition.is_rare(cells > ITEMS_MAX * 16) {
+    if cells > ITEMS_MAX * 16 {
         fail refuse("marks", "the chart has too many positions and series")
     }
     let above = Vec.filled<f64>(cells, 0.0)
@@ -535,7 +534,7 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
     }
     let has_moved = false
     for mark in chart.marks { if offset_of(mark) is .Center | .Wiggle { has_moved = true } }
-    if sanguine.edition.is_rare(has_moved) { move_baselines(chart, mut plan, above, width) }
+    if has_moved { move_baselines(chart, mut plan, above, width) }
     assert totals.len() == above.len()
 }
 
@@ -621,7 +620,6 @@ priv fn find_field(
     data: sanguine.table.Table, channel: sanguine.chart.Channel, path: str,
 ) -> u64 fails { sanguine.Error } {
     let .Field(name) = channel else {
-        sanguine.edition.leave()
         fail refuse(path, "expected a field, use a rule for a constant")
     }
     find_column(data, name, path)?
@@ -631,7 +629,6 @@ pub fn find_column(
     data: sanguine.table.Table, name: str, path: str,
 ) -> u64 fails { sanguine.Error } {
     let .Some(column) = data.find(name) else {
-        sanguine.edition.leave()
         let names = std.text.join(data.names().to_vec(), ", ")
         fail sanguine.reader.refuse_both(path, "no column '{}', the data has: {}", name, names)
     }
@@ -646,7 +643,6 @@ pub fn read_number(
         .Empty => .None,
         .Number(value) => .Some(value),
         .Text(text) => {
-            sanguine.edition.leave()
             let name = data.names()[column]
             let where = sanguine.text.fill("row {} has '{}'", sanguine.text.count(row + 1), text)
             fail sanguine.reader.refuse_both(path, "column '{}' needs numbers, {}", name, where)

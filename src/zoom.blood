@@ -23,7 +23,6 @@ pub struct Zoomed {
 /// Moves the axes that zoom to their range, and fits the others to the visible rows.
 priv fn apply_zoom(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
     let .Some(zoom) = chart.zoom else { return }
-    sanguine.edition.leave()
     assert plan.tracks.len() > 0
     let main = main_mark(chart) ?? 0
     let place = plan.places[main]
@@ -50,7 +49,6 @@ priv fn apply_zoom(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine
         show_range(mut plan, place.y, range, zoom.is_snapped, chart.width)?
     }
     if zoom.is_refit { refit(chart, mut plan, zoom.is_snapped)? }
-    for shown in zoom.shown { show_ends(mut plan, shown) }
 }
 
 /// Moves one axis to a range. Every other axis of its direction shows the same share.
@@ -282,28 +280,6 @@ priv fn fit_entries(
     }
 }
 
-/// Moves an axis to ends on the way to its own. The ticks already have their last values.
-priv fn show_ends(mut plan: Plan, shown: (u64, f64, f64)) {
-    let lo = shown.1
-    let hi = shown.2
-    // A host can send the ends of an older chart.
-    if shown.0 >= plan.tracks.len() || !(lo.is_finite() && hi.is_finite() && lo < hi) { return }
-    let kind = plan.tracks[shown.0].kind
-    if kind is .Category || kind is .Number(.Log) && lo <= 0.0 { return }
-    if plan.tracks[shown.0].is_held { return }
-    show_track(mut plan.tracks[shown.0], lo, hi)
-}
-
-priv fn show_track(mut track: Track, lo: f64, hi: f64) {
-    assert lo < hi
-    track.goal = .Some((track.lo, track.hi))
-    track.lo = lo
-    track.hi = hi
-    let ticks = [tick.clone() for tick in track.ticks if tick.at >= lo && tick.at <= hi]
-    for tick in track.ticks { track.spare.push(tick.clone()) }
-    track.ticks = ticks
-}
-
 /// Returns the part of a run that the plot shows, with the neighbors that shape a curve.
 priv fn trim_run(
     plan: Plan, run: [u64], curve: sanguine.curve.Curve, is_snapped: bool,
@@ -344,12 +320,6 @@ priv fn place_zoom(plan: Plan, top: Option<f64>, mut scene: sanguine.scene.Scene
     for own in plan.zoomed {
         zoom.axes.push(.{ axis: own.track, full: own.full, range: own.range, least: own.least })
     }
-    for t in 0..plan.tracks.len() {
-        let track = plan.tracks[t]
-        if track.is_held || !track.is_value || track.kind is .Category { continue }
-        let goal = track.goal ?? (track.lo, track.hi)
-        zoom.goals.push((t, goal.0, goal.1))
-    }
     if top is .Some(below) {
         // A fixed margin can be too small for the brush, and the brush then stays on the card.
         let y = std.f64.max(std.f64.min(below, scene.height - BRUSH), 0.0)
@@ -379,34 +349,4 @@ priv fn make_brush(plan: Plan, rect: sanguine.scene.Rect) -> sanguine.scene.Brus
         ends[i] = rect.x + travel * share
     }
     .{ rect, from: ends[0], to: ends[1] }
-}
-
-/// Returns the points of a run that change its picture: the first, the lowest, the highest, and the
-/// last one in each column of a pixel. A frame of a moving chart needs no more. See Jugel et al.,
-/// "M4: A Visualization-Oriented Time Series Data Aggregation", 2014.
-priv fn thin_run(plan: Plan, run: [u64], scale: sanguine.scale.Scale) -> Vec<u64> {
-    let ends = scale.range()
-    if run.len.to_f64() < (ends.1 - ends.0).abs() * 4.0 { return run.to_vec() }
-    let kept: Vec<u64> = []
-    let start: u64 = 0
-    while start < run.len {
-        let column = scale.px(plan.entries[run[start]].base).floor()
-        let least = start
-        let most = start
-        let end = start
-        while end < run.len && scale.px(plan.entries[run[end]].base).floor() == column {
-            if plan.entries[run[end]].to < plan.entries[run[least]].to { least = end }
-            if plan.entries[run[end]].to > plan.entries[run[most]].to { most = end }
-            end += 1
-        }
-        assert end > start
-        let last: Option<u64> = .None
-        for k in [start, std.num.min(least, most), std.num.max(least, most), end - 1] {
-            if last != Option.Some(k) { kept.push(run[k]) }
-            last = .Some(k)
-        }
-        start = end
-    }
-    assert kept.len() <= run.len
-    kept
 }

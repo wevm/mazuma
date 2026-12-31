@@ -351,10 +351,6 @@ pub struct Zoom {
     pub base: Option<Range> = .None
     pub x: Option<Range> = .None
     pub y: Option<Range> = .None
-    /// The places of other axes, and their ends on the way to new ones. No chart file has them.
-    pub shown: Vec<(u64, f64, f64)> = []
-    /// Whether this is one frame of a moving chart. A long line then has fewer points.
-    pub is_moving: bool = false
 }
 
 /// How two charts of a group find the same position.
@@ -408,11 +404,9 @@ pub struct Chart {
 /// Returns a mark without positions.
 pub fn Mark.new(move kind: Kind) -> Mark { Mark { kind } }
 
-/// Returns the place of a mark in the chart file, for a mistake in it. The small core names no
-/// place.
+/// Returns the place of a mark in the chart file, for a mistake in it.
 @inline(never)
 pub fn path_of(mark: u64) -> str {
-    if sanguine.edition.IS_SMALL { return "" }
     sanguine.text.fill("marks[{}]", sanguine.text.count(mark))
 }
 

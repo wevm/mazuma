@@ -248,8 +248,6 @@ pub const HANDLE: f64 = 5.0
 pub struct Zoom {
     pub axes: Vec<Zoomed>
     pub brush: Option<Brush> = .None
-    /// The place of each axis that fits the visible rows, and its last ends.
-    pub goals: Vec<(u64, f64, f64)> = []
 }
 
 pub struct Scene {
