@@ -3,7 +3,7 @@ import type { Chart } from '../chart.js'
 import * as Identity from './identity.js'
 import { place } from './layout.js'
 import { entriesOf } from './scene.js'
-import type { Entry, Scene } from './types.js'
+import type { Entry, Heading, Scene, Track } from './types.js'
 
 /**
  * Follows places between known pairs, in the order of the first ones. Past the ends, each place
@@ -47,7 +47,11 @@ function move({ sources, tracks }: Scene, other?: Scene): void {
         }
     if (isSame)
       Object.assign(track, twin, {
-        format, labels: labels.map(([text, at]) => [text, moveTo(at)]), names, scale,
+        format, labels: labels.map(([text, at]) => [text, moveTo(at)]), names,
+        // A label can ask for the name of a value that lies between two names now.
+        scale: scale.isBand
+          ? { ...scale, name: (own: Track, at: number) => `${own.labels[at]?.[0]}` }
+          : scale,
         // A bar can take the place of a line, and the other axis then has no space for it.
         slots: twin.slots.size ? twin.slots : slots,
       })
@@ -59,17 +63,18 @@ function move({ sources, tracks }: Scene, other?: Scene): void {
  * have no length.
  */
 export function draw(own: Scene, key?: Identity.Key, other?: Scene): Scene {
-  const chart: Scene = {
-    ...own,
-    frame(scene, heading) {
+  // A scene has the options of its chart. What the marks added to it belongs to the other drawing.
+  const { axes, data, height, legend, marks, summary, theme } = own as Scene & Chart
+  const chart = {
+    axes, data, height, legend, marks, summary, theme,
+    frame(scene: Scene, heading: Heading) {
       const draw = own.frame(scene, heading)
       Identity.name(scene, key)
       move(scene, other)
       return draw
     },
   }
-  // A scene has every option of its chart, and a title that nobody sees here.
-  const scene = place(chart as unknown as Chart, own.width)
+  const scene = place(chart, own.width)
   // Dots and cells join the values after their drawing.
   Identity.name(scene, key)
   return scene
