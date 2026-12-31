@@ -1,11 +1,14 @@
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 import { bar, type Mark, type Shape, shaped } from '@wevm/sanguine'
-import { image } from '@wevm/sanguine/image'
+import { image, load } from '@wevm/sanguine/image'
 import { fromJson } from '@wevm/sanguine/json'
 import { expect, test } from 'vite-plus/test'
 import * as Bytes from '../test/bytes.js'
 import * as Charts from '../test/charts.js'
 import * as Command from '../test/command.js'
 import * as Images from '../test/images.js'
+import { library } from '../test/package.js'
 import * as Png from '../test/png.js'
 
 const data = [{ month: 'Jan', sales: 4 }, { month: 'Feb', sales: 7 }]
@@ -71,4 +74,17 @@ test('no other part of the library brings the code for pictures', () => {
     const code = `import * as Own from '@wevm/sanguine${entry}'\nglobalThis.own = { ...Own }`
     expect(Bytes.measure(code).modules).not.toContain('internal/library')
   }
+})
+
+test('a compiled library draws the same bytes', async () => {
+  const module = new WebAssembly.Module(fs.readFileSync(path.join(library, 'dist/image.wasm')))
+  const chart = { data, marks, width: 300 }
+  expect(image(chart, { module })).toEqual(image(chart))
+  await load(module)
+  expect(image(chart)).toEqual(image(chart, { module }))
+})
+
+test('a picture has a limit for its pixels, and its scale is a number', () => {
+  expect(() => image({ data, marks }, { scale: NaN })).toThrow('0.5 to 4')
+  expect(() => image({ data, height: 4000, marks, width: 4000 }, { scale: 4 })).toThrow('pixels')
 })

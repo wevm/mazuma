@@ -113,6 +113,18 @@ test('the panel glides from place to place, and never passes its goal', async ()
   for (const [i, left] of lefts.entries()) expect(left).toBeGreaterThanOrEqual(lefts[i - 1] ?? left)
 })
 
+test('a new position in the middle of a glide starts at the present place', async () => {
+  show(visits)
+  jump(0.1)
+  await Reader.wait(400)
+  jump(0.9)
+  for (let i = 0; i < 4; i++) await Reader.nextFrame()
+  const [before] = cornerOf()
+  jump(0.1)
+  expect(words()).toContain('Mon')
+  expect(Math.abs(cornerOf()[0] - before)).toBeLessThan(0.05)
+})
+
 test('a point stays on its line on the way between two values', async () => {
   show(visits)
   jump(0.05)

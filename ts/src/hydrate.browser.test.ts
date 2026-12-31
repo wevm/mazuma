@@ -1,6 +1,8 @@
 import {
   bar,
   type Chart,
+  drill,
+  explore,
   hydrate,
   keys,
   mount,
@@ -8,9 +10,16 @@ import {
   type Stage,
   styled,
   tooltip,
+  treemap,
+  treemapLabel,
+  type Visible,
+  wheel,
+  zoom,
 } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
+import * as Pointer from '../test/browser/pointer.js'
+import * as Range from '../test/browser/range.js'
 import * as Reader from '../test/browser/reader.js'
 
 const make = (sales: number): Chart => ({
@@ -88,4 +97,48 @@ test('an end leaves the picture alone', async () => {
   await commands.point('main', 0.7, 0.6)
   await Reader.wait(50)
   expect(element.textContent).not.toContain('sales  2')
+})
+
+test('a tree from a server opens a branch with a click', async () => {
+  const toChart = (open = drill()): Chart => ({
+    data: [],
+    marks: [
+      treemap({
+        data: {
+          children: [{ children: [{ name: 'dom', value: 60 }], name: 'react' }, { name: 'app', value: 40 }],
+          name: 'bundle',
+        },
+        drill: open,
+        label: treemapLabel(),
+      }),
+    ],
+    parts: [tooltip(), open],
+  })
+  const element = addElement(renderHtml(toChart()))
+  Reader.onClose(hydrate(element, toChart()).destroy)
+  const texts = () => [...element.querySelectorAll('svg text')].map((text) => text.textContent)
+  const first = texts()
+  expect(first).not.toContain('›')
+  await commands.clickAt('main>div', 0.1, 0.6)
+  await expect.poll(texts).toContain('›')
+})
+
+test('a chart from a server zooms with its first gesture', async () => {
+  const seen: Visible[] = []
+  const chart: Chart = {
+    axes: zoom({}),
+    data: Range.weeks,
+    marks: [bar({ x: 'week', y: 'orders' })],
+    parts: [tooltip(), explore([wheel], { onZoom: (visible) => seen.push(visible) }), keys()],
+  }
+  const element = addElement(renderHtml(chart))
+  const picture = element.querySelector('svg')
+  Reader.onClose(hydrate(element, chart).destroy)
+  expect(element.querySelector('svg')).toBe(picture)
+  Pointer.wheel('main>div', [300, 150], { ctrlKey: true, deltaY: -90 })
+  await expect.poll(() => seen.at(-1)?.isMoving).toBe(false)
+  const [from, to] = seen.at(-1)!.x!
+  expect(from).toBeGreaterThan(0)
+  expect(to).toBeLessThan(29)
+  expect(element.querySelector('svg')).not.toBe(picture)
 })

@@ -6,7 +6,9 @@ import { packed } from './test/package.js'
 // A file belongs to exactly one project, and CI runs each project in a job. The tests of the
 // package lie in `src/`, and the ones of the core and of the command line in `test/blood/`.
 const browser = ['src/**/*.browser.test.{ts,tsx}']
-const server = ['test/blood/cli/serve.test.ts', 'test/blood/server/**/*.test.ts']
+const server = [
+  'src/handler.test.ts', 'test/blood/cli/serve.test.ts', 'test/blood/server/**/*.test.ts',
+]
 
 /** Runs tests in Node. */
 const inNode = (
@@ -144,7 +146,7 @@ export default defineConfig({
         sequence: { groupOrder: 2 },
       }),
       inNode({
-        exclude: browser,
+        exclude: [...browser, ...server],
         include: ['src/**/*.test.{ts,tsx}', 'test/package.test.ts'],
         name: 'typescript',
         sequence: { groupOrder: 3 },

@@ -14,7 +14,9 @@ import {
   shaped,
   styled,
 } from '@wevm/sanguine'
+import { fromJson } from '@wevm/sanguine/json'
 import { expect, test } from 'vite-plus/test'
+import * as Charts from '../test/charts.js'
 
 const data = [
   { month: 'Jan', profit: 12 },
@@ -97,4 +99,10 @@ test('a function receives the row of each dot and of each cell', () => {
     ['rect', 'profit', 'Jan'], ['rect', 'profit', 'Feb'], ['rect', 'profit', 'Mar'],
     ['rect', undefined, 'Apr'],
   ])
+})
+
+test.for(Charts.cases)('functions without a result change nothing in $name', (item) => {
+  const chart = fromJson(Charts.read(item))
+  const marks = chart.marks.map((mark) => styled(shaped(mark, () => undefined), () => undefined))
+  expect(render({ ...chart, marks })).toBe(render(chart))
 })
