@@ -3,9 +3,12 @@ namespace sanguine.testing
 
 pub const SALES: str = "month,revenue,cost\nJan,41200,20100\nFeb,38900,19800\nMar,52300,24400\n"
 
-/// Process arguments for one invocation.
-pub layer Arguments(argv: Vec<str>): std.sys.Env {
-    fn var(name: str) -> Option<str> { .None }
+/// Process arguments and variables for one invocation.
+pub layer Arguments(argv: Vec<str>, variables: Vec<(str, str)>): std.sys.Env {
+    fn var(name: str) -> Option<str> {
+        for variable in variables { if variable.0 == name { return .Some(variable.1.clone()) } }
+        .None
+    }
     fn var_bytes(name: str) -> Option<std.bytes.Bytes> { .None }
     fn vars_bytes() -> Vec<std.sys.EnvEntryBytes> { [] }
     fn arg(i: u64) -> Option<str> { if i < argv.len() { .Some(argv[i].clone()) } else { .None } }
@@ -14,6 +17,17 @@ pub layer Arguments(argv: Vec<str>): std.sys.Env {
         .Some(std.bytes.Bytes.from_vec(std.bytes.of_str(argv[i])))
     }
     fn hostname() -> str fails { std.sys.IoError } { "" }
+}
+
+/// A terminal with a number of columns.
+pub layer Terminal(columns: u16): std.sys.Tty {
+    fn winsize(fd: std.os.Fd) -> std.sys.Winsize fails { std.sys.IoError } {
+        std.sys.Winsize { rows: 40, cols: columns, x_pixels: 0, y_pixels: 0 }
+    }
+    fn raw_mode(fd: std.os.Fd) -> std.sys.TtyMode fails { std.sys.IoError } {
+        fail std.sys.IoError { kind: .Other(0), path: "" }
+    }
+    fn restore(fd: std.os.Fd, mode: std.sys.TtyMode) fails { std.sys.IoError } {}
 }
 
 /// Returns a chart with two bars. `mark` and `chart` add keys.

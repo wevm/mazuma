@@ -17,9 +17,13 @@ priv struct Painter {
     is_dark: bool
 }
 
+/// What happens with the texts of a drawing.
+@derive(Copy, Eq)
+pub enum Texts { Draw, Leave }
+
 /// Draws the shapes with `scale` pixels for each pixel of the drawing.
 pub fn paint(
-    drawing: sanguine.theme.Drawing, scale: f64, appearance: Appearance,
+    drawing: sanguine.theme.Drawing, scale: f64, appearance: Appearance, texts: Texts,
 ) -> Canvas fails { sanguine.Error } {
     assert scale > 0.0
     let width = side_of(drawing.width, scale)
@@ -31,6 +35,7 @@ pub fn paint(
         is_dark: appearance is .Dark,
     }
     for i in 0..drawing.shapes.len() {
+        if texts is .Leave && drawing.shapes[i] is .Text { .. } { continue }
         p.draw(drawing, drawing.shapes[i], i == 0)
         if p.raster.is_spent() {
             fail refuse("the picture takes too much time to draw")

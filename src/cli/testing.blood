@@ -5,16 +5,20 @@ namespace sanguine.cli
 priv struct Served { out: str, exit: u8, file: str = "" }
 
 /// Runs one invocation on host services that a test controls. The folder holds one theme file.
+/// `terminal` holds the variables of a terminal with 80 columns, and without them the output is a
+/// pipe.
 priv fn serve(
-    argv: Vec<str>, input: str = "", theme: str = "",
+    argv: Vec<str>, input: str = "", theme: str = "", terminal: Vec<(str, str)> = [],
 ) -> Served fails { std.Malformed, std.NotFound } {
+    let has_terminal = !terminal.is_empty()
     provide {
-        sanguine.testing.Arguments(argv), incur.Fetch.None, incur.Updater.None,
-        std.sim.SimTapeStore, std.sim.SimClockStore, std.sim.SimNetStore, std.sim.NetEnv,
-        std.sys.MemFs, std.sys.Process.Test, std.sys.Random.Fixed, std.sys.Signals.Test,
-        std.sys.Stdio.Capture,
+        sanguine.testing.Arguments(argv, terminal), sanguine.testing.Terminal(80),
+        incur.Fetch.None, incur.Updater.None, std.sim.SimTapeStore, std.sim.SimClockStore,
+        std.sim.SimNetStore, std.sim.NetEnv, std.sys.MemFs, std.sys.Process.Test,
+        std.sys.Random.Fixed, std.sys.Signals.Test, std.sys.Stdio.Capture,
     } {
         std.sys.Stdio.Capture.feed_text(input)
+        std.sys.Stdio.Capture.set_tty(has_terminal)
         try { std.sys.Fs.write("theme.json", std.bytes.of_str(theme))? } catch {
             std.sys.IoError { .. } => { assert false }
         }

@@ -1,0 +1,119 @@
+/// The chart in a terminal, for `draw` without a file.
+namespace sanguine.cli
+
+/// What a terminal can show.
+@derive(Copy, Eq)
+priv enum Screen {
+    /// Pictures with the codes of Kitty. See https://sw.kovidgoyal.net/kitty/graphics-protocol.
+    Kitty
+    /// Pictures with the codes of iTerm2. See https://iterm2.com/documentation-images.html.
+    Iterm
+    Blocks(sanguine.image.Colors)
+}
+
+/// The columns of a terminal that does not say its size, and the most that a chart takes.
+priv const COLUMNS_USUAL: u64 = 80
+priv const COLUMNS_MOST: u64 = 100
+
+/// The narrowest chart, in columns.
+priv const COLUMNS_LEAST: u64 = 30
+
+/// The letters of one part of a picture. Kitty reads no longer ones.
+priv const PART: u64 = 4_096
+
+priv fn variable(name: str) -> str needs { std.sys.Env } { std.sys.Env.var(name) ?? "" }
+
+/// Returns what the terminal can show, or `.None` for one without colors.
+priv fn find_screen() -> Option<Screen> needs { std.sys.Env } {
+    let term = variable("TERM")
+    if term == "dumb" || !variable("NO_COLOR").is_empty() { return .None }
+    let program = variable("TERM_PROGRAM")
+    // A multiplexer between the command and the terminal removes the codes of pictures.
+    let is_direct = variable("TMUX").is_empty() && !term.starts_with("screen")
+        && !term.starts_with("tmux")
+    let has_kitty = term.contains("kitty") || term.contains("ghostty") || program == "ghostty"
+        || program == "WezTerm" || !variable("KITTY_WINDOW_ID").is_empty()
+    if is_direct && has_kitty { return .Some(.Kitty) }
+    let has_iterm = program == "iTerm.app" || variable("LC_TERMINAL") == "iTerm2"
+        || program == "mintty"
+    if is_direct && has_iterm { return .Some(.Iterm) }
+    let depth = variable("COLORTERM")
+    let is_full = depth == "truecolor" || depth == "24bit" || has_kitty || has_iterm
+    .Some(.Blocks(if is_full { .Full } else { .Indexed }))
+}
+
+/// Returns the number of columns.
+priv fn count_columns() -> u64 needs { std.sys.Tty } {
+    let output = std.os.from_raw(1)
+    let size = try std.sys.Tty.winsize(output)
+    let _ = std.os.into_raw(move output)
+    let .Ok(found) = size else { return COLUMNS_USUAL }
+    if found.cols == 0 { COLUMNS_USUAL } else { found.cols.to_u64() }
+}
+
+/// Returns the colors for a terminal. Most of them are dark, and some name their colors.
+priv fn find_appearance(
+    options: Draw,
+) -> sanguine.image.Appearance needs { std.sys.Env } {
+    match options.appearance {
+        .Light => .Light,
+        .Dark => .Dark,
+        .Auto => {
+            // The last number is the background, and 7 and 15 are white.
+            let pair = variable("COLORFGBG")
+            if pair.ends_with(";7") || pair.ends_with(";15") { .Light } else { .Dark }
+        }
+    }
+}
+
+/// Writes the chart for a terminal, or returns `.None` when it can show no picture.
+priv fn preview(
+    options: Draw,
+) -> Option<std.bytes.Bytes> needs {
+    std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Tty
+} fails { sanguine.Error, std.sys.IoError } {
+    let .Some(screen) = find_screen() else { return .None }
+    let columns = std.num.clamp(count_columns(), COLUMNS_LEAST, COLUMNS_MOST)
+    let fitted = Draw {
+        width: .Some(options.width ?? columns.to_f64() * sanguine.image.CELL_WIDTH),
+        ..options.clone()
+    }
+    let drawing = arrange(fitted)?
+    let appearance = find_appearance(options)
+    if screen is .Blocks(colors) {
+        return .Some(sanguine.image.write_blocks(drawing, appearance, colors)?)
+    }
+    let picture = sanguine.image.write(drawing, .{ appearance, scale: options.scale })?
+    let wide = (drawing.width / sanguine.image.CELL_WIDTH).round().to_u64()
+    let span = std.num.min(wide, columns)
+    .Some(if screen is .Kitty { wrap_kitty(picture, span) } else { wrap_iterm(picture, span) })
+}
+
+/// Puts a PNG between the codes of Kitty. The terminal sends no answer, because nobody reads it.
+priv fn wrap_kitty(picture: [u8], columns: u64) -> std.bytes.Bytes {
+    assert columns > 0
+    let text = std.enc.base64_str(picture, .Standard)
+    let out = std.bytes.Bytes.with_capacity(text.len() * 2)
+    let at: u64 = 0
+    while at < text.len() {
+        let end = std.num.min(at + PART, text.len())
+        out.push_str("\x1b_G")
+        if at == 0 { out.push_str("a=T,f=100,q=2,c=${columns},") }
+        out.push_str(if end < text.len() { "m=1;" } else { "m=0;" })
+        out.push_str(text[at..end])
+        out.push_str("\x1b\\")
+        at = end
+    }
+    out.push_byte(10)
+    out
+}
+
+/// Puts a PNG between the codes of iTerm2.
+priv fn wrap_iterm(picture: [u8], columns: u64) -> std.bytes.Bytes {
+    assert columns > 0
+    let out = std.bytes.Bytes.new()
+    out.push_str("\x1b]1337;File=inline=1;size=${picture.len};width=${columns}:")
+    out.push_str(std.enc.base64_str(picture, .Standard))
+    out.push_str("\x07\n")
+    out
+}

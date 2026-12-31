@@ -59,7 +59,7 @@ pub struct Draw {
     /// Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4.
     pub scale: f64 = 2.0
     /// File to write. Its name decides the format: .png, .webp, or SVG for any other name. Without
-    /// a file, the SVG is the output.
+    /// a file, a terminal shows the chart, and a pipe receives the SVG.
     @incur.Commands(alias: "o") pub out: Option<str>
 }
 
@@ -71,17 +71,25 @@ pub struct Drawn {
     pub bytes: u64
 }
 
-/// Draws the input, and returns the SVG or the path of the file. The name of the file decides its
-/// format.
+/// Draws the input, and returns the SVG or the path of the file.
 priv fn draw(
     c: incur.Context, options: Draw,
-) -> incur.Outcome needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+) -> incur.Outcome needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Tty } {
     // An MCP session uses standard input for its own messages.
     if options.file is .None && std.os.args().contains("--mcp") {
         return c.error("FILE_REQUIRED", "over MCP, draw needs a file")
     }
     let format = sanguine.image.Format.from_name(options.out ?? "")
-    let picture = try { render(options, format)? } catch {
+    // A person at a terminal sees the chart, and a program or a pipe receives the SVG.
+    let is_seen = options.out.is_none() && !c.agent && !c.format_explicit
+    let picture = std.bytes.Bytes.new()
+    try {
+        if is_seen && preview(options)? is .Some(screen) {
+            std.sys.Stdio.write_out(screen)?
+            return incur.Outcome.none()
+        }
+        picture = render(options, format)?
+    } catch {
         sanguine.Error { path, message } => {
             let error = sanguine.Error { path, message }
             return c.error("INVALID_CHART", error.text())

@@ -1,0 +1,99 @@
+namespace sanguine.cli
+
+/// Runs draw in a terminal with some variables.
+priv fn show(
+    terminal: Vec<(str, str)>, input: str = sanguine.testing.SALES, argv: Vec<str> = ["draw"],
+) -> Served fails { std.Malformed, std.NotFound } { serve(argv, input, "", terminal)? }
+
+/// Returns the bytes of a picture between the codes of a terminal.
+priv fn unwrap(text: str, begin: str, end: str) -> Vec<u8> {
+    let letters = std.bytes.Bytes.new()
+    let parts = text.split(begin)
+    for i in 1..parts.len() {
+        let part = parts[i]
+        let inner = part[0..part.find(end) ?? 0].clone()
+        // The settings of a part end with this sign, and iTerm2 has them outside of it.
+        let fields = inner.split(";")
+        letters.push_str(fields[fields.len() - 1])
+    }
+    std.enc.base64_decode_vec(letters.to_str() ?? "", .Standard) ?? []
+}
+
+test "a terminal with the codes of Kitty shows the PNG that a file holds" {
+    let served = show([("TERM", "xterm-kitty")])?
+    assert served.exit == 0
+    assert served.out.starts_with("\x1b_Ga=T,f=100,q=2,c=80,m=1;")
+    assert served.out.contains("\x1b\\\x1b_Gm=0;")
+    let picture = unwrap(served.out, "\x1b_G", "\x1b\\")
+    assert picture.len() > 4_096
+    assert std.text.from_utf8_lossy(picture[1..4]) == "PNG"
+    // The last part of each PNG has no data.
+    let end = picture.len() - 4
+    assert std.text.from_utf8_lossy(picture[end - 4..end]) == "IEND"
+}
+
+test "a terminal with the codes of iTerm2 shows the PNG" {
+    let terminal: Vec<(str, str)> = [("TERM", "xterm-256color"), ("TERM_PROGRAM", "iTerm.app")]
+    let served = show(terminal)?
+    let picture = unwrap(served.out, "width=80:", "\x07")
+    assert picture.len() > 4_096
+    assert served.out.starts_with("\x1b]1337;File=inline=1;size=${picture.len()};width=80:")
+    assert served.out.ends_with("\x07\n")
+}
+
+test "each other terminal shows blocks, with the words of the chart as letters" {
+    let terminals: Vec<Vec<(str, str)>> = [
+        [("TERM", "xterm-256color"), ("COLORTERM", "truecolor")],
+        [("TERM", "xterm-kitty"), ("TMUX", "/tmp/tmux")],
+    ]
+    for terminal in terminals {
+        let title = "Sales in 東京"
+        let served = show(terminal, sanguine.testing.SALES, ["draw", "--title", title])?
+        assert served.exit == 0
+        assert !served.out.contains("<svg") && !served.out.contains("\x1b_G")
+        assert served.out.contains("Sales in 東京")
+        assert served.out.contains("60K")
+        // The first color of the theme in its dark form.
+        assert served.out.contains("\x1b[38;2;0;145;255m")
+        assert served.out.contains("█") || served.out.contains("▀")
+    }
+}
+
+test "a terminal without full color receives its palette" {
+    let served = show([("TERM", "xterm")])?
+    assert served.out.contains("\x1b[38;5;")
+    assert !served.out.contains("\x1b[38;2;") && !served.out.contains("\x1b[48;2;")
+}
+
+test "a text of the author cannot send a command to the terminal" {
+    let data = r#"{"title":"A\u001b[31mB\u0007C\u009bD\u202eE","data":[{"k":"a","v":1}],"#
+    let file = "${data}\"marks\":[{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\"}]}"
+    let served = show([("TERM", "xterm")], file)?
+    assert served.exit == 0
+    assert served.out.contains("A[31mBCDE")
+    assert !served.out.contains("\x07") && !served.out.contains("\u{9b}")
+}
+
+test "a pipe, a plain terminal, and a request for a format receive the SVG" {
+    let sales = sanguine.testing.SALES
+    let piped = serve(["draw"], sales)?
+    assert piped.out.starts_with("<svg")
+    let terminals: Vec<Vec<(str, str)>> = [
+        [("TERM", "dumb"), ("COLORTERM", "truecolor")], [("TERM", "xterm"), ("NO_COLOR", "1")],
+    ]
+    for terminal in terminals {
+        let served = show(terminal, sales)?
+        std.r#test.assert_eq("output", served.out, piped.out)
+    }
+    let formatted = show([("TERM", "xterm")], sales, ["draw", "--json"])?
+    assert formatted.out.contains("<svg") && !formatted.out.contains("\x1b[")
+    let saved = show([("TERM", "xterm")], sales, ["draw", "--out", "chart.svg"])?
+    assert saved.file.starts_with("<svg") && !saved.out.contains("▀")
+}
+
+test "a fault in the chart has the same message in a terminal" {
+    let argv: Vec<str> = ["draw", "--bar", "none"]
+    let served = show([("TERM", "xterm")], sanguine.testing.SALES, argv)?
+    assert served.exit == 1
+    assert served.out.contains("INVALID_CHART")
+}

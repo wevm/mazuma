@@ -1,0 +1,293 @@
+/// A chart as text for a terminal: blocks in two colors, and the words of the chart as letters.
+namespace sanguine.image
+
+/// The size of a letter in a terminal, in pixels of the chart. A digit of an axis has this width,
+/// so the words keep about the space that the layout gave them.
+pub const CELL_WIDTH: f64 = 7.5
+priv const CELL_HEIGHT: f64 = 15.0
+
+/// The pixels of the picture behind one letter.
+priv const ACROSS: u64 = 4
+priv const DOWN: u64 = 8
+
+/// The weight of a pixel of the card, against the squared distance of a mark from its color.
+priv const WEIGHT_CARD: f64 = 900.0
+
+/// The blocks by the quarters that they fill: the bits stand for the upper left, the upper right,
+/// the lower left, and the lower right one.
+priv const BLOCKS: [str; 16] = [
+    " ", "▘", "▝", "▀", "▖", "▌", "▞", "▛", "▗", "▚", "▐", "▜", "▄", "▙", "▟", "█",
+]
+
+/// The colors that a terminal can show.
+@derive(Copy, Eq)
+pub enum Colors {
+    /// The palette with 256 colors. Its last 240 are the same in every terminal.
+    Indexed
+    Full
+}
+
+/// One letter of the terminal. A color is absent where the terminal shows its own background.
+priv struct Cell { text: str, front: Option<u32>, back: Option<u32> }
+
+/// Writes a drawing as lines of a terminal. The card has the background of the terminal.
+pub fn write_blocks(
+    drawing: sanguine.theme.Drawing, appearance: Appearance, colors: Colors,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scale = ACROSS.to_f64() / CELL_WIDTH
+    let canvas = paint(drawing, scale, appearance, .Leave)?
+    let columns = (canvas.width + ACROSS - 1) / ACROSS
+    let rows = (canvas.height + DOWN - 1) / DOWN
+    let card = canvas.pixels[canvas.width / 2]
+    let cells: Vec<Cell> = []
+    for y in 0..rows {
+        for x in 0..columns { cells.push(canvas.block(x * ACROSS, y * DOWN, card)) }
+    }
+    let is_used = Vec.filled<bool>(columns * rows, false)
+    for shape in drawing.shapes {
+        let .Text { text, style, paint: color, .. } = shape else { continue }
+        // A terminal has no letters that lie on their side.
+        if text.rotate != 0.0 { continue }
+        let line = clean(text.text)
+        let place = place_line(text, style.size, line)
+        if place.1 < 0 || place.1.to_u64() >= rows { continue }
+        let front = ink_of(color, appearance is .Dark).pixel()
+        push_line(mut cells, mut is_used, columns, place, line, front)
+    }
+    let out = std.bytes.Bytes.new()
+    for y in 0..rows { push_row(cells[y * columns..(y + 1) * columns], colors, mut out) }
+    assert !out.is_empty()
+    out
+}
+
+/// Returns the color without its opacity.
+priv fn Ink.pixel(ink: Ink) -> u32 {
+    0xFF00_0000 | ink.blue.to_u32() << 16 | ink.green.to_u32() << 8 | ink.red.to_u32()
+}
+
+/// Removes everything that a terminal could read as a command. A text comes from the author.
+priv fn clean(text: str) -> Vec<(str, u64)> {
+    let letters: Vec<(str, u64)> = []
+    for scalar in text.chars() {
+        let is_command = scalar < 32 || scalar >= 0x7F && scalar < 0xA0
+        let is_turn = scalar >= 0x200B && scalar < 0x2010 || scalar >= 0x202A && scalar < 0x202F
+            || scalar >= 0x2060 && scalar < 0x2070 || scalar == 0xFEFF
+        if is_command || is_turn { continue }
+        let letter = std.bytes.Bytes.new()
+        let _ = letter.push_scalar(scalar)
+        let is_wide = scalar >= 0x1100 && scalar < 0x1160 || scalar >= 0x2E80 && scalar < 0xD7A4
+            || scalar >= 0xF900 && scalar < 0xFB00 || scalar >= 0xFF00 && scalar < 0xFF61
+            || scalar >= 0x1F300 && scalar < 0x3FFFE
+        letters.push((letter.to_str() ?? "?", if is_wide { 2 } else { 1 }))
+    }
+    letters
+}
+
+/// Returns the column and the row of a line. The row is the one of its small letters.
+priv fn place_line(
+    text: sanguine.scene.Text, size: f64, line: [(str, u64)],
+) -> (i64, i64) {
+    assert size > 0.0
+    let width: u64 = 0
+    for letter in line { width += letter.1 }
+    let x = text.x / CELL_WIDTH
+    let start = match text.anchor {
+        .Start => x.round(),
+        .Middle => (x - width.to_f64() / 2.0).round(),
+        .End => x.round() - width.to_f64(),
+    }
+    (start.to_i64(), ((text.y - size * 0.35) / CELL_HEIGHT).floor().to_i64())
+}
+
+/// Writes a line over the blocks. A line that would touch another one moves by up to two letters to
+/// the right, or stays out.
+priv fn push_line(
+    mut cells: Vec<Cell>, mut is_used: Vec<bool>, columns: u64, place: (i64, i64),
+    line: [(str, u64)], front: u32,
+) {
+    let width: u64 = 0
+    for letter in line { width += letter.1 }
+    let last = columns - std.num.min(width, columns)
+    let wanted = std.num.clamp(place.0, 0, last.to_i64()).to_u64()
+    let first = place.1.to_u64() * columns
+    let start = wanted
+    while touches(is_used[first..first + columns], start, width) {
+        if start >= last || start >= wanted + 2 { return }
+        start += 1
+    }
+    let x = start
+    for letter in line {
+        if x + letter.1 > columns { break }
+        cells[first + x].text = letter.0.clone()
+        cells[first + x].front = .Some(front)
+        is_used[first + x] = true
+        if letter.1 == 2 { cells[first + x + 1].text = "" ; is_used[first + x + 1] = true }
+        x += letter.1
+    }
+}
+
+/// Returns whether a line would touch another one.
+priv fn touches(is_used: [bool], start: u64, width: u64) -> bool {
+    let before = if start > 0 { start - 1 } else { 0 }
+    for x in before..std.num.min(start + width + 1, is_used.len) { if is_used[x] { return true } }
+    false
+}
+
+/// Chooses the block and the two colors that are closest to the pixels of a letter.
+priv fn Canvas.block(canvas: Canvas, left: u64, top: u64, card: u32) -> Cell {
+    let parts: Vec<[f64; 3]> = []
+    for quarter in 0..4u64 {
+        let x = left + quarter % 2 * (ACROSS / 2)
+        let y = top + quarter / 2 * (DOWN / 2)
+        parts.push(canvas.mean(x, y, card))
+    }
+    let best: u64 = 15
+    let least = std.f64.INFINITY
+    // The other eight ways are the same with the two colors in the other places.
+    for mask in 8..16u64 {
+        let error = spread(parts, mask) + spread(parts, 15 - mask)
+        if error < least { least = error; best = mask }
+    }
+    let front = blend(parts, best)
+    let back = blend(parts, 15 - best)
+    if best == 15 { back = front; best = 0 }
+    let is_front_card = near(front, card)
+    let is_back_card = near(back, card)
+    // The background of the terminal can only lie behind a block.
+    if is_front_card && !is_back_card {
+        return .{ text: BLOCKS[15 - best].clone(), front: .Some(back), back: .None }
+    }
+    let behind: Option<u32> = if is_back_card { .None } else { .Some(back) }
+    let is_flat = best == 0 || is_front_card
+    let ahead: Option<u32> = if is_flat { .None } else { .Some(front) }
+    .{ text: if is_flat { " " } else { BLOCKS[best].clone() }, front: ahead, back: behind }
+}
+
+/// Returns the color of a quarter. A mark weighs more than the card, because a thin line covers
+/// only a part of the quarter and would be pale in a true mean. The space behind the picture has
+/// the color of the card.
+priv fn Canvas.mean(canvas: Canvas, left: u64, top: u64, card: u32) -> [f64; 3] {
+    let sums: [f64; 3] = [0.0, 0.0, 0.0]
+    let whole = 0.0
+    for y in top..top + DOWN / 2 {
+        for x in left..left + ACROSS / 2 {
+            let is_inside = x < canvas.width && y < canvas.height
+            let pixel = if is_inside { canvas.pixels[y * canvas.width + x] } else { card }
+            let channels: [f64; 3] = [0.0, 0.0, 0.0]
+            let weight = WEIGHT_CARD
+            for i in 0..3 {
+                channels[i] = (pixel >> (i * 8).to_u32() & 255).to_f64()
+                let apart = channels[i] - (card >> (i * 8).to_u32() & 255).to_f64()
+                weight += apart * apart
+            }
+            for i in 0..3 { sums[i] += channels[i] * weight }
+            whole += weight
+        }
+    }
+    assert whole > 0.0
+    [sums[0] / whole, sums[1] / whole, sums[2] / whole]
+}
+
+/// Returns the sum of the squares around the mean color of some quarters.
+priv fn spread(parts: [[f64; 3]], mask: u64) -> f64 {
+    let total = 0.0
+    for i in 0..3 {
+        let sum = 0.0
+        let square = 0.0
+        let count = 0.0f64
+        for quarter in 0..4u64 {
+            if mask >> quarter & 1 == 0 { continue }
+            sum += parts[quarter][i]
+            square += parts[quarter][i] * parts[quarter][i]
+            count += 1.0
+        }
+        if count > 0.0 { total += square - sum * sum / count }
+    }
+    total
+}
+
+/// Returns the mean color of some quarters.
+priv fn blend(parts: [[f64; 3]], mask: u64) -> u32 {
+    let color: u32 = 0xFF00_0000
+    for i in 0..3 {
+        let sum = 0.0
+        let count = 0.0f64
+        for quarter in 0..4u64 {
+            if mask >> quarter & 1 == 1 { sum += parts[quarter][i]; count += 1.0 }
+        }
+        if count > 0.0 { color = color | (sum / count + 0.5).to_u32() << (i * 8).to_u32() }
+    }
+    color
+}
+
+/// Returns whether two colors look the same in a terminal.
+priv fn near(a: u32, b: u32) -> bool {
+    for shift in [0u32, 8, 16] {
+        let x = (a >> shift & 255).to_i32()
+        if (x - (b >> shift & 255).to_i32()).abs() > 6 { return false }
+    }
+    true
+}
+
+/// Writes one line. A change of a color needs a code, and an equal color does not.
+priv fn push_row(cells: [Cell], colors: Colors, mut out: std.bytes.Bytes) {
+    let front: Option<u32> = .None
+    let back: Option<u32> = .None
+    // The spaces at the end of a line would only fill the clipboard.
+    let end = cells.len
+    while end > 0 && cells[end - 1].text == " " && cells[end - 1].back.is_none() { end -= 1 }
+    for cell in cells[0..end] {
+        if cell.back != back { push_color(48, cell.back, colors, mut out); back = cell.back }
+        if cell.front.is_some() && cell.front != front {
+            push_color(38, cell.front, colors, mut out)
+            front = cell.front
+        }
+        out.push_str(cell.text)
+    }
+    if front.is_some() || back.is_some() { out.push_str("\x1b[0m") }
+    out.push_byte(10)
+}
+
+/// Writes the code for a color. `kind` is 38 for letters, and 48 for the space behind them.
+priv fn push_color(kind: u64, color: Option<u32>, colors: Colors, mut out: std.bytes.Bytes) {
+    assert kind == 38 || kind == 48
+    out.push_str("\x1b[")
+    let .Some(value) = color else { out.push_u64(kind + 1); out.push_byte('m'); return }
+    out.push_u64(kind)
+    if colors is .Indexed {
+        out.push_str(";5;")
+        out.push_u64(index_of(value))
+        out.push_byte('m')
+        return
+    }
+    out.push_str(";2")
+    for shift in [0u32, 8, 16] {
+        out.push_byte(';')
+        out.push_u64((value >> shift & 255).to_u64())
+    }
+    out.push_byte('m')
+}
+
+/// Returns the closest color of the 256: a gray, or a place in a cube with six steps on each side.
+priv fn index_of(color: u32) -> u64 {
+    let steps: [i64; 6] = [0, 95, 135, 175, 215, 255]
+    let index: u64 = 16
+    let error: i64 = 0
+    let light: i64 = 0
+    for shift in [0u32, 8, 16] {
+        let value = (color >> shift & 255).to_i64()
+        light += value
+        let best: u64 = 0
+        for i in 1..6 { if (steps[i] - value).abs() < (steps[best] - value).abs() { best = i } }
+        index = 16 + (index - 16) * 6 + best
+        error += (steps[best] - value) * (steps[best] - value)
+    }
+    let gray = std.num.clamp((light / 3 - 3) / 10, 0, 23)
+    let other: i64 = 0
+    for shift in [0u32, 8, 16] {
+        let step = 8 + gray * 10 - (color >> shift & 255).to_i64()
+        other += step * step
+    }
+    assert index < 232
+    if other < error { 232 + gray.to_u64() } else { index }
+}

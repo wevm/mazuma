@@ -2,7 +2,7 @@
 Package {
     name: "sanguine.cli"
     entry: "sanguine.cli.main"
-    caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio, .Tty]
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
         Dep { name: "sanguine.image", source: .Path { path: "../image" }, caps: [] }
