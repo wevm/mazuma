@@ -217,10 +217,18 @@ priv fn has_digit(body: [u8]) -> bool {
     false
 }
 
-/// Appends a coordinate in pixels, with two decimals at most.
+/// Appends a coordinate in pixels, with two decimals at most. A rounding error of a curve is zero.
 pub fn push_px(mut out: std.bytes.Bytes, value: f64) {
     assert value.is_finite()
-    if value <= -0.005 { out.push_byte('-') }
+    if value.abs() < 0.005 { return out.push_byte('0') }
+    push_name(mut out, value)
+}
+
+/// Appends a number as a name, with two decimals at most and without commas.
+pub fn push_name(mut out: std.bytes.Bytes, value: f64) {
+    assert value.is_finite()
+    // Between these two limits, the number rounds to zero, and zero has no sign.
+    if value <= -0.005 || value < 0.0 && value > -1e-6 { out.push_byte('-') }
     out.push_decimal(value.abs(), 2, .Drop, false)
 }
 

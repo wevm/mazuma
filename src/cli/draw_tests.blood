@@ -277,6 +277,23 @@ test "polar axes turn an area into a radar with its names around it" {
     for name in ["Speed", "Range", "Price"] { assert served.out.contains(">${name}</text>") }
 }
 
+test "a rounding error of a curve is zero, and a tiny number keeps its sign as a name" {
+    // The first control point of the last curve lies 1.8e-15 pixels below the top edge.
+    let names = ["a", "b", "c", "d", "e"]
+    let rows = std.text.join(["{\"k\":\"${name}\",\"v\":null}" for name in names], ",")
+    let values = r#"{"k":"g","v":0.03},{"k":"a","v":0.09},{"k":"h","v":0}"#
+    let options = r#""title":"…","width":260,"axes":{"y":{"domain":[0,0.06]}}"#
+    let line = r#"{"type":"line","x":"k","y":"v"}"#
+    let curve = serve(["draw"], "{${options},\"data\":[${rows},${values}],\"marks\":[${line}]}")?
+    assert curve.exit == 0
+    assert curve.out.contains(" 0 ")
+    assert !curve.out.contains("e-15")
+    let bars = serve(["draw"], "k,v\n-1e-7,4\n-0.001,5\n")?
+    assert bars.exit == 0
+    assert bars.out.contains(">-1e-7</text>")
+    assert bars.out.contains(">0</text>")
+}
+
 test "a wrong column fails and names the columns of the data" {
     let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
     assert served.exit == 1

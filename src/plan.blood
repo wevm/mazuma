@@ -618,7 +618,7 @@ pub fn cell_text(cell: sanguine.table.Cell) -> str {
 
 priv fn plain_text(value: f64) -> str {
     let out = std.bytes.Bytes.new()
-    sanguine.number.push_px(mut out, value)
+    sanguine.number.push_name(mut out, value)
     out.to_str() ?? ""
 }
 
