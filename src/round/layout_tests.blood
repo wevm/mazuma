@@ -426,3 +426,9 @@ test "a sine has a short form where a circle has one" {
     for angle in [30.0f64, 150.0, 390.0] { std.r#test.assert_eq("sine", turn_of(angle).1, 0.5) }
     for angle in [-60.0f64, 60.0, 300.0] { std.r#test.assert_eq("cosine", turn_of(angle).0, 0.5) }
 }
+
+test "a circle of one degree draws, also when its ends differ by a bit less" {
+    let ends = "\"start\":-8.399999999999977,\"end\":-9.399999999999977"
+    let mark = "{\"type\":\"arc\",\"value\":\"v\",${ends}}"
+    std.r#test.assert_eq("refusal", sanguine.testing.round.refusal("[{\"v\":1}]", mark), "")
+}

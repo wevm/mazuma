@@ -76,8 +76,8 @@ export function rowsOf(own: Reader.Reader, { data }: Context, fields: readonly s
 export function circleOf(own: Reader.Reader) {
   const [start, end] = ['start', 'end'].map((key) => Reader.number(own, key, -720, 720))
   const sweep = Math.abs((end ?? (start ?? 90) - 360) - (start ?? 90))
-  // The difference of two angles can pass a whole circle by the last bit.
-  if (sweep > 360 + 1e-9 || sweep < 1)
+  // The difference of two angles can pass one of the ends by the last bit.
+  if (sweep > 360 + 1e-9 || sweep < 1 - 1e-9)
     throw new Reader.FileError(own.place('end'), 'a circle has 1 to 360 degrees')
   const inner = Reader.number(own, 'inner', 0, 2)
   const outer =
