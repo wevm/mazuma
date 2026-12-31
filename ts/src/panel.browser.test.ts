@@ -260,5 +260,6 @@ test('a chart file picks the panel that its marks need', async () => {
   expect(cornerOf()).toEqual([10, 12])
   expect(() => fromJson({ ...file, tooltip: { axis: 'x2' } })).toThrow('tooltip.axis')
   expect(() => fromJson({ ...file, tooltip: { mode: 'one' } })).toThrow('tooltip.mode')
-  expect(fromJson({ ...file, tooltip: false }).parts).toEqual([])
+  mount(Reader.addElement(), fromJson({ ...file, tooltip: false }))
+  expect(document.querySelectorAll('main:last-child>div>*')).toHaveLength(1)
 })

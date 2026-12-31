@@ -1,4 +1,5 @@
 /** @module Shapes with names and numbers, so that two drawings of a chart can pair them. */
+import type { Own } from './drawn.js'
 import * as Numbers from './numbers.js'
 import { entriesOf, everyOf } from './scene.js'
 import type { Entry, Rect, Row, Scene, Shape } from './types.js'
@@ -19,8 +20,8 @@ export function name(scene: Scene, key?: Key): void {
       const { at, field, kind, place: spot, row, series: place, slot } = entry
       const own = typeof key === 'function' ? key(row, data.indexOf(row)) : row[key!]
       const { isBand, name: nameOf } = values.scale
-      const other = isBand && nameOf(values, spot![0] === at ? spot![1] : spot![0])
-      const name = kind === 'dot' ? JSON.stringify(row) : [base.scale.name(base, at), other]
+      const other = isBand ? ` ${nameOf(values, spot![0] === at ? spot![1] : spot![0])}` : ''
+      const name = kind === 'dot' ? JSON.stringify(row) : base.scale.name(base, at) + other
       // A line and bars can show one field.
       entry.id = [`${field} ${series[place]?.name} ${slot === undefined}`, `${key ? own : name}`]
     }
@@ -72,7 +73,8 @@ export function read(
   )
   const text = keys.map((key) => attributes[key]).join('|')
   const to = [...(text.match(number) ?? []).map(Number), ...entries.flatMap(({ box }) => box!), 1]
-  const element = outer?.tagName === tag ? outer : (outer?.firstElementChild as SVGElement)
+  const isNested = outer?.tagName === 'svg' && tag !== 'svg'
+  const element = isNested ? (outer.firstElementChild as SVGElement) : outer!
   return {
     aim: to, element, entries, keys, kind, name, now: to, outer: outer!, shape, tag, text, to,
   }
@@ -112,7 +114,9 @@ export function open(
     // A range hides some values of a line, and they can have no place.
     const entries = values.filter(({ box }) => box)
     // A nested document cuts a line, and the line is inside it.
-    const shape = outer[0] === 'svg' ? (inside![0] as Shape) : outer
+    const given: Own = outer[0] === 'svg' ? (inside![0] as Shape) : outer
+    // The numbers of an own shape are the ones of the shape that it replaces.
+    const shape = given.own?.base ?? given
     const [tag, { fill, stroke, style }, content] = shape
     const [entry, other] = entries
     let kind: Kind = tag === 'line' ? 'rule' : 'other'
@@ -129,6 +133,6 @@ export function open(
     }
     const own = `${kind} ${name}`
     const element = picture?.children[i + 1] as SVGElement
-    return read(`${own} ${count(own)}`, shape, kind, entries, element)
+    return { ...read(`${own} ${count(own)}`, shape, kind, entries, element), shape: given }
   })
 }

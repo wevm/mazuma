@@ -8,7 +8,9 @@ import { toText } from './to_text.js'
 /** Draws a chart as HTML, with the elements of the app inside. */
 export function picture(chart: Chart): string {
   const scene = layout(chart)
-  const slots = new Map([...slotsOf(scene)].map(([place, node]) => [scene.shapes[place], node]))
+  const slots = new Map(
+    [...slotsOf(scene)].map(([place, { node }]) => [scene.shapes[place], node]),
+  )
   return Markup.write(scene, (shape) =>
     slots.has(shape) ? toText(slots.get(shape)) : undefined,
   )

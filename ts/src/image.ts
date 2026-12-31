@@ -49,7 +49,10 @@ export function image(chart: Chart | string, options: image.Options = {}): Uint8
 
 /** Writes the shapes for the library. */
 function write({ height, shapes, width }: Scene): string {
-  const bare = ([name, attributes, content]: Shape): Shape =>
-    [name, attributes, typeof content === 'object' ? content.map(bare) : content!]
-  return JSON.stringify({ height, shapes: shapes.map(bare), width })
+  // The library knows no group, and a group of this package has no attributes.
+  const bare = ([name, attributes, content]: Shape): readonly Shape[] => {
+    const inside = typeof content === 'object' ? content.flatMap(bare) : content!
+    return name === 'g' ? (inside as readonly Shape[]) : [[name, attributes, inside]]
+  }
+  return JSON.stringify({ height, shapes: shapes.flatMap(bare), width })
 }

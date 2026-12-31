@@ -134,7 +134,7 @@ export function Revenue() {
 A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,862 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `fromJson`.
-- The marks are `Area`, `Bar`, `Cell`, `Dot`, `Line`, `Rule`, and `Text`. The parts are `Explore`, `Keys`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name. `Explore` also takes the controls, as in `controls={[drag, pinch]}`.
+- The marks are `Area`, `Bar`, `Cell`, `Dot`, `Line`, `Rule`, and `Text`. The parts are `Arrows`, `Events`, `Explore`, `KeepColors`, `Keys`, `Linked`, `Motion`, `Names`, `Panel`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name. `Explore` also takes the controls, as in `controls={[drag, pinch]}`, and `Linked` the `group`. React keeps the name `key` for itself, so `Motion` takes `rowKey`.
 - `asMark(candle)` and `asPart(crosshair)` make components from the functions of an app.
 - A render without a change draws nothing. Data and options can stand inline.
 - A chart holds functions, and React Server Components cannot send them. A file with a chart then starts with `'use client'`.
@@ -192,6 +192,8 @@ const svg = render({
 
 The functions receive the geometry in pixels, the `colors`, the `name` of the series, the `value`, and the row as `datum`. A color is a pair for light and dark, or text for CSS. A shape has the names of SVG, and the library escapes every text in it.
 
+With `motion()`, the function of `shaped` runs for each frame. It receives the geometry of the moment, and `motion` with `isEntry` and `progress`.
+
 In React, `<Styled by={…}>` and `<Shaped by={…}>` stand around the marks. `Shaped` takes an element of React, and it can have state and events.
 
 ## Images
@@ -245,7 +247,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 
 ## Motion
 
-`motion()` moves the marks. They enter when the chart appears, and new data moves them to their new places. The axes, the gridlines, and the labels move with them. The texts and the tooltip have the new values at once.
+`motion()` moves the marks. It comes after the tooltip and after `explore` in `parts`. The marks enter when the chart appears, and new data moves them to their new places. The axes, the gridlines, and the labels move with them. The texts and the tooltip have the new values at once.
 
 ```ts
 // Follow each team by its id, and lock the button while the bars move.

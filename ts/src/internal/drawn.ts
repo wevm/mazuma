@@ -11,6 +11,8 @@ export type Drawn = {
   /** The row of the data. The line of a series has many rows, so it has none here. */
   readonly datum: Row | undefined
   readonly height: number
+  /** The motion of the marks. It is absent for a chart at rest. */
+  readonly motion?: Moving | undefined
   /** The name of the series. */
   readonly name: string | undefined
   /** The element of SVG, such as `path` or `circle`. */
@@ -22,12 +24,39 @@ export type Drawn = {
   readonly y: number
 }
 
-/** Changes a shape, or keeps it with `undefined`. `place` is its place in the picture, from 0. */
-export type Change = (drawn: Drawn, shape: Shape, place: number) => Shape | undefined
+/** A moment of a motion: whether the chart appears now, and the share of the way from 0 to 1. */
+export type Moving = { readonly isEntry: boolean; readonly progress: number }
 
-/** Runs a function for each shape of a mark, after the mark has drawn all of them. */
+/** A shape on its way. */
+export type Moment = {
+  /** The present numbers and the present path. */
+  readonly attributes: Attributes
+  readonly element: Element
+  readonly isGone: boolean
+  readonly motion: Moving
+  /** The scene on the page. A shape that leaves comes from the last one. */
+  readonly scene: Scene
+}
+
+/** A shape in place of the one of a mark. A motion moves the numbers of that one, and asks again. */
+export type Own = Shape & {
+  readonly own?: {
+    readonly base: Shape
+    readonly draw: (moment: Moment) => Shape | undefined
+  }
+}
+
+/** Changes a shape, or keeps it with `undefined`. `place` is its place in the picture, from 0. */
+export type Change = (
+  drawn: Drawn, shape: Shape, place: number, moment?: Moment,
+) => Shape | undefined
+
+/**
+ * Runs a function for each shape of a mark, after the mark has drawn all of them. `isOwn` states
+ * that it draws another shape, and not only another paint. It then runs in each frame of a motion.
+ */
 export const each =
-  (mark: Mark, change: Change): Mark =>
+  (mark: Mark, change: Change, isOwn = false): Mark =>
   (scene) => {
     const { shapes, sources } = scene
     const first = sources.length
@@ -47,8 +76,16 @@ export const each =
         const inner = shape[0] === 'svg' ? (shape[2] as readonly Shape[])[0]! : shape
         const next = change(describe(scene, inner, values), inner, i)
         if (!next) continue
+        const [tag, base] = inner
+        const draw = (moment: Moment) => {
+          const shape = [tag, { ...base, ...moment.attributes }] as Shape
+          const drawn = { ...describe(scene, shape, values), motion: moment.motion }
+          return change(drawn, inner, i, moment)
+        }
         const [name, attributes, content] = inner === shape ? next : [...shape.slice(0, 2), [next]]
         shapes[i] = [name, attributes, content, undefined, shape[4]] as Shape
+        if (isOwn)
+          Object.assign(inner === shape ? shapes[i]! : next, { own: { base: inner, draw } })
       }
     }
   }

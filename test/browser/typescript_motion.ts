@@ -15,6 +15,13 @@ export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> = 
       ...('dot' in Sanguine ? ['circles', 'heat'] : []),
     ].map((name) => [name, (rows: readonly Row[]) => fromJson(all[name]!(rows))]),
   ),
+  shape: (data) => {
+    const by = ({ height, width, x, y }: Sanguine.Drawn): Sanguine.Shape => {
+      const [cx, cy] = [x + width / 2, y + height / 2]
+      return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
+    }
+    return { data, marks: [Sanguine.shaped(Sanguine.bar({ x: 'name', y: 'value' }), by)] }
+  },
   line: (data) => {
     const own: File = {
       data, marks: [{ points: true, type: 'line', x: 'name', y: ['value', 'other'] }],

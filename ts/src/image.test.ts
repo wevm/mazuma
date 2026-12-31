@@ -4,7 +4,7 @@ import * as Bytes from '../../test/bytes.js'
 import * as Charts from '../../test/charts.js'
 import * as Images from '../../test/images.js'
 import * as Png from '../../test/png.js'
-import { bar, fromJson, type Mark } from '../../test/typescript.js'
+import { bar, fromJson, type Mark, type Shape, shaped } from '../../test/typescript.js'
 import { image } from '../../test/typescript_image.js'
 
 const data = [{ month: 'Jan', sales: 4 }, { month: 'Feb', sales: 7 }]
@@ -43,6 +43,16 @@ test('a chart with functions becomes a picture', () => {
   const [a, b] = [plain, own].map((bytes) => Png.read(Buffer.from(bytes)))
   expect([b!.width, b!.height]).toEqual([400, 200])
   expect(Images.compare(a!, b!)).toBeGreaterThan(0.001)
+})
+
+test('the own shapes of an app are a part of the picture', () => {
+  const chart = { data, height: 100, width: 200 }
+  const box = ({ height, width, x, y }: Record<'height' | 'width' | 'x' | 'y', number>): Shape =>
+    ['rect', { fill: ['#0088ff', '#0091ff'], height, width, x, y }]
+  const [plain, own] = [marks, [shaped(marks[0]!, (drawn) => [box(drawn)])]].map((marks) =>
+    Png.read(Buffer.from(image({ ...chart, marks }))),
+  )
+  expect(Images.compare(plain!, own!)).toBeLessThan(0.0001)
 })
 
 test('a chart without a picture names its mistake', () => {

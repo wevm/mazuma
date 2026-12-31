@@ -7,8 +7,8 @@ import {
   bar, keys, type Part, render, renderHtml, shortcuts, tooltip, zoom,
 } from '../../test/typescript.js'
 import {
-  asMark, asPart, Bar, Cell, Chart, Dot, Explore, Keys, Shaped, Text, Tooltip, useActive, useChart,
-  useScale, useZoom,
+  asMark, asPart, Bar, Cell, Chart, Dot, Explore, Keys, Motion, Shaped, Text, Tooltip, useActive,
+  useChart, useScale, useZoom,
 } from '../../test/typescript_react.js'
 
 const parts = [tooltip(), keys()]
@@ -213,6 +213,49 @@ test('an element keeps its state while the app renders for each move of a pointe
   await expect.poll(read).toBe('9')
   expect(picture()).toBe(svg)
   expect(Reader.find('.column').getAttribute('data-id')).toBe(id)
+})
+
+test('elements of an app move with their marks, also the ones that leave', async () => {
+  const seen: (readonly [month: unknown, height: number, progress?: number | undefined])[] = []
+  let change: (next: readonly [count: number, sales: number]) => void = () => {}
+  function App() {
+    const [[count, sales], set] = React.useState<readonly [number, number]>([3, 80])
+    change = set
+    const data = ['Jan', 'Feb', 'Mar'].slice(0, count).map((month) => ({ month, sales }))
+    return (
+      <Chart axes={{ y: { domain: [0, 100] } }} data={data}>
+        <Shaped
+          by={({ datum, height, motion, width, x, y }) => {
+            seen.push([datum!['month'], height, motion?.progress])
+            return <ellipse cx={x + width / 2} cy={y + height / 2} rx={9} ry={height / 2} />
+          }}
+        >
+          <Bar x="month" y="sales" />
+        </Shaped>
+        <Tooltip />
+        <Motion enter={false} update={0.6} />
+      </Chart>
+    )
+  }
+  show(<App />)
+  const heights = () =>
+    [...document.querySelectorAll('ellipse')].map((own) => Number(own.getAttribute('ry')) * 2)
+  await expect.poll(heights).toHaveLength(3)
+  const [large] = heights()
+  change([2, 20])
+  // The third shape leaves, and it shrinks on its way.
+  const ways: number[][] = []
+  await expect.poll(() => {
+    ways.push(heights())
+    return heights().length
+  }, { interval: 16 }).toBe(2)
+  await expect.poll(() => heights()[0]).toBeCloseTo(large! / 4, 0)
+  const moving = ways.filter(([own]) => own! > large! / 4 + 2 && own! < large! - 2)
+  expect(moving.length).toBeGreaterThan(1)
+  for (const [first, second] of moving) expect(second).toBeCloseTo(first!, 1)
+  expect(moving.some(([, , third]) => third! < large! - 2)).toBe(true)
+  const shares = seen.flatMap(([, , progress]) => (progress === undefined ? [] : [progress]))
+  expect(Math.max(...shares)).toBeGreaterThan(0.5)
 })
 
 test('a chart without a server draws at the width of its element', async () => {

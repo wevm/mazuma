@@ -8,7 +8,9 @@ export { Chart } from './react/chart.js'
 export { asMark, asPart } from './react/children.js'
 export { useChart } from './react/context.js'
 export { Area, Bar, Cell, Dot, Line, Rule, Text } from './react/marks.js'
-export { Explore, Keys, RuleCursor, Tooltip } from './react/parts.js'
+export {
+  Arrows, Events, Explore, KeepColors, Keys, Linked, Motion, Names, Panel, RuleCursor, Tooltip,
+} from './react/parts.js'
 export { usePlot } from './react/plot.js'
 export { useScale } from './react/scale.js'
 export { useSeries } from './react/series.js'

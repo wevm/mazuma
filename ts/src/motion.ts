@@ -71,7 +71,8 @@ export const motion = (options: motion.Options = {}): Part => (stage) => {
 
   /** Keeps the tooltip on the marks. The first step has the seconds of its way. */
   const follow = () => {
-    if (active >= 0) stage.follow ? stage.follow(seconds) : select!(active)
+    if (stage.follow) stage.follow(seconds)
+    else if (active >= 0) select!(active)
     seconds = 0
   }
   const settle = () => {

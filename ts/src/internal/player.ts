@@ -1,5 +1,6 @@
 /** @module Runs the frames of a motion, from one picture to the next one. */
 import { make } from './dom.js'
+import type { Moment, Own } from './drawn.js'
 import * as Identity from './identity.js'
 import * as Numbers from './numbers.js'
 import * as Progress from './progress.js'
@@ -48,6 +49,19 @@ export function open(scene: Scene, element: Element, key?: Identity.Key): Pictur
  */
 export type Clock = (show: (share: number) => void) => () => void
 
+/** Draws an own shape again. A shape without content belongs to React, and React fills it. */
+function redraw(
+  { element, keys, shape }: Identity.Form, moment: Omit<Moment, 'attributes' | 'element'>,
+): void {
+  // A shape that stands still has no numbers of its own.
+  const attributes = Object.fromEntries(keys.flatMap((key) => {
+    const text = element!.getAttribute(key)
+    return text === null ? [] : [[key, key === 'd' ? text : Number(text)]]
+  }))
+  const next = (shape as Own).own!.draw({ ...moment, attributes, element: element! })
+  if (typeof next?.[2] === 'object') element!.replaceChildren(...next[2].map(make))
+}
+
 export declare namespace play {
   type Options = {
     readonly clock?: Clock | undefined
@@ -91,6 +105,7 @@ export function play(options: play.Options): (() => Picture) | undefined {
   if (gone[0]) element.append(...old!.element.querySelectorAll('defs'))
   element.append(clip, ...gone.map(({ outer }) => outer!))
 
+  const owns = [...forms, ...gone].filter(({ shape }) => (shape as Own).own)
   let [first, frame, last, time] = [0, 0, old?.last ?? 0, 0]
   let free: (() => void) | undefined
   let isOver = false
@@ -100,6 +115,9 @@ export function play(options: play.Options): (() => Picture) | undefined {
       way.change?.(way, time)
       Identity.put(way.form, way.now)
     }
+    const [progress] = spring.place({ aim: [0], from: [0], now: [], to: [1] }, time)
+    const motion = { isEntry: !old, progress: progress! }
+    for (const form of owns) redraw(form, { isGone: gone.includes(form), motion, scene })
     follow()
     for (const { form: { element }, from, now, to } of ways)
       if (from.at(-1)! + to.at(-1)! < 2)

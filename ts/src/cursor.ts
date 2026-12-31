@@ -7,12 +7,10 @@ import * as Track from './internal/track.js'
 import type { Shape } from './internal/types.js'
 
 /** Draws a line through the plot, and a point on each line. */
-function draw({ positions, root, scene }: Stage, index: number): void {
+function draw({ positions, root, scene }: Stage, index: number): Element | undefined {
   const { isLevel, plot: [left, top, across, down], series, sources: [source], theme } = scene
-  const picture = root.lastElementChild!
-  picture.querySelector('g')?.remove()
   const position = positions[index]
-  if (position === undefined) return
+  if (position === undefined) return undefined
   const at = Track.px(source![0], position)
   const ends = isLevel
     ? { x1: left, y1: at, x2: left + across, y2: at }
@@ -24,14 +22,16 @@ function draw({ positions, root, scene }: Stage, index: number): void {
     const style = { 'stroke-width': 1.5, stroke: theme.background, fill }
     shapes.push(symbol(box![0], box![1], 10, style))
   }
-  picture.append(make(['g', {}, shapes]))
+  return root.lastElementChild!.appendChild(make(['g', {}, shapes]))
 }
 
 /** Marks the active position with a line and with the points of the lines. It needs a tooltip. */
 export const ruleCursor = (): Part => (stage) => {
   const { select } = stage
+  let sign: Element | undefined
   stage.select = (index) => {
-    draw(stage, index)
+    sign?.remove()
+    sign = draw(stage, index)
     return select!(index)
   }
 }

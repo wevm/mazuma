@@ -1,6 +1,7 @@
 /** @module A chart as a component. A server draws its first picture. */
 import { picture } from '#picture'
 import * as React from 'react'
+import * as Dom from 'react-dom'
 import type * as Sanguine from '../chart.js'
 import { hydrate } from '../hydrate.js'
 import { layout } from '../layout.js'
@@ -87,7 +88,7 @@ export function Chart(props: Chart.Props): React.ReactElement {
 function follow(
   stage: Sanguine.Stage, show: React.RefObject<((state: State) => void) | undefined>,
 ): () => void {
-  const { select } = stage
+  const { follow, select } = stage
   let index = -1
   const tell = () => show.current?.({ index, scene: stage.scene, stage })
   if (select)
@@ -96,6 +97,13 @@ function follow(
       tell()
       return words
     }
+  // The marks move, and the elements on top move with them.
+  stage.follow = (seconds) => {
+    if (follow) follow(seconds)
+    else if (index >= 0) select?.(index)
+    // The first step runs inside of an effect. The others end before the browser paints.
+    queueMicrotask(() => Dom.flushSync(tell))
+  }
   return tell
 }
 
