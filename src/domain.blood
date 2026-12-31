@@ -74,6 +74,7 @@ priv fn number_domain(
         let cover = sanguine.scale.log_cover(data.0, std.f64.max(data.1, data.0))
         track.lo = fixed_lo ?? cover.0
         track.hi = fixed_hi ?? cover.1
+        make_room(mut track, shape, (fixed_lo, fixed_hi))
         if track.lo >= track.hi { return fail_empty(track)? }
         let ticks = sanguine.scale.log_ticks(track.lo, track.hi, track.options.ticks ?? 4)
         name_numbers(mut track, ticks, .None)?
@@ -86,14 +87,36 @@ priv fn number_domain(
     let auto = if is_round { (cover.value(0), cover.value(cover.len() - 1)) } else { ends }
     track.lo = fixed_lo ?? auto.0
     track.hi = fixed_hi ?? auto.1
-    if !track.is_value && track.has_bars {
-        track.lo = fixed_lo ?? track.lo - track.band / 2.0
-        track.hi = fixed_hi ?? track.hi + track.band / 2.0
-    }
+    make_room(mut track, shape, (fixed_lo, fixed_hi))
     if track.lo >= track.hi { return fail_empty(track)? }
+    if sanguine.edition.is_rare(shape is .Power(_)) {
+        let length = shape.distance(track.lo, track.hi)
+        if !(length > 0.0 && length.is_finite()) {
+            fail refuse(
+                sanguine.reader.join(path_of(track), "exponent"),
+                "the exponent is too large for the numbers",
+            )
+        }
+    }
     let ticks = sanguine.scale.Ticks.within(track.lo, track.hi, intervals)
     let values = [ticks.value(i) for i in 0..ticks.len()]
     name_numbers(mut track, values, .Some(ticks.places()))?
+}
+
+/// Adds half of a bar at each end that the author did not fix.
+priv fn make_room(
+    mut track: Track, shape: sanguine.scale.Shape, fixed: (Option<f64>, Option<f64>),
+) {
+    if track.is_value || !track.has_bars { return }
+    let lo = track.lo - track.band / 2.0
+    let hi = track.hi + track.band / 2.0
+    if sanguine.edition.is_rare(track.is_bent()) {
+        assert track.gap > 0.0
+        lo = shape.shift(track.lo, -track.gap / 2.0)
+        hi = shape.shift(track.hi, track.gap / 2.0)
+    }
+    track.lo = fixed.0 ?? lo
+    track.hi = fixed.1 ?? hi
 }
 
 priv fn fail_empty(track: Track) fails { sanguine.Error } {

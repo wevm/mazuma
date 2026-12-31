@@ -31,7 +31,7 @@ pub fn divide_band(
     look: sanguine.theme.Bar,
 ) -> Slots {
     let count = std.num.max(track.slots.list.len(), 1).to_f64()
-    let band = scale.unit() * track.band
+    let band = track.band_px(scale)
     let share = bar.width ?? (if count > 1.0 { look.group_share } else { look.share })
     let inner = band * share
     let gap = bar.gap ?? 0.0

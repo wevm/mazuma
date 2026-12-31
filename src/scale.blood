@@ -99,15 +99,7 @@ pub fn Ticks.places(t: Ticks) -> u64 {
 
 /// Multiplies whole numbers before the power of ten. The result then has the nearest double.
 priv fn Ticks.at(t: Ticks, index: i64) -> f64 {
-    let whole = (index * t.step).to_f64()
-    if t.exponent >= 0 && t.exponent <= 22 {
-        return whole * sanguine.number.power(t.exponent.to_u64())
-    }
-    if t.exponent < 0 && t.exponent >= -22 {
-        return whole / sanguine.number.power((-t.exponent).to_u64())
-    }
-    sanguine.edition.leave()
-    whole * std.f64.pow(10.0, t.exponent.to_f64())
+    sanguine.number.scale((index * t.step).to_f64(), t.exponent)
 }
 
 /// How an axis spaces its values.
@@ -181,6 +173,37 @@ pub fn Scale.range(s: Scale) -> (f64, f64) { (s.from, s.to) }
 @inline(never)
 pub fn Scale.unit(s: Scale) -> f64 { (s.to - s.from).abs() / (s.hi - s.lo) }
 
+/// Returns the length between the two ends in the space of `bend`.
+pub fn Scale.length(s: Scale) -> f64 { s.hi - s.lo }
+
+/// Returns the distance of two values on a straight axis.
+pub fn Shape.distance(shape: Shape, from: f64, to: f64) -> f64 {
+    shape.bend(to) - shape.bend(from)
+}
+
+/// Returns the value at a distance from another one on a straight axis.
+pub fn Shape.shift(shape: Shape, value: f64, distance: f64) -> f64 {
+    shape.straighten(shape.bend(value) + distance)
+}
+
+/// Raises a number to a power. Products and square roots have one result on every host, and they
+/// need no table. The digits of the exponent below the point choose the roots.
+pub fn raise(value: f64, exponent: f64) -> f64 {
+    assert value >= 0.0
+    assert exponent >= 0.0
+    let whole = exponent.floor()
+    let result = 1.0
+    for _ in 0..whole.to_u64() { result *= value }
+    let rest = exponent - whole
+    let root = value
+    while rest > 0.0 {
+        root = root.sqrt()
+        rest *= 2.0
+        if rest >= 1.0 { result *= root; rest -= 1.0 }
+    }
+    result
+}
+
 /// Moves a value to a space where the axis is straight.
 priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
     match shape {
@@ -192,7 +215,7 @@ priv fn Shape.bend(shape: Shape, value: f64) -> f64 {
         }
         .Power(exponent) => {
             sanguine.edition.leave()
-            let size = std.f64.pow(value.abs(), exponent)
+            let size = raise(value.abs(), exponent)
             if value < 0.0 { -size } else { size }
         }
     }
@@ -203,10 +226,13 @@ priv fn Shape.straighten(shape: Shape, value: f64) -> f64 {
     assert !value.is_nan()
     match shape {
         .Linear => value,
-        .Log => { sanguine.edition.leave(); std.f64.pow(10.0, value) }
+        .Log => {
+            sanguine.edition.leave()
+            if value < 0.0 { 1.0 / raise(10.0, -value) } else { raise(10.0, value) }
+        }
         .Power(exponent) => {
             sanguine.edition.leave()
-            let size = std.f64.pow(value.abs(), 1.0 / exponent)
+            let size = raise(value.abs(), 1.0 / exponent)
             if value < 0.0 { -size } else { size }
         }
     }
@@ -226,18 +252,12 @@ pub fn log_ticks(lo: f64, hi: f64, count: u64) -> Vec<f64> {
     while exponent <= last {
         for factor in [1.0f64, 2.0, 5.0] {
             if factor > 1.0 && decades > 2 { break }
-            let value = factor * power_of_ten(exponent)
+            let value = factor * sanguine.number.scale(1.0, exponent)
             if value >= lo * (1.0 - 1e-9) && value <= hi * (1.0 + 1e-9) { found.push(value) }
         }
         exponent += step
     }
     found
-}
-
-priv fn power_of_ten(exponent: i64) -> f64 {
-    if exponent >= 0 && exponent <= 22 { return sanguine.number.power(exponent.to_u64()) }
-    if exponent < 0 && exponent >= -22 { return 1.0 / sanguine.number.power((-exponent).to_u64()) }
-    std.f64.pow(10.0, exponent.to_f64())
 }
 
 /// Returns the powers of ten around a range.
@@ -246,5 +266,6 @@ pub fn log_cover(lo: f64, hi: f64) -> (f64, f64) {
     assert lo <= hi
     let first = (lo.log10() + 1e-9).floor().to_i64()
     let last = (hi.log10() - 1e-9).ceil().to_i64()
-    (power_of_ten(first), power_of_ten(std.num.max(last, first + 1)))
+    let end = std.num.max(last, first + 1)
+    (sanguine.number.scale(1.0, first), sanguine.number.scale(1.0, end))
 }

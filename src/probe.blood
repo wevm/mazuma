@@ -47,7 +47,7 @@ priv fn make_probe(
     sanguine.scene.Probe {
         is_level: place.is_upright, is_shared,
         cursor: choose_cursor(chart, place, stops, is_shared),
-        band: frame.scales[base].unit() * plan.tracks[base].band,
+        band: plan.tracks[base].band_px(frame.scales[base]),
         veil: if has_kind(chart, false) { .None } else { .Some(cover_labels(theme, scene)) },
         stops,
     }

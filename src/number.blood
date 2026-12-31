@@ -127,8 +127,8 @@ priv fn parse_exponent(text: str, start: u64) -> Option<i64> {
 }
 
 /// Multiplies by a power of ten. Steps of 22 are exact powers.
-priv fn scale(value: f64, exponent: i64) -> f64 {
-    assert value >= 0.0
+pub fn scale(value: f64, exponent: i64) -> f64 {
+    assert value.is_finite()
     let result = value
     let rest = std.num.min(exponent.abs(), 700)
     while rest > 0 {
@@ -314,9 +314,10 @@ pub fn push_value(mut out: std.bytes.Bytes, value: f64) {
 priv fn std.bytes.Bytes.push_scientific(mut out: std.bytes.Bytes, value: f64, places: u64) {
     assert value > 0.0
     let exponent = value.log10().floor()
-    let scale = power(places).to_u64()
-    let units = (value / std.f64.pow(10.0, exponent) * power(places) + 0.5).floor().to_u64()
-    if units >= scale * 10 { units = scale; exponent += 1.0 }
+    let most = power(places + 1).to_u64()
+    let unit = scale(1.0, exponent.to_i64())
+    let units = (value / unit * power(places) + 0.5).floor().to_u64()
+    if units >= most { units = most / 10; exponent += 1.0 }
     out.push_decimal(units.to_f64() / power(places), places, .Drop, false)
     out.push_byte('e')
     out.push_i64(exponent.to_i64())

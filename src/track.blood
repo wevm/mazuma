@@ -32,6 +32,8 @@ pub struct Track {
     has_spots: bool = false
     /// The space of one bar on the axis, in units of the axis.
     band: f64 = 1.0
+    /// The same space on a log axis or on a power axis, where the axis is straight.
+    gap: f64 = 1.0
     ticks: Vec<Tick> = []
     /// Whether the chart has zoom. The space for the labels then holds still.
     can_zoom: bool = false
@@ -309,4 +311,25 @@ priv fn find_band(mut plan: Plan, t: u64) {
     plan.tracks[t].band = if least.is_finite() { least }
     else if plan.tracks[t].kind is .Time { sanguine.date.DAY } else { 1.0 }
     assert plan.tracks[t].band > 0.0
+    if sanguine.edition.is_rare(plan.tracks[t].is_bent()) {
+        let shape = shape_of(plan.tracks[t])
+        let gap = std.f64.INFINITY
+        for i in 1..std.num.max(values.len(), 1) {
+            let distance = shape.distance(values[i - 1], values[i])
+            if distance > 0.0 { gap = std.f64.min(gap, distance) }
+        }
+        plan.tracks[t].gap = if gap.is_finite() { gap } else { 1.0 }
+    }
+}
+
+/// Returns whether equal distances on the axis are not equal numbers.
+pub fn Track.is_bent(track: Track) -> bool { track.kind is .Number(.Log | .Power(_)) }
+
+/// Returns the space of one position in pixels.
+pub fn Track.band_px(track: Track, scale: sanguine.scale.Scale) -> f64 {
+    if !sanguine.edition.is_rare(track.is_bent()) { return scale.unit() * track.band }
+    let span = track.hi - track.lo
+    assert span > 0.0
+    let ends = scale.range()
+    (ends.1 - ends.0).abs() / span * (track.gap * (span / scale.length()))
 }

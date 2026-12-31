@@ -84,6 +84,36 @@ test "a short log axis has 2 and 5 between its powers of ten" {
     }
 }
 
+test "bars on a log axis lie on the card, and none of them covers the next one" {
+    let bar = r#"{"type":"bar","x":"k","y":"v"}"#
+    let rows = r#"{"k":1,"v":3},{"k":2,"v":5},{"k":3,"v":4},{"k":100,"v":2}"#
+    for kind in ["log", "power"] {
+        let axes = "\"axes\":{\"x\":{\"type\":\"${kind}\"}}"
+        let bars = serve(["draw"], "{${axes},\"data\":[${rows}],\"marks\":[${bar}]}")?
+        assert bars.exit == 0
+        let last = 0.0
+        for path in bars.out.split("<path d=\"M")[1..] {
+            let left = sanguine.number.parse(path.split(" ")[0]) ?? -1.0
+            assert left >= last
+            last = sanguine.number.parse(path.split("L")[1].split(" ")[0]) ?? 0.0
+            assert last > left
+        }
+        assert last > 0.0
+        assert last <= 640.0
+    }
+}
+
+test "an exponent that is too large for the numbers is a mistake, and no trap" {
+    for value in ["1e40", "1e-40"] {
+        let rows = "\"data\":[{\"k\":\"a\",\"v\":${value}},{\"k\":\"b\",\"v\":0}]"
+        let axes = r#""axes":{"y":{"type":"power","exponent":10}}"#
+        let line = r#"{"type":"line","x":"k","y":"v"}"#
+        let served = serve(["draw"], "{${rows},${axes},\"marks\":[${line}]}")?
+        assert served.exit == 1
+        assert served.out.contains("axes.y.exponent: ")
+    }
+}
+
 test "two charts on one page keep their own dark colors" {
     // The drawings share one page, so the name of a class must mean one color.
     let bars = serve(["draw"], sanguine.testing.SALES)?

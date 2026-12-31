@@ -106,7 +106,7 @@ priv fn luminance(color: u32) -> f64 {
         let shift = (16 - i * 8).to_u32()
         let share = (color >> shift & 0xFF).to_f64() / 255.0
         let linear = share / 12.92
-        if share > 0.040_45 { linear = std.f64.pow((share + 0.055) / 1.055, 2.4) }
+        if share > 0.040_45 { linear = sanguine.scale.raise((share + 0.055) / 1.055, 2.4) }
         total += weights[i] * linear
     }
     assert total >= 0.0
