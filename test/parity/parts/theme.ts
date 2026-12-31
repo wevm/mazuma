@@ -3,6 +3,7 @@
 import whole from '../../theme.json' with { type: 'json' }
 import type { Random } from '../../fuzz/random.js'
 import { type Generator, isRare, type Json, type Part } from '../values.js'
+import { make as makeAreas } from './areas.js'
 import { make as makeAxes } from './axes.js'
 import { make as makeLook } from './look.js'
 
@@ -20,8 +21,8 @@ export function toTheme(random: Random): Json {
 }
 
 export const make: Generator = (random) => ({
-  ...random.pick([makeAxes, makeLook])(random),
+  ...random.pick([makeAreas, makeAxes, makeLook])(random),
   theme: toTheme(random),
 })
 
-export const part: Part = { cases: ['own-level', 'own-stacked', 'own-theme'], make }
+export const part: Part = { cases: ['own-area', 'own-level', 'own-stacked', 'own-theme'], make }

@@ -1,0 +1,67 @@
+/** @module Areas between a line and its base. */
+import type { Mark } from '../chart.js'
+import * as Curves from '../curve.js'
+import * as Lines from '../internal/lines.js'
+import { fade } from '../internal/paint.js'
+import { outerOf } from '../internal/scene.js'
+import { stack } from '../stack.js'
+
+export declare namespace area {
+  type Options = Lines.Options & {
+    /** Whether the area has a line at its edge. Without it, only areas without a stack have one. */
+    readonly line?: boolean | undefined
+  }
+}
+
+/** Fills the space below the values of each series, or between two fields. */
+export const area =
+  (own: area.Options): Mark =>
+  (scene) => {
+    const options = { ...own, stack: own.stack ?? stack() }
+    const { curve = Curves.monotone, look = scene.look } = options
+    scene.kind ??= 'Area chart'
+    const [source, groupsOf] = Lines.read(scene, options, true)
+    const writeLabels = options.label?.(scene, source)
+    return () => {
+      const { isLevel, series: all, theme: { background } } = scene
+      const [, , entries] = source
+      const isOuter = outerOf(scene)
+      const isStacked = entries.some(
+        (entry) => entry.stack !== undefined && (entry.from || !isOuter(entry)),
+      )
+      for (const [series, runs] of groupsOf()) {
+        const draw = (run: readonly Curves.Point[], own = curve) =>
+          run[1] ? own(run, !!isLevel) : ''
+        const tops = runs.map((run) => Lines.pointsOf(scene, source, run))
+        const lows = runs.map((run) =>
+          run.map((entry) => Lines.pointOf(scene, source, entry, false)),
+        )
+        const inside = tops.map((run, i) => {
+          const back = draw([...lows[i]!].reverse(), turn(curve))
+          return run[1] ? `${draw(run)}${back.replace('M', 'L')}Z` : ''
+        })
+        const isWhole = [...tops, ...lows].flat().every((point) => Lines.holds(scene, point))
+        const { fill } = all[series]!
+        const plain = isStacked
+          ? { 'stroke-width': 1, stroke: background, fill }
+          : { fill: fade(fill, 0.16) }
+        const add = (d: string, style = Lines.penOf(scene, options, series)) =>
+          Lines.addPath(scene, isWhole, d, style)
+        // A paint with a server adds it to the picture, so an empty area asks for none.
+        const body = inside.join('')
+        if (body) add(body, look?.area(scene, series, isStacked) ?? plain)
+        if (options.line ?? !isStacked) {
+          if (runs.some(([first]) => first?.isRange)) add(lows.map((run) => draw(run)).join(''))
+          add(tops.map((run) => draw(run)).join(''))
+        }
+        Lines.addPoints(scene, options, series, runs, true)
+      }
+      writeLabels?.()
+    }
+  }
+
+/** Returns the curve of the way back. A step before a point is then a step after it. */
+function turn(curve: Curves.Curve): Curves.Curve {
+  if (curve === Curves.stepAfter) return Curves.stepBefore
+  return curve === Curves.stepBefore ? Curves.stepAfter : curve
+}

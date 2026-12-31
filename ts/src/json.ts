@@ -1,6 +1,7 @@
 /** @module Reads a chart file. It knows every part, so an app that imports it has them all. */
 import type { Chart, Mark } from './chart.js'
 import type { Row, Scale } from './internal/types.js'
+import { area } from './json/area.js'
 import * as Axes from './json/axes.js'
 import { bar } from './json/bar.js'
 import { legend } from './json/legend.js'
@@ -20,6 +21,7 @@ export { FileError } from './json/reader.js'
 
 /** Everything that a file can name. A new part adds one line here, and one file in `json/`. */
 const parts: readonly Registration[] = [
+  area,
   bar,
   legend,
   line,

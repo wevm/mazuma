@@ -1,0 +1,1 @@
+{"data": [{"name": "a", "v": null, "w": 1}], "marks": [{"type": "line", "x": "name", "y": ["w"]}, {"type": "bar", "x": "name", "y": "v"}, {"type": "area", "x": "name", "y1": "v", "y2": "w"}]}

@@ -1,6 +1,6 @@
 # Sanguine in TypeScript
 
-Draws bars and lines on a server and in a browser. A bar chart with a tooltip and with keys adds 5,108 bytes to an app, with gzip at level 9.
+Draws bars, lines, and areas on a server and in a browser. A bar chart with a tooltip and with keys adds 5,108 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet.
@@ -131,6 +131,7 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 |---|---|---|---|
 | `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
 | `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
+| `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,258 |
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
 | `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |
 | `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,320 |
