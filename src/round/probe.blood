@@ -127,6 +127,10 @@ priv fn polar_stops(
     let shapes = item_places(plan, scene)
     let width = plan.series.len()
     let corners = Vec.filled<u64>(width * plan.entry_spans.len(), 0)
+    // A label of a stack writes its sum, and a tooltip writes each value with its own digits.
+    let digits = [
+        sanguine.layout.count_places(plan, m, true) for m in 0..plan.entry_spans.len()
+    ]
     for i in 0..plan.entries.len() {
         let entry = plan.entries[i]
         let .Some(value) = entry.value else { continue }
@@ -135,7 +139,7 @@ priv fn polar_stops(
         corners[entry.mark * width + entry.series] += 1
         let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
         let format = sanguine.layout.read_format(chart.base, plan, entry.mark)?
-        let places = plan.places[entry.mark].decimals
+        let places = digits[entry.mark]
         let at = match scene.items[item] {
             .Plain(.Dot(dot)) => dot.center,
             .Plain(.Path(path)) => corner_of(path.segments, corner),

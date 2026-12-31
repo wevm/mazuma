@@ -432,3 +432,15 @@ test "a circle of one degree draws, also when its ends differ by a bit less" {
     let mark = "{\"type\":\"arc\",\"value\":\"v\",${ends}}"
     std.r#test.assert_eq("refusal", sanguine.testing.round.refusal("[{\"v\":1}]", mark), "")
 }
+
+test "a tooltip has the digits of each part of a stack around a circle" {
+    let data = r#"[{"n":"a","k":"p","v":0.69},{"n":"a","k":"q","v":0.01}]"#
+    let mark = r#"{"type":"bar","x":"n","y":"v","fill":"k"}"#
+    let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${mark}]}"
+    let scene = explore(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    assert scene.base.probe.is_some()
+    let .Some(probe) = scene.base.probe else { return }
+    let texts = [reading.text.clone() for reading in probe.stops[0].readings]
+    assert texts.contains("0.69")
+    assert texts.contains("0.01")
+}

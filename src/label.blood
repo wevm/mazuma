@@ -49,7 +49,7 @@ priv fn label_value(entry: Entry, is_own: bool) -> f64 {
 }
 
 /// Returns the largest count of decimals among the labels of a mark.
-priv fn count_places(plan: Plan, m: u64, is_own: bool) -> u64 {
+pub fn count_places(plan: Plan, m: u64, is_own: bool) -> u64 {
     let most: u64 = 0
     for i in plan.entry_spans[m].0..plan.entry_spans[m].1 {
         let entry = plan.entries[i]
