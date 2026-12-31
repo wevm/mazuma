@@ -1,0 +1,143 @@
+/// The pixels of a picture, and how a color covers them.
+namespace sanguine.image
+
+/// Pixels as `0xAABBGGRR`. The three colors are already multiplied by the opacity.
+pub struct Canvas { pub width: u64, pub height: u64, pub pixels: Vec<u32> }
+
+pub fn Canvas.new(width: u64, height: u64) -> Canvas {
+    assert width > 0
+    assert height > 0
+    Canvas { width, height, pixels: Vec.filled<u32>(width * height, 0) }
+}
+
+/// A color from 0 to 255 for each channel, and an opacity from 0 to 1.
+@derive(Copy)
+pub struct Ink { pub red: f64, pub green: f64, pub blue: f64, pub alpha: f64 }
+
+/// Returns the color of a paint for light or dark surroundings.
+pub fn ink_of(paint: sanguine.theme.Paint, is_dark: bool) -> Ink {
+    let color = if is_dark { paint.dark } else { paint.light }
+    let alpha = if is_dark { paint.dark_opacity } else { paint.light_opacity }
+    assert color <= 0xFFFFFF
+    assert alpha >= 0.0
+    Ink {
+        red: (color >> 16).to_f64(), green: (color >> 8 & 255).to_f64(),
+        blue: (color & 255).to_f64(), alpha: std.f64.min(alpha, 1.0),
+    }
+}
+
+/// What a color adds to a pixel, and the share of the pixel that stays. One is 65,536.
+@derive(Copy)
+priv struct Mix { red: u32, green: u32, blue: u32, alpha: u32, rest: u32 }
+
+priv const ONE: f64 = 65_536.0
+
+/// Prepares a color for one cover, from 0 to `LEVELS`.
+priv fn Ink.mix(ink: Ink, cover: u32) -> Mix {
+    assert cover <= LEVELS
+    let share = ink.alpha * cover.to_f64() / LEVELS.to_f64()
+    let part = (share * ONE + 0.5).to_u32()
+    Mix {
+        red: (ink.red * share * ONE + 0.5).to_u32(), green: (ink.green * share * ONE + 0.5).to_u32(),
+        blue: (ink.blue * share * ONE + 0.5).to_u32(), alpha: part * 255, rest: 65_536 - part,
+    }
+}
+
+/// Lays a color over a pixel. The colors mix as browsers mix them, without a change of their gamma.
+@inline
+@overflow(wrap)
+priv fn Mix.over(m: Mix, pixel: u32) -> u32 {
+    let half: u32 = 32_768
+    let red = (pixel & 255) * m.rest + m.red + half >> 16
+    let green = (pixel >> 8 & 255) * m.rest + m.green + half >> 16
+    let blue = (pixel >> 16 & 255) * m.rest + m.blue + half >> 16
+    let alpha = (pixel >> 24) * m.rest + m.alpha + half >> 16
+    alpha << 24 | blue << 16 | green << 8 | red
+}
+
+/// The color of each pixel of a shape.
+pub enum Shade { Flat(Ink), Ramp(Ramp), Tile(Canvas) }
+
+/// A gradient. The place of a pixel between the first stop and the last one is
+/// `x * across + y * down + start`.
+pub struct Ramp {
+    pub stops: Vec<(f64, Ink)>
+    pub across: f64
+    pub down: f64
+    pub start: f64
+}
+
+priv fn Ramp.at(ramp: Ramp, x: u64, y: u64) -> Ink {
+    let place = (x.to_f64() + 0.5) * ramp.across + (y.to_f64() + 0.5) * ramp.down + ramp.start
+    let count = ramp.stops.len()
+    assert count > 0
+    let after: u64 = 0
+    while after < count && ramp.stops[after].0 <= place { after += 1 }
+    if after == 0 { return ramp.stops[0].1 }
+    let from = ramp.stops[after - 1]
+    if after == count { return from.1 }
+    let to = ramp.stops[after]
+    let share = (place - from.0) / (to.0 - from.0)
+    Ink {
+        red: from.1.red + (to.1.red - from.1.red) * share,
+        green: from.1.green + (to.1.green - from.1.green) * share,
+        blue: from.1.blue + (to.1.blue - from.1.blue) * share,
+        alpha: from.1.alpha + (to.1.alpha - from.1.alpha) * share,
+    }
+}
+
+/// Lays a shade over a part of one row. `cover` holds the share of each pixel.
+pub fn Canvas.paint_row(
+    mut canvas: Canvas, y: u64, first: u64, end: u64, cover: [u8], shade: Shade,
+) {
+    assert end <= canvas.width
+    assert y < canvas.height
+    if first >= end { return }
+    let at = y * canvas.width
+    let row = canvas.pixels.items.slice_mut(at + first, at + end)
+    let part = cover[first..end]
+    match shade {
+        .Flat(ink) => { paint_flat(mut row, part, ink) }
+        .Ramp(ramp) => {
+            // A gradient from top to bottom has one color in each row.
+            if ramp.across == 0.0 { return paint_flat(mut row, part, ramp.at(first, y)) }
+            for i in 0..part.len {
+                let level = part[i].to_u32()
+                if level > 0 { row[i] = ramp.at(first + i, y).mix(level).over(row[i]) }
+            }
+        }
+        .Tile(tile) => {
+            let from = y % tile.height * tile.width
+            for i in 0..part.len {
+                let level = part[i].to_u32()
+                if level == 0 { continue }
+                let pixel = tile.pixels[from + (first + i) % tile.width]
+                row[i] = mix_pixel(pixel, level).over(row[i])
+            }
+        }
+    }
+}
+
+/// Lays one color over a row. Most pixels have the cover of the pixel before them.
+priv fn paint_flat(mut row: [u32], cover: [u8], ink: Ink) {
+    assert row.len == cover.len
+    let last: u32 = 0
+    let mix = ink.mix(0)
+    for i in 0..cover.len {
+        let level = cover[i].to_u32()
+        if level == 0 { continue }
+        if level != last { mix = ink.mix(level); last = level }
+        row[i] = mix.over(row[i])
+    }
+}
+
+/// Prepares a pixel of a tile for one cover.
+priv fn mix_pixel(pixel: u32, cover: u32) -> Mix {
+    assert cover <= LEVELS
+    let share = (cover.to_f64() / LEVELS.to_f64() * ONE + 0.5).to_u32()
+    let alpha = (pixel >> 24) * share
+    Mix {
+        red: (pixel & 255) * share, green: (pixel >> 8 & 255) * share,
+        blue: (pixel >> 16 & 255) * share, alpha, rest: 65_536 - (alpha + 127) / 255,
+    }
+}

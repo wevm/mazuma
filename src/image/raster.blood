@@ -1,0 +1,198 @@
+/// The share of each pixel that a shape covers.
+namespace sanguine.image
+
+/// The number of steps between an empty pixel and a full one.
+pub const LEVELS: u32 = 255
+
+/// The cells of one row that hold a change. An empty row has `first` above `last`.
+@derive(Copy)
+priv struct Span { first: u32, last: u32 }
+
+priv const EMPTY: Span = Span { first: 4_294_967_295, last: 0 }
+
+/// Adds up the edges of a shape. Each cell holds the change of the cover from the pixel before it,
+/// so one pass from left to right returns the exact area. The method comes from Raph Levien,
+/// "Inside the fastest font renderer in the world", 2016.
+///
+/// A place that two parts of a shape cover counts once, when both parts turn the same way.
+pub struct Raster {
+    priv width: u64
+    priv height: u64
+    priv cells: Vec<f32>
+    priv spans: Vec<Span>
+    /// The rows with an edge.
+    priv top: u64
+    priv end: u64
+    /// The steps that are left for the whole picture.
+    priv budget: u64
+}
+
+/// `budget` limits the cells that all shapes together can touch.
+pub fn Raster.new(width: u64, height: u64, budget: u64) -> Raster {
+    assert width > 0
+    assert height > 0
+    // A line can end on the right edge, and it then writes two cells behind the last pixel.
+    let stride = width + 2
+    Raster {
+        width, height, cells: Vec.filled<f32>(stride * height, 0.0),
+        spans: Vec.filled<Span>(height, EMPTY), top: height, end: 0, budget,
+    }
+}
+
+/// Returns whether the picture took more work than its budget.
+pub fn Raster.is_spent(r: Raster) -> bool { r.budget == 0 }
+
+/// Adds the edge of a shape from one point to another.
+pub fn Raster.edge(mut r: Raster, a: sanguine.curve.Point, b: sanguine.curve.Point) {
+    if a.y == b.y { return }
+    let right = r.width.to_f64()
+    // The part beside the picture moves to its side, because it still changes the pixels after it.
+    let low = std.f64.min(a.x, b.x)
+    let high = std.f64.max(a.x, b.x)
+    if low >= 0.0 && high <= right { return r.add(a, b) }
+    if high <= 0.0 { return r.add(.{ x: 0.0, y: a.y }, .{ x: 0.0, y: b.y }) }
+    if low >= right { return r.add(.{ x: right, y: a.y }, .{ x: right, y: b.y }) }
+    let from = a
+    let cuts: [f64; 2] = if a.x < b.x { [0.0, right] } else { [right, 0.0] }
+    for cut in cuts {
+        let share = (cut - a.x) / (b.x - a.x)
+        if share <= 0.0 || share >= 1.0 { continue }
+        let to = sanguine.curve.Point { x: cut, y: a.y + (b.y - a.y) * share }
+        r.add(inside(from, right), inside(to, right))
+        from = to
+    }
+    r.add(inside(from, right), inside(b, right))
+}
+
+priv fn inside(point: sanguine.curve.Point, right: f64) -> sanguine.curve.Point {
+    .{ x: std.f64.clamp(point.x, 0.0, right), y: point.y }
+}
+
+/// Adds an edge between the two sides of the picture.
+priv fn Raster.add(mut r: Raster, a: sanguine.curve.Point, b: sanguine.curve.Point) {
+    let turn = if a.y < b.y { 1.0 } else { -1.0 }
+    let upper = if a.y < b.y { a } else { b }
+    let lower = if a.y < b.y { b } else { a }
+    if lower.y <= 0.0 || upper.y >= r.height.to_f64() || upper.y == lower.y { return }
+    let slope = (lower.x - upper.x) / (lower.y - upper.y)
+    let first = std.f64.max(upper.y, 0.0).floor().to_u64()
+    let end = std.f64.min(lower.y.ceil(), r.height.to_f64()).to_u64()
+    assert end <= r.height
+    assert first < end
+    r.top = std.num.min(r.top, first)
+    r.end = std.num.max(r.end, end)
+    let least = std.f64.min(a.x, b.x)
+    let most = std.f64.max(a.x, b.x)
+    for y in first..end {
+        let from = std.f64.max(y.to_f64(), upper.y)
+        let to = std.f64.min(y.to_f64() + 1.0, lower.y)
+        // A rounded product can pass the end of the edge by a tiny step.
+        let x0 = std.f64.clamp(upper.x + (from - upper.y) * slope, least, most)
+        let x1 = std.f64.clamp(upper.x + (to - upper.y) * slope, least, most)
+        let used = r.add_row(y, std.f64.min(x0, x1), std.f64.max(x0, x1), (to - from) * turn)
+        r.budget -= std.num.min(used, r.budget)
+    }
+}
+
+/// Spreads one row of an edge over its cells, and returns their number. `height` is the part of
+/// the row that the edge crosses, and it is negative for an edge that runs up.
+priv fn Raster.add_row(mut r: Raster, y: u64, left: f64, right: f64, height: f64) -> u64 {
+    assert left <= right
+    assert left >= 0.0
+    let start = left.floor()
+    let first = start.to_u64()
+    let end = std.num.max(right.ceil().to_u64(), first + 1)
+    assert end <= r.width + 1
+    let at = y * (r.width + 2)
+    let span = r.spans[y]
+    r.spans[y] = Span {
+        first: std.num.min(span.first, first.to_u32()), last: std.num.max(span.last, end.to_u32()),
+    }
+    let cells = r.cells.items.slice_mut(at + first, at + end + 1)
+    if end == first + 1 {
+        let share = (left + right) / 2.0 - start
+        cells[0] += (height * (1.0 - share)).to_f32()
+        cells[1] += (height * share).to_f32()
+        return 1
+    }
+    // The cover before each cell is the integral of a ramp from `left` to `right`.
+    let step = 1.0 / (right - left)
+    let known = 0.0
+    let last = end - first
+    let before = 0.0
+    for i in 0..last {
+        let reach = std.f64.min(start + i.to_f64() + 1.0, right) - left
+        // The area of the pixel to the right of the edge.
+        let ramp = reach * reach * step / 2.0
+        let area = ramp - before
+        if i + 1 == last { area += start + last.to_f64() - right }
+        cells[i] += (height * (area - known)).to_f32()
+        known = area
+        before = ramp
+    }
+    cells[last] += (height * (1.0 - known)).to_f32()
+    last
+}
+
+/// Adds every contour of an outline. An open contour closes with a straight line.
+pub fn Raster.fill(mut r: Raster, outline: Outline) {
+    for contour in outline.contours {
+        assert contour.first < contour.end
+        let from = outline.points[contour.end - 1]
+        for i in contour.first..contour.end {
+            r.edge(from, outline.points[i])
+            from = outline.points[i]
+        }
+    }
+}
+
+/// Adds a polygon that covers its place, whatever its direction is.
+pub fn Raster.patch(mut r: Raster, points: [sanguine.curve.Point]) {
+    assert points.len >= 3
+    let area = 0.0
+    let from = points[points.len - 1]
+    for to in points {
+        area += from.x * to.y - to.x * from.y
+        from = to
+    }
+    for to in points {
+        if area >= 0.0 { r.edge(from, to) } else { r.edge(to, from) }
+        from = to
+    }
+}
+
+/// Returns the rows of the shape, from the first one to the one after the last.
+pub fn Raster.rows(r: Raster) -> (u64, u64) {
+    if r.top >= r.end { (0, 0) } else { (r.top, r.end) }
+}
+
+/// Starts the next shape. Each row of the last one is empty again after `take_row`.
+pub fn Raster.reset(mut r: Raster) {
+    r.top = r.height
+    r.end = 0
+}
+
+/// Writes the cover of one row to `cover`, from 0 to `LEVELS`, and clears the row. It returns the
+/// first pixel and the one after the last.
+@overflow(wrap)
+pub fn Raster.take_row(mut r: Raster, y: u64, mut cover: Vec<u8>) -> (u64, u64) {
+    assert cover.len() == r.width
+    let span = r.spans[y]
+    if span.first > span.last { return (0, 0) }
+    r.spans[y] = EMPTY
+    let first = span.first.to_u64()
+    let end = std.num.min(span.last.to_u64() + 1, r.width)
+    let at = y * (r.width + 2)
+    let cells = r.cells.items.slice_mut(at, at + r.width + 2)
+    let most = LEVELS.to_f32()
+    let sum = 0.0f32
+    for x in first..end {
+        sum += cells[x]
+        cells[x] = 0.0
+        cover[x] = (std.f32.min(sum.abs(), 1.0) * most + 0.5).to_u8()
+    }
+    for x in end..span.last.to_u64() + 1 { cells[x] = 0.0 }
+    let used = end - std.num.min(first, end)
+    r.budget -= std.num.min(used, r.budget)
+    if first >= end { (0, 0) } else { (first, end) }
+}

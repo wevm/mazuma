@@ -1,0 +1,32 @@
+/// Pictures of charts, for places that show no SVG.
+namespace sanguine.image
+
+@derive(Copy, Eq)
+pub enum Format { Png }
+
+@derive(Copy)
+pub struct Options {
+    pub format: Format = Format.Png
+    pub appearance: Appearance = Appearance.Light
+    /// The pixels of the picture for each pixel of the chart.
+    pub scale: f64 = 2.0
+}
+
+/// The scales that a picture can have.
+pub const SCALE_MIN: f64 = 0.5
+pub const SCALE_MAX: f64 = 4.0
+
+/// Writes a drawing as a picture. The letters are always those of Inter, because a picture brings
+/// no font of its reader. A character outside the font becomes an empty box.
+pub fn write(
+    drawing: sanguine.theme.Drawing, options: Options,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let scale = options.scale
+    if !(scale >= SCALE_MIN && scale <= SCALE_MAX) {
+        fail sanguine.Error { path: "", message: "the scale of a picture is 0.5 to 4" }
+    }
+    let canvas = paint(drawing, scale, options.appearance)?
+    let out = match options.format { .Png => write_png(canvas) }
+    assert !out.is_empty()
+    out
+}

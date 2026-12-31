@@ -1,0 +1,34 @@
+namespace sanguine.image
+
+/// Reads the two sides from the header of a PNG.
+priv fn sides(png: [u8]) -> (u64, u64) {
+    let reader = std.bytes.Reader.new(png)
+    let _ = reader.skip(16)
+    ((reader.u32_be() ?? 0).to_u64(), (reader.u32_be() ?? 0).to_u64())
+}
+
+test "random charts become pictures of their own size, and draw the same bytes twice" {
+    for seed in 0..8 {
+        let random = std.rand.seeded(seed)
+        let case = sanguine.testing.random_chart(mut random)?
+        let .Ok(scene) = try sanguine.layout.arrange(case.chart, case.theme) else { continue }
+        let drawing = case.theme.draw(scene)
+        for appearance in [Appearance.Light, Appearance.Dark] {
+            let options = Options { appearance, scale: random.range_f64(0.5, 1.0) }
+            let first = write(drawing, options)?
+            assert std.bytes.cmp(first, write(drawing, options)?) == .Equal
+            let size = sides(first)
+            assert (size.0.to_f64() - drawing.width * options.scale).abs() < 1.0
+            assert (size.1.to_f64() - drawing.height * options.scale).abs() < 1.0
+        }
+    }
+}
+
+test "a picture refuses a scale that it cannot draw" {
+    let chart = sanguine.testing.long_chart(10)?
+    let theme = sanguine.theme.Theme.preset()
+    let drawing = theme.draw(sanguine.layout.arrange(chart, theme)?)
+    for scale in [0.0f64, 0.4, 4.1, std.f64.NAN, std.f64.INFINITY] {
+        assert (try write(drawing, .{ scale })) is .Err(_)
+    }
+}

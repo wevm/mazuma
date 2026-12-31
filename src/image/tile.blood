@@ -1,0 +1,210 @@
+/// Patterns: one tile as pixels, and the outline of its SVG path.
+namespace sanguine.image
+
+/// The most numbers of one path. A pattern is small, and its path comes from the author.
+priv const NUMBERS_MAX: u64 = 20_000
+
+/// Reads the commands and the numbers of a path. See https://www.w3.org/TR/SVG2/paths.html.
+@derive(Copy)
+priv struct Scan { at: u64, is_valid: bool }
+
+priv fn is_space(byte: u8) -> bool { byte == ' ' || byte == ',' }
+
+priv fn Scan.skip(mut s: Scan, path: str) {
+    while s.at < path.len() && is_space(path.byte(s.at)) { s.at += 1 }
+    assert s.at <= path.len()
+}
+
+/// Reads a number. A second point or a sign starts the next one, as in `1.5.5-2`.
+priv fn Scan.number(mut s: Scan, path: str) -> f64 {
+    s.skip(path)
+    let start = s.at
+    if s.at < path.len() && path.byte(s.at) == '-' { s.at += 1 }
+    let has_point = false
+    while s.at < path.len() {
+        let byte = path.byte(s.at)
+        if byte == '.' && !has_point { has_point = true } else if byte < '0' || byte > '9' { break }
+        s.at += 1
+    }
+    let .Some(value) = sanguine.number.parse(path[start..s.at]) else {
+        s.is_valid = false
+        return 0.0
+    }
+    std.f64.clamp(value, -1e6, 1e6)
+}
+
+/// Reads one digit that is 0 or 1. The next number can follow without a space.
+priv fn Scan.flag(mut s: Scan, path: str) -> bool {
+    s.skip(path)
+    if s.at >= path.len() || path.byte(s.at) != '0' && path.byte(s.at) != '1' {
+        s.is_valid = false
+        return false
+    }
+    s.at += 1
+    path.byte(s.at - 1) == '1'
+}
+
+/// The points that the next command can start from.
+@derive(Copy)
+priv struct Pencil {
+    /// The start of the contour.
+    first: sanguine.curve.Point
+    at: sanguine.curve.Point
+    /// The last control point, for a command that mirrors it.
+    control: sanguine.curve.Point
+    /// The command that wrote the control point: `c`, `q`, or another one.
+    kind: u8
+}
+
+/// Returns the outline of a path. As in a browser, a mistake ends it, and the part before stays.
+priv fn trace_path(path: str, scale: Scale) -> Outline {
+    let origin = sanguine.curve.Point { x: 0.0, y: 0.0 }
+    let pencil = Pencil { first: origin, at: origin, control: origin, kind: 'm' }
+    let scan = Scan { at: 0, is_valid: true }
+    let outline = Outline {}
+    let command: u8 = 'M'
+    for _ in 0..NUMBERS_MAX {
+        scan.skip(path)
+        if scan.at >= path.len() { break }
+        let byte = path.byte(scan.at)
+        let is_letter = byte >= 'A'
+        if is_letter { command = byte; scan.at += 1 }
+        // More numbers after a start are lines. No number can follow the end of a contour.
+        else if command == 'M' { command = 'L' }
+        else if command == 'm' { command = 'l' }
+        else if command | 32 == 'z' { break }
+        if !push_command(path, command, scale, mut scan, mut pencil, mut outline) { break }
+    }
+    outline
+}
+
+/// Adds one command, and returns whether its numbers are complete.
+priv fn push_command(
+    path: str, command: u8, scale: Scale, mut scan: Scan, mut pencil: Pencil, mut outline: Outline,
+) -> bool {
+    let kind = command | 32
+    let base = if command == kind { pencil.at } else { sanguine.curve.Point { x: 0.0, y: 0.0 } }
+    if kind == 'z' {
+        outline.close()
+        pencil.at = pencil.first
+        pencil.kind = kind
+        // The next line starts a contour at the same place.
+        return true
+    }
+    if kind == 'a' { return push_arc(path, base, scale, mut scan, mut pencil, mut outline) }
+    let to = pencil.at
+    let a = pencil.at
+    let b = pencil.at
+    let mirror = sanguine.curve.Point {
+        x: pencil.at.x * 2.0 - pencil.control.x, y: pencil.at.y * 2.0 - pencil.control.y,
+    }
+    if kind == 's' && pencil.kind == 'c' || kind == 't' && pencil.kind == 'q' { a = mirror }
+    if kind == 'c' || kind == 'q' { a = scan.point(path, base) }
+    if kind == 'c' || kind == 's' { b = scan.point(path, base) }
+    match kind {
+        'h' => { to.x = base.x + scan.number(path) }
+        'v' => { to.y = base.y + scan.number(path) }
+        _ => { to = scan.point(path, base) }
+    }
+    if !scan.is_valid { return false }
+    if kind == 'm' {
+        outline.move_to(scale.point(to))
+        pencil = .{ first: to, at: to, control: to, kind }
+        return true
+    }
+    if pencil.kind == 'z' { outline.move_to(scale.point(pencil.at)) }
+    let is_cubic = kind == 'c' || kind == 's'
+    let is_quadratic = kind == 'q' || kind == 't'
+    if is_cubic { outline.cubic_to(scale.point(a), scale.point(b), scale.point(to)) }
+    else if is_quadratic { outline.quadratic_to(scale.point(a), scale.point(to)) }
+    else { outline.line_to(scale.point(to)) }
+    pencil.control = if is_cubic { b } else { a }
+    pencil.kind = if is_cubic { 'c' } else if is_quadratic { 'q' } else { kind }
+    pencil.at = to
+    true
+}
+
+priv fn Scan.point(
+    mut s: Scan, path: str, base: sanguine.curve.Point,
+) -> sanguine.curve.Point {
+    let x = base.x + s.number(path)
+    .{ x, y: base.y + s.number(path) }
+}
+
+/// Adds an arc between two points. See appendix B.2.4 of SVG 2 for the center.
+priv fn push_arc(
+    path: str, base: sanguine.curve.Point, scale: Scale, mut scan: Scan, mut pencil: Pencil,
+    mut outline: Outline,
+) -> bool {
+    let rx = scan.number(path).abs()
+    let ry = scan.number(path).abs()
+    let turn = scan.number(path) * std.f64.PI / 180.0
+    let is_large = scan.flag(path)
+    let is_clockwise = scan.flag(path)
+    let to = scan.point(path, base)
+    if !scan.is_valid { return false }
+    let from = pencil.at
+    if pencil.kind == 'z' { outline.move_to(scale.point(from)) }
+    pencil.at = to
+    pencil.kind = 'a'
+    if from == to { return true }
+    if rx == 0.0 || ry == 0.0 { outline.line_to(scale.point(to)); return true }
+    let cos = turn.cos()
+    let sin = turn.sin()
+    // The half of the chord, in the axes of the ellipse.
+    let x = (cos * (from.x - to.x) + sin * (from.y - to.y)) / 2.0
+    let y = (cos * (from.y - to.y) - sin * (from.x - to.x)) / 2.0
+    let reach = x * x / (rx * rx) + y * y / (ry * ry)
+    assert reach > 0.0
+    // An ellipse that does not reach both points grows.
+    if reach > 1.0 { rx *= reach.sqrt(); ry *= reach.sqrt(); reach = 1.0 }
+    let side = if is_large == is_clockwise { -1.0 } else { 1.0 }
+    let rate = side * ((1.0 - reach) / reach).sqrt()
+    let cx = rate * rx * y / ry
+    let cy = -rate * ry * x / rx
+    let start = std.f64.atan2((y - cy) / ry, (x - cx) / rx)
+    let sweep = std.f64.atan2((-y - cy) / ry, (-x - cx) / rx) - start
+    if is_clockwise && sweep < 0.0 { sweep += std.f64.TAU }
+    if !is_clockwise && sweep > 0.0 { sweep -= std.f64.TAU }
+    let middle = sanguine.curve.Point {
+        x: cos * cx - sin * cy + (from.x + to.x) / 2.0,
+        y: sin * cx + cos * cy + (from.y + to.y) / 2.0,
+    }
+    let part = Outline {}
+    let zero = sanguine.curve.Point { x: 0.0, y: 0.0 }
+    part.move_to(zero)
+    let k = scale.factor
+    part.arc(zero, .{ x: rx * k, y: ry * k }, start, sweep)
+    for i in 1..part.points.len() {
+        let point = part.points[i]
+        outline.line_to(.{
+            x: middle.x * k + cos * point.x - sin * point.y,
+            y: middle.y * k + sin * point.x + cos * point.y,
+        })
+    }
+    true
+}
+
+/// Draws one tile. Its sides are whole pixels, so the tiles meet without a seam.
+pub fn draw_tile(
+    pattern: sanguine.paint.Pattern, ink: Ink, ground: Ink, scale: Scale,
+) -> Canvas {
+    assert pattern.size > 0.0
+    let side = std.f64.max((pattern.size * scale.factor).round(), 1.0)
+    let count = side.to_u64()
+    let canvas = Canvas.new(count, count)
+    let raster = Raster.new(count, count, std.u64.MAX)
+    let cover = Vec.filled<u8>(count, LEVELS.to_u8())
+    for y in 0..count { canvas.paint_row(y, 0, count, cover, .Flat(ground)) }
+    let own = Scale { factor: side / pattern.size }
+    let outline = trace_path(pattern.path, own)
+    if pattern.line is .Some(width) {
+        raster.stroke(outline, .{ width: width * own.factor })
+    } else { raster.fill(outline) }
+    let rows = raster.rows()
+    for y in rows.0..rows.1 {
+        let span = raster.take_row(y, mut cover)
+        canvas.paint_row(y, span.0, span.1, cover, .Flat(ink))
+    }
+    canvas
+}

@@ -1,0 +1,167 @@
+/// The area of a line with a width.
+namespace sanguine.image
+
+/// What fills the outer side of a bend.
+@derive(Copy, Eq)
+pub enum Join { Miter, Round }
+
+/// The form of a line, in pixels of the picture.
+@derive(Copy)
+pub struct Stroke {
+    pub width: f64
+    pub join: Join = Join.Miter
+    pub is_round: bool = false
+    pub dash: Option<(f64, f64)> = .None
+}
+
+/// A longer corner becomes flat, as in SVG.
+priv const MITER_MAX: f64 = 4.0
+
+/// Adds the area of a line. Each straight part is a box, and a wedge fills the outer side of each
+/// bend. Two neighbors share an edge, so their sum has no seam.
+pub fn Raster.stroke(mut r: Raster, outline: Outline, stroke: Stroke) {
+    assert stroke.width >= 0.0
+    if stroke.width == 0.0 { return }
+    for contour in outline.contours {
+        assert contour.first < contour.end
+        let points = outline.points[contour.first..contour.end]
+        if points.len < 2 { continue }
+        if stroke.dash is .Some(dash) && dash.1 > 0.0 {
+            r.dash(points, contour.is_closed, stroke, dash)
+        } else {
+            r.follow(points, contour.is_closed, stroke)
+        }
+    }
+}
+
+/// Adds the area around straight parts that follow each other.
+priv fn Raster.follow(
+    mut r: Raster, points: [sanguine.curve.Point], is_closed: bool, stroke: Stroke,
+) {
+    let half = stroke.width / 2.0
+    let count = points.len
+    // The last point of a closed line can repeat the first one.
+    if is_closed && count > 1 && points[count - 1] == points[0] { count -= 1 }
+    if count < 2 { return }
+    let start = way(points[0], points[1], half)
+    let last = start
+    let parts = if is_closed { count } else { count - 1 }
+    for i in 0..parts {
+        let from = points[i]
+        let to = points[(i + 1) % count]
+        let side = way(from, to, half)
+        if i > 0 { r.join(from, last, side, stroke) }
+        r.patch([
+            shift(from, side, 1.0), shift(to, side, 1.0), shift(to, side, -1.0),
+            shift(from, side, -1.0),
+        ])
+        last = side
+    }
+    if is_closed { r.join(points[0], last, start, stroke); return }
+    if !stroke.is_round { return }
+    r.cap(points[0], start, -1.0)
+    r.cap(points[count - 1], last, 1.0)
+}
+
+/// The step from the middle of a line to its left side.
+@derive(Copy)
+priv struct Side { x: f64, y: f64 }
+
+priv fn way(from: sanguine.curve.Point, to: sanguine.curve.Point, half: f64) -> Side {
+    let dx = to.x - from.x
+    let dy = to.y - from.y
+    let length = std.f64.hypot(dx, dy)
+    assert length > 0.0
+    Side { x: dy / length * half, y: -dx / length * half }
+}
+
+priv fn shift(point: sanguine.curve.Point, side: Side, share: f64) -> sanguine.curve.Point {
+    .{ x: point.x + side.x * share, y: point.y + side.y * share }
+}
+
+/// Fills the outer side of a bend.
+priv fn Raster.join(
+    mut r: Raster, at: sanguine.curve.Point, before: Side, after: Side, stroke: Stroke,
+) {
+    let square = before.x * before.x + before.y * before.y
+    assert square > 0.0
+    let turn = (before.x * after.y - before.y * after.x) / square
+    let along = (before.x * after.x + before.y * after.y) / square
+    if turn.abs() < 1e-9 && along > 0.0 { return }
+    // A bend to the right leaves the gap on the left side.
+    let share = if turn > 0.0 { 1.0 } else { -1.0 }
+    let a = shift(at, before, share)
+    let b = shift(at, after, share)
+    if stroke.join is .Round {
+        let start = std.f64.atan2(before.y * share, before.x * share)
+        return r.wedge(at, square.sqrt(), start, std.f64.atan2(turn, along))
+    }
+    // The length of a corner is one over the cosine of half of the bend.
+    let cosine = (std.f64.max(1.0 + along, 0.0) / 2.0).sqrt()
+    if cosine * MITER_MAX < 1.0 { return r.patch([at, a, b]) }
+    let reach = share / (1.0 + along)
+    let tip = sanguine.curve.Point {
+        x: at.x + (before.x + after.x) * reach, y: at.y + (before.y + after.y) * reach,
+    }
+    r.patch([at, a, tip, b])
+}
+
+/// Adds a half circle at the end of a line. `share` is -1 at the start.
+priv fn Raster.cap(mut r: Raster, at: sanguine.curve.Point, side: Side, share: f64) {
+    assert share.abs() == 1.0
+    let radius = std.f64.hypot(side.x, side.y)
+    r.wedge(at, radius, std.f64.atan2(side.y * share, side.x * share), std.f64.PI)
+}
+
+/// Adds a part of a circle.
+priv fn Raster.wedge(
+    mut r: Raster, at: sanguine.curve.Point, radius: f64, start: f64, sweep: f64,
+) {
+    assert radius > 0.0
+    let outline = Outline {}
+    outline.move_to(at)
+    outline.line_to(.{ x: at.x + radius * start.cos(), y: at.y + radius * start.sin() })
+    outline.arc(at, .{ x: radius, y: radius }, start, sweep)
+    if outline.points.len() >= 3 { r.patch(outline.points) }
+}
+
+/// Cuts a line into dashes. Each dash is a line of its own.
+priv fn Raster.dash(
+    mut r: Raster, points: [sanguine.curve.Point], is_closed: bool, stroke: Stroke,
+    dash: (f64, f64),
+) {
+    assert dash.0 >= 0.0
+    assert dash.1 > 0.0
+    let part: Vec<sanguine.curve.Point> = [points[0]]
+    let is_on = true
+    let left = dash.0
+    let count = points.len + if is_closed { 1 } else { 0 }
+    for i in 1..count {
+        let from = points[i - 1]
+        let to = points[i % points.len]
+        let length = std.f64.hypot(to.x - from.x, to.y - from.y)
+        let at = 0.0
+        while length - at > left && !r.is_spent() {
+            at += left
+            let cut = sanguine.curve.Point {
+                x: from.x + (to.x - from.x) * at / length,
+                y: from.y + (to.y - from.y) * at / length,
+            }
+            if is_on { push_apart(mut part, cut); r.follow(part, false, stroke) }
+            part.clear()
+            part.push(cut)
+            is_on = !is_on
+            left = if is_on { dash.0 } else { dash.1 }
+            r.budget -= std.num.min(1, r.budget)
+        }
+        left -= length - at
+        if is_on { push_apart(mut part, to) }
+    }
+    if is_on { r.follow(part, false, stroke) }
+}
+
+/// Adds a point that differs from the last one. A part without a length has no direction.
+priv fn push_apart(mut part: Vec<sanguine.curve.Point>, point: sanguine.curve.Point) {
+    let count = part.len()
+    if count == 0 || part[count - 1] != point { part.push(point) }
+}

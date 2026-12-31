@@ -5,6 +5,7 @@ Package {
     caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
+        Dep { name: "sanguine.image", source: .Path { path: "../image" }, caps: [] }
         Dep { name: "sanguine.server", source: .Path { path: "../server" }, caps: [] }
         // Unreleased. This is a commit of wevm/incur#378. Use the release tag when it exists.
         Dep {

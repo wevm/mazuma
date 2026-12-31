@@ -56,19 +56,23 @@ pub struct Draw {
     pub theme: Option<str>
     /// Colors: auto follows the light or dark setting of the reader.
     pub appearance: Look = Look.Auto
-    /// File to write. Without it, the SVG is the output.
+    /// Pixels of a PNG for each pixel of the chart, from 0.5 to 4.
+    pub scale: f64 = 2.0
+    /// File to write: an SVG, or a PNG when its name ends in .png. Without it, the SVG is the
+    /// output.
     @incur.Commands(alias: "o") pub out: Option<str>
 }
 
 @derive(incur.Schema)
 pub struct Drawn {
-    /// Path of the SVG.
+    /// Path of the picture.
     pub out: str
     /// Size of the file in bytes.
     pub bytes: u64
 }
 
-/// Draws the input, and returns the SVG or the path of the file.
+/// Draws the input, and returns the SVG or the path of the file. The name of the file decides its
+/// format.
 priv fn draw(
     c: incur.Context, options: Draw,
 ) -> incur.Outcome needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
@@ -76,7 +80,9 @@ priv fn draw(
     if options.file is .None && std.os.args().contains("--mcp") {
         return c.error("FILE_REQUIRED", "over MCP, draw needs a file")
     }
-    let svg = try { render(options)? } catch {
+    let format: Option<sanguine.image.Format> = .None
+    if options.out is .Some(out) && out.ends_with(".png") { format = .Some(.Png) }
+    let picture = try { render(options, format)? } catch {
         sanguine.Error { path, message } => {
             let error = sanguine.Error { path, message }
             return c.error("INVALID_CHART", error.text())
@@ -86,23 +92,38 @@ priv fn draw(
             return c.error("INPUT_UNREADABLE", "cannot read ${name}")
         }
     }
-    assert !svg.is_empty()
-    let .Some(out) = options.out.clone() else { return c.ok(svg.to_str() ?? "") }
-    try { std.sys.Fs.write(out, svg.view_of().to_vec())? } catch {
+    assert !picture.is_empty()
+    let .Some(out) = options.out.clone() else { return c.ok(picture.to_str() ?? "") }
+    try { std.sys.Fs.write(out, picture.view_of().to_vec())? } catch {
         std.sys.IoError { .. } => { return c.error("OUTPUT_UNWRITABLE", "cannot write ${out}") }
     }
-    c.ok(Drawn { out, bytes: svg.len() })
+    c.ok(Drawn { out, bytes: picture.len() })
 }
 
+/// Draws the input as SVG, or as pixels in a format.
 priv fn render(
-    options: Draw,
+    options: Draw, format: Option<sanguine.image.Format>,
 ) -> std.bytes.Bytes needs { std.sys.Fs, std.sys.Stdio } fails { sanguine.Error, std.sys.IoError } {
-    let input = read_input(options)?
-    let appearance = match options.appearance {
-        .Auto => sanguine.svg.Appearance.Auto,
-        .Light => sanguine.svg.Appearance.Light,
-        .Dark => sanguine.svg.Appearance.Dark,
+    let drawing = arrange(options)?
+    if format is .Some(known) {
+        let appearance = if options.appearance is .Dark { sanguine.image.Appearance.Dark }
+            else { sanguine.image.Appearance.Light }
+        return sanguine.image.write(drawing, .{ format: known, appearance, scale: options.scale })?
     }
+    sanguine.svg.write(drawing, match options.appearance {
+        .Auto => .Auto,
+        .Light => .Light,
+        .Dark => .Dark,
+    })
+}
+
+/// Reads the input, and places and paints its chart.
+priv fn arrange(
+    options: Draw,
+) -> sanguine.theme.Drawing needs {
+    std.sys.Fs, std.sys.Stdio
+} fails { sanguine.Error, std.sys.IoError } {
+    let input = read_input(options)?
     if input.trim().starts_with("{") {
         if has_mark_options(options) {
             let marks = "--x, --y, --bar, --fill, or --number"
@@ -112,15 +133,15 @@ priv fn render(
         if sanguine.round.claims(value) {
             let round = sanguine.round.Chart.from_json(value)?
             let theme = frame_chart(options, mut round.base)?
-            return sanguine.round.draw(round, theme, appearance)?
+            return sanguine.round.draw_scene(theme, sanguine.round.arrange(round, theme)?)
         }
         let chart = sanguine.chart.Chart.from_json(value)?
         let theme = frame_chart(options, mut chart)?
-        return sanguine.draw(chart, theme, appearance)?
+        return theme.draw(sanguine.layout.arrange(chart, theme)?)
     }
     let chart = make_chart(options, input)?
     let theme = frame_chart(options, mut chart)?
-    sanguine.draw(chart, theme, appearance)?
+    theme.draw(sanguine.layout.arrange(chart, theme)?)
 }
 
 /// Puts the options around the marks on a chart, and returns its theme.

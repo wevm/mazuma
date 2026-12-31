@@ -1,0 +1,217 @@
+/// Shapes as straight lines between points, in pixels of the picture.
+namespace sanguine.image
+
+/// The largest distance between a curve and its straight lines, in pixels.
+priv const BEND: f64 = 0.04
+
+/// The most lines for one curve.
+priv const STEPS_MAX: f64 = 512.0
+
+/// A part of an outline without a jump.
+@derive(Copy)
+pub struct Contour { pub first: u64, pub end: u64, pub is_closed: bool }
+
+/// The size of a picture beside its drawing.
+@derive(Copy)
+pub struct Scale { pub factor: f64 }
+
+pub struct Outline {
+    pub points: Vec<sanguine.curve.Point> = []
+    pub contours: Vec<Contour> = []
+}
+
+/// Starts a new contour.
+pub fn Outline.move_to(mut outline: Outline, to: sanguine.curve.Point) {
+    assert to.x.is_finite()
+    assert to.y.is_finite()
+    let first = outline.points.len()
+    outline.points.push(to)
+    outline.contours.push(.{ first, end: first + 1, is_closed: false })
+}
+
+/// Adds a line. A second point at the same place adds nothing.
+pub fn Outline.line_to(mut outline: Outline, to: sanguine.curve.Point) {
+    assert to.x.is_finite()
+    assert to.y.is_finite()
+    let count = outline.contours.len()
+    assert count > 0
+    if outline.last() == to { return }
+    outline.points.push(to)
+    outline.contours[count - 1].end = outline.points.len()
+}
+
+pub fn Outline.close(mut outline: Outline) {
+    let count = outline.contours.len()
+    if count > 0 { outline.contours[count - 1].is_closed = true }
+}
+
+/// Returns the point where the next line starts.
+pub fn Outline.last(outline: Outline) -> sanguine.curve.Point {
+    let count = outline.points.len()
+    assert count > 0
+    outline.points[count - 1]
+}
+
+/// Adds a curve with two control points.
+pub fn Outline.cubic_to(
+    mut outline: Outline, a: sanguine.curve.Point, b: sanguine.curve.Point,
+    to: sanguine.curve.Point,
+) {
+    let from = outline.last()
+    let first = std.f64.hypot(from.x - 2.0 * a.x + b.x, from.y - 2.0 * a.y + b.y)
+    let second = std.f64.hypot(a.x - 2.0 * b.x + to.x, a.y - 2.0 * b.y + to.y)
+    // The distance to a chord is an eighth of the second derivative. See Sederberg, "Computer
+    // Aided Geometric Design", section 10.6.
+    let steps = count_steps(0.75 * std.f64.max(first, second))
+    for i in 1..steps {
+        let t = i.to_f64() / steps.to_f64()
+        let u = 1.0 - t
+        let w0 = u * u * u
+        let w1 = 3.0 * u * u * t
+        let w2 = 3.0 * u * t * t
+        let w3 = t * t * t
+        outline.line_to(.{
+            x: w0 * from.x + w1 * a.x + w2 * b.x + w3 * to.x,
+            y: w0 * from.y + w1 * a.y + w2 * b.y + w3 * to.y,
+        })
+    }
+    outline.line_to(to)
+}
+
+/// Adds a curve with one control point.
+pub fn Outline.quadratic_to(
+    mut outline: Outline, by: sanguine.curve.Point, to: sanguine.curve.Point,
+) {
+    let from = outline.last()
+    let bend = std.f64.hypot(from.x - 2.0 * by.x + to.x, from.y - 2.0 * by.y + to.y)
+    let steps = count_steps(0.25 * bend)
+    for i in 1..steps {
+        let t = i.to_f64() / steps.to_f64()
+        let u = 1.0 - t
+        outline.line_to(.{
+            x: u * u * from.x + 2.0 * u * t * by.x + t * t * to.x,
+            y: u * u * from.y + 2.0 * u * t * by.y + t * t * to.y,
+        })
+    }
+    outline.line_to(to)
+}
+
+/// Returns how many lines keep a curve within `BEND`.
+priv fn count_steps(bend: f64) -> u64 {
+    assert bend >= 0.0
+    let steps = std.f64.clamp((bend / BEND).sqrt().ceil(), 1.0, STEPS_MAX)
+    assert steps >= 1.0
+    steps.to_u64()
+}
+
+/// Adds a part of an ellipse around a center. The angles are in radians, clockwise.
+pub fn Outline.arc(
+    mut outline: Outline, center: sanguine.curve.Point, radius: sanguine.curve.Point, start: f64,
+    sweep: f64,
+) {
+    let far = std.f64.max(radius.x, radius.y)
+    assert far >= 0.0
+    let steps = std.f64.clamp((sweep.abs() * (far / BEND / 8.0).sqrt()).ceil(), 1.0, STEPS_MAX)
+    for i in 1..steps.to_u64() + 1 {
+        let angle = start + sweep * i.to_f64() / steps
+        outline.line_to(.{
+            x: center.x + radius.x * angle.cos(), y: center.y + radius.y * angle.sin(),
+        })
+    }
+}
+
+/// Returns a circle.
+pub fn circle(center: sanguine.curve.Point, radius: f64) -> Outline {
+    assert radius >= 0.0
+    let outline = Outline {}
+    outline.move_to(.{ x: center.x + radius, y: center.y })
+    outline.arc(center, .{ x: radius, y: radius }, 0.0, std.f64.TAU)
+    outline.close()
+    outline
+}
+
+/// The radii of the corners, clockwise from the top left.
+@derive(Copy)
+pub struct Corners { pub a: f64, pub b: f64, pub c: f64, pub d: f64 }
+
+/// Returns the box of a rectangle. It starts after its first corner, as SVG does.
+pub fn box(rect: sanguine.scene.Rect, corners: Corners) -> Outline {
+    assert rect.width >= 0.0
+    assert rect.height >= 0.0
+    let quarter = std.f64.HALF_PI
+    let right = rect.x + rect.width
+    let low = rect.y + rect.height
+    let outline = Outline {}
+    outline.move_to(.{ x: rect.x + corners.a, y: rect.y })
+    outline.line_to(.{ x: right - corners.b, y: rect.y })
+    outline.corner(.{ x: right - corners.b, y: rect.y + corners.b }, corners.b, -quarter)
+    outline.line_to(.{ x: right, y: low - corners.c })
+    outline.corner(.{ x: right - corners.c, y: low - corners.c }, corners.c, 0.0)
+    outline.line_to(.{ x: rect.x + corners.d, y: low })
+    outline.corner(.{ x: rect.x + corners.d, y: low - corners.d }, corners.d, quarter)
+    outline.line_to(.{ x: rect.x, y: rect.y + corners.a })
+    outline.corner(.{ x: rect.x + corners.a, y: rect.y + corners.a }, corners.a, quarter * 2.0)
+    outline.close()
+    outline
+}
+
+priv fn Outline.corner(
+    mut outline: Outline, center: sanguine.curve.Point, radius: f64, start: f64,
+) {
+    assert radius >= 0.0
+    if radius == 0.0 { return }
+    outline.arc(center, .{ x: radius, y: radius }, start, std.f64.HALF_PI)
+}
+
+/// Returns the outline of a path.
+pub fn trace(segments: [sanguine.curve.Segment], scale: Scale) -> Outline {
+    assert scale.factor > 0.0
+    let outline = Outline {}
+    for segment in segments {
+        match segment {
+            .Move(to) => { outline.move_to(scale.point(to)) }
+            .Line(to) => { outline.line_to(scale.point(to)) }
+            .Cubic { a, b, to } => {
+                outline.cubic_to(scale.point(a), scale.point(b), scale.point(to))
+            }
+            .Close => { outline.close() }
+        }
+    }
+    outline
+}
+
+pub fn Scale.point(scale: Scale, point: sanguine.curve.Point) -> sanguine.curve.Point {
+    .{ x: point.x * scale.factor, y: point.y * scale.factor }
+}
+
+pub fn Scale.rect(scale: Scale, rect: sanguine.scene.Rect) -> sanguine.scene.Rect {
+    let k = scale.factor
+    .{ x: rect.x * k, y: rect.y * k, width: rect.width * k, height: rect.height * k }
+}
+
+/// Returns the box around the points.
+pub fn Outline.bounds(outline: Outline) -> sanguine.scene.Rect {
+    if outline.points.is_empty() { return .{ x: 0.0, y: 0.0, width: 0.0, height: 0.0 } }
+    let left = std.f64.INFINITY
+    let right = std.f64.NEG_INFINITY
+    let top = std.f64.INFINITY
+    let low = std.f64.NEG_INFINITY
+    for point in outline.points {
+        left = std.f64.min(left, point.x)
+        right = std.f64.max(right, point.x)
+        top = std.f64.min(top, point.y)
+        low = std.f64.max(low, point.y)
+    }
+    assert left <= right
+    assert top <= low
+    .{ x: left, y: top, width: right - left, height: low - top }
+}
+
+/// Turns the points around the origin, and then moves the origin to a place.
+pub fn Outline.turn(mut outline: Outline, to: sanguine.curve.Point, angle: f64) {
+    let cos = angle.cos()
+    let sin = angle.sin()
+    for point in mut outline.points {
+        point = .{ x: to.x + point.x * cos - point.y * sin, y: to.y + point.x * sin + point.y * cos }
+    }
+}

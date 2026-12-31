@@ -1,0 +1,56 @@
+/// Pixels as a PNG file. See https://www.w3.org/TR/png-3.
+namespace sanguine.image
+
+priv const SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10]
+
+/// Writes a picture as PNG.
+pub fn write_png(canvas: Canvas) -> std.bytes.Bytes {
+    let count = canvas.width * canvas.height
+    assert canvas.pixels.len() == count
+    let is_opaque = true
+    for pixel in canvas.pixels { if pixel >> 24 != 255 { is_opaque = false } }
+    let raw = std.bytes.Bytes.with_capacity(count * 4 + canvas.height)
+    for y in 0..canvas.height {
+        raw.push_byte(0)
+        for x in 0..canvas.width {
+            let pixel = canvas.pixels[y * canvas.width + x]
+            if is_opaque {
+                for shift in [0u32, 8, 16] { raw.push_byte((pixel >> shift & 255).to_u8()) }
+            } else { raw.push_u32_le(straight(pixel)) }
+        }
+    }
+    let out = std.bytes.Bytes.new()
+    out.push_bytes(SIGNATURE)
+    let head = std.bytes.Bytes.new()
+    head.push_u32_be(canvas.width.to_u32())
+    head.push_u32_be(canvas.height.to_u32())
+    head.push_bytes([8, if is_opaque { 2 } else { 6 }, 0, 0, 0])
+    push_chunk(mut out, "IHDR", head)
+    push_chunk(mut out, "IDAT", std.compress.deflate.deflate_zlib_level(raw, 9))
+    push_chunk(mut out, "IEND", [])
+    out
+}
+
+/// Divides the colors of a pixel by its opacity.
+pub fn straight(pixel: u32) -> u32 {
+    let alpha = pixel >> 24
+    if alpha == 255 { return pixel }
+    if alpha == 0 { return 0 }
+    let total = alpha << 24
+    for shift in [0u32, 8, 16] {
+        let channel = ((pixel >> shift & 255) * 255 + alpha / 2) / alpha
+        total = total | std.num.min(channel, 255) << shift
+    }
+    total
+}
+
+priv fn push_chunk(mut out: std.bytes.Bytes, name: str, data: [u8]) {
+    assert name.len() == 4
+    assert data.len <= std.i32.MAX.to_u64()
+    out.push_u32_be(data.len.to_u32())
+    let start = out.len()
+    out.push_str(name)
+    out.push_bytes(data)
+    let sum = std.hash.crc32(out.view_range(start, out.len()))
+    out.push_u32_be(sum)
+}

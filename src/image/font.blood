@@ -1,0 +1,290 @@
+/// Text as outlines, in the letters of Inter.
+namespace sanguine.image
+
+/// The units of a width and of an outline in one em.
+priv const WIDTH_UNITS: f64 = 2048.0
+priv const OUTLINE_UNITS: f64 = 1024.0
+
+/// The place of semibold between regular and bold. The three weights of Inter lie on one line.
+priv const SEMIBOLD: f64 = 0.666
+
+/// The digits of a number in `letters.TEXT`. A number below `SHORT` has one of them.
+priv const BASE: u64 = 92
+priv const SHORT: u64 = 60
+
+/// The most lines and curves of one outline.
+priv const POINTS_MAX: u64 = 1024
+
+/// What decides the form of a letter.
+@derive(Copy)
+pub struct Face {
+    /// The height of an em in pixels of the picture.
+    pub size: f64
+    /// 0 is regular, and 1 is bold.
+    pub weight: f64
+    /// Whether every digit has the same width.
+    pub is_tabular: bool = false
+}
+
+pub fn weight_of(weight: sanguine.text.Weight) -> f64 {
+    match weight { .Regular => 0.0, .Semibold => SEMIBOLD, .Bold => 1.0 }
+}
+
+/// Reads numbers from the text of the font.
+@derive(Copy)
+priv struct Cursor { at: u64 }
+
+priv fn Cursor.digit(mut c: Cursor) -> u64 {
+    let byte = letters.TEXT[c.at / letters.ROW].byte(c.at % letters.ROW).to_u64()
+    assert byte >= 32
+    c.at += 1
+    // Three characters need an escape in a text of Blood, so the digits leave them out.
+    let digit = byte - 32
+    if byte > '"' { digit -= 1 }
+    if byte > '$' { digit -= 1 }
+    if byte > '\\' { digit -= 1 }
+    assert digit < BASE
+    digit
+}
+
+priv fn Cursor.count(mut c: Cursor) -> u64 {
+    let first = c.digit()
+    if first < SHORT { return first }
+    if first < BASE - 1 { return (first - SHORT) * BASE + c.digit() + SHORT }
+    let total = c.digit()
+    for _ in 0..2 { total = total * BASE + c.digit() }
+    total + SHORT
+}
+
+/// Reads a number with a sign in its lowest bit.
+priv fn Cursor.step(mut c: Cursor) -> f64 {
+    let value = c.count()
+    let half = ((value + 1) / 2).to_f64()
+    if value % 2 == 1 { -half } else { half }
+}
+
+/// Reads two weights of a number, and returns the one between them.
+priv fn Cursor.mix(mut c: Cursor, weight: f64) -> f64 {
+    let regular = c.step()
+    regular + c.step() * weight
+}
+
+/// Returns the place of a character, or `.None` for one that the font does not have.
+priv fn find(scalar: u32) -> Option<u64> {
+    let low: u64 = 0
+    let high = letters.CHARACTERS.len
+    // Each step halves the rest, so the loop ends after ten of them.
+    while low < high {
+        let middle = (low + high) / 2
+        if letters.CHARACTERS[middle].to_u32() < scalar { low = middle + 1 } else { high = middle }
+    }
+    if low == letters.CHARACTERS.len || letters.CHARACTERS[low].to_u32() != scalar { return .None }
+    .Some(low)
+}
+
+/// Returns whether the font has a character.
+pub fn has_letter(scalar: u32) -> bool { is_blank(scalar) || find(scalar).is_some() }
+
+/// A control character and a mark that joins another letter have no width.
+priv fn is_blank(scalar: u32) -> bool {
+    scalar < 32 || (scalar >= 0x7F && scalar < 0xA0) || (scalar >= 0x300 && scalar < 0x370)
+        || (scalar >= 0x200B && scalar < 0x2010) || (scalar >= 0xFE00 && scalar < 0xFE10)
+        || scalar == 0xFEFF
+}
+
+/// Returns the space that two letters add or remove between them, in em.
+priv fn space(left: u64, right: u64, weight: f64) -> f64 {
+    assert left < letters.LEFTS.len
+    assert right < letters.RIGHTS.len
+    let row = letters.LEFTS[left].to_u64()
+    let class = letters.RIGHTS[right].to_u64()
+    if row == 0 || class == 0 { return 0.0 }
+    let cursor = Cursor { at: letters.SPACES[row - 1].to_u64() }
+    let at: u64 = 0
+    for _ in 0..cursor.count() {
+        at += cursor.count() + 1
+        let value = letters.VALUES[cursor.count()]
+        if at > class { break }
+        if at < class { continue }
+        let regular = value.0.to_f64()
+        return (regular + (value.1.to_f64() - regular) * weight) / WIDTH_UNITS
+    }
+    0.0
+}
+
+/// A letter on a line.
+@derive(Copy)
+pub struct Placed {
+    /// The place in `letters.LETTERS`, or `.None` for a character without a letter.
+    priv letter: Option<u64>
+    /// The distance from the start of the line in pixels.
+    priv x: f64
+}
+
+/// Places the letters of a line, and returns the width of the line.
+pub fn place(line: str, face: Face) -> (Vec<Placed>, f64) {
+    assert face.size > 0.0
+    let placed: Vec<Placed> = []
+    let x = 0.0
+    let last: Option<u64> = .None
+    for scalar in line.chars() {
+        if is_blank(scalar) { continue }
+        let found = find(scalar)
+        let .Some(plain) = found else {
+            placed.push(.{ letter: .None, x })
+            x += missing_width(scalar, face.size)
+            last = .None
+            continue
+        }
+        let letter = plain
+        if face.is_tabular {
+            for i in 0..letters.TABULAR.len {
+                if letters.TABULAR[i].to_u64() == plain { letter = letters.CHARACTERS.len + i }
+            }
+        }
+        // The forms of equal width have no pairs.
+        if letter == plain {
+            if last is .Some(before) { x += space(before, letter, face.weight) * face.size }
+            last = .Some(letter)
+        } else { last = .None }
+        placed.push(.{ letter: .Some(letter), x })
+        let cursor = Cursor { at: letters.LETTERS[letter].to_u64() }
+        let width = cursor.count().to_f64()
+        x += (width + cursor.step() * face.weight) / WIDTH_UNITS * face.size
+    }
+    (placed, x)
+}
+
+/// Returns the space that the layout keeps for a character without a letter.
+priv fn missing_width(scalar: u32, size: f64) -> f64 {
+    let text = std.bytes.Bytes.new()
+    let _ = text.push_scalar(scalar)
+    assert !text.is_empty()
+    sanguine.text.width(text.to_str() ?? "", .{ size, weight: .Regular })
+}
+
+/// The steps of a letter between two pixels.
+priv const STEPS: f64 = 4.0
+
+/// Returns the outlines of letters on a line that starts at a point. Letters stand on whole rows
+/// and at quarters of a column, so equal letters have equal pixels. Browsers do the same.
+pub fn draw_letters(line: [Placed], start: sanguine.curve.Point, face: Face) -> Outline {
+    let outline = Outline {}
+    for item in line {
+        let at = sanguine.curve.Point {
+            x: ((start.x + item.x) * STEPS).round() / STEPS, y: start.y.round(),
+        }
+        let .Some(letter) = item.letter else {
+            outline.push_missing(at, face.size)
+            continue
+        }
+        let cursor = Cursor { at: letters.LETTERS[letter].to_u64() }
+        let _ = cursor.count()
+        let _ = cursor.step()
+        for _ in 0..cursor.count() {
+            let part = cursor.count()
+            let x = cursor.mix(face.weight)
+            let y = cursor.mix(face.weight)
+            outline.push_part(part, .{ x, y }, at, face)
+        }
+    }
+    outline
+}
+
+/// Adds an outline of the font. `move` is in units of the font, and `at` in pixels.
+priv fn Outline.push_part(
+    mut outline: Outline, part: u64, step: sanguine.curve.Point, at: sanguine.curve.Point,
+    face: Face,
+) {
+    assert part < letters.OUTLINES.len
+    let cursor = Cursor { at: letters.OUTLINES[part].to_u64() }
+    let lengths: Vec<u64> = []
+    let count: u64 = 0
+    for _ in 0..cursor.count() {
+        lengths.push(cursor.count())
+        count += lengths[lengths.len() - 1]
+    }
+    assert count <= POINTS_MAX
+    let kinds = Vec.with_capacity<bool>(count)
+    while kinds.len() < count {
+        let flags = cursor.count()
+        for i in 0..5u64 { if kinds.len() < count { kinds.push(flags >> i & 1 == 1) } }
+    }
+    let xs = cursor.line(count, face.weight, step.x)
+    let ys = cursor.line(count, face.weight, step.y)
+    let scale = face.size / OUTLINE_UNITS
+    let points: Vec<sanguine.curve.Point> = [
+        .{ x: at.x + xs[i] * scale, y: at.y - ys[i] * scale } for i in 0..count
+    ]
+    let first: u64 = 0
+    for length in lengths {
+        outline.push_contour(points[first..first + length], kinds[first..first + length])
+        first += length
+    }
+}
+
+/// Reads one coordinate of every point in both weights, and mixes them.
+priv fn Cursor.line(mut c: Cursor, count: u64, weight: f64, start: f64) -> Vec<f64> {
+    let values = Vec.with_capacity<f64>(count)
+    let at = start
+    for _ in 0..count {
+        at += c.step()
+        values.push(at)
+    }
+    let more = 0.0
+    for i in 0..count {
+        more += c.step()
+        values[i] += more * weight
+    }
+    values
+}
+
+/// Adds a contour of TrueType. Between two points beside the line, one lies on it in the middle.
+priv fn Outline.push_contour(
+    mut outline: Outline, points: [sanguine.curve.Point], kinds: [bool],
+) {
+    let count = points.len
+    assert count == kinds.len
+    if count < 2 { return }
+    let start = points[0]
+    if !kinds[0] {
+        start = if kinds[count - 1] { points[count - 1] } else { halfway(points[count - 1], start) }
+    }
+    outline.move_to(start)
+    let by: Option<sanguine.curve.Point> = .None
+    let first: u64 = if kinds[0] { 1 } else { 0 }
+    for i in first..count {
+        let point = points[i]
+        if by is .Some(control) {
+            let to = if kinds[i] { point } else { halfway(control, point) }
+            outline.quadratic_to(control, to)
+        } else if kinds[i] { outline.line_to(point) }
+        by = if kinds[i] { .None } else { .Some(point) }
+    }
+    if by is .Some(control) { outline.quadratic_to(control, start) }
+    outline.close()
+}
+
+priv fn halfway(a: sanguine.curve.Point, b: sanguine.curve.Point) -> sanguine.curve.Point {
+    .{ x: (a.x + b.x) / 2.0, y: (a.y + b.y) / 2.0 }
+}
+
+/// Adds an empty box in place of a letter that the font does not have.
+priv fn Outline.push_missing(mut outline: Outline, at: sanguine.curve.Point, size: f64) {
+    assert size > 0.0
+    let left = at.x + size * 0.08
+    let right = at.x + size * 0.6
+    let top = at.y - size * 0.72
+    let edge = size * 0.06
+    outline.push_box(left, top, right, at.y)
+    // The other direction makes a hole.
+    outline.push_box(right - edge, top + edge, left + edge, at.y - edge)
+}
+
+priv fn Outline.push_box(mut outline: Outline, x1: f64, y1: f64, x2: f64, y2: f64) {
+    outline.move_to(.{ x: x1, y: y1 })
+    outline.line_to(.{ x: x2, y: y1 })
+    outline.line_to(.{ x: x2, y: y2 })
+    outline.line_to(.{ x: x1, y: y2 })
+    outline.close()
+}
