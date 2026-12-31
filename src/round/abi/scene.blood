@@ -31,7 +31,9 @@ priv fn write_marks(
         w.open('{')
         w.pair("place", (place + first).to_f64())
         w.pair("mark", found.0.to_f64())
-        if found.1 is .Some(series) { w.word("name", scene.base.series[series].name) }
+        // A needle has no series, and its own name says what it shows.
+        if scene.items[i] is .Pointer(pointer) { w.word("name", pointer.fact.name) }
+        else if found.1 is .Some(series) { w.word("name", scene.base.series[series].name) }
         w.key("color")
         sanguine.page.write_paint(mut w, sanguine.round.item_color(theme, scene, scene.items[i]))
         w.key("item")

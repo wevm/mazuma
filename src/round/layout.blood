@@ -98,9 +98,6 @@ priv fn take_stock(chart: Chart) -> Stock fails { sanguine.Error } {
         }
         stock.parts.push(parts)
     }
-    if stock.plan.series.is_empty() {
-        let _ = sanguine.layout.add_series(mut stock.plan, chart.base.marks[0], 0, "", false)
-    }
     assert stock.parts.len() == chart.marks.len()
     stock
 }
@@ -247,8 +244,8 @@ priv fn place_plot(
     match legend.side {
         .Bottom => { if legend.height > 0.0 { below += legend.height + gap } }
         .Top => { above += legend.height }
-        .Left => { left += legend.width + gap }
-        .Right => { right += legend.width + gap }
+        .Left => { if legend.width > 0.0 { left += legend.width + gap } }
+        .Right => { if legend.width > 0.0 { right += legend.width + gap } }
     }
     let is_beside = legend.side is .Left | .Right
     let width = chart.base.width - left - right

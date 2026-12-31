@@ -113,7 +113,8 @@ priv fn part_of(item: sanguine.round.Item, place: u64) -> Option<sanguine.page.P
     let .Some(fact) = item.fact() else { return .None }
     assert place > 0
     assert fact.mark < sanguine.chart.MARKS_MAX
-    .Some(.{ place, mark: fact.mark, series: .Some(fact.series), row: .Some(fact.row) })
+    let series: Option<u64> = if item is .Pointer(_) { .None } else { .Some(fact.series) }
+    .Some(.{ place, mark: fact.mark, series, row: .Some(fact.row) })
 }
 
 /// Writes how a pointer finds a stop, and where a click leads.

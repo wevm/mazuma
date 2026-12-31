@@ -315,3 +315,15 @@ test "a node of a treemap without a name has its value in the first line" {
     assert bare.base.texts[0].text == "3"
     assert bare.base.texts[0].y == named.base.texts[0].y
 }
+
+test "an empty tree has no name in its legend" {
+    let file = r#"{"legend":"left","data":[],"marks":[{"type":"tree"}]}"#
+    let theme = sanguine.theme.Theme.preset()
+    let scene = arrange(sanguine.testing.round.read(file)?, theme)?
+    std.r#test.assert_eq("samples", scene.base.swatches.len(), 0)
+    std.r#test.assert_eq("left", scene.base.plot.x, theme.space.padding)
+    let gauge = r#"{"legend":"left","data":[],"marks":[{"type":"needle","value":1,"domain":[0,2]}]}"#
+    let svg = draw(sanguine.testing.round.read(gauge)?, theme, .Light)?.to_str() ?? ""
+    std.r#test.assert_eq("needles", sanguine.testing.count(svg, "<path"), 1)
+    std.r#test.assert_eq("samples", sanguine.testing.count(svg, "<rect"), 1)
+}
