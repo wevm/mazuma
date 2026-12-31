@@ -333,6 +333,15 @@ test "a whole number with sixteen digits keeps the last one" {
     assert bars.out.contains(">5,000,000,000,000,001</text>")
 }
 
+test "two colors with the same dark form share one rule" {
+    let options = r#""title":"Orders","data":[{"k":"a","v":5}]"#
+    // The title is black on a light page, and white on a dark one.
+    let bar = r##"{"type":"bar","x":"k","y":"v","fill":{"color":"#FFFFFF"}}"##
+    let bars = serve(["draw"], "{${options},\"marks\":[${bar}]}")?
+    assert bars.exit == 0
+    assert std.text.split(bars.out, ".sg-fill-FFFFFF-1000 {").len() == 2
+}
+
 test "the axis of level bars keeps its steps when the values arrive" {
     let options = r#""width":1200"#
     let empty = r#""data":[{"k":"a","v":null}]"#

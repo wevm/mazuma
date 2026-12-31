@@ -94,8 +94,15 @@ priv fn collect(shapes: [sanguine.theme.Shape]) -> Vec<sanguine.theme.Paint> {
 }
 
 priv fn add(mut paints: Vec<sanguine.theme.Paint>, fill: sanguine.theme.Fill) {
-    let .Flat(paint) = fill else { return }
-    if !paints.contains(paint) { paints.push(paint) }
+    if fill is .Flat(paint) { add_dark(mut paints, paint) }
+}
+
+/// Adds a paint when no other one has its dark color. The rule of a class names no light color.
+priv fn add_dark(mut paints: Vec<sanguine.theme.Paint>, paint: sanguine.theme.Paint) {
+    for known in paints {
+        if known.dark == paint.dark && known.dark_opacity == paint.dark_opacity { return }
+    }
+    paints.push(paint)
 }
 
 /// Returns the colors inside the definitions.
@@ -105,7 +112,7 @@ priv fn stops_of(defs: [sanguine.theme.Def]) -> Vec<sanguine.theme.Paint> {
         sanguine.edition.leave()
         match def {
             .Gradient { stops, .. } => {
-                for stop in stops { if !paints.contains(stop.1) { paints.push(stop.1) } }
+                for stop in stops { add_dark(mut paints, stop.1) }
             }
             .Tile { .. } => {}
         }
