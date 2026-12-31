@@ -180,3 +180,22 @@ test "the key number of a pie has the digits and the caption of any other chart"
     let last = sanguine.testing.round.read("{\"summary\":\"last\",${data},\"marks\":[${mark}]}")?
     for text in arrange(last, theme)?.base.texts { assert !text.text.is_empty() }
 }
+
+test "a needle has its own color, and its round end is one half of a circle" {
+    let red = "\"fill\":{\"color\":\"#FF0000\"}"
+    let blue = "\"fill\":{\"color\":\"#0000FF\"}"
+    let arc = "{\"type\":\"arc\",\"value\":\"v\",${blue}}"
+    let theme = sanguine.theme.Theme.preset()
+    for value in [1u64, 12, 79, 390] {
+        for own in ["", ",${red}"] {
+            let needle = "{\"type\":\"needle\",\"value\":${value}${own}}"
+            let file = "{\"data\":[{\"v\":390}],\"marks\":[${arc},${needle}]}"
+            let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+            let paths = svg.split("<path ")
+            let last = paths[paths.len() - 1].clone()
+            // One curve draws 60 degrees.
+            std.r#test.assert_eq("curves", sanguine.testing.count(last.split("\"")[1], "C"), 3)
+            assert last.contains(if own.is_empty() { "fill=\"#000000\"" } else { "fill=\"#FF0000\"" })
+        }
+    }
+}

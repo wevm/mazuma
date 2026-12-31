@@ -37,7 +37,7 @@ pub fn color_of(
 
 /// Returns the color of a fill. After the last color, the palette repeats in a lighter tint.
 /// A shade moves the color toward the card, and the palest shade stays visible.
-priv fn fill_color(
+pub fn fill_color(
     theme: Theme, fill: sanguine.chart.Fill, series: u64, shade: Option<f64>,
 ) -> Paint {
     let index = match fill {

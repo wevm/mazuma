@@ -54,7 +54,8 @@ pub fn push_arc(
     let sweep = end - start
     assert sweep.abs() <= 720.0
     if radius == 0.0 || sweep == 0.0 { return }
-    let count = (sweep.abs() / ARC_MAX).ceil().to_u64()
+    // A sum of angles can pass a multiple of 60 by the last bit, and it needs no other curve.
+    let count = std.num.max((sweep.abs() / ARC_MAX - 1e-9).ceil().to_u64(), 1)
     let step = sweep / count.to_f64()
     let turn = step * std.f64.PI / 180.0
     // The controls lie on the tangents, at the distance that puts the middle on the circle.

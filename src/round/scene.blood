@@ -59,6 +59,10 @@ pub struct Pointer {
     pub fact: Fact
     pub center: sanguine.curve.Point
     pub tip: sanguine.curve.Point
+    /// The angle and the length of the needle.
+    pub angle: f64
+    pub reach: f64
+    pub fill: sanguine.chart.Fill
 }
 
 /// The items in the order of their paint.
@@ -170,12 +174,11 @@ priv const PIVOT: f64 = 5.0
 
 /// Returns the outline of a needle: a drop from its center to its tip.
 pub fn Pointer.outline(pointer: Pointer) -> Vec<sanguine.curve.Segment> {
-    let found = from_point(pointer.center, pointer.tip)
     let path: Vec<sanguine.curve.Segment> = []
-    let size = std.f64.min(PIVOT, found.1)
+    let size = std.f64.min(PIVOT, pointer.reach)
     if size <= 0.0 { return path }
-    path.push(.Move(polar(pointer.center, size, found.0 + 90.0)))
-    push_arc(mut path, pointer.center, size, found.0 + 90.0, found.0 + 270.0)
+    path.push(.Move(polar(pointer.center, size, pointer.angle + 90.0)))
+    push_arc(mut path, pointer.center, size, pointer.angle + 90.0, pointer.angle + 270.0)
     path.push(.Line(pointer.tip))
     path.push(.Close)
     path

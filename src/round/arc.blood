@@ -83,8 +83,11 @@ priv fn place_needle(
     let angle = circle.start + (circle.end - circle.start) * share
     let name = chart.base.marks[m].name.clone() ?? ""
     let fact = Fact { mark: m, series: 0, row: 0, name, value: needle.value, share }
-    let tip = polar(fit.0, (circle.outer ?? 0.8) * fit.1, angle)
-    scene.items.push(.Pointer(Pointer { fact, center: fit.0, tip }))
+    let reach = (circle.outer ?? 0.8) * fit.1
+    scene.items.push(.Pointer(Pointer {
+        fact, center: fit.0, tip: polar(fit.0, reach, angle), angle, reach,
+        fill: chart.base.marks[m].fill.clone(),
+    }))
 }
 
 /// The smallest space between a stage and its words.
