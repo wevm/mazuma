@@ -80,6 +80,7 @@ export function look(options: look.Options = {}): Look {
     },
     isFlat: (scene, series) =>
       opacity === 1 && fillOpacity === undefined && !textureOf(scene, series),
+    isOutlined: !!stroke || strokeWidth !== undefined,
     isSolid: dash === false,
     line(scene, paint, points) {
       const { sizes } = scene.theme

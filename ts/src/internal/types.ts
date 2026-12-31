@@ -113,6 +113,26 @@ export type Sizes = {
   readonly tooltipTitle?: Type
 }
 
+/** The colors of the items of a mark, from the smallest number to the largest one. */
+export type Shades = {
+  readonly ends: readonly [least: number, most: number]
+  /** The field with the numbers. It names the series. */
+  readonly field: string
+  /** Returns the color at a share of the scale, from 0 to 1. */
+  readonly paint: (scene: Scene, paint: Paint, share: number) => Paint
+  /** Returns the share of a row, or nothing for a row without a number. */
+  readonly shareOf: (row: Row) => number | undefined
+}
+
+/** Colors each item by its number, such as `colorScale('calls')`. */
+export type ColorScale = (rows: readonly Row[]) => Shades
+
+/**
+ * Finds the diameter of each dot in pixels, such as `sizeScale('votes')`. It also names the number
+ * behind the diameter for a tooltip.
+ */
+export type SizeScale = (items: readonly Entry[]) => (item: Entry) => number
+
 /**
  * Returns the `fill` of a shape in a color. `opacity` is the one of the mark. `place` holds the
  * points of a line, and a texture that cannot draw a line returns nothing for them. In the legend,
@@ -142,6 +162,8 @@ export type Look = {
   readonly edge: (scene: Scene, series: number) => Attributes | undefined
   /** Whether one solid color fills the shapes of a series. */
   readonly isFlat: (scene: Scene, series: number) => boolean
+  /** Whether the author set the line around a shape. A cell has none without it. */
+  readonly isOutlined: boolean
   /** Whether the author turned the dash of a rule off. */
   readonly isSolid: boolean
   /** Returns the attributes of a line with its points, or of the edge of an area. */
@@ -189,7 +211,7 @@ export type Range = {
   readonly toString: () => string
 }
 
-/** One value of a bar, a line, or an area. */
+/** One value of a bar, a line, or an area, or one item of a cell mark or of a dot mark. */
 export type Entry = {
   /** The position on the base axis. */
   readonly at: number
@@ -201,16 +223,24 @@ export type Entry = {
   readonly field: string
   /** The color of words inside its shape. Without it, the words have a line around them. */
   ink?: Paint | undefined
+  /** The names of the fields that place an item, and of the one that sets its size. */
+  fields?: readonly [x: string, y: string, size?: string]
   /** Whether two fields hold its ends. */
   readonly isRange?: boolean
+  /** The kind of an item. A bar, a line, and an area have none. */
+  readonly kind?: 'cell' | 'dot'
   /** The number of its mark, from 1. A stack sets it. */
   mark?: number
+  /** The middle of an item on both axes, in units of the data. */
+  readonly place?: readonly [x: number, y: number]
   readonly row: Row
   readonly series: number
   /** The place of its shape in the picture, from 1. A line has one shape for all of its values. */
   shape?: number
   /** The place of the value between the smallest and the largest one, from 0 to 1. */
-  share?: number
+  share?: number | undefined
+  /** The number behind the diameter of a dot. */
+  size?: number
   /** The place of a bar beside others. */
   slot?: number
   /** The name of the stack of an area. The slot names the one of a bar. */
@@ -231,12 +261,16 @@ export type Source = [
 ]
 
 export type Series = {
+  /** The shape of its dots. The legend repeats it. */
+  readonly dot?: Symbol | undefined
   fill: Paint
   /** The place in the palette that the chart keeps for the name. */
   hue?: number
   /** The paint of its first mark. The legend repeats it. */
   readonly look?: Look | undefined
   readonly name: string
+  /** Its colors. The function `ramp` shows them in the legend. */
+  scale?: Shades | undefined
   /** Draws the sample in the legend. Without it, the legend shows a box. */
   symbol?: Symbol
 }
@@ -311,6 +345,8 @@ export type Scale = {
 export type Track = Omit<Axis, 'scale'> & {
   /** The space of one position, in units of the axis. @default 1 */
   band?: number
+  /** The positions of cells between the names. Each one takes the space of a bar. */
+  cells?: readonly number[]
   /** Returns the range before the ends take round values. Without it, the range is the bars. */
   ends?: Ends | undefined
   /** The places of the marks, from 0, that need no zero: lines, and values with two ends. */
