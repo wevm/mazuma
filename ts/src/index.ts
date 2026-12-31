@@ -61,11 +61,13 @@ export { linear } from './scales/linear.js'
 export { log } from './scales/log.js'
 export { power } from './scales/power.js'
 export { time } from './scales/time.js'
+export { shaped } from './shaped.js'
 export { shortcuts } from './shortcuts.js'
 export { sizeScale } from './size_scale.js'
 export {
   apart, center, percent, sign, type Stack, stack, together, wiggle, zero,
 } from './stack.js'
+export { type Drawn, styled } from './styled.js'
 export { average, last, total } from './summary.js'
 export { circle, diamond, plus, square, star, triangle, wye } from './symbols.js'
 export { template } from './template.js'

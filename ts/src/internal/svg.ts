@@ -63,16 +63,14 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
     return isAuto && classes[0] ? `${text} class="${classes.join(' ')}"` : text
   }
 
-  let body = ''
-  for (const shape of shapes) {
+  const element = (shape: Shape): string => {
     const [name, , content] = shape
-    if (name === 'defs') continue
-    const inside =
-      typeof content === 'object'
-        ? content.map((own) => `${open(own)}/>`).join('')
-        : content && escape(content)
-    body += `${open(shape)}${inside === undefined ? '/>' : `>${inside}</${name}>`}\n`
+    const inside = typeof content === 'object' ? content.map(element).join('') : content
+    const text = typeof content === 'string' ? content && escape(content) : inside
+    return `${open(shape)}${text === undefined ? '/>' : `>${text}</${name}>`}`
   }
+  const drawn = shapes.filter(([name]) => name !== 'defs')
+  const body = drawn.map((shape) => `${element(shape)}\n`).join('')
   const [servers, shown] = writeServers?.(scene, open, body) ?? ['', body]
   const root = open([
     'svg',
