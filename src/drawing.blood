@@ -201,17 +201,11 @@ pub fn Theme.draw_item(
     }
 }
 
-/// Returns the inside of a bar, of a solid area, or of a sample.
+/// Returns the inside of a bar, of a solid area, or of a sample. A shade of its color is always
+/// solid.
 pub fn Theme.body(
     theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
-) -> Fill {
-    theme.shaded_body(scene, mark, series, .None, mut drawing)
-}
-
-/// Returns the inside of a shape in a shade of its color. A shade is always solid.
-pub fn Theme.shaded_body(
-    theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, shade: Option<f64>,
-    mut drawing: Drawing,
+    shade: Option<f64> = .None,
 ) -> Fill {
     assert mark < scene.looks.len()
     for known in drawing.known {
