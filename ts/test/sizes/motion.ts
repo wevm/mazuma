@@ -38,7 +38,7 @@ export const cases: readonly Case[] = [
     name: 'a line that moves when its rows change, with a tooltip and with keys',
   },
   {
-    budget: 10_520,
+    budget: 10_540,
     code: bundleOf({
       imports: ['bar', 'moved'],
       marks: ["moved(bar({ x: 'month', y: 'revenue' }), ({ to }) => to)"],

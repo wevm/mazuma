@@ -1,5 +1,6 @@
 /** @module Moves one mark with a function of the app, in place of the motion of the chart. */
 import type { Mark } from './chart.js'
+import type * as Drawn from './internal/drawn.js'
 import { type Form, put, wordsOf } from './internal/identity.js'
 import * as Numbers from './internal/numbers.js'
 import type { Shape } from './internal/types.js'
@@ -131,9 +132,12 @@ function drive(
     const found = show(progress).filter(Boolean).slice(0, shapesMax)
     while (shapes.length < found.length) {
       const element = form.element!.cloneNode() as SVGElement
-      // The next motion lets a copy fade.
+      // The next motion lets a copy fade, so no other shape can have its name. The function of the
+      // app never receives it again.
+      const { own } = form.shape as Drawn.Own
       const copy: Form = {
-        ...form, element, kind: 'rule', name: `${form.name} ${shapes.length}`, outer: element,
+        ...form, element, kind: 'rule', name: `${Math.random()}`, outer: element,
+        shape: Object.assign([...form.shape] as unknown as Shape, { own }),
       }
       picture.append(element)
       gone.push(copy)
