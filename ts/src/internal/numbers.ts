@@ -14,7 +14,7 @@ export const power = (exponent: number): number => Number(`1e${exponent}`)
 
 /** Returns the exponent of a value, as it is or after a rounding to some decimals. */
 export const decade = (value: number, digits?: number): number =>
-  Number(value.toExponential(digits).split('e')[1])
+  Number(value.toExponential(digits).replace(/.*e/, ''))
 
 /** Writes a pixel with two decimals at most. */
 export const px = (value: number): string =>

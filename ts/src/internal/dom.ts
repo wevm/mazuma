@@ -9,7 +9,9 @@ export function make([name, attributes, content = '']: Shape): SVGElement {
     const text = typeof value === 'object' ? `light-dark(${value.slice(0, 2)})` : value
     if (text) element.setAttribute(key, `${text}`)
   }
-  element.append(...(typeof content === 'object' ? content.map(make) : [content]))
+  // The arguments of one call have a limit, and a chart can hold more shapes.
+  for (const child of typeof content === 'object' ? content.map(make) : [content])
+    element.append(child)
   return element
 }
 
@@ -20,11 +22,6 @@ export function make([name, attributes, content = '']: Shape): SVGElement {
 export function draw(scene: Scene): SVGElement {
   const { height, shapes, theme, title, width } = scene
   const style = 'display:block;pointer-events:none'
-  const svg = make([
-    'svg',
-    { width, height, role: 'img', 'font-family': theme.font, style },
-    [['title', {}, title]],
-  ])
-  for (const shape of shapes) svg.append(make(shape))
-  return svg
+  const attributes = { width, height, role: 'img', 'font-family': theme.font, style }
+  return make(['svg', attributes, [['title', {}, title], ...shapes]])
 }
