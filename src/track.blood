@@ -157,7 +157,9 @@ priv fn find_kind(
         if ends.0 is .Some(channel) { channels.push(channel.clone()) }
         if ends.1 is .Some(channel) { channels.push(channel.clone()) }
         let data = rows_of(chart, m)
+        let has_field = false
         for channel in channels {
+            if channel is .Field(_) { has_field = true }
             match channel {
                 .Number(_) => { numbers += 1 }
                 .Text(text) => {
@@ -173,7 +175,9 @@ priv fn find_kind(
         }
         // A bar on numbers names each of them, as in one bar for each year.
         if mark.kind is .Bar(_) && base_track(place) == t { is_named = true }
-        if mark.kind is .Cell && mark.x1.is_none() && mark.y1.is_none() { is_named = true }
+        // A heatmap does so on both axes. A cell without a field leaves the axis to the others.
+        let is_grid = mark.kind is .Cell && mark.x1.is_none() && mark.y1.is_none()
+        if sanguine.edition.is_rare(is_grid && has_field) { is_named = true }
     }
     if texts > 0 { return .Category }
     if dates > 0 { return .Time }
@@ -235,7 +239,7 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
         if mark.kind is .Dot(_) {
             for t in [place.x, place.y] { plan.tracks[t].has_points = true }
         }
-        if mark.kind is .Cell && !is_fixed(mark) {
+        if sanguine.edition.is_rare(mark.kind is .Cell && !is_fixed(mark)) {
             for t in [place.x, place.y] { plan.tracks[t].has_spots = true }
             name_cells(mark, m, mut plan)
         }
