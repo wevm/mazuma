@@ -22,6 +22,7 @@
 - [**Layers**](#layers): dots, cells, rules, and text on the same plot
 - [**Round charts**](#round-charts): pies, rings, gauges, and radars, with labels that move apart
 - [**Zoom and linked charts**](bindings/ts/README.md#zoom): a brush, a wheel, two fingers, or keys, and charts that move together
+- [**Motion**](bindings/ts/README.md#motion): marks that enter and move to new values on a page, and keep their speed when the data changes again
 - [**Trees and flows**](#trees-and-flows): treemaps that open on a click, sunbursts, funnels, and Sankey diagrams
 - [**Stacks and groups**](#stacks-and-groups): one color for each value of a column
 - [**Key numbers**](#key-numbers): a total, an average, or the last value above the chart

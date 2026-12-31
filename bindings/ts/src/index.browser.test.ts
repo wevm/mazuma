@@ -24,6 +24,7 @@ test('functions replace the paint and the shape of bars, also for the active one
   const chart = mount(Reader.addElement(), make(8))
   Reader.onClose(chart.destroy)
   await chart.ready
+  await Reader.isStill()
   const fills = () => {
     const shapes = Reader.find('.sanguine>svg').querySelectorAll(':scope>g,:scope>path')
     return [...shapes].map((shape) => getComputedStyle(shape).fill)
@@ -40,5 +41,6 @@ test('functions replace the paint and the shape of bars, also for the active one
   expect(document.querySelectorAll('.sg-cursor .own')).toHaveLength(1)
 
   await chart.update(make(5))
+  await Reader.isStill()
   expect(document.querySelectorAll('.sanguine>svg:not(.sg-cursor) .own')).toHaveLength(2)
 })

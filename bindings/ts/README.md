@@ -82,7 +82,7 @@ await chart.ready
 | `update(chart)` | Draws new data |
 | `zoom(range)` | Moves to a range, or shows all the data with `null`. Without an argument, it returns the visible range |
 
-The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`. `onZoom` receives each new range.
+The options `onHover` and `onClick` receive the active position. A click, a tap, Enter, and Space call `onClick`. `onZoom` receives each new range, and [`onMotion`](#motion) the start and the end of a motion.
 
 ### Zoom
 
@@ -193,6 +193,144 @@ mount(document.querySelector('#bundle')!, {
   marks: [tree({ drill: true })],
 })
 ```
+
+## Motion
+
+The marks enter when a chart first appears on a page, and new data moves them to their new places. The axes, the gridlines, and the labels move with them. The texts and the tooltip have the new values at once.
+
+The motion takes less than half a second, and no mark passes its new value.
+
+```ts
+// Follow each team by its id, and lock the button while the bars move.
+import { bar, mount } from '@wevm/sanguine'
+
+const toChart = (data: { id: number; points: number; team: string }[]) => ({
+  data,
+  marks: [bar({ label: true, x: 'points', y: 'team' })],
+})
+const button = document.querySelector('button')!
+const chart = mount(
+  document.querySelector('#league')!,
+  toChart([
+    { id: 1, points: 61, team: 'Reds' },
+    { id: 2, points: 58, team: 'Blues' },
+  ]),
+  {
+    motion: { key: 'id' },
+    onMotion: ({ isMoving }) => {
+      button.disabled = isMoving
+    },
+  },
+)
+button.addEventListener('click', () =>
+  chart.update(
+    toChart([
+      { id: 2, points: 64, team: 'Blues' },
+      { id: 1, points: 62, team: 'Reds' },
+    ]),
+  ),
+)
+```
+
+`mount`, `hydrate`, and `<Chart>` in React take `motion` and `onMotion`. `motion: false` turns the motion off, and an object changes it.
+
+| Option | Purpose |
+|---|---|
+| `enter`, `update` | The seconds for the marks to enter, and to move to new values. `false` turns one of them off. The [theme](../../docs/theme.md#tooltip-and-motion) has the defaults |
+| `key` | The field that names a row, or a function that returns the name |
+| `curve` | `'spring'` without a bounce, a curve of CSS such as `'ease'`, or the four numbers of a cubic Bézier curve. The default is `'spring'` |
+| `delay` | The seconds before the first step |
+| `clock` | Moves the motion in place of the time. [Scroll](#scroll) has an example |
+
+`onMotion` receives `isEntry` and `isMoving` at the start and at the end. A new motion can start before the end of the last one. It continues from the present place and speed, and it calls `onMotion` again.
+
+### Names
+
+A mark keeps its name when rows arrive, leave, or change their order. Without `key`, the position on the base axis is the name, such as a month.
+
+- The dots of a scatter chart have no name. A row with the same values keeps its dot, and the other rows follow the order of the data.
+- A node of a tree has the names from the root as its name.
+- A node of a flow has its own name.
+
+### Charts at Rest
+
+These charts show their final state at once.
+
+- A picture from the command line, from `render`, or from a server.
+- A chart from a server, when its client starts. The page shows it already, and a second entry would make it flash. New data moves it when `hydrate` has the option `chart`.
+- A chart for a reader who prefers reduced motion.
+- A chart outside the view, or on a hidden page.
+- A chart with more than 1,000 values or 2,500 shapes.
+- A chart at a new width, and a chart that a reader zooms. A zoom ends a motion.
+
+Names in another order would tangle a line. The line then moves from place to place, and it does not follow the names.
+
+A page loads the code for motion with the first chart that moves.
+
+### Scroll
+
+`clock` receives a function that shows a share of the motion, from 0 to 1. It returns a function that removes its listeners.
+
+```ts
+// Grow the bars while the reader scrolls through the first screen of the page.
+import { bar, mount } from '@wevm/sanguine'
+
+mount(
+  document.querySelector('#revenue')!,
+  {
+    data: [
+      { month: 'Jan', revenue: 41200 },
+      { month: 'Feb', revenue: 38900 },
+    ],
+    marks: [bar({ x: 'month', y: 'revenue' })],
+  },
+  {
+    motion: {
+      clock: (show) => {
+        const scroll = () => show(window.scrollY / window.innerHeight)
+        window.addEventListener('scroll', scroll)
+        return () => window.removeEventListener('scroll', scroll)
+      },
+    },
+  },
+)
+```
+
+### Marks
+
+A mark takes a function `motion` that replaces its motion. The function runs for each shape in each frame, and it returns the shape at this moment. A list of shapes draws each of them, up to eight. `undefined` at the start keeps the motion of the chart.
+
+```ts
+// Let the bars fall from the top of the plot.
+import { bar, mount } from '@wevm/sanguine'
+
+mount(document.querySelector('#rain')!, {
+  data: [
+    { month: 'Jan', rain: 48 },
+    { month: 'Feb', rain: 35 },
+  ],
+  marks: [
+    bar({
+      motion: ({ isEntry, plot, progress, to }) =>
+        isEntry && to ? { ...to, y: plot.y + (to.y - plot.y) * progress } : undefined,
+      x: 'month',
+      y: 'rain',
+    }),
+  ],
+})
+```
+
+| Key | Value |
+|---|---|
+| `progress` | The share of the way, from 0 to 1 |
+| `from`, `to` | The old shape and the new one. A shape that enters has no `from`, and one that leaves has no `to` |
+| `isEntry` | Whether the chart appears, and does not change |
+| `index`, `count` | The place of the shape among the shapes of its mark, and their number |
+| `plot`, `center` | The area of the marks, and the center of a round chart |
+
+A shape has the same keys as in [`shape`](#functions), with `opacity`. A line and an area also have `points`. The result can hold `points` in place of `d`.
+
+During a motion, the function `shape` of a mark receives `motion` with `progress` and `isEntry`. At rest, `motion` is absent.
 
 ## Server
 
@@ -311,7 +449,7 @@ Charts without straight axes change some of these keys.
 
 The tooltip of a slice, a cell, or another single shape lies beside the shape. When no side has space, it takes the nearest free place in the card. On a card without a free place, it covers as little of the shape as possible.
 
-A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip and a new range jump to their place.
+A screen reader reads the position after the last key press. A pointer does not make it speak. With reduced motion, the tooltip, the marks, and a new range jump to their place.
 
 ## Functions
 

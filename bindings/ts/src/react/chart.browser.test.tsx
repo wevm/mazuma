@@ -1,10 +1,12 @@
+import * as React from 'react'
 import { expect, test } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
-import type { Zoomed } from '@wevm/sanguine'
+import type { Moving, Zoomed } from '@wevm/sanguine'
 import * as Pointer from '../../../../test/browser/pointer.js'
 import * as Reader from '../../../../test/browser/reader.js'
 import { Goals } from '../../../../test/react/goals.js'
 import { Parts } from '../../../../test/react/parts.js'
+import { Progress } from '../../../../test/react/progress.js'
 import { Revenue } from '../../../../test/react/revenue.js'
 import { Window } from '../../../../test/react/window.js'
 
@@ -63,6 +65,7 @@ test('elements of an application replace shapes in a chart that the browser draw
 test('round charts take a style, a shape, and a click from an application', async () => {
   await Reader.render(<Parts />)
   await expect.poll(() => document.querySelectorAll('.sanguine').length).toBe(4)
+  await Reader.isStill()
   await commands.point('#fees .sanguine', 0.7, 0.6)
   await expect.poll(() => Reader.find('#slice').textContent).toBe('Card')
 
@@ -82,4 +85,37 @@ test('round charts take a style, a shape, and a click from an application', asyn
   await commands.clickAt('#fees .sanguine', 0.35, 0.8)
   await expect.poll(slices).toEqual([0.25, 1, 0.25])
   expect(names()).toContain('›')
+})
+
+test('elements of an application move with the data, and leave with their rows', async () => {
+  const events: Moving[] = []
+  const errors: unknown[] = []
+  const { error } = console
+  console.error = (...words) => errors.push(words)
+  Reader.onClose(() => Object.assign(console, { error }))
+  await Reader.render(
+    <React.StrictMode>
+      <Progress onMotion={(moving) => events.push(moving)} />
+    </React.StrictMode>,
+  )
+  const columns = () => [...document.querySelectorAll<SVGRectElement>('.sanguine .column')]
+  const heights = () => columns().map((column) => column.height.baseVal.value)
+  // Strict mode starts the chart twice. The second start can come before the first drawing.
+  await expect.poll(() => columns().length).toBe(3)
+  await expect.poll(() => events.at(-1)?.isMoving).toBe(false)
+  expect(events.every(({ isEntry }) => isEntry)).toBe(true)
+  expect(columns().map((column) => column.getAttribute('opacity'))).toEqual(['1', '1', '1'])
+  const [january, february] = heights()
+  events.length = 0
+  expect(february).toBeCloseTo(january! * 2, 0)
+
+  Reader.find<HTMLElement>('button').click()
+  await expect.poll(() => events.length, { interval: 4 }).toBe(1)
+  // The bar of January closes beside the two that stay.
+  await Reader.nextFrame()
+  expect(columns()).toHaveLength(3)
+  await expect.poll(() => events.length).toBe(2)
+  await expect.poll(() => columns().length).toBe(2)
+  expect(heights()[0]).toBeCloseTo(february!, 0)
+  expect(errors).toEqual([])
 })

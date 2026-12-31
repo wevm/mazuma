@@ -1,11 +1,9 @@
 /** @module The chart format as types. The core checks each value, so these types hold no rules. */
-import type { Item } from './scene.js'
+import type { Moment, Moved } from './motion.js'
+import type { Drawn, Item, Row, Value } from './scene.js'
 import type { Name, Pattern, Theme } from './theme.js'
 
-/** One cell of the data. A `Date` becomes a time, and a missing value leaves a gap. */
-export type Value = boolean | Date | null | number | string | undefined
-
-export type Row = Readonly<Record<string, Value>>
+export type { Drawn, Row, Value } from './scene.js'
 
 /** A field of the data, a number in units of the axis, or a fixed name. */
 export type Channel = number | string | { readonly value: string }
@@ -114,19 +112,15 @@ export type Style = {
   readonly stroke_width?: number | undefined
 }
 
-/** A shape in the picture: its geometry in pixels, its colors, and its row of the data. */
-export type Drawn<type extends Item['type'] = Item['type']> = Extract<Item, { type: type }> & {
-  readonly colors: readonly [light: string, dark: string]
-  /**
-   * The row, the node, or the link. The line of a series has many rows, so it has none here.
-   */
-  readonly datum?: Row | undefined
-  /** The name of the series. */
-  readonly name?: string | undefined
-}
-
 /** Functions that replace the look of a mark. A chart file cannot hold them. */
 type Custom<type extends Item['type']> = {
+  /**
+   * Returns the shape at one moment of a motion, or several shapes. `undefined` at the start keeps
+   * the motion of the chart. It runs for each frame, so it must be fast.
+   */
+  readonly motion?:
+    | ((moment: Moment<type>) => Moved<type> | readonly Moved<type>[] | undefined)
+    | undefined
   /**
    * Returns SVG in place of the shape. Escape the text inside it. The shape has the color of the
    * mark when it has no fill. `null` keeps the shape of the chart.

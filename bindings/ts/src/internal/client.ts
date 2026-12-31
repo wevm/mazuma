@@ -3,6 +3,7 @@
  * no WebAssembly.
  * @module
  */
+import type { Motion, Moving } from '../motion.js'
 import type { Data } from './data.js'
 import * as Dom from './dom.js'
 import * as Panel from './panel.js'
@@ -68,14 +69,21 @@ export type Client = {
 
 export declare namespace attach {
   type Options = {
+    /** How the marks enter and move to new values. `false` turns it off. */
+    readonly motion?: boolean | Motion | undefined
     /** Runs on a click, a tap, Enter, or Space at an active position. */
     readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
     onHover?: ((active: Active | null) => void) | undefined
+    /** Runs when the marks start to move, and when they rest. */
+    readonly onMotion?: ((moving: Moving) => void) | undefined
     /** Runs when the range of a chart with `zoom` changes. */
     readonly onZoom?: ((zoomed: Zoomed) => void) | undefined
   }
 }
+
+/** The options that the client reads. The module for motion reads the others. */
+type Listeners = Omit<attach.Options, 'motion' | 'onMotion'>
 
 /** How a chart that shows every value at a position finds its stops and paints its cursor. */
 const plane: Stage.Way = {
@@ -85,14 +93,14 @@ const plane: Stage.Way = {
   paint: Place.paint,
 }
 
-type State = Stage.Stage & {
+export type State = Stage.Stage & {
   /** Whether the last move came from a key. */
   isKey: boolean
   /** What `way` answers for: a position with all of its values, one mark, or a round chart. */
   kind?: number | undefined
   /** The target of a call to `select` before the module has loaded. */
   next: Target.Target | null
-  readonly options: attach.Options
+  readonly options: Listeners
   /** The last place of the pointer. A key or a call to `select` clears it. */
   pointer: MouseEvent | undefined
   readonly spring: Spring.Spring
@@ -237,8 +245,8 @@ function equip(state: State, run: () => void): void {
 }
 
 /** Makes a drawn chart respond to a reader. */
-export function attach(root: HTMLElement, options: attach.Options = {}): Client {
-  const spring = Spring.create((position) => state.way!.paint(state, position))
+export function attach(root: HTMLElement, options: Listeners = {}): Client {
+  const spring = Spring.create((position) => state.way?.paint(state, position))
   const state: State = {
     ...Stage.read(root),
     at: null,

@@ -42,7 +42,7 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 
 ## Tooltip
 
-A chart on a web page shows the values at the pointer. These keys change it.
+A chart on a web page shows the values at the pointer. These keys change it. A picture has no tooltip and no motion. The [web package](../bindings/ts/README.md#motion) moves the marks to new data, and a chart file has no key for it.
 
 | Key | Value | Default |
 |---|---|---|

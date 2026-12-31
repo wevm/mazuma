@@ -73,13 +73,15 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
   const [slots, setSlots] = React.useState<readonly Slot[]>()
   const [state, setState] = React.useState<State | null>(null)
   latest.current = props
-
   const show = (view: View.View) =>
     setState({ active: view.active(), view, width: host.current?.clientWidth ?? 0 })
 
   const keep = (view: () => View.View, found: readonly Custom.Slot[] | undefined) => {
     const picture = host.current?.querySelector('.sanguine>svg')
-    const next = found?.map((slot) => ({ ...slot, element: picture!.children[slot.place]! }))
+    const next = found?.map((slot) => ({
+      ...slot,
+      element: slot.element ?? picture!.children[slot.place]!,
+    }))
     if (next) drawn.current.looks = describe(drawn.current.chart, next)
     queueMicrotask(() => {
       // The browser would paint empty shapes before a later update.
@@ -100,9 +102,11 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
     const view = View.create(host.current!, {
       appearance,
       chart,
+      motion: () => latest.current.motion,
       onClick: onClick && ((...event) => latest.current.onClick?.(...event)),
       onDraw: (found) => keep(() => view, found),
       onHover: children || onClick || onHover ? follow : undefined,
+      onMotion: (moving) => latest.current.onMotion?.(moving),
       onZoom: (zoomed) => {
         latest.current.onZoom?.(zoomed)
         if (latest.current.children) show(view)
@@ -111,7 +115,11 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
     })
     // The module for zoom arrives after the picture, and it knows the range.
     view.ready.then(() => view.zoom() && show(view), reportError)
-    return view.destroy
+    return () => {
+      view.destroy()
+      // React owns the shapes inside a picture of the browser, and it removes them now.
+      if (!html) host.current?.replaceChildren()
+    }
   }, [appearance, html])
 
   useDrawing(() => {
@@ -124,6 +132,12 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
     state.view.update(chart).catch(reportError)
   }, [chart, json, slots, state])
 
+  useRange(range, state)
+  return { slots, state }
+}
+
+/** Moves the chart when the application sets another range. */
+function useRange(range: Interactive.Props['range'], state: State | null): void {
   const goal = JSON.stringify(range ?? null)
   const moved = React.useRef(goal)
   useDrawing(() => {
@@ -131,7 +145,6 @@ function useView(props: Interactive.Props, host: React.RefObject<HTMLDivElement 
     moved.current = goal
     state.view.zoom(range ?? null)
   }, [goal, state])
-  return { slots, state }
 }
 
 /** Fills the elements of the shapes that an application replaces. */

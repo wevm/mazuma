@@ -1,14 +1,17 @@
 /** @module The state of a chart on the page. */
 import type { Chart } from '../chart.js'
+import type { Motion } from '../motion.js'
 import type * as Client from './client.js'
 import type * as Core from './core.js'
 import type * as Custom from './custom.js'
 
-export type Options = Client.attach.Options &
+export type Options = Omit<Client.attach.Options, 'motion'> &
   Core.Source & {
     readonly appearance?: Core.draw.Options['appearance']
     /** The chart, or its JSON. A drawn chart without it never draws again by itself. */
     readonly chart?: Chart | string | undefined
+    /** How the chart moves. React has new options in each render, so it passes a function. */
+    readonly motion?: boolean | Motion | (() => boolean | Motion | undefined) | undefined
     /**
      * Runs after each drawing with the marks that have functions. They are absent for a picture
      * from a server.
@@ -29,6 +32,8 @@ export type Tools = Pick<typeof Core, 'draw' | 'isReady' | 'loadFor' | 'pack' | 
 export type Page = {
   chart: Chart | string | undefined
   client?: Client.Client
+  /** The chart of the last drawing in the browser. */
+  drawn?: Chart | string | undefined
   /** Draws the chart again. It loads the core on the first call. */
   draw: () => Promise<void>
   /** The module for zoom and for linked charts. Only a chart that asks for it loads it. */
@@ -42,6 +47,8 @@ export type Page = {
   /** Tells the linked charts about a range. */
   link?: (zoomed: Client.Zoomed) => void
   readonly options: Options
+  /** Ends a motion at once. Only a moving chart has it. */
+  settle?: (() => void) | undefined
   /** What draws a chart. A chart from a server lacks it until its first new drawing. */
   tools?: Tools | undefined
   /** The number of drawings that began. */

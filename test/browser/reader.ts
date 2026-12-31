@@ -76,6 +76,19 @@ export async function reads(text: string): Promise<void> {
   await expect.poll(read, { interval: 16 }).toBe(text)
 }
 
+/** Waits until no mark on the page moves. */
+export async function isStill(): Promise<void> {
+  const read = () =>
+    [...document.querySelectorAll('.sanguine>svg')].map((svg) => svg.outerHTML).join()
+  let last = ''
+  for (let same = 0; same < 3; ) {
+    await new Promise(requestAnimationFrame)
+    const text = read()
+    same = text === last ? same + 1 : 0
+    last = text
+  }
+}
+
 /** Waits until the chart shows no value. */
 export async function isIdle(): Promise<void> {
   await expect.poll(() => document.querySelector('.sanguine.sg-on')).toBeNull()

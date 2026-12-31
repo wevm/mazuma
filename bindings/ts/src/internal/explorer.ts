@@ -98,6 +98,8 @@ function wake(state: State): void {
 function begin(state: State): void {
   const { client } = state
   if (state.isBusy) return
+  // The hand of the reader wins over a motion of the data.
+  state.page.settle?.()
   state.isBusy = true
   state.row = client.active()?.item.row
   state.last = performance.now()

@@ -56,7 +56,7 @@ test.for([
     target: 8_192,
   },
   {
-    budget: 202_000,
+    budget: 191_500,
     code: `import { bar, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     core: 'sanguine',
@@ -64,13 +64,32 @@ mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
     target: 25_600,
   },
   {
-    budget: 228_000,
+    budget: 203_000,
+    code: `import { bar, mount } from '@wevm/sanguine'
+mount(document.body, { data: [], marks: [bar({ x: 'month', y: 'revenue' })] })`,
+    core: 'sanguine',
+    // The first chart that enters or that moves loads this module.
+    later: ['animation'],
+    name: 'mount with motion',
+    target: 25_600,
+  },
+  {
+    budget: 215_000,
     code: `import { arc, mount } from '@wevm/sanguine'
 mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
     core: 'round',
     // A page with a pie loads one more module before its first drawing.
     later: ['round'],
     name: 'mount with a pie',
+    target: 25_600,
+  },
+  {
+    budget: 227_500,
+    code: `import { arc, mount } from '@wevm/sanguine'
+mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
+    core: 'round',
+    later: ['round', 'animation', 'wheel'],
+    name: 'mount with a pie and motion',
     target: 25_600,
   },
 ])('a page that uses $name downloads $budget bytes or fewer', async (entry, { annotate }) => {
@@ -82,10 +101,10 @@ mount(document.body, { data: [], marks: [arc({ value: 'revenue' })] })`,
   expect(size).toBeLessThanOrEqual(entry.budget)
 })
 
-test('the core of the server has 299,000 bytes with gzip or fewer', async ({ annotate }) => {
+test('the core of the server has 284,000 bytes with gzip or fewer', async ({ annotate }) => {
   const size = compress(read('server.wasm'))
   await annotate(`server.wasm: ${size} bytes with gzip.`)
-  expect(size).toBeLessThanOrEqual(299_000)
+  expect(size).toBeLessThanOrEqual(284_000)
 })
 
 test.for(['round', 'sanguine'])('the core %s reports its size', async (name, { annotate }) => {

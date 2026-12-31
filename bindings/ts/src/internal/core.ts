@@ -57,7 +57,7 @@ export declare namespace draw {
     readonly chart: string
     readonly module?: WebAssembly.Module | undefined
     readonly output: keyof typeof Abi.output
-    /** The rows as bytes, from `pack`. The chart then has no `data`. */
+    /** The rows as bytes, from `pack`. The chart then has no `data`. Slices are bytes too. */
     readonly rows?: Uint8Array | undefined
     /** The ranges that a reader chose. */
     readonly view?: View | undefined
@@ -132,9 +132,10 @@ function join({ chart, rows = new Uint8Array(), view }: draw.Options): Uint8Arra
 function call(options: draw.Options, theme = '') {
   const { appearance = 'auto', chart, module, output, width = 0 } = options
   const encoder = new TextEncoder()
-  const { bytes, status } = pick(chart).call({
+  const isSlices = output === 'slices'
+  const { bytes, status } = (isSlices ? round : pick(chart)).call({
     args: [
-      join(options),
+      isSlices ? options.rows! : join(options),
       encoder.encode(theme),
       Abi.output[output],
       Abi.appearance[appearance],

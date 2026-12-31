@@ -1,4 +1,5 @@
 /** @module Draws a chart of the page again. A chart from a server loads this module on demand. */
+import type * as Animation from './animation.js'
 import * as Attach from './attach.js'
 import * as Core from './core.js'
 import type * as Custom from './custom.js'
@@ -9,11 +10,30 @@ import * as Render from './render.js'
 export { draw, isReady, loadFor, pack, prepare } from './core.js'
 export { apply, read, split } from './custom.js'
 
+/** Loads what moves the marks, or nothing for a chart that stands still. */
+async function loadMotion(page: Page.Page): Promise<Animation.Mover | undefined> {
+  const { client, host, options } = page
+  const { motion } = options
+  if ((typeof motion === 'function' ? motion() : motion) === false) return undefined
+  // A picture from a server is on the page already, and it does not enter.
+  page.drawn ??= client && options.chart
+  // A new width in the middle of a motion does not end it.
+  const isNew = page.drawn !== page.chart || page.settle
+  if (client && !(page.drawn && isNew)) return undefined
+  const { bottom, left, right, top } = host.getBoundingClientRect()
+  const isSeen = !document.hidden && bottom >= 0 && top < innerHeight && right > left
+  if (!isSeen || matchMedia('(prefers-reduced-motion:reduce)').matches) return undefined
+  const load: Promise<typeof Animation> = import('./animation.js')
+  return (await load).load(page)
+}
+
 /** Draws the chart, and keeps the focus and the active position. */
 export async function run(page: Page.Page): Promise<void> {
   const { client, host, options } = page
   const { appearance, module } = options
   const own = ++page.turn
+  // A chart without its motion is still a chart.
+  const moving = loadMotion(page).catch(() => undefined)
   if (!module && !Core.isReady(page.chart!)) {
     // An empty chart keeps its space, so the page does not jump.
     if (!client) host.style.aspectRatio = '5 / 3'
@@ -25,6 +45,7 @@ export async function run(page: Page.Page): Promise<void> {
   const { toText } = options
   const chart = page.chart!
   await Core.prepare(chart)
+  const mover = await moving
   if (page.isGone || own !== page.turn) return
   const width = host.clientWidth
   const template = document.createElement('template')
@@ -33,6 +54,8 @@ export async function run(page: Page.Page): Promise<void> {
     slots = found
   }
   const { view } = page
+  if (mover) mover.capture()
+  else page.settle?.()
   const drawing = { appearance, as: 'html', chart, module, onSlots, toText, view, width } as const
   template.innerHTML = Render.render(drawing)
   const next = template.content.firstElementChild as HTMLElement
@@ -49,4 +72,6 @@ export async function run(page: Page.Page): Promise<void> {
   }
   host.style.aspectRatio = ''
   Attach.attach(page, root, slots)
+  page.drawn = chart
+  mover?.start(slots)
 }

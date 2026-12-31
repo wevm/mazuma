@@ -17,7 +17,13 @@ export type Painter = {
 export type Painters = readonly (Painter | undefined)[]
 
 /** A mark in the picture. `place` counts the elements of the picture. */
-export type Slot = { readonly drawn: Drawn; readonly mark: number; readonly place: number }
+export type Slot = {
+  readonly drawn: Drawn
+  /** The element of the mark, when `place` does not lead to it. */
+  readonly element?: Element | undefined
+  readonly mark: number
+  readonly place: number
+}
 
 /** One entry of the output `marks`. `src/abi/scene.blood` writes it. */
 type Entry = {
@@ -30,15 +36,21 @@ type Entry = {
 
 const isFunction = (value: unknown) => typeof value === 'function'
 
-/** Writes a chart for a host that runs no functions. The core then refuses each of them. */
+/**
+ * Writes a chart for a host that runs no functions. The core then refuses each of them. A picture
+ * does not move, so it needs no function for motion.
+ */
 export const encode = (chart: Chart) =>
-  JSON.stringify(chart, (_, value) => (isFunction(value) ? true : value))
+  JSON.stringify(chart, (key, value) =>
+    isFunction(value) ? (key === 'motion' ? undefined : true) : value,
+  )
 
 /** Separates the functions of a chart from its JSON. */
 export function split(chart: Chart): { readonly json: string; readonly painters?: Painters } {
   const painters = chart.marks.map((mark) => {
-    if (mark.type === 'text' || !(isFunction(mark.shape) || isFunction(mark.style))) return
-    return { shape: mark.shape, style: mark.style } as Painter
+    if (mark.type === 'text') return
+    const { motion, shape, style } = mark
+    return [motion, shape, style].some(isFunction) ? ({ shape, style } as Painter) : undefined
   })
   if (!painters.some(Boolean)) return { json: encode(chart) }
   const marks = chart.marks.map((mark, i) => {

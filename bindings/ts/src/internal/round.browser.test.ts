@@ -6,9 +6,9 @@ import * as Recordings from '../../../../test/browser/recordings.js'
 import * as Charts from '../../../../test/browser/charts.js'
 import { fees, modules } from '../../../../test/examples.js'
 
-/** Shows a chart, and returns it after its first drawing. */
+/** Shows a chart that stands still, and returns it after its first drawing. */
 async function show(chart: Chart, options: mount.Options = {}) {
-  const instance = mount(Reader.addElement(), chart, options)
+  const instance = mount(Reader.addElement(), chart, { motion: false, ...options })
   Reader.onClose(instance.destroy)
   await instance.ready
   return instance

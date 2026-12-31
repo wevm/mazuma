@@ -10,6 +10,7 @@ import * as View from './internal/view.js'
 
 export type { Active, Item, Zoomed } from './internal/client.js'
 export type { View as Instance } from './internal/view.js'
+export type { Clock, Moment, Motion, Moved, Moving, Point } from './motion.js'
 
 /** An element that should hold a drawn chart, and does not. */
 export class MarkupError extends Error {

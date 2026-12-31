@@ -5,6 +5,7 @@ import type * as Client from '../internal/client.js'
 import type * as Core from '../internal/core.js'
 import * as Custom from '../internal/custom.js'
 import * as Render from '../internal/render.js'
+import type { Motion, Moving } from '../motion.js'
 import { Interactive } from './interactive.js'
 import * as Markup from './markup.js'
 
@@ -18,10 +19,14 @@ export declare namespace Chart {
     readonly id?: string | undefined
     /** A compiled core, for a server that cannot compile at runtime. */
     readonly module?: WebAssembly.Module | undefined
+    /** How the marks enter and move to new values. `false` turns it off. */
+    readonly motion?: boolean | Motion | undefined
     /** Runs on a click, a tap, Enter, or Space at an active position. */
     readonly onClick?: ((active: Client.Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
     readonly onHover?: ((active: Client.Active | null) => void) | undefined
+    /** Runs when the marks start to move, and when they rest. */
+    readonly onMotion?: ((moving: Moving) => void) | undefined
     /** Runs when the range of a chart with `zoom` changes. */
     readonly onZoom?: ((zoomed: Client.Zoomed) => void) | undefined
     readonly style?: React.CSSProperties | undefined
@@ -31,7 +36,7 @@ export declare namespace Chart {
 /** Draws its marks in the order of its children. */
 export function Chart(props: Chart.Props): React.ReactElement {
   const { appearance, children, className, id, module, style, zoom, ...rest } = props
-  const { onClick, onHover, onZoom, ...own } = rest
+  const { motion, onClick, onHover, onMotion, onZoom, ...own } = rest
   const { layers, marks, tooltip } = read(children)
   const format: Format.Chart = { ...own, marks, tooltip }
   const { json: plain, painters } = Custom.split(format)
@@ -49,10 +54,14 @@ export function Chart(props: Chart.Props): React.ReactElement {
   const handlers = {
     ...(onClick && { onClick }),
     ...(onHover && { onHover }),
+    ...(onMotion && { onMotion }),
     ...(onZoom && { onZoom }),
   }
   return (
-    <Interactive {...{ appearance, chart, className, html, id, json, range, style }} {...handlers}>
+    <Interactive
+      {...{ appearance, chart, className, html, id, json, motion, range, style }}
+      {...handlers}
+    >
       {layers.length > 0 ? layers : undefined}
     </Interactive>
   )

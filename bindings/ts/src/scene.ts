@@ -180,3 +180,21 @@ export type Scene = {
   readonly texts: readonly Text[]
   readonly width: number
 }
+
+/** One cell of the data. A `Date` becomes a time, and a missing value leaves a gap. */
+export type Value = boolean | Date | null | number | string | undefined
+
+export type Row = Readonly<Record<string, Value>>
+
+/** A shape in the picture: its geometry in pixels, its colors, and its row of the data. */
+export type Drawn<type extends Item['type'] = Item['type']> = Extract<Item, { type: type }> & {
+  readonly colors: readonly [light: string, dark: string]
+  /**
+   * The row, the node, or the link. The line of a series has many rows, so it has none here.
+   */
+  readonly datum?: Row | undefined
+  /** The progress of a motion, from 0 to 1. It is absent while the chart stands still. */
+  readonly motion?: { readonly isEntry: boolean; readonly progress: number } | undefined
+  /** The name of the series. */
+  readonly name?: string | undefined
+}

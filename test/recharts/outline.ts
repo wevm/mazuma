@@ -122,7 +122,7 @@ export function segment(numbers: readonly number[]): Outline {
 }
 
 /** Returns the distance from a point to the nearest part of an outline. */
-function reach(point: Point, outline: Outline): number {
+export function reach(point: Point, outline: Outline): number {
   let least = Number.POSITIVE_INFINITY
   for (let i = 0; i < outline.length; i++) {
     const a = outline[i]!
