@@ -448,6 +448,26 @@ describe('a line whose rows change', () => {
   })
 })
 
+test('a chart that turns to the side in the middle of a motion moves to its new picture', () => {
+  const random = Random.create(2)
+  const rowsOf = (count: number, size: number) =>
+    Array.from({ length: count }, (_, i) => ({ name: `n${i}`, value: random.below(100) * size }))
+  const make = (isLevel: boolean, count: number, size: number) => {
+    const [x, y] = isLevel ? ['value', 'name'] : ['name', 'value']
+    const marks = ['area', 'line'].map((type) => ({ along: isLevel ? 'x' : 'y', type, x, y }))
+    return fromJson({ data: rowsOf(count, size), height: 400, marks })
+  }
+  const { at, host, update } = Page.pause(make(false, 100, 0.1), { morph })
+  for (let run = 0; run < 40; run++) {
+    const chart = make(random.below(2) === 0, 2 + random.below(60), random.pick([0.1, -1e7]))
+    update(chart, random.pick([40, 90, 1e4]))
+    at(120)
+    if (run % 4) continue
+    at(1e4)
+    expect(Page.pictureIn(host).outerHTML, `run ${run}`).toBe(Page.draw(host, chart))
+  }
+})
+
 describe('random changes of the data', () => {
   test.each(Object.keys(Page.kinds))('%s ends in the picture of a new chart', (kind) => {
     const seed = Number(import.meta.env['VITE_SEED'] ?? 8)
@@ -475,8 +495,13 @@ describe('random charts', () => {
   const runs = Number(import.meta.env['VITE_RUNS'] ?? 10)
 
   // The generators of the comparison with the core know every option of each part.
-  test.each(Object.keys(parts))('a chart of %s becomes any other one', { timeout: 1e8 }, (part) => {
-    const seed = Number(import.meta.env['VITE_SEED'] ?? 1)
+  const found = Number(import.meta.env['VITE_SEED'] ?? 1)
+  const cases = Object.keys(parts).map((part) => [part, found, runs] as const)
+  // This seed found a chart that turned to the side in the middle of a motion.
+  const kept = [['stacks', 77, 271]] as const
+  test.each([...cases, ...kept])('a chart of %s becomes any other one, seed %i', {
+    timeout: 1e8,
+  }, (part, seed, runs) => {
     const random = Random.create(seed)
     const makers = Object.values(parts).map(({ make }) => make)
     const { at, host, isMoving, update } = Page.pause(toBars(toSales(4)), { morph })

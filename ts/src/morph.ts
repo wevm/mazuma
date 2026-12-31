@@ -148,7 +148,8 @@ function match(form: Form, old: Form, next: Side, last: Side, base: number) {
 const join: Morph['join'] = (form, old, next, last) => {
   const base = next.scene.isLevel ? 1 : 0
   const { pairs, starts } = match(form, old, next, last, base) ?? {}
-  if (!pairs) return undefined
+  // A chart that turns to the side has its names on the other axis.
+  if (!pairs || !next.scene.isLevel !== !last.scene.isLevel) return undefined
   const [toNew, toOld] = [follow(pairs), follow(pairs.map(([a, b]) => [b!, a!]))]
   /** Reads a line with its place now, its aim, and its place on the other axes. */
   const open = (own: Form, { ghosts }: Side, trace: (at: number) => number) => {

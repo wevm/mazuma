@@ -17,7 +17,7 @@ export const cases: readonly Case[] = [
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 11_780,
+    budget: 11_810,
     code: bundleOf({ marks: ["line({ x: 'month', y: 'revenue' })"], parts }).replace(
       'motion()', 'motion({ morph: Sanguine.morph })',
     ).replace('import {', "import * as Sanguine from '#sanguine'\n    import {"),
