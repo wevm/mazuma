@@ -19,6 +19,7 @@ priv const FAR: f64 = 1e6
 pub fn read_shapes(
     text: str, scale: f64,
 ) -> sanguine.theme.Drawing fails { sanguine.Error } {
+    assert scale > 0.0
     let r = sanguine.reader.Reader.open(sanguine.reader.parse(text)?, "", KEYS)?
     let width = r.number("width", 1.0, SIDE_MAX)? ?? 1.0
     let drawing = sanguine.theme.blank(width, r.number("height", 1.0, SIDE_MAX)? ?? 1.0)
@@ -36,6 +37,8 @@ pub fn read_shapes(
         }
         drawing.shapes.push(part.shape(names)?)
     }
+    assert names.len() == drawing.defs.len()
+    assert drawing.shapes.len() <= shapes.len()
     drawing
 }
 
@@ -51,6 +54,7 @@ priv struct Part {
 priv fn Part.open(
     value: std.json.Value, path: str, scale: f64,
 ) -> Part fails { sanguine.Error } {
+    assert !path.is_empty()
     let .List { items } = value else { fail refuse_shape(path) }
     let parts = items.view_of()
     if parts.len < 2 { fail refuse_shape(path) }
@@ -99,6 +103,7 @@ priv fn Part.length(part: Part, key: str) -> f64 {
 }
 
 priv fn Part.text(part: Part, key: str) -> str {
+    assert !key.is_empty()
     if part.attributes.get_view(key) is .Some(.Str { value }) { value.clone() } else { "" }
 }
 
@@ -143,6 +148,8 @@ priv fn read_paint(
             opacities[i] = std.f64.clamp(sanguine.reader.to_number(opacity), 0.0, 1.0)
         }
     }
+    assert opacities[0] <= 1.0
+    assert opacities[1] <= 1.0
     .{
         light: colors[0], dark: colors[1], light_opacity: opacities[0],
         dark_opacity: opacities[1],
@@ -233,6 +240,7 @@ priv fn Part.words(
     if part.fill("stroke", names)? is .Some(.Flat(edge)) { halo = .Some(edge) }
     let paint = CLEAR
     if part.fill("fill", names)? is .Some(.Flat(own)) { paint = own }
+    assert size >= 1.0
     .Text {
         text: sanguine.scene.Text {
             part: if is_tabular { .AxisLabel } else { .Mark }, anchor,
@@ -268,6 +276,7 @@ priv fn Part.def(part: Part) -> sanguine.theme.Def fails { sanguine.Error } {
         let stop = Part.open(item, part.path, part.scale)?
         stops.push((stop.number("offset") ?? 0.0, flat(stop.fill("stop-color", [])?)))
     }
+    assert stops.len() == items.len()
     .Gradient {
         stops,
         from: .{ x: part.number("x1") ?? 0.0, y: part.number("y1") ?? 0.0 },
