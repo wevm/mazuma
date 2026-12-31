@@ -36,7 +36,7 @@ export const legend = ({ side: at }: legend.Options = {}): Legend => (scene) => 
     const text = Text.fit(toCase?.(name) ?? name, type, limit - sample)
     const long = others.reduce((sum, width) => sum + width, sample + Text.width(text, type))
     if (!isColumn && x && x + long > limit) [x, y] = [0, y + row]
-    const place = { left: x, name, sample, text, y }
+    const place = { left: x, long, name, sample, text, y }
     most = Math.max(most, long)
     if (isColumn) y += row
     else x += long + 16
@@ -58,6 +58,7 @@ export const legend = ({ side: at }: legend.Options = {}): Legend => (scene) => 
       right: [width - pad - most, scene.plot[1]],
       top: [pad, top - row * 0.4],
     }[at ?? 'bottom'] as [number, number]
+    scene.named = names.map(({ left, long, y }) => [start[0] + left, start[1] + y, long, row])
     const samples = names.map(({ left: x, name, sample, text: short, y }, i) => {
       const left = start[0] + x
       const middle = start[1] + y + row / 2

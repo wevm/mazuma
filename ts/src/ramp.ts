@@ -1,7 +1,7 @@
 /** @module A legend that shows the colors of a color scale. */
 import * as Numbers from './internal/numbers.js'
 import * as Text from './internal/text.js'
-import type { Legend, Scene, Series, Shades } from './internal/types.js'
+import type { Legend, Scene, Series, Shades, Shape } from './internal/types.js'
 import { legend } from './legend.js'
 
 /** The width of one color. */
@@ -36,9 +36,9 @@ function sampleOf(
       x += widthOf(name) + 8
       write(least)
       x += widthOf(least) + 5
-      const colors = shares.map((share, i) => {
+      const colors = shares.map((share, i): Shape => {
         const place = { x: x + step * i, y: middle - height / 2, width: step, height, rx: 0 }
-        return ['rect', { ...place, fill: paint(scene, series.fill, share) }] as const
+        return ['rect', { ...place, fill: paint(scene, series.fill, share) }]
       })
       x += step * shares.length + 5
       write(most)

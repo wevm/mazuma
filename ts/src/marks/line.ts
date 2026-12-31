@@ -29,7 +29,7 @@ export const line =
         const d = long.map((run) => draw(run, !!scene.isLevel)).join('')
         const ends = long.flatMap((run) => draw.ends?.(run, !!scene.isLevel) ?? run)
         // A gradient adds an element to the picture, so a series without a line asks for none.
-        if (d) Lines.addPath(scene, isWhole, d, Lines.penOf(scene, options, series, ends))
+        if (d) Lines.addPath(scene, isWhole, d, Lines.penOf(scene, options, series, ends), runs)
         Lines.addPoints(scene, options, series, runs, false, all)
         writeLabels?.(all.flat())
       }

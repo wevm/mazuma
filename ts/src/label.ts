@@ -160,6 +160,8 @@ function draw(
   const shapes = place?.write(scene, text, spot, box, entry) ?? [add(scene, text, spot, style)]
   const optional = optionalOf(scene)
   // A turned text stays where it is.
-  for (const shape of shapes)
+  for (const shape of shapes) {
+    shape[4] = [entry]
     if (!place?.isFixed && !shape[1]['transform']) optional.add(shape)
+  }
 }

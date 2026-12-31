@@ -107,12 +107,16 @@ export function pointOf(
 }
 
 /** Adds a path. A nested document cuts what lies outside the plot, and it needs no identifier. */
-export function addPath(scene: Scene, isWhole: boolean, d: string, style: Attributes): void {
+export function addPath(
+  scene: Scene, isWhole: boolean, d: string, style: Attributes, runs: Runs,
+): void {
   const { plot, shapes } = scene
   const [x, y, width, height] = scene.window?.(style) ?? plot
   const path: Shape = ['path', { d, ...style }]
   const viewBox = [x, y, width, height].map(Numbers.px).join(' ')
-  if (d) shapes.push(isWhole ? path : ['svg', { x, y, width, height, viewBox }, [path]])
+  const shape: Shape = isWhole ? path : ['svg', { x, y, width, height, viewBox }, [path]]
+  shape[4] = runs.flat()
+  if (d) shapes.push(shape)
 }
 
 /** Returns the attributes of a line with its points, or of the edge of an area. */
@@ -132,19 +136,21 @@ export function penOf(
  * `all` holds the runs before a range cut them.
  */
 export function addPoints(
-  scene: Scene, options: Options, series: number, runs: readonly (readonly Entry[])[],
-  isArea: boolean, all = runs,
+  scene: Scene, options: Options, series: number, runs: Runs, isArea: boolean, all = runs,
 ): void {
   const { look = scene.look, points: shown } = options
   const { shapes, theme } = scene
   const { fill, hue = series } = scene.series[series]!
   const { size = 8 } = theme.sizes?.dot ?? {}
-  const mark = ({ box }: Entry, diameter: number, symbol = circle) => {
+  const mark = (entry: Entry, diameter: number, symbol = circle) => {
+    const { box } = entry
     const point: Curves.Point = [box![0], box![1]]
     if (!holds(scene, point)) return
     const edge = diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
     const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
-    shapes.push(symbol(...point, diameter, style))
+    const shape = symbol(...point, diameter, style)
+    shape[4] = [entry]
+    shapes.push(shape)
   }
   // A lone point has no line, and a small dot keeps it visible.
   const lone = (theme.sizes?.line?.width ?? 2) * 2

@@ -48,7 +48,7 @@ export const area =
           ? { 'stroke-width': 1, stroke: background, fill }
           : { fill: fade(fill, 0.16) }
         const add = (d: string, style = Lines.penOf(scene, options, series)) =>
-          Lines.addPath(scene, isWhole, d, style)
+          Lines.addPath(scene, isWhole, d, style, runs)
         // A paint with a server adds it to the picture, so an empty area asks for none.
         const body = inside.join('')
         if (body) add(body, look?.area(scene, series, isStacked) ?? plain)

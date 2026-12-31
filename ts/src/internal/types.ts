@@ -23,12 +23,14 @@ export type Paint = readonly [
 export type Attributes = Record<string, Paint | number | string | undefined>
 
 /** An element of the picture, with its text or with the elements inside it. */
-export type Shape = readonly [
+export type Shape = [
   name: string,
   attributes: Attributes,
-  content?: string | readonly Shape[],
+  content?: string | readonly Shape[] | undefined,
   /** The letters of a text, for the parts that measure it. */
-  type?: Type,
+  type?: Type | undefined,
+  /** The values that it shows, when it is no `shape` of an entry: a line, a point, or a label. */
+  entries?: readonly Entry[],
 ]
 
 /** Returns the width of a letter in thousandths of the size of its text. */
@@ -530,6 +532,8 @@ export type Scene = {
   readonly isLevel?: boolean | undefined
   /** Paints the marks without a paint of their own. The theme sets it. */
   look?: Look | undefined
+  /** The box of each name in the legend, in the order of the series. */
+  named?: readonly Rect[]
   /** The space that fixes the plot. The function `axes` takes it. */
   readonly margin?: Sides | undefined
   readonly marks: readonly unknown[]
