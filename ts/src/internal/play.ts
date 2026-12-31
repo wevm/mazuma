@@ -32,7 +32,9 @@ export function play(
     for (const key of Object.keys(part)) if (!(key in copy)) delete part[key as keyof typeof part]
     Object.assign(part, copy)
   }
-  const own = Object.assign(kept.scene!, { shapes: scene.shapes, texts: scene.texts })
+  const own = kept.scene!
+  // A mark can add its values while it draws, and the next frame starts without them.
+  Object.assign(own, { shapes: scene.shapes, sources: [...own.sources], texts: scene.texts })
   const draw = next(own)
   return () => {
     for (const step of [draw, ...kept.draws!]) step()

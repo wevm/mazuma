@@ -285,8 +285,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `axisTitle('Revenue')` | `title` of an axis | Words beside an axis | 430 after `axes` |
 | `labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 1,951 after `axes` |
 | `free`, `fromZero`, `stretch(…)` | `ends` of an axis | Another range | 371 after `axes` |
-| `zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,798 |
-| `brush` | `brush` of `zoom` | The whole level axis below the plot, with two handles | 1,752 after `explore` |
+| `zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,806 |
+| `brush` | `brush` of `zoom` | The whole level axis below the plot, with two handles | 1,760 after `explore` |
 | `band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
 | `linear` | `scale` of an axis | Numbers by their distance | 733 |
 | `log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `range('low', 'high')` | 1,181 |
@@ -303,12 +303,12 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `tooltip()` | `parts` | The values at the pointer or below a finger | 617 |
 | `keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 151 |
 | `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 318 |
-| `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,684 after `zoom` |
-| `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,140 after `explore` |
-| `pinch` | `explore` | Two fingers | 611 after `explore` |
-| `resetButton()` | `explore` | A button that shows all the data | 521 after `explore` |
-| `shortcuts` | `explore` | Keys that change the range | 679 after `explore` |
-| `wheel` | `explore` | A wheel and a trackpad | 500 after `explore` |
+| `explore([…])` | `parts` | Lets an app and the controls move the range of `zoom` | 2,690 after `zoom` |
+| `drag`, `pan` | `explore` | A drag that enlarges its area, or moves the range | 1,142 after `explore` |
+| `pinch` | `explore` | Two fingers | 614 after `explore` |
+| `resetButton()` | `explore` | A button that shows all the data | 524 after `explore` |
+| `shortcuts` | `explore` | Keys that change the range | 682 after `explore` |
+| `wheel` | `explore` | A wheel and a trackpad | 503 after `explore` |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.
 
@@ -325,7 +325,7 @@ const file = await fetch('/revenue.json')
 mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json()))
 ```
 
-`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 38,386 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
+`fromJson` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 38,404 bytes. A mistake or an absent option throws a `FileError` with its place, such as `marks[0].fill`.
 
 ## Own Parts
 

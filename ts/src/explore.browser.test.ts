@@ -6,7 +6,9 @@ import { commands, userEvent } from 'vitest/browser'
 import * as Pointer from '../../test/browser/pointer.js'
 import * as Range from '../../test/browser/range.js'
 import * as Reader from '../../test/browser/reader.js'
-import { bar, brush, type Chart, fromJson, mount, render, zoom } from '../../test/typescript.js'
+import {
+  bar, brush, type Chart, fromJson, type Mark, mount, render, zoom,
+} from '../../test/typescript.js'
 
 const { all, day, days, over, weeks } = Range
 
@@ -388,6 +390,27 @@ test('another chart moves this one at once, and the wait for it has an end', asy
   shown.stage.zoom!(null)
   await Range.rest(shown)
   expect(heard.length).toBeGreaterThan(0)
+})
+
+test('a mark that adds its values while it draws adds them once in each frame', async () => {
+  // Points and cells do so, because a line below them decides the base axis.
+  const late: Mark = (scene) => () => {
+    const [base, values] = scene.sources[0]!
+    scene.sources.push([base, values, []])
+  }
+  const shown = Range.show({ ...line(), marks: [...days.marks, late] })
+  const { data } = shown.stage.scene
+  for (let count = 0; count < 4; count++) {
+    Range.turn(shown.root, [420, 150], { ctrlKey: true, deltaY: -20 })
+    await Reader.nextFrame()
+    await Reader.nextFrame()
+    expect(shown.stage.scene.sources).toHaveLength(2)
+    // A part that compares two drawings sees the rows and the marks of the application.
+    expect(shown.stage.scene.data).toBe(data)
+    expect(shown.stage.scene.marks).toContain(late)
+  }
+  await Range.rest(shown)
+  expect(shown.stage.scene.sources).toHaveLength(2)
 })
 
 test('both axes zoom, and a drag along one of them selects a part of that axis', async () => {
