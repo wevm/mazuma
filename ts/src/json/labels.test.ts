@@ -1,0 +1,29 @@
+import { expect, test } from 'vitest'
+import { fromJson } from '../../../test/typescript.js'
+
+const data = [{ month: 'Jan', sales: 4 }]
+const bar = { type: 'bar', x: 'month', y: 'sales' }
+const text = { type: 'text', x: 'month', y: 'sales' }
+
+test.for([
+  ['label', { ...bar, label: 4 }, 'expected text'],
+  ['label', { ...bar, label: '{value' }, 'a brace opens'],
+  ['label.text', { ...bar, label: { text: '{value:x}' } }, 'is no pattern'],
+  ['label.position', { ...bar, label: { position: 'middle' } }, 'expected one of'],
+  ['label.position', { ...bar, label: { position: [1] } }, 'expected two numbers'],
+  ['label.anchor', { ...bar, label: { anchor: 'end' } }, 'needs a position in pixels'],
+  ['label.background.opacity', { ...bar, label: { background: { opacity: 2 } } }, 'from 0 to 1'],
+  ['label.rotate', { ...bar, label: { rotate: 400 } }, 'from -360 to 360'],
+  ['label.color', { ...bar, label: { color: '#0088FF' } }, 'unknown key'],
+  ['at', { ...text, at: 'best' }, 'expected one of'],
+  ['opacity', { ...text, opacity: 0.5 }, 'unknown key'],
+  ['fill', { ...text, fill: 'month' }, 'one color'],
+  ['fill', { ...text, fill: { pattern: 'dots' } }, 'one color'],
+  ['max_width', { ...text, max_width: 0 }, 'from 1 to 4096'],
+] as const)('a mistake at %s names its place', ([path, mark, message]) => {
+  expect(() => fromJson({ data, marks: [mark] })).toThrow(
+    expect.objectContaining({
+      message: expect.stringContaining(message), name: 'FileError', path: `marks[0].${path}`,
+    }),
+  )
+})

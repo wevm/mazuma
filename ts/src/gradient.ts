@@ -41,10 +41,9 @@ export const gradient =
       const isLevel = axis < 'y'
       const [start, length] = isLevel ? [plot[0], plot[2]] : [plot[1], plot[3]]
       const track = tracks[axis]!
-      const { hi, lo, scale } = track
       for (const stop of colors) {
-        const value = Numbers.clamp(scale.read?.(track, stop[0]) ?? stop[0], lo, hi)
-        stop[0] = Numbers.clamp((Track.px(track, value) - start) / length, 0, 1)
+        const px = Track.px(track, Numbers.clamp(stop[0], track.lo, track.hi))
+        stop[0] = Numbers.clamp((px - start) / length, 0, 1)
       }
       // An upright axis grows up, and shares count down.
       if (colors[0]![0] > colors.at(-1)![0]) colors.reverse()
