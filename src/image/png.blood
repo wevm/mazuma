@@ -81,7 +81,7 @@ priv fn write_color(canvas: Canvas) -> std.bytes.Bytes {
     out
 }
 
-/// Adds a row with the filter that leaves the least sum of differences. See section 12.7 of the
+/// Adds a row with the filter whose differences have the fewest bits. See section 12.7 of the
 /// standard.
 priv fn push_filtered(line: [u8], above: [u8], size: u64, mut data: Vec<u8>) {
     let best: Vec<u8> = []
@@ -91,7 +91,8 @@ priv fn push_filtered(line: [u8], above: [u8], size: u64, mut data: Vec<u8>) {
         let total: u64 = 0
         for i in 0..line.len {
             let value = differ(kind, line, above, i, size)
-            total += std.num.min(value.to_u64(), 256 - value.to_u64())
+            let apart = std.num.min(value.to_u32(), 256 - value.to_u32())
+            total += (32 - apart.leading_zeros()).to_u64()
             row.push(value)
         }
         if total < least { least = total; best = row }

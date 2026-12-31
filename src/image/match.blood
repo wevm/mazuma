@@ -60,33 +60,49 @@ pub struct Found {
 /// Earlier places in binary trees, with one tree for each hash. A tree keeps its places in the
 /// order of their contents, and a newer place is closer to the root. The method comes from Igor
 /// Pavlov, LZMA SDK, and from Eric Biggers, libdeflate.
-priv struct Trees {
+pub struct Trees {
     /// The newest place of each hash plus one.
     roots: Vec<u32>
     /// The two branches of each place in the window.
     nodes: Vec<u32>
     mask: u64
+    /// The comparisons for one place, and those that the rest of the data can take.
     depth: u64
+    effort: u64
 }
 
 /// Finds the repeats in a sequence. `near` holds the distances that the caller tries at each place.
 /// Where one of the first two repeats for a long time, this function skips the place.
 pub fn find_repeats<T: Symbol>(data: [T], near: [u64], window: u64) -> Found {
+    let trees = Trees.new(data.len, window)
+    trees.find(data, near, 0, data.len)
+}
+
+/// Prepares empty trees for a number of values. They look back by `window` values.
+pub fn Trees.new(count: u64, window: u64) -> Trees {
     assert window & window - 1 == 0
-    assert near.len >= 2
-    let found = Found {}
-    let count = data.len
-    if count < SIZE_LEAST { return found }
-    let places = list_places(data, near[0], near[1])
-    let depth = std.num.clamp(
-        EFFORT_FIND / std.num.max(places.len(), 1), DEPTH_LEAST, DEPTH_MOST,
-    )
     let span: u64 = 1
     while span < window && span < count { span *= 2 }
-    let trees = Trees {
+    Trees {
         roots: Vec.filled<u32>(1u64 << HASH_BITS.to_u64(), 0), nodes: Vec.filled<u32>(span * 2, 0),
-        mask: span - 1, depth,
+        mask: span - 1, depth: DEPTH_LEAST, effort: EFFORT_FIND,
     }
+}
+
+/// Finds the repeats from one place to another. The trees keep the places before.
+pub fn Trees.find<T: Symbol>(
+    mut trees: Trees, data: [T], near: [u64], from: u64, to: u64,
+) -> Found {
+    assert from <= to
+    assert to <= data.len
+    assert near.len >= 2
+    let found = Found {}
+    if data.len < SIZE_LEAST { return found }
+    let places = list_places(data, near[0], near[1], from, to)
+    // A part of the data that needs few comparisons leaves them to the parts after it.
+    let share = trees.effort * (to - from) / std.num.max(data.len - from, 1)
+    trees.depth = std.num.clamp(share / std.num.max(places.len(), 1), DEPTH_LEAST, DEPTH_MOST)
+    trees.effort -= std.num.min(places.len() * trees.depth, trees.effort)
     for place in places {
         let before = found.repeats.len()
         trees.insert(data, place.to_u64(), mut found.repeats)
@@ -99,19 +115,22 @@ pub fn find_repeats<T: Symbol>(data: [T], near: [u64], window: u64) -> Found {
 }
 
 /// Returns the places where neither of two distances repeats for a long time.
-priv fn list_places<T: Symbol>(data: [T], left: u64, up: u64) -> Vec<u32> {
+priv fn list_places<T: Symbol>(
+    data: [T], left: u64, up: u64, from: u64, to: u64,
+) -> Vec<u32> {
     let last = data.len - SIZE_LEAST
     let places: Vec<u32> = []
     let by_left: u64 = 0
     let by_up: u64 = 0
     // The end of a run is known first when the loop starts at the end.
-    for k in 0..data.len {
-        let at = data.len - 1 - k
+    let end = std.num.min(to + SIZE_NICE, data.len)
+    for k in 0..end - from {
+        let at = end - 1 - k
         let value = data[at].key()
         by_left = if at >= left && value == data[at - left].key() { by_left + 1 } else { 0 }
         by_up = if at >= up && value == data[at - up].key() { by_up + 1 } else { 0 }
         let is_long = by_left >= SIZE_NICE || by_up >= SIZE_NICE
-        if !is_long && at <= last { places.push(at.to_u32()) }
+        if !is_long && at <= last && at < to { places.push(at.to_u32()) }
     }
     places.reverse()
     places

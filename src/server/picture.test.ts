@@ -90,7 +90,7 @@ test.each([
   ['a scale that is no number', '.webp?scale=big', small, 'scale is a number from 0.5 to 4'],
   ['an unknown appearance', '.png?appearance=blue', small, 'appearance is light or dark'],
   ['a broken escape', '.png?scale=%FF', small, 'percent-encoded'],
-  ['too many pixels', '.png', wide, '12000000 pixels, and the most is 4194304'],
+  ['too many pixels', '.png', wide, '12000000 pixels, and the most is 2500000'],
 ])('every host refuses %s', async (_, end, text, message) => {
   const reply = await ask({ path: at(text, end) })
   expect(reply.status).toBe(400)

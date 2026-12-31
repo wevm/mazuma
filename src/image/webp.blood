@@ -389,9 +389,31 @@ pub fn subtract(a: u32, b: u32) -> u32 {
     even & 0xFF00_FF00 | odd & 0xFF_00FF
 }
 
-/// Writes a picture with all of its colors.
+/// The most pixels of a picture that this file writes in two ways. A larger one takes too long.
+priv const PIXELS_TWICE: u64 = 1_048_576
+
+/// Writes a picture with all of its colors: as they are, or as differences, whichever is smaller.
 priv fn push_all_colors(canvas: Canvas, mut out: Bits) {
-    out.push(0, 1)
     let data = [swap(straight(pixel)) for pixel in canvas.pixels]
-    push_picture(Field.new(data, canvas.width), mut out)
+    let differences = Bits.new()
+    let is_twice = data.len() <= PIXELS_TWICE
+    if is_twice {
+        // The green goes first, and the reader brings it back last.
+        let changed = data.clone()
+        subtract_green(mut changed)
+        let found = predict(changed, canvas.width)
+        differences.push(1, 1)
+        differences.push(2, 2)
+        differences.push(1, 1)
+        differences.push(0, 2)
+        differences.push(SQUARE_BITS - 2, 3)
+        push_part(Field.new(found.modes, found.columns), mut differences)
+        differences.push(0, 1)
+        push_picture(Field.new(found.rest, canvas.width), mut differences)
+    }
+    let plain = Bits.new()
+    plain.push(0, 1)
+    push_picture(Field.new(data, canvas.width), mut plain)
+    let is_plain = !is_twice || plain.len() <= differences.len()
+    if is_plain { plain.append_to(mut out) } else { differences.append_to(mut out) }
 }

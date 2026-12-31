@@ -76,7 +76,14 @@ priv fn first_block_fees() -> Fees {
 @derive(Copy)
 priv struct Block { from: u64, to: u64, first: u64, end: u64 }
 
-/// The data with everything that the search needs.
+/// The most data in one part. The memory of the search depends on it, and not on the picture.
+priv const PART_MOST: u64 = 1_572_864
+
+/// The bytes above which one round is enough. Only a large picture with thousands of colors has so
+/// many, and more rounds would take seconds.
+priv const BYTES_MANY: u64 = 4_194_304
+
+/// One part of the data with everything that the search needs.
 priv struct Work { found: Found, rules: Rules, way: Way = Way {} }
 
 /// Returns the largest size of each word.
@@ -96,33 +103,43 @@ pub fn deflate(data: [u8], near: [u64]) -> std.bytes.Bytes {
     assert data.len > 0
     let close = [distance for distance in near if distance < WINDOW]
     while close.len() < 2 { close.push(close.len() + 1) }
-    let found = find_repeats(data, close, WINDOW)
-    found.words = [distance_word(distance_of(repeat)).0.to_u8() for repeat in found.repeats]
+    let trees = Trees.new(data.len, WINDOW)
     let words = [distance_word(distance).0.to_u8() for distance in close]
-    let work = Work { found, rules: Rules.new(3, size_tops(), close, words) }
-    let steps: Vec<u32> = []
+    let work = Work { found: Found {}, rules: Rules.new(3, size_tops(), close.clone(), words) }
     let fees = [first_block_fees()]
-    for _ in 0..ROUNDS_WHOLE {
-        steps.clear()
-        work.solve(data, 0, data.len, fees, mut steps)
-        fees = [count_steps(data, 0, steps).fees()]
-    }
+    let is_large = data.len > BYTES_MANY
     let out = Bits.new()
     // 32 KiB of window, and the strongest level.
     out.push(0x78, 8)
     out.push(0xDA, 8)
-    let blocks = split(data, steps)
-    for i in 0..blocks.len() {
-        let block = blocks[i]
-        let best = work.refine(data, block, steps[block.first..block.end])
-        push_block(data, block.from, best, i + 1 == blocks.len(), mut out)
+    let steps: Vec<u32> = []
+    let from: u64 = 0
+    while from < data.len {
+        let to = std.num.min(from + PART_MOST, data.len)
+        work.found = trees.find(data, close, from, to)
+        for repeat in work.found.repeats {
+            work.found.words.push(distance_word(distance_of(repeat)).0.to_u8())
+        }
+        for _ in 0..if is_large { 1 } else { ROUNDS_WHOLE } {
+            steps.clear()
+            work.solve(data, from, to, fees, mut steps)
+            fees = [count_steps(data, from, steps).fees()]
+        }
+        let blocks = split(data, from, steps)
+        for i in 0..blocks.len() {
+            let block = blocks[i]
+            let first = steps[block.first..block.end]
+            let best = if is_large { first.to_vec() } else { work.refine(data, block, first) }
+            push_block(data, block.from, best, to == data.len && i + 1 == blocks.len(), mut out)
+        }
+        from = to
     }
     let bytes = out.finish()
     bytes.push_u32_be(std.compress.deflate.adler32(data))
     bytes
 }
 
-/// Finds the steps from one place to another, in parts that fit one search.
+/// Finds the steps from one place to another, in pieces that fit one search.
 priv fn Work.solve(
     mut work: Work, data: [u8], from: u64, to: u64, fees: [Fees], mut steps: Vec<u32>,
 ) {
@@ -297,11 +314,11 @@ priv fn push_block(data: [u8], from: u64, steps: [u32], is_last: bool, mut out: 
 
 /// Divides the steps into blocks. It starts with small parts, and joins the two neighbors that save
 /// the most bits until no pair saves any.
-priv fn split(data: [u8], steps: [u32]) -> Vec<Block> {
+priv fn split(data: [u8], start: u64, steps: [u32]) -> Vec<Block> {
     let size = std.num.max((steps.len + PARTS - 1) / PARTS, PART_LEAST)
     let blocks: Vec<Block> = []
     let counts: Vec<Counts> = []
-    let at: u64 = 0
+    let at = start
     let first: u64 = 0
     while first < steps.len {
         let end = std.num.min(first + size, steps.len)
@@ -311,7 +328,7 @@ priv fn split(data: [u8], steps: [u32]) -> Vec<Block> {
         blocks.push(.{ from, to: at, first, end })
         first = end
     }
-    assert at == data.len
+    assert at <= data.len
     let costs = [block_bits(count) for count in counts]
     let pairs = Vec.filled<u64>(blocks.len(), 0)
     for i in 1..blocks.len() { pairs[i] = join_bits(counts[i - 1], counts[i]) }

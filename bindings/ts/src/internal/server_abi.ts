@@ -32,7 +32,7 @@ export const limit = {
    * The most pixels of a PNG or a WebP. A picture of this size takes about 100 MB of memory, and a
    * Worker has 128 MB.
    */
-  pixels: 4194304,
+  pixels: 2500000,
 } as const
 
 export const step = {
