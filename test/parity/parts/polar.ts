@@ -7,6 +7,7 @@ import {
 } from '../values.js'
 import { toPaint } from './look.js'
 import { toCircle, toLabel, toRound, toTexture } from './pies.js'
+import { toEnds, toSizes, toType } from './scales.js'
 
 const stacks = [true, true, false, 'a']
 
@@ -45,7 +46,46 @@ function toMark(random: Random, fields: readonly string[], isSplit: boolean): Js
   }
 }
 
+/** Returns a chart whose angle or whose radius bends its numbers. */
+function makeBent(random: Random): Json {
+  const count = random.pick([1, 2, 3, 5, 8, 12, 40])
+  const isLog = random.below(2) === 0
+  // The axis with the positions bends its numbers too, or it alone.
+  const isBase = isRare(random, 3)
+  const isValue = !isBase || isRare(random, 2)
+  const cell = toSizes(random, count)
+  const places = toSizes(random, count)
+  const names = isBase ? Array.from({ length: count }, places) : toNames(random, count)
+  const data = names.map((name) => ({ name, v: cell(), w: isRare(random, 9) ? null : cell() }))
+  const values = data.flatMap(({ v, w }) => [v, ...(w === null ? [] : [w])])
+  const isRange = random.below(2) === 0
+  // A bar and an area without two ends start at zero, and a logarithm has none.
+  const type = random.pick(isRange ? ['area', 'bar'] : isLog ? ['line'] : ['area', 'bar', 'line'])
+  const mark: Json = {
+    type, along: 'y', x: 'name',
+    ...(isRange ? { y1: 'v', y2: 'w' } : { y: isRare(random, 2) ? ['v', 'w'] : 'v' }),
+    ...(isRare(random, 4) && { fill: toColor(random) }),
+  }
+  return {
+    ...toRound(random),
+    axes: {
+      x: isBase
+        ? { ...toType(random, isRare(random, 2)), ...toEnds(random, names as number[], true) }
+        : {},
+      y: { ...(isValue && toType(random, isLog)), ...toEnds(random, values, isLog && isValue) },
+    },
+    coordinates: {
+      type: 'polar',
+      ...toCircle(random),
+      ...(type === 'bar' && isRare(random, 2) && { angle: 'y' }),
+    },
+    data,
+    marks: [mark],
+  }
+}
+
 export const make: Generator = (random) => {
+  if (isRare(random, 5)) return makeBent(random)
   const size = sizeOf(random)
   const count = random.pick([1, 2, 3, 4, 5, 6, 8, 12, 25, 40])
   const kind = random.below(8)

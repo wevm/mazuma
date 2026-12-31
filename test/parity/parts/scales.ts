@@ -7,7 +7,7 @@ import {
 import { toOptions } from './axes.js'
 
 /** Returns numbers above zero over some powers of ten. */
-function toSizes(random: Random, count: number): () => number {
+export function toSizes(random: Random, count: number): () => number {
   const start = random.pick([1e-9, 1e-4, 0.01, 1, 1, 10, 500, 1e6])
   const span = random.pick([1.5, 10, 100, 1e4, 1e7, 1e10])
   const exponents = Array.from({ length: count }, () => random.below(1000) / 1000)
@@ -21,7 +21,7 @@ function toSizes(random: Random, count: number): () => number {
 }
 
 /** Returns options that suit the numbers of an axis. */
-function toEnds(random: Random, values: readonly number[], isLog: boolean): Json {
+export function toEnds(random: Random, values: readonly number[], isLog: boolean): Json {
   const [least, most] = [Math.min(...values), Math.max(...values)]
   const round = (value: number) => Number(value.toPrecision(12))
   const start = !isLog && isRare(random, 3) ? 0 : round(least)
@@ -40,7 +40,7 @@ function toEnds(random: Random, values: readonly number[], isLog: boolean): Json
 }
 
 /** Returns the type of an axis. */
-const toType = (random: Random, isLog: boolean): Json =>
+export const toType = (random: Random, isLog: boolean): Json =>
   isLog
     ? { type: 'log' }
     : {
