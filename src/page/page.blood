@@ -222,6 +222,7 @@ priv fn outline_text(symbol: sanguine.chart.Symbol) -> str {
 }
 
 /// Writes a stop as a list, because a chart can have thousands of them.
+@inline(never)
 priv fn write_stop(mut w: Writer, stop: sanguine.scene.Stop, places: [f64]) {
     assert !stop.readings.is_empty()
     w.open('[')

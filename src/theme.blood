@@ -215,6 +215,7 @@ pub fn Font.css(font: Font) -> str {
 }
 
 /// Returns the letters of a type for a measurement.
+@inline(never)
 pub fn Type.face(style: Type) -> sanguine.text.Face {
     .{ size: style.size, weight: style.weight, letters: style.letters }
 }

@@ -192,6 +192,7 @@ pub fn hash(text: [u8]) -> u64 {
     total
 }
 
+@inline(never)
 priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: Pen) {
     match shape {
         .Box { rect, radius, paint, pen: edge } => {
@@ -288,6 +289,7 @@ priv fn push_text(
 }
 
 /// Writes a font that differs from the one of the document.
+@inline(never)
 priv fn push_font(mut out: std.bytes.Bytes, font: str, pen: Pen) {
     assert !font.is_empty()
     if font != pen.fonts.text { out.push_str(" font-family=\"${font}\"") }
@@ -367,6 +369,7 @@ pub fn push_segments(mut out: std.bytes.Bytes, segments: [sanguine.curve.Segment
     for segment in segments { push_segment(mut out, segment) }
 }
 
+@inline(never)
 priv fn push_segment(mut out: std.bytes.Bytes, segment: sanguine.curve.Segment) {
     match segment {
         .Move(to) => { push_point(mut out, 'M', to.x, to.y) }

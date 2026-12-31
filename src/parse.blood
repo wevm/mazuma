@@ -397,6 +397,7 @@ priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.
 }
 
 /// Reads `true`, or an object with the opacity of the box behind a text.
+@inline(never)
 priv fn read_background(r: sanguine.reader.Reader) -> Option<f64> fails { sanguine.Error } {
     if r.json("background") is .Some(.Object { .. }) {
         let .Some(value) = r.json("background") else { return .None }

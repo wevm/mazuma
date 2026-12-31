@@ -382,6 +382,7 @@ pub fn Kind.name(kind: Kind) -> str {
 }
 
 /// Returns the symbol with a name that a chart file accepts.
+@inline(never)
 pub fn Symbol.from_name(name: str) -> Option<Symbol> {
     match name {
         "circle" => .Some(.Circle),
@@ -396,6 +397,7 @@ pub fn Symbol.from_name(name: str) -> Option<Symbol> {
 }
 
 /// Returns the position with a name that a chart file accepts.
+@inline(never)
 pub fn Position.from_name(name: str) -> Option<Position> {
     match name {
         "top" => .Some(.Top),

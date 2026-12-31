@@ -104,6 +104,7 @@ pub fn Table.is_text(table: Table, column: u64) -> bool {
 }
 
 /// Returns whether a column holds dates and nothing else. Empty cells do not count.
+@inline(never)
 pub fn Table.is_dates(table: Table, column: u64) -> bool {
     assert column < table.columns.len()
     let count: u64 = 0
@@ -160,6 +161,7 @@ priv fn read_row(
     cells
 }
 
+@inline(never)
 priv fn refuse(message: str) -> sanguine.Error {
     sanguine.Error { path: "data", message: message.clone() }
 }

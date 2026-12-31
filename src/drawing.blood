@@ -229,6 +229,7 @@ pub fn place_def(mut drawing: Drawing, move def: Def) -> u64 {
     drawing.defs.len() - 1
 }
 
+@inline(never)
 pub fn tile_def(pattern: sanguine.paint.Pattern, color: Paint, opacity: f64) -> Def {
     assert opacity >= 0.0
     let ground = veil(color, opacity * GROUND)

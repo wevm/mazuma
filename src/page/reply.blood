@@ -39,6 +39,7 @@ pub fn appearance_of(appearance: u32) -> sanguine.svg.Appearance {
 }
 
 /// Writes a mistake as JSON.
+@inline(never)
 pub fn describe(path: str, message: str) -> std.bytes.Bytes {
     assert !message.is_empty()
     let w = Writer.new()

@@ -139,6 +139,7 @@ priv fn scale(value: f64, exponent: i64) -> f64 {
 }
 
 /// Returns the format that adapts to its place.
+@inline(never)
 pub fn Format.plain() -> Format { Format {} }
 
 /// Returns the format for shares of one.

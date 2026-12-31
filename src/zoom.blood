@@ -85,6 +85,7 @@ priv fn show_range(
     }
 }
 
+@inline(never)
 priv fn shape_of(track: Track) -> sanguine.scale.Shape {
     if track.kind is .Number(shape) { shape } else { sanguine.scale.Shape.Linear }
 }

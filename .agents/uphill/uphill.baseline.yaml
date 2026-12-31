@@ -160,13 +160,13 @@ correctness:
     src/spot.blood: { baseline: 1.43 }
     src/svg.blood: { baseline: 0.54 }
     src/symbol.blood: { baseline: 0.33 }
-    src/table.blood: { baseline: 1 }
+    src/table.blood: { baseline: 0.91 }
     src/text.blood: { baseline: 1.8 }
-    src/theme.blood: { baseline: 0.6 }
+    src/theme.blood: { baseline: 0.5 }
     src/theme_file.blood: { baseline: 0.71 }
     src/themes/files.blood: { baseline: 0.5 }
     src/track.blood: { baseline: 0.25 }
-    src/zoom.blood: { baseline: 0.67 }
+    src/zoom.blood: { baseline: 0.63 }
   compound-assertions:
     "*": { baseline: pass }
   unsafe-services:

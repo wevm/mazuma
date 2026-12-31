@@ -70,6 +70,7 @@ priv fn Theme.blend(theme: Theme, paint: Paint, share: f64) -> Paint {
 }
 
 /// Returns a pale form of a color. A dark card needs more of it.
+@inline(never)
 pub fn fade(paint: Paint, opacity: f64) -> Paint {
     Paint {
         light_opacity: opacity, dark_opacity: std.f64.min(opacity * 1.4, 1.0), ..paint

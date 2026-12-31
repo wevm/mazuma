@@ -163,6 +163,7 @@ pub fn Scale.holds(s: Scale, value: f64) -> bool {
 pub fn Scale.range(s: Scale) -> (f64, f64) { (s.from, s.to) }
 
 /// Returns the length of one unit in pixels. It is exact for a linear scale.
+@inline(never)
 pub fn Scale.unit(s: Scale) -> f64 { (s.to - s.from).abs() / (s.hi - s.lo) }
 
 /// Moves a value to a space where the axis is straight.
