@@ -237,6 +237,7 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
         }
         if mark.kind is .Cell && !is_fixed(mark) {
             for t in [place.x, place.y] { plan.tracks[t].has_spots = true }
+            name_cells(mark, m, mut plan)
         }
         if mark.kind is .Rule(_) | .Cell | .Text(_) {
             for t in [place.x, place.y] {
@@ -262,6 +263,21 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
         let is_base = plan.tracks[t].has_lines || plan.tracks[t].has_bars
         if plan.tracks[t].has_points && !is_base { plan.tracks[t].is_value = true }
         find_band(mut plan, t)
+    }
+}
+
+/// Records the positions of cells on an axis with dates or numbers. It then has the space of bars.
+priv fn name_cells(mark: sanguine.chart.Mark, m: u64, mut plan: Plan) {
+    assert mark.kind is .Cell
+    let place = plan.places[m]
+    for t in [place.x, place.y] {
+        let is_missing = if t == place.x { mark.x.is_empty() } else { mark.y.is_empty() }
+        if is_missing || plan.tracks[t].kind is .Category { continue }
+        plan.tracks[t].has_bars = true
+        for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
+            let at = if t == place.x { plan.spots[i].x1 } else { plan.spots[i].y1 }
+            let _ = plan.tracks[t].keys.place(at)
+        }
     }
 }
 

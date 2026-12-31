@@ -535,3 +535,22 @@ test "an agent finds the draw command over MCP, and must name a file" {
     assert !served.out.contains("\"name\":\"serve\"")
     assert served.out.contains("over MCP, draw needs a file")
 }
+
+test "a cell at a date or at a year fills the space of its position" {
+    let rows = r#"{"d":A,"h":"a","v":1},{"d":B,"h":"a","v":2},{"d":C,"h":"a","v":3}"#
+    let options = r#""marks":[{"type":"cell","x":"d","y":"h","fill":"v"}],"axes":{"x":TYPE}"#
+    let columns = [
+        ["\"a\"", "\"b\"", "\"c\"", "{}"],
+        ["\"2026-12-01\"", "\"2026-12-02\"", "\"2026-12-03\"", "{}"],
+        ["2024", "2025", "2026", "{\"type\":\"linear\"}"],
+    ]
+    for own in columns {
+        let data = rows.replace("A", own[0]).replace("B", own[1]).replace("C", own[2])
+        let axes = options.replace("TYPE", own[3])
+        let cells = serve(["draw"], "{\"data\":[${data}],${axes}}")?
+        assert cells.exit == 0
+        // Each axis gives the cells the width that they have on an axis with names.
+        let width = r#"width="193.29" height="78""#
+        std.r#test.assert_eq(own[0], sanguine.testing.count(cells.out, width), 3)
+    }
+}

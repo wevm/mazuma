@@ -360,6 +360,14 @@ priv fn cut(pair: Pair, plot: sanguine.scene.Rect) -> Option<sanguine.scene.Rect
     .Some(.{ x: left, y: top, width: right - left, height: low - top })
 }
 
+/// Returns half of the space of one position on an axis with dates or numbers. A name has its space
+/// already, and an axis that measures has none.
+priv fn half_band(track: Track, scale: sanguine.scale.Scale) -> f64 {
+    if track.is_value || track.kind is .Category { return 0.0 }
+    assert track.band > 0.0
+    scale.unit() * track.band / 2.0
+}
+
 priv fn place_cells(
     chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
     mut scene: sanguine.scene.Scene,
@@ -367,17 +375,26 @@ priv fn place_cells(
     assert m < plan.spot_spans.len()
     let mark = chart.marks[m]
     let place = plan.places[m]
+    let across = half_band(plan.tracks[place.x], frame.scales[place.x])
+    let down = half_band(plan.tracks[place.y], frame.scales[place.y])
+    let half = (
+        if mark.x.is_empty() { 0.0 } else { across }, if mark.y.is_empty() { 0.0 } else { down },
+    )
     for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
         let spot = plan.spots[i]
         let ends = spot_ends(plan, spot, frame, scene.plot)
+        ends.a.x -= half.0
+        ends.b.x += half.0
+        ends.a.y -= half.1
+        ends.b.y += half.1
         let .Some(rect) = cut(ends, scene.plot) else { continue }
         // A small gap separates the cells of a grid. A range keeps its exact ends.
-        if !mark.x.is_empty() && plan.tracks[place.x].kind is .Category {
+        if !mark.x.is_empty() {
             let gap = std.f64.min(theme.cell.gap, rect.width * 0.2)
             rect.x += gap / 2.0
             rect.width -= gap
         }
-        if !mark.y.is_empty() && plan.tracks[place.y].kind is .Category {
+        if !mark.y.is_empty() {
             let gap = std.f64.min(theme.cell.gap, rect.height * 0.2)
             rect.y += gap / 2.0
             rect.height -= gap
