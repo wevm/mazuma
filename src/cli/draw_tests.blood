@@ -84,6 +84,17 @@ test "a short log axis has 2 and 5 between its powers of ten" {
     }
 }
 
+test "a log axis with a fixed start draws a line down to zero" {
+    let marks = r#""marks":[{"type":"line","x":"k","y":"v"}]"#
+    let axes = r#""axes":{"y":{"type":"log","domain":[1,null]}}"#
+    let rows = r#""data":[{"k":"a","v":0},{"k":"b","v":85}]"#
+    let served = serve(["draw"], "{${axes},${rows},${marks}}")?
+    assert served.exit == 0
+    for label in ["1", "10", "100"] { assert served.out.contains(">${label}</text>") }
+    // The plot cuts the line, because zero lies below every power of ten.
+    assert served.out.contains("<svg x=")
+}
+
 test "bars on a log axis lie on the card, and none of them covers the next one" {
     let bar = r#"{"type":"bar","x":"k","y":"v"}"#
     let rows = r#"{"k":1,"v":3},{"k":2,"v":5},{"k":3,"v":4},{"k":100,"v":2}"#

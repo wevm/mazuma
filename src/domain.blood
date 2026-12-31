@@ -68,10 +68,13 @@ priv fn number_domain(
         if track.needs_zero {
             fail refuse(path_of(track), "a log axis has no zero, use dots or a line")
         }
-        if (fixed_lo ?? data.0) <= 0.0 {
+        let least = fixed_lo ?? data.0
+        if least <= 0.0 {
             fail refuse(path_of(track), "a log axis needs values above zero")
         }
-        let cover = sanguine.scale.log_cover(data.0, std.f64.max(data.1, data.0))
+        // The author can fix the start above a value of zero.
+        if data.0 > 0.0 { least = data.0 }
+        let cover = sanguine.scale.log_cover(least, std.f64.max(data.1, least))
         track.lo = fixed_lo ?? cover.0
         track.hi = fixed_hi ?? cover.1
         make_room(mut track, shape, (fixed_lo, fixed_hi))
