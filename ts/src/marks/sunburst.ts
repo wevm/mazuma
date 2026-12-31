@@ -1,0 +1,94 @@
+/** @module Nested data as rings around rings. */
+import type { Mark } from '../chart.js'
+import * as Circle from '../internal/circle.js'
+import * as Round from '../internal/round.js'
+import { shadeOf } from '../internal/shade.js'
+import * as Tree from '../internal/tree.js'
+import type { Paint, Scene } from '../internal/types.js'
+
+/** Writes the words of a node. `shade` is the color of its slice. */
+export type SunburstLabel = (
+  scene: Scene, part: Round.Part, slice: Circle.Slice, shade: Paint, options: sunburst.Options,
+) => void
+
+export declare namespace sunburst {
+  type Options = Tree.Options & Circle.Circle & {
+    /** Writes the nodes, such as `sunburstLabel()`. */
+    readonly label?: SunburstLabel | undefined
+  }
+}
+
+/** Draws one ring for each level. A node lies in the angle of its parent. */
+export const sunburst =
+  (options: sunburst.Options): Mark =>
+  (scene) => {
+    const nodes = Tree.read(scene, options, 'Sunburst chart', true)
+    const disc = scene.disc!
+    disc.heights.push((width) => Math.min(width, 300) * 1.2)
+    disc.circle ??= options
+    return () => {
+      const { depth = Infinity, drill, format, label, look = scene.look } = options
+      const { inner = 0.25, name = 'Value', outer = 1 } = options
+      const { gap = scene.theme.sizes?.cell?.gap ?? 2, padding = gap } = options
+      const open = Tree.openOf(nodes, options)
+      let area = Round.areaOf(scene)
+      if (drill) {
+        drill.draw(scene, open)
+        const [x, y, width, height] = area
+        area = [x, y + Tree.trail, width, Math.max(height - Tree.trail, 1)]
+      }
+      const [center, reach] = Circle.fit(options, area)
+      const [near, far] = [inner * reach, outer * reach]
+      const below = Tree.below(nodes, open)
+      const levels = below.reduce((most, node) => Math.max(most, node.depth - open.depth), 1)
+      const rings = Math.min(levels, depth)
+      const between = Math.min(padding, (far - near) / rings / 2)
+      const thick = (far - near - between * (rings - 1)) / rings
+      const [start, end] = Circle.endsOf(options)
+      disc.center = [...center, far]
+      const starts = new Map([[open, start]])
+      const shown: Tree.Node[] = []
+      const items: Round.Item[] = []
+      for (const node of open.value > 0 ? below : []) {
+        const from = starts.get(node)
+        const level = node.depth - open.depth
+        // A node without a size has no place, and neither has a node below it.
+        if (from === undefined || level > rings) continue
+        let next = from
+        for (const child of Tree.ordered(node, options)) {
+          starts.set(child, next)
+          next += ((end - start) * child.value) / open.value
+        }
+        if (!level) continue
+        const part = Tree.partOf(node, open)
+        const ring = near + (thick + between) * (level - 1)
+        const slice = {
+          center, end: from + (end - start) * part.share, inner: ring, outer: ring + thick,
+          start: from,
+        }
+        // The rings become paler, so that a node and its children stay apart.
+        const shade = shadeOf(scene, node.series, Math.max(1 - 0.22 * (level - 1), 0.3))
+        const d = Circle.outline(scene, slice, gap)
+        const shape = paint(scene, look, node.series, shade, d)
+        shown.push(node)
+        items.push({ ...part, at: Circle.heartOf(slice), shape })
+        label?.(scene, part, slice, shade, options)
+      }
+      if (drill) drill.nodes = shown
+      disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
+    }
+  }
+
+/** Adds a slice in a shade of its series. A texture keeps its form in every shade. */
+function paint(
+  scene: Scene, look: Round.Options['look'], series: number, shade: Paint, d: string,
+): number | undefined {
+  if (!d) return undefined
+  const own = scene.series[series]!
+  const pen = look?.edge(scene, series)
+  scene.series[series] = { ...own, fill: shade }
+  const texture = look?.body(scene, series)
+  scene.series[series] = own
+  const fill = typeof texture === 'string' ? texture : (look?.pale(shade, 1) ?? shade)
+  return scene.shapes.push(['path', { d, ...pen, fill }])
+}
