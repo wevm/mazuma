@@ -6,6 +6,7 @@ import { type Generator, isRare, type Json, type Part } from '../values.js'
 import { make as makeAreas } from './areas.js'
 import { make as makeAxes } from './axes.js'
 import { make as makeLook } from './look.js'
+import { make as makeRules } from './rules.js'
 
 /** Returns a part of an own theme, or all of it. */
 export function toTheme(random: Random): Json {
@@ -21,7 +22,7 @@ export function toTheme(random: Random): Json {
 }
 
 export const make: Generator = (random) => ({
-  ...random.pick([makeAreas, makeAxes, makeLook])(random),
+  ...random.pick([makeAreas, makeAxes, makeLook, makeRules])(random),
   theme: toTheme(random),
 })
 

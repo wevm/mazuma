@@ -1,6 +1,6 @@
 # Sanguine in TypeScript
 
-Draws bars, lines, and areas on a server and in a browser. A bar chart with a tooltip and with keys adds 5,108 bytes to an app, with gzip at level 9.
+Draws bars, lines, areas, and rules on a server and in a browser. A bar chart with a tooltip and with keys adds 5,108 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > This package draws a part of the charts of [`@wevm/sanguine`](../bindings/ts/README.md). npm does not have it yet.
@@ -99,9 +99,9 @@ A new object in `chart` draws the chart again. If a chart depends on state, keep
 The usual axes have the names below the plot, and the values on its right. `axes()` brings every other option.
 
 ```ts
-// Compare the revenue with the share of refunds on a second axis.
+// Compare the revenue with a goal and with the share of refunds on a second axis.
 import {
-  axes, axisTitle, bar, labels, line, look, number, render,
+  axes, axisTitle, bar, labels, line, look, note, number, render, rule,
 } from '@wevm/sanguine-typescript'
 
 const svg = render({
@@ -117,6 +117,7 @@ const svg = render({
   marks: [
     bar({ look: look({ radius: 4 }), x: 'month', y: 'revenue' }),
     line({ axis: { y: 'y2' }, x: 'month', y: 'refunds' }),
+    rule({ label: note('Goal'), y: 40000 }),
   ],
 })
 ```
@@ -132,12 +133,14 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
 | `line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 1,910 |
 | `area` | `marks` | The space below a line, a stack, or the space between two fields | 3,258 |
+| `rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,524 |
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
 | `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |
 | `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,320 |
 | `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,283 |
 | `pattern(dots)` | `texture` of a look | A pattern. The others are `checkers`, `cross`, `diagonal`, `grid`, `stripes`, and `waves` | 143 after `look` |
 | `label()` | `label` of a bar | The values beside the bars | 1,131 |
+| `note('Goal')` | `label` of a rule | Words beside the rule | 525 after `rule` |
 | `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 104 |
 | `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,484 |
 | `level(…)` | `axes` | The same, with values that grow to the right | 2,504 |
@@ -159,6 +162,8 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 318 |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `axes()`.
+
+A mark reads the rows in the order of `marks`. A `rule` at a fixed name, such as `x: { value: 'Feb' }`, belongs after the marks with the data.
 
 ## Chart Files
 
