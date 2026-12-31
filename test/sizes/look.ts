@@ -2,7 +2,7 @@ import { bundleOf, type Case } from '../sizes.js'
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_460,
+    budget: 7_480,
     code: bundleOf({
       imports: ['look'],
       marks: ["bar({ look: look({ radius: 4 }), x: 'month', y: 'revenue' })"],

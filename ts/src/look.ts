@@ -5,7 +5,7 @@ import { fade, inset, veil } from './internal/paint.js'
 import { outerOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 import type {
-  Attributes, Dash, Entry, Look, Paint, Rect, Scene, Source, Texture,
+  Attributes, Dash, Entry, Look, Paint, Rect, Scene, Shape, Source, Texture,
 } from './internal/types.js'
 
 export declare namespace look {
@@ -50,14 +50,7 @@ export function look(options: look.Options = {}): Look {
     return pair ? pair.map(Numbers.px).join(' ') : undefined
   }
 
-  /** Returns the texture of a series: the one of the mark, or the pattern of its color. */
-  const textureOf = ({ names, series, theme: { series: palette, sizes } }: Scene, own: number) => {
-    // The key of a color that the author fixed starts with the color, and it has no pattern.
-    const isOwn = [...names.keys()][own]!.startsWith('#')
-    const preset = isOwn ? undefined : sizes?.patterns?.[(series[own]!.hue ?? own) % palette.length]
-    return options.texture ?? preset
-  }
-
+  const textureOf = (scene: Scene, own: number) => options.texture ?? patternOf(scene, own)
   const self: Look = {
     area: (scene, series, isStacked) => paintArea(scene, series, isStacked, self, options),
     bars: (scene, source) => drawBars(scene, source, self, options),
@@ -100,15 +93,7 @@ export function look(options: look.Options = {}): Look {
       stroke: veil(paint, opacity),
       'stroke-linecap': options.ends === 'round' ? 'round' : undefined,
     }),
-    sample(scene, series, box) {
-      const pen = self.edge(scene, series)
-      const wide = pen && Math.min(pen['stroke-width'] as number, box[2] / 6)
-      const [x, y, width, height] = inset(box, wide)
-      const rx = Math.min(scene.theme.sizes?.bar?.radius ?? 0, box[2] / 3)
-      const edge = pen && { 'stroke-width': wide, stroke: pen['stroke'] }
-      const fill = self.body(scene, series, 'sample')
-      return ['rect', { x, y, width, height, rx, ...edge, fill }]
-    },
+    sample: (scene, series, box) => paintSample(scene, series, box, self),
     symbol({ theme: { background, sizes } }, paint, diameter) {
       const { edge = 1, hollow } = sizes?.dot ?? {}
       const own = veil(paint, opacity)
@@ -117,6 +102,23 @@ export function look(options: look.Options = {}): Look {
     },
   }
   return self
+}
+
+/** Returns the pattern that the theme gives the color of a series. */
+function patternOf({ names, series, theme }: Scene, own: number): Texture | undefined {
+  // The key of a color that the author fixed starts with the color, and it has no pattern.
+  if ([...names.keys()][own]!.startsWith('#')) return undefined
+  return theme.sizes?.patterns?.[(series[own]!.hue ?? own) % theme.series.length]
+}
+
+function paintSample(scene: Scene, series: number, box: Rect, look: Look): Shape {
+  const pen = look.edge(scene, series)
+  const wide = pen && Math.min(pen['stroke-width'] as number, box[2] / 6)
+  const [x, y, width, height] = inset(box, wide)
+  const rx = Math.min(scene.theme.sizes?.bar?.radius ?? 0, box[2] / 3)
+  const edge = pen && { 'stroke-width': wide, stroke: pen['stroke'] }
+  const fill = look.body(scene, series, 'sample')
+  return ['rect', { x, y, width, height, rx, ...edge, fill }]
 }
 
 function paintArea(

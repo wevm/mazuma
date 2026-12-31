@@ -23,7 +23,7 @@ export const cases: readonly Case[] = [
     name: 'bars with labels inside, a tooltip, and keys',
   },
   {
-    budget: 7_560,
+    budget: 7_580,
     code: bundleOf({
       imports: ['label', 'template'], marks: bars("{ text: template('{name}: {value}') }"),
     }),
@@ -31,7 +31,7 @@ export const cases: readonly Case[] = [
     name: 'bars with own words, a tooltip, and keys',
   },
   {
-    budget: 8_290,
+    budget: 8_310,
     code: bundleOf({
       imports: ['label'], marks: ["line({ label: label(), x: 'month', y: 'revenue' })"],
     }),

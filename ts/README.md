@@ -171,13 +171,13 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | `layered(…)` | `marks` | Another order from the back to the front | 73 |
 | `range('low', 'high')` | `x` or `y` of a mark | Values with two ends | 507 |
 | `together`, `apart`, `stack(…)` | `stack` of a mark | Which values add up. `offset` takes `sign`, `zero`, `percent`, `center`, or `wiggle` | 1,320 |
-| `text` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,079 |
-| `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,283 |
+| `text` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,077 |
+| `look(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,353 |
 | `pattern(dots)` | `texture` of a look | A pattern. The others are `checkers`, `cross`, `diagonal`, `grid`, `stripes`, and `waves` | 143 after `look` |
-| `gradient(…)` | `texture` of a look | Colors that change at any angle over the mark or the plot, or along the values of an axis | 512 after `look` |
-| `label(…)` | `label` of a bar, a line, or an area | The values beside the marks, or other words from a function | 1,757 |
-| `place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 964 after `label` |
-| `template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 664 after `label` |
+| `gradient(…)` | `texture` of a look | Colors that change at any angle over the mark or the plot, or along the values of an axis | 490 after `look` |
+| `label(…)` | `label` of a bar, a line, or an area | The values beside the marks, or other words from a function | 1,779 |
+| `place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 953 after `label` |
+| `template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 670 after `label` |
 | `note('Goal')` | `label` of a rule | Words beside the rule | 771 after `rule` |
 | `straight`, `step`, `stepAfter`, `stepBefore` | `curve` of a line | The way from point to point | 104 |
 | `axes(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,484 |
