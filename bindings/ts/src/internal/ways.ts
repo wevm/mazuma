@@ -90,8 +90,9 @@ export function find(own: find.Options): find.Result {
     if (isStill(shape) || (!before && (isFrame || isSwept(shape)))) continue
     const corner = ride(shape, false)
     const from = corner?.place ?? outside(shape, false)
+    const aim = corner?.aim ?? outside(shape, false, 'aim')
     if (before) limit(options, shape)
-    add(options, shape, { aim: corner?.aim ?? from, from, to: [...shape.form.fields, 1] })
+    add(options, shape, { aim, from, to: [...shape.form.fields, 1] })
   }
 
   const gone = (before?.shapes ?? []).filter((shape) => !used.has(shape))
@@ -102,7 +103,9 @@ export function find(own: find.Options): find.Result {
     layer.append(shape.element)
     shape.form.element.removeAttribute('clip-path')
     limit(options, shape)
-    const to = ride(shape, true)?.place ?? outside(shape, true)
+    const to = shape.isCopy
+      ? [...shape.now.slice(0, -1), 0]
+      : (ride(shape, true)?.place ?? outside(shape, true))
     add(options, shape, { aim: shape.aim, from: shape.now, to })
   }
   if (window) tracks.push(window.track)

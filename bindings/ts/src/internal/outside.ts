@@ -1,11 +1,15 @@
 /** @module Decides where the shapes of a chart are before they enter and after they leave. */
 import type { Chart } from '../chart.js'
 import * as Match from './match.js'
+import * as Ring from './ring.js'
 import type { Shape, Track } from './shape.js'
 import * as Trace from './trace.js'
 
-/** Returns the numbers of a shape before it enters, or after it leaves. The last is its opacity. */
-export type Outside = (shape: Shape, isLeaving: boolean) => readonly number[]
+/**
+ * Returns the numbers of a shape before it enters, or after it leaves. The last is its opacity.
+ * `aim` asks where the shape would enter if the shapes beside it came to rest by their speed.
+ */
+export type Outside = (shape: Shape, isLeaving: boolean, key?: 'aim' | 'now') => readonly number[]
 
 export declare namespace create {
   type Options = Match.find.Options & {
@@ -80,9 +84,11 @@ function onRound(options: create.Options): Outside {
   const isSlice = ({ form }: Shape) => form.kind === 'slice'
   const slices = shapes.filter(isSlice)
   const hub = Math.min(...slices.map(({ form }) => form.fields[2]!))
-  const sources = new Map([...pairs].map(([next, old]) => [old, next]))
+  const ring = Ring.open(shapes, before?.shapes ?? [], pairs)
 
-  const closeSlice = (shape: Shape, type: string | undefined, isLeaving: boolean) => {
+  const closeSlice = (
+    shape: Shape, type: string | undefined, isLeaving: boolean, key: 'aim' | 'now',
+  ) => {
     const numbers = [...shape.now]
     const [start = 0, end = 0] = numbers
     if (type === 'bar' && aim === 'angle') {
@@ -93,20 +99,15 @@ function onRound(options: create.Options): Outside {
       ({ mark }) => mark === shape.mark,
     )
     let angle = type === 'bar' || !before ? own[0]!.now[0]! : (start + end) / 2
-    if (type === 'arc' && before) {
-      // A slice opens where the slice before it ends, so the circle has no gap.
-      const others = isLeaving ? sources : pairs
-      const last = own.slice(0, own.indexOf(shape)).findLast((other) => others.has(other))
-      angle = last ? others.get(last)!.now[1]! : own[0]!.now[0]!
-    }
+    if (type === 'arc' && before) angle = isLeaving ? ring.leave(shape) : ring.enter(shape, key)
     numbers[0] = numbers[1] = angle
     if (type === 'tree' && before) numbers[numbers.length - 1] = 0
     return numbers
   }
 
-  return (shape, isLeaving) => {
+  return (shape, isLeaving, key = 'now') => {
     const type = (isLeaving && before ? before.chart : chart).marks[shape.mark ?? -1]?.type
-    if (isSlice(shape)) return closeSlice(shape, type, isLeaving)
+    if (isSlice(shape)) return closeSlice(shape, type, isLeaving, key)
     const numbers = [...shape.now]
     const last = numbers.length - 1
     numbers[last] = 0

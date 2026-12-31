@@ -63,6 +63,8 @@ export async function run(page: Page.Page): Promise<void> {
   const own = { appearance, as: 'html', chart, extend, module } as const
   const drawing = { ...own, onSlots, toText, view, width }
   template.innerHTML = Render.render(drawing)
+  const read = () => JSON.parse(template.content.querySelector('script')!.textContent!)
+  if (Keep.rename(page, read)) template.innerHTML = Render.render(drawing)
   const next = template.content.firstElementChild as HTMLElement
   let root = page.client && Page.find(host)
   if (root) {
@@ -78,6 +80,6 @@ export async function run(page: Page.Page): Promise<void> {
   host.style.aspectRatio = ''
   Attach.attach(page, root, slots)
   Keep.remember(page, page.client!.data())
-  page.drawn = chart
+  Object.assign(page, { drawn: chart, slots })
   mover?.start(slots)
 }

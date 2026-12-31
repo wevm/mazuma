@@ -1,6 +1,7 @@
 /** @module Finds the shape of an old picture that a shape of a new one continues. */
 import type { Chart } from '../chart.js'
 import type { Data } from './data.js'
+import * as Ring from './ring.js'
 import type { Picture, Shape } from './shape.js'
 import * as Trace from './trace.js'
 
@@ -88,6 +89,7 @@ export function find(options: find.Options): ReadonlyMap<Shape, Shape> {
     const old = rest.get(seriesOf(shape))?.shift()
     if (old) pairs.set(shape, old)
   }
+  Ring.part(chart, shapes, before.shapes, pairs)
   return pairs
 }
 

@@ -237,8 +237,18 @@ export function watch(host: Element) {
   }
 }
 
+/** Returns the names in the order of the palette. A chart keeps them while its data changes. */
+function orderOf(host: Element): readonly string[] {
+  const { hues, series = [] } = JSON.parse(host.querySelector('script')?.textContent ?? '{}')
+  const names: string[] = []
+  for (const [i, [name]] of (series as [string][]).entries()) names[hues?.[i] ?? i] = name
+  // No name of a test has this form, so it stands for a place that is free.
+  return Array.from(names, (name, i) => name ?? `free place ${i}`)
+}
+
 /** Returns the picture of a chart that never moved, at the width of an element. */
-export async function draw(host: HTMLElement, chart: Chart): Promise<string> {
+export async function draw(host: HTMLElement, own: Chart): Promise<string> {
+  const chart = { ...own, color_order: orderOf(host) }
   const element = document.createElement('div')
   element.style.cssText = `position:absolute;visibility:hidden;width:${host.clientWidth}px`
   document.body.append(element)

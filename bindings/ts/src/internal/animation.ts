@@ -40,6 +40,8 @@ type Known = {
   isReady: boolean
   /** The names of the shapes on the page, with their picture. */
   named?: { readonly list: string; readonly svg: Element } | undefined
+  /** Reads the shapes that functions move. */
+  keep?: (() => readonly Shape.Shape[]) | undefined
   /** Whether the application knows about a motion that another drawing ended. */
   isOpen?: boolean
   /** The time of its last frame. */
@@ -125,7 +127,8 @@ function capture(page: Page.Page, known: Known): void {
   // The shapes of the last motion are at rest, and they belong to this picture.
   const isKnown = known.shapes[0] && known.named?.svg === svg
   const chart = Shape.parse(drawn)
-  if (!isKnown) known.shapes = name(page, known, chart).shapes
+  // A drawing that stood still has no shapes with names yet.
+  if (!isKnown) known.shapes = name(page, known, chart, page.slots).shapes
   const { run, shapes, width } = known
   const size = Form.read(svg).fields
   known.isReady = true
@@ -141,6 +144,7 @@ function capture(page: Page.Page, known: Known): void {
     width: wayOf(run, width),
   }
   if (!run) return
+  known.before = { ...known.before, shapes: [...shapes, ...(known.keep?.() ?? [])] }
   for (const track of run.tracks) {
     const { form, now, shape, toShape = (numbers) => numbers } = track
     if (!shape) continue
@@ -216,7 +220,8 @@ function begin(page: Page.Page, known: Known, slots: readonly Custom.Slot[]): vo
   svg.append(layer)
   const { tracks } = parts
   const run = { end: () => {}, seconds: 0, tracks, tween: Tween.create(seconds, motion.curve) }
-  Object.assign(known, { run, shapes: [...shapes, ...parts.gone], size, width: parts.width })
+  const all = [...shapes, ...parts.gone]
+  Object.assign(known, { keep: shown.keep, run, shapes: all, size, width: parts.width })
   const customs = isCustom ? shapes.filter(({ slot }) => slot) : []
   move({ chart, customs, isEntry, known, layer, motion, page, parts, run, shapes, shown })
   lead(page, before, seconds)
@@ -234,7 +239,7 @@ type Moving = {
   readonly parts: Ways.find.Result
   readonly run: Player.Run
   readonly shapes: readonly Shape.Shape[]
-  readonly shown: (progress: number) => void
+  readonly shown: Moment.replace.Result
 }
 
 /** Draws each frame of a motion, and the picture at its end. */
@@ -250,7 +255,7 @@ function move(options: Moving): void {
     // A shape without a way still reads the progress.
     known.customs = [...customs]
     for (const track of parts.tracks) track.put((track.now = Player.at(progress, track)))
-    shown(progress.share)
+    shown.paint(progress.share)
     for (const mix of parts.mixes) mix(progress.share)
     known.slices?.draw()
     const own = { isEntry, progress: progress.share }

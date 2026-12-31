@@ -22,18 +22,34 @@ export declare namespace replace {
     /** The ways of the chart. A shape that a function moves leaves this list. */
     readonly tracks: Track[]
   }
+  type Result = {
+    /** Reads what the functions show now, so that the next motion goes on from there. */
+    readonly keep: () => readonly Shape[]
+    /** Draws a share of the motion. */
+    readonly paint: (progress: number) => void
+  }
 }
 
-/** Lets the functions move their marks. It returns what draws a share of the motion. */
-export function replace(options: replace.Options): (progress: number) => void {
+/** The shapes that a function draws in place of one, with their last numbers. */
+type Show = {
+  readonly forms: { readonly form: Form.Form; now: readonly number[] }[]
+  readonly paint: (progress: number) => void
+  readonly shape: Shape
+}
+
+/** Lets the functions move their marks. */
+export function replace(options: replace.Options): replace.Result {
   const { chart, data, gone, isEntry, layer, pairs, shapes, tracks } = options
   const [x, y, width, height] = data.plot
   const [cx, cy] = data.round?.center ?? [x + width / 2, y + height / 2]
-  const paints: ((progress: number) => void)[] = []
+  const shows: Show[] = []
   chart.marks.forEach((mark, i) => {
     const move = 'motion' in mark ? (mark.motion as unknown as Move) : undefined
     if (!move) return
-    const all = [...shapes, ...gone].filter((shape) => shape.item && shape.mark === i)
+    // A copy from the last motion only fades.
+    const all = [...shapes, ...gone].filter(
+      (shape) => shape.item && shape.mark === i && !shape.isCopy,
+    )
     all.forEach((shape, index) => {
       const isGone = gone.includes(shape)
       const old = isGone ? shape : pairs.get(shape)
@@ -51,12 +67,33 @@ export function replace(options: replace.Options): (progress: number) => void {
       const own = tracks.findIndex((track) => track.shape === shape)
       if (own >= 0) tracks.splice(own, 1)
       shape.element.removeAttribute('clip-path')
-      paints.push(paint(shape, layer, (progress) => move({ ...moment, progress })))
+      const start = old?.now.at(-1) ?? 1
+      shows.push(show({ layer, move: (progress) => move({ ...moment, progress }), shape, start }))
     })
   })
-  return (progress) => {
-    for (const paint of paints) paint(progress)
+  return {
+    keep: () => shows.flatMap(keep),
+    paint(progress) {
+      for (const own of shows) own.paint(progress)
+    },
   }
+}
+
+/** Writes the last numbers of a function into its shape, and returns the other shapes as copies. */
+function keep({ forms: [own, ...others], shape }: Show): readonly Shape[] {
+  Object.assign(shape, { aim: own!.now, now: own!.now })
+  return others
+    .filter(({ now }) => now.at(-1)! > 0)
+    .map(({ form, now }, i) => ({
+      ...shape,
+      aim: now,
+      element: form.element,
+      form,
+      isCopy: true,
+      key: `${shape.key} copy ${i}`,
+      now,
+      slot: undefined,
+    }))
 }
 
 /** Describes a shape for a function. */
@@ -65,22 +102,41 @@ function toMoved({ form, item, slot }: Shape, numbers: readonly number[]): Moved
   return { ...Form.describe(form, numbers, drawn), opacity: numbers.at(-1) } as Moved
 }
 
+type Options = {
+  readonly layer: Element
+  readonly move: (progress: number) => ReturnType<Move>
+  readonly shape: Shape
+  /** The opacity of the old shape. A function does not know that another motion faded it. */
+  readonly start: number
+}
+
 /** Draws what a function returns. It can return more shapes than one. */
-function paint(
-  shape: Shape, layer: Element, move: (progress: number) => ReturnType<Move>,
-): (progress: number) => void {
-  const forms = [shape.form]
-  return (progress) => {
+function show({ layer, move, shape, start }: Options): Show {
+  const forms: Show['forms'] = [{ form: shape.form, now: shape.now }]
+  let first: number | undefined
+  const paint = (progress: number) => {
     const found = move(progress)
     const list = (Array.isArray(found) ? found : found ? [found] : []) as readonly Moved[]
-    while (forms.length < Math.min(list.length, shapesMax)) forms.push(copy(shape, layer))
-    forms.forEach((form, i) => {
+    while (forms.length < Math.min(list.length, shapesMax))
+      forms.push({ form: copy(shape, layer), now: [] })
+    forms.forEach((part, i) => {
+      const { form } = part
       const own = list[i]
       const edge = form.kind === 'slice' ? form.fields.slice(6) : []
-      if (own) form.put([...Form.encode(form.kind, own), ...edge])
-      set(form.element, { opacity: own ? clamp(own.opacity ?? 1, 0, 1) : 0 })
+      const numbers = own ? [...Form.encode(form.kind, own), ...edge] : part.now.slice(0, -1)
+      let opacity = own ? clamp(own.opacity ?? 1, 0, 1) : 0
+      if (i === 0) {
+        // The old shape goes on from the opacity that it had.
+        first ??= opacity
+        const share = first > start ? start / first : 1
+        opacity *= share + (1 - share) * progress
+      }
+      if (own) form.put(numbers)
+      set(form.element, { opacity })
+      part.now = [...numbers, opacity]
     })
   }
+  return { forms, paint, shape }
 }
 
 /** The most shapes that one shape can become. */

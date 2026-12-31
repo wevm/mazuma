@@ -1,4 +1,6 @@
 /** @module Keeps the color of each name while a chart is on the page. */
+import type { Chart, Row } from '../chart.js'
+import type { Motion } from '../motion.js'
 import type { Data } from './data.js'
 import type * as Page from './page.js'
 
@@ -21,4 +23,44 @@ export function remember(page: Page.Page, { hues, series = [] }: Partial<Data>):
     names[hues?.[i] ?? i] = name
   })
   page.names = names
+}
+
+/** Returns the name of each key in a chart with one pie. The rows of other charts share names. */
+function listKeys(page: Page.Page, chart: Page.Page['chart'], data: Partial<Data>) {
+  const names = new Map<string, string>()
+  const { motion } = page.options
+  const { key }: Motion = Object(typeof motion === 'function' ? motion() : motion)
+  // Most charts have no pie, and their data can be long.
+  if (!key || !chart || (typeof chart === 'string' && !chart.includes('"arc"'))) return names
+  const { data: shared, marks } = (typeof chart === 'string' ? JSON.parse(chart) : chart) as Chart
+  const pies = marks.filter(({ type }) => type === 'arc')
+  const rows = ((pies[0] as { data?: readonly Row[] })?.data ?? shared) as readonly Row[]
+  if (pies.length !== 1 || !Array.isArray(rows)) return names
+  for (const [, , title, , [reading]] of data.stops ?? []) {
+    const row = rows[reading![3]]
+    if (row) names.set(String(typeof key === 'function' ? key(row) : row[key]), title)
+  }
+  return names
+}
+
+/**
+ * Gives the place of an old name to the new name with the same key. It returns whether a name
+ * changed, because the picture then has the wrong colors. `read` returns the data of the picture.
+ */
+export function rename(page: Page.Page, read: () => Partial<Data>): boolean {
+  const { client, drawn, names } = page
+  if (!client || !names) return false
+  const olds = listKeys(page, drawn, client.data())
+  const news = olds.size ? listKeys(page, page.chart, read()) : olds
+  const all = [...names]
+  for (const [key, name] of news) {
+    const at = all.indexOf(olds.get(key) ?? name)
+    // A name that is new for its key takes the place, and an equal name elsewhere loses its own.
+    if (all[at] === name || at < 0) continue
+    const other = all.indexOf(name)
+    if (other >= 0) all[other] = all[at]!
+    all[at] = name
+  }
+  page.names = all
+  return all.join('\n') !== names.join('\n')
 }

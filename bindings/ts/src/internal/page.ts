@@ -53,6 +53,8 @@ export type Page = {
   readonly options: Options
   /** Ends a motion at once. Only a moving chart has it. */
   settle?: (() => void) | undefined
+  /** The marks with functions in the last drawing of the browser. */
+  slots?: readonly Custom.Slot[] | undefined
   /** What draws a chart. A chart from a server lacks it until its first new drawing. */
   tools?: Tools | undefined
   /** The number of drawings that began. */

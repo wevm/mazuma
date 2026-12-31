@@ -8,6 +8,8 @@ import * as Names from './names.js'
 /** A shape on the page, where it is, and where it would come to rest by its speed. */
 export type Shape = Names.Named & {
   aim: readonly number[]
+  /** Whether a function drew it beside the shape of a mark. It then fades with the next change. */
+  readonly isCopy?: boolean | undefined
   readonly form: Form.Form
   now: readonly number[]
   readonly slot?: Custom.Slot | undefined
