@@ -29,6 +29,17 @@ test "a text above the limit fails, because each row of a label repeats it" {
     }
 }
 
+test "an open spline draws nothing through two points, and keeps the axes" {
+    let data = r#""data":[{"k":"a","v":3},{"k":"b","v":1}]"#
+    for kind in ["line", "area"] {
+        let mark = "{\"type\":\"${kind}\",\"x\":\"k\",\"y\":\"v\",\"curve\":\"basis_open\"}"
+        let served = serve(["draw"], "{${data},\"marks\":[${mark}]}")?
+        assert served.exit == 0
+        assert served.out.contains(">b</text>")
+        assert !served.out.contains("<path")
+    }
+}
+
 test "a chart file describes its own marks" {
     let data = r#""data":[{"k":"a","v":-2},{"k":"b","v":4}]"#
     let bar = r#"{"type":"bar","x":"k","y":"v","label":true}"#

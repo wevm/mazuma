@@ -171,6 +171,10 @@ priv fn place_lines(
             let across = frame.scales[base_track(plan.places[m])]
             runs = [thin_run(plan, run, across) for run in runs]
         }
+        // An open spline needs three points, and it draws nothing through two.
+        if sanguine.edition.is_rare(options.curve is .Some(.BasisOpen)) {
+            runs = [run for run in move runs if run.len() != 2]
+        }
         if !runs.is_empty() { place_runs(plan, m, runs, options, is_area, frame, theme, mut scene) }
         place_points(plan, groups[series], options, is_area, frame, theme, mut scene)
         for i in groups[series] {
