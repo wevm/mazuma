@@ -131,7 +131,7 @@ export function Revenue() {
 }
 ```
 
-A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,443 bytes to an app with React.
+A server draws the chart into its HTML, and the browser takes it over as `hydrate` does. This chart adds 6,525 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `fromJson`.
 - The marks are `Area`, `Bar`, `Line`, and `Rule`. The parts are `Keys`, `RuleCursor`, and `Tooltip`. Their props are the options of the function with the same name.
@@ -147,10 +147,10 @@ Other children lie on top of the chart. These hooks work in them, also on a serv
 |---|---|---|
 | `useActive()` | The position that the reader points at, with its values, or `undefined` | 335 |
 | `useChart()` | The `scene` with everything that the chart draws, and the `stage` that moves it | 73 |
-| `usePlot()` | The area of the marks in pixels | 105 |
-| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 420 |
-| `useSeries()` | The name and the color of each series, for an own legend | 105 |
-| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 101 |
+| `usePlot()` | The area of the marks in pixels | 108 |
+| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 421 |
+| `useSeries()` | The name and the color of each series, for an own legend | 108 |
+| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 106 |
 
 ```tsx
 // Write the active month in the corner of the chart.

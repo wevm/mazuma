@@ -51,6 +51,7 @@ export function read(own: Reader.Reader): Theme {
   if ([colors, radius, own.value['theme']].every((key) => key === undefined)) return preset
   const sections = [...new Set([...Object.keys(numbers), ...Object.keys(others)])]
   const file = Reader.open(theme, 'theme', `name ${sections.join(' ')}`)
+  Reader.text(file, 'name')
   const open = (name: string) => {
     const known = [...Object.keys(numbers[name] ?? {}), others[name] ?? ''].join(' ')
     return Reader.open(file.value[name] ?? {}, `theme.${name}`, known)

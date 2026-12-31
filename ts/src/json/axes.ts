@@ -177,7 +177,9 @@ const formatOf = (own: Reader.Reader, pattern: string, scale: Scale) => {
 /** Returns a number, or the time of a date. */
 function valueOf({ place }: Reader.Reader, key: string, value: unknown): number {
   const at = typeof value === 'string' ? Dates.parse(value) : value
-  if (Number.isFinite(at)) return at as number
+  if (typeof at === 'number' && !(Math.abs(at) <= 1e100))
+    throw new Reader.FileError(place(key), 'the number is too large')
+  if (typeof at === 'number') return at
   if (key === 'domain')
     throw new Reader.FileError(place(key), 'expected a number, a date, "auto", or "data"')
   throw new Reader.FileError(place(key), 'expected numbers or dates')

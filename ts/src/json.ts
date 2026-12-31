@@ -86,7 +86,7 @@ export function fromJson(file: object | string): Chart {
     axes,
     data,
     height: Reader.number(own, 'height', least, most),
-    marks: inOrder(found, found.map((mark) => mark.kind.read(mark, context))),
+    marks: inOrder(found, found.map((mark) => Rows.known(mark, mark.kind.read(mark, context)))),
     subtitle: Reader.text(own, 'subtitle'),
     theme,
     title: Reader.text(own, 'title'),

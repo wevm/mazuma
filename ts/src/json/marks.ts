@@ -93,7 +93,7 @@ function channelsOf(own: Reader.Reader, way: 'x' | 'y', kind: Kind): readonly Ch
     if (list.some((field) => typeof field !== 'string'))
       throw new Reader.FileError(place(way), 'a list holds field names')
   }
-  for (const key of [way, `${way}1`, `${way}2`]) 
+  for (const key of [way, `${way}1`, `${way}2`])
     if (key !== way || !Array.isArray(list)) check(own, key)
   const ends = [value[`${way}1`], value[`${way}2`]].filter((end) => end !== undefined)
   const isWhole = list === undefined || kind.isSeries
@@ -160,6 +160,7 @@ export function seriesOf({ axis, data, isUpright, own, x, y }: Found, context: C
     ? [range(endOf(low!), endOf(high!))]
     : (values as readonly string[])
   const isField = (channel: unknown) => typeof channel === 'string'
+  const name = Reader.text(own, 'name')
   const bases = isUpright ? x : y
   if (bases[1] !== undefined)
     throw new Reader.FileError(own.place(isUpright ? 'x' : 'y'), 'this axis takes one field')
@@ -172,7 +173,7 @@ export function seriesOf({ axis, data, isUpright, own, x, y }: Found, context: C
     fill: fillOf(own, context.theme),
     look: lookOf(own, context.theme, {}, isUpright ? axis.y : axis.x),
     // A list of fields names each series by its field.
-    name: values[1] === undefined || isRange ? Reader.text(own, 'name') : undefined,
+    name: values[1] === undefined || isRange ? name : undefined,
     x: isUpright ? (x[0] as string) : fields,
     y: isUpright ? fields : (y[0] as string),
   }

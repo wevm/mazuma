@@ -9,7 +9,7 @@ const isNear = (own: number, core: number, limit = 0.0051) =>
 
 // These charts have every kind of axis of this version: names, numbers, dates, and turned ones.
 const names = ['monthly', 'daily', 'level', 'lines', 'two-axes', 'time', 'turned', 'vertical-line']
-test.for(Charts.pick(names))('the axes of $name turn values into the pixels of the core', (item) => {
+test.for(Charts.pick(names))('the axes of $name have the pixels of the core', (item) => {
   const file = Charts.read(item)
   const other = Core.layout(file)
   const scene = layout(fromJson(file))

@@ -67,7 +67,7 @@ A chart without `legend` shows no names. The [table of parts](README.md#parts) l
 | `--sg-radius` and other variables of CSS | `theme({ tooltip: { radius: 12 } })` |
 | `ChartError` | `FileError`, from `fromJson` alone. Types find the mistakes in code |
 
-A part gives an app the stage of its chart. The stage replaces `chart.active()`, `chart.data()`, and `chart.select()`.
+A part receives the stage of its chart. The stage replaces `chart.active()`, `chart.data()`, and `chart.select()`.
 
 ```ts
 // Move the tooltip from a button outside the chart.

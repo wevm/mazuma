@@ -1,4 +1,5 @@
 /** @module Checks the rows of a chart file, and what the marks read from them. */
+import type { Mark } from '../chart.js'
 import * as Dates from '../internal/dates.js'
 import { text } from '../internal/numbers.js'
 import type { Row, Scale, Value } from '../internal/types.js'
@@ -59,6 +60,18 @@ export function find(rows: readonly Row[], name: unknown, path: string): void {
   if (typeof name !== 'string' || rows.some((row) => Object.hasOwn(row, name))) return
   const names = columnsOf(rows).join(', ')
   throw new Reader.FileError(path, `no column '${name}', the data has: ${names}`)
+}
+
+/** Lets a mark name only the categories that the data has. */
+export const known = ({ axis, own, x, y }: Found, mark: Mark): Mark => (scene) => {
+  for (const [name, channels] of [[axis.x, x], [axis.y, y]] as const)
+    for (const channel of channels) {
+      const { names, scale } = scene.tracks[name] ?? {}
+      const word = typeof channel === 'object' ? channel.value : channel
+      if (typeof channel === 'string' || !scale?.isBand || names!.has(text(word))) continue
+      throw new Reader.FileError(own.path, `no category '${word}'`)
+    }
+  return mark(scene)
 }
 
 /** Checks the cells that areas, bars, and lines read from each axis. */

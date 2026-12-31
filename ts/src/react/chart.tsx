@@ -5,7 +5,7 @@ import type * as Sanguine from '../chart.js'
 import { hydrate } from '../hydrate.js'
 import { layout } from '../layout.js'
 import type { mount } from '../mount.js'
-import { type Children, isSame, live, marksOf, read } from './children.js'
+import { areSame, type Children, isSame, live, marksOf, read } from './children.js'
 import { Context, type State, useDrawing } from './context.js'
 
 export declare namespace Chart {
@@ -34,7 +34,7 @@ function open(props: Chart.Props, last: Drawing | null): Drawing {
   const { chart, children, className: _, id: __, style: ___, ...own } = props
   const found = read(children)
   const source = [chart, own, found.marks]
-  const isKept = !last || isSame(found.parts, last.parts, true)
+  const isKept = !last || areSame(found.parts, last.parts)
   const turn = (last?.turn ?? 0) + (isKept ? 0 : 1)
   if (last && isSame(source, last.source)) return { ...last, ...found, turn }
   const marks = [...(own.marks ?? chart?.marks ?? []), ...marksOf(found.marks)]

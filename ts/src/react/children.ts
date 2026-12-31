@@ -65,17 +65,30 @@ const isPlain = (value: unknown): value is Props =>
  * Two functions are alike when they are one, or always with `isLive`.
  */
 export function isSame(a: unknown, b: unknown, isLive = false): boolean {
-  if (Object.is(a, b)) return true
-  if (typeof a === 'function' && typeof b === 'function') return isLive
-  // An element also names its owner, and the owner is no part of its look.
-  if (React.isValidElement(a) && React.isValidElement(b))
-    return a.type === b.type && isSame(a.props, b.props, isLive)
-  const isList = Array.isArray(a) && Array.isArray(b)
-  if (!isList && !(isPlain(a) && isPlain(b))) return false
-  const keys = Object.keys(a)
-  return keys.length === Object.keys(b).length &&
-    keys.every((key) => isSame((a as Props)[key], (b as Props)[key], isLive))
+  const pairs: [unknown, unknown][] = [[a, b]]
+  for (const [own, other] of pairs) {
+    if (Object.is(own, other)) continue
+    if (isLive && typeof own === 'function' && typeof other === 'function') continue
+    // An element also names its owner, and the owner is no part of its look.
+    if (React.isValidElement(own) && React.isValidElement(other)) {
+      if (own.type !== other.type) return false
+      pairs.push([own.props, other.props])
+      continue
+    }
+    const isList = Array.isArray(own) && Array.isArray(other)
+    if (!isList && !(isPlain(own) && isPlain(other))) return false
+    const [values, others] = [own, other] as [Props, Props]
+    const keys = Object.keys(values)
+    if (keys.length !== Object.keys(others).length) return false
+    for (const key of keys) pairs.push([values[key], others[key]])
+  }
+  return true
 }
+
+/** Returns whether two lists hold the same parts. The functions in their options can be new. */
+export const areSame = (a: readonly Found[], b: readonly Found[]): boolean =>
+  a.length === b.length &&
+  a.every(({ make, props }, i) => make === b[i]!.make && isSame(props, b[i]!.props, true))
 
 /**
  * Returns a value whose functions call the ones of the last render. A part starts once, and an app

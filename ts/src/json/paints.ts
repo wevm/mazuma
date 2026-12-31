@@ -94,7 +94,7 @@ export function textureOf(own: Reader.Reader): Texture | undefined {
   const path = Reader.text(tile, 'path') ?? ''
   // The outline has commands and numbers only, so that it cannot end its attribute.
   if (!/^m[mlhvcsqtaz0-9., -]*$/i.test(path))
-    throw new Reader.FileError(tile.place('path'), 
+    throw new Reader.FileError(tile.place('path'),
       'expected the commands and the numbers of an SVG path, M first',
     )
   const [line, size] = [Reader.number(tile, 'line', 0, 64), Reader.number(tile, 'size', 2, 64)]

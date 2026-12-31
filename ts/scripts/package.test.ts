@@ -31,5 +31,5 @@ test('the component for React adds no picture of the server to a browser', () =>
     globalThis.app = [Chart, bar]`
   const { gzip, modules } = Bytes.measure(chart, ['react', 'react/jsx-runtime'])
   expect(modules).not.toContain('internal/svg')
-  expect(gzip).toBeLessThanOrEqual(5_700)
+  expect(gzip).toBeLessThanOrEqual(5_780)
 })

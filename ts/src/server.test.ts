@@ -142,8 +142,8 @@ const own = Handler.create({ image })
 /** Returns what differs between the reply of the core and the one of this handler. */
 async function check(input: Requests.Input): Promise<string | null> {
   const [a, b] = await Promise.all([Requests.answer(input), Requests.answer(input, own)])
-  // The list of the known keys grows until this library has every part of the core.
-  const list = /unknown key, expected one of: [^"]*/
+  // The lists of the keys and of the marks grow until this library has every part of the core.
+  const list = /unknown key, expected one of: [^"]*|(?<=is not a mark of this library, use )[^"]*/
   const isList = list.test(a.body) && a.body.replace(list, '') === b.body.replace(list, '')
   for (const key of isList ? (['status'] as const) : (['status', 'head', 'body'] as const))
     if (a[key] !== b[key])
@@ -162,5 +162,5 @@ test('the rules of a handler add little to the reader of chart files', () => {
     globalThis.draw = (file) => render(fromJson(file))`)
   const { gzip } = Bytes.measure(`import { Handler } from '#sanguine/server'
     globalThis.handler = Handler.create()`)
-  expect(gzip - chart.gzip).toBeLessThanOrEqual(3_700)
+  expect(gzip - chart.gzip).toBeLessThanOrEqual(3_750)
 })

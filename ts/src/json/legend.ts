@@ -2,6 +2,7 @@
 import { named } from '../named.js'
 import { ramp } from '../ramp.js'
 import { tint } from '../tint.js'
+import type { Legend } from '../internal/types.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 
@@ -28,10 +29,22 @@ export const legend: Registration = {
       const key = typeof legend === 'object' ? 'side' : 'legend'
       const reason = inside === own ? places : undefined
       const side = isPlain ? undefined : Reader.choice(inside, key, sides, reason)
-      const show = legend === false ? tint : ramp({ side })
+      const show = legend === false ? tint : checked(ramp({ side }))
       return { legend: names.length ? named(names as string[], show) : show }
     },
   },
+}
+
+/** Refuses names beside the plot that need more height than the chart has. */
+const checked = (legend: Legend): Legend => (scene) => {
+  const draw = legend(scene)
+  return draw && ((top) => {
+    const { height, outside: { least = 0 } = {}, plot } = scene
+    // A chart that is also too narrow names its width first.
+    if (least && plot[2] >= 16 && least > height - top)
+      throw new Reader.FileError('height', 'the chart is too low for its legend')
+    draw(top)
+  })
 }
 
 const sideOf = (legend: unknown) =>
