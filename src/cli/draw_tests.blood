@@ -326,6 +326,13 @@ test "a number on a level axis keeps all of its digits in a narrow chart" {
     assert !bars.out.contains("…")
 }
 
+test "a whole number with sixteen digits keeps the last one" {
+    let options = r#""summary":"total","data":[{"k":"a","v":5000000000000000},{"k":"b","v":1}]"#
+    let bar = r#"{"type":"bar","x":"k","y":"v"}"#
+    let bars = serve(["draw"], "{${options},\"marks\":[${bar}]}")?
+    assert bars.out.contains(">5,000,000,000,000,001</text>")
+}
+
 test "the axis of level bars keeps its steps when the values arrive" {
     let options = r#""width":1200"#
     let empty = r#""data":[{"k":"a","v":null}]"#

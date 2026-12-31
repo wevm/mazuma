@@ -162,7 +162,7 @@ pub fn places(value: f64) -> u64 {
     let most: u64 = if value.abs() < 1.0 { 6 } else { 2 }
     for count in 0..most {
         let scaled = value.abs() * power(count)
-        if (scaled - (scaled + 0.5).floor()).abs() < 1e-6 { return count }
+        if (scaled - scaled.round()).abs() < 1e-6 { return count }
     }
     most
 }
@@ -244,7 +244,7 @@ priv fn std.bytes.Bytes.push_decimal(
     let least = if value > 0.0 && value < 1e-6 && trim { true } else { value > EXACT_MAX }
     if sanguine.edition.is_rare(least) { return out.push_scientific(value, 1) }
     let scale = power(count).to_u64()
-    let units = (value * power(count) + 0.5).floor().to_u64()
+    let units = (value * power(count)).round().to_u64()
     let whole = units / scale
     let rest = units % scale
     out.push_whole(whole, grouped)
