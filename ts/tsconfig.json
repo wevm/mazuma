@@ -22,6 +22,9 @@
     // Stricter Typechecking Options
     "erasableSyntaxOnly": true,
     "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
     "noUncheckedIndexedAccess": true,
 
     // Recommended Options
