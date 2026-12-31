@@ -1,0 +1,1 @@
+{"axes":{"y":{"ticks":[]}},"data":[{"name":"a","v":3}],"marks":[{"type":"bar","x":"name","y":"v"}]}

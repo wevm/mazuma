@@ -16,8 +16,9 @@ export function number(pattern: string): Numbers.Format {
     if (isFree && (isTick || places === undefined)) return Numbers.plain(value, places, isTick)
     if (isFree) return Numbers.fixed(value, places!)
     if (type !== '%') return Numbers.fixed(value, own)
-    // The step of an axis can need more decimals than the pattern has.
-    return Numbers.fixed(value * 100, isTick ? Math.max(own, places! - 2) : own, '%')
+    // The step of an axis can need more decimals than the pattern has. No axis shows more than 12.
+    const needed = isTick ? Math.max(own, Math.min(places!, 12) - 2) : own
+    return Numbers.fixed(value * 100, needed, '%')
   }
   return (value, places, isTick) => {
     const text = write(value, places, isTick)

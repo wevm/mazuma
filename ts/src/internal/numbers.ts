@@ -42,7 +42,8 @@ export function write(value: number, places: number, unit = ''): string {
   const size = Math.abs(value)
   if (size > exact || (size && size < 1e-6)) {
     // No plain form can show the value, so it has an exponent such as `1.5e-9`.
-    const exponent = decade(size, 1)
+    // The double of 9.95e-10 lies just below the half, and one step upward makes it round up.
+    const exponent = decade(size * 1.0000000000000002, 1)
     value /= power(exponent)
     places = 1
     unit = `e${exponent}${unit}`

@@ -80,7 +80,8 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
   if (!own) return { scale }
   const pattern = Reader.text(own, 'format')
   const { labels: keep, ticks } = own.value
-  const isList = Array.isArray(ticks)
+  // An empty list leaves the choice to the axis.
+  const isList = Array.isArray(ticks) && ticks.length > 0
   const modes = { all: 'all', end: 'end', even: 'even', start: 'start', start_end: 'both' } as const
   const isWrapped = keep === 'wrap'
   const mode = {
@@ -94,7 +95,7 @@ export function read(own: Reader.Reader | undefined, scale: Scale): Options {
     step: Reader.number(own, 'tick_step', 1e-100, 1e100),
   }
   const hasMode = Object.values(mode).some((option) => option !== undefined)
-  const count = isList ? undefined : Reader.number(own, 'ticks', 1, 100)
+  const count = Array.isArray(ticks) ? undefined : Reader.number(own, 'ticks', 1, 100)
   const options: Options = {
     ...domainOf(own),
     format: pattern === undefined || scale === band ? undefined : formatOf(own, pattern, scale),

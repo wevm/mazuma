@@ -1,5 +1,6 @@
 /** @module Ranges of an axis that the author decides. */
 import { dataOf, ends } from './internal/ends.js'
+import { isMeasure } from './internal/scene.js'
 import type { Ends } from './internal/types.js'
 
 /** Lets the axis follow the data, also below bars. */
@@ -15,7 +16,7 @@ export const fromZero: Ends = (scene, track) => ends(scene, track, true)
 export const stretch =
   (
     low: ((least: number) => number) | null, high: ((most: number) => number) | null,
-    next: Ends = ends,
+    next?: Ends,
   ): Ends =>
   (scene, track) => {
     let [least, most] = dataOf(scene, track)
@@ -23,5 +24,6 @@ export const stretch =
     const own = [low?.(least), high?.(most)]
     const [lo = own[0], hi = own[1]] = track.domain ?? []
     track.domain = [lo ?? own[0] ?? null, hi ?? own[1] ?? null]
-    return next(scene, track)
+    // An axis with positions alone follows them, and it needs no zero.
+    return (next ?? (isMeasure(scene, track) ? ends : dataOf))(scene, track)
   }

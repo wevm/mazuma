@@ -1,0 +1,1 @@
+{"axes":{"y":{"format":".0%"}},"data":[{"name":"a","v":1e-12}],"marks":[{"type":"bar","x":"name","y":"v"}]}

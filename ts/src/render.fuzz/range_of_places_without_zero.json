@@ -1,0 +1,1 @@
+{"axes":{"x":{"domain":[null,{"times":1}]}},"data":[{"name":1206,"v":1},{"name":1,"v":2}],"marks":[{"type":"line","x":"name","y":"v"}]}

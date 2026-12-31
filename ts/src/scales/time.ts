@@ -7,18 +7,17 @@ import type { Scale, Track } from '../internal/types.js'
 
 /** Names dates. A name leaves out what the one before it already states. */
 function label(track: Track, times: readonly number[]): Track['labels'] {
-  const names = Dates.labels(times)
-  return times.map((at, i) => [track.format?.(at) ?? names[i]!, at])
+  return Dates.labels(times).map((name, i) => [track.format?.(times[i]!) ?? name, times[i]!])
 }
 
 /** Places dates such as `2026-12-30` by their distance. A number counts milliseconds since 1970. */
 export const time: Scale = {
   fit(track, scene) {
-    const { domain, ticks = Numbers.clamp(Math.floor(scene.width / 100), 2, 8) } = track
-    const positions = positionsOf(scene, track)
     let [lo, hi] = (track.ends ?? dataOf)(scene, track)
+    // An own range can set the domain, so it comes first.
+    const { domain, ticks = Numbers.clamp(Math.floor(scene.width / 100), 2, 8) } = track
     if (lo > hi) [lo, hi] = [0, Dates.day]
-    const band = (track.band = gapOf(positions) ?? Dates.day)
+    const band = (track.band = gapOf(positionsOf(scene, track)) ?? Dates.day)
     const half = track.pad === 0 ? band / 2 : lo === hi ? Dates.day / 2 : 0
     lo = track.lo = domain?.[0] ?? lo - half
     hi = track.hi = domain?.[1] ?? hi + half

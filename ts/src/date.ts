@@ -29,7 +29,7 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
 
 /** Reads a pattern for an axis with dates, such as `%b %d`. It holds the codes of `strftime`. */
 export function date(pattern: string): Format {
-  if (/%(?![%ABHMSYabdemy])/.test(pattern))
+  if (!/^([^%]|%[%ABHMSYabdemy])*$/.test(pattern))
     throw new TypeError(`'${pattern}' is no pattern such as '%b %d'.`)
   return (time) =>
     pattern.replace(/%(.)/g, (_, code: string) => `${codes[code]!(whole(time))}`)
