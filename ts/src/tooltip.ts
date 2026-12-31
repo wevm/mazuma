@@ -15,15 +15,13 @@ export const tooltip = (): Part => (stage) => {
   stage.select = (index) => {
     // A chart of words alone has no source.
     const { isLevel, series, sources, sources: [source], width } = stage.scene
-    const { children } = root.lastChild as Element
     const at = stage.positions[(active = index)]
     const lines: string[] = []
     for (const [, { format = Numbers.plain }, entries] of sources)
       for (const entry of entries) {
-        const opacity = entry.at === (at ?? entry.at) ? 1 : 0.32
         if (entry.shape)
-          (children[entry.shape] as SVGElement).style.cssText =
-            `transition:opacity .2s;opacity:${opacity}`
+          ((root.lastChild as Element).children[entry.shape] as SVGElement).style.cssText =
+            `transition:opacity .2s;opacity:${entry.at === (at ?? entry.at) ? 1 : 0.32}`
         if (entry.at === at)
           lines.push(`${series[entry.series]!.name}  ${format(entry.value)}`)
       }
@@ -42,7 +40,10 @@ export const tooltip = (): Part => (stage) => {
     const { isLevel, sources: [source] } = stage.scene
     const pointer = isLevel ? offsetY : offsetX
     const far = (i: number) => Math.abs(Track.px(source![0], stage.positions[i]!) - pointer)
-    stage.select!(stage.positions.reduce((near, _, i) => (far(i) < far(near) ? i : near), 0))
+    stage.select!(
+      stage.scene.find?.(stage, offsetX, offsetY) ??
+        stage.positions.reduce((near, _, i) => (far(i) < far(near) ? i : near), 0),
+    )
   }
   root.onpointerleave = ({ pointerType }) => {
     const leave = () => stage.select!(-1)

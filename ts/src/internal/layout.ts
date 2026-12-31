@@ -47,7 +47,10 @@ function describe(scene: Scene, title?: string): string {
   const [base, { format = Numbers.plain }] = source!
   const sorted = all.map((entry) => entry.value).sort((a, b) => a - b)
   const nameOf = ({ at }: Entry) => base.scale.name(base, at)
-  const names = `${series.length} series, ${nameOf(all[0])} to ${nameOf(all.at(-1)!)}`
-  const values = `values from ${format(sorted[0]!)} to ${format(sorted.at(-1)!)}`
-  return `${subject} with ${names}, ${values}`
+  const join = <item>(items: readonly item[], write: (item: item) => string) =>
+    `${write(items[0]!)} to ${write(items.at(-1)!)}`
+  return (
+    `${subject} with ${series.length} series, ${join(all, nameOf)}, ` +
+    `values from ${join(sorted, format)}`
+  )
 }

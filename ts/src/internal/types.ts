@@ -1,4 +1,5 @@
 /** @module The types of a chart. They name each other, so they share one file. */
+import type { Stage } from '../chart.js'
 import type { Format } from './numbers.js'
 
 /** A value of the data. A missing value is `null` or `undefined`. */
@@ -442,6 +443,11 @@ export type Scene = {
   readonly data: readonly Row[]
   /** The space of the legend below the axis. */
   below: number
+  /**
+   * Returns the place in `stage.positions` that a pointer means. Without it, the nearest position
+   * on the base axis answers.
+   */
+  find?: (stage: Stage, x: number, y: number) => number
   readonly frame: Frame
   /** The opacity of the box behind a text. */
   boxes?: Map<Shape, number>
