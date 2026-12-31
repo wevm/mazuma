@@ -123,6 +123,8 @@ function match(form: Form, old: Form, next: Side, last: Side, base: number) {
       }),
     )
   const [olds, news] = [boxesOf(old), boxesOf(form)]
+  // Two values can have one name, such as two times in one minute, and no name tells them apart.
+  if (olds.size < old.entries.length || news.size < form.entries.length) return undefined
   const both = [...news.keys()].filter((name) => olds.has(name) && next.boxes.has(name))
   // The old line can be on its way, and a new value keeps its distance to the ones beside it.
   const toNow = follow(both.map((name) => [next.boxes.get(name)![base]!, olds.get(name)![base]!]))
@@ -181,10 +183,10 @@ const join: Morph['join'] = (form, old, next, last) => {
   // A place far outside of the card has less precision, and the edges of an area can then differ.
   if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
   const { aim, from, to, words } = write(ahead!, back!, base)
-  form.text = words.join('0')
   return {
     aim: [...aim, ...starts!.flat(), old.aim.at(-1)!], form,
     from: [...from, ...starts!.flat(), old.now.at(-1)!],
+    text: words.join('0'),
     to: [...to, ...form.to.slice(-form.entries.length * 4 - 1)],
   }
 }

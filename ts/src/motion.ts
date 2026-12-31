@@ -50,7 +50,8 @@ function canMove(root: Element, scenes: readonly Scene[]): boolean {
   return (
     !document.hidden && bottom >= 0 && top < innerHeight && right > left &&
     !matchMedia('(prefers-reduced-motion:reduce)').matches &&
-    scenes.every((scene) => !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax])
+    // The numbers of a circle have no straight way, so a round chart stands still.
+    scenes.every((scene) => !scene.disc && !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax])
   )
 }
 

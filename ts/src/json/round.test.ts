@@ -40,7 +40,7 @@ test.for([
     'a node of the data',
   ],
   ['coordinates.type', { coordinates: { type: 'round' }, data, marks: [bar] }, 'expected polar'],
-  ['marks[0].type', { ...polar, data, marks: [arc] }, 'expected one of: area, bar, line'],
+  ['marks[0].type', { ...polar, data, marks: [arc] }, 'use area, bar, or line'],
   [
     'marks[0].curve', { ...polar, data, marks: [{ ...bar, curve: 'step', type: 'line' }] },
     'straight lines',

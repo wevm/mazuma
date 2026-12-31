@@ -33,10 +33,13 @@ export type Side = {
   readonly scene: Scene
 }
 
+/** The way of a line with other points, and the attributes that hold them. */
+type Joined = Omit<Way, 'now'> & { readonly text?: string }
+
 /** Moves lines whose rows change. */
 export type Morph = {
   /** Joins two lines. It returns nothing for rows in another order, because they tangle a line. */
-  readonly join: (form: Form, old: Form, next: Side, last: Side) => Omit<Way, 'now'> | undefined
+  readonly join: (form: Form, old: Form, next: Side, last: Side) => Joined | undefined
   /** Moves a point to its line. */
   readonly ride: (way: Way, line: Way, isLevel?: boolean) => void
 }
@@ -82,12 +85,14 @@ export function find(
   const names = new Map(forms.map((form) => [form.name, form]))
   const pairs = new Map<Form, Form>()
   const ways: Way[] = []
-  const add = (own: Omit<Way, 'now'>) => {
+  const add = ({ text, ...own }: Joined) => {
     const way = own as Way
     const { aim, form, from, to } = way
     const isNear = (value: number, i: number) => Math.abs(value - to[i]!) < 0.005
     if (from.every(isNear) && aim.every(isNear)) return
     ways.push(way)
+    // A shape that stands still keeps its own numbers.
+    if (text) form.text = text
     if (form.kind === 'line') for (const entry of form.entries) lines.set(entry, way)
   }
   for (const form of forms) {

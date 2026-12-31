@@ -27,11 +27,6 @@ type Case = Call & {
    * status is then the same, and the text is not.
    */
   readonly isRefusedEarly?: true
-  /**
-   * The implementation in TypeScript has no round chart yet, and it names the absent part. Remove
-   * this key together with the last one.
-   */
-  readonly isLater?: true
   readonly title: string
 }
 
@@ -96,7 +91,6 @@ const rounds = Charts.pick(kinds).map(
   (item): Case => ({
     expect: { ...image, svg: Command.draw(item.args) },
     path: encode(JSON.stringify(Charts.read(item))),
-    isLater: true,
     title: `a payload draws the ${item.name}`,
   }),
 )
@@ -105,7 +99,7 @@ const rounds = Charts.pick(kinds).map(
 function grow(nodes: number, expect: Case['expect'], title: string): Case {
   const data = Array.from({ length: nodes }, (_, i) => ({ name: `n${i}`, value: 1 + (i % 9) }))
   const body = JSON.stringify({ data, marks: [{ type: 'tree' }] })
-  return { body, expect, isLater: true, method: 'POST', path: '/svg', title }
+  return { body, expect, method: 'POST', path: '/svg', title }
 }
 const isTooMuch = { message: `${limits.points} or fewer`, place: 'marks', status: 413 }
 const trees: readonly Case[] = [
@@ -351,8 +345,7 @@ test.each([
     check(item, first!)
     for (const [i, reply] of others.entries()) {
       const { name } = hosts[i + 1]!
-      if (item.isLater && name.endsWith('typescript')) expect(reply.status, name).toBe(400)
-      else expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
+      expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
     }
   },
 )

@@ -23,16 +23,14 @@ afterAll(async () => {
 })
 
 /**
- * Sends a request to each host, and returns the reply that all of them share. `isLater` states that
- * the implementation in TypeScript has no round chart yet.
+ * Sends a request to each host, and returns the reply that all of them share.
  */
-async function ask(call: Call, isLater = false) {
+async function ask(call: Call) {
   const replies = await Promise.all(hosts.map((host) => send(host.address, call)))
   const [first, ...others] = replies
   for (const [i, reply] of others.entries()) {
     const { name } = hosts[i + 1]!
-    if (isLater && name.endsWith('typescript')) expect(reply.status, name).toBe(400)
-    else expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
+    expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
   }
   return first!
 }
@@ -62,7 +60,7 @@ test.each([
 ] as const)('every host draws the %s of the command line', async (format, item, args) => {
   const query = args.length > 0 ? '?scale=1.5&appearance=dark&utm_source=mail' : ''
   const path = at(textOf(item), `.${format}${query}`)
-  const reply = await ask({ path }, item === donut)
+  const reply = await ask({ path })
   expect(reply.status).toBe(200)
   expect(reply.headers['content-type']).toBe(`image/${format}`)
   expect(reply.headers['cache-control']).toContain('immutable')
@@ -87,7 +85,7 @@ test.each([
   ['a chart keeps its own size', small.replace('{', '{"width":500,'), [1_000, 600]],
   ['a pie has the shape of a preview', pie, [1_200, 630]],
 ])('%s', async (_, text, size) => {
-  const { body } = await ask({ path: at(text, '.png?preview') }, text === pie)
+  const { body } = await ask({ path: at(text, '.png?preview') })
   const { height, width } = Png.read(body)
   expect([width, height]).toEqual(size)
 })

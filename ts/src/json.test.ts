@@ -7,18 +7,14 @@ import type { Json } from '../../test/parity/values.js'
 import theme from '../../test/theme.json' with { type: 'json' }
 import { fromJson, line, render, time } from '../../test/typescript.js'
 
-/** The shared charts that the parts of the comparison name. */
-const covered = Object.values(parts).flatMap((part) => part.cases ?? []).sort()
-
-test.for(covered)('the shared chart $0 has the same bytes as the one of the core', (name) => {
-  const [item] = Charts.pick([name])
-  const chart = Charts.read(item!) as Json
+test.for(Charts.cases)('the shared chart $name has the same bytes as the one of the core', (item) => {
+  const chart = Charts.read(item) as Json
   for (const turn of [0, 1, 2]) expect(Oracle.compare(chart, turn)).toBeNull()
 })
 
-const others = Charts.cases.filter(({ name }) => !covered.includes(name))
-test.for(others)('the shared chart $name is round, and names the absent option', (item) => {
-  expect(() => fromJson(Charts.read(item) as Json)).toThrow(/expected|not a mark|a list/)
+test('the random charts of a part name each shared chart that they stand for', () => {
+  const covered = Object.values(parts).flatMap((part) => part.cases ?? [])
+  expect([...covered].sort()).toEqual(Charts.cases.map(({ name }) => name).sort())
 })
 
 test('the sizes of an own theme reach every part, also one for a reader', () => {

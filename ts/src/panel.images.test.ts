@@ -58,7 +58,8 @@ describe.concurrent.each([...cases, ...own])(
   ({ file, name, width }) => {
     test.for(['light', 'dark'] as const)('it has its look in %s', async (look, { visit }) => {
       const { page } = await visit('chromium', toPage(name), {
-        colorScheme: look, deviceScaleFactor: 2, viewport: { height: 600, width },
+        colorScheme: look, deviceScaleFactor: 2, reducedMotion: 'reduce',
+        viewport: { height: 600, width },
       })
       // The panel can be the first text in a font, and its width decides its place.
       await Fonts.load(page)
@@ -66,7 +67,7 @@ describe.concurrent.each([...cases, ...own])(
       await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.6)
       await page.waitForFunction(() => document.querySelector('main>div>div')!.textContent)
       await page.evaluate(() =>
-        Promise.all(document.getAnimations().map((animation) => animation.finished)),
+        Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
       )
       const image = await page.screenshot({
         clip: { height: box.height + 48, width, x: 0, y: 0 },

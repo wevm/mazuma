@@ -648,6 +648,8 @@ function open(file: Json): Chart | undefined {
 
 /** Returns another chart, or the same one with its rows in another order, fewer rows, or values. */
 function change(random: Random.Random, file: Json, make: (random: Random.Random) => Json): Json {
+  // A tree has one object as its data.
+  if (!Array.isArray(file['data'])) return make(random)
   const data = file['data'] as readonly Json[]
   const cut = random.below(data.length + 1)
   return random.pick([
