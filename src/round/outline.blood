@@ -53,7 +53,8 @@ pub fn push_arc(
     assert radius >= 0.0
     let sweep = end - start
     assert sweep.abs() <= 720.0
-    if radius == 0.0 || sweep == 0.0 { return }
+    // Two corners can meet, and the last bit then decides about the way between them.
+    if radius == 0.0 || sweep.abs() < 1e-9 { return }
     // A sum of angles can pass a multiple of 60 by the last bit, and it needs no other curve.
     let count = std.num.max((sweep.abs() / ARC_MAX - 1e-9).ceil().to_u64(), 1)
     let step = sweep / count.to_f64()

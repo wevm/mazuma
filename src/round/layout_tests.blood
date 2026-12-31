@@ -248,3 +248,19 @@ test "the space of an empty pie and the ring behind a bar have the corners of th
         assert sanguine.testing.count(path[path.len() - 1].split("\"")[0], "C") > 4
     }
 }
+
+test "a slice as thin as its corners has no curve without a length" {
+    let data = r#"[{"v":1},{"v":750}]"#
+    for start in 0..360 {
+        let mark = "{\"type\":\"arc\",\"value\":\"v\",\"radius\":4,\"start\":${start}}"
+        let scene = sanguine.testing.round.arrange(data, mark)?
+        let .Piece(piece) = scene.items[0] else { return }
+        let last = piece.slice.center
+        for segment in piece.slice.outline(piece.gap, piece.radius) {
+            if segment is .Cubic { to, .. } {
+                assert std.f64.hypot(to.x - last.x, to.y - last.y) > 1e-6
+            }
+            match segment { .Move(to) | .Line(to) | .Cubic { to, .. } => { last = to }, .Close => {} }
+        }
+    }
+}
