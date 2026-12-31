@@ -10,7 +10,7 @@ export type Point = readonly [x: number, y: number]
 export type Curve = {
   (points: readonly Point[], isUpright: boolean): string
   /** Returns the ends of the parts of the outline. Without it, they are the points. */
-  readonly ends?: (points: readonly Point[]) => readonly Point[]
+  readonly ends?: (points: readonly Point[], isUpright: boolean) => readonly Point[]
 }
 
 /** Writes a command with its points. */
@@ -60,18 +60,21 @@ export const monotone: Curve = (points, isUpright) => {
 }
 
 /** Draws steps. `share` is the place of each step between two points. */
-const stepAt =
-  (share: number): Curve =>
-  (points, isUpright) =>
-    points.reduce((path, to, i) => {
-      if (!i) return write('M', to)
-      const from = points[i - 1]!
+const stepAt = (share: number): Curve => {
+  const ends: Curve['ends'] = (points, isUpright) => [
+    points[0]!,
+    ...points.slice(1).flatMap((to, i): readonly Point[] => {
+      const from = points[i]!
       const [x, y] = [0, 1].map((axis) => from[axis]! + (to[axis]! - from[axis]!) * share)
-      const corners: readonly Point[] = isUpright
-        ? [[from[0], y!], [to[0], y!]]
-        : [[x!, from[1]], [x!, to[1]]]
-      return path + straight(corners, isUpright).replace('M', 'L')
-    }, '') + write('L', points.at(-1)!)
+      return isUpright ? [[from[0], y!], [to[0], y!]] : [[x!, from[1]], [x!, to[1]]]
+    }),
+    points.at(-1)!,
+  ]
+  return Object.assign(
+    (points: readonly Point[], isUpright: boolean) => straight(ends(points, isUpright), isUpright),
+    { ends },
+  )
+}
 
 export const step: Curve = /* @__PURE__ */ stepAt(0.5)
 export const stepAfter: Curve = /* @__PURE__ */ stepAt(1)

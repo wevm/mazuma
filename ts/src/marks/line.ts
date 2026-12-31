@@ -26,7 +26,7 @@ export const line =
         const isWhole = points.flat().every((point) => Lines.holds(scene, point))
         const long = points.filter((run) => run[1])
         const d = long.map((run) => curve(run, !!scene.isLevel)).join('')
-        const ends = long.flatMap((run) => curve.ends?.(run) ?? run)
+        const ends = long.flatMap((run) => curve.ends?.(run, !!scene.isLevel) ?? run)
         // A gradient adds an element to the picture, so a series without a line asks for none.
         if (d) Lines.addPath(scene, isWhole, d, Lines.penOf(scene, options, series, ends))
         Lines.addPoints(scene, options, series, runs, false)
