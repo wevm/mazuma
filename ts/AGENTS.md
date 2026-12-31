@@ -1,0 +1,109 @@
+# Guide for the TypeScript Charts
+
+The rules of the [repository](../AGENTS.md) hold here too. This guide states how to add a part, how to compare it with the core, and which files it needs.
+
+## Shape of the Code
+
+- **A chart passes through three functions.** `internal/layout.ts` calls each mark with the scene. It fits the scales, and then it calls the frame. Last, it draws.
+- **A mark reads first and draws later.** It adds its values to `scene.sources`, and it returns a function. This function runs when the axes have their pixels, and it adds shapes to `scene.shapes`.
+- **Two frames place the axes.** `internal/upright.ts` is small, and every chart has it. `internal/frame.ts` holds each option, and `axes`, `level`, or `theme` bring it.
+- **The types share one file.** They name each other, so `internal/types.ts` holds them. `chart.ts` holds the types that an app writes.
+- **The usual chart pays for no other part.** A shared module has a hook, such as `track.ends` or `options.look?.bars`. A rare part sets the hook, and it brings the code.
+
+## A New Part
+
+A part needs new files, and one line in two or three lists. Two engineers then never edit one function.
+
+1. Write the part, such as `src/marks/dot.ts`. Start with `/** @module … */`.
+2. Export it with one line in `src/index.ts`.
+3. Write `src/json/dot.ts` with a `Registration`, and add its name to `parts` in `src/json.ts`.
+4. Write `test/parity/parts/dots.ts`. It exports `part` with a generator and with the names of the shared charts in `test/charts.json` that it draws.
+5. Write `test/sizes/dots.ts`. It exports `cases` with a budget and with the modules of each bundle.
+6. Write `src/marks/dot.browser.test.ts` when the part answers a reader. The random charts test the picture.
+7. Add one row to the table of parts in `README.md`.
+
+`src/marks/rule.ts`, `src/json/rule.ts`, and `test/parity/parts/rules.ts` are an example of steps 1 to 4. The tests find the files of steps 4 and 5 by their folder.
+
+If a part needs a new hook in a shared module, add the hook alone in a commit of its own. Measure the chart with bars, a tooltip, and keys before and after. Its limit is 5,120 bytes.
+
+## Extension Points
+
+The types are in `src/internal/types.ts`, unless the table names a file. Each proof uses the public types alone, or it is a part of the library.
+
+| Extension | Contract | Proof |
+|---|---|---|
+| A mark | `Mark` in `chart.ts`: `(scene) => () => void`. `internal/entries.ts` reads fields and series | `marks/rule.ts`, `marks/area.ts` |
+| A scale | `Scale`: `fit` sets `lo`, `hi`, and `labels` of a track. A scale that bends its values also changes `from` and `to` of the entries | `extend.test.ts`, compared with the core |
+| A direction | A function that takes the place of `axes`, with `isLevel` or with an own frame | `level.ts` |
+| A paint | `Look` draws the shapes of a mark. `addServer` in `internal/defs.ts` adds a gradient or a pattern, and returns the `fill` | `look.ts`, `pattern.ts` |
+| A label | `Label` in `label.ts`: `(scene, source) => () => void`. The first call reserves space, and the second one writes to `scene.texts`. Bars, lines, and areas take it | `label.ts`, `extend.test.ts` |
+| Labels of an axis | `Labels` and `Title` state their space, and then they draw | `labels.ts`, `axis_title.ts` |
+| Charts without straight axes | `Frame` as `axes: { frame }`. It sets `scene.plot`, and returns the function that draws the card | `extend.test.ts` |
+| A legend | `Legend`: the first call reserves space, and the second one draws | `legend.ts`, `named.ts` |
+| A tooltip | `Part` in `chart.ts`: `(stage) => (() => void) \| void`. It sets `stage.positions` and `stage.select`. The returned function runs after each drawing | `tooltip.ts`, `extend.browser.test.ts` |
+| Events and links | A part that wraps `stage.select` of the part before it | `cursor.ts`, `extend.browser.test.ts` |
+| Motion | `namesOf(scene)` in `internal/identity.ts` names each shape. A part keeps the names of the last drawing, and pairs them | `extend.browser.test.ts` |
+| Zoom | A scale around another one cuts its range. `stage.draw(chart)` draws each frame | `extend.browser.test.ts` |
+| A key of a chart file | `Registration` in `json/registry.ts`: `marks`, `scales`, or keys of the chart | `json/rule.ts`, `json/time.ts`, `json/legend.ts` |
+
+These rules hold for each of them.
+
+- **Elements of a part precede the picture.** The picture is the last child of `stage.root`. A new drawing replaces it, and the other elements stay.
+- **An entry with a shape is one element.** `entry.shape` is the place of its shape from 1, because the title is the first child of the picture. `entry.box` is its place in pixels, also for a point of a line.
+- **A paint server is a shape too.** Its element is `defs`. Its name comes from its content, so two charts on one page can share it.
+- **`runLate(scene, step)` runs after every mark.** Labels use it to leave out the ones that cover each other.
+- **The theme has a size for every part.** `Sizes` holds the numbers of `docs/theme.md`, also for cells, tooltips, and motion. A part holds the default of each size that it reads.
+
+## Numbers
+
+- **Keep the order of the core.** `a * b / c` and `a * (b / c)` can differ in the last bit, and a pixel can then differ in its last digit. Follow the source in Blood step by step.
+- **Use operations that are exact by the standard.** These are `+`, `-`, `*`, `/`, `Math.sqrt`, `Math.floor`, `Math.ceil`, and `Math.round` of a positive number. Engines disagree about `**`, `Math.exp`, `Math.log`, `Math.log10`, and `toLocaleString`.
+- **`Numbers.power` returns a power of ten.** The parser of numbers makes it, so each engine has the same double.
+- **`Math.sin` and `Math.cos` need a comparison in three engines.** They can differ in the last bit, and the rounding to two decimals hides most of it. Turned labels use them, and `render.browser.test.ts` compares these labels with the core. Do the same for a round chart.
+- **Every number of the output passes `internal/numbers.ts`.** `px` rounds half away from zero, and `toFixed` does not.
+
+## The Oracle
+
+The core in Blood draws each random chart, and so does this package. Both texts must have the same bytes.
+
+```sh
+# Compile the package. The tests read dist/typescript, and not the source.
+(cd ts && bun run build)
+
+# Draw 20,000 random charts of each part. A new seed finds new charts.
+FUZZ_RUNS=20000 FUZZ_SEED=7 node_modules/.bin/vitest run --project typescript fuzz
+
+# Draw them in Chromium, Firefox, and WebKit.
+node_modules/.bin/vitest run --project typescript-browser render
+```
+
+A test title names the part, so `-t "charts of rules"` runs one generator. A generator takes its random numbers from `random` alone. The seed and the number of the run then repeat each chart.
+
+## A Failure
+
+1. Read the message. It holds the seed, the first line that differs, and the smallest chart that still differs. `test/parity/shrink.ts` finds this chart, and `dist/fuzz/` holds it as a file.
+2. Draw the file with the core: `dist/sanguine draw chart.json`. `blood build sanguine.cli.main --release -o dist/sanguine` builds this program.
+3. Find the owner of the difference in `src/*.blood`, and compare it with the module here.
+4. Decide which one is wrong. [The chart format](../docs/chart.md) states what a chart means.
+5. Move the file to `ts/src/render.fuzz/` with a name that states the behavior. The test draws every file of this folder.
+
+A chart that the core refuses as too small has no comparison. `refused` in `test/parity/oracle.ts` lists these messages. Do not add a message for another reason.
+
+## A Mistake of the Core
+
+The core can be wrong. An example is a stack that took the last of two rows.
+
+1. Reproduce the mistake with a test in `src/cli/draw_tests.blood`, and watch it fail.
+2. Correct the core in a commit of its own, with this test. Describe the behavior of the core alone.
+3. Build the package of the core again: `bun run --cwd bindings/ts build`.
+4. If the picture of a shared chart can change, run `src/cli/draw.test.ts` and `panel.test.ts` once. Look at each new image before you approve it.
+5. Keep the right behavior here. Never copy a mistake to make the bytes equal.
+
+## Sizes
+
+`bun run test package` prints each chart that is over its budget. Compare a change with the size before it, because gzip makes the cost of one line hard to guess. These habits keep the code small and plain.
+
+- **Take values, not flags.** An option that is an imported value costs nothing in a chart without it.
+- **Hold one list, and pass it on.** A second pass over the data is often shorter than a second list.
+- **Repeat a phrase that the bundle already has.** gzip then writes a short reference.
+- **Never shorten a public name for its bytes.** A name costs little, and a reader needs it.

@@ -28,7 +28,9 @@ const chart = mount(document.querySelector<HTMLElement>('#revenue')!, {
 
 The chart fills the width of its element. `chart.update(next)` draws new data, and `chart.destroy()` removes the listeners. An update keeps the parts of the first chart.
 
-Each part extends the ones before it, so `tooltip()` comes first in `parts`. The panel of the tooltip lies at the top of the card, over the title and the key number. It follows the pointer from side to side, and it never leaves the card. For level bars, it stays on the right.
+Each part extends the ones before it, so `tooltip()` comes first in `parts`.
+
+The panel of the tooltip lies at the top of the card, over the title and the key number. It follows the pointer from side to side, and it never leaves the card. For level bars, it stays on the right.
 
 The colors follow the CSS property `color-scheme` of the page. They need `light-dark()`: Chrome 123, Firefox 120, or Safari 17.5.
 
@@ -126,7 +128,7 @@ A name that starts with `x` is level, and `y` is upright. `axes`, `level`, and `
 
 ## Parts
 
-The last column holds the bytes that a part adds to a bar chart with a tooltip and with keys. Many parts share code, so two of them together can add less.
+The last column holds the bytes that a part adds to a bar chart with a tooltip and with keys. Parts share code, so two of them together can add less.
 
 | Part | Place | Purpose | Bytes |
 |---|---|---|---|
@@ -180,4 +182,4 @@ mount(document.querySelector<HTMLElement>('#revenue')!, fromJson(await file.json
 
 ## Own Parts
 
-A mark, a scale, a frame, and a part for a reader are plain functions and objects. An app can bring its own.
+A mark, a scale, a frame, and a part for a reader are plain functions and objects. An app can bring its own, and [the guide](AGENTS.md#extension-points) lists their types. The tests of the library do the same in `src/extend.test.ts` and in `src/extend.browser.test.ts`.
