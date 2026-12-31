@@ -7,5 +7,8 @@ import type { Entry, Scene } from './types.js'
  * many values, and a part of the frame shows none.
  */
 export function ownersOf(scene: Scene, at: number): readonly Entry[] {
-  return scene.shapes[at - 1]?.[4] ?? entriesOf(scene).filter(({ shape }) => shape === at)
+  return (
+    scene.shapes[at - 1]?.[4] ??
+    entriesOf(scene).filter(({ shape }) => shape === at)
+  )
 }

@@ -8,7 +8,8 @@ import * as Random from './random.js'
 /** Reads a whole number from the environment. */
 function readCount(name: string, preset: number): number {
   const count = Number(process.env[name] ?? preset)
-  if (!Number.isSafeInteger(count) || count < 0) throw new Error(`${name} takes a whole number.`)
+  if (!Number.isSafeInteger(count) || count < 0)
+    throw new Error(`${name} takes a whole number.`)
   return count
 }
 
@@ -35,7 +36,9 @@ export declare namespace search {
 }
 
 /** Returns a report for each failure. `test/dist/fuzz` then holds its input. */
-export async function search<input>(options: search.Options<input>): Promise<readonly string[]> {
+export async function search<input>(
+  options: search.Options<input>,
+): Promise<readonly string[]> {
   const { check, make, name, shrink } = options
   const reports: string[] = []
   let next = 0
@@ -46,7 +49,11 @@ export async function search<input>(options: search.Options<input>): Promise<rea
       const problem = await check(input)
       if (!problem) continue
       const smallest = shrink ? await shrink(input) : input
-      const file = path.join(output, 'fuzz', `${name}-seed-${seed}-run-${run}.json`)
+      const file = path.join(
+        output,
+        'fuzz',
+        `${name}-seed-${seed}-run-${run}.json`,
+      )
       fs.mkdirSync(path.dirname(file), { recursive: true })
       fs.writeFileSync(file, `${JSON.stringify(smallest)}\n`)
       const text = JSON.stringify(smallest).slice(0, 600)
@@ -61,7 +68,9 @@ export async function search<input>(options: search.Options<input>): Promise<rea
 export function readCases<input>(folder: string) {
   const files = fs.existsSync(folder) ? fs.readdirSync(folder).sort() : []
   return files.map((file) => {
-    const input: input = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'))
+    const input: input = JSON.parse(
+      fs.readFileSync(path.join(folder, file), 'utf8'),
+    )
     return { input, name: path.basename(file, '.json') }
   })
 }

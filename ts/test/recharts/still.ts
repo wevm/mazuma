@@ -49,24 +49,32 @@ export function toFrame({ height, plot, width }: Omit<typeof labels, 'texts'>) {
 
 /** Reads the words back. Each one has three entries: at its foot, at its middle, and at its top. */
 export function readWords(svg: string) {
-  return [...svg.matchAll(/<text ([^>]*)>([^<]*)</g)].flatMap(([, rest = '', text = '']) => {
-    const read = (name: string) => new RegExp(`(?:^| )${name}="([^"]*)"`).exec(rest)?.[1]
-    const [x, y, size] = ['x', 'y', 'font-size'].map((name) => Number(read(name)))
-    // Capitals reach 0.7 of the size of a font.
-    return [0, 0.35, 0.7].map((share) => ({
-      anchor: read('text-anchor') ?? 'start',
-      text,
-      x: x!,
-      y: y! - size! * share,
-    }))
-  })
+  return [...svg.matchAll(/<text ([^>]*)>([^<]*)</g)].flatMap(
+    ([, rest = '', text = '']) => {
+      const read = (name: string) =>
+        new RegExp(`(?:^| )${name}="([^"]*)"`).exec(rest)?.[1]
+      const [x, y, size] = ['x', 'y', 'font-size'].map((name) =>
+        Number(read(name)),
+      )
+      // Capitals reach 0.7 of the size of a font.
+      return [0, 0.35, 0.7].map((share) => ({
+        anchor: read('text-anchor') ?? 'start',
+        text,
+        x: x!,
+        y: y! - size! * share,
+      }))
+    },
+  )
 }
 
 /** Reads the outlines of the marks. The first shape is the card. */
 export function readOutlines(svg: string): readonly Outline.Outline[] {
-  return [...svg.matchAll(/<(path|circle) ([^>]*)>/g)].map(([, tag, rest = '']) => {
-    const read = (name: string) => new RegExp(`(?:^| )${name}="([^"]*)"`).exec(rest)?.[1] ?? ''
-    if (tag === 'path') return Outline.read(read('d'))
-    return Outline.circle(['cx', 'cy', 'r'].map((name) => Number(read(name))))
-  })
+  return [...svg.matchAll(/<(path|circle) ([^>]*)>/g)].map(
+    ([, tag, rest = '']) => {
+      const read = (name: string) =>
+        new RegExp(`(?:^| )${name}="([^"]*)"`).exec(rest)?.[1] ?? ''
+      if (tag === 'path') return Outline.read(read('d'))
+      return Outline.circle(['cx', 'cy', 'r'].map((name) => Number(read(name))))
+    },
+  )
 }

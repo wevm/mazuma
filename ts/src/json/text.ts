@@ -19,25 +19,42 @@ export const text: Registration = {
         const { gradient, pattern } = Object(fill) as Reader.Json
         if (gradient !== undefined || pattern !== undefined)
           throw new Reader.FileError(
-            place('fill'), 'a text has one color, and no gradient or pattern',
+            place('fill'),
+            'a text has one color, and no gradient or pattern',
           )
         Marks.check(own, 'text')
         Rows.find(data, value['text'], own.place('text'))
         const channel = (key: string) => value[key] as Channel | undefined
         return mark({
           ...Labels.placeOf(own),
-          at: Reader.choice(own, 'at', {
-            each: undefined, first: 'first', last: 'last', max: 'max', min: 'min',
-          }, 'expected each, first, last, max, or min'),
+          at: Reader.choice(
+            own,
+            'at',
+            {
+              each: undefined,
+              first: 'first',
+              last: 'last',
+              max: 'max',
+              min: 'min',
+            },
+            'expected each, first, last, max, or min',
+          ),
           axis,
           data: value['data'] === undefined ? undefined : data,
-          fill: fillOf(own, theme) as Exclude<ReturnType<typeof fillOf>, string>,
+          fill: fillOf(own, theme) as Exclude<
+            ReturnType<typeof fillOf>,
+            string
+          >,
           format: Labels.formatOf(own),
           isUpright,
           maxWidth: Reader.number(own, 'max_width', 1, 4096),
           text: channel('text'),
-          x: channel('x'), x1: channel('x1'), x2: channel('x2'),
-          y: channel('y'), y1: channel('y1'), y2: channel('y2'),
+          x: channel('x'),
+          x1: channel('x1'),
+          x2: channel('x2'),
+          y: channel('y'),
+          y1: channel('y1'),
+          y2: channel('y2'),
         })
       },
     },

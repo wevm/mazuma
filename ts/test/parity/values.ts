@@ -15,14 +15,35 @@ export type Part = {
 }
 
 export const words = [
-  'Jan', 'Feb', 'March', 'Q1', 'Q2', 'North America', 'Middle East and Africa', 'Zürich', '日本語',
-  'a < b & "c"', 'Crème brûlée', 'x', 'WWWWWWWWWWWW', 'iiii', '👩‍👩‍👧 family', '2026', 'Москва',
-  ' ', '', 'A name that is far too long for the space below one bar', '2026-12-30', '2026-13-01',
-  'tab\there', '…',
+  'Jan',
+  'Feb',
+  'March',
+  'Q1',
+  'Q2',
+  'North America',
+  'Middle East and Africa',
+  'Zürich',
+  '日本語',
+  'a < b & "c"',
+  'Crème brûlée',
+  'x',
+  'WWWWWWWWWWWW',
+  'iiii',
+  '👩‍👩‍👧 family',
+  '2026',
+  'Москва',
+  ' ',
+  '',
+  'A name that is far too long for the space below one bar',
+  '2026-12-30',
+  '2026-13-01',
+  'tab\there',
+  '…',
 ]
 
 /** Returns true for one of `count` calls. */
-export const isRare = (random: Random, count: number): boolean => random.below(count) === 0
+export const isRare = (random: Random, count: number): boolean =>
+  random.below(count) === 0
 
 /** Returns a number that a real chart could hold. */
 export function toNumber(random: Random, size: number, sign: number): number {
@@ -45,7 +66,21 @@ export const sizeOf = (random: Random): number =>
     : random.pick([0.1, 1, 10, 100, 1000, 5e4, 1e6, 3e8])
 
 export const formats = [
-  '$', '$,.2f', '.0%', '~s', '$~s', ',', '.1f', '.3f', ',.0f', '.1%', '$.2s', '', 'f', '%', '.9f',
+  '$',
+  '$,.2f',
+  '.0%',
+  '~s',
+  '$~s',
+  ',',
+  '.1f',
+  '.3f',
+  ',.0f',
+  '.1%',
+  '$.2s',
+  '',
+  'f',
+  '%',
+  '.9f',
 ]
 
 /** Returns a color. Some of them share their dark form with a color of the theme. */
@@ -64,7 +99,8 @@ export function toNames(random: Random, count: number): readonly unknown[] {
     if (kind === 0) return 2000 + i
     if (kind === 1) return `${random.pick(words)} ${i}`
     if (kind === 2) return random.pick(words)
-    if (kind === 3 && isRare(random, 9)) return random.pick([null, true, 1.005, -0, 12345.678])
+    if (kind === 3 && isRare(random, 9))
+      return random.pick([null, true, 1.005, -0, 12345.678])
     if (kind === 3) return `n${i}`
     return `${words[i % 12]}${i >= 12 ? i : ''}`
   })
@@ -74,13 +110,18 @@ const widths = [60, 100, 180, 260, 320, 342, 480, 777, 1200, 4096]
 
 /** Returns the options that every chart can have. */
 export function toFrame(random: Random): Json {
-  const text = () => random.pick([...words, 'Revenue by Region', 'W'.repeat(80)])
+  const text = () =>
+    random.pick([...words, 'Revenue by Region', 'W'.repeat(80)])
   return {
     ...(isRare(random, 2) && { title: text() }),
     ...(isRare(random, 3) && { subtitle: text() }),
-    ...(isRare(random, 3) && { summary: random.pick(['average', 'last', 'total']) }),
+    ...(isRare(random, 3) && {
+      summary: random.pick(['average', 'last', 'total']),
+    }),
     ...(isRare(random, 3) && { width: random.pick(widths) }),
-    ...(isRare(random, 4) && { height: random.pick([60, 100, 150, 240, 333, 500, 1000]) }),
+    ...(isRare(random, 4) && {
+      height: random.pick([60, 100, 150, 240, 333, 500, 1000]),
+    }),
     ...(isRare(random, 5) && { legend: random.pick([true, false]) }),
   }
 }
@@ -96,7 +137,10 @@ export function toValueAxis(random: Random, size: number, isRich = true): Json {
     ...(isRare(random, 6) && {
       domain: [
         random.pick([Number(lo.toPrecision(15)), null, 0]),
-        random.pick([Number((size * (0.3 + random.below(20) / 10)).toPrecision(15)), null]),
+        random.pick([
+          Number((size * (0.3 + random.below(20) / 10)).toPrecision(15)),
+          null,
+        ]),
       ],
     }),
   }
@@ -107,9 +151,23 @@ export const day = 864e5
 /** Returns dates or moments at equal and at unequal distances. */
 export function toTimes(random: Random, count: number): readonly string[] {
   const step = random.pick([
-    1e3, 6e4, 9e5, 36e5, 108e5, day, day, day, 7 * day, 30.4 * day, 365.25 * day,
+    1e3,
+    6e4,
+    9e5,
+    36e5,
+    108e5,
+    day,
+    day,
+    day,
+    7 * day,
+    30.4 * day,
+    365.25 * day,
   ])
-  let at = Date.UTC(1990 + random.below(60), random.below(12), 1 + random.below(28))
+  let at = Date.UTC(
+    1990 + random.below(60),
+    random.below(12),
+    1 + random.below(28),
+  )
   const isEven = !isRare(random, 4)
   return Array.from({ length: count }, () => {
     const text = new Date(at).toISOString()

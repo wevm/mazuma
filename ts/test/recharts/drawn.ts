@@ -40,7 +40,12 @@ export type Moment = {
   readonly from?: Moved
   readonly index: number
   readonly isEntry: boolean
-  readonly plot: { readonly height: number; readonly width: number; readonly x: number; readonly y: number }
+  readonly plot: {
+    readonly height: number
+    readonly width: number
+    readonly x: number
+    readonly y: number
+  }
   readonly progress: number
   readonly to?: Moved
 }

@@ -37,12 +37,17 @@ export const center: Offset = { move: (_, tops) => tops.map((top) => -top / 2) }
  */
 export const wiggle: Offset = {
   move(piles) {
-    const layers = [...new Set(piles.flat().map(({ series }) => series))].sort((a, b) => a - b)
+    const layers = [...new Set(piles.flat().map(({ series }) => series))].sort(
+      (a, b) => a - b,
+    )
     let last: readonly number[] = []
     let baseline = 0
     return piles.map((pile, i) => {
       const values = layers.map((series) =>
-        pile.reduce((sum, entry) => sum + (entry.series === series ? entry.value : 0), 0),
+        pile.reduce(
+          (sum, entry) => sum + (entry.series === series ? entry.value : 0),
+          0,
+        ),
       )
       let [total, weighted, below] = [0, 0, 0]
       for (const [layer, now] of values.entries()) {
@@ -59,7 +64,9 @@ export const wiggle: Offset = {
 }
 
 /** Returns the stacks of a chart. Each one holds a pile for each position of its base axis. */
-function stacksOf({ sources }: Scene): readonly (readonly [key: string, piles: Entry[][]])[] {
+function stacksOf({
+  sources,
+}: Scene): readonly (readonly [key: string, piles: Entry[][]])[] {
   const stacks = new Map<string, Map<number, Entry[]>>()
   const bases = [...new Set(sources.map(([base]) => base))]
   /** The positions of each base axis, in the order of their first use. */
@@ -88,7 +95,9 @@ function fillGaps({ sources }: Scene): void {
   const keysOf = ([base, , entries]: Source) => {
     const names = [...base.slots.keys()]
     const at = sources.findIndex(([own]) => own === base)
-    return entries.map((entry) => `${at} ${entry.at} ${entry.stack ?? names[entry.slot!]}`)
+    return entries.map(
+      (entry) => `${at} ${entry.at} ${entry.stack ?? names[entry.slot!]}`,
+    )
   }
   const known = new Set(sources.flatMap(keysOf))
   for (const source of sources) {
@@ -115,7 +124,11 @@ function restack(scene: Scene): void {
       let [above, below] = [0, 0]
       for (const entry of pile) {
         const { isPercent, isSigned } = offsetOf(entry)
-        const length = isPercent ? (total > 0 ? entry.value / total : 0) : entry.value
+        const length = isPercent
+          ? total > 0
+            ? entry.value / total
+            : 0
+          : entry.value
         const isAbove = !isSigned || length >= 0
         entry.from = isAbove ? above : below
         entry.to = entry.from + length
@@ -128,7 +141,8 @@ function restack(scene: Scene): void {
     // The first mark with such an offset decides, also when none of its values are known.
     const marks = new Set([...known].map(({ mark }) => mark))
     const mover = [...(offsets ?? [])].find(
-      ([mark, { move, stack: own }]) => move && (own === stack || marks.has(mark)),
+      ([mark, { move, stack: own }]) =>
+        move && (own === stack || marks.has(mark)),
     )
     for (const [i, shift] of (mover?.[1].move!(piles, tops) ?? []).entries())
       for (const entry of piles[i]!) {
@@ -161,7 +175,8 @@ export function stack(options: stack.Options = {}): Stack {
   }
   // A stack beside others has the name of its field too, and only its values know it.
   const shared = beside === undefined ? name : undefined
-  const own = (scene: Scene, source: Source) => settle(scene, source, offset, shared)
+  const own = (scene: Scene, source: Source) =>
+    settle(scene, source, offset, shared)
   return {
     holds: (hasLayers) => name !== undefined || (hasLayers && isStacked),
     place,
@@ -171,13 +186,19 @@ export function stack(options: stack.Options = {}): Stack {
 
 /** Remembers the offset of a mark, and stacks the chart with it. */
 function settle(
-  scene: Scene, [base, values, entries]: Source, offset: Offset, name: string | undefined,
+  scene: Scene,
+  [base, values, entries]: Source,
+  offset: Offset,
+  name: string | undefined,
 ): void {
   const { sources } = scene
   const mark = sources.length
   const at = [...new Set(sources.map(([own]) => own))].indexOf(base)
   for (const entry of entries) entry.mark = mark
-  ;(scene.offsets ??= new Map()).set(mark, { ...offset, stack: name && `${at} ${name}` })
+  ;(scene.offsets ??= new Map()).set(mark, {
+    ...offset,
+    stack: name && `${at} ${name}`,
+  })
   restack(scene)
   values.ends ??= ends
   if (!offset.isPercent) return

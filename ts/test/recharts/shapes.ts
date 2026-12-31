@@ -14,18 +14,30 @@ function numbersOf(text: string): number[] {
 /** Reads the shapes back from the SVG. The first rectangle is the card. */
 export function read(svg: string): Shape[] {
   const shapes: Shape[] = []
-  for (const [, tag, rest] of svg.matchAll(/<(rect|path|circle|line)([^>]*)>/g)) {
-    const attribute = (name: string) => rest?.match(new RegExp(` ${name}="([^"]*)"`))?.[1] ?? ''
-    const all = (...names: string[]) => names.map((name) => Number(attribute(name)))
-    if (tag === 'circle') shapes.push({ kind: 'dot', numbers: all('cx', 'cy', 'r') })
-    if (tag === 'line') shapes.push({ kind: 'rule', numbers: all('x1', 'y1', 'x2', 'y2') })
+  for (const [, tag, rest] of svg.matchAll(
+    /<(rect|path|circle|line)([^>]*)>/g,
+  )) {
+    const attribute = (name: string) =>
+      rest?.match(new RegExp(` ${name}="([^"]*)"`))?.[1] ?? ''
+    const all = (...names: string[]) =>
+      names.map((name) => Number(attribute(name)))
+    if (tag === 'circle')
+      shapes.push({ kind: 'dot', numbers: all('cx', 'cy', 'r') })
+    if (tag === 'line')
+      shapes.push({ kind: 'rule', numbers: all('x1', 'y1', 'x2', 'y2') })
     if (tag === 'rect') {
-      const [x = 0, y = 0, width = 0, height = 0] = all('x', 'y', 'width', 'height')
+      const [x = 0, y = 0, width = 0, height = 0] = all(
+        'x',
+        'y',
+        'width',
+        'height',
+      )
       shapes.push({ kind: 'bar', numbers: [x, y, x + width, y + height] })
     }
     if (tag !== 'path') continue
     const d = attribute('d')
-    const isBar = attribute('fill') !== 'none' && /^M[^MLC]*(L[^MLC]*){4}Z$/.test(d)
+    const isBar =
+      attribute('fill') !== 'none' && /^M[^MLC]*(L[^MLC]*){4}Z$/.test(d)
     const numbers = numbersOf(d)
     const [x1 = 0, y1 = 0, , , x2 = 0, y2 = 0] = numbers
     if (isBar) shapes.push({ kind: 'bar', numbers: [x1, y1, x2, y2] })
@@ -45,7 +57,12 @@ function order(shape: Shape): Shape {
 function expected(mark: Mark): Shape[] {
   const geometry = mark.geometry as Record<string, number> | undefined
   if (mark.kind === 'referenceLine' && geometry)
-    return [{ kind: 'rule', numbers: ['x1', 'y1', 'x2', 'y2'].map((key) => geometry[key] ?? 0) }]
+    return [
+      {
+        kind: 'rule',
+        numbers: ['x1', 'y1', 'x2', 'y2'].map((key) => geometry[key] ?? 0),
+      },
+    ]
   if (mark.kind === 'error')
     return mark.segments!.flatMap(({ x1, x2, y1, y2 }) => {
       // The ends of an error bar without a width have no length.
@@ -53,10 +70,20 @@ function expected(mark: Mark): Shape[] {
       return isPoint ? [] : [{ kind: 'rule', numbers: [x1, y1, x2, y2] }]
     })
   if (mark.kind === 'referenceDot' && geometry)
-    return [{ kind: 'dot', numbers: ['cx', 'cy', 'r'].map((key) => geometry[key] ?? 0) }]
+    return [
+      {
+        kind: 'dot',
+        numbers: ['cx', 'cy', 'r'].map((key) => geometry[key] ?? 0),
+      },
+    ]
   if (mark.kind === 'referenceArea') {
     const box = mark.geometry?.['box'] as Record<string, number>
-    const [x = 0, y = 0, width = 0, height = 0] = ['x', 'y', 'width', 'height'].map((k) => box[k])
+    const [x = 0, y = 0, width = 0, height = 0] = [
+      'x',
+      'y',
+      'width',
+      'height',
+    ].map((k) => box[k])
     return [{ kind: 'bar', numbers: [x, y, x + width, y + height] }]
   }
   if (mark.kind === 'bar')
@@ -77,12 +104,18 @@ function expected(mark: Mark): Shape[] {
       return [{ kind: 'dot', numbers: [point.x ?? 0, point.y, radius] }]
     })
   const paths = [mark.path, mark.line, mark.baseLinePath]
-  return paths.flatMap((d) => (d ? [{ kind: 'path' as const, numbers: numbersOf(d) }] : []))
+  return paths.flatMap((d) =>
+    d ? [{ kind: 'path' as const, numbers: numbersOf(d) }] : [],
+  )
 }
 
 function distance(a: Shape, b: Shape): number {
-  if (a.kind !== b.kind || a.numbers.length !== b.numbers.length) return Number.POSITIVE_INFINITY
-  return Math.max(0, ...a.numbers.map((number, i) => Math.abs(number - (b.numbers[i] ?? 0))))
+  if (a.kind !== b.kind || a.numbers.length !== b.numbers.length)
+    return Number.POSITIVE_INFINITY
+  return Math.max(
+    0,
+    ...a.numbers.map((number, i) => Math.abs(number - (b.numbers[i] ?? 0))),
+  )
 }
 
 /** Returns the shapes that Recharts drew for a chart. */
@@ -94,7 +127,11 @@ export function recorded(chart: Chart): readonly Shape[] {
 }
 
 /** Pairs each shape with the nearest one that is still free, up to a distance in pixels. */
-export function match(wanted: readonly Shape[], found: readonly Shape[], limit: number) {
+export function match(
+  wanted: readonly Shape[],
+  found: readonly Shape[],
+  limit: number,
+) {
   const free = [...found]
   const distances = wanted.map((shape) => {
     const all = free.map((other) => distance(shape, other))
@@ -102,5 +139,8 @@ export function match(wanted: readonly Shape[], found: readonly Shape[], limit: 
     if (least <= limit) free.splice(all.indexOf(least), 1)
     return least
   })
-  return { extra: free.length, missed: distances.filter((distance) => distance > limit) }
+  return {
+    extra: free.length,
+    missed: distances.filter((distance) => distance > limit),
+  }
 }

@@ -16,40 +16,65 @@ export type Piece = {
  * when the pie would be too small.
  */
 export type ArcLabel = (
-  scene: Scene, parts: readonly Round.Part[], options: arc.Options,
+  scene: Scene,
+  parts: readonly Round.Part[],
+  options: arc.Options,
 ) => ((pieces: readonly Piece[]) => void) | undefined
 
 export declare namespace arc {
-  type Options = Round.Rows & Omit<Circle.Circle, 'outer'> & {
-    /** Rounds the corners, such as `corners(8)`. */
-    readonly corners?: Circle.Corners | undefined
-    /** Degrees between two slices. Without it, the gap has a width in pixels. */
-    readonly gap?: number | undefined
-    /** Writes the parts, such as `arcLabel()`. */
-    readonly label?: ArcLabel | undefined
-    /** The rim, as a share of the radius, or a field with the share of each slice. @default 1 */
-    readonly outer?: number | string | undefined
-    /** `true` puts the largest slice first. */
-    readonly sort?: boolean | undefined
-    /** A field that sets the angle in place of `value`. */
-    readonly weight?: string | undefined
-  }
+  type Options = Round.Rows &
+    Omit<Circle.Circle, 'outer'> & {
+      /** Rounds the corners, such as `corners(8)`. */
+      readonly corners?: Circle.Corners | undefined
+      /** Degrees between two slices. Without it, the gap has a width in pixels. */
+      readonly gap?: number | undefined
+      /** Writes the parts, such as `arcLabel()`. */
+      readonly label?: ArcLabel | undefined
+      /** The rim, as a share of the radius, or a field with the share of each slice. @default 1 */
+      readonly outer?: number | string | undefined
+      /** `true` puts the largest slice first. */
+      readonly sort?: boolean | undefined
+      /** A field that sets the angle in place of `value`. */
+      readonly weight?: string | undefined
+    }
 }
 
 /** Draws one slice for each row. */
 export const arc =
   (options: arc.Options): Mark =>
   (scene) => {
-    const { data = scene.data, gap, inner = 0, label, outer, sort, value, weight = value } = options
+    const {
+      data = scene.data,
+      gap,
+      inner = 0,
+      label,
+      outer,
+      sort,
+      value,
+      weight = value,
+    } = options
     const disc = Round.open(scene)
     const mark = disc.heights.length
-    const circle = { ...options, outer: typeof outer === 'string' ? undefined : outer }
-    disc.heights.push((width) => Math.min(width, 300) * Circle.flatness(circle) + 20)
+    const circle = {
+      ...options,
+      outer: typeof outer === 'string' ? undefined : outer,
+    }
+    disc.heights.push(
+      (width) => Math.min(width, 300) * Circle.flatness(circle) + 20,
+    )
     disc.isChain = true
-    const total = data.reduce((sum, cells) => sum + Round.numberOf(cells, weight), 0)
+    const total = data.reduce(
+      (sum, cells) => sum + Round.numberOf(cells, weight),
+      0,
+    )
     const shareOf = (cells: Row) => Round.numberOf(cells, weight) / (total || 1)
     const parts = Round.partsOf(scene, options, true, mark, shareOf)
-    Round.describe(scene, inner > 0 ? 'Donut chart' : 'Pie chart', parts, options)
+    Round.describe(
+      scene,
+      inner > 0 ? 'Donut chart' : 'Pie chart',
+      parts,
+      options,
+    )
     disc.circle ??= circle
     disc.isOpen ??= inner >= 0.5 && typeof outer !== 'string'
     disc.total ||= total
@@ -61,7 +86,10 @@ export const arc =
       const { plot, theme } = scene
       const { bar } = theme.sizes ?? {}
       const isOwn = circle.outer !== undefined || circle.center
-      const [center, reach] = Circle.fit(circle, isOwn ? plot : Round.areaOf(scene))
+      const [center, reach] = Circle.fit(
+        circle,
+        isOwn ? plot : Round.areaOf(scene),
+      )
       const rim = (circle.outer ?? 1) * reach
       const [start, end] = Circle.endsOf(circle)
       disc.center = [...center, Math.max(disc.center?.[2] ?? 0, rim)]
@@ -88,7 +116,13 @@ export const arc =
           typeof options.outer === 'string'
             ? Round.numberOf(cells!, options.outer) * reach
             : rim
-        const slice = { center, end: to, inner: Math.min(ring.inner, outer), outer, start: from }
+        const slice = {
+          center,
+          end: to,
+          inner: Math.min(ring.inner, outer),
+          outer,
+          start: from,
+        }
         at = to + way * space
         const apart = gap === undefined ? (bar?.stackGap ?? 1.5) : 0
         const d = Circle.outline(scene, slice, apart, options.corners)

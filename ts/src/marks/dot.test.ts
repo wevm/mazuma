@@ -33,11 +33,21 @@ test.for<readonly [title: string, chart: Chart, file: File]>([
     {
       axes: scatter,
       data: products,
-      marks: [dot({ size: sizeScale('votes', [4, 30]), x: 'weight', y: 'price' })],
+      marks: [
+        dot({ size: sizeScale('votes', [4, 30]), x: 'weight', y: 'price' }),
+      ],
     },
     {
       data: products,
-      marks: [{ size: 'votes', size_range: [4, 30], type: 'dot', x: 'weight', y: 'price' }],
+      marks: [
+        {
+          size: 'votes',
+          size_range: [4, 30],
+          type: 'dot',
+          x: 'weight',
+          y: 'price',
+        },
+      ],
     },
   ],
   [
@@ -48,8 +58,13 @@ test.for<readonly [title: string, chart: Chart, file: File]>([
       legend: ramp(),
       marks: [
         dot({
-          fill: colorScale('votes'), label: label(), look: look({ opacity: 0.5 }), size: 12,
-          symbol: plus, x: 'weight', y: 'price',
+          fill: colorScale('votes'),
+          label: label(),
+          look: look({ opacity: 0.5 }),
+          size: 12,
+          symbol: plus,
+          x: 'weight',
+          y: 'price',
         }),
       ],
     },
@@ -57,8 +72,14 @@ test.for<readonly [title: string, chart: Chart, file: File]>([
       data: products,
       marks: [
         {
-          fill: 'votes', label: true, opacity: 0.5, size: 12, symbol: 'cross', type: 'dot',
-          x: 'weight', y: 'price',
+          fill: 'votes',
+          label: true,
+          opacity: 0.5,
+          size: 12,
+          symbol: 'cross',
+          type: 'dot',
+          x: 'weight',
+          y: 'price',
         },
       ],
     },
@@ -74,7 +95,8 @@ test.for<readonly [title: string, chart: Chart, file: File]>([
     {
       data: products.slice(0, 2),
       marks: [
-        { type: 'bar', x: 'price', y: 'kind' }, { type: 'dot', x: 'weight', y: 'kind' },
+        { type: 'bar', x: 'price', y: 'kind' },
+        { type: 'dot', x: 'weight', y: 'kind' },
       ],
     },
   ],
@@ -84,12 +106,30 @@ test.for<readonly [title: string, chart: Chart, file: File]>([
 
 test.for([
   ['marks[0]', { x: 'weight' }, 'dot needs x and y'],
-  ['marks[0].size', { size: 0, x: 'weight', y: 'price' }, 'expected a diameter above 0 pixels'],
-  ['marks[0].size_range', { size_range: [9, 4], x: 'weight', y: 'price' }, 'the smaller one first'],
-  ['marks[0].symbol', { symbol: 'heart', x: 'weight', y: 'price' }, 'expected circle, cross'],
-] as const)('a mistake of a dot at %s names its place', ([path, mark, message]) => {
-  const chart = { data: products, marks: [{ type: 'dot', ...mark }] }
-  expect(() => fromJson(chart)).toThrow(
-    expect.objectContaining({ message: expect.stringContaining(message), path }),
-  )
-})
+  [
+    'marks[0].size',
+    { size: 0, x: 'weight', y: 'price' },
+    'expected a diameter above 0 pixels',
+  ],
+  [
+    'marks[0].size_range',
+    { size_range: [9, 4], x: 'weight', y: 'price' },
+    'the smaller one first',
+  ],
+  [
+    'marks[0].symbol',
+    { symbol: 'heart', x: 'weight', y: 'price' },
+    'expected circle, cross',
+  ],
+] as const)(
+  'a mistake of a dot at %s names its place',
+  ([path, mark, message]) => {
+    const chart = { data: products, marks: [{ type: 'dot', ...mark }] }
+    expect(() => fromJson(chart)).toThrow(
+      expect.objectContaining({
+        message: expect.stringContaining(message),
+        path,
+      }),
+    )
+  },
+)

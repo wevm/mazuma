@@ -35,12 +35,17 @@ export type Mark = {
   readonly maxBarSize?: number | null
   readonly minPointSize?: number
   readonly path?: string
-  readonly points?: readonly (Partial<Placed & Point> & { readonly size?: number } | null)[]
+  readonly points?: readonly (
+    | (Partial<Placed & Point> & { readonly size?: number })
+    | null
+  )[]
   readonly props?: Readonly<Record<string, unknown>>
   readonly rects?: readonly (Placed & Rect)[]
   readonly rowOffset?: number
   /** The lines of an error bar: the two short ones at its ends, and the long one. */
-  readonly segments?: readonly Readonly<Record<'x1' | 'x2' | 'y1' | 'y2', number>>[]
+  readonly segments?: readonly Readonly<
+    Record<'x1' | 'x2' | 'y1' | 'y2', number>
+  >[]
   readonly stackId?: string | null
   readonly symbol?: string
   readonly values?: readonly unknown[]
@@ -77,7 +82,10 @@ export const kinds = [
 
 /** Returns the axis of a mark. The first axis of a direction is the default. */
 export function axisOf(chart: Chart, mark: Mark, side: 'x' | 'y'): Axis {
-  const id = (side === 'x' ? mark.xAxisId : mark.yAxisId) ?? mark.props?.[`${side}AxisId`] ?? 0
+  const id =
+    (side === 'x' ? mark.xAxisId : mark.yAxisId) ??
+    mark.props?.[`${side}AxisId`] ??
+    0
   const axes = chart.axes.filter((axis) => axis.axis === side)
   const axis = axes.find((axis) => axis.id === id) ?? axes[0]
   if (!axis) throw new Error(`The chart has no ${side} axis.`)
@@ -113,7 +121,8 @@ function convertAxis(chart: Chart, axis: Axis): Row {
   const [low, high] = [from - start, start + length - to]
   const isFlipped = axis.range[0] > axis.range[1]
   // An upright axis of numbers grows upward, and an upright axis of names goes down.
-  const isUsual = axis.axis === 'x' || axis.type === 'category' ? !isFlipped : isFlipped
+  const isUsual =
+    axis.axis === 'x' || axis.type === 'category' ? !isFlipped : isFlipped
   return {
     grid: false,
     hidden: true,
@@ -136,26 +145,44 @@ function convertSeries(chart: Chart, mark: Mark, curve: unknown): Row {
     return { row, value: found?.value }
   })
   // Recharts draws nothing for a field of names, and the line then has an axis alone.
-  const isEmpty = !!mark.points?.length && mark.points.every((point) => point === null)
-  const values = placed.map((item) => (item && !isEmpty ? valueOf(chart, mark, item) : null))
+  const isEmpty =
+    !!mark.points?.length && mark.points.every((point) => point === null)
+  const values = placed.map((item) =>
+    item && !isEmpty ? valueOf(chart, mark, item) : null,
+  )
   // An area that hangs from the top of its axis is a range with a fixed end.
-  const top = mark.baseValue === 'dataMax' ? axisOf(chart, mark, value).domain[1] : null
-  if (top) for (const [row, value] of values.entries()) values[row] = [top, value]
+  const top =
+    mark.baseValue === 'dataMax' ? axisOf(chart, mark, value).domain[1] : null
+  if (top)
+    for (const [row, value] of values.entries()) values[row] = [top, value]
   const isRange = values.some((value) => Array.isArray(value))
   const data = rows.map((_, index) => {
     const at = place(axis, rows, index)
     const pair = values[index]
     if (!isRange) return { at, value: pair ?? null }
-    return Array.isArray(pair) ? { at, from: pair[0], to: pair[1] } : { at, from: null, to: null }
+    return Array.isArray(pair)
+      ? { at, from: pair[0], to: pair[1] }
+      : { at, from: null, to: null }
   })
-  const offsets: Record<string, string> = { expand: 'percent', none: 'zero', silhouette: 'center' }
+  const offsets: Record<string, string> = {
+    expand: 'percent',
+    none: 'zero',
+    silhouette: 'center',
+  }
   return {
     [base]: 'at',
-    axis: [nameOf(chart, axisOf(chart, mark, 'x')), nameOf(chart, axisOf(chart, mark, 'y'))],
+    axis: [
+      nameOf(chart, axisOf(chart, mark, 'x')),
+      nameOf(chart, axisOf(chart, mark, 'y')),
+    ],
     data,
     type: mark.kind,
-    ...(isRange ? { [`${value}1`]: 'from', [`${value}2`]: 'to' } : { [value]: 'value' }),
-    ...(mark.stackId ? { offset: offsets[chart.stackOffset] ?? chart.stackOffset } : {}),
+    ...(isRange
+      ? { [`${value}1`]: 'from', [`${value}2`]: 'to' }
+      : { [value]: 'value' }),
+    ...(mark.stackId
+      ? { offset: offsets[chart.stackOffset] ?? chart.stackOffset }
+      : {}),
     stack: mark.stackId ?? false,
     ...(mark.kind === 'bar'
       ? convertBar(chart, mark, axis)
@@ -163,14 +190,18 @@ function convertSeries(chart: Chart, mark: Mark, curve: unknown): Row {
           connect: mark.connectNulls ?? false,
           curve,
           points: false,
-          ...(mark.kind === 'area' ? { line: mark.line !== undefined && !top } : {}),
+          ...(mark.kind === 'area'
+            ? { line: mark.line !== undefined && !top }
+            : {}),
         }),
   }
 }
 
 /** Counts the bars that lie beside each other. The parts of a stack share one place. */
 function countSlots(chart: Chart, mark: Mark): number {
-  const bars = chart.marks.filter((other) => other.kind === 'bar' && other.xAxisId === mark.xAxisId)
+  const bars = chart.marks.filter(
+    (other) => other.kind === 'bar' && other.xAxisId === mark.xAxisId,
+  )
   const stacks = bars.map((bar, index) => bar.stackId ?? `bar ${index}`)
   return new Set(stacks).size
 }
@@ -182,11 +213,16 @@ function convertBar(chart: Chart, mark: Mark, axis: Axis): Row {
   const slots = countSlots(chart, mark)
   const gap = chart.barCategoryGap
   const share =
-    typeof gap === 'string' ? Number.parseFloat(gap) / 100 : gap / (axis.bandwidth ?? 1)
+    typeof gap === 'string'
+      ? Number.parseFloat(gap) / 100
+      : gap / (axis.bandwidth ?? 1)
   const inner = (axis.bandwidth ?? 0) * (1 - 2 * share)
   const width = (inner - chart.barGap * (slots - 1)) / slots
   // Recharts rounds the width of a bar to a whole pixel, and it keeps the start of the group.
-  const size = Math.min(Math.round(width), mark.maxBarSize ?? Number.POSITIVE_INFINITY)
+  const size = Math.min(
+    Math.round(width),
+    mark.maxBarSize ?? Number.POSITIVE_INFINITY,
+  )
   return width > 1 ? { ...own, size } : { ...own, width: 1 - 2 * share }
 }
 
@@ -200,7 +236,9 @@ function convertScatter(chart: Chart, mark: Mark): Row {
     const size = 2 * Math.sqrt((point.size ?? 64) / Math.PI)
     const at = place(x, rows, point.row ?? 0)
     const value =
-      typeof mark.dataKey === 'string' ? row[mark.dataKey] : place(y, rows, point.row ?? 0)
+      typeof mark.dataKey === 'string'
+        ? row[mark.dataKey]
+        : place(y, rows, point.row ?? 0)
     return [{ size, x: at, y: value }]
   })
   const sizes = data.map((row) => row.size)
@@ -222,18 +260,26 @@ function convertScatter(chart: Chart, mark: Mark): Row {
  * the bar or of the dot that has the error bar.
  */
 function convertError(chart: Chart, mark: Mark): Row {
-  const owner = chart.marks.find(({ kind }) => kind === 'bar' || kind === 'scatter')!
+  const owner = chart.marks.find(
+    ({ kind }) => kind === 'bar' || kind === 'scatter',
+  )!
   const rows = owner.data ?? chart.data
   const isUpright = mark.direction === 'y'
   const base = isUpright ? 'x' : 'y'
   const value = isUpright ? 'y' : 'x'
   const data = rows.map((row, index) => {
     const placed = valueOf(chart, owner, { row: index, value: undefined })
-    const own = owner.kind === 'bar' ? placed : place(axisOf(chart, owner, value), rows, index)
+    const own =
+      owner.kind === 'bar'
+        ? placed
+        : place(axisOf(chart, owner, value), rows, index)
     // The distances of a range count from its upper end.
     const middle = Number(Array.isArray(own) ? own[1] : own)
     const error = mark.values![index]
-    const [less, more] = (Array.isArray(error) ? error : [error, error]) as [number, number]
+    const [less, more] = (Array.isArray(error) ? error : [error, error]) as [
+      number,
+      number,
+    ]
     return {
       at: place(axisOf(chart, owner, base), rows, index),
       from: middle - less,
@@ -242,7 +288,10 @@ function convertError(chart: Chart, mark: Mark): Row {
   })
   return {
     [base]: 'at',
-    axis: [nameOf(chart, axisOf(chart, mark, 'x')), nameOf(chart, axisOf(chart, mark, 'y'))],
+    axis: [
+      nameOf(chart, axisOf(chart, mark, 'x')),
+      nameOf(chart, axisOf(chart, mark, 'y')),
+    ],
     cap: mark.width! * 2,
     data,
     type: 'rule',
@@ -258,11 +307,23 @@ function fixed(value: unknown): unknown {
 
 function convertReference(chart: Chart, mark: Mark): Row {
   const props = mark.props ?? {}
-  const axis = [nameOf(chart, axisOf(chart, mark, 'x')), nameOf(chart, axisOf(chart, mark, 'y'))]
-  const type = { referenceArea: 'cell', referenceDot: 'dot', referenceLine: 'rule' }[mark.kind]
+  const axis = [
+    nameOf(chart, axisOf(chart, mark, 'x')),
+    nameOf(chart, axisOf(chart, mark, 'y')),
+  ]
+  const type = {
+    referenceArea: 'cell',
+    referenceDot: 'dot',
+    referenceLine: 'rule',
+  }[mark.kind]
   const segment = props['segment'] as readonly Point[] | undefined
   const sides = segment
-    ? { x1: segment[0]?.x, x2: segment[1]?.x, y1: segment[0]?.y, y2: segment[1]?.y }
+    ? {
+        x1: segment[0]?.x,
+        x2: segment[1]?.x,
+        y1: segment[0]?.y,
+        y2: segment[1]?.y,
+      }
     : {
         x: props['x'],
         x1: props['x1'],
@@ -271,7 +332,9 @@ function convertReference(chart: Chart, mark: Mark): Row {
         y1: props['y1'],
         y2: props['y2'],
       }
-  const places = Object.entries(sides).filter(([, value]) => value !== undefined && value !== null)
+  const places = Object.entries(sides).filter(
+    ([, value]) => value !== undefined && value !== null,
+  )
   return {
     axis,
     type,
@@ -287,16 +350,24 @@ export function convert(recorded: Chart): Row {
     axisOf(recorded, mark, 'x'),
     axisOf(recorded, mark, 'y'),
   ])
-  const chart = { ...recorded, axes: recorded.axes.filter((axis) => used.includes(axis)) }
+  const chart = {
+    ...recorded,
+    axes: recorded.axes.filter((axis) => used.includes(axis)),
+  }
   const marks = chart.marks
     .filter((mark) => kinds.includes(mark.kind))
     .flatMap((mark) => {
       if (mark.kind === 'scatter') return convertScatter(chart, mark)
       if (mark.kind === 'error') return convertError(chart, mark)
-      if (mark.kind.startsWith('reference')) return convertReference(chart, mark)
+      if (mark.kind.startsWith('reference'))
+        return convertReference(chart, mark)
       const series = convertSeries(chart, mark, mark.curve ?? 'linear')
       if (mark.baseValue === undefined) return series
-      const edge = convertSeries(chart, { ...mark, baseValue: undefined, kind: 'line' }, mark.curve)
+      const edge = convertSeries(
+        chart,
+        { ...mark, baseValue: undefined, kind: 'line' },
+        mark.curve,
+      )
       return [series, edge]
     })
   return {

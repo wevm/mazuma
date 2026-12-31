@@ -37,10 +37,16 @@ const words = () => (panel().style.opacity === '1' ? panel().textContent : '')
 const slider = () => Reader.find<HTMLInputElement>('main input')
 const point = (left: number, top = 0.5) => commands.point('main>div', left, top)
 const opacities = () =>
-  [...document.querySelectorAll<SVGElement>('main path')].map((bar) => bar.style.opacity)
+  [...document.querySelectorAll<SVGElement>('main path')].map(
+    (bar) => bar.style.opacity,
+  )
 
 test('the nearest bar answers the pointer, and the other bars become pale', async () => {
-  show({ parts, axes: { y: { format: number('$') } }, marks: [bar({ x, y: 'orders' })] })
+  show({
+    parts,
+    axes: { y: { format: number('$') } },
+    marks: [bar({ x, y: 'orders' })],
+  })
   await point(0.5)
   await expect.poll(words).toBe('Feb\norders  $9')
   expect(opacities()).toEqual(['0.32', '1', '0.32'])
@@ -120,7 +126,11 @@ test('lines show a rule and a point for each series at the active date', async (
   await point(0.5)
   await expect.poll(words).toBe('Dec 2, 2026\norders  9\nrefunds  2')
   const sign = Reader.find('main svg>g')
-  expect([...sign.children].map((shape) => shape.tagName)).toEqual(['line', 'circle', 'path'])
+  expect([...sign.children].map((shape) => shape.tagName)).toEqual([
+    'line',
+    'circle',
+    'path',
+  ])
   await commands.point('body', 0, 0)
   await expect.poll(() => document.querySelector('main svg>g')).toBeNull()
 })
@@ -128,7 +138,10 @@ test('lines show a rule and a point for each series at the active date', async (
 test('each value has the format of its axis, and the rule runs through the middle', async () => {
   show({
     axes: axes({ y: { format: number('$') }, y2: { format: number('.0%') } }),
-    marks: [bar({ x, y: 'orders' }), line({ axis: { y: 'y2' }, x, y: 'share' })],
+    marks: [
+      bar({ x, y: 'orders' }),
+      line({ axis: { y: 'y2' }, x, y: 'share' }),
+    ],
     parts: [tooltip(), ruleCursor()],
   })
   await point(0.5)

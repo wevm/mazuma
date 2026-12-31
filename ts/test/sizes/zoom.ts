@@ -3,16 +3,32 @@ import { bundleOf, type Case } from '../sizes.js'
 const range = "axes: zoom({ range: ['Jan', 'Feb'] }),"
 const parts = ['tooltip', 'explore', 'keys']
 const cut = ['internal/cut', 'internal/ends', 'keys', 'tooltip', 'zoom']
-const moved = [...cut, 'curve', 'explore', 'internal/explorer', 'internal/play', 'internal/spans']
+const moved = [
+  ...cut,
+  'curve',
+  'explore',
+  'internal/explorer',
+  'internal/play',
+  'internal/spans',
+]
 
 /** Writes an app with bars that zoom. */
-const toCode = (chart: string, controls: readonly string[], more: readonly string[] = []) =>
+const toCode = (
+  chart: string,
+  controls: readonly string[],
+  more: readonly string[] = [],
+) =>
   bundleOf({ chart, imports: ['zoom', ...controls, ...more], parts }).replace(
-    'explore()', `explore([${controls.join(', ')}])`,
+    'explore()',
+    `explore([${controls.join(', ')}])`,
   )
 
 /** Returns the case of one control. */
-const caseOf = (control: string, budget: number, modules: readonly string[]): Case => ({
+const caseOf = (
+  control: string,
+  budget: number,
+  modules: readonly string[],
+): Case => ({
   budget,
   code: toCode(range, [control]),
   modules: [...moved, ...modules],
@@ -46,9 +62,10 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 14_420,
-    code: toCode('axes: zoom({ brush }),', controls, ['brush', 'resetButton']).replace(
-      'wheel])', 'wheel, resetButton()])',
-    ),
+    code: toCode('axes: zoom({ brush }),', controls, [
+      'brush',
+      'resetButton',
+    ]).replace('wheel])', 'wheel, resetButton()])'),
     modules: [...moved, ...controls, 'brush', 'internal/paint', 'reset_button'],
     name: 'bars with a brush and with every control',
   },

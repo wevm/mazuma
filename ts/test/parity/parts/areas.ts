@@ -13,7 +13,8 @@ export function toAreas(chart: Json, random: Random): Json {
     if (mark['type'] !== 'line' && !isRare(random, 4)) return { ...mark, along }
     const { label: _, ...rest } = { ...mark, along } as Json
     const connect = isRare(random, 4) && { connect: true }
-    if (mark['type'] === 'line' && isRare(random, 4)) return { ...rest, ...connect }
+    if (mark['type'] === 'line' && isRare(random, 4))
+      return { ...rest, ...connect }
     const edge = isRare(random, 4) && { line: random.pick([true, false]) }
     return { ...rest, ...connect, type: 'area', ...edge }
   })
@@ -26,7 +27,11 @@ export const make: Generator = (random) => {
   const marks = (chart['marks'] as readonly Json[]).map((mark) => {
     const paint = isRare(random, 4) ? toPaint(random) : {}
     const isLevel = mark['y'] === 'name'
-    if (mark['type'] === 'line' || !isRare(random, 4) || data[0]?.['w'] === undefined)
+    if (
+      mark['type'] === 'line' ||
+      !isRare(random, 4) ||
+      data[0]?.['w'] === undefined
+    )
       return { ...mark, ...paint }
     // Two fields hold the ends of each value.
     const way = isLevel ? 'x' : 'y'

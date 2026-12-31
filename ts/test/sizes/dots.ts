@@ -15,11 +15,17 @@ export const cases: readonly Case[] = [
   {
     budget: 9_410,
     code: bundleOf({
-      chart: 'axes: axes({ x: { scale: linear } }),', imports: ['axes', 'linear'],
+      chart: 'axes: axes({ x: { scale: linear } }),',
+      imports: ['axes', 'linear'],
       marks: ["dot({ x: 'orders', y: 'revenue' })"],
     }),
     modules: [
-      '-marks/bar', ...frame, ...items, 'internal/places', 'internal/symbol', ...reader,
+      '-marks/bar',
+      ...frame,
+      ...items,
+      'internal/places',
+      'internal/symbol',
+      ...reader,
       'scales/linear',
     ],
     name: 'a scatter chart with a tooltip and with keys',

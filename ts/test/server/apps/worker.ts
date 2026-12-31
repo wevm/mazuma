@@ -15,18 +15,27 @@ const sales = [
 const marks = [bar({ x: 'month', y: 'revenue' })]
 
 // A Worker cannot compile the library for pictures at runtime.
-const draw: Types.Image = (chart, options) => image(chart, { ...options, module })
+const draw: Types.Image = (chart, options) =>
+  image(chart, { ...options, module })
 
 const plain = Handler.create({ image: draw })
 const named = Handler.create({
   charts: {
-    broken: () => fromJson({ data: sales, marks: [{ type: 'bar', x: 'month', y: 'profit' }] }),
+    broken: () =>
+      fromJson({
+        data: sales,
+        marks: [{ type: 'bar', x: 'month', y: 'profit' }],
+      }),
     // This name is also a payload. The chart of the application comes first.
     eJyrVspNLMouVrKKjq0FABv6BE0: () => ({ data: sales, marks, title: 'First' }),
     monthly: { draw: () => ({ data: sales, marks }), maxAge: 300 },
     revenue: async (request) => {
       const year = Number(new URL(request.url).searchParams.get('year'))
-      return { data: sales.filter((row) => row.year === year), marks, title: `Revenue ${year}` }
+      return {
+        data: sales.filter((row) => row.year === year),
+        marks,
+        title: `Revenue ${year}`,
+      }
     },
   },
   image: draw,

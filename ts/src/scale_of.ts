@@ -14,7 +14,10 @@ export type AxisScale = {
   /** The pixels at the two ends. */
   readonly range: readonly [from: number, to: number]
   /** Returns the value nearest to a pixel: one of the data, or one with a label. */
-  readonly snap: (px: number, to?: 'data' | 'ticks') => number | string | undefined
+  readonly snap: (
+    px: number,
+    to?: 'data' | 'ticks',
+  ) => number | string | undefined
   /** The values with a label. */
   readonly ticks: readonly (number | string)[]
 }
@@ -30,7 +33,8 @@ export function scaleOf(scene: Scene, name: string): AxisScale | undefined {
   const at = (value: Date | number | string) => {
     if (scale.isBand) return names.get(`${value}`)
     return scale.read
-      ? scale.read(track, value instanceof Date ? Number(value) : value) : Number(value)
+      ? scale.read(track, value instanceof Date ? Number(value) : value)
+      : Number(value)
   }
   const data = scene.sources.flatMap(([base, values, entries]) => [
     ...(base === track ? entries.map((entry) => entry.at) : []),
@@ -47,18 +51,26 @@ export function scaleOf(scene: Scene, name: string): AxisScale | undefined {
         if (Track.px(track, middle) < px === isUp) low = middle
         else high = middle
       }
-      return valueOf(scale.isBand ? Math.min(Math.max(Math.round(low), 0), all.length - 1) : low)
+      return valueOf(
+        scale.isBand
+          ? Math.min(Math.max(Math.round(low), 0), all.length - 1)
+          : low,
+      )
     },
     px(value) {
       const place = at(value)
-      return place === undefined || Number.isNaN(place) ? undefined : Track.px(track, place)
+      return place === undefined || Number.isNaN(place)
+        ? undefined
+        : Track.px(track, place)
     },
     range,
     snap(px, to = 'data') {
       const far = (place: number) => Math.abs(Track.px(track, place) - px)
       const places = to === 'ticks' ? labels.map(([, place]) => place) : data
       if (!places.length) return undefined
-      return valueOf(places.reduce((near, place) => (far(place) < far(near) ? place : near)))
+      return valueOf(
+        places.reduce((near, place) => (far(place) < far(near) ? place : near)),
+      )
     },
     ticks: labels.map(([, place]) => valueOf(place)),
   }

@@ -28,17 +28,28 @@ export function send(host: string, call: Call): Promise<Reply> {
   const length = hasLength ? { 'content-length': Buffer.byteLength(body) } : {}
   return new Promise((resolve, reject) => {
     const request = http.request(
-      { agent: false, headers: { ...headers, ...length }, hostname, method, path, port },
+      {
+        agent: false,
+        headers: { ...headers, ...length },
+        hostname,
+        method,
+        path,
+        port,
+      },
       (response) => {
         const parts: Buffer[] = []
         response.on('data', (part: Buffer) => parts.push(part))
         response.on('error', reject)
         response.on('end', () => {
-          const names = Object.keys(response.headers).filter((name) => !transport.includes(name))
+          const names = Object.keys(response.headers).filter(
+            (name) => !transport.includes(name),
+          )
           resolve({
             body: Buffer.concat(parts),
             headers: Object.fromEntries(
-              names.sort().map((name) => [name, String(response.headers[name])]),
+              names
+                .sort()
+                .map((name) => [name, String(response.headers[name])]),
             ),
             status: response.statusCode ?? 0,
           })

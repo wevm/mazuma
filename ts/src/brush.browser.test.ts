@@ -21,7 +21,9 @@ const host: Gestures.Host<Shown> = {
     let stage!: Stage
     // A chart on a page has the width of its element.
     element.style.width = `${chart.width}px`
-    const file = read(chart, { onZoom: (visible) => onZoom(shown, visible as Gestures.Zoomed) })
+    const file = read(chart, {
+      onZoom: (visible) => onZoom(shown, visible as Gestures.Zoomed),
+    })
     const find = (own: Stage) => {
       stage = own
     }
@@ -42,10 +44,13 @@ function drawn({ stage: { active, scene } }: Shown, host: string): Marks.Drawn {
   const paths = [...svg.querySelectorAll('path[fill="none"][stroke]')]
   const { items = [], title } = active!() ?? {}
   // Recharts writes each series on a line, as in "x : 103".
-  const lines = items.map(({ name, text }) => `${name} : ${Number(text.replaceAll(',', ''))}`)
+  const lines = items.map(
+    ({ name, text }) => `${name} : ${Number(text.replaceAll(',', ''))}`,
+  )
   const values = tracks['x']!.names
   return {
-    domains: Object.entries(tracks).filter(([name]) => name > 'y' || name === 'y')
+    domains: Object.entries(tracks)
+      .filter(([name]) => name > 'y' || name === 'y')
       .map(([, { hi, lo }]) => [lo, hi]),
     range: zoom?.axes[0]?.range ?? [0, values.size - 1],
     shapes: paths[0]
@@ -63,7 +68,9 @@ const title = 'each gesture of %s has the result that it has in Recharts'
 test.for(Gestures.names)(title, { timeout: 60_000 }, async (name) => {
   const { charts, run } = Gestures.show(name, host)
   for (const { view } of charts) Reader.onClose(view.destroy)
-  for (const [index, { charts: wanted, gesture }] of Gestures.read(name).steps.entries()) {
+  for (const [index, { charts: wanted, gesture }] of Gestures.read(
+    name,
+  ).steps.entries()) {
     if (gesture) await run(gesture, wanted)
     for (const [i, state] of wanted.entries()) {
       const now = () => drawn(charts[i]!, `#chart-${i}`)
@@ -71,7 +78,9 @@ test.for(Gestures.names)(title, { timeout: 60_000 }, async (name) => {
       await expect.poll(() => now().range, { message }).toEqual(state.range)
       await expect.poll(() => now().domains, { message }).toEqual(state.domains)
       await expect.poll(() => now().tooltip, { message }).toBe(state.tooltip)
-      await expect.poll(() => Marks.compare(now(), state, limit), { message }).toEqual([])
+      await expect
+        .poll(() => Marks.compare(now(), state, limit), { message })
+        .toEqual([])
     }
   }
 })

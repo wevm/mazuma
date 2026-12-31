@@ -1,4 +1,12 @@
-import { axes, cell, colorScale, keys, mount, ramp, tooltip } from '@wevm/sanguine'
+import {
+  axes,
+  cell,
+  colorScale,
+  keys,
+  mount,
+  ramp,
+  tooltip,
+} from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../../test/browser/reader.js'
@@ -8,8 +16,10 @@ const words = () => (panel().style.opacity === '1' ? panel().textContent : '')
 
 test('the cells of the column at the pointer show their numbers', async () => {
   const data = [
-    { calls: 48, day: 'Mon', hour: '8:00' }, { calls: 61, day: 'Mon', hour: '9:00' },
-    { calls: 41, day: 'Tue', hour: '8:00' }, { calls: null, day: 'Tue', hour: '9:00' },
+    { calls: 48, day: 'Mon', hour: '8:00' },
+    { calls: 61, day: 'Mon', hour: '9:00' },
+    { calls: 41, day: 'Tue', hour: '8:00' },
+    { calls: null, day: 'Tue', hour: '9:00' },
   ]
   const marks = [cell({ fill: colorScale('calls'), x: 'hour', y: 'day' })]
   const parts = [tooltip(), keys()]
@@ -24,7 +34,8 @@ test('the cells of the column at the pointer show their numbers', async () => {
 
 test('a cell over two names shows its number and the first name of its middle', async () => {
   const data = [
-    { calls: 7, from: 'Mon', to: 'Tue' }, { calls: 9, from: 'Wed', to: 'Wed' },
+    { calls: 7, from: 'Mon', to: 'Tue' },
+    { calls: 9, from: 'Wed', to: 'Wed' },
   ]
   const marks = [cell({ fill: colorScale('calls'), x1: 'from', x2: 'to' })]
   const chart = { data, marks, parts: [tooltip(), keys()] }

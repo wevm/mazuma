@@ -18,7 +18,9 @@ export const onMark: Reach = (stage, event) =>
 
 /** Lets the plot answer, and not the whole card. */
 export const inPlot: Reach = (stage, event) => {
-  const { plot: [left, top, across, down] } = stage.scene
+  const {
+    plot: [left, top, across, down],
+  } = stage.scene
   const [x, y] = placeOf(stage, event)
   return x >= left && x <= left + across && y >= top && y <= top + down
 }

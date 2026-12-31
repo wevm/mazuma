@@ -15,7 +15,8 @@ import type { bar } from './bar.js'
 
 /** Measures the words of the bars. It returns a function that writes them beside one bar. */
 export type PolarLabel = (
-  scene: Scene, source: Source,
+  scene: Scene,
+  source: Source,
 ) => (entry: Entry, slice: Circle.Slice, isRing: boolean) => void
 
 export declare namespace polarBar {
@@ -57,23 +58,42 @@ export const polarBar =
       const along = isRing ? angle : wheel.radius
       const way = Wheel.wayOf(wheel)
       const count = Math.max(base.slots.size, 1)
-      const [near, width, step] = divide(scene, options, Wheel.bandOf(wheel, base), count, isRing)
+      const [near, width, step] = divide(
+        scene,
+        options,
+        Wheel.bandOf(wheel, base),
+        count,
+        isRing,
+      )
       const { stackGap = 1.5 } = theme.sizes?.bar ?? {}
       const writeLabel = options.label?.(scene, source)
       const isOuter = outerOf(scene)
 
       /** Returns the slice of a bar between two places on the axis of the values. */
-      const sliceOf = ({ at, slot = 0 }: Entry, from: number, to: number): Circle.Slice => {
+      const sliceOf = (
+        { at, slot = 0 }: Entry,
+        from: number,
+        to: number,
+      ): Circle.Slice => {
         const place = Wheel.placeOf(wheel, base, at)
         const first = near + slot * step
         if (isRing) {
           // The first bar is the outermost one.
           const outer = Math.max(place - first, 0)
-          return { center, end: to, inner: Math.max(outer - width, 0), outer, start: from }
+          return {
+            center,
+            end: to,
+            inner: Math.max(outer - width, 0),
+            outer,
+            start: from,
+          }
         }
         return {
-          center, end: place + way * (first + width), inner: Math.min(from, to),
-          outer: Math.max(from, to), start: place + way * first,
+          center,
+          end: place + way * (first + width),
+          inner: Math.min(from, to),
+          outer: Math.max(from, to),
+          start: place + way * first,
         }
       }
 
@@ -81,7 +101,9 @@ export const polarBar =
         for (const entry of entries) {
           // The parts of a stack share one backdrop.
           if (entry.from && !entry.isRange) continue
-          const slice = isRing ? sliceOf(entry, start, end) : sliceOf(entry, inner, outer)
+          const slice = isRing
+            ? sliceOf(entry, start, end)
+            : sliceOf(entry, inner, outer)
           const d = Circle.outline(scene, slice, 0, corners)
           if (d) shapes.push(['path', { d, fill: fade(theme.quiet, 0.12) }])
         }
@@ -90,14 +112,17 @@ export const polarBar =
         const isInner = !!from && !isRange
         const isPart = isInner || !isOuter(entry)
         let slice = sliceOf(
-          entry, Wheel.placeOf(wheel, along, from), Wheel.placeOf(wheel, along, to),
+          entry,
+          Wheel.placeOf(wheel, along, from),
+          Wheel.placeOf(wheel, along, to),
         )
         if (!isRing && isInner && gap === undefined) {
           const apart = Math.min(stackGap, (slice.outer - slice.inner) / 2)
           slice = { ...slice, inner: slice.inner + apart }
         }
         if (value && minLength > 0) slice = lengthen(slice, minLength, isRing)
-        const hasGap = gap === undefined && (isRing ? isPart : base.slots.size > 1)
+        const hasGap =
+          gap === undefined && (isRing ? isPart : base.slots.size > 1)
         // An inner part of a stack has the corners of the mark alone, and not those of the theme.
         const own = isPart && corners?.own === undefined ? undefined : corners
         const d = Circle.outline(scene, slice, hasGap ? stackGap : 0, own)
@@ -120,10 +145,11 @@ function read(scene: Scene, options: polarBar.Options): Source {
   const source = Entries.read(scene, options, band)
   const [base, values, entries] = source
   for (const entry of entries) {
-    const place = stack?.place(entry, sources.length) ?? `${sources.length} ${entry.field}`
+    const place =
+      stack?.place(entry, sources.length) ?? `${sources.length} ${entry.field}`
     const key = `${place} ${entry.at} ${entry.value < 0}`
     const { from, isRange, to } = entry
-    const last = isRange ? 0 : lasts.get(key)?.to ?? 0
+    const last = isRange ? 0 : (lasts.get(key)?.to ?? 0)
     entry.slot = Track.place(base.slots, place)
     // The larger end of a range lies outside.
     entry.from = Math.min(from, isRange ? to : from) + last
@@ -139,21 +165,35 @@ function read(scene: Scene, options: polarBar.Options): Source {
 
 /** Divides the space of a position among its bars: pixels of a ring, or degrees of a slice. */
 function divide(
-  { theme: { sizes } }: Scene, options: polarBar.Options, band: number, count: number,
+  { theme: { sizes } }: Scene,
+  options: polarBar.Options,
+  band: number,
+  count: number,
   isRing: boolean,
 ): readonly [near: number, width: number, step: number] {
-  const { groupGap = 2, groupShare = 0.76, maxWidth = 56, share = 0.68 } = sizes?.bar ?? {}
+  const {
+    groupGap = 2,
+    groupShare = 0.76,
+    maxWidth = 56,
+    share = 0.68,
+  } = sizes?.bar ?? {}
   const inner = band * (options.width ?? (count > 1 ? groupShare : share))
-  let gap = options.gap ?? (isRing && inner / count > groupGap * 3 ? groupGap : 0)
+  let gap =
+    options.gap ?? (isRing && inner / count > groupGap * 3 ? groupGap : 0)
   if (gap * (count - 1) >= inner) gap = 0
   let width = (inner - gap * (count - 1)) / count
-  if (options.width === undefined) width = Math.min(width, isRing ? maxWidth : 360)
+  if (options.width === undefined)
+    width = Math.min(width, isRing ? maxWidth : 360)
   width = options.size ?? width
   return [-(width * count + gap * (count - 1)) / 2, width, width + gap]
 }
 
 /** Gives a short bar its smallest length in pixels. */
-function lengthen(slice: Circle.Slice, least: number, isRing: boolean): Circle.Slice {
+function lengthen(
+  slice: Circle.Slice,
+  least: number,
+  isRing: boolean,
+): Circle.Slice {
   const { end, inner, outer, start } = slice
   if (!isRing) return { ...slice, outer: Math.max(outer, inner + least) }
   const middle = Math.max((inner + outer) / 2, 1)

@@ -9,7 +9,11 @@ export declare namespace range {
 }
 
 const nameOf = (end: range.End) =>
-  typeof end === 'number' ? Numbers.plain(end) : typeof end === 'object' ? end.value : end
+  typeof end === 'number'
+    ? Numbers.plain(end)
+    : typeof end === 'object'
+      ? end.value
+      : end
 
 /**
  * Reads the two ends of a bar or of an area from two fields, such as `y: range('low', 'high')`. A
@@ -17,18 +21,27 @@ const nameOf = (end: range.End) =>
  */
 export function range(low: range.End, high: range.End): Range {
   const cellOf = (row: Row, end: range.End) =>
-    typeof end === 'number' ? end : typeof end === 'object' ? end.value : row[end]
+    typeof end === 'number'
+      ? end
+      : typeof end === 'object'
+        ? end.value
+        : row[end]
   return {
     read(row, values, { sources }) {
       const { read = (_: unknown, cell: unknown) => cell } = values.scale
       values.ends ??= ends
       free(values, sources.length)
-      const [from, to] = [low, high].map(
-        (end) => read(values, cellOf(row, end)),
+      const [from, to] = [low, high].map((end) =>
+        read(values, cellOf(row, end)),
       ) as [number, number]
       // A row without one of the ends has no value.
       const isKnown = Number.isFinite(from) && Number.isFinite(to)
-      return { from, isRange: true, to, value: isKnown ? Math.abs(to - from) : NaN }
+      return {
+        from,
+        isRange: true,
+        to,
+        value: isKnown ? Math.abs(to - from) : NaN,
+      }
     },
     toString: () => `${nameOf(low)} to ${nameOf(high)}`,
   }

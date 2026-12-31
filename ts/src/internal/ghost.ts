@@ -9,12 +9,14 @@ import type { Entry, Scene, Track } from './types.js'
  * Follows places between known pairs, in the order of the first ones. Past the ends, each place
  * keeps its distance.
  */
-export const follow = (pairs: readonly (readonly number[])[]) => (at: number): number => {
-  const i = pairs.findIndex(([from]) => from! >= at)
-  const [a, b] = pairs[i] ?? pairs.at(-1) ?? [at, at]
-  const [c, d] = pairs[i - 1] ?? [a! - 1, b! - 1]
-  return b! + ((at - a!) * (b! - d!)) / (a! - c! || 1)
-}
+export const follow =
+  (pairs: readonly (readonly number[])[]) =>
+  (at: number): number => {
+    const i = pairs.findIndex(([from]) => from! >= at)
+    const [a, b] = pairs[i] ?? pairs.at(-1) ?? [at, at]
+    const [c, d] = pairs[i - 1] ?? [a! - 1, b! - 1]
+    return b! + ((at - a!) * (b! - d!)) / (a! - c! || 1)
+  }
 
 /** Moves the values and the axes of a scene to the ones of another scene. */
 function move({ sources, spots = [], tracks }: Scene, other?: Scene): void {
@@ -32,29 +34,42 @@ function move({ sources, spots = [], tracks }: Scene, other?: Scene): void {
     })
     const moveTo = follow(isSame ? pairs : [])
     for (const [across, down, x, y] of spots)
-      for (const [own, ends] of [[across, x], [down, y]] as const)
+      for (const [own, ends] of [
+        [across, x],
+        [down, y],
+      ] as const)
         // An item without a place on an axis reaches from edge to edge.
-        if (own === track && Number.isFinite(ends[0])) Object.assign(ends, ends.map(moveTo))
+        if (own === track && Number.isFinite(ends[0]))
+          Object.assign(ends, ends.map(moveTo))
     for (const [base, , entries, , , , every = entries] of sources)
       if (base === track)
-        for (const entry of every as { -readonly [key in keyof Entry]: Entry[key] }[]) {
+        for (const entry of every as {
+          -readonly [key in keyof Entry]: Entry[key]
+        }[]) {
           const old = twins.get(`${entry.id}`)
           entry.at = old && isSame ? old.at : moveTo(entry.at)
           // A line keeps its values, so a part of it that enters has its true shape.
           if (entry.slot === undefined) continue
-          if (old) Object.assign(entry, { from: old.from, slot: old.slot, to: old.to })
+          if (old)
+            Object.assign(entry, { from: old.from, slot: old.slot, to: old.to })
           // A range closes in its middle, and a part of a stack that stays on the part before it.
           else if (entry.isRange) entry.from = (entry.from + entry.to) / 2
           else if (!rows.has(entry.id![1])) entry.from = 0
           // A bar without a length has no shape, and nobody sees the length of this one.
-          if (!old || old.to === old.from) entry.to = entry.from + entry.value * 1e-6
+          if (!old || old.to === old.from)
+            entry.to = entry.from + entry.value * 1e-6
         }
     if (isSame)
       Object.assign(track, twin, {
-        format, labels: labels.map(([text, at]) => [text, moveTo(at)]), names,
+        format,
+        labels: labels.map(([text, at]) => [text, moveTo(at)]),
+        names,
         // A label can ask for the name of a value that lies between two names now.
         scale: scale.isBand
-          ? { ...scale, name: (own: Track, at: number) => `${own.labels[at]?.[0]}` }
+          ? {
+              ...scale,
+              name: (own: Track, at: number) => `${own.labels[at]?.[0]}`,
+            }
           : scale,
         // A bar can take the place of a line, and the other axis then has no space for it.
         slots: twin.slots.size ? twin.slots : slots,
@@ -69,15 +84,18 @@ function move({ sources, spots = [], tracks }: Scene, other?: Scene): void {
 export function draw(own: Scene, key?: Identity.Key, other?: Scene): Scene {
   // What the marks added to the scene belongs to the other drawing.
   const { chart } = own
-  const scene = place({
-    ...(chart as Chart),
-    frame(scene: Scene) {
-      const draw = own.frame(scene, chart)
-      Identity.name(scene, key)
-      move(scene, other)
-      return draw
-    },
-  } as Chart, own.width)
+  const scene = place(
+    {
+      ...(chart as Chart),
+      frame(scene: Scene) {
+        const draw = own.frame(scene, chart)
+        Identity.name(scene, key)
+        move(scene, other)
+        return draw
+      },
+    } as Chart,
+    own.width,
+  )
   // Dots and cells join the values after their drawing.
   Identity.name(scene, key)
   return scene

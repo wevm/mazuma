@@ -26,9 +26,19 @@ export declare namespace styled {
  * `styled(bar({ x: 'month', y: 'profit' }), ({ value }) => value! < 0 ? { fill: 'red' } : {})`. A
  * shape without a result keeps its paint.
  */
-export const styled = (mark: Mark, by: (drawn: Drawn) => styled.Style | undefined): Mark =>
+export const styled = (
+  mark: Mark,
+  by: (drawn: Drawn) => styled.Style | undefined,
+): Mark =>
   each(mark, (drawn, shape) => {
-    const { dash, fill, fillOpacity = 1, opacity = 1, stroke, strokeWidth } = by(drawn) ?? {}
+    const {
+      dash,
+      fill,
+      fillOpacity = 1,
+      opacity = 1,
+      stroke,
+      strokeWidth,
+    } = by(drawn) ?? {}
     const [name, own, content] = shape
     const attributes = { ...own }
     // The opacity is a part of the color, because a tooltip changes the one of the element.

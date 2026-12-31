@@ -25,16 +25,24 @@ export type Kept = {
  * scene of the page then has the shapes of that one.
  */
 export function play(
-  kept: Kept, scene: Scene, chart: Chart, next: (scene: Scene) => () => void,
+  kept: Kept,
+  scene: Scene,
+  chart: Chart,
+  next: (scene: Scene) => () => void,
 ): () => void {
   if (kept.scene?.width !== scene.width) read(kept, scene, chart)
   for (const [part, copy] of kept.before!) {
-    for (const key of Object.keys(part)) if (!(key in copy)) delete part[key as keyof typeof part]
+    for (const key of Object.keys(part))
+      if (!(key in copy)) delete part[key as keyof typeof part]
     Object.assign(part, copy)
   }
   const own = kept.scene!
   // A mark can add its values while it draws, and the next frame starts without them.
-  Object.assign(own, { shapes: scene.shapes, sources: [...own.sources], texts: scene.texts })
+  Object.assign(own, {
+    shapes: scene.shapes,
+    sources: [...own.sources],
+    texts: scene.texts,
+  })
   const draw = next(own)
   return () => {
     for (const step of [draw, ...kept.draws!]) step()
@@ -45,8 +53,14 @@ export function play(
 /** Lets the marks read the rows, and remembers the scene as they leave it. */
 function read(kept: Kept, scene: Scene, chart: Chart): void {
   const own: Scene = {
-    ...scene, lasts: new Map(), marks: chart.marks, names: new Map(), series: [], sources: [],
-    title: kept.title!, tracks: {},
+    ...scene,
+    lasts: new Map(),
+    marks: chart.marks,
+    names: new Map(),
+    series: [],
+    sources: [],
+    title: kept.title!,
+    tracks: {},
   }
   kept.scene = own
   kept.draws = chart.marks.map((mark) => mark(own))
@@ -59,7 +73,10 @@ function read(kept: Kept, scene: Scene, chart: Chart): void {
     track.scale.fit(track, own)
     track.few = fewOf(own, track)
   }
-  kept.before = [own, ...tracks, ...own.sources].map((part) => [part, { ...part }])
+  kept.before = [own, ...tracks, ...own.sources].map((part) => [
+    part,
+    { ...part },
+  ])
 }
 
 /** Returns the positions that decide the ticks of an axis: two neighbors, and one with decimals. */
@@ -67,7 +84,10 @@ function fewOf(scene: Scene, track: Track): readonly number[] {
   const all = positionsOf(scene, track)
   const gap = gapOf(all)
   const next = all.findIndex((at, i) => i > 0 && at - all[i - 1]! === gap)
-  return [...all.slice(Math.max(next - 1, 0), next + 1), ...all.filter((at) => at % 1).slice(0, 1)]
+  return [
+    ...all.slice(Math.max(next - 1, 0), next + 1),
+    ...all.filter((at) => at % 1).slice(0, 1),
+  ]
 }
 
 /**
@@ -75,7 +95,10 @@ function fewOf(scene: Scene, track: Track): readonly number[] {
  * a dense line, no reader sees the curve between two points. The parts of a stack need each point.
  */
 export function thin(
-  [base]: Source, runs: Runs, last: Runs, curve: Curve,
+  [base]: Source,
+  runs: Runs,
+  last: Runs,
+  curve: Curve,
 ): Shown {
   const [from, to] = base.range
   const most = Math.abs(to - from) * 4

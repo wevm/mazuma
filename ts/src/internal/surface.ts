@@ -3,22 +3,41 @@ import type { Active } from '../chart.js'
 import type { Board } from '../mode.js'
 import { make } from './dom.js'
 import { sizeOf } from './sizes.js'
-import type { Attributes, Paint, Reading, Scene, Series, Shape, Type } from './types.js'
+import type {
+  Attributes,
+  Paint,
+  Reading,
+  Scene,
+  Series,
+  Shape,
+  Type,
+} from './types.js'
 
 /** Returns a color for CSS. */
 export const colorOf = (paint: Paint) => `light-dark(${paint.slice(0, 2)})`
 
 /** Returns the font of a text for CSS. */
 const fontOf = ({ theme }: Scene, [size, line, , style = {}]: Type) => {
-  const { 'font-family': family = theme.font, 'font-weight': weight = 400 } = style
+  const { 'font-family': family = theme.font, 'font-weight': weight = 400 } =
+    style
   return `font:${weight} ${size}px/${line}px ${family};`
 }
 
 /** Gives the panel the look of the theme. */
-export function dress({ isCallout, layer, stage: { scene }, surface }: Board): void {
+export function dress({
+  isCallout,
+  layer,
+  stage: { scene },
+  surface,
+}: Board): void {
   const { height, theme, width } = scene
-  const { background, edge, highlight, radius = sizeOf(scene, 'card').radius, shadow } =
-    sizeOf(scene, 'tooltip')
+  const {
+    background,
+    edge,
+    highlight,
+    radius = sizeOf(scene, 'card').radius,
+    shadow,
+  } = sizeOf(scene, 'tooltip')
   const over =
     'position:absolute;left:0;top:0;pointer-events:none;opacity:0;' +
     `transition:opacity ${sizeOf(scene, 'motion').fade}s;`
@@ -35,13 +54,13 @@ export function dress({ isCallout, layer, stage: { scene }, surface }: Board): v
       ? ''
       : `box-shadow:0 8px 28px ${shade},0 1px 3px ${shade},` +
         `inset 0 0 0 ${edge}px ${theme.sizes ? colorOf(theme.baseline) : back}`)
-  layer.style.cssText =
-    `${over}overflow:visible;width:${width}px;height:${height}px;font-family:${theme.font}`
+  layer.style.cssText = `${over}overflow:visible;width:${width}px;height:${height}px;font-family:${theme.font}`
 }
 
 /** Writes the values. One is large, a few stand side by side, and others make a list. */
 export function write(
-  { isCallout, stage: { scene }, surface, target }: Board, { items, title, total }: Active,
+  { isCallout, stage: { scene }, surface, target }: Board,
+  { items, title, total }: Active,
   readings: readonly Reading[],
 ): void {
   const { series, theme } = scene
@@ -52,7 +71,12 @@ export function write(
   const quiet = isLarge ? `color:${colorOf(theme.quiet)};` : ''
   const row = 'display:flex;justify-content:space-between;gap:20px;'
   const number = `font-variant-numeric:tabular-nums;font-family:${theme.numbers ?? 'inherit'};`
-  const add = (parent: Element, style: string, words = '', [, , , , toCase = String] = text) => {
+  const add = (
+    parent: Element,
+    style: string,
+    words = '',
+    [, , , , toCase = String] = text,
+  ) => {
     const element = document.createElement('div')
     element.style.cssText = style
     element.append(toCase(words))
@@ -67,22 +91,41 @@ export function write(
     const line = add(surface, row + style, title, heading)
     if (total) add(line, number, total, heading)
   }
-  const list = add(surface, isLarge ? 'display:flex;gap:20px' : 'min-width:148px')
+  const list = add(
+    surface,
+    isLarge ? 'display:flex;gap:20px' : 'min-width:148px',
+  )
   for (const [i, { name, series: place, text }] of items.entries()) {
-    const back = target[1] === i ? colorOf(sizeOf(scene, 'tooltip').highlight) : ''
+    const back =
+      target[1] === i ? colorOf(sizeOf(scene, 'tooltip').highlight) : ''
     const line = add(
       list,
-      row + (isLarge ? 'flex-direction:column-reverse;gap:0;' : 'padding:4px 8px;') +
+      row +
+        (isLarge
+          ? 'flex-direction:column-reverse;gap:0;'
+          : 'padding:4px 8px;') +
         `background:${back}`,
     )
     if (!isOne) {
-      const label = add(line, `display:flex;align-items:center;gap:6px;${quiet}`, name)
+      const label = add(
+        line,
+        `display:flex;align-items:center;gap:6px;${quiet}`,
+        name,
+      )
       if (readings[i]!.name === undefined) {
         const style = 'width:10px;height:10px;overflow:visible'
-        label.prepend(make(['svg', { style, viewBox: '-6 -6 12 12' }, [sampleOf(series[place!]!)]]))
+        label.prepend(
+          make([
+            'svg',
+            { style, viewBox: '-6 -6 12 12' },
+            [sampleOf(series[place!]!)],
+          ]),
+        )
       }
     }
-    const large = isOne ? 'font-size:20px;line-height:25px;' : 'font-size:17px;line-height:22px;'
+    const large = isOne
+      ? 'font-size:20px;line-height:25px;'
+      : 'font-size:17px;line-height:22px;'
     add(line, number + (isLarge ? `${large}font-weight:600` : ''), text)
   }
 }
@@ -91,6 +134,10 @@ export function write(
 export function sampleOf({ fill, symbol }: Series, more?: Attributes): Shape {
   const side = 8.86
   const style = { ...more, fill }
-  return symbol?.(0, 0, 10, style) ??
-    ['rect', { x: -side / 2, y: -side / 2, width: side, height: side, ...style }]
+  return (
+    symbol?.(0, 0, 10, style) ?? [
+      'rect',
+      { x: -side / 2, y: -side / 2, width: side, height: side, ...style },
+    ]
+  )
 }

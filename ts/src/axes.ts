@@ -39,6 +39,10 @@ export function optionsOf(options: axes.Options, { margin }: axes.Space): Axes {
  * Takes titles, sides, turned labels, and more than two axes. A chart without this function takes
  * the options of `Axis` alone, and it loads less code.
  */
-export const axes = (options: axes.Options = {}, space: axes.Space = {}): Axes => ({
-  ...optionsOf(options, space), frame,
+export const axes = (
+  options: axes.Options = {},
+  space: axes.Space = {},
+): Axes => ({
+  ...optionsOf(options, space),
+  frame,
 })

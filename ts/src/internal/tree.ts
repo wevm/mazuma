@@ -37,28 +37,44 @@ const branchesMax = 256
 
 /** Reads every node, and names the series. A node comes before its children. */
 export function read(
-  scene: Scene, options: Options, kind: string, isOpen: boolean,
+  scene: Scene,
+  options: Options,
+  kind: string,
+  isOpen: boolean,
 ): readonly Node[] {
-  const { data, fill, name: own = '', names = 'name', value = 'value' } = options
+  const {
+    data,
+    fill,
+    name: own = '',
+    names = 'name',
+    value = 'value',
+  } = options
   const disc = Round.open(scene)
   const mark = disc.heights.length
-  const root = Array.isArray(data) ? { children: data as readonly Json[] } : (data as Json)
+  const root = Array.isArray(data)
+    ? { children: data as readonly Json[] }
+    : (data as Json)
   const first = (root['children'] ?? []) as readonly Json[]
   // The palette repeats after a few colors, so colors cannot tell many branches apart.
   const isFlat =
     first.length > branchesMax ||
-    !first.some(({ children }) => (children as readonly Json[] | undefined)?.[0])
+    !first.some(
+      ({ children }) => (children as readonly Json[] | undefined)?.[0],
+    )
   const isSplit = typeof fill === 'string' || (!fill && !isFlat)
   const shared = { ...options, data: undefined }
   const nodes: Node[] = []
-  const waiting: (readonly [cell: Json, parent: Node | undefined, place: number])[] = [
-    [root, undefined, 0],
-  ]
-  for (let next; (next = waiting.pop()); ) {
+  const waiting: (readonly [
+    cell: Json,
+    parent: Node | undefined,
+    place: number,
+  ])[] = [[root, undefined, 0]]
+  for (let next; (next = waiting.pop());) {
     const [cell, parent, place] = next
     const name = Numbers.text(cell[names])
     const group =
-      (typeof fill === 'string' && parent && Numbers.text(cell[fill])) || (parent?.group ?? '')
+      (typeof fill === 'string' && parent && Numbers.text(cell[fill])) ||
+      (parent?.group ?? '')
     const word = isSplit ? (fill ? group : name) : own
     // Every branch of the root has a color, and its nodes share it.
     const isPlain = !parent || (!fill && parent.parent)
@@ -95,7 +111,10 @@ export function read(
 }
 
 /** Returns the node that fills the plot. */
-export function openOf([root]: readonly Node[], { drill, root: way = [] }: Options): Node {
+export function openOf(
+  [root]: readonly Node[],
+  { drill, root: way = [] }: Options,
+): Node {
   let node = root!
   for (const place of drill?.root ?? way) node = node.children[place] ?? node
   return node
@@ -103,17 +122,30 @@ export function openOf([root]: readonly Node[], { drill, root: way = [] }: Optio
 
 /** Returns a node and every node below it, in the order of the data. */
 export function below(nodes: readonly Node[], open: Node): readonly Node[] {
-  const end = nodes.findIndex(({ depth }, i) => i > open.row && depth <= open.depth)
+  const end = nodes.findIndex(
+    ({ depth }, i) => i > open.row && depth <= open.depth,
+  )
   return nodes.slice(open.row, end < 0 ? undefined : end)
 }
 
 /** Returns the children with a size. */
-export function ordered({ children }: Node, { sort = true }: Options): readonly Node[] {
+export function ordered(
+  { children }: Node,
+  { sort = true }: Options,
+): readonly Node[] {
   const known = children.filter(({ value }) => value > 0)
   return sort ? known.sort((a, b) => b.value - a.value) : known
 }
 
 /** Returns a node as a part of the open one. */
-export const partOf = ({ cells, name, row, series, value }: Node, open: Node): Round.Part => ({
-  cells, name, row, series, share: value / open.value, value,
+export const partOf = (
+  { cells, name, row, series, value }: Node,
+  open: Node,
+): Round.Part => ({
+  cells,
+  name,
+  row,
+  series,
+  share: value / open.value,
+  value,
 })

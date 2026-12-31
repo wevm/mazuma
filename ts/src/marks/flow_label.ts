@@ -24,21 +24,30 @@ export const flowLabel =
   ({ dx = 0, dy = 0, offset = 6, text }: flowLabel.Options = {}): FlowLabel =>
   (scene, nodes, edge, room, mark) => {
     const { format = Numbers.plain, nodeGap = 16 } = mark
-    const { plot: [, , across] } = scene
+    const {
+      plot: [, , across],
+    } = scene
     const optional = optionalOf(scene)
     const type = typeOf(scene)
     const sorted = [...nodes].sort(
       ({ box: a, item: { value: one } }, { box: b, item: { value: other } }) =>
         other - one || a[1] - b[1],
     )
-    for (const { box: [x, y, width, height], item } of sorted) {
+    for (const {
+      box: [x, y, width, height],
+      item,
+    } of sorted) {
       const number = format(item.value)
       // Words at the last column stand on its left, because the card ends there.
       const isLeft = room > 0 && x > edge - 0.5
       const space = (room > 0 ? room : across - width) - offset - 4
       const tail = item.name ? ` ${number}` : number
       const words = text
-        ? Text.fit(Round.linesOf(scene, item, '', mark, text)[0]!.text, type, space)
+        ? Text.fit(
+            Round.linesOf(scene, item, '', mark, text)[0]!.text,
+            type,
+            space,
+          )
         : Text.shorten(item.name, tail, type, space)
       // Without one letter of its name, a number would belong to any node.
       const isBare = words === ` ${number}` || Text.width(words, type) > space
@@ -47,7 +56,13 @@ export const flowLabel =
       const left = isLeft ? x - offset : x + width + offset
       const line = { text: words, type }
       Round.writeLines(
-        scene, [line], left + dx, y + height / 2 + dy, isLeft ? 'end' : undefined, undefined, item,
+        scene,
+        [line],
+        left + dx,
+        y + height / 2 + dy,
+        isLeft ? 'end' : undefined,
+        undefined,
+        item,
       )
       optional.add(scene.texts.at(-1)!)
     }

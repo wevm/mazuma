@@ -67,15 +67,20 @@ const echoesMax = 32
 const isStill = () => matchMedia('(prefers-reduced-motion:reduce)').matches
 
 /** Returns the seconds that a motion after a pointer or after a key takes. */
-export const timeOf = ({ stage }: Explorer, kind: 'key' | 'pointer' = 'pointer'): number =>
+export const timeOf = (
+  { stage }: Explorer,
+  kind: 'key' | 'pointer' = 'pointer',
+): number =>
   stage.scene.theme.sizes?.motion?.[kind] ?? (kind === 'key' ? 0.1 : 0.2)
 
 /** Returns a color for the style of an element. */
-export const colorOf = ([light, dark]: Paint): string => `light-dark(${light},${dark})`
+export const colorOf = ([light, dark]: Paint): string =>
+  `light-dark(${light},${dark})`
 
 /** Returns the place of a pointer on the chart. */
 export function pointOf(
-  { stage: { root } }: Explorer, { clientX, clientY }: { clientX: number; clientY: number },
+  { stage: { root } }: Explorer,
+  { clientX, clientY }: { clientX: number; clientY: number },
 ): Spans.Point {
   const { left, top } = root.getBoundingClientRect()
   return [clientX - left, clientY - top]
@@ -83,7 +88,8 @@ export function pointOf(
 
 /** Listens to the chart before the tooltip does. The controls in the layer listen by themselves. */
 export function on<name extends keyof HTMLElementEventMap>(
-  { layer, stage: { root } }: Explorer, name: name,
+  { layer, stage: { root } }: Explorer,
+  name: name,
   run: (event: HTMLElementEventMap[name]) => void,
 ): void {
   const listen = (event: HTMLElementEventMap[name]) => {
@@ -93,16 +99,27 @@ export function on<name extends keyof HTMLElementEventMap>(
 }
 
 /** Returns whether the chart is already on its way to these ranges. */
-export const isGoal = ({ axes, goal }: Explorer, ranges: readonly Pair[]): boolean =>
-  axes.every(({ full }, i) => ranges[i]!.every((end, k) => Spans.isNear(end, goal[i]![k]!, full)))
+export const isGoal = (
+  { axes, goal }: Explorer,
+  ranges: readonly Pair[],
+): boolean =>
+  axes.every(({ full }, i) =>
+    ranges[i]!.every((end, k) => Spans.isNear(end, goal[i]![k]!, full)),
+  )
 
 /** Returns whether the chart shows all of its data, now or at the end of its way. */
 export const isWhole = (explorer: Explorer): boolean =>
-  isGoal(explorer, explorer.axes.map(({ full }) => full))
+  isGoal(
+    explorer,
+    explorer.axes.map(({ full }) => full),
+  )
 
 /** Moves to new ranges. `seconds` is the time of the way, and 0 jumps. */
 export function move(
-  explorer: Explorer, goal: readonly Pair[], seconds = 0, handles?: Pair,
+  explorer: Explorer,
+  goal: readonly Pair[],
+  seconds = 0,
+  handles?: Pair,
 ): void {
   const { axes, stage } = explorer
   explorer.isFollowing = false
@@ -121,11 +138,19 @@ export function move(
 
 /** Shows all the data. */
 export const reset = (explorer: Explorer, seconds = timeOf(explorer)): void =>
-  move(explorer, explorer.axes.map(({ full }) => full), seconds)
+  move(
+    explorer,
+    explorer.axes.map(({ full }) => full),
+    seconds,
+  )
 
 /** Puts the ranges at their goal. */
 const rest = (explorer: Explorer, goal: readonly Pair[]) =>
-  Object.assign(explorer, { goal, position: goal, speed: goal.map(() => [0, 0]) })
+  Object.assign(explorer, {
+    goal,
+    position: goal,
+    speed: goal.map(() => [0, 0]),
+  })
 
 /** Keeps the frames simple until `release`. */
 export function hold(explorer: Explorer): void {
@@ -176,7 +201,9 @@ function draw(explorer: Explorer): void {
       ),
     ]),
   )
-  explorer.view = isBusy ? { handles, player, range, shown } : { handles, range }
+  explorer.view = isBusy
+    ? { handles, player, range, shown }
+    : { handles, range }
   stage.draw(zoomingOf(stage.scene)!.show(explorer.view))
 }
 
@@ -190,13 +217,21 @@ function glide(explorer: Explorer, seconds: number): boolean {
       const away = position[i]![k]! - end
       const push = speed[i]![k]! + rate * away
       const far = (away + push * seconds) * decay
-      if (Math.abs(far) < (ends[1] - ends[0]) * 1e-4 || Spans.isNear(far, 0, axes[i]!.full))
+      if (
+        Math.abs(far) < (ends[1] - ends[0]) * 1e-4 ||
+        Spans.isNear(far, 0, axes[i]!.full)
+      )
         return [end, 0] as const
       isMoving = true
-      return [end + far, (speed[i]![k]! - rate * push * seconds) * decay] as const
+      return [
+        end + far,
+        (speed[i]![k]! - rate * push * seconds) * decay,
+      ] as const
     }),
   )
-  const [places, speeds] = [0, 1].map((k) => next.map((ends) => ends.map((end) => end[k]!)))
+  const [places, speeds] = [0, 1].map((k) =>
+    next.map((ends) => ends.map((end) => end[k]!)),
+  )
   Object.assign(explorer, { position: places, speed: speeds })
   return isMoving
 }
@@ -207,14 +242,17 @@ function glide(explorer: Explorer, seconds: number): boolean {
  */
 function follow(explorer: Explorer, seconds: number): boolean {
   const { shown, stage } = explorer
-  const share = isStill() ? 1 : 1 - Math.exp((-2 * Math.PI * seconds) / timeOf(explorer))
+  const share = isStill()
+    ? 1
+    : 1 - Math.exp((-2 * Math.PI * seconds) / timeOf(explorer))
   let isMoving = false
   explorer.shown = Object.fromEntries(
     Object.entries(stage.scene.zoom!.goals).map(([name, ends]) => [
       name,
       ends.map((end, k) => {
         const at = shown[name]?.[k] ?? end
-        if (share === 1 || Math.abs(at - end) < (ends[1] - ends[0]) * 2e-3) return end
+        if (share === 1 || Math.abs(at - end) < (ends[1] - ends[0]) * 2e-3)
+          return end
         isMoving = true
         return at + (end - at) * share
       }) as unknown as Pair,
@@ -224,7 +262,10 @@ function follow(explorer: Explorer, seconds: number): boolean {
 }
 
 /** Returns ranges as an application reads them. */
-function valuesOf({ axes, stage }: Explorer, ends: readonly Pair[]): Pick<Visible, 'x' | 'y'> {
+function valuesOf(
+  { axes, stage }: Explorer,
+  ends: readonly Pair[],
+): Pick<Visible, 'x' | 'y'> {
   const { snap } = zoomingOf(stage.scene)!.options
   return Object.fromEntries(
     axes.map(({ name, track }, i) => [
@@ -240,12 +281,18 @@ function valuesOf({ axes, stage }: Explorer, ends: readonly Pair[]): Pick<Visibl
 export function describe(explorer: Explorer): Visible | undefined {
   const { isBusy, position, stage } = explorer
   if (!stage.scene.zoom) return undefined
-  return { ...valuesOf(explorer, position), isMoving: isBusy, isZoomed: !isWhole(explorer) }
+  return {
+    ...valuesOf(explorer, position),
+    isMoving: isBusy,
+    isZoomed: !isWhole(explorer),
+  }
 }
 
 /** Tells a screen reader about the range at the end of the way. */
 export function say({ axes, goal, voice }: Explorer): void {
-  const ranges = axes.map((axis, i) => goal[i]!.map((end) => Spans.nameOf(axis, end)).join(' – '))
+  const ranges = axes.map((axis, i) =>
+    goal[i]!.map((end) => Spans.nameOf(axis, end)).join(' – '),
+  )
   voice.textContent = ranges.join(', ')
 }
 
@@ -256,18 +303,28 @@ function tell(explorer: Explorer): void {
   const text = JSON.stringify(visible)
   if (text === explorer.said) return
   explorer.said = text
-  if (echoes.push(JSON.stringify(valuesOf(explorer, position))) > echoesMax) echoes.shift()
+  if (echoes.push(JSON.stringify(valuesOf(explorer, position))) > echoesMax)
+    echoes.shift()
   onZoom?.(visible)
   if (!isFollowing) stage.zoomed?.(visible)
 }
 
 /** Returns whether the application sends back a range of this gesture. */
 export const isEcho = (explorer: Explorer, ends: readonly Pair[]): boolean =>
-  explorer.isBusy && explorer.echoes.includes(JSON.stringify(valuesOf(explorer, ends)))
+  explorer.isBusy &&
+  explorer.echoes.includes(JSON.stringify(valuesOf(explorer, ends)))
 
 /** Reads the axes of a new drawing. The range of the reader stays when the data changes. */
 export function renew(explorer: Explorer): void {
-  const { axes: before, frame, goal, isBusy, position, stage: { scene }, view } = explorer
+  const {
+    axes: before,
+    frame,
+    goal,
+    isBusy,
+    position,
+    stage: { scene },
+    view,
+  } = explorer
   const zoom = zoomingOf(scene)
   const axes = (zoom?.axes ?? [])
     .filter(({ full: [first, last] }) => last > first)
@@ -283,19 +340,27 @@ export function renew(explorer: Explorer): void {
   const isNew = preset !== explorer.preset && !isEcho(explorer, ranges)
   explorer.preset = preset
   // A handle has no place on another axis.
-  if (String(axes[0]?.full) !== String(before[0]?.full)) explorer.handles = undefined
+  if (String(axes[0]?.full) !== String(before[0]?.full))
+    explorer.handles = undefined
   const namesOf = (all: readonly Zoomed[]) => all.map(({ name }) => name).join()
   const isKnown = namesOf(axes) === namesOf(before)
   if (isNew || !view || !isKnown || !axes[0]) {
     if (isBusy) cancelAnimationFrame(frame)
-    Object.assign(explorer, { frame: 0, handles: undefined, isBusy: false, view: zoom?.view })
+    Object.assign(explorer, {
+      frame: 0,
+      handles: undefined,
+      isBusy: false,
+      view: zoom?.view,
+    })
     rest(explorer, ranges)
     return
   }
   const keep = (all: readonly Pair[]) =>
     all.map((ends, i) => {
       // An end of the data stays the end of the data.
-      const own = ends.map((end, k) => (end === before[i]!.full[k] ? axes[i]!.full[k]! : end))
+      const own = ends.map((end, k) =>
+        end === before[i]!.full[k] ? axes[i]!.full[k]! : end,
+      )
       return Spans.fit(axes[i]!, own as unknown as Pair)
     })
   Object.assign(explorer, { goal: keep(goal), position: keep(position) })
@@ -304,15 +369,24 @@ export function renew(explorer: Explorer): void {
 
 /** Moves to a range of the application, or of another chart. */
 export function seek(
-  explorer: Explorer, range: Range | null, isMoving?: boolean,
+  explorer: Explorer,
+  range: Range | null,
+  isMoving?: boolean,
 ): void {
-  const { stage: { scene } } = explorer
-  const own = (scene.zoom?.axes ?? []).filter(({ full: [first, last] }) => last > first)
+  const {
+    stage: { scene },
+  } = explorer
+  const own = (scene.zoom?.axes ?? []).filter(
+    ({ full: [first, last] }) => last > first,
+  )
   const goal = own.map((axis, i): Pair => {
     const ends = endsOf(range, axis.name)
     // An axis that the range leaves out stays.
     if (range && !ends) return explorer.goal[i]!
-    return Spans.straightOf({ ...axis, range: settle(scene, axis, false, ends) }).range
+    return Spans.straightOf({
+      ...axis,
+      range: settle(scene, axis, false, ends),
+    }).range
   })
   if (isMoving === undefined) {
     if (!isEcho(explorer, goal)) move(explorer, goal, timeOf(explorer))

@@ -26,15 +26,20 @@ export class FileError extends Error {
 }
 
 /** Gives the place in the file to a mistake that only the data shows. */
-export const placed = <input extends readonly unknown[], output>(
-  path: string, run: (...input: input) => output,
-): ((...input: input) => output) => (...input) => {
-  try {
-    return run(...input)
-  } catch (error) {
-    throw error instanceof RangeError ? new FileError(path, error.message) : error
+export const placed =
+  <input extends readonly unknown[], output>(
+    path: string,
+    run: (...input: input) => output,
+  ): ((...input: input) => output) =>
+  (...input) => {
+    try {
+      return run(...input)
+    } catch (error) {
+      throw error instanceof RangeError
+        ? new FileError(path, error.message)
+        : error
+    }
   }
-}
 
 /** Opens an object. An unknown key is an error, so a mistake never passes unseen. */
 export function open(value: unknown, path: string, known: string): Reader {
@@ -44,7 +49,10 @@ export function open(value: unknown, path: string, known: string): Reader {
   const keys = [...new Set(known.trim().split(' '))].sort()
   for (const [key, item] of Object.entries(value)) {
     if (item !== undefined && !keys.includes(key))
-      throw new FileError(place(key), `unknown key, expected one of: ${keys.join(', ')}`)
+      throw new FileError(
+        place(key),
+        `unknown key, expected one of: ${keys.join(', ')}`,
+      )
     if (typeof item === 'string') checkLength(place(key), item)
   }
   return { path, place, value: value as Json }
@@ -65,7 +73,10 @@ export function checkLength(path: string, item: string): void {
 
 /** Returns one of the named values. `reason` describes them in other words than a list. */
 export function choice<value>(
-  own: Reader, key: string, options: Readonly<Record<string, value>>, reason?: string,
+  own: Reader,
+  key: string,
+  options: Readonly<Record<string, value>>,
+  reason?: string,
 ): value | undefined {
   const name = text(own, key)
   if (name === undefined) return undefined
@@ -76,30 +87,49 @@ export function choice<value>(
 
 /** Returns one of the names, as it is. */
 export const name = <const name extends string>(
-  own: Reader, key: string, names: readonly name[], reason?: string,
+  own: Reader,
+  key: string,
+  names: readonly name[],
+  reason?: string,
 ): name | undefined => {
-  const options = Object.fromEntries(names.map((name) => [name, name])) as Record<string, name>
+  const options = Object.fromEntries(
+    names.map((name) => [name, name]),
+  ) as Record<string, name>
   return choice(own, key, options, reason)
 }
 
-export function flag({ place, value }: Reader, key: string): boolean | undefined {
+export function flag(
+  { place, value }: Reader,
+  key: string,
+): boolean | undefined {
   const item = value[key]
   if (item === undefined || typeof item === 'boolean') return item
   throw new FileError(place(key), 'expected true or false')
 }
 
 export function number(
-  { place, value }: Reader, key: string, least: number, most: number,
+  { place, value }: Reader,
+  key: string,
+  least: number,
+  most: number,
 ): number | undefined {
   const item = value[key]
-  if (item === undefined || (typeof item === 'number' && item >= least && item <= most)) return item
-  if (typeof item !== 'number') throw new FileError(place(key), 'expected a number')
+  if (
+    item === undefined ||
+    (typeof item === 'number' && item >= least && item <= most)
+  )
+    return item
+  if (typeof item !== 'number')
+    throw new FileError(place(key), 'expected a number')
   const [from, to] = [least, most].map((end) => Numbers.plain(end))
   throw new FileError(place(key), `expected a number from ${from} to ${to}`)
 }
 
 /** Returns the items of a list. */
-export function list({ place, value }: Reader, key: string): readonly unknown[] | undefined {
+export function list(
+  { place, value }: Reader,
+  key: string,
+): readonly unknown[] | undefined {
   const item = value[key]
   if (item === undefined || Array.isArray(item)) return item
   throw new FileError(place(key), 'expected a list')
@@ -107,18 +137,26 @@ export function list({ place, value }: Reader, key: string): readonly unknown[] 
 
 /** Reads two numbers between two limits. The reason tells what they are. */
 export function pair(
-  own: Reader, key: string, least: number, most: number, reason: string,
+  own: Reader,
+  key: string,
+  least: number,
+  most: number,
+  reason: string,
 ): readonly [number, number] | undefined {
   const items = list(own, key)
   if (!items) return undefined
   if (items.length !== 2 || items.some((item) => typeof item !== 'number'))
     throw new FileError(own.place(key), 'expected two numbers')
   const [from, to] = items as readonly [number, number]
-  if (from >= least && to >= least && from <= most && to <= most) return [from, to]
+  if (from >= least && to >= least && from <= most && to <= most)
+    return [from, to]
   throw new FileError(own.place(key), reason)
 }
 
-export function text({ place, value }: Reader, key: string): string | undefined {
+export function text(
+  { place, value }: Reader,
+  key: string,
+): string | undefined {
   const item = value[key]
   if (item === undefined || typeof item === 'string') return item
   throw new FileError(place(key), 'expected text')

@@ -14,7 +14,10 @@ const entities: Readonly<Record<string, string>> = {
 
 /** Makes a text safe inside an element. XML forbids most control characters. */
 export const escape = (text: string): string =>
-  text.replace(/[\0-\x1f"&<>\ufffe\uffff]/g, (letter) => entities[letter] ?? ' ')
+  text.replace(
+    /[\0-\x1f"&<>\ufffe\uffff]/g,
+    (letter) => entities[letter] ?? ' ',
+  )
 
 /** Returns a color without its opacity. */
 const colorOf = (color: string) => color.slice(0, 7).toUpperCase()
@@ -60,7 +63,8 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
       if (typeof value === 'object') {
         const opacity = value[place + 2] as number | undefined
         text += ` ${key}="${colorOf(value[place] as string)}"`
-        if (opacity! < 1) text += ` ${kindOf(key)}-opacity="${Numbers.px(opacity!)}"`
+        if (opacity! < 1)
+          text += ` ${kindOf(key)}-opacity="${Numbers.px(opacity!)}"`
         colors.push(key)
       } else if (value !== undefined)
         text += ` ${key}="${typeof value === 'number' ? Numbers.px(value) : escape(value)}"`
@@ -75,8 +79,10 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
 
   const element = (shape: Shape): string => {
     const [name, , content] = shape
-    const inside = typeof content === 'object' ? content.map(element).join('') : content
-    const text = typeof content === 'string' ? content && escape(content) : inside
+    const inside =
+      typeof content === 'object' ? content.map(element).join('') : content
+    const text =
+      typeof content === 'string' ? content && escape(content) : inside
     return `${open(shape)}${text === undefined ? '/>' : `>${text}</${name}>`}`
   }
   const drawn = shapes.filter(([name]) => name !== 'defs')

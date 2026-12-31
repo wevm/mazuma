@@ -18,5 +18,7 @@ export function rules(): string {
 
 /** Waits for every font of a page. A picture before that moment has other widths. */
 export async function load(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.all([...document.fonts].map((font) => font.load())))
+  await page.evaluate(() =>
+    Promise.all([...document.fonts].map((font) => font.load())),
+  )
 }

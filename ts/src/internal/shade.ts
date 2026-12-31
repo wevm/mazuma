@@ -4,8 +4,14 @@ import type { Paint, Scene } from './types.js'
 
 /** Returns a shade from 0 to 1. The palest one stays visible, and each of them is solid. */
 export const shadeOf = (
-  { series, theme: { background } }: Scene, own: number, shade: number,
+  { series, theme: { background } }: Scene,
+  own: number,
+  shade: number,
 ): Paint =>
   [0, 1].map((at) =>
-    mix(background[at] as string, series[own]!.fill[at] as string, 0.12 + shade * 0.88),
+    mix(
+      background[at] as string,
+      series[own]!.fill[at] as string,
+      0.12 + shade * 0.88,
+    ),
   ) as unknown as Paint

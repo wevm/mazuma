@@ -3,8 +3,16 @@ import type { Paint, Scene, Sizes, Type } from './types.js'
 
 type Full = {
   readonly card: { readonly radius: number }
-  readonly hover: { readonly dim: number; readonly line: number; readonly veil: number }
-  readonly motion: { readonly fade: number; readonly key: number; readonly pointer: number }
+  readonly hover: {
+    readonly dim: number
+    readonly line: number
+    readonly veil: number
+  }
+  readonly motion: {
+    readonly fade: number
+    readonly key: number
+    readonly pointer: number
+  }
   readonly space: { readonly padding: number }
   readonly tooltip: {
     readonly background: Paint
@@ -23,7 +31,9 @@ const preset: Full = {
   motion: { fade: 0.16, key: 0.1, pointer: 0.2 },
   space: { padding: 20 },
   tooltip: {
-    background: ['#ffffff', '#3a3a3c'], edge: 0.5, highlight: ['#7676801f', '#7676803d'],
+    background: ['#ffffff', '#3a3a3c'],
+    edge: 0.5,
+    highlight: ['#7676801f', '#7676803d'],
     shadow: 1,
   },
   tooltipText: [13, 18],
@@ -32,8 +42,11 @@ const preset: Full = {
 
 /** Returns the sizes of one kind. An own theme changes a part of them. */
 export function sizeOf<kind extends keyof Full & keyof Sizes>(
-  { theme: { sizes } }: Scene, kind: kind,
+  { theme: { sizes } }: Scene,
+  kind: kind,
 ): Full[kind] {
   const [usual, own] = [preset[kind], sizes?.[kind]]
-  return (Array.isArray(usual) ? own ?? usual : { ...usual, ...(own as object) }) as Full[kind]
+  return (
+    Array.isArray(usual) ? (own ?? usual) : { ...usual, ...(own as object) }
+  ) as Full[kind]
 }

@@ -28,17 +28,23 @@ export type Kind = {
 
 /** Refuses a gradient over the values of an axis. Only a straight axis has places for them. */
 export function refuseValues({ place, value }: Reader.Reader) {
-  const { gradient } = (value['fill'] ?? {}) as { readonly gradient?: { readonly space?: unknown } }
+  const { gradient } = (value['fill'] ?? {}) as {
+    readonly gradient?: { readonly space?: unknown }
+  }
   if (gradient?.space === 'data')
     throw new Reader.FileError(
-      `${place('fill')}.gradient.space`, 'a gradient over the data needs straight axes',
+      `${place('fill')}.gradient.space`,
+      'a gradient over the data needs straight axes',
     )
 }
 
 /** Refuses a range. An angle has no part to enlarge. */
 export function refuseZoom({ value: { zoom } }: Reader.Reader): void {
   if (zoom !== undefined)
-    throw new Reader.FileError('zoom', 'a chart without straight axes has no zoom')
+    throw new Reader.FileError(
+      'zoom',
+      'a chart without straight axes has no zoom',
+    )
 }
 
 /** Returns the options that every round mark takes. */
@@ -56,15 +62,23 @@ export function commonOf(own: Reader.Reader, { theme }: Context) {
  * Returns the rows of a mark, and the field with their names. `parts` are the keys with a size for
  * each row, and a part of a whole is never below zero.
  */
-export function rowsOf(own: Reader.Reader, context: Context, parts: readonly string[]) {
+export function rowsOf(
+  own: Reader.Reader,
+  context: Context,
+  parts: readonly string[],
+) {
   const { fill, names } = own.value
   const value = Reader.text(own, 'value')
   if (value === undefined)
-    throw new Reader.FileError(own.place('value'), 'expected the name of a field')
+    throw new Reader.FileError(
+      own.place('value'),
+      'expected the name of a field',
+    )
   const rows = context.rows(own)
   Rows.find(rows, value, own.place('value'))
   for (const key of ['names', 'fill'])
-    if (!`${own.value[key]}`.startsWith('#')) Rows.find(rows, own.value[key], own.place(key))
+    if (!`${own.value[key]}`.startsWith('#'))
+      Rows.find(rows, own.value[key], own.place(key))
   for (const key of parts) Rows.find(rows, Reader.text(own, key), own.path)
   for (const key of ['value', ...parts]) {
     const field = own.value[key]
@@ -73,7 +87,8 @@ export function rowsOf(own: Reader.Reader, context: Context, parts: readonly str
     const at = rows.findIndex((row) => Number(row[field]) < 0)
     if (at >= 0)
       throw new Reader.FileError(
-        own.place(key), `column '${field}' holds parts, and row ${at + 1} is below zero`,
+        own.place(key),
+        `column '${field}' holds parts, and row ${at + 1} is below zero`,
       )
   }
   const isText = (key: string) => {
@@ -84,27 +99,43 @@ export function rowsOf(own: Reader.Reader, context: Context, parts: readonly str
   const first = [...keys].find((key) => key !== value && isText(key))
   return {
     data: own.value['data'] === undefined ? undefined : rows,
-    names: (names ?? (typeof fill === 'string' ? fill : first)) as string | undefined,
+    names: (names ?? (typeof fill === 'string' ? fill : first)) as
+      | string
+      | undefined,
     value,
   }
 }
 
 /** Reads the part of a circle that a mark fills. */
 export function circleOf(own: Reader.Reader) {
-  const [start, end] = ['start', 'end'].map((key) => Reader.number(own, key, -720, 720))
+  const [start, end] = ['start', 'end'].map((key) =>
+    Reader.number(own, key, -720, 720),
+  )
   const sweep = Math.abs((end ?? (start ?? 90) - 360) - (start ?? 90))
   // The difference of two angles can pass one of the ends by the last bit.
   if (sweep > 360 + 1e-9 || sweep < 1 - 1e-9)
     throw new Reader.FileError(
-      own.place('end'), 'a circle has 1 to 360 degrees between start and end',
+      own.place('end'),
+      'a circle has 1 to 360 degrees between start and end',
     )
   const inner = Reader.number(own, 'inner', 0, 2)
   const outer =
-    typeof own.value['outer'] === 'number' ? Reader.number(own, 'outer', 0.01, 2) : undefined
+    typeof own.value['outer'] === 'number'
+      ? Reader.number(own, 'outer', 0.01, 2)
+      : undefined
   if ((inner ?? 0) >= (outer ?? 2.01))
-    throw new Reader.FileError(own.place('inner'), 'the inner radius is smaller than the outer one')
+    throw new Reader.FileError(
+      own.place('inner'),
+      'the inner radius is smaller than the outer one',
+    )
   return {
-    center: Reader.pair(own, 'center', -1, 2, 'expected two shares of the plot, such as [0.5, 1]'),
+    center: Reader.pair(
+      own,
+      'center',
+      -1,
+      2,
+      'expected two shares of the plot, such as [0.5, 1]',
+    ),
     end,
     inner,
     outer,
@@ -113,36 +144,71 @@ export function circleOf(own: Reader.Reader) {
 }
 
 /** Refuses a hole as large as its circle. The rim is the whole radius without a number. */
-export function checkRim({ place }: Reader.Reader, { inner = 0, outer = 1 }: Circle): void {
+export function checkRim(
+  { place }: Reader.Reader,
+  { inner = 0, outer = 1 }: Circle,
+): void {
   if (inner >= outer)
     throw new Reader.FileError(
-      place('inner'), 'the inner radius is smaller than the outer one',
+      place('inner'),
+      'the inner radius is smaller than the outer one',
     )
 }
 
 const places = [
-  'bottom', 'center', 'end', 'inside', 'inside_bottom', 'inside_bottom_left', 'inside_bottom_right',
-  'inside_end', 'inside_left', 'inside_right', 'inside_start', 'inside_top', 'inside_top_left',
-  'inside_top_right', 'left', 'outside', 'right', 'top',
+  'bottom',
+  'center',
+  'end',
+  'inside',
+  'inside_bottom',
+  'inside_bottom_left',
+  'inside_bottom_right',
+  'inside_end',
+  'inside_left',
+  'inside_right',
+  'inside_start',
+  'inside_top',
+  'inside_top_left',
+  'inside_top_right',
+  'left',
+  'outside',
+  'right',
+  'top',
 ] as const
 
 /**
  * Reads the words of a round mark, or nothing for a mark without them. A tree and a flow have no
  * `rows` for a template. `hasSpots` permits a place in pixels.
  */
-export function labelOf(own: Reader.Reader, rows: readonly Row[] = [], hasSpots = false) {
+export function labelOf(
+  own: Reader.Reader,
+  rows: readonly Row[] = [],
+  hasSpots = false,
+) {
   const { label } = own.value
   if (label === false) return undefined
   if (label === undefined || label === true) return {}
   if (typeof label === 'string') return { text: wordsOf(own, 'label', rows) }
-  const inside = Reader.open(label, own.place('label'), 'anchor dx dy offset position text')
+  const inside = Reader.open(
+    label,
+    own.place('label'),
+    'anchor dx dy offset position text',
+  )
   const isSpot = Array.isArray(inside.value['position'])
   const anchor = Reader.name(inside, 'anchor', ['end', 'middle', 'start'])
   if (anchor && !isSpot)
-    throw new Reader.FileError(inside.place('anchor'), 'an anchor needs a position in pixels')
-  const at = isSpot ? Reader.pair(inside, 'position', -4096, 4096, pixels) : undefined
+    throw new Reader.FileError(
+      inside.place('anchor'),
+      'an anchor needs a position in pixels',
+    )
+  const at = isSpot
+    ? Reader.pair(inside, 'position', -4096, 4096, pixels)
+    : undefined
   if (at && !hasSpots)
-    throw new Reader.FileError(inside.place('position'), 'only a funnel takes a place in pixels')
+    throw new Reader.FileError(
+      inside.place('position'),
+      'only a funnel takes a place in pixels',
+    )
   const near = 'expected a place such as outside, inside, or center'
   const [dx, dy, offset] = ['dx', 'dy', 'offset'].map((key) =>
     Reader.number(inside, key, -4096, 4096),
@@ -162,8 +228,10 @@ export function wordOf(cells: object, key: string, path: string): string {
   const word = (cells as Reader.Json)[key] ?? ''
   const place = `${path}.${key}`
   if (typeof word === 'string') Reader.checkLength(place, word)
-  else if (typeof word !== 'number') throw new Reader.FileError(place, 'expected text')
-  else if (!(Math.abs(word) <= 1e100)) throw new Reader.FileError(place, 'the number is too large')
+  else if (typeof word !== 'number')
+    throw new Reader.FileError(place, 'expected text')
+  else if (!(Math.abs(word) <= 1e100))
+    throw new Reader.FileError(place, 'the number is too large')
   return text(word)
 }
 
@@ -171,7 +239,8 @@ export function wordOf(cells: object, key: string, path: string): string {
 export function amountOf(cells: object, key: string, path: string): void {
   const size = (cells as Reader.Json)[key] ?? 0
   const place = `${path}.${key}`
-  if (typeof size !== 'number') throw new Reader.FileError(place, 'expected a number')
+  if (typeof size !== 'number')
+    throw new Reader.FileError(place, 'expected a number')
   if (!(size >= 0 && size <= 1e100))
     throw new Reader.FileError(place, 'expected a number of 0 or more')
 }

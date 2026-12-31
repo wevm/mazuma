@@ -28,20 +28,26 @@ const mix = (a: Point, b: Point, share: number): Point =>
  */
 const blend = (piece: Piece, ...shares: readonly number[]): Point =>
   shares.reduce(
-    (points, share) => points.slice(1).map((to, i) => mix(points[i]!, to, share)), piece,
+    (points, share) =>
+      points.slice(1).map((to, i) => mix(points[i]!, to, share)),
+    piece,
   )[0]!
 
 /** Reads a path from lists with its numbers. */
-function read(words: readonly string[], base: number, ...lists: readonly Point[]): Edges {
+function read(
+  words: readonly string[],
+  base: number,
+  ...lists: readonly Point[]
+): Edges {
   const edges: Edges = [[], []]
   let from: Point = []
   let way = 0
-  for (let i = 0; i < words.length - 1; ) {
+  for (let i = 0; i < words.length - 1;) {
     const command = words[i]!.at(-1)
     const count = command === 'C' ? 3 : 1
-    const points = [0, 2, 4].slice(0, count).map((k) =>
-      lists.flatMap((list) => list.slice(i + k, i + k + 2)),
-    )
+    const points = [0, 2, 4]
+      .slice(0, count)
+      .map((k) => lists.flatMap((list) => list.slice(i + k, i + k + 2)))
     const to = points.at(-1)!
     const length = command === 'M' ? 0 : to[base]! - from[base]!
     // A piece across the base axis is a step, and the pieces beside it reach its ends.
@@ -74,13 +80,24 @@ function find(piece: Piece, base: number, at: number): number {
 }
 
 /** Returns the pieces between the knots. A gap has none. */
-const cut = (pieces: readonly Piece[], base: number, knots: readonly number[]) =>
+const cut = (
+  pieces: readonly Piece[],
+  base: number,
+  knots: readonly number[],
+) =>
   knots.slice(1).map((end, i) => {
     const middle = (knots[i]! + end) / 2
-    const piece = pieces.find((own) => own[0]![base]! < middle && own[3]![base]! > middle)
+    const piece = pieces.find(
+      (own) => own[0]![base]! < middle && own[3]![base]! > middle,
+    )
     if (!piece) return undefined
     const [a, b] = [find(piece, base, knots[i]!), find(piece, base, end)]
-    return [[a, a, a], [a, a, b], [a, b, b], [b, b, b]].map((shares) => blend(piece, ...shares))
+    return [
+      [a, a, a],
+      [a, a, b],
+      [a, b, b],
+      [b, b, b],
+    ].map((shares) => blend(piece, ...shares))
   })
 
 type Cuts = ReturnType<typeof cut>
@@ -92,19 +109,30 @@ type Step = readonly [from: Piece, to: Piece]
  * Returns where a piece is in the drawing that lacks it. A piece past the end of the axis has its
  * place there, and it slides in. Another piece grows from the nearest end of the line.
  */
-function enter(at: number, own: Cuts, others: Cuts, base: number, range: readonly number[]): Piece {
+function enter(
+  at: number,
+  own: Cuts,
+  others: Cuts,
+  base: number,
+  range: readonly number[],
+): Piece {
   const ghostOf = (point: Point) => [0, 1, 2, 3].map((i) => point[4 + (i % 2)]!)
   const place = own[at]!.map(ghostOf)
   const [least, most] = [...range].sort((a, b) => a - b)
   for (let far = 1; far < others.length; far++)
-    for (const [near, k] of [[at - far, 3], [at + far, 0]] as const) {
+    for (const [near, k] of [
+      [at - far, 3],
+      [at + far, 0],
+    ] as const) {
       const end = others[near]?.[k]
       if (!end) continue
       const middle = blend(place, 0.5, 0.5, 0.5)[base]!
       if (middle > least! && middle < most!) return place.map(() => end)
       // The value beside it can have changed, and the piece keeps its contact with the line.
       const joint = own[near] ? ghostOf(own[near][k]!) : end
-      return place.map((point) => point.map((value, i) => value + end[i]! - joint[i]!))
+      return place.map((point) =>
+        point.map((value, i) => value + end[i]! - joint[i]!),
+      )
     }
   return place
 }
@@ -124,14 +152,21 @@ function match(form: Form, old: Form, next: Side, last: Side, base: number) {
     )
   const [olds, news] = [boxesOf(old), boxesOf(form)]
   // Two values can have one name, such as two times in one minute, and no name tells them apart.
-  if (olds.size < old.entries.length || news.size < form.entries.length) return undefined
-  const both = [...news.keys()].filter((name) => olds.has(name) && next.boxes.has(name))
+  if (olds.size < old.entries.length || news.size < form.entries.length)
+    return undefined
+  const both = [...news.keys()].filter(
+    (name) => olds.has(name) && next.boxes.has(name),
+  )
   // The old line can be on its way, and a new value keeps its distance to the ones beside it.
-  const toNow = follow(both.map((name) => [next.boxes.get(name)![base]!, olds.get(name)![base]!]))
+  const toNow = follow(
+    both.map((name) => [next.boxes.get(name)![base]!, olds.get(name)![base]!]),
+  )
   const starts = [...news].map(
     ([name, box]) =>
       olds.get(name) ??
-      (next.boxes.get(name) ?? box).map((value, i) => (i === base ? toNow(value) : value)),
+      (next.boxes.get(name) ?? box).map((value, i) =>
+        i === base ? toNow(value) : value,
+      ),
   )
   const pairs = [
     ...[...news.values()].map((box, i) => [starts[i]![base]!, box[base]!]),
@@ -152,7 +187,10 @@ const join: Morph['join'] = (form, old, next, last) => {
   const { pairs, starts } = match(form, old, next, last, base) ?? {}
   // A chart that turns to the side has its names on the other axis.
   if (!pairs || !next.scene.isLevel !== !last.scene.isLevel) return undefined
-  const [toNew, toOld] = [follow(pairs), follow(pairs.map(([a, b]) => [b!, a!]))]
+  const [toNew, toOld] = [
+    follow(pairs),
+    follow(pairs.map(([a, b]) => [b!, a!])),
+  ]
   /** Reads a line with its place now, its aim, and its place on the other axes. */
   const open = (own: Form, { ghosts }: Side, trace: (at: number) => number) => {
     const ghost = ghosts.get(own.name)
@@ -167,11 +205,14 @@ const join: Morph['join'] = (form, old, next, last) => {
   const isTangled = (edges: Edges) =>
     isArea !== !!edges[1][0] ||
     edges.some((pieces) =>
-      pieces.some((own, i) => i && own[0]![base]! < pieces[i - 1]![3]![base]! - slack),
+      pieces.some(
+        (own, i) => i && own[0]![base]! < pieces[i - 1]![3]![base]! - slack,
+      ),
     )
   if (isTangled(lasts) || isTangled(goals)) return undefined
 
-  const endsOf = ([ahead]: Edges) => ahead.flatMap((own) => [own[0]![base]!, own[3]![base]!])
+  const endsOf = ([ahead]: Edges) =>
+    ahead.flatMap((own) => [own[0]![base]!, own[3]![base]!])
   const knots = [
     ...endsOf(lasts).map((at) => [at, toNew(at)] as const),
     ...endsOf(goals).map((at) => [toOld(at), at] as const),
@@ -179,12 +220,15 @@ const join: Morph['join'] = (form, old, next, last) => {
     .sort(([, a], [, b]) => a - b)
     .filter(([, at], i, all) => !i || at - all[i - 1]![1] > slack * 2)
   const ranges = [rangeOf(last, old), rangeOf(next, form)] as const
-  const [ahead, back] = [0, 1].map((k) => divide(lasts[k]!, goals[k]!, base, knots, ranges))
+  const [ahead, back] = [0, 1].map((k) =>
+    divide(lasts[k]!, goals[k]!, base, knots, ranges),
+  )
   // A place far outside of the card has less precision, and the edges of an area can then differ.
   if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
   const { aim, from, to, words } = write(ahead!, back!, base)
   return {
-    aim: [...aim, ...starts!.flat(), old.aim.at(-1)!], form,
+    aim: [...aim, ...starts!.flat(), old.aim.at(-1)!],
+    form,
     from: [...from, ...starts!.flat(), old.now.at(-1)!],
     text: words.join('0'),
     to: [...to, ...form.to.slice(-form.entries.length * 4 - 1)],
@@ -193,29 +237,39 @@ const join: Morph['join'] = (form, old, next, last) => {
 
 /** Returns the pixels of the two ends of the base axis of a line. */
 const rangeOf = ({ scene: { sources } }: Side, { entries: [entry] }: Form) =>
-  (sources.find(([, , entries]) => entries.includes(entry!)) ?? sources[0]!)[0].range
+  (sources.find(([, , entries]) => entries.includes(entry!)) ?? sources[0]!)[0]
+    .range
 
 /** Cuts both lines at the knots, and pairs their pieces. */
 function divide(
-  olds: readonly Piece[], news: readonly Piece[], base: number,
+  olds: readonly Piece[],
+  news: readonly Piece[],
+  base: number,
   knots: readonly (readonly [old: number, next: number])[],
   ranges: readonly [old: readonly number[], next: readonly number[]],
 ): readonly (Step | undefined)[] {
   const [from, to] = [olds, news].map((pieces, side) =>
-    cut(pieces, base, knots.map((knot) => knot[side]!)),
+    cut(
+      pieces,
+      base,
+      knots.map((knot) => knot[side]!),
+    ),
   ) as [Cuts, Cuts]
   return from.map((start, i) => {
     const end = to[i]
     if (!start && !end) return undefined
     return [
-      start ?? enter(i, to, from, base, ranges[0]), end ?? enter(i, from, to, base, ranges[1]),
+      start ?? enter(i, to, from, base, ranges[0]),
+      end ?? enter(i, from, to, base, ranges[1]),
     ]
   })
 }
 
 /** Writes the steps as one path. An area runs along its first edge, and comes back on the other. */
 function write(
-  ahead: readonly (Step | undefined)[], back: readonly (Step | undefined)[], base: number,
+  ahead: readonly (Step | undefined)[],
+  back: readonly (Step | undefined)[],
+  base: number,
 ) {
   const words = ['']
   const aim: number[] = []
@@ -231,7 +285,9 @@ function write(
     }
   }
   const isGap = (a: Step, b: Step, axis: number) =>
-    [0, 1].some((side) => Math.abs(a[side]![3]![axis]! - b[side]![0]![axis]!) > slack)
+    [0, 1].some(
+      (side) => Math.abs(a[side]![3]![axis]! - b[side]![0]![axis]!) > slack,
+    )
   for (let start = 0, end = 1; start < ahead.length; start = end++) {
     if (!ahead[start]) continue
     // A gap closes from both of its sides, and no line crosses it before.
@@ -243,7 +299,8 @@ function write(
     }
     if (!back.some(Boolean)) continue
     for (let i = end - 1; i >= start; i--) {
-      if (i === end - 1 || isGap(back[i]!, back[i + 1]!, 1 - base)) push('L', back[i]!, 3)
+      if (i === end - 1 || isGap(back[i]!, back[i + 1]!, 1 - base))
+        push('L', back[i]!, 3)
       push('C', back[i]!, 2, 1, 0)
     }
     words[words.length - 1] += 'Z'
@@ -259,11 +316,14 @@ const ride: Morph['ride'] = (way, { form, now }, isLevel) => {
   const piece = ahead.find((own) => own[3]![base]! > at) ?? ahead.at(-1)
   if (!piece) return
   const share = find(piece, base, at)
-  const shift = blend(piece, share, share, share)[1 - base]! - way.now[1 - base]!
+  const shift =
+    blend(piece, share, share, share)[1 - base]! - way.now[1 - base]!
   const count = way.now.length - 5
   way.now = way.now.map((value, i) => {
     const isPlace =
-      i < count ? way.form.keys[i] !== 'r' && i % 2 !== base : i - count === 1 - base
+      i < count
+        ? way.form.keys[i] !== 'r' && i % 2 !== base
+        : i - count === 1 - base
     return isPlace ? value + shift : value
   })
 }

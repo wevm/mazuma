@@ -45,10 +45,20 @@ export type Type = readonly [
   toCase?: ((text: string) => string) | undefined,
 ]
 
-export type Rect = readonly [x: number, y: number, width: number, height: number]
+export type Rect = readonly [
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+]
 
 /** Returns the outline of a point around a place. */
-export type Symbol = (x: number, y: number, diameter: number, style: Attributes) => Shape
+export type Symbol = (
+  x: number,
+  y: number,
+  diameter: number,
+  style: Attributes,
+) => Shape
 
 /** Two lengths of a dash and of the space after it, or `null` for a solid line. */
 export type Dash = readonly [on: number, off: number] | null
@@ -70,10 +80,18 @@ export type Sizes = {
   readonly caption?: Type
   readonly card?: { readonly edge?: number; readonly radius?: number }
   readonly cell?: { readonly gap?: number }
-  readonly dot?: { readonly edge?: number; readonly hollow?: boolean; readonly size?: number }
+  readonly dot?: {
+    readonly edge?: number
+    readonly hollow?: boolean
+    readonly size?: number
+  }
   readonly grid?: { readonly dash?: Dash; readonly width?: number }
   /** What a tooltip does to the marks: two shares from 0 to 1, and the width of its line. */
-  readonly hover?: { readonly dim?: number; readonly line?: number; readonly veil?: number }
+  readonly hover?: {
+    readonly dim?: number
+    readonly line?: number
+    readonly veil?: number
+  }
   /** The values beside the marks, and the words beside a rule. */
   readonly label?: Type
   readonly legend?: Type
@@ -154,11 +172,19 @@ export type Texture = (
  */
 export type Look = {
   /** Returns the attributes of an area. `isStacked` states that another area lies on it. */
-  readonly area: (scene: Scene, series: number, isStacked: boolean) => Attributes
+  readonly area: (
+    scene: Scene,
+    series: number,
+    isStacked: boolean,
+  ) => Attributes
   /** Draws bars, and gives each entry its box and its shape. */
   readonly bars: (scene: Scene, source: Source) => void
   /** Returns the color inside a shape, or inside the sample of its series in the legend. */
-  readonly body: (scene: Scene, series: number, place?: 'sample') => Paint | string
+  readonly body: (
+    scene: Scene,
+    series: number,
+    place?: 'sample',
+  ) => Paint | string
   /** Returns the attributes of a point. */
   readonly dot: (scene: Scene, paint: Paint, diameter: number) => Attributes
   /** Returns the attributes of the line around a shape. */
@@ -173,11 +199,16 @@ export type Look = {
   readonly pale: (paint: Paint, strength: number) => Paint
   /** Returns the attributes of a line with its points, or of the edge of an area. */
   readonly line: (
-    scene: Scene, paint: Paint, points?: readonly (readonly [x: number, y: number])[],
+    scene: Scene,
+    paint: Paint,
+    points?: readonly (readonly [x: number, y: number])[],
   ) => Attributes
   /** Changes the color, the width, and the dash of a rule. */
   readonly rule: (
-    scene: Scene, paint: Paint, width: number, dash: Dash | undefined,
+    scene: Scene,
+    paint: Paint,
+    width: number,
+    dash: Dash | undefined,
   ) => Attributes
   /** Returns the box of a series in the legend. */
   readonly sample: (scene: Scene, series: number, box: Rect) => Shape
@@ -200,7 +231,10 @@ export type Theme = {
   readonly frame?: Frame
   readonly grid: Paint
   /** Changes the letters of the header. */
-  readonly inCase?: (heading: Heading, sizes: Pick<Sizes, 'caption' | 'title'>) => Heading
+  readonly inCase?: (
+    heading: Heading,
+    sizes: Pick<Sizes, 'caption' | 'title'>,
+  ) => Heading
   /** The strongest text. */
   readonly label: Paint
   /** The fonts of the numbers in a tooltip. Without them, it has the ones of its text. */
@@ -380,7 +414,10 @@ export type Part = {
 }
 
 /** A part with the place of its middle, and with its shape. */
-export type Item = Part & { readonly at: Point; readonly shape?: number | undefined }
+export type Item = Part & {
+  readonly at: Point
+  readonly shape?: number | undefined
+}
 
 /** The items of one mark, for a reader who points at them. */
 export type Group = {
@@ -492,7 +529,13 @@ export type Shown = readonly [shown: Runs, all: Runs, curve: Curve]
 export type Pair = readonly [from: number, to: number]
 
 /** The values of a rule, a text, a dot, or a cell on its two axes. */
-export type Spot = readonly [across: Track, down: Track, x: Pair, y: Pair, isCell: boolean]
+export type Spot = readonly [
+  across: Track,
+  down: Track,
+  x: Pair,
+  y: Pair,
+  isCell: boolean,
+]
 
 /** What a chart that zooms shows. */
 export type Zoom = {
@@ -549,7 +592,10 @@ export type Offset = {
    * Returns the distance that each pile moves. The piles of one stack are in the order of their
    * positions, and `tops` holds their ends.
    */
-  readonly move?: (piles: readonly Pile[], tops: readonly number[]) => readonly number[]
+  readonly move?: (
+    piles: readonly Pile[],
+    tops: readonly number[],
+  ) => readonly number[]
 }
 
 export type Axis = {
@@ -584,7 +630,10 @@ export type Extra = {
 }
 
 /** Returns the range of an axis, before its ends take round values. */
-export type Ends = (scene: Scene, track: Track) => readonly [least: number, most: number]
+export type Ends = (
+  scene: Scene,
+  track: Track,
+) => readonly [least: number, most: number]
 
 /** How an axis reads its values, and where it writes them. */
 export type Scale = {
@@ -646,7 +695,10 @@ export type Track = Omit<Axis, 'scale'> & {
   range: readonly [from: number, to: number]
   readonly scale: Scale
   /** Returns the range of an axis with shares from 0 to 1. A stack of the whole axis sets it. */
-  share?: (least: number, most: number) => readonly [least: number, most: number]
+  share?: (
+    least: number,
+    most: number,
+  ) => readonly [least: number, most: number]
   /** The names of the bars beside each other. */
   readonly slots: Map<string, number>
   /** Moves a value back from the space of `bend`. Only a scale that bends its values sets it. */
@@ -677,7 +729,9 @@ export type Scene = {
    * on the base axis answers.
    */
   find?: (
-    stage: { readonly positions: readonly number[]; readonly scene: Scene }, x: number, y: number,
+    stage: { readonly positions: readonly number[]; readonly scene: Scene },
+    x: number,
+    y: number,
   ) => number
   /** The space of the axes below the plot. Only the frame of `axes` sets it. */
   foot?: number
@@ -701,7 +755,9 @@ export type Scene = {
   /** Whether the values grow to the right. The function `level` sets it. */
   readonly isLevel?: boolean | undefined
   /** Returns the axes in the order of their first use. The function `level` sets it. */
-  readonly order?: ((scene: Scene) => readonly (readonly [string, Track])[]) | undefined
+  readonly order?:
+    | ((scene: Scene) => readonly (readonly [string, Track])[])
+    | undefined
   /** Paints the marks without a paint of their own. The theme sets it. */
   look?: Look | undefined
   /** The box of each name in the legend, in the order of the series. */
@@ -751,7 +807,10 @@ export type Scene = {
    * `hasLabels` states that each entry needs one.
    */
   trim?: (
-    source: Source, all: Runs, curve: Curve, place: (run: readonly Entry[]) => void,
+    source: Source,
+    all: Runs,
+    curve: Curve,
+    place: (run: readonly Entry[]) => void,
     hasLabels: boolean,
   ) => Shown
   readonly width: number
@@ -759,7 +818,9 @@ export type Scene = {
   window?: (style: Attributes) => Rect
   /** Writes the gradients and the patterns of a picture. `addServer` sets it. */
   writeServers?: (
-    scene: Scene, open: (shape: Shape) => string, body: string,
+    scene: Scene,
+    open: (shape: Shape) => string,
+    body: string,
   ) => readonly [servers: string, body: string]
   /** What a reader can enlarge. The function `zoom` sets it. */
   zoom?: Zoom
@@ -814,7 +875,10 @@ export type Seat = {
 }
 
 /** Places and draws the labels of an axis. */
-export type Labels = (scene: Scene, seat: Seat) => {
+export type Labels = (
+  scene: Scene,
+  seat: Seat,
+) => {
   readonly draw: () => void
   /** Returns the space past the left and the right side that turned labels need. */
   readonly reach?: () => readonly [left: number, right: number]
@@ -824,7 +888,10 @@ export type Labels = (scene: Scene, seat: Seat) => {
 
 /** Places and draws the title of an axis. */
 export type Title = {
-  (scene: Scene, seat: Seat): {
+  (
+    scene: Scene,
+    seat: Seat,
+  ): {
     readonly draw: () => void
     readonly space: number
     /** The space above the plot. */

@@ -20,14 +20,20 @@ function predict(left: number, up: number, corner: number): number {
 }
 
 /** Turns the differences of one row back into bytes. `above` is the row before it. */
-function restore(filter: number, row: Uint8Array, above: Uint8Array, size: number): void {
+function restore(
+  filter: number,
+  row: Uint8Array,
+  above: Uint8Array,
+  size: number,
+): void {
   for (let i = 0; i < row.length; i++) {
     const left = i < size ? 0 : row[i - size]!
     const up = above[i]!
     if (filter === 1) row[i]! += left
     else if (filter === 2) row[i]! += up
     else if (filter === 3) row[i]! += (left + up) >> 1
-    else if (filter === 4) row[i]! += predict(left, up, i < size ? 0 : above[i - size]!)
+    else if (filter === 4)
+      row[i]! += predict(left, up, i < size ? 0 : above[i - size]!)
   }
 }
 
@@ -65,7 +71,10 @@ export function read(bytes: Uint8Array): Image {
       if (color === 3) {
         const bits = row[(x * depth) >> 3]! >> (8 - depth - ((x * depth) % 8))
         const place = bits & ((1 << depth) - 1)
-        assert.ok(place * 3 < palette.length, `The palette has no color ${place}.`)
+        assert.ok(
+          place * 3 < palette.length,
+          `The palette has no color ${place}.`,
+        )
         data.set(palette.subarray(place * 3, place * 3 + 3), at)
         data[at + 3] = clear[place] ?? 255
       } else for (let i = 0; i < size; i++) data[at + i] = row[x * size + i]!

@@ -6,7 +6,8 @@ export const keys = (): Part => (stage) => {
   const { root } = stage
   const input = document.createElement('input')
   input.type = 'range'
-  input.style.cssText = 'position:absolute;pointer-events:none;width:100%;opacity:0'
+  input.style.cssText =
+    'position:absolute;pointer-events:none;width:100%;opacity:0'
   root.prepend(input)
   input.oninput = input.onfocus = () => {
     input.ariaValueText = stage.select!(Number(input.value))

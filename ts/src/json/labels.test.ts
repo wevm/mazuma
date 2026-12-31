@@ -8,10 +8,26 @@ const text = { type: 'text', x: 'month', y: 'sales' }
 
 test.for([
   ['label', { ...bar, label: 4 }, 'expected true, text, or an object'],
-  ['label.position', { ...bar, label: { position: 'middle' } }, 'a place such as top'],
-  ['label.position', { ...bar, label: { position: [1] } }, 'expected two numbers'],
-  ['label.anchor', { ...bar, label: { anchor: 'end' } }, 'needs a position in pixels'],
-  ['label.background.opacity', { ...bar, label: { background: { opacity: 2 } } }, 'from 0 to 1'],
+  [
+    'label.position',
+    { ...bar, label: { position: 'middle' } },
+    'a place such as top',
+  ],
+  [
+    'label.position',
+    { ...bar, label: { position: [1] } },
+    'expected two numbers',
+  ],
+  [
+    'label.anchor',
+    { ...bar, label: { anchor: 'end' } },
+    'needs a position in pixels',
+  ],
+  [
+    'label.background.opacity',
+    { ...bar, label: { background: { opacity: 2 } } },
+    'from 0 to 1',
+  ],
   ['label.rotate', { ...bar, label: { rotate: 400 } }, 'from -360 to 360'],
   ['label.color', { ...bar, label: { color: '#0088FF' } }, 'unknown key'],
   ['at', { ...text, at: 'best' }, 'expected each, first, last, max, or min'],
@@ -22,7 +38,9 @@ test.for([
 ] as const)('a mistake at %s names its place', ([path, mark, message]) => {
   expect(() => fromJson({ data, marks: [mark] })).toThrow(
     expect.objectContaining({
-      message: expect.stringContaining(message), name: 'FileError', path: `marks[0].${path}`,
+      message: expect.stringContaining(message),
+      name: 'FileError',
+      path: `marks[0].${path}`,
     }),
   )
 })

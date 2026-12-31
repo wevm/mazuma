@@ -16,8 +16,10 @@ function element(shape: Shape, fill?: Fill): string {
     const own = typeof value === 'number' ? Numbers.px(value) : value
     text += ` ${key}="${typeof own === 'object' ? `light-dark(${own.slice(0, 2)})` : escape(own)}"`
   }
-  const inside = typeof content === 'object'
-    ? content.map((own) => element(own, fill)).join('') : escape(content)
+  const inside =
+    typeof content === 'object'
+      ? content.map((own) => element(own, fill)).join('')
+      : escape(content)
   return `${text}>${fill?.(shape) ?? inside}</${name}>`
 }
 

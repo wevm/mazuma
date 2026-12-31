@@ -1,6 +1,14 @@
 /** @module A chart as an object. It holds its data, and the parts that draw it. */
 import type {
-  Axis, Frame, Heading, Reading, Row, Scene, Sides, Stop, Theme,
+  Axis,
+  Frame,
+  Heading,
+  Reading,
+  Row,
+  Scene,
+  Sides,
+  Stop,
+  Theme,
 } from './internal/types.js'
 
 /**
@@ -64,7 +72,9 @@ export type Active = {
 export type Bound = Date | number | string | null
 
 /** Two ends in any order, or two of them for each axis. */
-export type Range = Ends | { readonly x?: Ends | undefined; readonly y?: Ends | undefined }
+export type Range =
+  | Ends
+  | { readonly x?: Ends | undefined; readonly y?: Ends | undefined }
 
 type Ends = readonly [from: Bound, to: Bound]
 
@@ -107,14 +117,17 @@ export type Stage = {
   /** The values at each position. The function `panel` sets it. */
   stops?: readonly Stop[]
   /** Returns where a key leads, for a panel with keys of its own. */
-  step?: ((key: string) => readonly [index: number, row?: number | undefined] | undefined)
+  step?:
+    | ((
+        key: string,
+      ) => readonly [index: number, row?: number | undefined] | undefined)
     | undefined
   /**
    * Moves to a position, or away from the chart with -1. It returns the words for a reader. The
    * tooltip sets it, and a part after the tooltip can wrap it. A wrapper passes every argument on.
    * `row` is one value of the position, for a tooltip that marks it.
    */
-  select?: (index: number, row?: number  ) => string
+  select?: (index: number, row?: number) => string
   /**
    * Moves to a range, or shows all the data with `null`. It returns the visible range, also
    * without an argument. `isMoving` states that another chart moves this one: the chart then jumps,

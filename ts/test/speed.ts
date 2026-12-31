@@ -22,7 +22,11 @@ const start = performance.now()
 const chart = mount(document.getElementById('chart'), toChart(0))`
 
 /** Bundles a page with one chart of `count` values. */
-async function toPage(type: string, axis: string, count: number): Promise<Site.Page> {
+async function toPage(
+  type: string,
+  axis: string,
+  count: number,
+): Promise<Site.Page> {
   const code = `${toCode(type, axis)}
 const settle = () => document.querySelector('#chart svg').getBoundingClientRect()
 settle()
@@ -63,7 +67,9 @@ async function measure(browser: Browser, address: string) {
   let redraws: readonly number[] = []
   for (let visit = 0; visit < visits; visit++) {
     // A new context has an empty cache.
-    const context = await browser.newContext({ viewport: { height: 800, width: 688 } })
+    const context = await browser.newContext({
+      viewport: { height: 800, width: 688 },
+    })
     const page = await context.newPage()
     await page.goto(address)
     await page.waitForFunction(() => 'isReady' in window)
@@ -82,10 +88,16 @@ async function measure(browser: Browser, address: string) {
 
 Package.install()
 const site = await Site.start()
-const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] })
+const browser = await chromium.launch({
+  args: ['--enable-precise-memory-info'],
+})
 console.log(`Chromium ${browser.version()}, ${os.cpus()[0]?.model}`)
-console.log(`${visits} visits with an empty cache, and ${drawings} drawings of new data`)
-console.log('Milliseconds as median and p95. "Page" starts with the navigation.')
+console.log(
+  `${visits} visits with an empty cache, and ${drawings} drawings of new data`,
+)
+console.log(
+  'Milliseconds as median and p95. "Page" starts with the navigation.',
+)
 console.log('chart             first         page          redraw')
 for (const [type, axis, count] of [
   ['bar', 'category', 12],
@@ -95,7 +107,10 @@ for (const [type, axis, count] of [
   const address = site.add(await toPage(type, axis, count))
   const { firsts, redraws, wholes } = await measure(browser, address)
   const cells = [firsts, wholes, redraws].map((times) =>
-    [0.5, 0.95].map((at) => share(times, at).toFixed(1)).join(' / ').padEnd(14),
+    [0.5, 0.95]
+      .map((at) => share(times, at).toFixed(1))
+      .join(' / ')
+      .padEnd(14),
   )
   console.log(`${type} of ${count}`.padEnd(18) + cells.join(''))
 }

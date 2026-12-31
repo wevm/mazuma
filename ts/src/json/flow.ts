@@ -62,7 +62,10 @@ type Fields = Readonly<Record<'names' | 'source' | 'target' | 'value', string>>
 
 /** Checks both ends of each link, and its size. Without a list of nodes, the links name them. */
 function checkLinks(
-  links: readonly unknown[], path: string, whole: string, nodes: readonly string[] | undefined,
+  links: readonly unknown[],
+  path: string,
+  whole: string,
+  nodes: readonly string[] | undefined,
   { source, target, value }: Fields,
 ): void {
   if (links.length > linksMax)
@@ -75,16 +78,20 @@ function checkLinks(
       throw new Reader.FileError(place, 'expected an object')
     for (const key of [source, target]) {
       const end = (link as Reader.Json)[key]
-      const fail = (reason: string) => new Reader.FileError(`${place}.${key}`, reason)
+      const fail = (reason: string) =>
+        new Reader.FileError(`${place}.${key}`, reason)
       if (nodes && typeof end === 'number') {
-        if (nodes[end] === undefined) throw fail(`the data has ${count} nodes, from 0`)
+        if (nodes[end] === undefined)
+          throw fail(`the data has ${count} nodes, from 0`)
         continue
       }
       const name = wordOf(link, key, place)
       if (!name) throw fail('expected a node')
       if (!nodes) known.add(name)
       else if (!known.has(name))
-        throw fail(`no node '${name}', the data has: ${nodes.slice(0, 8).join(', ')}`)
+        throw fail(
+          `no node '${name}', the data has: ${nodes.slice(0, 8).join(', ')}`,
+        )
     }
     amountOf(link, value, place)
   }

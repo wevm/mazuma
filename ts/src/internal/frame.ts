@@ -5,24 +5,43 @@ import { inset } from './paint.js'
 import { isMeasure } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
-import type { Heading, Labels, Scene, Seat, Shape, Sides, Sizes } from './types.js'
+import type {
+  Heading,
+  Labels,
+  Scene,
+  Seat,
+  Shape,
+  Sides,
+  Sizes,
+} from './types.js'
 
 /** The largest width of a name beside the plot, in rows. */
 const rowsMax = 7
 
 /** Returns the sizes that an own theme can change. */
 export function sizesOf({ theme: { sizes } }: Scene) {
-  const { axis = [11, 13], caption = [13, 18], space, title = [17, 22] } = sizes ?? {}
+  const {
+    axis = [11, 13],
+    caption = [13, 18],
+    space,
+    title = [17, 22],
+  } = sizes ?? {}
   const { header = 22, label = 8, padding = 20, row = 28 } = space ?? {}
   return { axis, caption, header, label, padding, row, title } as const
 }
 
-const opposite = { bottom: 'top', left: 'right', right: 'left', top: 'bottom' } as const
+const opposite = {
+  bottom: 'top',
+  left: 'right',
+  right: 'left',
+  top: 'bottom',
+} as const
 
 /** Finds the side of each axis, in the order of their first use. */
 function seatsOf(scene: Scene): readonly Seat[] {
   const seats: Seat[] = []
-  for (const [name, track] of scene.order?.(scene) ?? Object.entries(scene.tracks)) {
+  for (const [name, track] of scene.order?.(scene) ??
+    Object.entries(scene.tracks)) {
     const isLevel = name < 'y'
     const { isBand } = track.scale
     const first = seats.find((seat) => seat.isLevel === isLevel)
@@ -33,7 +52,17 @@ function seatsOf(scene: Scene): readonly Seat[] {
     const isExact = !isBand && isMeasure(scene, track)
     // One grid is enough for marks that grow in both directions.
     const isFirst = isExact && !(isLevel && seats.some((seat) => seat.isExact))
-    seats.push({ extra, isExact, isFirst, isLevel, name, offset: 0, side, space: 0, track })
+    seats.push({
+      extra,
+      isExact,
+      isFirst,
+      isLevel,
+      name,
+      offset: 0,
+      side,
+      space: 0,
+      track,
+    })
   }
   return seats
 }
@@ -44,13 +73,22 @@ const widest = (labels: Track.Track['labels'], type: Text.Type) =>
 
 /** Returns half of each outer label of a level axis with values. They lie past its ends. */
 function overhang(
-  seats: readonly Seat[], type: Text.Type, hasRange: boolean,
+  seats: readonly Seat[],
+  type: Text.Type,
+  hasRange: boolean,
 ): [left: number, right: number] {
   let [left, right] = [0, 0]
-  for (const { extra: { reverse }, isExact, isLevel, track } of seats) {
+  for (const {
+    extra: { reverse },
+    isExact,
+    isLevel,
+    track,
+  } of seats) {
     const { hidden, labels } = track
     if (!isLevel || !isExact || hidden || !labels[0]) continue
-    const ends = [labels[0], labels.at(-1)!].map(([text]) => Text.width(text, type) / 2)
+    const ends = [labels[0], labels.at(-1)!].map(
+      ([text]) => Text.width(text, type) / 2,
+    )
     // Any label of a range can reach an end, and the plot must not move when it does.
     if (hasRange) ends.fill(widest(Track.keptOf(track), type) / 2)
     if (reverse) ends.reverse()
@@ -61,17 +99,33 @@ function overhang(
 }
 
 /** Returns a height for a chart without one. Names beside the plot need one row each. */
-function natural(seats: readonly Seat[], row: number, width: number, rest: number): number {
+function natural(
+  seats: readonly Seat[],
+  row: number,
+  width: number,
+  rest: number,
+): number {
   const rows = seats.map(({ isLevel, track: { names, scale, slots } }) =>
-    isLevel || !scale.isBand ? 0 : names.size * Math.sqrt(slots.size || 1) * row,
+    isLevel || !scale.isBand
+      ? 0
+      : names.size * Math.sqrt(slots.size || 1) * row,
   )
   const most = Math.max(...rows)
-  return Math.min(most ? Math.max(most, 80) + rest : Math.max(width * 0.6, rest + 160), 4096)
+  return Math.min(
+    most ? Math.max(most, 80) + rest : Math.max(width * 0.6, rest + 160),
+    4096,
+  )
 }
 
 /** Decides the pixels of the two ends of an axis. */
-function setRange({ plot: [x, y, across, down] }: Scene, { extra, isLevel, track }: Seat): void {
-  const { pad = 0, scale: { isBand } } = track
+function setRange(
+  { plot: [x, y, across, down] }: Scene,
+  { extra, isLevel, track }: Seat,
+): void {
+  const {
+    pad = 0,
+    scale: { isBand },
+  } = track
   const { padding = pad, reverse } = extra
   let [first, last] = [padding].flat() as [number, number?]
   last ??= first
@@ -95,19 +149,32 @@ export function frame(scene: Scene, heading: Heading): () => void {
   }
   const sizes = sizesOf(scene)
   const { axis, caption, header, padding: pad, title } = sizes
-  const top = placeHeader(scene, inCase(heading, sizes), pad, header, title, caption)
+  const top = placeHeader(
+    scene,
+    inCase(heading, sizes),
+    pad,
+    header,
+    title,
+    caption,
+  )
   const legend = heading.legend?.(scene)
   const { outside = none } = scene
   const seats = seatsOf(scene)
   const titles = seats.map((seat) => seat.extra.title?.(scene, seat))
-  const labels = seats.map((seat) => (seat.extra.labels ?? plainLabels)(scene, seat))
+  const labels = seats.map((seat) =>
+    (seat.extra.labels ?? plainLabels)(scene, seat),
+  )
   const above = Math.max(top, axis[0] / 2) + outside.top
-  const sides = { ...outside, top: above + Math.max(0, ...titles.map((title) => title?.top ?? 0)) }
+  const sides = {
+    ...outside,
+    top: above + Math.max(0, ...titles.map((title) => title?.top ?? 0)),
+  }
   const edges = { bottom: 0, left: 0, right: 0, top: 0 }
   const take = (isLevel: boolean, width: number) => {
     for (const [i, seat] of seats.entries()) {
       if (seat.isLevel !== isLevel) continue
-      seat.space = seat.extra.size ?? (titles[i]?.space ?? 0) + labels[i]!.space(width)
+      seat.space =
+        seat.extra.size ?? (titles[i]?.space ?? 0) + labels[i]!.space(width)
       seat.offset = edges[seat.side]
       edges[seat.side] += seat.space
     }
@@ -119,13 +186,16 @@ export function frame(scene: Scene, heading: Heading): () => void {
   edges.left = Math.max(edges.left + (scene.room?.left ?? 0), left - pad)
   edges.right = Math.max(edges.right, right, scene.room?.right ?? 0)
   let x = pad + sides.left + edges.left
-  let across = width - (pad + sides.left) - edges.left - (pad + sides.right) - edges.right
+  let across =
+    width - (pad + sides.left) - edges.left - (pad + sides.right) - edges.right
   if (margin) [x, across] = [margin.left, width - margin.left - margin.right]
   // Turned labels can need space past the plot, and their reach depends on its place.
   scene.plot = [x, 0, across, 0]
   for (const seat of seats) if (seat.isLevel) setRange(scene, seat)
   const turned = margin ? [] : labels.map((own) => own.reach?.() ?? [0, 0])
-  const [before, after] = [0, 1].map((i) => Math.max(0, ...turned.map((ends) => ends[i]!)))
+  const [before, after] = [0, 1].map((i) =>
+    Math.max(0, ...turned.map((ends) => ends[i]!)),
+  )
   x += before!
   across = Math.max(across - (before! + after!), 0)
   edges.bottom += scene.hang
@@ -135,10 +205,12 @@ export function frame(scene: Scene, heading: Heading): () => void {
   let y = sides.top + edges.top
   const rest = y + (pad + scene.below) + edges.bottom
   scene.height ??= Math.max(
-    natural(seats, sizes.row, width, rest), outside.least ? top + outside.least : 0,
+    natural(seats, sizes.row, width, rest),
+    outside.least ? top + outside.least : 0,
   )
   let down = Math.max(scene.height - rest, 0)
-  if (margin) [y, down] = [margin.top, scene.height - margin.top - margin.bottom]
+  if (margin)
+    [y, down] = [margin.top, scene.height - margin.top - margin.bottom]
   scene.plot = [x, y, across, down]
   for (const seat of seats) setRange(scene, seat)
   legend?.(top)
@@ -155,22 +227,32 @@ export function frame(scene: Scene, heading: Heading): () => void {
 
 /** Changes the letters of the header, when the theme asks for it. */
 export function inCase(
-  heading: Heading, { caption, title }: Pick<Sizes, 'caption' | 'title'>,
+  heading: Heading,
+  { caption, title }: Pick<Sizes, 'caption' | 'title'>,
 ): Heading {
   const [toTitle, toCaption] = ([title, caption] as readonly Text.Type[]).map(
-    ([, , , , toCase]) => (text?: string) => (text && toCase ? toCase(text) : text),
+    ([, , , , toCase]) =>
+      (text?: string) =>
+        text && toCase ? toCase(text) : text,
   )
   const summary: Heading['summary'] = (scene) => {
     const show = heading.summary?.(scene)
     return show && ((push) => toCaption!(show(push))!)
   }
   return {
-    ...heading, subtitle: toCaption!(heading.subtitle), summary,
+    ...heading,
+    subtitle: toCaption!(heading.subtitle),
+    summary,
     title: toTitle!(heading.title),
   }
 }
 
-const none: Sides & { readonly least?: number } = { bottom: 0, left: 0, right: 0, top: 0 }
+const none: Sides & { readonly least?: number } = {
+  bottom: 0,
+  left: 0,
+  right: 0,
+  top: 0,
+}
 
 export function drawCard({ height, shapes, theme, width }: Scene): void {
   const { edge = 0, radius = 0 } = theme.sizes?.card ?? {}
@@ -181,8 +263,15 @@ export function drawCard({ height, shapes, theme, width }: Scene): void {
 }
 
 /** Draws the gridlines of an axis, and its line at zero. */
-function drawLines(scene: Scene, { isExact, isFirst, isLevel, name, track }: Seat): void {
-  const { plot: [x, y, across, down], shapes, theme } = scene
+function drawLines(
+  scene: Scene,
+  { isExact, isFirst, isLevel, name, track }: Seat,
+): void {
+  const {
+    plot: [x, y, across, down],
+    shapes,
+    theme,
+  } = scene
   const { dash, width = 1 } = theme.sizes?.grid ?? {}
   // A second axis has other values, and its lines would mix with those of the first.
   const { grid = isFirst && !name[1], hidden, labels } = track
@@ -196,15 +285,26 @@ function drawLines(scene: Scene, { isExact, isFirst, isLevel, name, track }: Sea
       : { x1: x, y1: at, x2: x + across, y2: at }
     const dashes = dash && !isZero ? dash.map(Numbers.px).join(' ') : undefined
     const pen = { 'stroke-width': width, 'stroke-dasharray': dashes }
-    shapes.push(['line', { ...line, ...pen, stroke: isZero ? theme.baseline : theme.grid }])
+    shapes.push([
+      'line',
+      { ...line, ...pen, stroke: isZero ? theme.baseline : theme.grid },
+    ])
   }
 }
 
 /** Adds a label. `style` turns it, or moves its anchor. */
 export function writeLabel(
-  scene: Scene, text: string, x: number, y: number, style: Shape[1],
+  scene: Scene,
+  text: string,
+  x: number,
+  y: number,
+  style: Shape[1],
 ): void {
-  const more = { ...style, style: 'font-variant-numeric: tabular-nums', fill: scene.theme.quiet }
+  const more = {
+    ...style,
+    style: 'font-variant-numeric: tabular-nums',
+    fill: scene.theme.quiet,
+  }
   Text.write(scene, text, x, y, sizesOf(scene).axis, more)
 }
 
@@ -213,8 +313,13 @@ export function writeLabel(
  * For another one, it is the left or the right end of the text.
  */
 export function besideOf(scene: Scene, { offset, side }: Seat): number {
-  const { plot: [x, y, across, down] } = scene
-  const { axis: [size], label } = sizesOf(scene)
+  const {
+    plot: [x, y, across, down],
+  } = scene
+  const {
+    axis: [size],
+    label,
+  } = sizesOf(scene)
   const away = offset + label
   if (side === 'bottom') return y + down + away + size * 0.85
   if (side === 'top') return y - away - size * 0.15
@@ -228,20 +333,28 @@ export function besideOf(scene: Scene, { offset, side }: Seat): number {
 const plainLabels: Labels = (scene, seat) => {
   const { isExact, isLevel, side, track } = seat
   const { axis, label, padding: pad, row } = sizesOf(scene)
-  const { hidden, scale: { isBand } } = track
+  const {
+    hidden,
+    scale: { isBand },
+  } = track
   const [size, line] = axis
   const limit = row * rowsMax
   return {
     draw() {
       const { labels } = track
-      const { plot: [, , across], width } = scene
+      const {
+        plot: [, , across],
+        width,
+      } = scene
       const band = Track.bandOf(track)
       const needed = isLevel ? widest(labels, axis) + 4 : line
       const isCrowded = isBand && needed > band
       const isShort = isLevel && isBand && !labels[12]
       let every = 1
       if (isCrowded && !(isShort && band >= 36))
-        every = Math.ceil(Math.max(needed / band, isLevel ? labels.length / 7 : 1))
+        every = Math.ceil(
+          Math.max(needed / band, isLevel ? labels.length / 7 : 1),
+        )
       const right = width - pad
       const beside = besideOf(scene, seat)
       /** The two ends of the last label. */
@@ -254,11 +367,14 @@ const plainLabels: Labels = (scene, seat) => {
         if ((isBand && value % every) || isLost) continue
         const inside = (half: number) => {
           const least = pad + half
-          return isLevel && !isExact ? Numbers.clamp(at, least, Math.max(right - half, least)) : at
+          return isLevel && !isExact
+            ? Numbers.clamp(at, least, Math.max(right - half, least))
+            : at
         }
         let room = isLevel ? across : limit
         if (every < 2 && isShort)
-          room = Math.min(at + band / 2, right) - Math.max(at - band / 2, pad) - 4
+          room =
+            Math.min(at + band / 2, right) - Math.max(at - band / 2, pad) - 4
         else {
           const low = inside(half) - half
           const high = low + half * 2 + (isLevel ? 4 : 0)
@@ -273,7 +389,9 @@ const plainLabels: Labels = (scene, seat) => {
           writeLabel(scene, text, middle, beside, { 'text-anchor': 'middle' })
         } else {
           const anchor = side === 'left' ? 'end' : undefined
-          writeLabel(scene, text, beside, at + size * 0.35, { 'text-anchor': anchor })
+          writeLabel(scene, text, beside, at + size * 0.35, {
+            'text-anchor': anchor,
+          })
         }
       }
     },

@@ -11,9 +11,20 @@ export type Case = {
 
 /** The modules that draw bars on a page. */
 export const base = [
-  'internal/dom', 'internal/entries', 'internal/header', 'internal/layout', 'internal/numbers',
-  'internal/scene', 'internal/text', 'internal/track', 'internal/upright', 'internal/values',
-  'marks/bar', 'mount', 'scales/band', 'theme',
+  'internal/dom',
+  'internal/entries',
+  'internal/header',
+  'internal/layout',
+  'internal/numbers',
+  'internal/scene',
+  'internal/text',
+  'internal/track',
+  'internal/upright',
+  'internal/values',
+  'marks/bar',
+  'mount',
+  'scales/band',
+  'theme',
 ]
 
 export declare namespace bundleOf {
@@ -30,7 +41,8 @@ export declare namespace bundleOf {
 export function bundleOf(options: bundleOf.Options = {}): string {
   const { chart = '', imports = [], parts = ['tooltip', 'keys'] } = options
   const { marks = ["bar({ x: 'month', y: 'revenue' })"] } = options
-  const data = "[{ month: 'Jan', revenue: 41200 }, { month: 'Feb', revenue: 38900 }]"
+  const data =
+    "[{ month: 'Jan', revenue: 41200 }, { month: 'Feb', revenue: 38900 }]"
   const kinds = marks.map((mark) => mark.split('(')[0]!)
   const names = new Set(['mount', ...imports, ...parts, ...kinds])
   const calls = parts.map((part) => `${part}()`).join(', ')
@@ -39,6 +51,11 @@ export function bundleOf(options: bundleOf.Options = {}): string {
     mount(document.body, { ${chart} data: ${data}, marks, parts: [${calls}] })`
 }
 
-const files = import.meta.glob<{ readonly cases: readonly Case[] }>('./sizes/*.ts', { eager: true })
+const files = import.meta.glob<{ readonly cases: readonly Case[] }>(
+  './sizes/*.ts',
+  { eager: true },
+)
 
-export const cases: readonly Case[] = Object.values(files).flatMap((file) => file.cases)
+export const cases: readonly Case[] = Object.values(files).flatMap(
+  (file) => file.cases,
+)

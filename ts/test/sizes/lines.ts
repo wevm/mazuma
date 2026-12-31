@@ -6,7 +6,13 @@ const parts = ['tooltip', 'ruleCursor', 'keys']
 const line = "line({ x: 'month', y: 'revenue' })"
 
 const lines = [
-  'cursor', 'curve', 'internal/ends', 'internal/lines', 'internal/symbol', 'keys', 'marks/line',
+  'cursor',
+  'curve',
+  'internal/ends',
+  'internal/lines',
+  'internal/symbol',
+  'keys',
+  'marks/line',
   'tooltip',
 ]
 const dates = ['internal/dates', 'scales/time']
@@ -20,7 +26,12 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 8_420,
-    code: bundleOf({ chart, imports, marks: ["bar({ x: 'month', y: 'revenue' })", line], parts }),
+    code: bundleOf({
+      chart,
+      imports,
+      marks: ["bar({ x: 'month', y: 'revenue' })", line],
+      parts,
+    }),
     modules: [...dates, ...lines],
     name: 'bars and a line over time with a tooltip and with keys',
   },

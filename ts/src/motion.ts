@@ -48,18 +48,30 @@ const secondsMax = 10
 
 /** Returns whether a scene is a frame of a zoom. A gesture must not wait for a motion. */
 const isFrame = ({ zoom }: Scene) =>
-  !!(zoom as { readonly view?: { readonly player?: object } } | undefined)?.view?.player
+  !!(zoom as { readonly view?: { readonly player?: object } } | undefined)?.view
+    ?.player
 
 /** Returns whether a chart has few enough shapes, and a reader sees it. */
-function canMove(root: Element, scenes: readonly Scene[], turn: Turn | undefined): boolean {
+function canMove(
+  root: Element,
+  scenes: readonly Scene[],
+  turn: Turn | undefined,
+): boolean {
   const { bottom, left, right, top } = root.getBoundingClientRect()
   return (
-    !document.hidden && bottom >= 0 && top < innerHeight && right > left &&
+    !document.hidden &&
+    bottom >= 0 &&
+    top < innerHeight &&
+    right > left &&
     !matchMedia('(prefers-reduced-motion:reduce)').matches &&
     // The numbers of a circle have no straight way, and nothing joins a circle and straight axes.
-    scenes.every((scene) =>
-      (!scene.disc || turn) && !scene.disc === !scenes[0]!.disc &&
-      !isFrame(scene) && !entriesOf(scene)[valuesMax] && !scene.shapes[shapesMax],
+    scenes.every(
+      (scene) =>
+        (!scene.disc || turn) &&
+        !scene.disc === !scenes[0]!.disc &&
+        !isFrame(scene) &&
+        !entriesOf(scene)[valuesMax] &&
+        !scene.shapes[shapesMax],
     )
   )
 }
@@ -68,67 +80,80 @@ function canMove(root: Element, scenes: readonly Scene[], turn: Turn | undefined
  * Moves the marks when the chart appears, and when it has new data. With `explore`, it comes last,
  * because a range of the reader changes each new drawing first.
  */
-export const motion = (options: motion.Options = {}): Part => (stage) => {
-  const { key, onMotion, turn } = options
-  const { destroy, root } = stage
-  let active = -1
-  let isEntry = false
-  let last: { readonly element: Element; readonly scene: Scene } | undefined
-  let seconds = 0
-  let select: typeof stage.select
-  let stop: ReturnType<typeof Player.play>
-  const tell = (isMoving: boolean) => onMotion?.({ isEntry, isMoving })
+export const motion =
+  (options: motion.Options = {}): Part =>
+  (stage) => {
+    const { key, onMotion, turn } = options
+    const { destroy, root } = stage
+    let active = -1
+    let isEntry = false
+    let last: { readonly element: Element; readonly scene: Scene } | undefined
+    let seconds = 0
+    let select: typeof stage.select
+    let stop: ReturnType<typeof Player.play>
+    const tell = (isMoving: boolean) => onMotion?.({ isEntry, isMoving })
 
-  /** Keeps the tooltip on the marks. The first step has the seconds of its way. */
-  const follow = () => {
-    if (stage.follow) stage.follow(seconds)
-    else if (active >= 0) select!(active)
-    seconds = 0
-  }
-  const settle = () => {
-    if (!stop) return
-    stop()
-    stop = undefined
-    stage.draw()
-    tell(false)
-  }
-  stage.destroy = () => {
-    settle()
-    destroy()
-  }
-
-  return () => {
-    // Every part has started now, so this one can stand before the tooltip.
-    if (!select && stage.select) {
-      select = stage.select
-      stage.select = (index, row) => select!((active = index), row)
+    /** Keeps the tooltip on the marks. The first step has the seconds of its way. */
+    const follow = () => {
+      if (stage.follow) stage.follow(seconds)
+      else if (active >= 0) select!(active)
+      seconds = 0
     }
-    const { scene } = stage
-    const { element, scene: before } = last ?? {}
-    if (before === scene) return
-    last = { element: root.lastElementChild!, scene }
-    const isSame = scene.data === before?.data && scene.marks === before.marks
-    // A new width does not start a motion, and it does not end one. A picture from a server is on
-    // the page already, and it does not enter.
-    const isStill = before ? isSame && !(stop && scene.width !== before.width) : stage.isDrawn
-    const name = before ? 'update' : 'enter'
-    const { [name]: own = true } = options
-    const preset = scene.theme.sizes?.motion?.[name] ?? 0.32
-    seconds = Numbers.clamp(own === true ? preset : Number(own), 0, secondsMax)
-    const wasMoving = !!stop
-    const old = stop?.()
-    stop = undefined
-    if (seconds && !isStill && canMove(root, before ? [before, scene] : [scene], turn))
-      stop = Player.play({
-        ...options,
-        follow,
-        next: Player.open(scene, last.element, key, turn),
-        old: old ?? (before && Player.open(before, element!, key, turn)),
-        seconds, settle,
-      })
-    // The new picture can be the one that the last motion showed at this moment.
-    if (!wasMoving && !stop) return
-    isEntry = !before
-    tell(!!stop)
+    const settle = () => {
+      if (!stop) return
+      stop()
+      stop = undefined
+      stage.draw()
+      tell(false)
+    }
+    stage.destroy = () => {
+      settle()
+      destroy()
+    }
+
+    return () => {
+      // Every part has started now, so this one can stand before the tooltip.
+      if (!select && stage.select) {
+        select = stage.select
+        stage.select = (index, row) => select!((active = index), row)
+      }
+      const { scene } = stage
+      const { element, scene: before } = last ?? {}
+      if (before === scene) return
+      last = { element: root.lastElementChild!, scene }
+      const isSame = scene.data === before?.data && scene.marks === before.marks
+      // A new width does not start a motion, and it does not end one. A picture from a server is on
+      // the page already, and it does not enter.
+      const isStill = before
+        ? isSame && !(stop && scene.width !== before.width)
+        : stage.isDrawn
+      const name = before ? 'update' : 'enter'
+      const { [name]: own = true } = options
+      const preset = scene.theme.sizes?.motion?.[name] ?? 0.32
+      seconds = Numbers.clamp(
+        own === true ? preset : Number(own),
+        0,
+        secondsMax,
+      )
+      const wasMoving = !!stop
+      const old = stop?.()
+      stop = undefined
+      if (
+        seconds &&
+        !isStill &&
+        canMove(root, before ? [before, scene] : [scene], turn)
+      )
+        stop = Player.play({
+          ...options,
+          follow,
+          next: Player.open(scene, last.element, key, turn),
+          old: old ?? (before && Player.open(before, element!, key, turn)),
+          seconds,
+          settle,
+        })
+      // The new picture can be the one that the last motion showed at this moment.
+      if (!wasMoving && !stop) return
+      isEntry = !before
+      tell(!!stop)
+    }
   }
-}

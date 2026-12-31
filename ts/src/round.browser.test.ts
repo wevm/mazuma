@@ -1,4 +1,12 @@
-import { type Chart, events, linked, mount, type Pointed, type Stage, styled } from '@wevm/sanguine'
+import {
+  type Chart,
+  events,
+  linked,
+  mount,
+  type Pointed,
+  type Stage,
+  styled,
+} from '@wevm/sanguine'
 import { fromJson } from '@wevm/sanguine/json'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
@@ -9,9 +17,16 @@ import * as Recordings from '../test/browser/recordings.js'
 import { fees, modules, people } from '../test/examples.js'
 
 /** Shows a chart file at rest, and returns the part that reads it. */
-function show(file: object, options: events.Options = {}, host: HTMLElement = Reader.addElement()) {
+function show(
+  file: object,
+  options: events.Options = {},
+  host: HTMLElement = Reader.addElement(),
+) {
   const reader = events(options)
-  const chart: Chart = fromJson({ ...file, theme: { motion: { enter_s: 0, update_s: 0 } } })
+  const chart: Chart = fromJson({
+    ...file,
+    theme: { motion: { enter_s: 0, update_s: 0 } },
+  })
   if (chart.width) host.style.width = `${chart.width}px`
   let stage!: Stage
   const spy = (own: Stage) => {
@@ -28,7 +43,9 @@ const click = (x: number, y: number) => commands.clickAt(root, x, y)
 const panel = () => Reader.find<HTMLElement>('main>div>div')
 const words = () => (panel().style.opacity === '1' ? panel().textContent : '')
 const texts = () =>
-  [...document.querySelectorAll('main>div>svg:last-child>text')].map((own) => own.textContent)
+  [...document.querySelectorAll('main>div>svg:last-child>text')].map(
+    (own) => own.textContent,
+  )
 
 test('a panel shows the value and the share of a slice', async () => {
   show(fees)
@@ -39,7 +56,10 @@ test('a panel shows the value and the share of a slice', async () => {
 test('a panel shows the sum of a stack at an angle', async () => {
   show({
     coordinates: { type: 'polar' },
-    data: [{ day: 'Mon', a: 1.5, b: 2 }, { day: 'Tue', a: 3, b: 4 }],
+    data: [
+      { day: 'Mon', a: 1.5, b: 2 },
+      { day: 'Tue', a: 3, b: 4 },
+    ],
     marks: [{ stack: true, type: 'bar', x: 'day', y: ['a', 'b'] }],
   })
   await userEvent.tab()
@@ -50,12 +70,16 @@ test('the label of the active part keeps its font', async () => {
   const { select } = show(Charts.read('sunburst'))
   select(0)
   const layer = 'main>div>svg:not(:last-child)'
-  await expect.poll(() => document.querySelectorAll(`${layer} text`).length).toBe(1)
+  await expect
+    .poll(() => document.querySelectorAll(`${layer} text`).length)
+    .toBe(1)
   const copy = Reader.find(`${layer} text`)
-  const label = [...document.querySelectorAll('main>div>svg:last-child>text')].find(
-    (own) => own.textContent === copy.textContent,
+  const label = [
+    ...document.querySelectorAll('main>div>svg:last-child>text'),
+  ].find((own) => own.textContent === copy.textContent)
+  expect(getComputedStyle(copy).fontFamily).toBe(
+    getComputedStyle(label!).fontFamily,
   )
-  expect(getComputedStyle(copy).fontFamily).toBe(getComputedStyle(label!).fontFamily)
 })
 
 test('Enter opens a branch, and Backspace goes back to the one above', async () => {
@@ -75,16 +99,26 @@ test('a slice, a ring, a corner of a radar, and a dot answer alone', async () =>
   await point(0.7)
   await expect.poll(() => pie.active()?.title).toBe('Card')
   // The hole of the ring and the corner of the card belong to no slice.
-  for (const [x, y] of [[0.5, 0.55], [0.02, 0.98]] as const) {
+  for (const [x, y] of [
+    [0.5, 0.55],
+    [0.02, 0.98],
+  ] as const) {
     await point(x, y)
     await expect.poll(pie.active).toBeUndefined()
   }
   document.body.replaceChildren()
 
-  const data = [{ a: 9, day: 'Mon' }, { a: 5, day: 'Tue' }, { a: 7, day: 'Wed' }]
+  const data = [
+    { a: 9, day: 'Mon' },
+    { a: 5, day: 'Tue' },
+    { a: 7, day: 'Wed' },
+  ]
   const coordinates = { type: 'polar' }
   const files = [
-    { coordinates: { ...coordinates, angle: 'y' }, marks: [{ type: 'bar', x: 'day', y: 'a' }] },
+    {
+      coordinates: { ...coordinates, angle: 'y' },
+      marks: [{ type: 'bar', x: 'day', y: 'a' }],
+    },
     { coordinates, marks: [{ type: 'bar', x: 'day', y: 'a' }] },
     { coordinates, marks: [{ type: 'line', x: 'day', y: 'a' }] },
   ]
@@ -117,13 +151,19 @@ test('a click on a slice names its mark, and the hole of the ring has none', asy
 
 test('a name in the legend makes the other slices pale', async () => {
   // The labels of the slices would take the place of the names.
-  const file = { ...fees, legend: { focus: true }, marks: [{ ...fees.marks[0], label: false }] }
+  const file = {
+    ...fees,
+    legend: { focus: true },
+    marks: [{ ...fees.marks[0], label: false }],
+  }
   show(file)
   const opacities = () =>
-    [...document.querySelectorAll<SVGElement>('main>div>svg:last-child>path')].map(
-      ({ style }) => style.opacity,
-    )
-  await expect.poll(() => document.querySelectorAll('main button').length).toBe(3)
+    [
+      ...document.querySelectorAll<SVGElement>('main>div>svg:last-child>path'),
+    ].map(({ style }) => style.opacity)
+  await expect
+    .poll(() => document.querySelectorAll('main button').length)
+    .toBe(3)
   Reader.find<HTMLButtonElement>('main button:nth-child(2)').click()
   await expect.poll(opacities).toEqual(['0.32', '', '0.32'])
 })
@@ -133,13 +173,18 @@ test('a ring and bars of one group share their row', async () => {
     const chart = fromJson({ ...file, theme: { motion: { enter_s: 0 } } })
     const reader = events()
     const view = mount(Reader.addElement(), {
-      ...chart, parts: [...chart.parts!, reader, linked('fees')],
+      ...chart,
+      parts: [...chart.parts!, reader, linked('fees')],
     })
     Reader.onClose(view.destroy)
     return reader
   }
   const ring = make({ ...fees, height: 200 })
-  const bars = make({ ...fees, height: 200, marks: [{ type: 'bar', x: 'way', y: 'fees' }] })
+  const bars = make({
+    ...fees,
+    height: 200,
+    marks: [{ type: 'bar', x: 'way', y: 'fees' }],
+  })
   ring.select(1)
   expect(bars.active()?.title).toBe('Bank')
   bars.select(2)
@@ -148,7 +193,11 @@ test('a ring and bars of one group share their row', async () => {
 
 test('a click opens the branch that Recharts opens', async () => {
   const { chart, recorded } = Recordings.read('TreeMap__NestedTreemap')
-  const marks = chart.marks.map((mark) => ({ ...mark, drill: true, label: true }))
+  const marks = chart.marks.map((mark) => ({
+    ...mark,
+    drill: true,
+    label: true,
+  }))
   // The names above the marks take 24 pixels.
   const height = recorded.height + 24
   for (const own of recorded.clicks ?? []) {
@@ -169,7 +218,9 @@ test('a click fades the other rings, and a second click ends this', async () => 
   const paint = (): Chart => ({
     ...chart,
     marks: chart.marks.map((mark) =>
-      styled(mark, ({ datum }) => ({ opacity: focus && focus !== datum?.['label'] ? 0.2 : 1 })),
+      styled(mark, ({ datum }) => ({
+        opacity: focus && focus !== datum?.['label'] ? 0.2 : 1,
+      })),
     ),
   })
   const reader = events({
@@ -186,12 +237,16 @@ test('a click fades the other rings, and a second click ends this', async () => 
   /** Returns the opacity in the color of each ring. */
   const opacities = () =>
     // A pale ring lies behind each of them.
-    [...document.querySelectorAll('main>div>svg:last-child>path')].slice(-6).map((ring) =>
-      Number(/, (0\.\d+)\)$/.exec(getComputedStyle(ring).fill)?.[1] ?? 1),
-    )
+    [...document.querySelectorAll('main>div>svg:last-child>path')]
+      .slice(-6)
+      .map((ring) =>
+        Number(/, (0\.\d+)\)$/.exec(getComputedStyle(ring).fill)?.[1] ?? 1),
+      )
   for (const own of recorded.clicks ?? []) {
     // Recharts ignores a click on the pale part of a ring.
-    const wanted = own.shapes.filter((shape) => shape.of.startsWith('sector radial-bar-sector'))
+    const wanted = own.shapes.filter((shape) =>
+      shape.of.startsWith('sector radial-bar-sector'),
+    )
     const expected = wanted.map((shape) => shape.opacity ?? 1)
     if (!expected.includes(0.2)) continue
     await click(own.x / recorded.width, own.y / recorded.height)
@@ -212,7 +267,9 @@ test('a chart in a closed shadow tree answers as in Recharts', async () => {
     await commands.mouse('main>div', [['move', x, y]])
     const [title, value] = tooltip.split(' : ')
     const wanted = tooltip ? [title, Number(value)] : [undefined, undefined]
-    await expect.poll(() => [active()?.title, active()?.items[0]?.value]).toEqual(wanted)
+    await expect
+      .poll(() => [active()?.title, active()?.items[0]?.value])
+      .toEqual(wanted)
     // A press inside the tree is no press beside the chart.
     await commands.mouse('main>div', [['down'], ['up']])
     await Reader.wait(20)

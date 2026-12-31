@@ -6,7 +6,14 @@ import type * as Sanguine from '../chart.js'
 import { hydrate } from '../hydrate.js'
 import { layout } from '../layout.js'
 import type { mount } from '../mount.js'
-import { areSame, type Children, isSame, live, marksOf, read } from './children.js'
+import {
+  areSame,
+  type Children,
+  isSame,
+  live,
+  marksOf,
+  read,
+} from './children.js'
 import { Context, type State, useDrawing } from './context.js'
 
 export declare namespace Chart {
@@ -39,7 +46,12 @@ function open(props: Chart.Props, last: Drawing | null): Drawing {
   const turn = (last?.turn ?? 0) + (isKept ? 0 : 1)
   if (last && isSame(source, last.source)) return { ...last, ...found, turn }
   const marks = [...(own.marks ?? chart?.marks ?? []), ...marksOf(found.marks)]
-  return { ...found, chart: { data: [], ...chart, ...own, marks }, source, turn }
+  return {
+    ...found,
+    chart: { data: [], ...chart, ...own, marks },
+    source,
+    turn,
+  }
 }
 
 /** Draws a chart in a `div`, and follows its width. The marks lie in the order of the children. */
@@ -72,21 +84,30 @@ export function Chart(props: Chart.Props): React.ReactElement {
   }, [chart])
 
   return (
-    <div className={className} id={id} style={{ position: 'relative', ...style }}>
+    <div
+      className={className}
+      id={id}
+      style={{ position: 'relative', ...style }}
+    >
       <div
         // The chart takes over the picture of a server.
         dangerouslySetInnerHTML={{ __html: picture(chart) }}
         ref={host}
         suppressHydrationWarning
       />
-      {layers[0] && <Layers chart={chart} show={show}>{layers}</Layers>}
+      {layers[0] && (
+        <Layers chart={chart} show={show}>
+          {layers}
+        </Layers>
+      )}
     </div>
   )
 }
 
 /** Tells the elements on top about each drawing, and about the active position. */
 function follow(
-  stage: Sanguine.Stage, show: React.RefObject<((state: State) => void) | undefined>,
+  stage: Sanguine.Stage,
+  show: React.RefObject<((state: State) => void) | undefined>,
 ): () => void {
   const { follow, select } = stage
   let index = -1
@@ -114,7 +135,10 @@ function Layers(props: {
   readonly show: React.RefObject<((state: State) => void) | undefined>
 }): React.ReactElement {
   const { chart, children, show } = props
-  const [state, setState] = React.useState<State>(() => ({ index: -1, scene: layout(chart) }))
+  const [state, setState] = React.useState<State>(() => ({
+    index: -1,
+    scene: layout(chart),
+  }))
   useDrawing(() => {
     show.current = setState
   }, [show])

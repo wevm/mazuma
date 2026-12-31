@@ -21,14 +21,16 @@ export declare namespace sunburstLabel {
 export const sunburstLabel =
   ({ dx = 0, dy = 0, text }: sunburstLabel.Options = {}): SunburstLabel =>
   (scene, part, slice, shade, { format }) => {
-    const words = text ? Round.linesOf(scene, part, '', { format }, text)[0]!.text : part.name
+    const words = text
+      ? Round.linesOf(scene, part, '', { format }, text)[0]!.text
+      : part.name
     if (!words) return
     const type = typeOf(scene)
     const [size, line] = type
     const middle = Circle.middleOf(slice)
     // Level words are the easiest to read. A long name follows its ring, or its radius.
-    const turn = [0, Circle.upright(90 - middle), Circle.upright(-middle)].find((turn) =>
-      Circle.holds(slice, Text.width(words, type), line, turn),
+    const turn = [0, Circle.upright(90 - middle), Circle.upright(-middle)].find(
+      (turn) => Circle.holds(slice, Text.width(words, type), line, turn),
     )
     if (turn === undefined) return
     const [left, top] = Circle.heartOf(slice)

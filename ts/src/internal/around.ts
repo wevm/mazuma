@@ -14,8 +14,13 @@ export function answer(scene: Scene): void {
   const base = sources[0]![0]
   const aim = isSingle ? 'shape' : base === wheel!.angle ? 'angle' : 'radius'
   const round: Round = {
-    aim, center, hasRule: aim === 'angle' && !bars, hasVeil: !!bars, isChain: true,
-    isShared: !isSingle, stops: [],
+    aim,
+    center,
+    hasRule: aim === 'angle' && !bars,
+    hasVeil: !!bars,
+    isChain: true,
+    isShared: !isSingle,
+    stops: [],
   }
   scene.round = round
   runLate(scene, () => {
@@ -27,9 +32,17 @@ export function answer(scene: Scene): void {
         groups.set(key, [...(groups.get(key) ?? []), value])
       }
     const stops = [...groups.values()].map((group): Stop => {
-      const [{ entry: { at, box }, format, stack }] = group as [Value]
-      const isStack = !!group[1] && !!stack && group.every((own) => own.stack === stack)
-      const sum = () => group.reduce((sum, { entry: { value } }) => sum + value, 0)
+      const [
+        {
+          entry: { at, box },
+          format,
+          stack,
+        },
+      ] = group as [Value]
+      const isStack =
+        !!group[1] && !!stack && group.every((own) => own.stack === stack)
+      const sum = () =>
+        group.reduce((sum, { entry: { value } }) => sum + value, 0)
       const read = () => ({
         readings: group.map((own) => own.read()),
         title: base.scale.name(base, at),
@@ -54,41 +67,80 @@ type Value = {
 
 /** Returns the values of a mark. They share their decimals. */
 function valuesOf(scene: Scene, source: Source): readonly Value[] {
-  const [base, { format: usual, scale, share }, entries, , , data = scene.data, every = entries] =
-    source
+  const [
+    base,
+    { format: usual, scale, share },
+    entries,
+    ,
+    ,
+    data = scene.data,
+    every = entries,
+  ] = source
   // The labels of a stack in percent are shares, and a reader sees the values of the data.
-  const format = scene.disc!.formats.get(source) ?? (share || scale.unit ? undefined : usual)
+  const format =
+    scene.disc!.formats.get(source) ?? (share || scale.unit ? undefined : usual)
   const names = [...base.slots.keys()]
   let places: number | undefined
   return entries.map((entry) => {
-    const { box, dot, from, isRange, row, series, shape = dot, slot, stack, to, value } = entry
+    const {
+      box,
+      dot,
+      from,
+      isRange,
+      row,
+      series,
+      shape = dot,
+      slot,
+      stack,
+      to,
+      value,
+    } = entry
     const read = () => {
-      places ??= every.reduce((most, { value }) => Math.max(most, placesOf(value || 0)), 0)
+      places ??= every.reduce(
+        (most, { value }) => Math.max(most, placesOf(value || 0)),
+        0,
+      )
       const write = (value: number) => (format ?? Numbers.fixed)(value, places!)
       return {
-        line: shape ? undefined : 0, row: data.indexOf(row), series, shape,
+        line: shape ? undefined : 0,
+        row: data.indexOf(row),
+        series,
+        shape,
         text: isRange ? `${write(from)} to ${write(to)}` : write(value),
-        value: isRange ? to : value, x: box![0], y: box![1],
+        value: isRange ? to : value,
+        x: box![0],
+        y: box![1],
       }
     }
     return {
-      entry, format: format ?? Numbers.plain, read,
-      stack: isRange ? undefined : stack ?? names[slot!],
+      entry,
+      format: format ?? Numbers.plain,
+      read,
+      stack: isRange ? undefined : (stack ?? names[slot!]),
     }
   })
 }
 
 /** Returns the position with the nearest angle, or with the nearest radius. */
 function find({ positions, scene }: Stage, x: number, y: number): number {
-  const { aim, center: [left, top], stops } = scene.round!
-  const seen = ([x, y]: Point) => [x - left, y - top, Math.hypot(x - left, y - top) || 1] as const
+  const {
+    aim,
+    center: [left, top],
+    stops,
+  } = scene.round!
+  const seen = ([x, y]: Point) =>
+    [x - left, y - top, Math.hypot(x - left, y - top) || 1] as const
   const [dx, dy, size] = seen([x, y])
   const far = (stop: { readonly x: number; readonly y: number }) => {
     const [sx, sy, length] = seen([stop.x, stop.y])
     if (aim === 'shape') return Math.hypot(sx - dx, sy - dy)
     // The angle with the largest cosine is the nearest one.
-    return aim === 'radius' ? Math.abs(length - size) : -(dx * sx + dy * sy) / length
+    return aim === 'radius'
+      ? Math.abs(length - size)
+      : -(dx * sx + dy * sy) / length
   }
-  const near = stops.reduce((near, stop) => (far(stop) < far(near) ? stop : near))
+  const near = stops.reduce((near, stop) =>
+    far(stop) < far(near) ? stop : near,
+  )
   return positions.indexOf(near.at)
 }

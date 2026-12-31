@@ -10,21 +10,30 @@ import { number } from './number.js'
  */
 export function template(pattern: string): (words: Words) => string {
   const share = number(',.0%')
-  const parts = pattern.split(/\{([^}]*)\}/).map((part, i): ((words: Words) => string) => {
-    if (i % 2 === 0) return () => part
-    const [key = '', ...rest] = part.split(':')
-    const own = rest[0] === undefined ? undefined : number(rest.join(':'))
-    return (words) => {
-      const { category, format, name, places, row, value } = words
-      if (key === 'category') return category
-      if (key === 'name') return name
-      const cell = key === 'value' ? value : key === 'percent' ? shareOf(words) : row[key]
-      if (typeof cell !== 'number') return `${cell ?? ''}`
-      if (Number.isNaN(cell)) return ''
-      if (own) return own(cell)
-      return key === 'percent' ? share(cell) : format(cell, key === 'value' ? places : undefined)
-    }
-  })
+  const parts = pattern
+    .split(/\{([^}]*)\}/)
+    .map((part, i): ((words: Words) => string) => {
+      if (i % 2 === 0) return () => part
+      const [key = '', ...rest] = part.split(':')
+      const own = rest[0] === undefined ? undefined : number(rest.join(':'))
+      return (words) => {
+        const { category, format, name, places, row, value } = words
+        if (key === 'category') return category
+        if (key === 'name') return name
+        const cell =
+          key === 'value'
+            ? value
+            : key === 'percent'
+              ? shareOf(words)
+              : row[key]
+        if (typeof cell !== 'number') return `${cell ?? ''}`
+        if (Number.isNaN(cell)) return ''
+        if (own) return own(cell)
+        return key === 'percent'
+          ? share(cell)
+          : format(cell, key === 'value' ? places : undefined)
+      }
+    })
   return (words) => parts.map((part) => part(words)).join('')
 }
 
@@ -42,12 +51,25 @@ function sharesOf({ sources }: Scene): ReadonlyMap<Entry, number> {
     const names = [...base.slots.keys()]
     const axis = sources.findIndex(([own]) => own === base)
     for (const entry of entries) {
-      const { at, field, isRange, series, slot, stack = names[slot!], value } = entry
+      const {
+        at,
+        field,
+        isRange,
+        series,
+        slot,
+        stack = names[slot!],
+        value,
+      } = entry
       if (isRange) continue
       const key = `${axis} ${at} ${stack ?? `${mark} ${field} ${series}`}`
       totals.set(key, (totals.get(key) ?? 0) + Math.abs(value))
       keys.set(entry, key)
     }
   }
-  return new Map([...keys].map(([entry, key]) => [entry, entry.value / (totals.get(key) || 1)]))
+  return new Map(
+    [...keys].map(([entry, key]) => [
+      entry,
+      entry.value / (totals.get(key) || 1),
+    ]),
+  )
 }

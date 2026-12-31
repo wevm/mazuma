@@ -1,5 +1,12 @@
 /** @module The place and the paint of the words beside a mark. */
-import { add, beside, haloOf, riseOf, type Side, typeOf } from './internal/beside.js'
+import {
+  add,
+  beside,
+  haloOf,
+  riseOf,
+  type Side,
+  typeOf,
+} from './internal/beside.js'
 import { extentOf, optionalOf } from './internal/extent.js'
 import { inkOf } from './internal/ink.js'
 import { veil } from './internal/paint.js'
@@ -24,8 +31,11 @@ export declare namespace place {
     readonly maxWidth?: number | undefined
     /** A side of the mark, or pixels from its top left corner. */
     readonly position?:
-      | Edge | `inside_${Edge | `${'bottom' | 'top'}_${'left' | 'right'}`}` | 'center'
-      | readonly [x: number, y: number] | undefined
+      | Edge
+      | `inside_${Edge | `${'bottom' | 'top'}_${'left' | 'right'}`}`
+      | 'center'
+      | readonly [x: number, y: number]
+      | undefined
     /** Degrees, clockwise. */
     readonly rotate?: number | undefined
   }
@@ -35,7 +45,15 @@ export declare namespace place {
 export const place = (options: place.Options = {}): Place => ({
   isFixed: options.position !== undefined,
   write(scene, text, preset, box, entry) {
-    const { anchor = 'start', background, dx = 0, dy = 0, maxWidth, position, rotate } = options
+    const {
+      anchor = 'start',
+      background,
+      dx = 0,
+      dy = 0,
+      maxWidth,
+      position,
+      rotate,
+    } = options
     const type = typeOf(scene)
     const spot = (() => {
       if (!position) return preset
@@ -45,23 +63,34 @@ export const place = (options: place.Options = {}): Place => ({
         return { anchor, isInside, x: box[0] + x, y: box[1] + y }
       }
       const has = (side: place.Edge) => Number(position.includes(side))
-      const side: Side = [has('right') - has('left'), has('bottom') - has('top')]
+      const side: Side = [
+        has('right') - has('left'),
+        has('bottom') - has('top'),
+      ]
       return beside(box, side, type, position.startsWith('inside'))
     })()
     const isBoxed = background !== undefined
     const isBare = isBoxed || !spot.isInside
-    const ink = isBare || !entry
-      ? undefined
-      : entry.slot === undefined ? entry.ink : inkOf(scene, entry.series)
+    const ink =
+      isBare || !entry
+        ? undefined
+        : entry.slot === undefined
+          ? entry.ink
+          : inkOf(scene, entry.series)
     const lines = maxWidth ? Text.wrap(text, type, maxWidth) : [text]
     return lines.map((line, i) => {
       const x = spot.x + dx
       const y = spot.y + (dy + (i - (lines.length - 1) / 2) * type[1])
-      const shape = add(scene, line, { ...spot, x, y }, {
-        transform: rotate ? Text.turn(rotate, x, y) : undefined,
-        ...(isBoxed || ink ? {} : haloOf(scene)),
-        fill: options.fill ?? ink ?? scene.theme.label,
-      })
+      const shape = add(
+        scene,
+        line,
+        { ...spot, x, y },
+        {
+          transform: rotate ? Text.turn(rotate, x, y) : undefined,
+          ...(isBoxed || ink ? {} : haloOf(scene)),
+          fill: options.fill ?? ink ?? scene.theme.label,
+        },
+      )
       if (isBoxed) addBox(scene, shape, background)
       return shape
     })
@@ -76,7 +105,9 @@ function addBox(scene: Scene, text: Shape, opacity: number): void {
     scene.boxes = new Map()
     runLate(scene, () => {
       const { boxes, texts } = scene
-      const all = texts.flatMap((own) => (boxes!.has(own) ? [boxOf(scene, own), own] : [own]))
+      const all = texts.flatMap((own) =>
+        boxes!.has(own) ? [boxOf(scene, own), own] : [own],
+      )
       texts.splice(0, texts.length, ...all)
     })
   }
@@ -88,7 +119,10 @@ function boxOf(scene: Scene, text: Shape): Shape {
   const type = typeOf(scene)
   const { left, low } = extentOf(text, type)
   const [x, y] = [left - 4, low - riseOf(type) - 4]
-  const [width, height] = [Text.width(words as string, type) + 8, riseOf(type) + 8]
+  const [width, height] = [
+    Text.width(words as string, type) + 8,
+    riseOf(type) + 8,
+  ]
   const fill = veil(scene.theme.background, scene.boxes!.get(text)!)
   return ['rect', { x, y, width, height, rx: 3, transform, fill }]
 }

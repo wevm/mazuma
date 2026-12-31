@@ -55,9 +55,13 @@ type Example = {
   readonly motion: Motion
 }
 
-const mix = (from: number, to: number, share: number) => from + (to - from) * share
+const mix = (from: number, to: number, share: number) =>
+  from + (to - from) * share
 
-const files = import.meta.glob<Recording>('./motion/*.json', { eager: true, import: 'default' })
+const files = import.meta.glob<Recording>('./motion/*.json', {
+  eager: true,
+  import: 'default',
+})
 
 export const recordings = Object.values(files)
 
@@ -89,10 +93,22 @@ function toRadar(recorded: Convert.Chart): Record<string, unknown> {
   const own = { ...recorded, data: [data], plot } as unknown as Round.Recorded
   return {
     ...Round.frame(own),
-    axes: { x: { hidden: true }, y: { domain: [0, 150], grid: false, hidden: true } },
+    axes: {
+      x: { hidden: true },
+      y: { domain: [0, 150], grid: false, hidden: true },
+    },
     coordinates: Round.polar(own),
     data,
-    marks: [{ line: false, points: false, type: 'area', x: 'subject', y1: 'from', y2: 'to' }],
+    marks: [
+      {
+        line: false,
+        points: false,
+        type: 'area',
+        x: 'subject',
+        y1: 'from',
+        y2: 'to',
+      },
+    ],
   }
 }
 
@@ -110,7 +126,13 @@ const grow =
   }
 
 /** A bar that arrives grows at its place, and one that leaves closes there. */
-function growBar({ from, isEntry, plot, progress, to }: Moment): Moved | undefined {
+function growBar({
+  from,
+  isEntry,
+  plot,
+  progress,
+  to,
+}: Moment): Moved | undefined {
   if (isEntry || (from && to)) return undefined
   const bar = (to ?? from)!
   const height = bar.height * (to ? progress : 1 - progress)
@@ -132,7 +154,8 @@ const fade = ({ from, progress, to }: Dot) => [
 ]
 
 function stagger({ count, from, index, progress, to }: Dot) {
-  const share = (delay: number) => Math.max(0, Math.min(1, (progress - delay) / (1 - delay)))
+  const share = (delay: number) =>
+    Math.max(0, Math.min(1, (progress - delay) / (1 - delay)))
   const back = (count - 1 - index) / count
   return [
     ...(from ? [{ ...from, opacity: 1 - share(back) }] : []),
@@ -142,16 +165,28 @@ function stagger({ count, from, index, progress, to }: Dot) {
 
 const pop = ({ from, progress, to }: Dot) => [
   ...(from
-    ? [{ ...from, diameter: from.diameter * (1 - progress), opacity: 1 - progress }]
+    ? [
+        {
+          ...from,
+          diameter: from.diameter * (1 - progress),
+          opacity: 1 - progress,
+        },
+      ]
     : []),
-  ...(to ? [{ ...to, diameter: to.diameter * progress, opacity: progress }] : []),
+  ...(to
+    ? [{ ...to, diameter: to.diameter * progress, opacity: progress }]
+    : []),
 ]
 
 const move = (motion: unknown) => (marks: Marks) => {
   for (const mark of marks) mark['motion'] = motion
 }
 
-const ease = (seconds: number): Motion => ({ curve: 'ease', enter: seconds, update: seconds })
+const ease = (seconds: number): Motion => ({
+  curve: 'ease',
+  enter: seconds,
+  update: seconds,
+})
 
 /** Scatter charts have no names, so Recharts pairs their dots in the order of the data. */
 const scatter: Motion = { ...ease(1.5), curve: 'linear', key: () => '' }
@@ -166,8 +201,14 @@ export const examples: Readonly<Record<string, Example>> = {
     dress: move(grow(({ plot }, [x]) => [x, plot.y])),
     motion: ease(1.6),
   },
-  BarChart__AnimatedBarTimeSeriesExample: { dress: move(growBar), motion: ease(1.2) },
-  'BarChart__AnimatedBarTimeSeriesExample.swipe': { dress: move(swipe), motion: ease(1.2) },
+  BarChart__AnimatedBarTimeSeriesExample: {
+    dress: move(growBar),
+    motion: ease(1.2),
+  },
+  'BarChart__AnimatedBarTimeSeriesExample.swipe': {
+    dress: move(swipe),
+    motion: ease(1.2),
+  },
   BarChart__AnimatedBarWidthExample: { motion: ease(0.4) },
   BarChart__ScrollAnimateBarChart: { motion: ease(0.4) },
   LineChart__AnimatedTimeSeriesExample: { motion: ease(0.8) },
@@ -187,11 +228,16 @@ export const examples: Readonly<Record<string, Example>> = {
   },
   ScatterChart__CustomAnimation: { dress: move(fade), motion: scatter },
   'ScatterChart__CustomAnimation.pop': { dress: move(pop), motion: scatter },
-  'ScatterChart__CustomAnimation.staggered': { dress: move(stagger), motion: scatter },
+  'ScatterChart__CustomAnimation.staggered': {
+    dress: move(stagger),
+    motion: scatter,
+  },
 }
 
 /** Uses the place of the page as the time, as the example with a scrolling page does. */
-export function fromScroll(finish: number): NonNullable<motion.Options['clock']> {
+export function fromScroll(
+  finish: number,
+): NonNullable<motion.Options['clock']> {
   return (show) => {
     // The time of Recharts starts with the first event, and not at the top of the page.
     let first: number | undefined
@@ -225,7 +271,8 @@ export function drive() {
         step?.(start + time)
       }
     },
-    stop: () => Object.assign(window, { cancelAnimationFrame, requestAnimationFrame }),
+    stop: () =>
+      Object.assign(window, { cancelAnimationFrame, requestAnimationFrame }),
   }
 }
 
@@ -241,7 +288,10 @@ function isFlat(outline: Outline.Outline): boolean {
 }
 
 /** Leaves out the shapes that lie past the ends of the plot. The page cuts them there. */
-export function cut(shapes: readonly Found[], { width, x }: Convert.Chart['plot']) {
+export function cut(
+  shapes: readonly Found[],
+  { width, x }: Convert.Chart['plot'],
+) {
   return shapes.filter(({ outline }) => {
     const all = outline.map(([left]) => left)
     return Math.max(...all) > x && Math.min(...all) < x + width
@@ -252,30 +302,41 @@ export function cut(shapes: readonly Found[], { width, x }: Convert.Chart['plot'
 export const wanted = (shapes: readonly Shape[]): readonly Found[] =>
   shapes.flatMap(({ at, d, kind, opacity = 1, rect }) => {
     if (opacity < 0.02 || kind === 'point') return []
-    const outline = rect ? Outline.rectangle(rect) : at ? Outline.circle(at) : Outline.read(d!)
+    const outline = rect
+      ? Outline.rectangle(rect)
+      : at
+        ? Outline.circle(at)
+        : Outline.read(d!)
     const isLine = kind === 'edge' || kind === 'line'
     return !isLine && isFlat(outline) ? [] : [{ opacity, outline }]
   })
 
 /** Returns the marks of a picture. The first rectangle is the card. */
 export function found(svg: Element): readonly Found[] {
-  return [...svg.querySelectorAll('circle,path,rect')].slice(1).flatMap((element) => {
-    if (element.closest('clipPath,defs')) return []
-    let opacity = 1
-    for (let own: Element | null = element; own && own !== svg; own = own.parentElement)
-      opacity *= Number(own.getAttribute('opacity') ?? 1)
-    if (opacity < 0.02) return []
-    const read = (...names: readonly string[]) =>
-      names.map((name) => Number(element.getAttribute(name)))
-    const outline =
-      element.tagName === 'circle'
-        ? Outline.circle(read('cx', 'cy', 'r'))
-        : element.tagName === 'rect'
-          ? Outline.rectangle(read('x', 'y', 'width', 'height'))
-          : Outline.read(element.getAttribute('d')!)
-    const isLine = element.tagName === 'path' && !element.getAttribute('d')!.endsWith('Z')
-    return !isLine && isFlat(outline) ? [] : [{ opacity, outline }]
-  })
+  return [...svg.querySelectorAll('circle,path,rect')]
+    .slice(1)
+    .flatMap((element) => {
+      if (element.closest('clipPath,defs')) return []
+      let opacity = 1
+      for (
+        let own: Element | null = element;
+        own && own !== svg;
+        own = own.parentElement
+      )
+        opacity *= Number(own.getAttribute('opacity') ?? 1)
+      if (opacity < 0.02) return []
+      const read = (...names: readonly string[]) =>
+        names.map((name) => Number(element.getAttribute(name)))
+      const outline =
+        element.tagName === 'circle'
+          ? Outline.circle(read('cx', 'cy', 'r'))
+          : element.tagName === 'rect'
+            ? Outline.rectangle(read('x', 'y', 'width', 'height'))
+            : Outline.read(element.getAttribute('d')!)
+      const isLine =
+        element.tagName === 'path' && !element.getAttribute('d')!.endsWith('Z')
+      return !isLine && isFlat(outline) ? [] : [{ opacity, outline }]
+    })
 }
 
 /** Pairs the shapes of two pictures. It returns the distance and the opacity that remain. */
@@ -285,7 +346,10 @@ export function compare(all: readonly Found[], others: readonly Found[]) {
     const far = free.map((other) => Outline.distance(outline, other.outline))
     const least = Math.min(...far)
     const [other] = free.splice(far.indexOf(least), 1)
-    return { distance: least, opacity: Math.abs(opacity - (other?.opacity ?? 0)) }
+    return {
+      distance: least,
+      opacity: Math.abs(opacity - (other?.opacity ?? 0)),
+    }
   })
   return { extra: free.length, pairs }
 }

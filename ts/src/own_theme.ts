@@ -26,15 +26,19 @@ export declare namespace theme {
   }
   type Kind = keyof typeof texts
   type Options = Omit<Sizes, Kind> & {
-    readonly colors?: {
-      readonly background?: Color | undefined
-      readonly baseline?: Color | undefined
-      readonly grid?: Color | undefined
-      readonly label?: Color | undefined
-      readonly quiet?: Color | undefined
-      readonly series?: readonly Color[] | undefined
-    } | undefined
-    readonly fonts?: { readonly [name in 'number' | 'text' | 'title']?: Font | undefined }
+    readonly colors?:
+      | {
+          readonly background?: Color | undefined
+          readonly baseline?: Color | undefined
+          readonly grid?: Color | undefined
+          readonly label?: Color | undefined
+          readonly quiet?: Color | undefined
+          readonly series?: readonly Color[] | undefined
+        }
+      | undefined
+    readonly fonts?: {
+      readonly [name in 'number' | 'text' | 'title']?: Font | undefined
+    }
     /** The pattern of each color in `colors.series`. */
     readonly patterns?: readonly (Texture | undefined)[] | undefined
     readonly text?: { readonly [kind in Kind]?: Words | undefined }
@@ -60,23 +64,38 @@ const weights = { bold: 700, regular: undefined, semibold: 600 } as const
  * `theme({ bar: { radius: 4 } })`.
  */
 export function theme(options: theme.Options): Theme {
-  const { colors = {}, fonts = {}, patterns, text = {}, tooltip = {}, ...sizes } = options
+  const {
+    colors = {},
+    fonts = {},
+    patterns,
+    text = {},
+    tooltip = {},
+    ...sizes
+  } = options
   const paint = (color: theme.Color | undefined, own: Paint) =>
     color === undefined ? own : paintOf(color)
   const base = familiesOf(fonts.text)
   const types = Object.entries(texts).map(([kind, own]) => {
-    const words = { ...own, ...text[kind as theme.Kind] } as theme.Words & typeof own
+    const words = { ...own, ...text[kind as theme.Kind] } as theme.Words &
+      typeof own
     const font = fonts[words.font]
     const family = familiesOf(font)
     const style = {
       'font-weight': weights[words.weight],
-      'font-family': words.font === 'text' || family === base ? undefined : family,
+      'font-family':
+        words.font === 'text' || family === base ? undefined : family,
     }
     const table = words.weight === 'regular' ? Text.regular : Text.semibold
     const { letter, stretch = 1 } = font ?? {}
     const letters: Text.Letters = (code) =>
       letter === undefined ? table(code) * stretch : letter * 1000
-    const type: Text.Type = [words.size, words.line, letters, style, caseOf(words.case)]
+    const type: Text.Type = [
+      words.size,
+      words.line,
+      letters,
+      style,
+      caseOf(words.case),
+    ]
     return [kind, type] as const
   })
   return {
@@ -93,7 +112,9 @@ export function theme(options: theme.Options): Theme {
     quiet: paint(colors.quiet, preset.quiet),
     series: colors.series?.map(paintOf) ?? preset.series,
     sizes: {
-      ...sizes, ...Object.fromEntries(types), patterns,
+      ...sizes,
+      ...Object.fromEntries(types),
+      patterns,
       tooltip: {
         ...tooltip,
         background: paint(tooltip.background, ['#ffffff', '#3a3a3c']),
@@ -107,22 +128,32 @@ export function theme(options: theme.Options): Theme {
 function paintOf(color: theme.Color): Paint {
   if (typeof color === 'string') return [color, color]
   const [, , light, dark] = color
-  return light === undefined && dark === undefined ? color : solve(color, light ?? 1, dark ?? 1)
+  return light === undefined && dark === undefined
+    ? color
+    : solve(color, light ?? 1, dark ?? 1)
 }
 
 /** Returns the families for CSS. */
-function familiesOf({ families }: theme.Font = { families: ['system'] }): string {
+function familiesOf(
+  { families }: theme.Font = { families: ['system'] },
+): string {
   const names = families.map((family) => {
     if (family === 'system') return preset.font
     // CSS accepts a name without quotes when it is one word that starts with a letter.
-    return /^[A-Za-z][^ ]*$|^-apple-system$/.test(family) ? family : `'${family}'`
+    return /^[A-Za-z][^ ]*$|^-apple-system$/.test(family)
+      ? family
+      : `'${family}'`
   })
   return names.join(', ')
 }
 
 /** Changes the letters from A to Z only, as every host does. */
-function caseOf(name: theme.Words['case']): ((text: string) => string) | undefined {
+function caseOf(
+  name: theme.Words['case'],
+): ((text: string) => string) | undefined {
   const toUpper = (letter: string) => letter.toUpperCase()
   if (name === 'upper') return (text) => text.replace(/[a-z]/g, toUpper)
-  return name === 'capitalize' ? (text) => text.replace(/^[a-z]/, toUpper) : undefined
+  return name === 'capitalize'
+    ? (text) => text.replace(/^[a-z]/, toUpper)
+    : undefined
 }

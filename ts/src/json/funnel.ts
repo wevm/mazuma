@@ -21,13 +21,21 @@ export const funnel: Kind = {
   },
 }
 
-function labelsOf(own: Reader.Reader, rows: readonly Row[]): FunnelLabel | undefined {
+function labelsOf(
+  own: Reader.Reader,
+  rows: readonly Row[],
+): FunnelLabel | undefined {
   const label = labelOf(own, rows, true)
   if (!label) return undefined
   const { position, spot, ...options } = label
-  if (spot) return funnelInside({ ...options, anchor: spot.anchor, position: spot.at })
+  if (spot)
+    return funnelInside({ ...options, anchor: spot.anchor, position: spot.at })
   switch (position) {
-    case undefined: case 'end': case 'inside_end': case 'inside_start': case 'outside':
+    case undefined:
+    case 'end':
+    case 'inside_end':
+    case 'inside_start':
+    case 'outside':
       return funnelLabel(options)
     case 'inside':
       return funnelInside(options)

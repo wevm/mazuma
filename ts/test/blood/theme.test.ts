@@ -23,7 +23,11 @@ type Look = {
 }
 const looks: readonly Look[] = [
   { name: 'the default theme', series: 5 },
-  { name: 'an own theme', series: Themes.own.colors!.series!.length, theme: Themes.own },
+  {
+    name: 'an own theme',
+    series: Themes.own.colors!.series!.length,
+    theme: Themes.own,
+  },
 ]
 const cases = looks.flatMap((look) =>
   (['light', 'dark'] as const).map((appearance) => ({ ...look, appearance })),
@@ -37,84 +41,130 @@ const draw = ({ appearance, theme }: Case, chart: Chart) =>
 const contrast = (text: string | undefined, behind: string | undefined) =>
   Color.contrast(Color.parse(text ?? ''), Color.parse(behind ?? ''))
 
-test.each(cases)('$name in $appearance: no series looks like another or like the card', (item) => {
-  const fields = Array.from({ length: item.series }, (_, i) => `s${i}`)
-  const data = [0, 1].map((at) => ({
-    at,
-    ...Object.fromEntries(fields.map((name, i) => [name, i + at])),
-  }))
-  const svg = draw(item, { data, marks: [{ type: 'line', x: 'at', y: fields }] })
-  const lines = Themes.find(svg, 'path').filter((shape) => shape['fill'] === 'none')
-  const colors = lines.map((shape) => Color.parse(shape['stroke'] ?? ''))
-  expect(colors).toHaveLength(fields.length)
+test.each(cases)(
+  '$name in $appearance: no series looks like another or like the card',
+  (item) => {
+    const fields = Array.from({ length: item.series }, (_, i) => `s${i}`)
+    const data = [0, 1].map((at) => ({
+      at,
+      ...Object.fromEntries(fields.map((name, i) => [name, i + at])),
+    }))
+    const svg = draw(item, {
+      data,
+      marks: [{ type: 'line', x: 'at', y: fields }],
+    })
+    const lines = Themes.find(svg, 'path').filter(
+      (shape) => shape['fill'] === 'none',
+    )
+    const colors = lines.map((shape) => Color.parse(shape['stroke'] ?? ''))
+    expect(colors).toHaveLength(fields.length)
 
-  const { first, second, value, vision } = Color.least(colors)
-  expect(value, `series ${first} and ${second} (${vision})`).toBeGreaterThanOrEqual(distanceMin)
+    const { first, second, value, vision } = Color.least(colors)
+    expect(
+      value,
+      `series ${first} and ${second} (${vision})`,
+    ).toBeGreaterThanOrEqual(distanceMin)
 
-  const card = Color.parse(Themes.find(svg, 'rect')[0]?.['fill'] ?? '')
-  for (const [i, color] of colors.entries())
-    for (const [name, see] of Object.entries(Color.visions)) {
-      const distance = Color.difference(see(color), see(card))
-      expect(distance, `series ${i} (${name})`).toBeGreaterThanOrEqual(cardMin)
+    const card = Color.parse(Themes.find(svg, 'rect')[0]?.['fill'] ?? '')
+    for (const [i, color] of colors.entries())
+      for (const [name, see] of Object.entries(Color.visions)) {
+        const distance = Color.difference(see(color), see(card))
+        expect(distance, `series ${i} (${name})`).toBeGreaterThanOrEqual(
+          cardMin,
+        )
+      }
+  },
+)
+
+test.each(cases)(
+  '$name in $appearance: each text has its size and its contrast',
+  (item) => {
+    const svg = draw(item, {
+      axes: { y: { title: 'Dollars' } },
+      data: ['Jan', 'Feb', 'Mar'].map((month, i) => ({
+        costs: 20 + i,
+        month,
+        sales: 41 - i,
+      })),
+      marks: [
+        { label: true, type: 'bar', x: 'month', y: ['sales', 'costs'] },
+        { label: 'Goal', type: 'rule', y: 30 },
+      ],
+      subtitle: 'Per month',
+      summary: 'total',
+      title: 'Revenue',
+    })
+    const card = Themes.find(svg, 'rect')[0]?.['fill']
+    const texts = Themes.find(svg, 'text')
+    expect(texts.length).toBeGreaterThanOrEqual(15)
+    for (const text of texts) {
+      expect(Number(text['font-size'])).toBeGreaterThanOrEqual(sizeMin)
+      expect(contrast(text['fill'], card), text['fill']).toBeGreaterThanOrEqual(
+        contrastMin,
+      )
     }
-})
-
-test.each(cases)('$name in $appearance: each text has its size and its contrast', (item) => {
-  const svg = draw(item, {
-    axes: { y: { title: 'Dollars' } },
-    data: ['Jan', 'Feb', 'Mar'].map((month, i) => ({ costs: 20 + i, month, sales: 41 - i })),
-    marks: [
-      { label: true, type: 'bar', x: 'month', y: ['sales', 'costs'] },
-      { label: 'Goal', type: 'rule', y: 30 },
-    ],
-    subtitle: 'Per month',
-    summary: 'total',
-    title: 'Revenue',
-  })
-  const card = Themes.find(svg, 'rect')[0]?.['fill']
-  const texts = Themes.find(svg, 'text')
-  expect(texts.length).toBeGreaterThanOrEqual(15)
-  for (const text of texts) {
-    expect(Number(text['font-size'])).toBeGreaterThanOrEqual(sizeMin)
-    expect(contrast(text['fill'], card), text['fill']).toBeGreaterThanOrEqual(contrastMin)
-  }
-})
+  },
+)
 
 test('the key number of the default theme has the font of the other text', () => {
   const data = [{ month: 'Jan', sales: 41 }]
-  const marks: Chart['marks'] = [{ label: true, type: 'bar', x: 'month', y: 'sales' }]
+  const marks: Chart['marks'] = [
+    { label: true, type: 'bar', x: 'month', y: 'sales' },
+  ]
   const svg = render({ data, marks, summary: 'total', title: 'Revenue' })
-  const fonts = [...svg.matchAll(/ font-family="([^"]*)"/g)].map(([, font]) => font)
+  const fonts = [...svg.matchAll(/ font-family="([^"]*)"/g)].map(
+    ([, font]) => font,
+  )
   expect(new Set(fonts).size).toBe(1)
 })
 
-test.each(cases)('$name in $appearance: the values in a heatmap have contrast', (item) => {
-  const data = Array.from({ length: 12 }, (_, i) => ({ all: 'all', step: `${i}`, value: i }))
-  const svg = draw(item, {
-    data,
-    legend: false,
-    marks: [{ fill: 'value', label: true, type: 'cell', x: 'step', y: 'all' }],
-    width: 900,
-  })
-  const cells = Themes.find(svg, 'rect').slice(1)
-  const labels = Themes.find(svg, 'text').filter((text) => text['font-weight'] !== undefined)
-  expect(cells).toHaveLength(12)
-  expect(labels).toHaveLength(12)
-  for (const [i, label] of labels.entries()) {
-    // A halo separates the text from any color behind it.
-    const behind = label['stroke'] ?? cells[i]?.['fill']
-    expect(contrast(label['fill'], behind), `cell ${i}`).toBeGreaterThanOrEqual(contrastMin)
-  }
-})
+test.each(cases)(
+  '$name in $appearance: the values in a heatmap have contrast',
+  (item) => {
+    const data = Array.from({ length: 12 }, (_, i) => ({
+      all: 'all',
+      step: `${i}`,
+      value: i,
+    }))
+    const svg = draw(item, {
+      data,
+      legend: false,
+      marks: [
+        { fill: 'value', label: true, type: 'cell', x: 'step', y: 'all' },
+      ],
+      width: 900,
+    })
+    const cells = Themes.find(svg, 'rect').slice(1)
+    const labels = Themes.find(svg, 'text').filter(
+      (text) => text['font-weight'] !== undefined,
+    )
+    expect(cells).toHaveLength(12)
+    expect(labels).toHaveLength(12)
+    for (const [i, label] of labels.entries()) {
+      // A halo separates the text from any color behind it.
+      const behind = label['stroke'] ?? cells[i]?.['fill']
+      expect(
+        contrast(label['fill'], behind),
+        `cell ${i}`,
+      ).toBeGreaterThanOrEqual(contrastMin)
+    }
+  },
+)
 
-test.each(cases)('$name in $appearance: the text on the tooltip has contrast with it', (item) => {
-  const { appearance, theme } = item
-  const data = [{ month: 'Jan', sales: 1 }]
-  const marks: Chart['marks'] = [{ type: 'bar', x: 'month', y: 'sales' }]
-  // The panel of the package shows these colors, also the ones of an own theme.
-  const scene = place(open({ data, marks, theme }), 640)
-  const read = (paint: Paint) => paint[appearance === 'light' ? 0 : 1]
-  const { background } = sizeOf(scene, 'tooltip')
-  for (const name of ['label', 'quiet'] as const)
-    expect(contrast(read(scene.theme[name]), read(background)), name).toBeGreaterThanOrEqual(contrastMin)
-})
+test.each(cases)(
+  '$name in $appearance: the text on the tooltip has contrast with it',
+  (item) => {
+    const { appearance, theme } = item
+    const data = [{ month: 'Jan', sales: 1 }]
+    const marks: Chart['marks'] = [{ type: 'bar', x: 'month', y: 'sales' }]
+    // The panel of the package shows these colors, also the ones of an own theme.
+    const scene = place(open({ data, marks, theme }), 640)
+    const read = (paint: Paint) => paint[appearance === 'light' ? 0 : 1]
+    const { background } = sizeOf(scene, 'tooltip')
+    for (const name of ['label', 'quiet'] as const)
+      expect(
+        contrast(read(scene.theme[name]), read(background)),
+        name,
+      ).toBeGreaterThanOrEqual(contrastMin)
+  },
+)

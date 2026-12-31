@@ -14,7 +14,10 @@ test.for(Object.entries(parts))(
     await load()
     for (let run = 0; run < runs; run++) {
       const chart = make(Random.create(run))
-      expect(Oracle.compare(chart) ?? null, `run ${run}: ${JSON.stringify(chart)}`).toBeNull()
+      expect(
+        Oracle.compare(chart) ?? null,
+        `run ${run}: ${JSON.stringify(chart)}`,
+      ).toBeNull()
     }
   },
 )

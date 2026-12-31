@@ -32,8 +32,8 @@ export const Dot = /* @__PURE__ */ asMark(dot)
 export const Flow = /* @__PURE__ */ asMark(flow)
 export const Funnel = /* @__PURE__ */ asMark(funnel)
 export const Line = /* @__PURE__ */ asMark(line)
-export const Middle = /* @__PURE__ */ asMark(({ text, ...options }: Middle.Props) =>
-  middle(text, options),
+export const Middle = /* @__PURE__ */ asMark(
+  ({ text, ...options }: Middle.Props) => middle(text, options),
 )
 export const Needle = /* @__PURE__ */ asMark(needle)
 export const PolarArea = /* @__PURE__ */ asMark(polarArea)

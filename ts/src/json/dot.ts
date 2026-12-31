@@ -1,7 +1,15 @@
 /** @module Dots in chart files. */
 import { dot as mark } from '../marks/dot.js'
 import { sizeScale } from '../size_scale.js'
-import { circle, diamond, plus, square, star, triangle, wye } from '../symbols.js'
+import {
+  circle,
+  diamond,
+  plus,
+  square,
+  star,
+  triangle,
+  wye,
+} from '../symbols.js'
 import * as Marks from './marks.js'
 import * as Reader from './reader.js'
 import type { Found, Registration } from './registry.js'
@@ -16,8 +24,16 @@ export const dot: Registration = {
     dot: {
       keys: `${Marks.shaped} label size size_range symbol`,
       read(found, context) {
-        const { own, x: [first], y: [second] } = found
-        const { x: places, y: values, ...options } = Spots.optionsOf(found, context)
+        const {
+          own,
+          x: [first],
+          y: [second],
+        } = found
+        const {
+          x: places,
+          y: values,
+          ...options
+        } = Spots.optionsOf(found, context)
         return mark({
           ...options,
           size: sizeOf(found),
@@ -35,10 +51,14 @@ function sizeOf({ data, own }: Found) {
   const { size } = own.value
   Marks.check(own, 'size')
   if (typeof size === 'number' && !(size > 0 && size <= 4096))
-    throw new Reader.FileError(own.place('size'), 'expected a diameter above 0 pixels')
+    throw new Reader.FileError(
+      own.place('size'),
+      'expected a diameter above 0 pixels',
+    )
   const reason = 'expected two diameters, the smaller one first'
   const ends = Reader.pair(own, 'size_range', 0, 4096, reason)
-  if (ends && ends[0] > ends[1]) throw new Reader.FileError(own.place('size_range'), reason)
+  if (ends && ends[0] > ends[1])
+    throw new Reader.FileError(own.place('size_range'), reason)
   if (typeof size === 'string') {
     Rows.checkCells(data, size, own.path)
     return sizeScale(size, ends)

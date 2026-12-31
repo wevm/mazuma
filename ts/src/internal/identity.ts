@@ -14,27 +14,50 @@ export type Key = string | ((row: Row, index: number) => number | string)
  */
 export function name(scene: Scene, key?: Key): void {
   const { data: rows, series, shapes, sources } = scene
-  for (const [base, values, entries, , , data = rows, every = entries] of sources)
+  for (const [
+    base,
+    values,
+    entries,
+    ,
+    ,
+    data = rows,
+    every = entries,
+  ] of sources)
     for (const entry of every) {
       if (entry.id) continue
       const { at, field, kind, place: spot, row, series: place, slot } = entry
-      const own = typeof key === 'function' ? key(row, data.indexOf(row)) : row[key!]
+      const own =
+        typeof key === 'function' ? key(row, data.indexOf(row)) : row[key!]
       const { isBand, name: nameOf } = values.scale
-      const other = isBand ? ` ${nameOf(values, spot![0] === at ? spot![1] : spot![0])}` : ''
-      const name = kind === 'dot' ? JSON.stringify(row) : base.scale.name(base, at) + other
+      const other = isBand
+        ? ` ${nameOf(values, spot![0] === at ? spot![1] : spot![0])}`
+        : ''
+      const name =
+        kind === 'dot' ? JSON.stringify(row) : base.scale.name(base, at) + other
       // A line and bars can show one field.
-      entry.id = [`${field} ${series[place]?.name} ${slot === undefined}`, `${key ? own : name}`]
+      entry.id = [
+        `${field} ${series[place]?.name} ${slot === undefined}`,
+        `${key ? own : name}`,
+      ]
     }
   // An item at a fixed place explains the data, and no source holds it.
   for (const [, , , , entries = []] of shapes)
-    for (const entry of entries) entry.id ??= [`${entry.kind} ${entry.mark}`, '']
+    for (const entry of entries)
+      entry.id ??= [`${entry.kind} ${entry.mark}`, '']
 }
 
 /**
  * What a shape shows. A line, a bar, and a point show values, and a label writes one. A tick is a
  * gridline or a label of an axis. The other shapes are the card and the words beside the plot.
  */
-export type Kind = 'bar' | 'label' | 'line' | 'other' | 'point' | 'rule' | 'tick'
+export type Kind =
+  | 'bar'
+  | 'label'
+  | 'line'
+  | 'other'
+  | 'point'
+  | 'rule'
+  | 'tick'
 
 /** A shape as numbers: the ones of its attributes, the boxes of its values, and its opacity. */
 export type Form = {
@@ -61,14 +84,19 @@ export type Form = {
   /** The numbers without a motion. */
   readonly to: readonly number[]
   /** Writes the numbers to the page, when they are no attributes, such as the angles of a slice. */
-  readonly write?: ((element: Element, now: readonly number[]) => void) | undefined
+  readonly write?:
+    | ((element: Element, now: readonly number[]) => void)
+    | undefined
 }
 
 const number = /-?[\d.]+(?:e-?\d+)?/g
 
 /** Reads the place and the size of a shape. */
 export function read(
-  name: string, shape: Shape, kind: Kind = 'other', entries: readonly Entry[] = [],
+  name: string,
+  shape: Shape,
+  kind: Kind = 'other',
+  entries: readonly Entry[] = [],
   outer?: SVGElement,
 ): Form {
   const [tag, attributes] = shape
@@ -76,11 +104,26 @@ export function read(
     /^(.|.[xy\d]|width|height|transform)$/.test(key),
   )
   const text = keys.map((key) => attributes[key]).join('|')
-  const to = [...(text.match(number) ?? []).map(Number), ...entries.flatMap(({ box }) => box!), 1]
+  const to = [
+    ...(text.match(number) ?? []).map(Number),
+    ...entries.flatMap(({ box }) => box!),
+    1,
+  ]
   const isNested = outer?.tagName === 'svg' && tag !== 'svg'
   const element = isNested ? (outer.firstElementChild as SVGElement) : outer!
   return {
-    aim: to, element, entries, keys, kind, name, now: to, outer: outer!, shape, tag, text, to,
+    aim: to,
+    element,
+    entries,
+    keys,
+    kind,
+    name,
+    now: to,
+    outer: outer!,
+    shape,
+    tag,
+    text,
+    to,
   }
 }
 
@@ -98,14 +141,16 @@ export function put(form: Form, now: readonly number[]): void {
   let i = 0
   const parts = text.replace(number, () => Numbers.px(now[i++]!)).split('|')
   for (const [k, key] of keys.entries()) element!.setAttribute(key, parts[k]!)
-  for (const entry of entries) entry.box = now.slice(i, (i += 4)) as unknown as Rect
+  for (const entry of entries)
+    entry.box = now.slice(i, (i += 4)) as unknown as Rect
 }
 
 /** Reads the shapes of a scene. Two drawings name the same thing alike, also when it moved. */
-export function open(
-  scene: Scene, picture?: Element,
-): readonly Form[] {
-  const { shapes, theme: { baseline, grid } } = scene
+export function open(scene: Scene, picture?: Element): readonly Form[] {
+  const {
+    shapes,
+    theme: { baseline, grid },
+  } = scene
   for (const entry of entriesOf(scene))
     if (entry.shape) shapes[entry.shape - 1]![4] = [entry]
   const counts = new Map<string, number>()
@@ -128,7 +173,12 @@ export function open(
     let kind: Kind = tag === 'line' ? 'rule' : 'other'
     // Another theme gives the card another color, and it stays the card.
     let name: unknown = content ?? (tag === 'rect' || (stroke ?? fill))
-    if (stroke === grid || stroke === baseline || `${style}`.includes('tabular')) kind = 'tick'
+    if (
+      stroke === grid ||
+      stroke === baseline ||
+      `${style}`.includes('tabular')
+    )
+      kind = 'tick'
     if (entry) {
       const { id: [line, row] = [], kind: item, shape } = entry
       const isBar = shape && item !== 'dot'
@@ -139,6 +189,9 @@ export function open(
     }
     const own = `${kind} ${name}`
     const element = picture?.children[i + 1] as SVGElement
-    return { ...read(`${own} ${count(own)}`, shape, kind, entries, element), shape: given }
+    return {
+      ...read(`${own} ${count(own)}`, shape, kind, entries, element),
+      shape: given,
+    }
   })
 }

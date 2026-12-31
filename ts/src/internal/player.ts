@@ -23,24 +23,53 @@ export type Picture = {
 
 /** Reads the shapes of a picture. Its height and the window over its lines move as they do. */
 export function open(
-  scene: Scene, element: Element, key?: Identity.Key, turn?: Ways.Turn,
+  scene: Scene,
+  element: Element,
+  key?: Identity.Key,
+  turn?: Ways.Turn,
 ): Picture {
-  const { height, isLevel, sources: [source], width } = scene
-  const [start = 0, end = width] = [...(source?.[0].range ?? [])].sort((a, b) => a - b)
+  const {
+    height,
+    isLevel,
+    sources: [source],
+    width,
+  } = scene
+  const [start = 0, end = width] = [...(source?.[0].range ?? [])].sort(
+    (a, b) => a - b,
+  )
   const [from, long] = [start - margin, end - start + margin * 2]
-  const box = isLevel ? { y: from, width, height: long } : { x: from, height, width: long }
+  const box = isLevel
+    ? { y: from, width, height: long }
+    : { x: from, height, width: long }
   const id = `sg-${Math.random().toString(36).slice(2)}`
   const clip = make(['clipPath', { id }, [['rect', box]]])
-  const add = (name: string, own: Element, attributes: Record<string, number>) =>
-    Identity.read(name, [own.tagName, attributes], 'other', [], own as SVGElement)
+  const add = (
+    name: string,
+    own: Element,
+    attributes: Record<string, number>,
+  ) =>
+    Identity.read(
+      name,
+      [own.tagName, attributes],
+      'other',
+      [],
+      own as SVGElement,
+    )
   // A chart without straight axes has no positions that name its values.
   if (!scene.disc?.wheel === !scene.disc) Identity.name(scene, key)
   return {
-    clip, element,
+    clip,
+    element,
     forms: [
-      add('window', clip.firstElementChild!, isLevel ? { height: long } : { width: long }),
+      add(
+        'window',
+        clip.firstElementChild!,
+        isLevel ? { height: long } : { width: long },
+      ),
       add('size', element, { height }),
-      ...(scene.disc ? turn!.open(scene, element, key) : Identity.open(scene, element)),
+      ...(scene.disc
+        ? turn!.open(scene, element, key)
+        : Identity.open(scene, element)),
     ],
     scene,
   }
@@ -54,15 +83,23 @@ export type Clock = (show: (share: number) => void) => () => void
 
 /** Draws an own shape again. A shape without content belongs to React, and React fills it. */
 function redraw(
-  { element, keys, shape }: Identity.Form, moment: Omit<Moment, 'attributes' | 'element'>,
+  { element, keys, shape }: Identity.Form,
+  moment: Omit<Moment, 'attributes' | 'element'>,
 ): void {
   // A shape that stands still has no numbers of its own.
-  const attributes = Object.fromEntries(keys.flatMap((key) => {
-    const text = element!.getAttribute(key)
-    return text === null ? [] : [[key, key === 'd' ? text : Number(text)]]
-  }))
-  const next = (shape as Own).own!.draw({ ...moment, attributes, element: element! })
-  if (typeof next?.[2] === 'object') element!.replaceChildren(...next[2].map(make))
+  const attributes = Object.fromEntries(
+    keys.flatMap((key) => {
+      const text = element!.getAttribute(key)
+      return text === null ? [] : [[key, key === 'd' ? text : Number(text)]]
+    }),
+  )
+  const next = (shape as Own).own!.draw({
+    ...moment,
+    attributes,
+    element: element!,
+  })
+  if (typeof next?.[2] === 'object')
+    element!.replaceChildren(...next[2].map(make))
 }
 
 export declare namespace play {
@@ -89,23 +126,45 @@ export declare namespace play {
  * nothing.
  */
 export function play(options: play.Options): (() => Picture) | undefined {
-  const { clock, curve, delay = 0, follow, key, morph, next, old, seconds, settle, turn } = options
+  const {
+    clock,
+    curve,
+    delay = 0,
+    follow,
+    key,
+    morph,
+    next,
+    old,
+    seconds,
+    settle,
+    turn,
+  } = options
   const { clip, element, forms, scene } = next
   const spring = Progress.create(seconds, curve)
   const find = scene.disc ? turn!.find : Ways.find
-  const { gone, pairs, ways } = find(forms, scene, old?.forms ?? [], old?.scene, key, morph)
+  const { gone, pairs, ways } = find(
+    forms,
+    scene,
+    old?.forms ?? [],
+    old?.scene,
+    key,
+    morph,
+  )
   const lines = forms.filter(Ways.isLine)
   const [form] = forms as [Identity.Form]
   // The lines of a chart that appears show their true shape, and a growing window shows them.
-  if (!old && lines[0]) ways.push({ aim: [0, 1], form, from: [0, 1], now: [], to: form.to })
+  if (!old && lines[0])
+    ways.push({ aim: [0, 1], form, from: [0, 1], now: [], to: form.to })
   for (const drive of scene.drives ?? [])
     drive({ element, forms, gone, old: old && pairs, spring, ways })
   if (!ways[0]) return undefined
 
   // Later, the ends of the base axis cut the marks that come from outside of the plot.
-  const isMark = ({ entries, tag }: Identity.Form) => entries[0] && tag !== 'text'
+  const isMark = ({ entries, tag }: Identity.Form) =>
+    entries[0] && tag !== 'text'
   const cuts = old ? [...forms, ...gone].filter(isMark) : lines
-  for (const { element } of cuts) element!.setAttribute('clip-path', `url(#${clip.id})`)
+  for (const { element } of cuts)
+    element!.setAttribute('clip-path', `url(#${clip.id})`)
   // The gradients of the old shapes are in the old picture.
   if (gone[0]) element.append(...old!.element.querySelectorAll('defs'))
   element.append(clip, ...gone.map(({ outer }) => outer!))
@@ -120,14 +179,22 @@ export function play(options: play.Options): (() => Picture) | undefined {
       way.change?.(way, time)
       Identity.put(way.form, way.now)
     }
-    const [progress] = spring.place({ aim: [0], from: [0], now: [], to: [1] }, time)
+    const [progress] = spring.place(
+      { aim: [0], from: [0], now: [], to: [1] },
+      time,
+    )
     const motion = { isEntry: !old, progress: progress! }
-    for (const form of owns) redraw(form, { isGone: gone.includes(form), motion, scene })
+    for (const form of owns)
+      redraw(form, { isGone: gone.includes(form), motion, scene })
     follow()
-    for (const { form: { element }, from, now, to } of ways)
+    for (const {
+      form: { element },
+      from,
+      now,
+      to,
+    } of ways)
       if (from.at(-1)! + to.at(-1)! < 2)
-        element!.style.cssText +=
-          `;transition:none;opacity:${Numbers.px(Math.max(now.at(-1)!, 0))}`
+        element!.style.cssText += `;transition:none;opacity:${Numbers.px(Math.max(now.at(-1)!, 0))}`
   }
   const step = (now: number) => {
     // The first frame starts the time, because a page can be busy before it.
@@ -151,7 +218,10 @@ export function play(options: play.Options): (() => Picture) | undefined {
     cancelAnimationFrame(frame)
     free?.()
     for (const way of ways)
-      Object.assign(way.form, { aim: Progress.aimOf(way, spring, time), now: way.now })
+      Object.assign(way.form, {
+        aim: Progress.aimOf(way, spring, time),
+        now: way.now,
+      })
     return { ...next, forms: [...gone, ...forms], last }
   }
 }

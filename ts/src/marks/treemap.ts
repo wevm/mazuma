@@ -11,7 +11,10 @@ import type { Rect, Scene } from '../internal/types.js'
 
 /** Writes the words of a node without open children. */
 export type TreemapLabel = (
-  scene: Scene, part: Round.Part, box: Rect, options: treemap.Options,
+  scene: Scene,
+  part: Round.Part,
+  box: Rect,
+  options: treemap.Options,
 ) => void
 
 export declare namespace treemap {
@@ -38,8 +41,20 @@ export const treemap =
     disc.heights.push((width) => width * 0.6)
     disc.isPlain = true
     return () => {
-      const { aspect = 1.5, depth = Infinity, drill, format, gap, label } = options
-      const { header: hasHeader = true, look = scene.look, name = 'Value', padding = 0 } = options
+      const {
+        aspect = 1.5,
+        depth = Infinity,
+        drill,
+        format,
+        gap,
+        label,
+      } = options
+      const {
+        header: hasHeader = true,
+        look = scene.look,
+        name = 'Value',
+        padding = 0,
+      } = options
       const { bar, cell } = scene.theme.sizes ?? {}
       const open = Tree.openOf(nodes, options)
       let area = scene.plot
@@ -61,39 +76,64 @@ export const treemap =
           const part = Tree.partOf(node, open)
           const rx = Math.min(bar?.radius ?? 0, Math.min(width, height) / 2)
           const pen = isOpen ? undefined : look?.edge(scene, node.series)
-          const [left, top, wide, high] = inset(box, pen?.['stroke-width'] as number | undefined)
+          const [left, top, wide, high] = inset(
+            box,
+            pen?.['stroke-width'] as number | undefined,
+          )
           // A branch is a pale area behind its children.
           const shade = shadeOf(scene, node.series, 0)
           const fill = isOpen
             ? (look?.pale(shade, 1) ?? shade)
-            : (look?.body(scene, node.series) ?? scene.series[node.series]!.fill)
+            : (look?.body(scene, node.series) ??
+              scene.series[node.series]!.fill)
           const item = { ...part, at: [x + width / 2, y + height / 2] as const }
           shown.push(node)
           const own = Round.show(
-            scene, mark, item,
-            ['rect', { x: left, y: top, width: wide, height: high, rx, ...pen, fill }], { box },
+            scene,
+            mark,
+            item,
+            [
+              'rect',
+              { x: left, y: top, width: wide, height: high, rx, ...pen, fill },
+            ],
+            { box },
           )
           items.push(own)
           const from = scene.texts.length
           if (!isOpen) label?.(scene, part, box, options)
-          else if (hasHeader && level < 2 && height > header * 2.5 && width > 48) {
+          else if (
+            hasHeader &&
+            level < 2 &&
+            height > header * 2.5 &&
+            width > 48
+          ) {
             const type = typeOf(scene)
             const words = Text.fit(node.name, type, width - 8)
             const base = y + header / 2 + type[0] * 0.35 - 1
-            if (words) Text.write(scene, words, x + 1, base, type, haloOf(scene))
+            if (words)
+              Text.write(scene, words, x + 1, base, type, haloOf(scene))
             y += header
             height -= header
           }
           Round.claim(scene, own, from)
           const side = Math.min(padding, Math.min(width, height) / 2)
-          ;[x, y, width, height] = [x + side, y + side, width - side * 2, height - side * 2]
+          ;[x, y, width, height] = [
+            x + side,
+            y + side,
+            width - side * 2,
+            height - side * 2,
+          ]
         }
         if (!isOpen) continue
         const below = Tree.ordered(node, options)
         const inside: Rect = [x, y, width, height]
         // A wider space separates the branches of the root.
         const space = gap ?? (cell?.gap ?? 2) * (level || !hasHeader ? 1 : 2)
-        for (const [i, own] of squarify(below.map(({ value }) => value), inside, aspect).entries())
+        for (const [i, own] of squarify(
+          below.map(({ value }) => value),
+          inside,
+          aspect,
+        ).entries())
           boxes.set(below[i]!, apart(own, inside, space / 2))
       }
       if (drill) drill.nodes = shown
@@ -108,6 +148,9 @@ function apart([x, y, width, height]: Rect, outer: Rect, half: number): Rect {
   const right = x + width < outer[0] + outer[2] - 0.01 ? half : 0
   const low = y + height < outer[1] + outer[3] - 0.01 ? half : 0
   return [
-    x + left, y + top, Math.max(width - left - right, 0), Math.max(height - top - low, 0),
+    x + left,
+    y + top,
+    Math.max(width - left - right, 0),
+    Math.max(height - top - low, 0),
   ]
 }

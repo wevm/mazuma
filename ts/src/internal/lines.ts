@@ -10,7 +10,15 @@ import { holds } from './scene.js'
 import { circle, symbolOf } from './symbol.js'
 import * as Track_ from './track.js'
 import type {
-  Attributes, Entry, Groups, Runs, Scene, Shape, Shown, Source, Track,
+  Attributes,
+  Entry,
+  Groups,
+  Runs,
+  Scene,
+  Shape,
+  Shown,
+  Source,
+  Track,
 } from './types.js'
 
 export type Options = Entries.Options & {
@@ -36,14 +44,17 @@ const far = 5e5
  * stack in the options. The runs of its series are known after every mark.
  */
 export function read(
-  scene: Scene, options: Options, isArea: boolean,
+  scene: Scene,
+  options: Options,
+  isArea: boolean,
 ): readonly [source: Source, groupsOf: () => Groups] {
   const { connect, fill, stack } = options
   const source = Entries.read(scene, options, band, true)
   const [base, values, all] = source
   const mark = scene.sources.length
   const isStacked = stack?.holds(isArea && typeof fill === 'string')
-  if (isStacked) for (const entry of all) entry.stack = stack!.place(entry, mark)
+  if (isStacked)
+    for (const entry of all) entry.stack = stack!.place(entry, mark)
   if (connect && isStacked) source[4] = all
   const known = (source[2] = all.filter(isKnown))
   source[3] = all.map(({ at }) => at)
@@ -53,7 +64,9 @@ export function read(
     // A line needs no zero, so its values begin where they end.
     free(values, mark - 1)
     // A line draws the last end of a range alone, and a tooltip names both ends.
-    if (!isStacked) for (const entry of known) [entry.first, entry.from] = [entry.from, entry.to]
+    if (!isStacked)
+      for (const entry of known)
+        [entry.first, entry.from] = [entry.from, entry.to]
   }
   if (isStacked) stack!.settle(scene, source)
   values.ends ??= ends
@@ -64,10 +77,19 @@ export function read(
 
 /** Returns what a range shows of the runs. Without one, it is every run. */
 export const shownOf = (
-  scene: Scene, source: Source, all: Runs, { label }: Options, curve: Curves.Curve,
+  scene: Scene,
+  source: Source,
+  all: Runs,
+  { label }: Options,
+  curve: Curves.Curve,
 ): Shown =>
-  scene.trim?.(source, all, curve, (run) => pointsOf(scene, source, run), !!label) ??
-  [all, all, curve]
+  scene.trim?.(
+    source,
+    all,
+    curve,
+    (run) => pointsOf(scene, source, run),
+    !!label,
+  ) ?? [all, all, curve]
 
 const isKnown = ({ value }: Entry) => Number.isFinite(value)
 
@@ -86,11 +108,16 @@ function groupsOf(all: readonly Entry[], isJoined: boolean): Groups {
 function inset(track: Track): void {
   const [from, to] = track.range
   const inset = Math.sign(to - from) * (track.pad ?? 0)
-  if (Math.abs(to - from) - 1 >= Math.abs(inset) * 2) track.range = [from + inset, to - inset]
+  if (Math.abs(to - from) - 1 >= Math.abs(inset) * 2)
+    track.range = [from + inset, to - inset]
 }
 
 /** Places the ends of a run, and keeps each one for the reader of the chart. */
-export const pointsOf = (scene: Scene, source: Source, run: readonly Entry[]): Curves.Point[] =>
+export const pointsOf = (
+  scene: Scene,
+  source: Source,
+  run: readonly Entry[],
+): Curves.Point[] =>
   run.map((entry) => {
     const point = pointOf(scene, source, entry, true)
     entry.box = [...point, 0, 0]
@@ -99,10 +126,17 @@ export const pointsOf = (scene: Scene, source: Source, run: readonly Entry[]): C
 
 /** Returns the place of one end of a value. The base of an area stops at the edge of the plot. */
 export function pointOf(
-  { isLevel }: Scene, [base, values]: Source, entry: Entry, isEnd: boolean,
+  { isLevel }: Scene,
+  [base, values]: Source,
+  entry: Entry,
+  isEnd: boolean,
 ): Curves.Point {
   const { from, isRange, to } = entry
-  const end = isEnd ? to : isRange ? from : Numbers.clamp(from, values.lo, values.hi)
+  const end = isEnd
+    ? to
+    : isRange
+      ? from
+      : Numbers.clamp(from, values.lo, values.hi)
   const at = Numbers.clamp(Track_.px(base, entry.at), -far, far)
   const value = Numbers.clamp(Track_.px(values, end), -far, far)
   return isLevel ? [value, at] : [at, value]
@@ -113,25 +147,37 @@ export function pointOf(
  * `runs` holds the values behind the path, also the ones that a range hides.
  */
 export function addPath(
-  scene: Scene, isWhole: boolean, d: string, style: Attributes, runs: Runs,
+  scene: Scene,
+  isWhole: boolean,
+  d: string,
+  style: Attributes,
+  runs: Runs,
 ): void {
   const { plot, shapes } = scene
   const [x, y, width, height] = scene.window?.(style) ?? plot
   const path: Shape = ['path', { d, ...style }]
   const viewBox = [x, y, width, height].map(Numbers.px).join(' ')
-  const shape: Shape = isWhole ? path : ['svg', { x, y, width, height, viewBox }, [path]]
+  const shape: Shape = isWhole
+    ? path
+    : ['svg', { x, y, width, height, viewBox }, [path]]
   shape[4] = runs.flat()
   if (d) shapes.push(shape)
 }
 
 /** Returns the attributes of a line with its points, or of the edge of an area. */
 export function penOf(
-  scene: Scene, { look = scene.look }: Options, series: number, points?: readonly Curves.Point[],
+  scene: Scene,
+  { look = scene.look }: Options,
+  series: number,
+  points?: readonly Curves.Point[],
 ): Attributes {
   const { fill } = scene.series[series]!
   if (look) return look.line(scene, fill, points)
   return {
-    'stroke-width': 2, stroke: fill, fill: 'none', 'stroke-linejoin': 'round',
+    'stroke-width': 2,
+    stroke: fill,
+    fill: 'none',
+    'stroke-linejoin': 'round',
     'stroke-linecap': 'round',
   }
 }
@@ -141,7 +187,12 @@ export function penOf(
  * `all` holds the runs before a range cut them.
  */
 export function addPoints(
-  scene: Scene, options: Options, series: number, runs: Runs, isArea: boolean, all = runs,
+  scene: Scene,
+  options: Options,
+  series: number,
+  runs: Runs,
+  isArea: boolean,
+  all = runs,
 ): void {
   const { look = scene.look, points: shown } = options
   const { shapes, theme } = scene
@@ -151,7 +202,8 @@ export function addPoints(
     const { box } = entry
     const point: Curves.Point = [box![0], box![1]]
     if (!holds(scene, point)) return
-    const edge = diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
+    const edge =
+      diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
     const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
     const shape = symbol(...point, diameter, style)
     shape[4] = [entry]

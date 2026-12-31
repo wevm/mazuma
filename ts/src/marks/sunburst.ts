@@ -8,14 +8,19 @@ import type { Paint, Scene, Shape } from '../internal/types.js'
 
 /** Writes the words of a node. `shade` is the color of its slice. */
 export type SunburstLabel = (
-  scene: Scene, part: Round.Part, slice: Circle.Slice, shade: Paint, options: sunburst.Options,
+  scene: Scene,
+  part: Round.Part,
+  slice: Circle.Slice,
+  shade: Paint,
+  options: sunburst.Options,
 ) => void
 
 export declare namespace sunburst {
-  type Options = Tree.Options & Circle.Circle & {
-    /** Writes the nodes, such as `sunburstLabel()`. */
-    readonly label?: SunburstLabel | undefined
-  }
+  type Options = Tree.Options &
+    Circle.Circle & {
+      /** Writes the nodes, such as `sunburstLabel()`. */
+      readonly label?: SunburstLabel | undefined
+    }
 }
 
 /** Draws one ring for each level. A node lies in the angle of its parent. */
@@ -28,7 +33,13 @@ export const sunburst =
     disc.heights.push((width) => Math.min(width, 300) * 1.2)
     disc.circle ??= options
     return () => {
-      const { depth = Infinity, drill, format, label, look = scene.look } = options
+      const {
+        depth = Infinity,
+        drill,
+        format,
+        label,
+        look = scene.look,
+      } = options
       const { inner = 0.25, name = 'Value', outer = 1 } = options
       const { gap = scene.theme.sizes?.cell?.gap ?? 2, padding = gap } = options
       const open = Tree.openOf(nodes, options)
@@ -41,7 +52,10 @@ export const sunburst =
       const [center, reach] = Circle.fit(options, area)
       const [near, far] = [inner * reach, outer * reach]
       const below = Tree.below(nodes, open)
-      const levels = below.reduce((most, node) => Math.max(most, node.depth - open.depth), 1)
+      const levels = below.reduce(
+        (most, node) => Math.max(most, node.depth - open.depth),
+        1,
+      )
       const rings = Math.min(levels, depth)
       const between = Math.min(padding, (far - near) / rings / 2)
       const thick = (far - near - between * (rings - 1)) / rings
@@ -64,16 +78,27 @@ export const sunburst =
         const part = Tree.partOf(node, open)
         const ring = near + (thick + between) * (level - 1)
         const slice = {
-          center, end: from + (end - start) * part.share, inner: ring, outer: ring + thick,
+          center,
+          end: from + (end - start) * part.share,
+          inner: ring,
+          outer: ring + thick,
           start: from,
         }
         // The rings become paler, so that a node and its children stay apart.
-        const shade = shadeOf(scene, node.series, Math.max(1 - 0.22 * (level - 1), 0.3))
+        const shade = shadeOf(
+          scene,
+          node.series,
+          Math.max(1 - 0.22 * (level - 1), 0.3),
+        )
         const d = Circle.outline(scene, slice, gap)
         const item = { ...part, at: Circle.heartOf(slice) }
         shown.push(node)
         const own = Round.show(
-          scene, mark, item, paint(scene, look, node.series, shade, d), { slice },
+          scene,
+          mark,
+          item,
+          paint(scene, look, node.series, shade, d),
+          { slice },
         )
         items.push(own)
         const first = scene.texts.length
@@ -87,7 +112,11 @@ export const sunburst =
 
 /** Returns a slice in a shade of its series. A texture keeps its form in every shade. */
 function paint(
-  scene: Scene, look: Round.Options['look'], series: number, shade: Paint, d: string,
+  scene: Scene,
+  look: Round.Options['look'],
+  series: number,
+  shade: Paint,
+  d: string,
 ): Shape | undefined {
   if (!d) return undefined
   const own = scene.series[series]!
@@ -95,6 +124,7 @@ function paint(
   scene.series[series] = { ...own, fill: shade }
   const texture = look?.body(scene, series)
   scene.series[series] = own
-  const fill = typeof texture === 'string' ? texture : (look?.pale(shade, 1) ?? shade)
+  const fill =
+    typeof texture === 'string' ? texture : (look?.pale(shade, 1) ?? shade)
   return ['path', { d, ...pen, fill }]
 }

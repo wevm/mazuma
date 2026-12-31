@@ -32,106 +32,124 @@ export declare namespace panel {
 }
 
 /** Shows the values at a position in a panel that glides from place to place. */
-export const panel = (options: panel.Options = {}): Part => (stage) => {
-  const { content, cursor, mode = shared, place, trigger } = options
-  const { root } = stage
-  const board = open(stage, mode, options)
-  const { layer, surface, veil } = board
-  /** The row that is active from the start. */
-  let first = options.active
-  let active: Active | undefined
-  let draw: Cursor | false | undefined
-  let isPointer = false
-  let pointer: PointerEvent | undefined
-  let words = ''
-  /** Where the sign and the panel go, and where they are. */
-  let [goal, now]: (readonly number[])[] = [[], []]
-  const move = spring((at) => paint(board, (now = at) as Goal, draw))
+export const panel =
+  (options: panel.Options = {}): Part =>
+  (stage) => {
+    const { content, cursor, mode = shared, place, trigger } = options
+    const { root } = stage
+    const board = open(stage, mode, options)
+    const { layer, surface, veil } = board
+    /** The row that is active from the start. */
+    let first = options.active
+    let active: Active | undefined
+    let draw: Cursor | false | undefined
+    let isPointer = false
+    let pointer: PointerEvent | undefined
+    let words = ''
+    /** Where the sign and the panel go, and where they are. */
+    let [goal, now]: (readonly number[])[] = [[], []]
+    const move = spring((at) => paint(board, (now = at) as Goal, draw))
 
-  stage.active = () => active
-  stage.step = mode.step && ((key) => mode.step!(board, key))
-  stage.select = (...target) => {
-    const { key, pointer: pace } = sizeOf(stage.scene, 'motion')
-    if (!isPointer) pointer = undefined
-    // A pointer moves many times above one value.
-    if (words && `${target}` === `${board.target}`) return words
-    board.target = target
-    for (const { style } of board.hidden) style.opacity = ''
-    const stop = board.stops[target[0]]
-    active = stop && describe(board, stop)
-    words = active ? wordsOf(active) : ''
-    if (stop) {
-      const [x, y, left, top] = show(board, stop, active!, content)
-      const isStill = matchMedia('(prefers-reduced-motion:reduce)').matches
-      const isHidden = getComputedStyle(surface).opacity === '0'
-      const seconds = isStill || isHidden ? 0 : isPointer ? pace : key
-      move((goal = [x, y, ...(place ?? [left, top])]), seconds)
+    stage.active = () => active
+    stage.step = mode.step && ((key) => mode.step!(board, key))
+    stage.select = (...target) => {
+      const { key, pointer: pace } = sizeOf(stage.scene, 'motion')
+      if (!isPointer) pointer = undefined
+      // A pointer moves many times above one value.
+      if (words && `${target}` === `${board.target}`) return words
+      board.target = target
+      for (const { style } of board.hidden) style.opacity = ''
+      const stop = board.stops[target[0]]
+      active = stop && describe(board, stop)
+      words = active ? wordsOf(active) : ''
+      if (stop) {
+        const [x, y, left, top] = show(board, stop, active!, content)
+        const isStill = matchMedia('(prefers-reduced-motion:reduce)').matches
+        const isHidden = getComputedStyle(surface).opacity === '0'
+        const seconds = isStill || isHidden ? 0 : isPointer ? pace : key
+        move((goal = [x, y, ...(place ?? [left, top])]), seconds)
+      }
+      layer.style.opacity = surface.style.opacity = stop ? '1' : '0'
+      return words
     }
-    layer.style.opacity = surface.style.opacity = stop ? '1' : '0'
-    return words
-  }
 
-  stage.follow = (seconds) => {
-    const stop = board.stops[board.target[0]]
-    if (!stop) return
-    const { readings } = stop.read()
-    lift(board, readings)
-    mode.lift?.(board, readings)
-    if (seconds) move(goal!, seconds)
-    else paint(board, now as Goal, draw)
-  }
+    stage.follow = (seconds) => {
+      const stop = board.stops[board.target[0]]
+      if (!stop) return
+      const { readings } = stop.read()
+      lift(board, readings)
+      mode.lift?.(board, readings)
+      if (seconds) move(goal!, seconds)
+      else paint(board, now as Goal, draw)
+    }
 
-  /** Moves to what a pointer means. */
-  const follow = (event: PointerEvent) => {
-    pointer = event
-    const isInside = !options.target || options.target(stage, event)
-    const found: Target = isInside ? mode.aim(board, placeOf(stage, event), event) : [-1]
-    isPointer = true
-    stage.select!(...(trigger?.(event, board.target, found) ?? found))
-    isPointer = false
-  }
-  const leave = () => stage.select!(-1)
-  root.onpointermove = root.onpointerdown = follow
-  root.onpointercancel = leave
-  // A finger leaves the screen, and the value stays to read it. The one of a click stays too.
-  root.onpointerleave = ({ pointerType }) => pointerType !== 'touch' && !trigger && leave()
-  // The window sees no element of a shadow tree, but it receives the same event.
-  listen(stage, (event) => event === pointer || leave())
-  const { destroy } = stage
-  stage.destroy = () => {
-    // No frame of the spring looks for the picture after the end.
-    if (now![0] !== undefined) move(now!, 0)
-    destroy()
-  }
+    /** Moves to what a pointer means. */
+    const follow = (event: PointerEvent) => {
+      pointer = event
+      const isInside = !options.target || options.target(stage, event)
+      const found: Target = isInside
+        ? mode.aim(board, placeOf(stage, event), event)
+        : [-1]
+      isPointer = true
+      stage.select!(...(trigger?.(event, board.target, found) ?? found))
+      isPointer = false
+    }
+    const leave = () => stage.select!(-1)
+    root.onpointermove = root.onpointerdown = follow
+    root.onpointercancel = leave
+    // A finger leaves the screen, and the value stays to read it. The one of a click stays too.
+    root.onpointerleave = ({ pointerType }) =>
+      pointerType !== 'touch' && !trigger && leave()
+    // The window sees no element of a shadow tree, but it receives the same event.
+    listen(stage, (event) => event === pointer || leave())
+    const { destroy } = stage
+    stage.destroy = () => {
+      // No frame of the spring looks for the picture after the end.
+      if (now![0] !== undefined) move(now!, 0)
+      destroy()
+    }
 
-  return () => {
-    const { scene } = stage
-    const [index, row] = board.target
-    const usual = renew(board)
-    draw = cursor ?? usual
-    words = ''
-    const isFirst = (stop: Stop) => stop.read().readings.some(({ row }) => row === first)
-    if (first !== undefined) stage.select!(board.stops.findIndex(isFirst))
-    // New marks move under a pointer that stays, so the nearest one can be another.
-    else if (pointer && index >= 0 && !trigger) follow(pointer)
-    else stage.select!(board.stops[index] ? index : -1, row)
-    first = undefined
+    return () => {
+      const { scene } = stage
+      const [index, row] = board.target
+      const usual = renew(board)
+      draw = cursor ?? usual
+      words = ''
+      const isFirst = (stop: Stop) =>
+        stop.read().readings.some(({ row }) => row === first)
+      if (first !== undefined) stage.select!(board.stops.findIndex(isFirst))
+      // New marks move under a pointer that stays, so the nearest one can be another.
+      else if (pointer && index >= 0 && !trigger) follow(pointer)
+      else stage.select!(board.stops[index] ? index : -1, row)
+      first = undefined
+    }
   }
-}
 
 /** Adds the elements of a panel. They stay for each new drawing. */
 function open(stage: Stage, mode: Mode, options: Stops.Options): Board {
   const { root } = stage
-  const [layer, veil, sign, copies, dots] = ['svg', 'g', 'g', 'g', 'g'].map((name) =>
-    make([name, {}]),
+  const [layer, veil, sign, copies, dots] = ['svg', 'g', 'g', 'g', 'g'].map(
+    (name) => make([name, {}]),
   ) as [SVGElement, SVGElement, SVGElement, SVGElement, SVGElement]
   layer.append(veil, sign, copies, dots)
   const surface = document.createElement('div')
   root.style.cssText = 'position:relative;touch-action:pan-y;user-select:none'
   root.prepend(layer, surface)
   return {
-    copies, dots, hidden: [], isCallout: false, layer, mode, options, points: [], sign, stage,
-    stops: [], surface, target: [-1], veil,
+    copies,
+    dots,
+    hidden: [],
+    isCallout: false,
+    layer,
+    mode,
+    options,
+    points: [],
+    sign,
+    stage,
+    stops: [],
+    surface,
+    target: [-1],
+    veil,
   }
 }
 
@@ -153,40 +171,68 @@ function renew(board: Board): Cursor | undefined {
   stage.positions = stops.map(({ at }) => at)
   const isVeiled = scene.round ? scene.round.hasVeil : Stops.isVeiled(scene)
   const [x, y, width, height] = Stops.veilOf(scene)
-  const paint = { fill: scene.theme.background, opacity: sizeOf(scene, 'hover').veil }
-  veil.replaceChildren(...(isVeiled ? [make(['rect', { x, y, width, height, ...paint }])] : []))
+  const paint = {
+    fill: scene.theme.background,
+    opacity: sizeOf(scene, 'hover').veil,
+  }
+  veil.replaceChildren(
+    ...(isVeiled ? [make(['rect', { x, y, width, height, ...paint }])] : []),
+  )
   // The space above the plot holds three values, and no sum.
   const isShort = stops.every(({ count, hasTotal }) => count! < 4 && !hasTotal)
   const room = stops.some(({ count }) => count! > 1) ? 78 : 62
-  board.isCallout = !!mode.isShared && !scene.isLevel && isShort && scene.plot[1] > room
+  board.isCallout =
+    !!mode.isShared && !scene.isLevel && isShort && scene.plot[1] > room
   dress(board)
   return mode.signOf?.(scene, stops)
 }
 
 /** Describes a position for an application. */
-function describe({ stage: { scene }, target: [index, row] }: Board, stop: Stop): Active {
+function describe(
+  { stage: { scene }, target: [index, row] }: Board,
+  stop: Stop,
+): Active {
   const { readings, title, total } = stop.read()
-  const items = readings.map(({ box: _, line: __, name, shape: ___, ...own }) => {
-    const { fill, name: usual = '' } = scene.series[own.series!] ?? {}
-    return { ...own, color: fill ? colorOf(fill) : '', name: name ?? usual }
-  })
-  return { index, item: items[row ?? 0]!, items, row, title, total, x: stop.x, y: stop.y }
+  const items = readings.map(
+    ({ box: _, line: __, name, shape: ___, ...own }) => {
+      const { fill, name: usual = '' } = scene.series[own.series!] ?? {}
+      return { ...own, color: fill ? colorOf(fill) : '', name: name ?? usual }
+    },
+  )
+  return {
+    index,
+    item: items[row ?? 0]!,
+    items,
+    row,
+    title,
+    total,
+    x: stop.x,
+    y: stop.y,
+  }
 }
 
 /** Returns the words for a reader who does not see the panel. */
 const wordsOf = ({ item, items, row, title }: Active): string =>
-  [title, ...(row === undefined ? items : [item]).map(({ name, text }) =>
-    items[1] ? `${name} ${text}` : text,
-  )].join(', ')
+  [
+    title,
+    ...(row === undefined ? items : [item]).map(({ name, text }) =>
+      items[1] ? `${name} ${text}` : text,
+    ),
+  ].join(', ')
 
 /** Writes the content, and returns where the panel goes. */
 function show(
-  board: Board, stop: Stop, active: Active, content: panel.Options['content'],
+  board: Board,
+  stop: Stop,
+  active: Active,
+  content: panel.Options['content'],
 ): Goal {
   const { mode, stage, surface } = board
   const { readings } = stop.read()
   const fill = () =>
-    content ? surface.replaceChildren(content(active)) : write(board, active, readings)
+    content
+      ? surface.replaceChildren(content(active))
+      : write(board, active, readings)
   fill()
   if (board.isCallout && surface.offsetWidth > stage.root.clientWidth) {
     board.isCallout = false
@@ -197,28 +243,46 @@ function show(
   mode.lift?.(board, readings)
   const goal = mode.place(board, stop, readings)
   const [, , left, top] = goal
-  if (board.isCallout) board.hidden = clear(stage, left, left + surface.offsetWidth, top)
+  if (board.isCallout)
+    board.hidden = clear(stage, left, left + surface.offsetWidth, top)
   return goal
 }
 
 /** Copies the active marks above the veil, and adds a point for each line. */
 function lift(board: Board, readings: readonly Reading[]): void {
-  const { copies, dots, stage: { root, scene }, target: [, row], veil } = board
-  const { series, theme: { background, label } } = scene
+  const {
+    copies,
+    dots,
+    stage: { root, scene },
+    target: [, row],
+    veil,
+  } = board
+  const {
+    series,
+    theme: { background, label },
+  } = scene
   const { dim, line } = sizeOf(scene, 'hover')
-  copies.replaceChildren(...readings.flatMap(({ shape }, i) => {
-    if (!shape) return []
-    const copy = root.lastElementChild!.children[shape]!.cloneNode(true) as SVGElement
-    const { style } = copy
-    // The window over marks that move belongs to the picture.
-    copy.removeAttribute('clip-path')
-    if (!veil.firstChild) {
-      style.stroke = colorOf(label)
-      style.strokeWidth = `${line}px`
-    } else if (row !== undefined && row !== i) style.opacity = `${dim}`
-    return [copy]
-  }))
-  const ring = { 'stroke-width': 2.5, stroke: background, style: 'paint-order:stroke' }
+  copies.replaceChildren(
+    ...readings.flatMap(({ shape }, i) => {
+      if (!shape) return []
+      const copy = root.lastElementChild!.children[shape]!.cloneNode(
+        true,
+      ) as SVGElement
+      const { style } = copy
+      // The window over marks that move belongs to the picture.
+      copy.removeAttribute('clip-path')
+      if (!veil.firstChild) {
+        style.stroke = colorOf(label)
+        style.strokeWidth = `${line}px`
+      } else if (row !== undefined && row !== i) style.opacity = `${dim}`
+      return [copy]
+    }),
+  )
+  const ring = {
+    'stroke-width': 2.5,
+    stroke: background,
+    style: 'paint-order:stroke',
+  }
   board.points = readings.filter((own) => own.line !== undefined)
   dots.replaceChildren(
     ...board.points.map((own) => make(sampleOf(series[own.series!]!, ring))),
@@ -226,10 +290,18 @@ function lift(board: Board, readings: readonly Reading[]): void {
 }
 
 /** Draws the sign, the points, and the panel at one place of their way. */
-function paint(board: Board, [x, y, left, top]: Goal, draw: Cursor | false | undefined): void {
-  const { dots, isCallout, mode, options, points, sign, stage, surface, veil } = board
+function paint(
+  board: Board,
+  [x, y, left, top]: Goal,
+  draw: Cursor | false | undefined,
+): void {
+  const { dots, isCallout, mode, options, points, sign, stage, surface, veil } =
+    board
   const { root, scene } = stage
-  const { isLevel, plot: [, edge, , down] } = scene
+  const {
+    isLevel,
+    plot: [, edge, , down],
+  } = scene
   const upper = isCallout ? top + surface.offsetHeight : edge
   // The line of a callout ends at its bar.
   const low = isCallout && veil.firstChild ? Math.max(y, upper) : edge + down
@@ -240,30 +312,49 @@ function paint(board: Board, [x, y, left, top]: Goal, draw: Cursor | false | und
   for (const [i, { line, ...own }] of points.entries()) {
     const shape = root.lastElementChild!.children[line!]!
     // A point stays on its line between two values, so it never shows a false one.
-    const along = mode.isShared && line
-      ? trail((shape.querySelector('path') ?? shape).getAttribute('d')!, isLevel ? y : x, isLevel)
-      : undefined
-    const place = !line ? [own.x, own.y] : !mode.isShared ? [x, y]
-      : isLevel ? [along ?? own.x, y] : [x, along ?? own.y]
+    const along =
+      mode.isShared && line
+        ? trail(
+            (shape.querySelector('path') ?? shape).getAttribute('d')!,
+            isLevel ? y : x,
+            isLevel,
+          )
+        : undefined
+    const place = !line
+      ? [own.x, own.y]
+      : !mode.isShared
+        ? [x, y]
+        : isLevel
+          ? [along ?? own.x, y]
+          : [x, along ?? own.y]
     dots.children[i]!.setAttribute('transform', `translate(${place})`)
   }
 }
 
 /** Hides the texts below a callout, and returns them. The key number always gives way. */
 function clear(
-  { root, scene }: Stage, left: number, right: number, top: number,
+  { root, scene }: Stage,
+  left: number,
+  right: number,
+  top: number,
 ): readonly SVGElement[] {
   const { plot, shapes, summary, theme } = scene as Heading & Scene
   let isKey = false
   return shapes.flatMap(([name, { fill, 'text-anchor': anchor, x, y }], i) => {
     // The texts of the header start at the edge of the card.
     const isHead =
-      name === 'text' && !anchor && Number(y) < plot[1] && x === sizeOf(scene, 'space').padding
+      name === 'text' &&
+      !anchor &&
+      Number(y) < plot[1] &&
+      x === sizeOf(scene, 'space').padding
     if (!isHead) return []
     const text = root.lastElementChild!.children[i + 1] as SVGGraphicsElement
     const box = text.getBBox()
     isKey ||= !!summary && fill === theme.label
-    const isFree = box.x >= right + 8 || box.x + box.width <= left - 8 || box.y + box.height <= top
+    const isFree =
+      box.x >= right + 8 ||
+      box.x + box.width <= left - 8 ||
+      box.y + box.height <= top
     if (isFree && !isKey) return []
     text.style.transition = `opacity ${sizeOf(scene, 'motion').fade}s`
     text.style.opacity = '0'

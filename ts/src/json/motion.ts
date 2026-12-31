@@ -9,7 +9,13 @@ export const motion: Registration = {
   chart: {
     read(_, { parts = [] }, { options: { motion, onMotion } }) {
       if (motion === false) return { parts: [...parts, keepColors()] }
-      return { parts: [...parts, keepColors(), part({ morph, onMotion, turn, ...motion })] }
+      return {
+        parts: [
+          ...parts,
+          keepColors(),
+          part({ morph, onMotion, turn, ...motion }),
+        ],
+      }
     },
   },
 }

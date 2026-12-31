@@ -13,7 +13,8 @@ export const cases: readonly Case[] = [
   {
     budget: 5_950,
     code: bundleOf({
-      imports: ['bar', 'styled'], marks: [`styled(${bars}, () => ({ opacity: 0.5 }))`],
+      imports: ['bar', 'styled'],
+      marks: [`styled(${bars}, () => ({ opacity: 0.5 }))`],
     }),
     modules: ['internal/drawn', 'internal/paint', 'styled', ...parts],
     name: 'bars with a paint from a function',
@@ -21,7 +22,8 @@ export const cases: readonly Case[] = [
   {
     budget: 5_730,
     code: bundleOf({
-      imports: ['bar', 'shaped'], marks: [`shaped(${bars}, () => ['circle', { r: 4 }])`],
+      imports: ['bar', 'shaped'],
+      marks: [`shaped(${bars}, () => ['circle', { r: 4 }])`],
     }),
     modules: ['internal/drawn', 'shaped', ...parts],
     name: 'bars with own shapes',

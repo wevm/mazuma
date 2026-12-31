@@ -8,7 +8,10 @@ import type { Recorded } from './round_charts.js'
 const folder = path.join(import.meta.dirname, 'golden')
 const roundFolder = path.join(import.meta.dirname, 'round')
 
-export type Recording = { readonly charts: readonly Chart[]; readonly name: string }
+export type Recording = {
+  readonly charts: readonly Chart[]
+  readonly name: string
+}
 
 const list = (folder: string) =>
   fs
@@ -24,4 +27,5 @@ export const read = (name: string): Recording =>
   JSON.parse(fs.readFileSync(path.join(folder, `${name}.json`), 'utf8'))
 
 export const readRound = (name: string): readonly Recorded[] =>
-  JSON.parse(fs.readFileSync(path.join(roundFolder, `${name}.json`), 'utf8')).charts
+  JSON.parse(fs.readFileSync(path.join(roundFolder, `${name}.json`), 'utf8'))
+    .charts

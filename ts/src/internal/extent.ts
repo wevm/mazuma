@@ -12,9 +12,14 @@ export type Extent = {
 
 /** Returns the space of a text. `type` measures its letters. */
 export function extentOf([, attributes, text]: Shape, type: Text.Type): Extent {
-  const { 'text-anchor': anchor, x, y } = attributes as Record<string, number | string>
+  const {
+    'text-anchor': anchor,
+    x,
+    y,
+  } = attributes as Record<string, number | string>
   const width = Text.width(text as string, type)
-  const left = (x as number) - (anchor === 'end' ? width : anchor ? width / 2 : 0)
+  const left =
+    (x as number) - (anchor === 'end' ? width : anchor ? width / 2 : 0)
   const low = y as number
   return { left, low, right: left + width, top: low - type[0] * 0.75 }
 }
@@ -39,9 +44,16 @@ function settle({ height, optional, texts, width }: Scene): void {
   const kept = texts.flatMap((text) => {
     if (!optional?.has(text)) return [text]
     const own = extentOf(text, text[3]!)
-    const shift = Math.max(2 - own.left, 0) || Math.min(width - 2 - own.right, 0)
+    const shift =
+      Math.max(2 - own.left, 0) || Math.min(width - 2 - own.right, 0)
     const moved = { ...own, left: own.left + shift, right: own.right + shift }
-    if (moved.left < 0 || moved.right > width || moved.top < 0 || moved.low > height) return []
+    if (
+      moved.left < 0 ||
+      moved.right > width ||
+      moved.top < 0 ||
+      moved.low > height
+    )
+      return []
     if (taken.some((other) => covers(moved, other))) return []
     taken.push(moved)
     move(text, shift)
@@ -52,7 +64,12 @@ function settle({ height, optional, texts, width }: Scene): void {
 
 /** Adds a text, and moves it when it would leave the card. */
 export function writeInside(
-  scene: Scene, text: string, x: number, y: number, type: Text.Type, more: Shape[1],
+  scene: Scene,
+  text: string,
+  x: number,
+  y: number,
+  type: Text.Type,
+  more: Shape[1],
 ): void {
   Text.write(scene, text, x, y, type, more)
   keepInside(scene, scene.texts.at(-1)!)
@@ -61,7 +78,11 @@ export function writeInside(
 /** Moves a text that would leave the card. */
 export function keepInside({ width }: Scene, text: Shape): void {
   const { left, right, top } = extentOf(text, text[3]!)
-  move(text, Math.max(2 - left, 0) || Math.min(width - 2 - right, 0), Math.max(-top, 0))
+  move(
+    text,
+    Math.max(2 - left, 0) || Math.min(width - 2 - right, 0),
+    Math.max(-top, 0),
+  )
 }
 
 function move([, place]: Shape, across: number, down = 0): void {

@@ -38,7 +38,10 @@ async function act({ do: kind, name }: Events.Named): Promise<void> {
 }
 
 /** Names the marks of an example, and draws its legend. */
-const toFile = (example: Parameters<typeof Events.read>[0], names: readonly string[]) => {
+const toFile = (
+  example: Parameters<typeof Events.read>[0],
+  names: readonly string[],
+) => {
   const { chart } = Events.read(example)
   const marks = chart.marks.map((mark, i) => ({ ...mark, name: names[i] }))
   return { ...chart, legend: true, marks }
@@ -49,7 +52,8 @@ const picture = () => Reader.find('main>div>svg:last-child')
 const linesOf = (names: readonly string[]) =>
   Object.fromEntries(
     [...picture().querySelectorAll(':scope>path[fill=none]')].map((path, i) => [
-      names[i], Number(getComputedStyle(path).opacity),
+      names[i],
+      Number(getComputedStyle(path).opacity),
     ]),
   )
 
@@ -70,7 +74,11 @@ test('a name in the legend makes the other line pale as in Recharts', async () =
 test('a function draws the chart again for each name, as in Recharts', async () => {
   const keys = ['x', 'y', 'z']
   const file = toFile('BarChart__MixBarChart', keys)
-  const colors: Record<string, string> = { x: '#8884d8', y: '#82ca9d', z: '#ffc658' }
+  const colors: Record<string, string> = {
+    x: '#8884d8',
+    y: '#82ca9d',
+    z: '#ffc658',
+  }
   let focused: string | undefined
   let isLocked = false
   const paint = () =>
@@ -78,7 +86,10 @@ test('a function draws the chart again for each name, as in Recharts', async () 
       ...file,
       marks: file.marks.map((mark) => {
         const isPale = focused !== undefined && focused !== mark.name
-        return { ...mark, fill: { color: isPale ? '#eeeeee' : colors[mark.name!] } }
+        return {
+          ...mark,
+          fill: { color: isPale ? '#eeeeee' : colors[mark.name!] },
+        }
       }),
     })
   const view = show(paint(), {
@@ -101,8 +112,13 @@ test('a function draws the chart again for each name, as in Recharts', async () 
   }
   for (const step of Events.legends.fills) {
     await act(step)
-    const wanted = Object.entries(step.fill!).map(([key, fill]) => [key, fill.toLowerCase()])
-    await expect.poll(read, { message: JSON.stringify(step) }).toEqual(Object.fromEntries(wanted))
+    const wanted = Object.entries(step.fill!).map(([key, fill]) => [
+      key,
+      fill.toLowerCase(),
+    ])
+    await expect
+      .poll(read, { message: JSON.stringify(step) })
+      .toEqual(Object.fromEntries(wanted))
   }
 })
 
@@ -127,16 +143,21 @@ test('a function moves the line of a name below the others, as in Recharts', asy
   })
   const colors = fromJson(file).theme!.series.map(([light]) => light)
   const read = () => {
-    const lines = [...picture().querySelectorAll(':scope>path[fill=none]')].map((path) => {
-      const [, light = '', alpha = 'ff'] =
-        path.getAttribute('stroke')!.match(/(#\w{6})(\w\w)?/) ?? []
-      const own = file.marks.findIndex((mark, i) => {
-        const { color } = ((mark as { stroke?: { color?: string } }).stroke ?? {})
-        return (color?.toLowerCase() ?? colors[i]) === light
-      })
-      const opacity = Number(path.getAttribute('stroke-opacity') ?? parseInt(alpha, 16) / 255)
-      return [keys[own], Math.round(opacity * 10) / 10] as const
-    })
+    const lines = [...picture().querySelectorAll(':scope>path[fill=none]')].map(
+      (path) => {
+        const [, light = '', alpha = 'ff'] =
+          path.getAttribute('stroke')!.match(/(#\w{6})(\w\w)?/) ?? []
+        const own = file.marks.findIndex((mark, i) => {
+          const { color } =
+            (mark as { stroke?: { color?: string } }).stroke ?? {}
+          return (color?.toLowerCase() ?? colors[i]) === light
+        })
+        const opacity = Number(
+          path.getAttribute('stroke-opacity') ?? parseInt(alpha, 16) / 255,
+        )
+        return [keys[own], Math.round(opacity * 10) / 10] as const
+      },
+    )
     return { lowest: lines[0]![0], opacity: Object.fromEntries(lines) }
   }
   for (const step of Events.legends.layers) {
@@ -193,7 +214,12 @@ test('the keys reach each name, and Escape frees the chart', async () => {
   await userEvent.keyboard('{End}')
   expect(document.activeElement).toBe(Reader.find(buttonOf('profit')))
   expect(seen.map(({ name, type }) => `${name} ${type}`)).toEqual([
-    'sales enter', 'sales leave', 'cost enter', 'cost click', 'cost leave', 'profit enter',
+    'sales enter',
+    'sales leave',
+    'cost enter',
+    'cost click',
+    'cost leave',
+    'profit enter',
   ])
   // The name that Enter chose stays when the focus leaves.
   ;(document.activeElement as HTMLElement).blur()
@@ -207,7 +233,8 @@ test('the keys reach each name, and Escape frees the chart', async () => {
 
 test('new data keeps the name that a click chose, and a label follows its bar', async () => {
   const own = {
-    ...chart, marks: [bar({ label: label(), x: 'month', y: ['sales', 'cost'] })],
+    ...chart,
+    marks: [bar({ label: label(), x: 'month', y: ['sales', 'cost'] })],
   }
   const { update } = show(own)
   await commands.clickAt(buttonOf('cost'), 0.5, 0.5)
@@ -217,6 +244,10 @@ test('new data keeps the name that a click chose, and a label follows its bar', 
     [...picture().querySelectorAll(selector)].map(
       (shape) => Number(getComputedStyle(shape).opacity) < 0.4,
     )
-  await expect.poll(() => paleOf(':scope>path')).toEqual([true, true, false, false])
-  await expect.poll(() => paleOf('[font-weight="600"]')).toEqual([true, true, false, false])
+  await expect
+    .poll(() => paleOf(':scope>path'))
+    .toEqual([true, true, false, false])
+  await expect
+    .poll(() => paleOf('[font-weight="600"]'))
+    .toEqual([true, true, false, false])
 })

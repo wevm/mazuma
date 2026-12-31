@@ -1,12 +1,23 @@
 /** @module Reads the marks that have one value at each position: areas, bars, and lines. */
 import * as Numbers from './numbers.js'
 import * as Track from './track.js'
-import type { Entry, Look, Paint, Range, Row, Scale, Scene, Source } from './types.js'
+import type {
+  Entry,
+  Look,
+  Paint,
+  Range,
+  Row,
+  Scale,
+  Scene,
+  Source,
+} from './types.js'
 import { measure } from './values.js'
 
 export type Options = {
   /** Other axes than `x` and `y`, such as `{ y: 'y2' }`. */
-  readonly axis?: { readonly x?: string | undefined; readonly y?: string | undefined } | undefined
+  readonly axis?:
+    | { readonly x?: string | undefined; readonly y?: string | undefined }
+    | undefined
   /** Rows for this mark alone. */
   readonly data?: readonly Row[] | undefined
   /** A field that makes one series of each of its values, or a color. */
@@ -26,7 +37,11 @@ type Way = 'x' | 'y'
 export type Field = string | Range
 
 /** Returns an axis by its name. The first mark on an axis decides how it reads its values. */
-export const trackOf = (scene: Scene, name: string, scale: Scale): Track.Track =>
+export const trackOf = (
+  scene: Scene,
+  name: string,
+  scale: Scale,
+): Track.Track =>
   (scene.tracks[name] ??= {
     bend: (value: number) => value,
     hi: 0,
@@ -42,8 +57,18 @@ export const trackOf = (scene: Scene, name: string, scale: Scale): Track.Track =
  * Finds the two axes of a mark, and reads its values. `scale` is the one of the base axis, when the
  * chart has no other. Only a mark with gaps keeps the entries without a value.
  */
-export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boolean): Source {
-  const { names, series, sources, theme: { series: palette } } = scene
+export function read(
+  scene: Scene,
+  options: Options,
+  scale: Scale,
+  hasGaps?: boolean,
+): Source {
+  const {
+    names,
+    series,
+    sources,
+    theme: { series: palette },
+  } = scene
   const { axis, data = scene.data, fill, look, name: own } = options
   // The axis of the positions, and then the one of the values.
   const ways = [...(scene.isLevel ? 'yx' : 'xy')] as [Way, Way]
@@ -61,8 +86,9 @@ export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boo
         value: row[field] as number,
         ...field.read?.(row, values, scene),
       }
-      if (at === undefined || !(hasGaps || Number.isFinite(ends.value))) continue
-      const name = isField ? Numbers.text(row[fill]) : own ?? `${field}`
+      if (at === undefined || !(hasGaps || Number.isFinite(ends.value)))
+        continue
+      const name = isField ? Numbers.text(row[fill]) : (own ?? `${field}`)
       // Marks with the same color share a series. A name in the data differs from one of a field.
       // Rows of its own keep a mark without a name apart.
       const place = Track.place(
@@ -71,7 +97,9 @@ export function read(scene: Scene, options: Options, scale: Scale, hasGaps?: boo
           `${isField || own !== undefined || !options.data || sources.length}`,
       )
       series[place] ??= {
-        fill: isField || !fill ? palette[place % palette.length]! : fill, look, name,
+        fill: isField || !fill ? palette[place % palette.length]! : fill,
+        look,
+        name,
       }
       entries.push({ at, field: `${field}`, row, series: place, ...ends })
     }

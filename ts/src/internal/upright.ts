@@ -19,13 +19,24 @@ const widthsOf = ({ hidden, labels }: Track.Track): readonly number[] =>
 
 /** Adds a line across the plot. */
 function rule(
-  { shapes }: Scene, stroke: Paint, x1: number, y1: number, x2: number, y2: number,
+  { shapes }: Scene,
+  stroke: Paint,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
 ): void {
   shapes.push(['line', { x1, y1, x2, y2, 'stroke-width': 1, stroke }])
 }
 
 /** Adds a label. */
-const write = (scene: Scene, text: string, x: number, y: number, anchor?: string): void =>
+const write = (
+  scene: Scene,
+  text: string,
+  x: number,
+  y: number,
+  anchor?: string,
+): void =>
   Text.write(scene, text, x, y, type, {
     'text-anchor': anchor,
     style: 'font-variant-numeric: tabular-nums',
@@ -33,12 +44,22 @@ const write = (scene: Scene, text: string, x: number, y: number, anchor?: string
   })
 
 export const upright: Frame = (scene, heading) => {
-  const { hang, shapes, theme, tracks: { x: base, y: values }, width } = scene
+  const {
+    hang,
+    shapes,
+    theme,
+    tracks: { x: base, y: values },
+    width,
+  } = scene
   const top = placeHeader(scene, heading, pad, 22, [17, 22], [13, 18])
   const legend = heading.legend?.(scene)
   // Value labels at the end of the plot lie next to the most recent values.
-  const across = Math.max(width - pad * 2 - (Math.max(-gap, ...widthsOf(values!)) + gap), 0)
-  const rest = top + ((widthsOf(base!).length && line + gap) + pad + scene.below + hang)
+  const across = Math.max(
+    width - pad * 2 - (Math.max(-gap, ...widthsOf(values!)) + gap),
+    0,
+  )
+  const rest =
+    top + ((widthsOf(base!).length && line + gap) + pad + scene.below + hang)
   scene.height ??= Math.max(width * 0.6, rest + 160)
   // A chart without enough space has an empty plot.
   const down = Math.max(scene.height - rest, 0)
@@ -50,7 +71,14 @@ export const upright: Frame = (scene, heading) => {
   return () => {
     shapes.push([
       'rect',
-      { x: 0, y: 0, width, height: scene.height, rx: 0, fill: theme.background },
+      {
+        x: 0,
+        y: 0,
+        width,
+        height: scene.height,
+        rx: 0,
+        fill: theme.background,
+      },
     ])
     writeNames(scene, base!)
     const { grid = true, hidden } = values!
@@ -59,7 +87,14 @@ export const upright: Frame = (scene, heading) => {
     for (const [text, value] of values!.labels) {
       const y = Track.px(values!, value)
       if (grid || (!value && !hidden))
-        rule(scene, value ? theme.grid : theme.baseline, pad, y, pad + across, y)
+        rule(
+          scene,
+          value ? theme.grid : theme.baseline,
+          pad,
+          y,
+          pad + across,
+          y,
+        )
       if (hidden || last < y + line / 2) continue
       last = y - line / 2
       write(scene, text, pad + across + gap, y + size * 0.35)
@@ -69,19 +104,30 @@ export const upright: Frame = (scene, heading) => {
 
 /** Places the labels of the base axis: names, dates, or numbers. */
 function writeNames(scene: Scene, track: Track.Track): void {
-  const { hang, plot: [, y, across, down], width } = scene
-  const { grid, hidden, labels, scale: { isBand } } = track
+  const {
+    hang,
+    plot: [, y, across, down],
+    width,
+  } = scene
+  const {
+    grid,
+    hidden,
+    labels,
+    scale: { isBand },
+  } = track
   const band = Track.bandOf(track)
   // A short list names things, and each name matters. A long list is usually a sequence.
   const isShort = isBand && !labels[12]
-  const needed = widthsOf(track).reduce((most, width) => Math.max(most, width), 0) + 4
+  const needed =
+    widthsOf(track).reduce((most, width) => Math.max(most, width), 0) + 4
   const step =
     isBand && needed > band && !(isShort && band >= 36)
       ? Math.ceil(Math.max(needed / band, labels.length / 7))
       : 0
   const edge = width - pad
   /** Moves the middle of a label so that its ends stay on the card. */
-  const inside = (at: number, half: number) => Numbers.clamp(at, pad + half, edge - half)
+  const inside = (at: number, half: number) =>
+    Numbers.clamp(at, pad + half, edge - half)
 
   /** The right end of the last label, with the space after it. */
   let last = -Infinity
@@ -101,6 +147,7 @@ function writeNames(scene: Scene, track: Track.Track): void {
     }
     const text = Text.fit(name, type, most)
     const middle = inside(at, Text.width(text, type) / 2)
-    if (text) write(scene, text, middle, y + down + hang + gap + size * 0.85, 'middle')
+    if (text)
+      write(scene, text, middle, y + down + hang + gap + size * 0.85, 'middle')
   }
 }

@@ -10,8 +10,18 @@ export const plus: Symbol = /* @__PURE__ */ outline((area) => {
   const r = Math.sqrt(area / 5) / 2
   const far = 3 * r
   return [
-    [-far, -r], [-r, -r], [-r, -far], [r, -far], [r, -r], [far, -r],
-    [far, r], [r, r], [r, far], [-r, far], [-r, r], [-far, r],
+    [-far, -r],
+    [-r, -r],
+    [-r, -far],
+    [r, -far],
+    [r, -r],
+    [far, -r],
+    [far, r],
+    [r, r],
+    [r, far],
+    [-r, far],
+    [-r, r],
+    [-far, r],
   ]
 })
 
@@ -32,7 +42,11 @@ export const wye: Symbol = /* @__PURE__ */ outline((area) => {
   const k = 1 / Math.sqrt(12)
   const r = Math.sqrt(area / ((k / 2 + 1) * 3))
   const [x, y] = [r / 2, r * k]
-  const arm: readonly Point[] = [[x, y + r], [-x, y + r], [-x, y]]
+  const arm: readonly Point[] = [
+    [x, y + r],
+    [-x, y + r],
+    [-x, y],
+  ]
   const arms = [0, 1, 2].flatMap((turn) => {
     const angle = ((2 * Math.PI) / 3) * turn
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]

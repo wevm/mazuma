@@ -1,8 +1,18 @@
 import { bundleOf, type Case } from '../sizes.js'
 
 const parts = [
-  'internal/beside', 'internal/ends', 'internal/extent', 'internal/ink', 'internal/paint',
-  'internal/places', 'internal/spots', 'keys', 'label', 'marks/text', 'place', 'tooltip',
+  'internal/beside',
+  'internal/ends',
+  'internal/extent',
+  'internal/ink',
+  'internal/paint',
+  'internal/places',
+  'internal/spots',
+  'keys',
+  'label',
+  'marks/text',
+  'place',
+  'tooltip',
 ]
 
 export const cases: readonly Case[] = [

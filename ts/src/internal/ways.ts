@@ -39,7 +39,12 @@ type Joined = Omit<Way, 'now'> & { readonly text?: string }
 /** Moves lines whose rows change. */
 export type Morph = {
   /** Joins two lines. It returns nothing for rows in another order, because they tangle a line. */
-  readonly join: (form: Form, old: Form, next: Side, last: Side) => Joined | undefined
+  readonly join: (
+    form: Form,
+    old: Form,
+    next: Side,
+    last: Side,
+  ) => Joined | undefined
   /** Moves a point to its line. */
   readonly ride: (way: Way, line: Way, isLevel?: boolean) => void
 }
@@ -48,7 +53,10 @@ export type Morph = {
 export type Turn = {
   /** Returns the ways of all shapes, and the old shapes without a new one. */
   readonly find: (
-    forms: readonly Form[], scene: Scene, olds: readonly Form[], last?: Scene,
+    forms: readonly Form[],
+    scene: Scene,
+    olds: readonly Form[],
+    last?: Scene,
   ) => ReturnType<typeof find>
   /** Reads the shapes of a scene, with a name for each of them. */
   readonly open: (scene: Scene, picture?: Element, key?: Key) => readonly Form[]
@@ -60,7 +68,9 @@ const near = 12
 function cast(scene: Scene, other: Scene | undefined, key?: Key): Side {
   const ghost = Ghost.draw(scene, key, other)
   return {
-    boxes: new Map(everyOf(ghost).flatMap(({ box, id }) => (box ? [[`${id}`, box]] : []))),
+    boxes: new Map(
+      everyOf(ghost).flatMap(({ box, id }) => (box ? [[`${id}`, box]] : [])),
+    ),
     ghosts: new Map(open(ghost).map((form) => [form.name, form])),
     scene,
   }
@@ -68,24 +78,42 @@ function cast(scene: Scene, other: Scene | undefined, key?: Key): Side {
 
 /** Returns the numbers of a shape before it enters, or after it leaves. */
 function outside(form: Form, { boxes, ghosts }: Side): readonly number[] {
-  const { entries: [entry], keys, kind, name, now, tag } = form
+  const {
+    entries: [entry],
+    keys,
+    kind,
+    name,
+    now,
+    tag,
+  } = form
   // A point without a size has all of its numbers in its center.
   if (kind === 'point') {
     const box = boxes.get(`${entry!.id}`) ?? entry!.box!
     const middle = (i: number) => box[i]! + box[i + 2]! / 2
     return [
-      ...now.slice(0, -5).map((_, i) => (keys[i] === 'r' ? 0 : middle(i % 2))), ...box, 0,
+      ...now.slice(0, -5).map((_, i) => (keys[i] === 'r' ? 0 : middle(i % 2))),
+      ...box,
+      0,
     ]
   }
   const ghost = ghosts.get(name)
   // Two sets of labels on one axis take turns, because they can lie on each other.
-  const shade = kind === 'bar' && tag === 'path' ? 1 : kind === 'tick' && tag === 'text' ? -1 : 0
+  const shade =
+    kind === 'bar' && tag === 'path'
+      ? 1
+      : kind === 'tick' && tag === 'text'
+        ? -1
+        : 0
   return [...(isLike(form, ghost) ? ghost : form).now.slice(0, -1), shade]
 }
 
 /** Returns the ways of all shapes, and the old shapes without a new one. */
 export function find(
-  forms: readonly Form[], scene: Scene, olds: readonly Form[], last?: Scene, key?: Key,
+  forms: readonly Form[],
+  scene: Scene,
+  olds: readonly Form[],
+  last?: Scene,
+  key?: Key,
   morph?: Morph,
 ): {
   readonly gone: Form[]
@@ -102,27 +130,36 @@ export function find(
   const add = ({ text, ...own }: Joined) => {
     const way = own as Way
     const { aim, form, from, to } = way
-    const isNear = (value: number, i: number) => Math.abs(value - to[i]!) < 0.005
+    const isNear = (value: number, i: number) =>
+      Math.abs(value - to[i]!) < 0.005
     if (from.every(isNear) && aim.every(isNear)) return
     ways.push(way)
     // A shape that stands still keeps its own numbers.
     if (text) form.text = text
-    if (form.kind === 'line') for (const entry of form.entries) lines.set(entry, way)
+    if (form.kind === 'line')
+      for (const entry of form.entries) lines.set(entry, way)
   }
   for (const form of forms) {
     const { entries, kind, name, tag, to } = form
     // An axis can write one word twice, and a gridline has no name. Their places count.
     const place = (enter.ghosts.get(name) ?? form).to
     const isTwin = (own: Form) =>
-      own.kind === kind && own.tag === tag &&
+      own.kind === kind &&
+      own.tag === tag &&
       (kind === 'tick'
         ? [0, 1].every((i) => Math.abs(own.to[i]! - place[i]!) < near)
         : // The dots without a common row have only their order in common.
-          entries[0]?.kind === 'dot' && !names.has(own.name) &&
+          entries[0]?.kind === 'dot' &&
+          !names.has(own.name) &&
           own.entries[0]!.id![0] === entries[0].id![0])
-    const old = (kind !== 'tick' && free.get(name)) || [...free.values()].find(isTwin)
+    const old =
+      (kind !== 'tick' && free.get(name)) || [...free.values()].find(isTwin)
     const hasRows = old && isSame(form, old)
-    const joined = kind === 'line' && old && !hasRows && morph?.join(form, old, enter, leave!)
+    const joined =
+      kind === 'line' &&
+      old &&
+      !hasRows &&
+      morph?.join(form, old, enter, leave!)
     // Rows in another order would tangle a line, so it moves from place to place.
     const isPlain = old && isLike(form, old)
     if (old && (joined || isPlain || kind !== 'line')) {
@@ -130,9 +167,11 @@ export function find(
       pairs.set(form, old)
     }
     // The lines of a chart that appears show their true shape, and a growing window shows them.
-    else if (kind === 'other' || (!last && (kind === 'tick' || isLine(form)))) continue
+    else if (kind === 'other' || (!last && (kind === 'tick' || isLine(form))))
+      continue
     const from = isPlain ? old.now : outside(form, enter)
-    const line = kind === 'point' && !hasRows ? lines.get(entries[0]) : undefined
+    const line =
+      kind === 'point' && !hasRows ? lines.get(entries[0]) : undefined
     const change = line && ((way: Way) => morph!.ride(way, line, scene.isLevel))
     add({ aim: isPlain ? old.aim : from, change, form, from, to, ...joined })
   }

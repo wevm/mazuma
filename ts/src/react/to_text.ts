@@ -14,10 +14,15 @@ const kept = new Set(
 )
 
 const escape = (text: string) =>
-  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('"', '&quot;')
 
 const hyphenate = (name: string) =>
-  name.startsWith('--') ? name : name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+  name.startsWith('--')
+    ? name
+    : name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
 type Props = { readonly [name: string]: unknown }
 
@@ -27,11 +32,16 @@ function writeProps(props: Props): string {
     if (value === undefined || value === null || value === false) return ''
     if (typeof value === 'function') return ''
     if (name === 'style') {
-      const rules = Object.entries(value as object).filter(([, rule]) => rule != null)
-      const text = rules.map(([key, rule]) => `${hyphenate(key)}:${rule}`).join(';')
+      const rules = Object.entries(value as object).filter(
+        ([, rule]) => rule != null,
+      )
+      const text = rules
+        .map(([key, rule]) => `${hyphenate(key)}:${rule}`)
+        .join(';')
       return ` style="${escape(text)}"`
     }
-    const own = name === 'className' ? 'class' : kept.has(name) ? name : hyphenate(name)
+    const own =
+      name === 'className' ? 'class' : kept.has(name) ? name : hyphenate(name)
     return ` ${own}="${value === true ? '' : escape(String(value))}"`
   })
   return parts.join('')
@@ -41,8 +51,10 @@ function writeProps(props: Props): string {
 function open(type: unknown, props: Props): React.ReactNode {
   // `memo` holds a component, and `forwardRef` holds a function with a second argument.
   let inner = type as { readonly render?: unknown; readonly type?: unknown }
-  while (typeof inner === 'object' && inner.type) inner = inner.type as typeof inner
-  if (typeof inner === 'function') return (inner as (props: Props) => React.ReactNode)(props)
+  while (typeof inner === 'object' && inner.type)
+    inner = inner.type as typeof inner
+  if (typeof inner === 'function')
+    return (inner as (props: Props) => React.ReactNode)(props)
   if (typeof inner === 'object' && typeof inner.render === 'function')
     return inner.render(props, null)
   return props['children'] as React.ReactNode
@@ -56,7 +68,8 @@ export function toText(node: React.ReactNode): string {
   while (rest.length > 0) {
     const next = rest.pop()
     if (typeof next === 'function') parts.push(next())
-    else if (typeof next === 'string' || typeof next === 'number') parts.push(escape(String(next)))
+    else if (typeof next === 'string' || typeof next === 'number')
+      parts.push(escape(String(next)))
     else if (typeof next !== 'object' || next === null) continue
     else if (Symbol.iterator in next) rest.push(...[...next].reverse())
     else {
@@ -66,8 +79,12 @@ export function toText(node: React.ReactNode): string {
         continue
       }
       parts.push(`<${type}${writeProps(props)}>`)
-      const inner = props['dangerouslySetInnerHTML'] as { readonly __html: string } | undefined
-      const content = inner ? () => inner.__html : (props['children'] as React.ReactNode)
+      const inner = props['dangerouslySetInnerHTML'] as
+        | { readonly __html: string }
+        | undefined
+      const content = inner
+        ? () => inner.__html
+        : (props['children'] as React.ReactNode)
       rest.push(() => `</${type}>`, content)
     }
   }

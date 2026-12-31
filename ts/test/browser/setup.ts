@@ -17,5 +17,6 @@ beforeEach(async () => {
 afterEach(async () => {
   Reader.close()
   const problems = await commands.problems()
-  if (problems.length > 0) throw new Error(`The page reports: ${problems.join(', ')}`)
+  if (problems.length > 0)
+    throw new Error(`The page reports: ${problems.join(', ')}`)
 })

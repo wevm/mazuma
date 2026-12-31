@@ -21,9 +21,16 @@ export const doubled = (step: number): number => {
 }
 
 /** Returns the pixel of a value. A value outside the domain has a pixel outside the plot. */
-export const px = ({ bend, hi, lo, range: [from, to] }: Track, value: number): number =>
+export const px = (
+  { bend, hi, lo, range: [from, to] }: Track,
+  value: number,
+): number =>
   from + (to - from) * ((bend(value) - bend(lo)) / (bend(hi) - bend(lo)))
 
 /** Returns the space of one position in pixels. */
-export const bandOf = ({ band = 1, hi, lo, range: [from, to] }: Track): number =>
-  (Math.abs(to - from) / (hi - lo)) * band
+export const bandOf = ({
+  band = 1,
+  hi,
+  lo,
+  range: [from, to],
+}: Track): number => (Math.abs(to - from) / (hi - lo)) * band

@@ -19,7 +19,10 @@ test('a chart of the application loads its own data', async () => {
   for (const year of [2025, 2026]) {
     const reply = await ask(`/revenue.svg?year=${year}`)
     expect(reply.body.toString()).toContain(`>Revenue ${year}</text>`)
-    expect(reply.headers['cache-control'], 'a cache can keep private data').toBe('no-store')
+    expect(
+      reply.headers['cache-control'],
+      'a cache can keep private data',
+    ).toBe('no-store')
   }
 })
 
@@ -43,5 +46,7 @@ test('a mistake reaches the application, and an unknown name does not', async ()
   expect(reply.status).toBe(500)
   expect(reply.body.toString()).toContain('FileError: marks[0].y')
   expect((await ask('/costs.svg')).status).toBe(404)
-  expect((await ask('/revenue.svg', { body: '{}', method: 'POST' })).status).toBe(405)
+  expect(
+    (await ask('/revenue.svg', { body: '{}', method: 'POST' })).status,
+  ).toBe(405)
 })

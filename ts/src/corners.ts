@@ -7,7 +7,16 @@ import * as Circle from './internal/circle.js'
  * bars of the theme.
  */
 export const corners = (own?: number): Circle.Corners => ({
-  bend(center, radius, { along, distance, turn }, edge, way, half, isToArc, sign) {
+  bend(
+    center,
+    radius,
+    { along, distance, turn },
+    edge,
+    way,
+    half,
+    isToArc,
+    sign,
+  ) {
     const onEdge = Circle.aside(center, along, edge, half * way)
     const angle = edge + turn * way
     const onArc = Circle.polar(center, radius, angle)
@@ -23,7 +32,10 @@ export const corners = (own?: number): Circle.Corners => ({
     return Circle.arc(middle, size, start, start + (sweep - turns * 360))
   },
   fit(scene, { inner, outer }, radius, half, sine, isInner) {
-    const most = Math.min(own ?? scene.theme.sizes?.bar?.radius ?? 0, (outer - inner) / 2)
+    const most = Math.min(
+      own ?? scene.theme.sizes?.bar?.radius ?? 0,
+      (outer - inner) / 2,
+    )
     // The circle of a corner lies inside the outer arc, and outside the inner one.
     const room = (radius * sine - half) / (isInner ? 1 - sine : 1 + sine)
     return Math.max(Math.min(most, room), 0)
@@ -32,7 +44,10 @@ export const corners = (own?: number): Circle.Corners => ({
 })
 
 /** Returns the angle and the distance of a point from a center. */
-function seen([x, y]: Point, [left, top]: Point): readonly [angle: number, distance: number] {
+function seen(
+  [x, y]: Point,
+  [left, top]: Point,
+): readonly [angle: number, distance: number] {
   const [dx, dy] = [left - x, y - top]
   return [(Math.atan2(dy, dx) * 180) / Math.PI, Math.sqrt(dx * dx + dy * dy)]
 }

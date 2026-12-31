@@ -40,12 +40,17 @@ export type Spot = {
 
 /** The items of a mark, its two axes, and whether every place is a constant. */
 export type Reading = readonly [
-  spots: readonly Spot[], across: Track, down: Track, isFixed: boolean,
+  spots: readonly Spot[],
+  across: Track,
+  down: Track,
+  isFixed: boolean,
 ]
 
 /** Returns the range of an axis with items. An axis with dates or with positions follows them. */
 const rangeOf: Ends = (scene, track) =>
-  isMeasure(scene, track) && !track.scale.unit ? ends(scene, track) : dataOf(scene, track)
+  isMeasure(scene, track) && !track.scale.unit
+    ? ends(scene, track)
+    : dataOf(scene, track)
 
 /** Returns the position of a value. A scale without a reader takes numbers. */
 function find(track: Track, cell: unknown): number | undefined {
@@ -59,33 +64,58 @@ function find(track: Track, cell: unknown): number | undefined {
  * name.
  */
 export function read(
-  scene: Scene, options: Options, named = scene.isLevel ? 'y' : 'x', isCell = false,
+  scene: Scene,
+  options: Options,
+  named = scene.isLevel ? 'y' : 'x',
+  isCell = false,
 ): Reading {
   const { axis, data = scene.data, x, x1, x2, y, y1, y2 } = options
-  const isFixed = ![x, x1, x2, y, y1, y2].some((channel) => typeof channel === 'string')
+  const isFixed = ![x, x1, x2, y, y1, y2].some(
+    (channel) => typeof channel === 'string',
+  )
   scene.frame ??= upright
   const [across, down] = (['x', 'y'] as const).map((way) =>
-    Entries.trackOf(scene, axis?.[way] ?? way, named.includes(way) ? band : measure),
+    Entries.trackOf(
+      scene,
+      axis?.[way] ?? way,
+      named.includes(way) ? band : measure,
+    ),
   ) as [Track, Track]
-  const spots = (isFixed ? [data[0] ?? {}] : data).flatMap((row): readonly Spot[] => {
-    const endsOf = (track: Track, one?: Channel, first = one, last = one): Pair | undefined => {
-      if (first === undefined) return [-Infinity, Infinity]
-      const ends = [first, last].map((channel) => {
-        if (typeof channel === 'string') return find(track, row[channel])
-        return find(track, typeof channel === 'object' ? channel.value : channel)
-      })
-      return ends.includes(undefined) ? undefined : (ends as [number, number])
-    }
-    const [level, upright] = [endsOf(across, x, x1, x2), endsOf(down, y, y1, y2)]
-    return level && upright ? [{ row, x: level, y: upright }] : []
-  })
+  const spots = (isFixed ? [data[0] ?? {}] : data).flatMap(
+    (row): readonly Spot[] => {
+      const endsOf = (
+        track: Track,
+        one?: Channel,
+        first = one,
+        last = one,
+      ): Pair | undefined => {
+        if (first === undefined) return [-Infinity, Infinity]
+        const ends = [first, last].map((channel) => {
+          if (typeof channel === 'string') return find(track, row[channel])
+          return find(
+            track,
+            typeof channel === 'object' ? channel.value : channel,
+          )
+        })
+        return ends.includes(undefined) ? undefined : (ends as [number, number])
+      }
+      const [level, upright] = [
+        endsOf(across, x, x1, x2),
+        endsOf(down, y, y1, y2),
+      ]
+      return level && upright ? [{ row, x: level, y: upright }] : []
+    },
+  )
   scene.itemCount = (scene.itemCount ?? 0) + spots.length
   if (scene.itemCount) scene.items = `with ${scene.itemCount} items`
   for (const [track, ends] of [
     [across, spots.map((spot) => spot.x)],
     [down, spots.map((spot) => spot.y)],
   ] as const) {
-    track.points = [...(track.points ?? []), ...ends.flat().filter(Number.isFinite)]
+    track.points = [
+      ...(track.points ?? []),
+      ...ends.flat().filter(Number.isFinite),
+    ]
     if (!track.scale.isBand) track.ends ??= rangeOf
   }
   scene.spots ??= []
@@ -95,12 +125,19 @@ export function read(
 
 /** Reads a mark once for each step through its lists, and calls `add` with the items of a step. */
 export function readLists(
-  scene: Scene, { x, y, ...options }: Lists, add: (spots: readonly Spot[], step: number) => void,
-  named?: string, isCell?: boolean,
+  scene: Scene,
+  { x, y, ...options }: Lists,
+  add: (spots: readonly Spot[], step: number) => void,
+  named?: string,
+  isCell?: boolean,
 ): Reading {
   const lists = [[x].flat(), [y].flat()] as const
   let reading!: Reading
-  for (let step = 0; step < Math.max(...lists.map((list) => list.length)); step++) {
+  for (
+    let step = 0;
+    step < Math.max(...lists.map((list) => list.length));
+    step++
+  ) {
     const [x, y] = lists.map((list) => list[Math.min(step, list.length - 1)])
     reading = read(scene, { ...options, x, y }, named, isCell)
     add(reading[0], step)
@@ -109,7 +146,12 @@ export function readLists(
 }
 
 /** Returns the pixels of two ends. `start` and `length` belong to the plot. */
-export const pixelsOf = (track: Track, [from, to]: Pair, start: number, length: number): Pair =>
+export const pixelsOf = (
+  track: Track,
+  [from, to]: Pair,
+  start: number,
+  length: number,
+): Pair =>
   Number.isFinite(from)
     ? [Track_.px(track, from), Track_.px(track, to)]
     : [start, start + length]
@@ -119,13 +161,25 @@ export const pixelsOf = (track: Track, [from, to]: Pair, start: number, length: 
  * reaches past its place on each axis.
  */
 export function boxOf(
-  { plot: [left, top, wide, high] }: Scene, { x, y }: Pick<Spot, 'x' | 'y'>, across: Track,
-  down: Track, more: readonly number[] = [],
+  { plot: [left, top, wide, high] }: Scene,
+  { x, y }: Pick<Spot, 'x' | 'y'>,
+  across: Track,
+  down: Track,
+  more: readonly number[] = [],
 ): Rect | undefined {
-  const cut = (track: Track, pair: Pair, start: number, length: number, half = 0) => {
+  const cut = (
+    track: Track,
+    pair: Pair,
+    start: number,
+    length: number,
+    half = 0,
+  ) => {
     const [a, b] = pixelsOf(track, pair, start, length)
     const near = Math.max(Math.min(a - half, b + half), start)
-    return [near, Math.min(Math.max(a - half, b + half), start + length) - near] as const
+    return [
+      near,
+      Math.min(Math.max(a - half, b + half), start + length) - near,
+    ] as const
   }
   const [near, width] = cut(across, x, left, wide, more[0])
   const [above, height] = cut(down, y, top, high, more[1])

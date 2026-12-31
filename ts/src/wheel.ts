@@ -17,15 +17,28 @@ export const wheel: Explorer.Control = (explorer) => {
     const { ctrlKey, deltaMode, metaKey, shiftKey, timeStamp } = event
     const { goal } = explorer
     // Some browsers count lines.
-    const [dx, dy] = [event.deltaX, event.deltaY].map((delta) => delta * (deltaMode ? 16 : 1)) as
-      [number, number]
+    const [dx, dy] = [event.deltaX, event.deltaY].map(
+      (delta) => delta * (deltaMode ? 16 : 1),
+    ) as [number, number]
     const isZoom = ctrlKey || metaKey
     const isAside = shiftKey || Math.abs(dx) > Math.abs(dy)
-    if (!explorer.axes[0] || (!isZoom && (!isAside || Explorer.isWhole(explorer)))) return
+    if (
+      !explorer.axes[0] ||
+      (!isZoom && (!isAside || Explorer.isWhole(explorer)))
+    )
+      return
     // A pinch sends small steps, and they add up to its exact scale. A mouse sends large ones.
     const factor = isZoom ? Math.exp(Numbers.clamp(-dy / 100, -0.25, 0.25)) : 1
-    const at: Spans.Point = isZoom ? Explorer.pointOf(explorer, event) : [dx || dy, 0]
-    const next = Spans.scale(explorer.axes, goal, factor, at, isZoom ? at : [0, 0])
+    const at: Spans.Point = isZoom
+      ? Explorer.pointOf(explorer, event)
+      : [dx || dy, 0]
+    const next = Spans.scale(
+      explorer.axes,
+      goal,
+      factor,
+      at,
+      isZoom ? at : [0, 0],
+    )
     const isMoved = isZoom || !Explorer.isGoal(explorer, next)
     // The rest of a movement that reached the end does not go to the page, or to the history.
     if (!isMoved && timeStamp - last > pause) return

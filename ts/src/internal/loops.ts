@@ -1,18 +1,26 @@
 /** @module Turns the loop of a radar into another one, when rows arrive or leave. */
 
 /** The corners of a loop by their names, in the order around the circle. */
-export type Corners = readonly (readonly [name: string, point: readonly number[]])[]
+export type Corners = readonly (readonly [
+  name: string,
+  point: readonly number[],
+])[]
 
 /**
  * Returns the place of each name on a loop. A corner that the loop lacks lies on the side between
  * its neighbors.
  */
-export function spread(all: readonly string[], corners: Corners): readonly (readonly number[])[] {
+export function spread(
+  all: readonly string[],
+  corners: Corners,
+): readonly (readonly number[])[] {
   const places = new Map(corners)
   /** Finds the nearest corner of the loop in one direction. */
   const find = (from: number, step: number) => {
     for (let far = 0; far < all.length; far++) {
-      const point = places.get(all[(from + (step * far) + all.length) % all.length]!)
+      const point = places.get(
+        all[(from + step * far + all.length) % all.length]!,
+      )
       if (point) return { far, point }
     }
     return { far: 0, point: corners[0]![1] }
@@ -20,15 +28,21 @@ export function spread(all: readonly string[], corners: Corners): readonly (read
   return all.map((_, i) => {
     const [left, right] = [find(i, -1), find(i, 1)]
     const share = left.far / (left.far + right.far || 1)
-    return left.point.map((value, side) => value + (right.point[side]! - value) * share)
+    return left.point.map(
+      (value, side) => value + (right.point[side]! - value) * share,
+    )
   })
 }
 
 /** Returns the names of both loops. A name that left keeps its place after the name before it. */
-export function join(olds: readonly string[], news: readonly string[]): readonly string[] {
+export function join(
+  olds: readonly string[],
+  news: readonly string[],
+): readonly string[] {
   const all = [...news]
   olds.forEach((name, i) => {
-    if (!news.includes(name)) all.splice(all.indexOf(olds[i - 1] ?? '') + 1, 0, name)
+    if (!news.includes(name))
+      all.splice(all.indexOf(olds[i - 1] ?? '') + 1, 0, name)
   })
   return all
 }

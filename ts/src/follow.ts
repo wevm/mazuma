@@ -10,7 +10,11 @@ export const follow = (axis: string): Join => ({
   axis,
   move(base, sources) {
     /** The places of the rows. Two marks can have rows of their own. */
-    const rows = new Map(sources.flatMap(([, , , , , data = []]) => data.map((row, i) => [row, i])))
+    const rows = new Map(
+      sources.flatMap(([, , , , , data = []]) =>
+        data.map((row, i) => [row, i]),
+      ),
+    )
     /** The position of each row. A row without a value has one as well. */
     const steps = new Map(
       sources.flatMap(([own, , entries, , , , all = entries]) =>
@@ -24,8 +28,19 @@ export const follow = (axis: string): Join => ({
       const along = Track.px(base, at)
       // Such a value has no shape at the position, so a point marks its own place.
       const line = Math.abs(along - found.along) < 0.05 ? undefined : 0
-      const read = () => ({ ...found.read(), box: undefined, line, shape: undefined })
-      return { ...found, along, at, read, title: () => base.scale.name(base, at) }
+      const read = () => ({
+        ...found.read(),
+        box: undefined,
+        line,
+        shape: undefined,
+      })
+      return {
+        ...found,
+        along,
+        at,
+        read,
+        title: () => base.scale.name(base, at),
+      }
     }
   },
 })

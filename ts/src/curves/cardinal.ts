@@ -12,12 +12,16 @@ export const cardinal =
     if (!points[2]) return straight(points, isUpright)
     const share = (1 - tension) / 6
     /** Moves a point in the direction from one point to another. */
-    const pull = ([x, y]: Point, from: Point, to: Point): Point =>
-      [x + share * (to[0] - from[0]), y + share * (to[1] - from[1])]
-    return points.map((to, i) => {
-      const from = points[i - 1]
-      if (!from) return write('M', to)
-      const a = pull(from, points[i - 2] ?? to, to)
-      return write('C', a, pull(to, points[i + 1] ?? from, from), to)
-    }).join('')
+    const pull = ([x, y]: Point, from: Point, to: Point): Point => [
+      x + share * (to[0] - from[0]),
+      y + share * (to[1] - from[1]),
+    ]
+    return points
+      .map((to, i) => {
+        const from = points[i - 1]
+        if (!from) return write('M', to)
+        const a = pull(from, points[i - 2] ?? to, to)
+        return write('C', a, pull(to, points[i + 1] ?? from, from), to)
+      })
+      .join('')
   }

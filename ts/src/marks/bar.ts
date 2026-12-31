@@ -33,7 +33,9 @@ export const bar =
     const [base, values, entries] = source
     for (const entry of entries) {
       // Marks on one axis do not share their places.
-      const place = stack?.place(entry, sources.length) ?? `${sources.length} ${entry.field}`
+      const place =
+        stack?.place(entry, sources.length) ??
+        `${sources.length} ${entry.field}`
       entry.slot = Track.place(base.slots, place)
       // Values above zero grow up from the last one, and values below zero grow down.
       const key = `${place} ${entry.at} ${entry.value < 0}`
@@ -56,26 +58,35 @@ export const bar =
   }
 
 /** Draws the bars with the look of the default theme. `look.bars` does the same with options. */
-function draw({ isLevel, series, shapes }: Scene, [base, values, entries]: Source): void {
+function draw(
+  { isLevel, series, shapes }: Scene,
+  [base, values, entries]: Source,
+): void {
   const count = base.slots.size
   const inner = Track.bandOf(base) * (count > 1 ? 0.76 : 0.68)
   const gap = inner / count > 6 ? 2 : 0
   const width = Math.min((inner - gap * (count - 1)) / count, 56)
   const start = -(width * count + gap * (count - 1)) / 2
-  const px = (value: number) => Track.px(values, Numbers.clamp(value, values.lo, values.hi))
+  const px = (value: number) =>
+    Track.px(values, Numbers.clamp(value, values.lo, values.hi))
   base.step = width + gap
   for (const entry of entries) {
     const near = Track.px(base, entry.at) + start + entry.slot! * base.step
     const end = px(entry.to)
     let root = px(entry.from)
     // The gap between two parts of a stack comes from the part that lies further out.
-    if (entry.from && !entry.isRange) root += Numbers.clamp((end - root) / 2, -1.5, 1.5)
+    if (entry.from && !entry.isRange)
+      root += Numbers.clamp((end - root) / 2, -1.5, 1.5)
     const low = Math.min(root, end)
     const length = Math.abs(end - root)
-    entry.box = isLevel ? [low, near, length, width] : [near, low, width, length]
+    entry.box = isLevel
+      ? [low, near, length, width]
+      : [near, low, width, length]
     if (base.cut?.(entry) || !length) continue
     const [x, y, wide, high] = entry.box
-    const [left, top, right, bottom] = [x, y, x + wide, y + high].map(Numbers.px)
+    const [left, top, right, bottom] = [x, y, x + wide, y + high].map(
+      Numbers.px,
+    )
     entry.shape = shapes.push([
       'path',
       {

@@ -11,7 +11,11 @@ import { tint } from './tint.js'
 export const named =
   (names: readonly string[], next: Legend = tint): Legend =>
   (scene) => {
-    const { names: keys, series, theme: { series: palette } } = scene
+    const {
+      names: keys,
+      series,
+      theme: { series: palette },
+    } = scene
     const order = [...new Set(names)]
     const taken = new Set<number>()
     for (const own of series) {
@@ -31,7 +35,8 @@ export const named =
     for (const own of series) if (own.symbol) own.symbol = symbolOf(own.hue!)
     for (const [i, key] of [...keys.keys()].entries()) {
       // The key of a color that the author fixed starts with the color.
-      if (!key.startsWith('#')) series[i]!.fill = palette[series[i]!.hue! % palette.length]!
+      if (!key.startsWith('#'))
+        series[i]!.fill = palette[series[i]!.hue! % palette.length]!
     }
     return next(scene)
   }

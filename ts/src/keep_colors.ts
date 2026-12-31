@@ -10,13 +10,17 @@ import { named } from './named.js'
 export const keepColors = (): Part => (stage) => {
   const { draw } = stage
   let order: readonly string[] = []
-  stage.draw = (chart) => draw(chart && { ...chart, legend: named(order, chart.legend) })
+  stage.draw = (chart) =>
+    draw(chart && { ...chart, legend: named(order, chart.legend) })
   return () => {
     const { series } = stage.scene
     const names = [...order]
     // Two series can have one name, and only the first one keeps the place.
     for (const [i, { hue = i, name }] of series.entries())
-      names[hue] = series.findIndex((own) => own.name === name) === i ? name : `${name} ${i}`
+      names[hue] =
+        series.findIndex((own) => own.name === name) === i
+          ? name
+          : `${name} ${i}`
     // No name has this form, so it stands for a place that is free.
     order = Array.from(names, (name, i) => name ?? `\0${i}`)
   }

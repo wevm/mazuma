@@ -8,12 +8,19 @@ import { valuesOf } from './round_shapes.js'
 
 /** Writes a color with its opacity, because a style has no opacity for the line alone. */
 function toColor(color: string, opacity = 1): string {
-  return opacity === 1 ? color : color.replace(/rgb\((.*)\)/, `rgba($1, ${opacity})`)
+  return opacity === 1
+    ? color
+    : color.replace(/rgb\((.*)\)/, `rgba($1, ${opacity})`)
 }
 
 /** Returns the paint of a recorded shape. */
 function toStyle(shape: Shape): object {
-  const { fill = 'none', fill_opacity = 1, opacity = 1, stroke = 'none' } = shape
+  const {
+    fill = 'none',
+    fill_opacity = 1,
+    opacity = 1,
+    stroke = 'none',
+  } = shape
   const color = toColor(stroke, shape.stroke_opacity)
   const line = { stroke: color, stroke_width: shape.stroke_width ?? 1 }
   return { fill, fill_opacity, opacity, ...(stroke === 'none' ? {} : line) }
@@ -26,7 +33,8 @@ const colors = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042']
 function radiate({ d, outer, row, x, y }: Drawn): string {
   const place = `cx="${x}" cy="${y}" r="${outer}" gradientUnits="userSpaceOnUse"`
   const stops = [0, 0.8].map(
-    (opacity, i) => `<stop offset="${i}" stop-color="${colors[row]}" stop-opacity="${opacity}"/>`,
+    (opacity, i) =>
+      `<stop offset="${i}" stop-color="${colors[row]}" stop-opacity="${opacity}"/>`,
   )
   return (
     `<defs><radialGradient id="radiate-${row}" ${place}>${stops.join('')}</radialGradient></defs>` +
@@ -50,7 +58,16 @@ const point = ({ tip_x, tip_y, x, y }: Drawn) =>
   `<path d="M${x} ${y}L${tip_x} ${tip_y}" stroke="#d0d000" stroke-width="2"/>`
 
 /** Draws the second slice as the active one: a ring around it, and a line to its words. */
-function activate({ d, end, inner, outer, row, start, x, y }: Drawn): string | null {
+function activate({
+  d,
+  end,
+  inner,
+  outer,
+  row,
+  start,
+  x,
+  y,
+}: Drawn): string | null {
   if (row !== 1) return null
   const at = (angle: number, radius: number) => {
     const turn = (-angle * Math.PI) / 180
@@ -81,9 +98,12 @@ const shapes: Readonly<Record<string, object>> = {
 
 /** Returns the shapes that the picture of a name shows. A click changes them. */
 function find(name: string, recorded: Recorded): readonly Shape[] {
-  if (name === 'RadialBarChart__RadialBarChartClickToFocusLegendExample__active')
+  if (
+    name === 'RadialBarChart__RadialBarChartClickToFocusLegendExample__active'
+  )
     return valuesOf(recorded.clicks![8]!.shapes)
-  if (name === 'TreeMap__NestedTreemap__active') return valuesOf(recorded.clicks![2]!.shapes)
+  if (name === 'TreeMap__NestedTreemap__active')
+    return valuesOf(recorded.clicks![2]!.shapes)
   return valuesOf(recorded.shapes)
 }
 
@@ -95,7 +115,9 @@ export function paint(name: string, chart: Chart, recorded: Recorded): Chart {
   const looks = find(name, recorded)
   let next = 0
   const style = () => toStyle(looks[next++]!)
-  const used = name.startsWith('Label__') ? chart.marks.slice(0, 1) : chart.marks
+  const used = name.startsWith('Label__')
+    ? chart.marks.slice(0, 1)
+    : chart.marks
   const marks = used.flatMap((mark): Mark[] => {
     if (mark.type === 'text') return []
     // The needle draws itself, and its example records another pie below it.
@@ -104,6 +126,9 @@ export function paint(name: string, chart: Chart, recorded: Recorded): Chart {
     return [{ ...mark, ...own, label: false, style } as Mark]
   })
   const hide = (axis: object = {}) => ({ ...axis, grid: false, hidden: true })
-  const { x, y } = (chart['axes'] ?? {}) as { readonly x?: object; readonly y?: object }
+  const { x, y } = (chart['axes'] ?? {}) as {
+    readonly x?: object
+    readonly y?: object
+  }
   return { ...chart, axes: { x: hide(x), y: hide(y) }, marks } as Chart
 }

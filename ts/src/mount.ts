@@ -39,7 +39,9 @@ export function mount(host: HTMLElement, chart: Chart): mount.View {
   stage.draw(chart)
   // A drawing changes the height too. A browser reports an error for a change inside the observer.
   const observer = new ResizeObserver(() => {
-    frame = requestAnimationFrame(() => root.clientWidth === stage.scene.width || stage.draw())
+    frame = requestAnimationFrame(
+      () => root.clientWidth === stage.scene.width || stage.draw(),
+    )
   })
   observer.observe(root)
   return { destroy: () => stage.destroy(), update: (next) => stage.draw(next) }

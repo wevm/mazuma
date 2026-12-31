@@ -51,7 +51,10 @@ type Gesture =
 
 type Point = readonly [x: number, y: number]
 
-export type Step = { readonly charts: readonly State[]; readonly gesture?: Gesture }
+export type Step = {
+  readonly charts: readonly State[]
+  readonly gesture?: Gesture
+}
 
 type Recording = {
   readonly charts: readonly {
@@ -62,9 +65,14 @@ type Recording = {
   readonly steps: readonly Step[]
 }
 
-const files = import.meta.glob<Recording>('./gestures/*.json', { eager: true, import: 'default' })
+const files = import.meta.glob<Recording>('./gestures/*.json', {
+  eager: true,
+  import: 'default',
+})
 
-export const names = Object.keys(files).map((file) => file.replace(/^.*\/|\.json$/g, ''))
+export const names = Object.keys(files).map((file) =>
+  file.replace(/^.*\/|\.json$/g, ''),
+)
 
 export function read(name: string): Recording {
   const recording = files[`./gestures/${name}.json`]
@@ -86,23 +94,33 @@ function roundUp(most: number): number {
 /** Returns the same end with steps of 1, 2, or 5, for a chart with `snap125`. */
 function snapUp(most: number): number {
   const unit = 10 ** Math.floor(Math.log10(most / 4))
-  return ([1, 2, 5, 10].find((step) => step * unit >= most / 4) ?? 10) * unit * 4
+  return (
+    ([1, 2, 5, 10].find((step) => step * unit >= most / 4) ?? 10) * unit * 4
+  )
 }
 
-const valuesOf = (rows: readonly Row[], key: string) => rows.map((row) => Number(row[key]))
+const valuesOf = (rows: readonly Row[], key: string) =>
+  rows.map((row) => Number(row[key]))
 
 /** What an example adds to its rows and its plot. */
 type Example = {
   readonly marks: Chart['marks']
   /** Returns the axes for the visible rows. An application of Recharts computes some of them. */
-  readonly toAxes: (rows: readonly Row[], isZoomed: boolean) => NonNullable<Chart['axes']>
+  readonly toAxes: (
+    rows: readonly Row[],
+    isZoomed: boolean,
+  ) => NonNullable<Chart['axes']>
   readonly sync?: Chart['sync']
   readonly zoom?: Chart['zoom']
 }
 
 const plain = { grid: false, hidden: true, padding: 0 } as const
 
-function toLine(key: string, type: 'area' | 'line', hasBrush: boolean): Example {
+function toLine(
+  key: string,
+  type: 'area' | 'line',
+  hasBrush: boolean,
+): Example {
   return {
     marks: [{ points: false, type, x: 'label', y: key }],
     sync: 'anyId',
@@ -115,7 +133,11 @@ function toLine(key: string, type: 'area' | 'line', hasBrush: boolean): Example 
 }
 
 const day = 864e5
-const sync = { group: 'differentData', match: 'nearest', max_distance: 2 * day } as const
+const sync = {
+  group: 'differentData',
+  match: 'nearest',
+  max_distance: 2 * day,
+} as const
 const toDays = (name: string): Example => ({
   marks: [{ name, points: false, type: 'line', x: 'date', y: 'value' }],
   sync,
@@ -126,12 +148,16 @@ const toDays = (name: string): Example => ({
 /** The domains of the example. Its code cuts the decimals of the largest and the smallest value. */
 function toDomain(rows: readonly Row[], key: string, offset: number) {
   const values = valuesOf(rows, key)
-  const [least, most] = [Math.min(...values), Math.max(...values)].map(Math.trunc)
+  const [least, most] = [Math.min(...values), Math.max(...values)].map(
+    Math.trunc,
+  )
   return [least! - offset, most! + offset] as const
 }
 
 const examples: Readonly<Record<string, readonly Example[]>> = {
-  AreaChart__SynchronizedAreaChart: ['x', 'y', 'z'].map((key) => toLine(key, 'area', false)),
+  AreaChart__SynchronizedAreaChart: ['x', 'y', 'z'].map((key) =>
+    toLine(key, 'area', false),
+  ),
   BarChart__BrushBarChart: [
     {
       marks: [
@@ -162,17 +188,24 @@ const examples: Readonly<Record<string, readonly Example[]>> = {
         x: { ...plain, domain: ['data', 'data'], type: 'linear' },
         y: {
           ...plain,
-          domain: isZoomed ? toDomain(rows, 'cost', 1) : [{ add: -1 }, { add: 1 }],
+          domain: isZoomed
+            ? toDomain(rows, 'cost', 1)
+            : [{ add: -1 }, { add: 1 }],
         },
         y2: {
           ...plain,
-          domain: isZoomed ? toDomain(rows, 'impression', 50) : [{ add: -20 }, { add: 20 }],
+          domain: isZoomed
+            ? toDomain(rows, 'impression', 50)
+            : [{ add: -20 }, { add: 20 }],
         },
       }),
       zoom: { refit: false, snap: true },
     },
   ],
-  LineChart__SynchronizedDifferentData: [toDays('Daily reading'), toDays('Every fifth day')],
+  LineChart__SynchronizedDifferentData: [
+    toDays('Daily reading'),
+    toDays('Every fifth day'),
+  ],
   LineChart__SynchronizedLineChart: [
     toLine('x', 'line', false),
     toLine('y', 'line', true),
@@ -184,7 +217,9 @@ const examples: Readonly<Record<string, readonly Example[]>> = {
 export type Host<chart> = {
   readonly grip: string
   readonly mount: (
-    element: HTMLElement, chart: Chart, onZoom: (chart: chart, zoomed: Zoomed) => void,
+    element: HTMLElement,
+    chart: Chart,
+    onZoom: (chart: chart, zoomed: Zoomed) => void,
   ) => chart
   readonly reset: string
   readonly root: string
@@ -209,12 +244,25 @@ export function show<chart>(name: string, host: Host<chart>): Page<chart> {
     const isNamed = 'label' in data[0]!
     // The other example counts its rows from 1.
     const [from, to] = zoomed?.x ?? [0, data.length - 1]
-    const rows = data.slice(isNamed ? from : Math.max(from - 1, 0), isNamed ? to + 1 : to)
+    const rows = data.slice(
+      isNamed ? from : Math.max(from - 1, 0),
+      isNamed ? to + 1 : to,
+    )
     const right = width - left - plot.width
     const bottom = height - top - plot.height
     const axes = toAxes(zoomed?.isZoomed ? rows : data, !!zoomed?.isZoomed)
     const margin = { bottom, left, right, top }
-    return { axes, data, height, legend: false, margin, marks, sync, width, zoom }
+    return {
+      axes,
+      data,
+      height,
+      legend: false,
+      margin,
+      marks,
+      sync,
+      width,
+      zoom,
+    }
   }
   const charts = recorded.map((_, i) => {
     const element = document.createElement('div')
@@ -233,7 +281,8 @@ export function show<chart>(name: string, host: Host<chart>): Page<chart> {
 
 /** Repeats a gesture with a real pointer or a real key. */
 async function repeat(
-  gesture: Gesture, host: Pick<Host<unknown>, 'grip' | 'reset' | 'root' | 'track'>,
+  gesture: Gesture,
+  host: Pick<Host<unknown>, 'grip' | 'reset' | 'root' | 'track'>,
 ): Promise<void> {
   if (gesture.kind === 'leave') return Pointer.leave()
   if (gesture.kind === 'reset') return Pointer.click(`#chart-0 ${host.reset}`)
@@ -247,7 +296,9 @@ async function repeat(
   if (gesture.kind === 'hover') return Pointer.move(chart, gesture.at)
   // The brush of Sanguine has another height, and the pointer needs its middle.
   const box = document.querySelector(chart)!.getBoundingClientRect()
-  const track = document.querySelector(`${chart} ${host.track}`)?.getBoundingClientRect() ?? box
+  const track =
+    document.querySelector(`${chart} ${host.track}`)?.getBoundingClientRect() ??
+    box
   const top = track.top + track.height / 2 - box.top
   const place = ([x, y]: Point): Point => [x, gesture.part ? top : y]
   await Pointer.drag(chart, place(gesture.from), place(gesture.to))

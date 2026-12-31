@@ -11,16 +11,26 @@ type Repaint = (marks: Marks, recorded: Recorded) => Marks
 const blue = '#3182BD'
 
 /** Adds keys to a mark. The keys of a converted mark are plain JSON. */
-const paint = (mark: Mark | undefined, keys: object) => ({ ...mark, ...keys }) as Mark
+const paint = (mark: Mark | undefined, keys: object) =>
+  ({ ...mark, ...keys }) as Mark
 
 /** Draws a line of one pixel. */
 const line = (mark: Mark | undefined, color: string, keys: object = {}) =>
   paint(mark, { fill: { color }, stroke_width: 1, ...keys })
 
 /** Draws the points of a line as Recharts does: white circles with a thin line around them. */
-const points = (mark: Mark | undefined, color: string, keys: object = {}): Mark => {
+const points = (
+  mark: Mark | undefined,
+  color: string,
+  keys: object = {},
+): Mark => {
   const { axis, data, x, y } = mark!
-  const look = { fill: { color: '#FFFFFF' }, size: 6, stroke: { color }, stroke_width: 1 }
+  const look = {
+    fill: { color: '#FFFFFF' },
+    size: 6,
+    stroke: { color },
+    stroke_width: 1,
+  }
   return { ...look, axis, data, type: 'dot', x, y, ...keys } as Mark
 }
 
@@ -33,25 +43,39 @@ function define(id: string, definition: string, stroke = 'none') {
   return ({ height, row, width, x, y }: Drawn) => {
     const name = `${id}-${row}`
     const box = `x="${x}" y="${y}" width="${width}" height="${height}"`
-    return `<defs>${definition.replace(' ', ` id="${name}" `)}</defs>` +
+    return (
+      `<defs>${definition.replace(' ', ` id="${name}" `)}</defs>` +
       `<rect ${box} fill="url(#${name})" stroke="${stroke}"/>`
+    )
   }
 }
 
 /** Returns a tile with a white texture on a color. */
-function tile(size: number, turn: number, color: string, paths: string, width = 0): string {
-  const line = width ? `fill="none" stroke="#fff" stroke-width="${width}"` : 'fill="#fff"'
-  return `<pattern width="${size}" height="${size}" patternUnits="userSpaceOnUse" ` +
+function tile(
+  size: number,
+  turn: number,
+  color: string,
+  paths: string,
+  width = 0,
+): string {
+  const line = width
+    ? `fill="none" stroke="#fff" stroke-width="${width}"`
+    : 'fill="#fff"'
+  return (
+    `<pattern width="${size}" height="${size}" patternUnits="userSpaceOnUse" ` +
     `patternTransform="rotate(${turn})"><rect width="${size}" height="${size}" fill="${color}"/>` +
     `<path d="${paths}" ${line} opacity="0.5"/></pattern>`
+  )
 }
 
-const hearts = 'M6 10.5L1.8 6.3a2.4 2.4 0 0 1 3.4-3.4L6 3.7l.8-.8a2.4 2.4 0 0 1 3.4 3.4z'
+const hearts =
+  'M6 10.5L1.8 6.3a2.4 2.4 0 0 1 3.4-3.4L6 3.7l.8-.8a2.4 2.4 0 0 1 3.4 3.4z'
 const stars =
   'M3-1.624L4.038 1.571L7.397 1.571L4.68 3.546L5.718 6.741L3 4.766L.282 6.741L1.32 3.546L-1.397 ' +
   '1.571L1.962 1.571ZM9 4.376L10.038 7.571L13.397 7.571L10.68 9.546L11.718 12.741L9 10.766L6.282 ' +
   '12.741L7.32 9.546L4.603 7.571L7.962 7.571Z'
-const diamonds = 'M3-1.559L5.632 3L3 7.559L.368 3ZM9 4.441L11.632 9L9 13.559L6.368 9Z'
+const diamonds =
+  'M3-1.559L5.632 3L3 7.559L.368 3ZM9 4.441L11.632 9L9 13.559L6.368 9Z'
 
 /** The sad face of the example with custom dots. */
 const face =
@@ -82,7 +106,12 @@ const split = (color: string) => ({
 })
 
 const station = (mark: Mark | undefined, color: string) => {
-  const look = { fill: { color }, size: 20, stroke: { color: '#FFFFFF' }, stroke_width: 3 }
+  const look = {
+    fill: { color },
+    size: 20,
+    stroke: { color: '#FFFFFF' },
+    stroke_width: 3,
+  }
   return points(mark, '', { ...look, layer: 2 })
 }
 
@@ -96,7 +125,15 @@ const airport = (mark: Mark | undefined, color: string) =>
       `fill="#000" fill-rule="evenodd" d="${airplane}"/>`,
   })
 
-const spikes = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', 'red', 'pink', 'black']
+const spikes = [
+  '#0088FE',
+  '#00C49F',
+  '#FFBB28',
+  '#FF8042',
+  'red',
+  'pink',
+  'black',
+]
 
 /** Draws a bar as a spike. */
 function spike({ height, row, width, x, y }: Drawn): string {
@@ -112,19 +149,25 @@ const cells = ['#8884D8', '#83A6ED', '#8DD1E1', '#82CA9D', '#A4DE6C', 'none']
 /** Puts the paint of an example on the marks of its chart. */
 export const repaints: Readonly<Record<string, Repaint>> = {
   AreaChart__AreaChartExample: ([x, y]) =>
-    [
-      [x, '#8884D8'] as const,
-      [y, '#82CA9D'] as const,
-    ].map(([mark, color]) => {
-      const gradient = { stops: [[0.05, null, 0.8], [0.95, null, 0]] }
+    [[x, '#8884D8'] as const, [y, '#82CA9D'] as const].map(([mark, color]) => {
+      const gradient = {
+        stops: [
+          [0.05, null, 0.8],
+          [0.95, null, 0],
+        ],
+      }
       return area(mark, color, { fill: { color, gradient }, fill_opacity: 1 })
     }),
   AreaChart__AreaChartFillByValue: ([mark], { axes, height, plot }) => {
     // The gradient of the example spans the whole picture, and not the plot alone.
-    const [low = 0, high = 0] = (axes.find((axis) => axis.axis === 'y')?.domain ?? []) as number[]
+    const [low = 0, high = 0] = (axes.find((axis) => axis.axis === 'y')
+      ?.domain ?? []) as number[]
     const unit = (high - low) / plot.height
     const [top, end] = [high + plot.y * unit, high - (height - plot.y) * unit]
-    const loss = [[end, '#FF0000', 1], [0, '#FF0000', 0.1]]
+    const loss = [
+      [end, '#FF0000', 1],
+      [0, '#FF0000', 0.1],
+    ]
     const stops = [...loss, [0, '#008000', 0.1], [top, '#008000', 1]]
     const fill = { color: '#000000', gradient: { space: 'data', stops } }
     return [area(mark, '#000000', { fill, stroke: { color: '#000000' } })]
@@ -133,8 +176,12 @@ export const repaints: Readonly<Record<string, Repaint>> = {
   BarChart__BarChartWithMinHeight: (marks) =>
     marks.map((mark) => paint(mark, { fill: { color: '#000000' } })),
   BarChart__BarChartWithPatternFill: ([fade, diagonal, heart, corner]) => [
-    paint(fade, { fill: { color: '#000000', gradient: { stops: [[0], [1, null, 0.2]] } } }),
-    paint(diagonal, { shape: define('diagonal', tile(8, 45, '#000', 'M0 4H8', 3)) }),
+    paint(fade, {
+      fill: { color: '#000000', gradient: { stops: [[0], [1, null, 0.2]] } },
+    }),
+    paint(diagonal, {
+      shape: define('diagonal', tile(8, 45, '#000', 'M0 4H8', 3)),
+    }),
     paint(heart, { shape: define('heart', tile(12, 0, '#000', hearts)) }),
     paint(corner, {
       shape: define(
@@ -160,10 +207,12 @@ export const repaints: Readonly<Record<string, Repaint>> = {
     paint(bar, {
       // The lengths of the bar turn a price into pixels, for the line behind it.
       shape: ({ from, height, row, to, width, x, y }: Drawn) => {
-        const { close, high, low, open } = data[row] as Readonly<Record<string, number>>
-        const px = (price = 0) => y + ((Math.max(from, to) - price) * height) / Math.abs(to - from)
-        const line =
-          `<path d="M${x + width / 2} ${px(high)}V${px(low)}" stroke="#000" stroke-width="1.5"/>`
+        const { close, high, low, open } = data[row] as Readonly<
+          Record<string, number>
+        >
+        const px = (price = 0) =>
+          y + ((Math.max(from, to) - price) * height) / Math.abs(to - from)
+        const line = `<path d="M${x + width / 2} ${px(high)}V${px(low)}" stroke="#000" stroke-width="1.5"/>`
         const color = open! < close! ? 'green' : 'red'
         const box = `x="${x}" y="${y}" width="${width}" height="${height}"`
         return `${line}<rect ${box} fill="${color}"/>`
@@ -197,9 +246,20 @@ export const repaints: Readonly<Record<string, Repaint>> = {
       (mark) => (mark?.['data'] as readonly Row[] | undefined)?.[49],
     )
     const at = { x: { value: String(low?.['at']) } }
-    const dot = { ...at, fill: { color: '#000000' }, size: 8, stroke: { color: '#FFFFFF' } }
+    const dot = {
+      ...at,
+      fill: { color: '#000000' },
+      size: 8,
+      stroke: { color: '#FFFFFF' },
+    }
     const dots = { dash: [0.1, 4], ends: 'round' }
-    const link = { ...at, dash: false, ends: 'round', fill: { color: '#000AFF' }, type: 'rule' }
+    const link = {
+      ...at,
+      dash: false,
+      ends: 'round',
+      fill: { color: '#000AFF' },
+      type: 'rule',
+    }
     return [
       line(deposits, '', { fill: split('#8C9699'), stroke_width: 2 }),
       line(compared, '', { ...dots, fill: split('#000000'), stroke_width: 2 }),
@@ -211,8 +271,20 @@ export const repaints: Readonly<Record<string, Repaint>> = {
         y1: low?.['value'],
         y2: high?.['value'],
       } as unknown as Mark,
-      { ...dot, layer: 1, stroke_width: 2, type: 'dot', y: high?.['value'] } as unknown as Mark,
-      { ...dot, layer: 1, stroke_width: 2, type: 'dot', y: low?.['value'] } as unknown as Mark,
+      {
+        ...dot,
+        layer: 1,
+        stroke_width: 2,
+        type: 'dot',
+        y: high?.['value'],
+      } as unknown as Mark,
+      {
+        ...dot,
+        layer: 1,
+        stroke_width: 2,
+        type: 'dot',
+        y: low?.['value'],
+      } as unknown as Mark,
     ]
   },
   LineChart__CustomizedDotLineChart: ([x, y]) => [
@@ -236,9 +308,15 @@ export const repaints: Readonly<Record<string, Repaint>> = {
     points(amt, '#FFC658', { layer: 1, opacity: 0.5 }),
   ],
   ScatterChart__BubbleChart: ([mark]) => [
-    paint(mark, { fill: { color: '#000000' }, stroke: { color: '#000000' }, stroke_width: 0 }),
+    paint(mark, {
+      fill: { color: '#000000' },
+      stroke: { color: '#000000' },
+      stroke_width: 0,
+    }),
   ],
-  Tooltip__CustomContentOfTooltip: ([bar]) => [paint(bar, { fill: { color: '#000000' } })],
+  Tooltip__CustomContentOfTooltip: ([bar]) => [
+    paint(bar, { fill: { color: '#000000' } }),
+  ],
   ZIndexLayer__CustomizeCustomElement: ([bar], { plot }) => [
     paint(bar, {
       fill: { color: '#0EA5E9' },
@@ -251,11 +329,25 @@ export const repaints: Readonly<Record<string, Repaint>> = {
       },
     }),
   ],
-  ZIndexLayer__PrahaMetro: ([c, a, b, mustek, muzeum, florenc, central, veleslavin]) => {
+  ZIndexLayer__PrahaMetro: ([
+    c,
+    a,
+    b,
+    mustek,
+    muzeum,
+    florenc,
+    central,
+    veleslavin,
+  ]) => {
     const [green, yellow, red] = ['#1AA300', '#FED330', '#FF242E']
     const wide = { ends: 'flat', stroke_width: 15 }
     const under = (mark: Mark | undefined, color: string) => {
-      return paint(mark, { fill: { color }, layer: 1, stroke: { color }, stroke_width: 0 })
+      return paint(mark, {
+        fill: { color },
+        layer: 1,
+        stroke: { color },
+        stroke_width: 0,
+      })
     }
     return [
       line(c, red, wide),

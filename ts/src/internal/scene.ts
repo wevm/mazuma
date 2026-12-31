@@ -9,7 +9,10 @@ export const isMeasure = ({ sources }: Scene, track: Track): boolean =>
   !(track.cells || sources.some(([base]) => base === track))
 
 /** Returns the distinct positions on a base axis, from the first one to the last one. */
-export const positionsOf = ({ sources }: Scene, track: Track): readonly number[] => {
+export const positionsOf = (
+  { sources }: Scene,
+  track: Track,
+): readonly number[] => {
   const all = sources.flatMap(([base, , entries, positions]) =>
     base === track ? (positions ?? entries.map(({ at }) => at)) : [],
   )
@@ -20,7 +23,9 @@ export const positionsOf = ({ sources }: Scene, track: Track): readonly number[]
 export const gapOf = (sorted: readonly number[]): number | undefined =>
   sorted[1] === undefined
     ? undefined
-    : sorted.slice(1).reduce((gap, at, i) => Math.min(gap, at - sorted[i]!), Infinity)
+    : sorted
+        .slice(1)
+        .reduce((gap, at, i) => Math.min(gap, at - sorted[i]!), Infinity)
 
 /** Adds a step after every mark. */
 export function runLate(scene: Scene, step: () => void): void {
@@ -39,7 +44,9 @@ export function outerOf({ lasts }: Scene): (entry: Entry) => boolean {
 
 /** Returns whether a point lies in the plot. */
 export const holds = ({ plot }: Scene, point: readonly number[]): boolean =>
-  point.every((at, i) => at >= plot[i]! - 0.01 && at <= plot[i]! + plot[i + 2]! + 0.01)
+  point.every(
+    (at, i) => at >= plot[i]! - 0.01 && at <= plot[i]! + plot[i + 2]! + 0.01,
+  )
 
 /** Returns every value of a chart, also the ones without a value or outside a range. */
 export const everyOf = ({ sources }: Scene): readonly Entry[] =>

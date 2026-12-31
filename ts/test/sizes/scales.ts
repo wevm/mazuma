@@ -1,13 +1,24 @@
 import { bundleOf, type Case } from '../sizes.js'
 
 /** Bars on an axis with a scale. The modules are the same for a line. */
-const toCase = (scale: string, more: readonly string[], budget: number): Case => ({
+const toCase = (
+  scale: string,
+  more: readonly string[],
+  budget: number,
+): Case => ({
   budget,
   code: bundleOf({
     chart: `axes: { y: { scale: ${scale} } },`,
     imports: [scale.replace('()', '')],
   }),
-  modules: ['internal/ends', 'internal/places', 'keys', 'scales/linear', 'tooltip', ...more],
+  modules: [
+    'internal/ends',
+    'internal/places',
+    'keys',
+    'scales/linear',
+    'tooltip',
+    ...more,
+  ],
   name: `an axis with the scale ${scale}`,
 })
 

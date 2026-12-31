@@ -19,13 +19,19 @@ beforeAll(async () => {
 })
 
 /** Keeps the picture of the server, to compare it with the one on the page later. */
-const keep = '<script>globalThis.first = document.querySelector("#root svg")</script>'
+const keep =
+  '<script>globalThis.first = document.querySelector("#root svg")</script>'
 const isFirst = () =>
-  document.querySelector('#root svg') === (globalThis as { first?: unknown }).first
+  document.querySelector('#root svg') ===
+  (globalThis as { first?: unknown }).first
 
 test('a server draws a picture that follows the width of its element', () => {
   const data = [{ month: 'Jan', sales: 4 }]
-  const chart = { data, marks: [bar({ x: 'month', y: 'sales' })], title: 'Sales' }
+  const chart = {
+    data,
+    marks: [bar({ x: 'month', y: 'sales' })],
+    title: 'Sales',
+  }
   const html = renderToString(<Chart chart={chart} className="sales" />)
   expect(html).toMatch(
     /^<div class="sales" style="position:relative"><div><div><svg viewBox="0 0 640 384" /,
@@ -37,7 +43,9 @@ test('a server draws a picture that follows the width of its element', () => {
 
 test('a server draws the elements of an app inside a chart and on top of it', () => {
   const goals = renderToString(<Goals />)
-  expect(goals.match(/<g><g class="flag" pointer-events="auto" stroke-width="2">/g)).toHaveLength(4)
+  expect(
+    goals.match(/<g><g class="flag" pointer-events="auto" stroke-width="2">/g),
+  ).toHaveLength(4)
   expect(goals).toContain('<title>Goal &amp; limit of Apr: 0</title>')
   expect(goals.match(/light-dark\(#30a46c,#3dd68c\)/g)).toHaveLength(2)
   const revenue = renderToString(<Revenue />)
@@ -46,40 +54,55 @@ test('a server draws the elements of an app inside a chart and on top of it', ()
 })
 
 describe.each(Browsers.names)('%s', (browser) => {
-  test('the browser keeps the picture of the server, and draws new data', async ({ visit }) => {
+  test('the browser keeps the picture of the server, and draws new data', async ({
+    visit,
+  }) => {
     const body = `<div id="root">${renderToString(<Revenue />)}</div>${keep}`
     const { page } = await visit(browser, { body, script })
     const box = (await page.locator('#root svg').boundingBox())!
     await page.mouse.move(box.x + box.width * 0.12, box.y + box.height * 0.6)
-    await expect.poll(() => page.locator('#marker').innerText()).toBe('Jan 41200 Jan 564')
+    await expect
+      .poll(() => page.locator('#marker').innerText())
+      .toBe('Jan 41200 Jan 564')
     expect(await page.locator('body').innerText()).toContain('revenue  $41,200')
     expect(await page.evaluate(isFirst)).toBe(true)
 
     await page.getByText('Draw again').click()
     expect(await page.locator('#count').innerText()).toBe('1')
-    expect(await page.evaluate(isFirst), 'a render without a change draws nothing').toBe(true)
+    expect(
+      await page.evaluate(isFirst),
+      'a render without a change draws nothing',
+    ).toBe(true)
 
     await page.getByText('Tooltip').click()
     await page.mouse.move(box.x + box.width * 0.12, box.y + box.height * 0.6)
-    await expect.poll(() => page.locator('#marker').innerText()).toBe('No month')
+    await expect
+      .poll(() => page.locator('#marker').innerText())
+      .toBe('No month')
     expect(await page.evaluate(isFirst)).toBe(true)
 
     await page.getByText('Tooltip').click()
     await page.getByText('Add May').click()
     await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6)
-    await expect.poll(() => page.locator('#marker').innerText()).toMatch(/^May 61200 May/)
+    await expect
+      .poll(() => page.locator('#marker').innerText())
+      .toMatch(/^May 61200 May/)
     expect(await page.evaluate(isFirst)).toBe(false)
     expect(await page.locator('#root svg').count()).toBe(1)
   })
 
-  test('a chart at another width draws once more before the page shows it', async ({ visit }) => {
+  test('a chart at another width draws once more before the page shows it', async ({
+    visit,
+  }) => {
     const body = `<div id="root" style="width:400px">${renderToString(<Revenue />)}</div>${keep}`
     const { page } = await visit(browser, { body, script })
     expect(await page.evaluate(isFirst)).toBe(false)
     expect(await page.locator('#root svg').getAttribute('width')).toBe('400')
   })
 
-  test('elements of the app stay in the picture, and then respond', async ({ visit }) => {
+  test('elements of the app stay in the picture, and then respond', async ({
+    visit,
+  }) => {
     const html = renderToString(<Goals />)
     const body = `<div id="root" data-page="goals">${html}</div>${keep}`
     const { page } = await visit(browser, { body, script })
@@ -87,12 +110,22 @@ describe.each(Browsers.names)('%s', (browser) => {
     expect(await page.locator('.flag').count()).toBe(4)
     const flag = page.locator('.flag').first()
     await flag.dispatchEvent('click')
-    expect(await flag.locator('title').textContent()).toBe('Goal & limit of Jan: 1')
+    expect(await flag.locator('title').textContent()).toBe(
+      'Goal & limit of Jan: 1',
+    )
 
     /** Returns the opacity at the end of each color. */
-    const opacities = () => page.locator('#root svg>path').evaluateAll((bars) =>
-      bars.slice(0, 4).map((bar) =>
-        /, (0\.\d+)\)$/.exec(getComputedStyle(bar).fill)?.[1] ?? '1'))
+    const opacities = () =>
+      page
+        .locator('#root svg>path')
+        .evaluateAll((bars) =>
+          bars
+            .slice(0, 4)
+            .map(
+              (bar) =>
+                /, (0\.\d+)\)$/.exec(getComputedStyle(bar).fill)?.[1] ?? '1',
+            ),
+        )
     expect(await opacities()).toEqual(['1', '1', '1', '1'])
     await page.getByText('Pick').click()
     const pale = expect.stringContaining('0.25')
@@ -104,14 +137,25 @@ describe.each(Browsers.names)('%s', (browser) => {
 
 test('the component brings no picture of a server and no unused part to a browser', () => {
   const measure = (names: string) =>
-    Bytes.measure(`import { ${names} } from '@wevm/sanguine/react'\nglobalThis.app = [${names}]`, [
-      'react', 'react-dom', 'react/jsx-runtime',
-    ])
+    Bytes.measure(
+      `import { ${names} } from '@wevm/sanguine/react'\nglobalThis.app = [${names}]`,
+      ['react', 'react-dom', 'react/jsx-runtime'],
+    )
   const { gzip, modules } = measure('Bar, Chart')
-  for (const name of ['internal/markup', 'internal/svg', 'react/shaped', 'tooltip', 'marks/line'])
+  for (const name of [
+    'internal/markup',
+    'internal/svg',
+    'react/shaped',
+    'tooltip',
+    'marks/line',
+  ])
     expect(modules).not.toContain(name)
   expect(gzip).toBeLessThanOrEqual(5_810)
-  expect(measure('Bar, Chart, useActive, usePlot, useScale, useSeries, useZoom').gzip - gzip)
-    .toBeLessThanOrEqual(900)
-  expect(measure('Bar, Chart, Shaped, Styled').gzip - gzip).toBeLessThanOrEqual(1_200)
+  expect(
+    measure('Bar, Chart, useActive, usePlot, useScale, useSeries, useZoom')
+      .gzip - gzip,
+  ).toBeLessThanOrEqual(900)
+  expect(measure('Bar, Chart, Shaped, Styled').gzip - gzip).toBeLessThanOrEqual(
+    1_200,
+  )
 })

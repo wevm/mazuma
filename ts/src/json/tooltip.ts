@@ -25,13 +25,18 @@ export const tooltip: Registration = {
       Reader.flag(own, 'events')
       const { legend } = own.value
       const { on, onClick, onHover, onLegend: run } = context.options
-      const focus = typeof legend === 'object' &&
+      const focus =
+        typeof legend === 'object' &&
         !!Reader.flag(Reader.open(legend, 'legend', 'focus side'), 'focus')
       return {
         parts: [
-          ...(chart.parts ?? []), ...open(own, chart, context), ...link(own),
+          ...(chart.parts ?? []),
+          ...open(own, chart, context),
+          ...link(own),
           ...(focus || run ? [names({ focus, run })] : []),
-          ...(on || onClick || onHover ? [events({ on, onClick, onHover })] : []),
+          ...(on || onClick || onHover
+            ? [events({ on, onClick, onHover })]
+            : []),
         ],
       }
     },
@@ -39,20 +44,33 @@ export const tooltip: Registration = {
 }
 
 /** Reads the panel and its keys. */
-function open(own: Reader.Reader, chart: Chart, context: Context): readonly Part[] {
+function open(
+  own: Reader.Reader,
+  chart: Chart,
+  context: Context,
+): readonly Part[] {
   const { tooltip = true } = own.value
   if (tooltip === false) return []
   const inside = Reader.open(
-    tooltip === true ? {} : tooltip, 'tooltip',
+    tooltip === true ? {} : tooltip,
+    'tooltip',
     'active axis cursor keys mode order place target trigger',
   )
   const hasKeys = Reader.flag(inside, 'keys') ?? true
   const axis = Reader.text(inside, 'axis')
-  if (axis !== undefined && !context.found.some((mark) => isRead(mark) && baseOf(mark) === axis))
+  if (
+    axis !== undefined &&
+    !context.found.some((mark) => isRead(mark) && baseOf(mark) === axis)
+  )
     // A picture has no tooltip, so only a page reports the mistake.
-    return [() => {
-      throw new Reader.FileError(inside.place('axis'), `'${axis}' is not the base axis of a mark`)
-    }]
+    return [
+      () => {
+        throw new Reader.FileError(
+          inside.place('axis'),
+          `'${axis}' is not the base axis of a mark`,
+        )
+      },
+    ]
   const options = optionsOf(inside, chart, context)
   // A chart without straight axes has marks of its own, or an angle in place of an axis.
   const isRound = !context.found[0] || own.value['coordinates'] !== undefined
@@ -62,29 +80,45 @@ function open(own: Reader.Reader, chart: Chart, context: Context): readonly Part
 
 /** Returns the options of the panel. The marks decide what the file leaves open. */
 function optionsOf(
-  own: Reader.Reader, chart: Chart, { found }: Context,
+  own: Reader.Reader,
+  chart: Chart,
+  { found }: Context,
 ): panel.Options {
   const all = found.filter(isRead)
   const { cursor } = own.value
   const axis = Reader.text(own, 'axis')
-  const mode = Reader.choice(own, 'mode', { mark: single, shared }, 'expected mark or shared')
+  const mode = Reader.choice(
+    own,
+    'mode',
+    { mark: single, shared },
+    'expected mark or shared',
+  )
   const usual = isSingle(all, chart) ? single : shared
   const signs = { band: bandCursor, cross: crossCursor, rule: lineCursor }
   const cursors = 'expected band, cross, rule, true, or false'
-  if (cursor !== undefined && typeof cursor !== 'boolean' && typeof cursor !== 'string')
+  if (
+    cursor !== undefined &&
+    typeof cursor !== 'boolean' &&
+    typeof cursor !== 'string'
+  )
     throw new Reader.FileError(own.place('cursor'), cursors)
   return {
     active: Reader.number(own, 'active', 0, 1e5),
-    cursor: typeof cursor === 'boolean'
-      ? cursor && undefined
-      : Reader.choice(own, 'cursor', signs, cursors),
+    cursor:
+      typeof cursor === 'boolean'
+        ? cursor && undefined
+        : Reader.choice(own, 'cursor', signs, cursors),
     formats: all.map(({ own }) => formatOf(own)),
     join: axis === undefined ? undefined : follow(axis),
     // The values that follow one axis share its positions.
-    mode: axis === undefined ? mode ?? usual : shared,
+    mode: axis === undefined ? (mode ?? usual) : shared,
     order: Reader.choice(own, 'order', { name: byName, value: byValue }),
     place: Reader.pair(own, 'place', -4096, 4096, pixels),
-    target: Reader.choice(own, 'target', { card: undefined, mark: onMark, plot: inPlot }),
+    target: Reader.choice(own, 'target', {
+      card: undefined,
+      mark: onMark,
+      plot: inPlot,
+    }),
     trigger: Reader.choice(own, 'trigger', { click, hover: undefined }),
   }
 }
@@ -94,7 +128,8 @@ const baseOf = (mark: Found) => mark.axis[mark.isUpright ? 'x' : 'y']
 
 /** Returns whether a tooltip reads a mark. A rule and a mark at a fixed place explain the data. */
 const isRead = ({ own: { value }, x, y }: Found): boolean =>
-  value['type'] !== 'rule' && value['type'] !== 'text' &&
+  value['type'] !== 'rule' &&
+  value['type'] !== 'text' &&
   [...x, ...y].some((channel) => typeof channel === 'string')
 
 /** Returns whether the marks answer one by one, as cells do, and dots on two axes with numbers. */
@@ -118,10 +153,13 @@ function link(own: Reader.Reader): readonly Part[] {
   const most = Reader.number(inside, 'max_distance', 0, 1e100)
   if (most !== undefined && inside.value['match'] !== 'nearest')
     throw new Reader.FileError(
-      inside.place('max_distance'), 'only a match of nearest has a distance',
+      inside.place('max_distance'),
+      'only a match of nearest has a distance',
     )
   const match = Reader.choice(inside, 'match', {
-    index: byRow, nearest: nearest(most), value: byPosition,
+    index: byRow,
+    nearest: nearest(most),
+    value: byPosition,
   })
   if (!group) throw absent
   return [linked(group, { match })]

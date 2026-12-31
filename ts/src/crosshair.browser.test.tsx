@@ -11,34 +11,55 @@ import * as Examples from '../test/recharts/examples.js'
 const root = 'main>div>div>div'
 
 /** Touches the chart with fingers at an exact time. */
-function touch(type: string, places: readonly (readonly [number, number])[]): void {
+function touch(
+  type: string,
+  places: readonly (readonly [number, number])[],
+): void {
   const element = Reader.find(root)
   const { left, top } = element.getBoundingClientRect()
-  const touches = places.map(([x, y]) => ({ clientX: left + x, clientY: top + y }))
+  const touches = places.map(([x, y]) => ({
+    clientX: left + x,
+    clientY: top + y,
+  }))
   // Firefox and WebKit on a computer have no constructor for a touch.
-  element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches }))
+  element.dispatchEvent(
+    Object.assign(new Event(type, { bubbles: true }), { touches }),
+  )
 }
 
 beforeAll(() => page.viewport(960, 800))
 afterAll(() => page.viewport(688, 800))
 
 const data = Events.read('useXAxisInverseDataSnapScale__DataSnapExample').chart
-const ticks = Events.read('useXAxisInverseTickSnapScale__AxisTicksSnapExample').chart
+const ticks = Events.read(
+  'useXAxisInverseTickSnapScale__AxisTicksSnapExample',
+).chart
 const pixels = Events.read('getRelativeCoordinate__CrosshairExample').chart
 const axes = ticks['axes'] as Readonly<Record<string, object>>
 const y = { ...axes['y'], ticks: Events.ticks }
-test.each<[string, React.ReactElement<{ chart: { width?: number } }>, readonly Events.Cross[]]>([
+test.each<
   [
-    'the place of the pointer', <Examples.Pixels chart={fromJson(pixels)} />,
+    string,
+    React.ReactElement<{ chart: { width?: number } }>,
+    readonly Events.Cross[],
+  ]
+>([
+  [
+    'the place of the pointer',
+    <Examples.Pixels chart={fromJson(pixels)} />,
     Events.crosses.pixels,
   ],
   [
-    'the nearest value', <Examples.Snaps chart={fromJson(data)} to="data" />,
+    'the nearest value',
+    <Examples.Snaps chart={fromJson(data)} to="data" />,
     Events.crosses.values,
   ],
   [
     'the nearest tick',
-    <Examples.Snaps chart={fromJson({ ...ticks, axes: { ...axes, y } })} to="ticks" />,
+    <Examples.Snaps
+      chart={fromJson({ ...ticks, axes: { ...axes, y } })}
+      to="ticks"
+    />,
     Events.crosses.ticks,
   ],
 ])('a crosshair shows %s as in Recharts', async (_, element, steps) => {
@@ -48,7 +69,9 @@ test.each<[string, React.ReactElement<{ chart: { width?: number } }>, readonly E
   const app = createRoot(host)
   Reader.onClose(() => app.unmount())
   app.render(element)
-  await expect.poll(() => document.querySelectorAll(`${root}>svg`).length).toBeGreaterThan(0)
+  await expect
+    .poll(() => document.querySelectorAll(`${root}>svg`).length)
+    .toBeGreaterThan(0)
   const read = (name: string, keys: readonly string[]) =>
     [...document.querySelectorAll(`.cross ${name}`)].map((part) =>
       keys.map((key) => Number(part.getAttribute(key))),
@@ -61,13 +84,21 @@ test.each<[string, React.ReactElement<{ chart: { width?: number } }>, readonly E
     else await Pointer.leave()
     const outlines = crosses ?? (cross ? [cross] : [])
     const paths = () =>
-      [...document.querySelectorAll('.cross path')].map((path) => path.getAttribute('d'))
+      [...document.querySelectorAll('.cross path')].map((path) =>
+        path.getAttribute('d'),
+      )
     await expect.poll(paths).toEqual(outlines)
-    await expect.poll(() => read('line', ['x1', 'y1', 'x2', 'y2'])).toEqual(near(lines))
+    await expect
+      .poll(() => read('line', ['x1', 'y1', 'x2', 'y2']))
+      .toEqual(near(lines))
     if (!texts) continue
-    const words = [...document.querySelectorAll('.cross text')].map((text) => text.textContent)
+    const words = [...document.querySelectorAll('.cross text')].map(
+      (text) => text.textContent,
+    )
     expect(words).toEqual(texts.map(([text]) => text))
-    expect(read('text', ['x', 'y'])).toEqual(near(texts.map(([, x, y]) => [x, y])))
+    expect(read('text', ['x', 'y'])).toEqual(
+      near(texts.map(([, x, y]) => [x, y])),
+    )
   }
   touch('touchend', [])
   await expect.poll(() => document.querySelectorAll('.cross').length).toBe(0)

@@ -16,10 +16,15 @@ async function check(chart: Json): Promise<string | null> {
   return `line ${line}\n  Blood:      ${blood}\n  TypeScript: ${typescript}`
 }
 
-const cases = Search.readCases<Json>(path.join(import.meta.dirname, 'render.fuzz'))
-test.each(cases)('the chart $name that once differed has the bytes of the core', async (item) => {
-  expect(await check(item.input)).toBeNull()
-})
+const cases = Search.readCases<Json>(
+  path.join(import.meta.dirname, 'render.fuzz'),
+)
+test.each(cases)(
+  'the chart $name that once differed has the bytes of the core',
+  async (item) => {
+    expect(await check(item.input)).toBeNull()
+  },
+)
 
 test.for(Object.entries(parts))(
   `${Search.runs} random charts of %s have the bytes of the core`,

@@ -13,8 +13,29 @@ import {
   zoom,
 } from '@wevm/sanguine'
 import {
-  Arc, asMark, asPart, Bar, Cell, Chart, Dot, Drill, Explore, Funnel, Keys, Middle, Motion, Panel,
-  PolarLine, Shaped, Text, Tooltip, Treemap, useActive, useChart, useScale, useZoom,
+  Arc,
+  asMark,
+  asPart,
+  Bar,
+  Cell,
+  Chart,
+  Dot,
+  Drill,
+  Explore,
+  Funnel,
+  Keys,
+  Middle,
+  Motion,
+  Panel,
+  PolarLine,
+  Shaped,
+  Text,
+  Tooltip,
+  Treemap,
+  useActive,
+  useChart,
+  useScale,
+  useZoom,
 } from '@wevm/sanguine/react'
 import * as React from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
@@ -57,26 +78,34 @@ test('a component takes over a chart as an object, and follows new data', async 
     </React.StrictMode>,
   )
   Reader.onClose(() => root.unmount())
-  await expect.poll(() => document.querySelectorAll('main input').length).toBe(1)
+  await expect
+    .poll(() => document.querySelectorAll('main input').length)
+    .toBe(1)
   expect(document.querySelectorAll('main svg')).toHaveLength(1)
-  expect(title()).toBe('Bar chart with 1 series, Jan to Jan, values from 4 to 4')
+  expect(title()).toBe(
+    'Bar chart with 1 series, Jan to Jan, values from 4 to 4',
+  )
   // Strict mode starts the chart twice.
   await Reader.wait(50)
   const before = Reader.find('main input')
   setSales(7)
-  await expect.poll(title).toBe('Bar chart with 1 series, Jan to Jan, values from 7 to 7')
+  await expect
+    .poll(title)
+    .toBe('Bar chart with 1 series, Jan to Jan, values from 7 to 7')
   expect(Reader.find('main input')).toBe(before)
 })
 
 test('the callback of a part sees the last state of the app', async () => {
   /** Calls a function with each new position. */
-  const watch = (options: { readonly onMove: (index: number) => void }): Part => (stage) => {
-    const { select } = stage
-    stage.select = (index) => {
-      options.onMove(index)
-      return select!(index)
+  const watch =
+    (options: { readonly onMove: (index: number) => void }): Part =>
+    (stage) => {
+      const { select } = stage
+      stage.select = (index) => {
+        options.onMove(index)
+        return select!(index)
+      }
     }
-  }
   const Watch = asPart(watch)
   function App() {
     const [count, setCount] = React.useState(0)
@@ -102,7 +131,9 @@ test('the callback of a part sees the last state of the app', async () => {
 })
 
 test('a component on top moves the chart, and an own mark is a child', async () => {
-  const Total = asMark(({ field }: { readonly field: string }) => bar({ x: 'month', y: field }))
+  const Total = asMark(({ field }: { readonly field: string }) =>
+    bar({ x: 'month', y: field }),
+  )
   function Buttons() {
     const { stage } = useChart()
     const active = useActive()
@@ -110,7 +141,9 @@ test('a component on top moves the chart, and an own mark is a child', async () 
     const [range] = useZoom()
     return (
       <button onClick={() => stage?.select?.(0)} type="button">
-        {active ? `${active.title} ${y!.px(active.item.value) === active.item.y}` : `none ${range}`}
+        {active
+          ? `${active.title} ${y!.px(active.item.value) === active.item.y}`
+          : `none ${range}`}
       </button>
     )
   }
@@ -130,7 +163,10 @@ test('a component on top moves the chart, and an own mark is a child', async () 
 })
 
 test('a reader moves the range of a component, and a new render keeps it', async () => {
-  const data = ['Jan', 'Feb', 'Mar', 'Apr'].map((month, i) => ({ month, sales: 4 + i }))
+  const data = ['Jan', 'Feb', 'Mar', 'Apr'].map((month, i) => ({
+    month,
+    sales: 4 + i,
+  }))
   const heard: string[] = []
   function Range() {
     const [visible, move] = useZoom()
@@ -149,7 +185,9 @@ test('a reader moves the range of a component, and a new render keeps it', async
           <Tooltip />
           <Explore
             controls={[shortcuts]}
-            onZoom={({ x }) => heard.push(`${count} ${x!.map(Math.round).join('-')}`)}
+            onZoom={({ x }) =>
+              heard.push(`${count} ${x!.map(Math.round).join('-')}`)
+            }
           />
           <Keys />
           <Range />
@@ -167,7 +205,9 @@ test('a reader moves the range of a component, and a new render keeps it', async
   await expect.poll(words).toBe('1-2')
   await expect.poll(() => heard.at(-1)).toBe('1 1-2')
   const names = () =>
-    [...document.querySelectorAll('main svg text')].map(({ textContent }) => textContent)
+    [...document.querySelectorAll('main svg text')].map(
+      ({ textContent }) => textContent,
+    )
   await expect.poll(names).not.toContain('Jan')
   Reader.find<HTMLElement>('output').click()
   await expect.poll(() => Reader.find('output').textContent).toBe('2')
@@ -184,31 +224,45 @@ test('dots, cells, and words are children of a chart', async () => {
       <Text text={{ value: 'Launch' }} x="month" y="sales" />
     </Chart>,
   )
-  await expect.poll(() => document.querySelectorAll('main circle').length).toBe(1)
+  await expect
+    .poll(() => document.querySelectorAll('main circle').length)
+    .toBe(1)
   // The card and the cell are rectangles.
   expect(document.querySelectorAll('main rect')).toHaveLength(2)
   expect(picture().textContent).toContain('Launch')
 })
 
 test('an element keeps its state while the app renders for each move of a pointer', async () => {
-  function Column({ r, x, y }: { readonly r: number; readonly x: number; readonly y: number }) {
+  function Column({
+    r,
+    x,
+    y,
+  }: {
+    readonly r: number
+    readonly x: number
+    readonly y: number
+  }) {
     const [id] = React.useState(() => Math.random())
     return <circle className="column" cx={x} cy={y} data-id={id} r={r} />
   }
   type Options = { readonly on: (index: number) => void }
-  const hover = ({ on }: Options): Part => (stage) => {
-    const { select } = stage
-    stage.select = (index) => {
-      on(index)
-      return select!(index)
+  const hover =
+    ({ on }: Options): Part =>
+    (stage) => {
+      const { select } = stage
+      stage.select = (index) => {
+        on(index)
+        return select!(index)
+      }
     }
-  }
   const Hover = asPart(hover)
   function App() {
     const [active, setActive] = React.useState(-1)
     return (
       <Chart data={make(4).data}>
-        <Shaped by={({ x, y }) => <Column r={active === 0 ? 9 : 5} x={x} y={y} />}>
+        <Shaped
+          by={({ x, y }) => <Column r={active === 0 ? 9 : 5} x={x} y={y} />}
+        >
           <Bar x="month" y="sales" />
         </Shaped>
         <Tooltip />
@@ -245,7 +299,9 @@ test('a branch of a tree opens in a component, and the values of a panel reach a
   }
   show(<App />)
   const names = () =>
-    [...document.querySelectorAll('main svg:last-child>text')].map((own) => own.textContent)
+    [...document.querySelectorAll('main svg:last-child>text')].map(
+      (own) => own.textContent,
+    )
   await expect.poll(names).toEqual(['app', 'react', 'dom', '3'])
   await commands.point('main', 0.5, 0.6)
   await expect.poll(() => Reader.find('output').textContent).toBe('dom')
@@ -269,25 +325,41 @@ test('a ring, a radar, and a funnel are children of a chart', async () => {
   ]
   for (const [i, words] of ['65%', 'Feb', ''].entries()) {
     show(charts[i])
-    await expect.poll(() => document.querySelectorAll('main:last-child svg path').length)
+    await expect
+      .poll(() => document.querySelectorAll('main:last-child svg path').length)
       .toBeGreaterThan(0)
     expect(Reader.find('main:last-child svg').textContent).toContain(words)
   }
 })
 
 test('elements of an app move with their marks, also the ones that leave', async () => {
-  const seen: (readonly [month: unknown, height: number, progress?: number | undefined])[] = []
+  const seen: (readonly [
+    month: unknown,
+    height: number,
+    progress?: number | undefined,
+  ])[] = []
   let change: (next: readonly [count: number, sales: number]) => void = () => {}
   function App() {
-    const [[count, sales], set] = React.useState<readonly [number, number]>([3, 80])
+    const [[count, sales], set] = React.useState<readonly [number, number]>([
+      3, 80,
+    ])
     change = set
-    const data = ['Jan', 'Feb', 'Mar'].slice(0, count).map((month) => ({ month, sales }))
+    const data = ['Jan', 'Feb', 'Mar']
+      .slice(0, count)
+      .map((month) => ({ month, sales }))
     return (
       <Chart axes={{ y: { domain: [0, 100] } }} data={data}>
         <Shaped
           by={({ datum, height, motion, width, x, y }) => {
             seen.push([datum!['month'], height, motion?.progress])
-            return <ellipse cx={x + width / 2} cy={y + height / 2} rx={9} ry={height / 2} />
+            return (
+              <ellipse
+                cx={x + width / 2}
+                cy={y + height / 2}
+                rx={9}
+                ry={height / 2}
+              />
+            )
           }}
         >
           <Bar x="month" y="sales" />
@@ -299,27 +371,40 @@ test('elements of an app move with their marks, also the ones that leave', async
   }
   show(<App />)
   const heights = () =>
-    [...document.querySelectorAll('ellipse')].map((own) => Number(own.getAttribute('ry')) * 2)
+    [...document.querySelectorAll('ellipse')].map(
+      (own) => Number(own.getAttribute('ry')) * 2,
+    )
   await expect.poll(heights).toHaveLength(3)
   const [large] = heights()
   change([2, 20])
   // The third shape leaves, and it shrinks on its way.
   const ways: number[][] = []
-  await expect.poll(() => {
-    ways.push(heights())
-    return heights().length
-  }, { interval: 16 }).toBe(2)
+  await expect
+    .poll(
+      () => {
+        ways.push(heights())
+        return heights().length
+      },
+      { interval: 16 },
+    )
+    .toBe(2)
   await expect.poll(() => heights()[0]).toBeCloseTo(large! / 4, 0)
-  const moving = ways.filter(([own]) => own! > large! / 4 + 2 && own! < large! - 2)
+  const moving = ways.filter(
+    ([own]) => own! > large! / 4 + 2 && own! < large! - 2,
+  )
   expect(moving.length).toBeGreaterThan(1)
   for (const [first, second] of moving) expect(second).toBeCloseTo(first!, 1)
   expect(moving.some(([, , third]) => third! < large! - 2)).toBe(true)
-  const shares = seen.flatMap(([, , progress]) => (progress === undefined ? [] : [progress]))
+  const shares = seen.flatMap(([, , progress]) =>
+    progress === undefined ? [] : [progress],
+  )
   expect(Math.max(...shares)).toBeGreaterThan(0.5)
 })
 
 test('a chart without a server draws at the width of its element', async () => {
   show(<Chart chart={make(4)} style={{ margin: 0 }} />, 420)
-  await expect.poll(() => document.querySelector('main svg')?.getAttribute('width')).toBe('420')
+  await expect
+    .poll(() => document.querySelector('main svg')?.getAttribute('width'))
+    .toBe('420')
   expect(render({ ...make(4), width: 420 })).toContain('width="420"')
 })

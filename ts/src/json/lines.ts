@@ -39,7 +39,10 @@ export function curveOf(own: Reader.Reader): Curves.Curve | undefined {
   }
   const inside = Reader.open(curve, own.place('curve'), 'tension type')
   if (Reader.text(inside, 'type') !== 'cardinal')
-    throw new Reader.FileError(inside.place('type'), 'only cardinal has a tension')
+    throw new Reader.FileError(
+      inside.place('type'),
+      'only cardinal has a tension',
+    )
   return cardinal(Reader.number(inside, 'tension', 0, 1))
 }
 

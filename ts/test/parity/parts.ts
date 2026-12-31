@@ -3,8 +3,13 @@
 
 import type { Part } from './values.js'
 
-const files = import.meta.glob<{ readonly part: Part }>('./parts/*.ts', { eager: true })
+const files = import.meta.glob<{ readonly part: Part }>('./parts/*.ts', {
+  eager: true,
+})
 
 export const parts: Readonly<Record<string, Part>> = Object.fromEntries(
-  Object.entries(files).map(([file, { part }]) => [file.replace(/^.*\/|\.ts$/g, ''), part]),
+  Object.entries(files).map(([file, { part }]) => [
+    file.replace(/^.*\/|\.ts$/g, ''),
+    part,
+  ]),
 )

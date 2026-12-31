@@ -37,7 +37,9 @@ export async function open(): Promise<Studio> {
       const address = `data:${type};base64,${Buffer.from(bytes).toString('base64')}`
       const found = await page.evaluate(async (address) => {
         const blob = await (await fetch(address)).blob()
-        const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none' })
+        const bitmap = await createImageBitmap(blob, {
+          premultiplyAlpha: 'none',
+        })
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
         const context = canvas.getContext('2d')!
         context.drawImage(bitmap, 0, 0)
@@ -48,13 +50,19 @@ export async function open(): Promise<Studio> {
         return { height: bitmap.height, text: btoa(text), width: bitmap.width }
       }, address)
       const { height, text, width } = found
-      return { data: new Uint8Array(Buffer.from(text, 'base64')), height, width }
+      return {
+        data: new Uint8Array(Buffer.from(text, 'base64')),
+        height,
+        width,
+      }
     },
     async draw(svg, scale) {
       const page = await at(scale)
       await page.setContent(`<style>${style}</style>${svg}`)
       await Fonts.load(page)
-      return Png.read(await page.locator('body>svg').screenshot({ omitBackground: true }))
+      return Png.read(
+        await page.locator('body>svg').screenshot({ omitBackground: true }),
+      )
     },
   }
 }

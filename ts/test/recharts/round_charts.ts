@@ -69,7 +69,15 @@ export function frame({ height, plot, width }: Recorded): Row {
 }
 
 /** The slices of a pie start on the right, and they run against the clock. */
-const pie = { center: [0.5, 0.5], end: 360, gap: 0, inner: 0, label: false, outer: 0.8, start: 0 }
+const pie = {
+  center: [0.5, 0.5],
+  end: 360,
+  gap: 0,
+  inner: 0,
+  label: false,
+  outer: 0.8,
+  start: 0,
+}
 
 const arc = (chart: Recorded, keys: Row, at = 0): Row => ({
   ...pie,
@@ -90,7 +98,10 @@ const centered: Convert = (chart) => ({
   ...frame(chart),
   marks: [
     arc(chart, { inner: 0.6 }),
-    { text: { value: chart.shapes.find((shape) => shape.text)?.text ?? '' }, type: 'text' },
+    {
+      text: { value: chart.shapes.find((shape) => shape.text)?.text ?? '' },
+      type: 'text',
+    },
   ],
 })
 
@@ -100,23 +111,47 @@ const centered: Convert = (chart) => ({
  */
 export function polar(chart: Recorded, keys: Row = {}, share = 0.5): Row {
   const [x, y, width, height] = chart.plot
-  const center = [(chart.width * share - x) / width, (chart.height / 2 - y) / height]
-  return { center, end: -270, inner: 0, outer: 0.8, start: 90, type: 'polar', ...keys }
+  const center = [
+    (chart.width * share - x) / width,
+    (chart.height / 2 - y) / height,
+  ]
+  return {
+    center,
+    end: -270,
+    inner: 0,
+    outer: 0.8,
+    start: 90,
+    type: 'polar',
+    ...keys,
+  }
 }
 
 /** Returns the axes of rings around the center. The first ring of Recharts is the innermost one. */
 const rings = (domain: readonly [number, number]): Row => ({
-  axes: { x: { hidden: true, reverse: true }, y: { domain, grid: false, hidden: true } },
+  axes: {
+    x: { hidden: true, reverse: true },
+    y: { domain, grid: false, hidden: true },
+  },
 })
 
 const radar =
-  (fields: readonly string[], domain: readonly number[], ticks: readonly number[]): Convert =>
+  (
+    fields: readonly string[],
+    domain: readonly number[],
+    ticks: readonly number[],
+  ): Convert =>
   (chart) => ({
     ...frame(chart),
     axes: { x: { grid: true }, y: { domain, ticks } },
     coordinates: polar(chart),
     data: chart.data[0],
-    marks: fields.map((y) => ({ line: false, points: false, type: 'area', x: 'subject', y })),
+    marks: fields.map((y) => ({
+      line: false,
+      points: false,
+      type: 'area',
+      x: 'subject',
+      y,
+    })),
   })
 
 const tree = (chart: Recorded, keys: Row): Row => ({
@@ -145,13 +180,25 @@ function depthOf(node: Row): number {
  * Returns the rings of a sunburst. Recharts leaves the outermost ring empty, and it adds 2 pixels
  * between two rings to its radius.
  */
-function sunburst(chart: Recorded, inner: number, outer: number, keys: Row = {}): Row {
+function sunburst(
+  chart: Recorded,
+  inner: number,
+  outer: number,
+  keys: Row = {},
+): Row {
   const levels = depthOf(chart.data[0] as Row)
   const most = Math.min(chart.plot[2], chart.plot[3]) / 2
   const thick = (outer - inner) / (levels + 1)
   const end = inner + thick * levels + 2 * (levels - 1)
   const circle = { center: [0.5, 0.5], inner: inner / most, outer: end / most }
-  return tree(chart, { ...circle, end: 360, layout: 'sunburst', padding: 2, start: 0, ...keys })
+  return tree(chart, {
+    ...circle,
+    end: 360,
+    layout: 'sunburst',
+    padding: 2,
+    start: 0,
+    ...keys,
+  })
 }
 
 const positions: readonly (string | readonly [number, number])[] = [
@@ -172,7 +219,8 @@ const positions: readonly (string | readonly [number, number])[] = [
 ]
 
 /** Turns `inside_top` into the name that Recharts gives the position. */
-const toCamel = (name: string) => name.replaceAll(/_(.)/g, (_, letter) => letter.toUpperCase())
+const toCamel = (name: string) =>
+  name.replaceAll(/_(.)/g, (_, letter) => letter.toUpperCase())
 
 const funnel =
   (keys: Row): Convert =>
@@ -203,7 +251,10 @@ const charts: Readonly<Record<string, Convert>> = {
   }),
   // Recharts takes 80% of the width from the left edge, and it does not center the funnel.
   Label__LabelFunnelPositions: (chart) => ({
-    ...frame({ ...chart, plot: [0, chart.plot[1], chart.plot[2] * 0.8, chart.plot[3]] }),
+    ...frame({
+      ...chart,
+      plot: [0, chart.plot[1], chart.plot[2] * 0.8, chart.plot[3]],
+    }),
     data: chart.data[0],
     marks: positions.map((position) => ({
       direction: 'up',
@@ -245,12 +296,20 @@ const charts: Readonly<Record<string, Convert>> = {
     const data = rowsOf(chart).map((row) => {
       return { ...row, rim: 0.25 + (Number(row['value']) / most) * 0.65 }
     })
-    const keys = { end: -247.5, inner: 0.1, outer: 'rim', start: 112.5, weight: 'weight' }
+    const keys = {
+      end: -247.5,
+      inner: 0.1,
+      outer: 'rim',
+      start: 112.5,
+      weight: 'weight',
+    }
     return { ...frame(chart), marks: [arc({ ...chart, data: [data] }, keys)] }
   },
   PieChart__PieChartInFlexbox: centered,
   PieChart__PieChartInGrid: centered,
-  PieChart__PieChartWithCustomizedLabel: one({ label: { position: 'inside', text: '{percent}' } }),
+  PieChart__PieChartWithCustomizedLabel: one({
+    label: { position: 'inside', text: '{percent}' },
+  }),
   PieChart__PieChartWithNeedle: (chart) => {
     // The example fixes its radii in pixels, and its center lies 100 pixels inside the plot.
     const [, , width, height] = chart.plot
@@ -264,7 +323,12 @@ const charts: Readonly<Record<string, Convert>> = {
       ],
     }
   },
-  PieChart__PieChartWithPaddingAngle: one({ gap: 5, inner: 0.8, outer: 1, radius: 50 }),
+  PieChart__PieChartWithPaddingAngle: one({
+    gap: 5,
+    inner: 0.8,
+    outer: 1,
+    radius: 50,
+  }),
   PieChart__PieWithGradient: one({ inner: 0.2, value: 'x' }),
   PieChart__StraightAnglePieChart: one({
     center: [0.5, 1],
@@ -281,13 +345,26 @@ const charts: Readonly<Record<string, Convert>> = {
     ],
   }),
   RadarChart__SimpleRadarChart: radar(['A'], [0, 120], [0, 30, 60, 90, 120]),
-  RadarChart__SpecifiedDomainRadarChart: radar(['A', 'B'], [0, 150], [0, 40, 80, 120, 150]),
+  RadarChart__SpecifiedDomainRadarChart: radar(
+    ['A', 'B'],
+    [0, 150],
+    [0, 40, 80, 120, 150],
+  ),
   RadialBarChart__RadialBarChartClickToFocusLegendExample: (chart) => ({
     ...frame(chart),
     ...rings([0, Math.max(...rowsOf(chart).map((row) => Number(row['x'])))]),
     coordinates: polar(chart, { angle: 'y', end: 360, start: 0 }),
     data: chart.data[0],
-    marks: [{ background: true, radius: 10, size: 13, type: 'bar', x: 'label', y: 'x' }],
+    marks: [
+      {
+        background: true,
+        radius: 10,
+        size: 13,
+        type: 'bar',
+        x: 'label',
+        y: 'x',
+      },
+    ],
   }),
   RadialBarChart__SimpleRadialBarChart: (chart) => ({
     ...frame(chart),
@@ -327,12 +404,20 @@ const charts: Readonly<Record<string, Convert>> = {
   ResponsiveContainer__PieResponsiveContainer: one({ label: outside }),
   Sankey__SankeyCustomNodeExample: (chart) => {
     const label = { offset: 6, text: '{name}' }
-    const mark = { data: chart.data[0], label, node_gap: 50, node_width: 10, type: 'flow' }
+    const mark = {
+      data: chart.data[0],
+      label,
+      node_gap: 50,
+      node_width: 10,
+      type: 'flow',
+    }
     return { ...frame(chart), marks: [mark] }
   },
   SunburstChart__BundleSizeSunburst: (chart) => sunburst(chart, 65, 190),
-  SunburstChart__SunburstChartExample: (chart) => sunburst(chart, 50, half(chart), { start: 90 }),
-  SunburstChart__SunburstChartThemeColors: (chart) => sunburst(chart, 50, half(chart)),
+  SunburstChart__SunburstChartExample: (chart) =>
+    sunburst(chart, 50, half(chart), { start: 90 }),
+  SunburstChart__SunburstChartThemeColors: (chart) =>
+    sunburst(chart, 50, half(chart)),
   TreeMap__BundleSizeTreemap: (chart) => tree(chart, { depth: 1 }),
   TreeMap__CustomContentTreemap: (chart) => {
     return tree(chart, { aspect: (1 + Math.sqrt(5)) / 2, value: 'size' })
@@ -348,7 +433,8 @@ const charts: Readonly<Record<string, Convert>> = {
   ZIndexLayer__ShadowDomExample: (chart) =>
     one({
       label: { offset: 20, position: 'outside', text: '{name} {percent}' },
-      outer: 100 / half({ ...chart, height: chart.plot[3], width: chart.plot[2] }),
+      outer:
+        100 / half({ ...chart, height: chart.plot[3], width: chart.plot[2] }),
     })(chart),
 }
 
@@ -361,6 +447,9 @@ export function convert(name: string, chart: Recorded): readonly Row[] {
 
 /** Returns a tree with one branch open. */
 export function openBranch(chart: Row, place: number): Row {
-  const marks = (chart['marks'] as readonly Row[]).map((mark) => ({ ...mark, root: [place] }))
+  const marks = (chart['marks'] as readonly Row[]).map((mark) => ({
+    ...mark,
+    root: [place],
+  }))
   return { ...chart, marks }
 }

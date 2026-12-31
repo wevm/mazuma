@@ -14,22 +14,34 @@ export const tooltip = (): Part => (stage) => {
 
   stage.select = (index) => {
     // A chart of words alone has no source.
-    const { isLevel, series, sources, sources: [source], width } = stage.scene
+    const {
+      isLevel,
+      series,
+      sources,
+      sources: [source],
+      width,
+    } = stage.scene
     const at = stage.positions[(active = index)]
     const lines: string[] = []
     for (const [, { format = Numbers.plain }, entries] of sources)
       for (const entry of entries) {
         if (entry.shape)
-          ((root.lastChild as Element).children[entry.shape] as SVGElement).style.cssText =
+          (
+            (root.lastChild as Element).children[entry.shape] as SVGElement
+          ).style.cssText =
             `transition:opacity .2s;opacity:${entry.at === (at ?? entry.at) ? 1 : 0.32}`
         // A dot or a cell without a number has its place alone.
         if (entry.at === at && entry.value === entry.value)
-          lines.push(`${series[entry.series]?.name ?? ''}  ${format(entry.value)}`)
+          lines.push(
+            `${series[entry.series]?.name ?? ''}  ${format(entry.value)}`,
+          )
       }
     panel.style.opacity = lines[0] ? '1' : '0'
     if (!lines[0]) return ''
 
-    panel.textContent = [source![0].scale.name(source![0], at!), ...lines].join('\n')
+    panel.textContent = [source![0].scale.name(source![0], at!), ...lines].join(
+      '\n',
+    )
     // The panel moves along its own width, so it never leaves the card. Level bars start on the
     // left, and the panel lies on the right.
     const x = isLevel ? width : Track.px(source![0], at!)
@@ -38,12 +50,21 @@ export const tooltip = (): Part => (stage) => {
   }
 
   root.onpointermove = root.onpointerdown = ({ offsetX, offsetY }) => {
-    const { isLevel, sources: [source] } = stage.scene
+    const {
+      isLevel,
+      sources: [source],
+    } = stage.scene
     const far = (i: number) =>
-      Math.abs(Track.px(source![0], stage.positions[i]!) - (isLevel ? offsetY : offsetX))
+      Math.abs(
+        Track.px(source![0], stage.positions[i]!) -
+          (isLevel ? offsetY : offsetX),
+      )
     stage.select!(
       stage.scene.find?.(stage, offsetX, offsetY) ??
-        stage.positions.reduce((near, _, i) => (far(i) < far(near) ? i : near), 0),
+        stage.positions.reduce(
+          (near, _, i) => (far(i) < far(near) ? i : near),
+          0,
+        ),
     )
   }
   root.onpointerleave = ({ pointerType }) => {
@@ -56,7 +77,9 @@ export const tooltip = (): Part => (stage) => {
 
   return () => {
     const { background, font, label } = stage.scene.theme
-    stage.positions = [...new Set(entriesOf(stage.scene).map(({ at }) => at))].sort((a, b) => a - b)
+    stage.positions = [
+      ...new Set(entriesOf(stage.scene).map(({ at }) => at)),
+    ].sort((a, b) => a - b)
     panel.style.cssText =
       'position:absolute;pointer-events:none;transition:opacity .2s;' +
       'white-space:pre;padding:8px 12px;' +

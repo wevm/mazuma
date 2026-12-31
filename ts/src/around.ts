@@ -11,12 +11,18 @@ type Vector = readonly [x: number, y: number]
 const roundOf = ({ round }: Scene): Round => round!
 
 /** Returns a point of the drawing, seen from the center of the circle. */
-const toVector = ({ center: [cx, cy] }: Round, x: number, y: number): Vector => [x - cx, y - cy]
+const toVector = (
+  { center: [cx, cy] }: Round,
+  x: number,
+  y: number,
+): Vector => [x - cx, y - cy]
 
 /** Moves around a ring with the level arrows, and to another ring with the upright ones. */
 function turn(round: Round, at: number, across: number, down: number): number {
   const { rings = [], stops } = round
-  const firsts = rings.map((_, i) => rings.slice(0, i).reduce((sum, count) => sum + count, 0))
+  const firsts = rings.map((_, i) =>
+    rings.slice(0, i).reduce((sum, count) => sum + count, 0),
+  )
   const own = firsts.findLastIndex((first) => first <= at)
   const first = firsts[own]!
   if (across) return first + ((at - first + across + rings[own]!) % rings[own]!)
@@ -29,7 +35,9 @@ function turn(round: Round, at: number, across: number, down: number): number {
   }
   const angle = angleOf(stops[at]!)
   const others = stops.slice(firsts[next], firsts[next]! + rings[next]!)
-  return firsts[next]! + nearest(others, (stop) => -Math.cos(angleOf(stop) - angle))
+  return (
+    firsts[next]! + nearest(others, (stop) => -Math.cos(angleOf(stop) - angle))
+  )
 }
 
 /** Draws a line from the center to the rim. */
@@ -37,11 +45,17 @@ const spoke: Cursor = ({ scene, x, y }) => {
   const [x1, y1] = roundOf(scene).center
   const { baseline, sizes } = scene.theme
   const width = sizes?.hover?.line ?? 1.5
-  return ['line', { x1, y1, x2: x, y2: y, 'stroke-width': width, stroke: baseline }]
+  return [
+    'line',
+    { x1, y1, x2: x, y2: y, 'stroke-width': width, stroke: baseline },
+  ]
 }
 
 /** Adds the labels of the active shapes above their copies. */
-function lift({ copies, stage: { root, scene } }: Board, readings: readonly Reading[]): void {
+function lift(
+  { copies, stage: { root, scene } }: Board,
+  readings: readonly Reading[],
+): void {
   const picture = root.lastElementChild as SVGSVGElement
   const shapes = readings.flatMap(({ shape }) =>
     shape ? [picture.children[shape] as SVGGeometryElement] : [],
@@ -49,7 +63,8 @@ function lift({ copies, stage: { root, scene } }: Board, readings: readonly Read
   // A copy would cover the labels of a chart without a veil, so its line alone shows it.
   const { hasRule, hasVeil } = roundOf(scene)
   if (!hasVeil && !hasRule)
-    for (const { style } of copies.children as unknown as SVGElement[]) style.fill = 'none'
+    for (const { style } of copies.children as unknown as SVGElement[])
+      style.fill = 'none'
   if (!hasVeil) return
   const place = picture.createSVGPoint()
   for (const text of picture.querySelectorAll<SVGTextElement>(':scope>text')) {
@@ -72,7 +87,9 @@ export const around: Mode = {
     const isOn = ({ shape }: Reading) => !!shape && shapes.includes(shape)
     if (aim === 'shape') {
       const top = shapes
-        .map((at) => stops.findIndex((stop) => stop.read().readings[0]!.shape === at))
+        .map((at) =>
+          stops.findIndex((stop) => stop.read().readings[0]!.shape === at),
+        )
         .find((at) => at >= 0)
       return [top ?? nearest(stops, (stop) => far([stop.x, stop.y]))]
     }
@@ -82,17 +99,27 @@ export const around: Mode = {
       const [sx, sy] = toVector(round, stop.x, stop.y)
       const length = Math.hypot(sx, sy) || 1
       // The angle with the largest cosine is the nearest one.
-      return aim === 'radius' ? Math.abs(length - size) : -(dx * sx + dy * sy) / length
+      return aim === 'radius'
+        ? Math.abs(length - size)
+        : -(dx * sx + dy * sy) / length
     })
     const { readings } = stops[at]?.read() ?? { readings: [] }
     if (!isShared || !readings[1]) return [at]
     const hit = readings.findIndex(isOn)
-    return [at, hit >= 0 ? hit : nearest(readings, (own) => far([own.x, own.y]))]
+    return [
+      at,
+      hit >= 0 ? hit : nearest(readings, (own) => far([own.x, own.y])),
+    ]
   },
   lift,
   place(board, stop, readings) {
-    const { stage: { scene }, surface: { offsetHeight, offsetWidth } } = board
-    const { center: [cx, cy, reach] } = roundOf(scene)
+    const {
+      stage: { scene },
+      surface: { offsetHeight, offsetWidth },
+    } = board
+    const {
+      center: [cx, cy, reach],
+    } = roundOf(scene)
     let [x, y] = [stop.x, stop.y]
     if (reach) {
       const share = reach / (Math.hypot(x - cx, y - cy) || 1)
@@ -100,14 +127,22 @@ export const around: Mode = {
     }
     // The panel lies outside a circle. Without one, it lies on the side with more space.
     const isRight = reach ? x >= cx : x < scene.width / 2
-    const beside: Vector = [x + (isRight ? 14 : -14 - offsetWidth), y - offsetHeight / 2]
-    return [x, y, ...roomOf(board, stop, readings, isRight, reach ? beside : undefined)]
+    const beside: Vector = [
+      x + (isRight ? 14 : -14 - offsetWidth),
+      y - offsetHeight / 2,
+    ]
+    return [
+      x,
+      y,
+      ...roomOf(board, stop, readings, isRight, reach ? beside : undefined),
+    ]
   },
   signOf: (scene) => (roundOf(scene).hasRule ? spoke : undefined),
   step({ stage: { scene }, stops, target: [at, row] }, key) {
     const round = roundOf(scene)
     const last = stops.length - 1
-    const step = (more: string, less: string) => (key === more ? 1 : key === less ? -1 : 0)
+    const step = (more: string, less: string) =>
+      key === more ? 1 : key === less ? -1 : 0
     const across = step('ArrowRight', 'ArrowLeft')
     const down = step('ArrowDown', 'ArrowUp')
     const edge = step('End', 'Home')
@@ -121,7 +156,10 @@ export const around: Mode = {
     const countOf = (at: number) => stops[at]!.read().readings.length - 1
     const end = countOf(at)
     if (round.isShared && down && end > 0)
-      return [at, Numbers.clamp((row ?? (down > 0 ? -1 : end + 1)) + down, 0, end)]
+      return [
+        at,
+        Numbers.clamp((row ?? (down > 0 ? -1 : end + 1)) + down, 0, end),
+      ]
     // The positions follow each other around the circle, and the last one meets the first one.
     const next = (at + across + down + last + 1) % (last + 1)
     const most = countOf(next)

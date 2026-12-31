@@ -45,7 +45,10 @@ const ranges = [
 const owners = new Map<number, Pair>()
 for (const pair of fonts)
   for (const code of pair.regular.characters.keys())
-    if (ranges.some(([first, last]) => code >= first && code <= last) && !owners.has(code))
+    if (
+      ranges.some(([first, last]) => code >= first && code <= last) &&
+      !owners.has(code)
+    )
       owners.set(code, pair)
 const codes = [...owners.keys()].sort((a, b) => a - b)
 
@@ -60,17 +63,23 @@ const long = base - short - 1
 
 /** Writes a number that is not negative with 1, 2, or 4 digits. */
 function write(value: number): string {
-  if (!Number.isInteger(value) || value < 0) throw new Error(`${value} is no count.`)
+  if (!Number.isInteger(value) || value < 0)
+    throw new Error(`${value} is no count.`)
   if (value < short) return digits[value]!
   const rest = value - short
   const low = digits[rest % base]!
   if (rest < long * base) return digits[short + Math.floor(rest / base)]! + low
-  return digits[base - 1]! + digits[Math.floor(rest / base / base)]! +
-    digits[Math.floor(rest / base) % base]! + low
+  return (
+    digits[base - 1]! +
+    digits[Math.floor(rest / base / base)]! +
+    digits[Math.floor(rest / base) % base]! +
+    low
+  )
 }
 
 /** Writes a number with a sign. The lowest bit holds the sign. */
-const writeSigned = (value: number) => write(value < 0 ? -value * 2 - 1 : value * 2)
+const writeSigned = (value: number) =>
+  write(value < 0 ? -value * 2 - 1 : value * 2)
 
 type Place = { readonly x: number; readonly y: number }
 
@@ -83,7 +92,8 @@ const halve = (value: number) => Math.round(value / 2)
 
 /** Writes the steps from point to point, first the regular ones and then what bold adds. */
 function writeSteps(regular: readonly Place[], bold: readonly Place[]): string {
-  const step = (list: readonly number[]) => list.map((value, i) => value - (list[i - 1] ?? 0))
+  const step = (list: readonly number[]) =>
+    list.map((value, i) => value - (list[i - 1] ?? 0))
   return (['x', 'y'] as const)
     .flatMap((axis) => {
       const plain = regular.map((point) => halve(point[axis]))
@@ -98,22 +108,34 @@ function writeOutline(regular: Woff2.Glyph, bold: Woff2.Glyph): string {
   const points = regular.contours.flat()
   const others = bold.contours.flat()
   const isEqual = points.every((point, i) => point.isOn === others[i]?.isOn)
-  if (!isEqual || points.length !== others.length) throw new Error('The weights differ in form.')
+  if (!isEqual || points.length !== others.length)
+    throw new Error('The weights differ in form.')
   const flags = points.map((point) => (point.isOn ? 1 : 0))
   // One digit has the kind of five points.
   const kinds = Array.from({ length: Math.ceil(flags.length / 5) }, (_, i) =>
-    write(flags.slice(i * 5, i * 5 + 5).reduce<number>((all, flag, k) => all + (flag << k), 0)),
+    write(
+      flags
+        .slice(i * 5, i * 5 + 5)
+        .reduce<number>((all, flag, k) => all + (flag << k), 0),
+    ),
   )
   const lengths = regular.contours.map((contour) => write(contour.length))
   return lengths.join('') + kinds.join('') + writeSteps(points, others)
 }
 
 /** Resolves the parts of a glyph down to outlines. */
-function flatten(font: Woff2.Font, glyph: number, x = 0, y = 0): (Place & { glyph: number })[] {
+function flatten(
+  font: Woff2.Font,
+  glyph: number,
+  x = 0,
+  y = 0,
+): (Place & { glyph: number })[] {
   const found = font.glyphs[glyph]
   if (!found) throw new Error(`The font has no glyph ${glyph}.`)
   if (found.parts.length === 0) return [{ glyph, x, y }]
-  return found.parts.flatMap((part) => flatten(font, part.glyph, x + part.x, y + part.y))
+  return found.parts.flatMap((part) =>
+    flatten(font, part.glyph, x + part.x, y + part.y),
+  )
 }
 
 /** Returns the place of an outline, and adds it when it is new. */
@@ -133,20 +155,27 @@ function writeGlyph(pair: Pair, glyph: number): string {
   const width = regular.advances[glyph]!
   const parts = flatten(regular, glyph)
   const others = flatten(bold, glyph)
-  if (parts.length !== others.length) throw new Error('The weights differ in form.')
+  if (parts.length !== others.length)
+    throw new Error('The weights differ in form.')
   const drawn = parts
     .map((part, i) => ({ other: others[i]!, part }))
     .filter(({ part }) => regular.glyphs[part.glyph]!.contours.length > 0)
   const list = drawn.map(({ other, part }) => {
-    const place = addOutline(regular.glyphs[part.glyph]!, bold.glyphs[other.glyph]!)
+    const place = addOutline(
+      regular.glyphs[part.glyph]!,
+      bold.glyphs[other.glyph]!,
+    )
     return write(place) + writeSteps([part], [other])
   })
   const more = writeSigned(bold.advances[glyph]! - width)
   return write(width) + more + write(list.length) + list.join('')
 }
 
-const findGlyph = (pair: Pair, code: number) => pair.regular.characters.get(code)!
-const letters = codes.map((code) => writeGlyph(owners.get(code)!, findGlyph(owners.get(code)!, code)))
+const findGlyph = (pair: Pair, code: number) =>
+  pair.regular.characters.get(code)!
+const letters = codes.map((code) =>
+  writeGlyph(owners.get(code)!, findGlyph(owners.get(code)!, code)),
+)
 
 /** The letters of equal width, after all others: the place of the letter that each one replaces. */
 const tabular = codes.flatMap((code, i) => {
@@ -160,7 +189,10 @@ const tabular = codes.flatMap((code, i) => {
 /** Returns what two weights add between two letters. Letters of two files stay as they are. */
 function findKern(left: number, right: number): readonly [number, number] {
   for (const pair of fonts) {
-    const [a, b] = [pair.regular.characters.get(left), pair.regular.characters.get(right)]
+    const [a, b] = [
+      pair.regular.characters.get(left),
+      pair.regular.characters.get(right),
+    ]
     if (a === undefined || b === undefined) continue
     const value = [pair.regular.kern(a, b), pair.bold.kern(a, b)] as const
     if (value[0] !== 0 || value[1] !== 0) return value
@@ -177,20 +209,31 @@ function classify(rows: readonly string[]): readonly number[] {
   })
 }
 
-const pairs = codes.map((left) => codes.map((right) => findKern(left, right).join()))
+const pairs = codes.map((left) =>
+  codes.map((right) => findKern(left, right).join()),
+)
 const lefts = classify(pairs.map((row) => row.join(' ')))
-const rights = classify(codes.map((_, i) => pairs.map((row) => row[i]!).join(' ')))
+const rights = classify(
+  codes.map((_, i) => pairs.map((row) => row[i]!).join(' ')),
+)
 
 /** The values that pairs share. The most frequent one comes first. */
 const counts = Map.groupBy(pairs.flat(), (value) => value)
 counts.delete('0,0')
-const values = [...counts.keys()].sort((a, b) => counts.get(b)!.length - counts.get(a)!.length)
+const values = [...counts.keys()].sort(
+  (a, b) => counts.get(b)!.length - counts.get(a)!.length,
+)
 
 /** For each class on the left: the count, and then the step to each class with its value. */
 const spaces = Array.from({ length: Math.max(...lefts) }, (_, i) => {
   const row = pairs[lefts.indexOf(i + 1)]!
-  const cells = Array.from({ length: Math.max(...rights) }, (_, k) => row[rights.indexOf(k + 1)]!)
-  const used = cells.flatMap((value, k) => (value === '0,0' ? [] : [{ k, value }]))
+  const cells = Array.from(
+    { length: Math.max(...rights) },
+    (_, k) => row[rights.indexOf(k + 1)]!,
+  )
+  const used = cells.flatMap((value, k) =>
+    value === '0,0' ? [] : [{ k, value }],
+  )
   const steps = used.map(({ k, value }, at) => {
     return write(k - (used[at - 1]?.k ?? -1) - 1) + write(values.indexOf(value))
   })
@@ -225,8 +268,11 @@ function wrap(items: readonly (number | string)[]): string {
 
 const rowSize = 92
 const rows = text.match(new RegExp(`.{1,${rowSize}}`, 'g')) ?? []
-const list = (name: string, type: string, items: readonly (number | string)[]) =>
-  `pub const ${name}: [${type}; ${items.length}] = [\n${wrap(items)}\n]`
+const list = (
+  name: string,
+  type: string,
+  items: readonly (number | string)[],
+) => `pub const ${name}: [${type}; ${items.length}] = [\n${wrap(items)}\n]`
 
 const output = `/// Generated by \`ts/scripts/generate_font.ts\` from Inter 4.001. Do not edit.
 ///
@@ -257,7 +303,11 @@ ${list('RIGHTS', 'u8', rights)}
 ${list('SPACES', 'u32', spacePlaces)}
 
 /// What a pair adds to its space in regular and in bold.
-${list('VALUES', '(i16, i16)', values.map((value) => `(${value.replace(',', ', ')})`))}
+${list(
+  'VALUES',
+  '(i16, i16)',
+  values.map((value) => `(${value.replace(',', ', ')})`),
+)}
 
 /// The length of a row of \`TEXT\`.
 pub const ROW: u64 = ${rowSize}

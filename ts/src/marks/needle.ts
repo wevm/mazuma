@@ -23,8 +23,16 @@ export const needle =
     heights.push((width) => Math.min(width, 300) * Circle.flatness(options))
     return () => {
       const { disc, plot, theme } = scene
-      const { domain: [low, high] = [0, disc!.total ?? 0], fill, outer = 0.8, value } = options
-      const [center, reach] = Circle.fit(options, options.center ? plot : Round.areaOf(scene))
+      const {
+        domain: [low, high] = [0, disc!.total ?? 0],
+        fill,
+        outer = 0.8,
+        value,
+      } = options
+      const [center, reach] = Circle.fit(
+        options,
+        options.center ? plot : Round.areaOf(scene),
+      )
       const [start, end] = Circle.endsOf(options)
       const share = Numbers.clamp((value - low) / (high - low), 0, 1)
       const angle = start + (end - start) * share
@@ -39,9 +47,19 @@ export const needle =
       ].join('')
       const pen = { 'stroke-width': 2, stroke: theme.background }
       const item = { at: center, name: '', row: 0, series: -1, share, value }
-      const slice = { center, end: angle, inner: 0, outer: outer * reach, start: angle }
+      const slice = {
+        center,
+        end: angle,
+        inner: 0,
+        outer: outer * reach,
+        start: angle,
+      }
       Round.show(
-        scene, mark, item, ['path', { d, ...pen, fill: fill ?? theme.label }], { slice },
+        scene,
+        mark,
+        item,
+        ['path', { d, ...pen, fill: fill ?? theme.label }],
+        { slice },
       )
     }
   }

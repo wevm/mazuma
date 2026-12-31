@@ -11,10 +11,14 @@ import { useChart, useDrawing } from './context.js'
  * The elements of an app by their place in the picture. An empty group holds each place. A shape
  * that leaves brings its group.
  */
-type Slots = Map<number, { readonly group?: Element | undefined; readonly node: React.ReactNode }>
+type Slots = Map<
+  number,
+  { readonly group?: Element | undefined; readonly node: React.ReactNode }
+>
 
 /** Returns the elements of a scene. */
-export const slotsOf = (scene: Scene & { slots?: Slots }): Slots => (scene.slots ??= new Map())
+export const slotsOf = (scene: Scene & { slots?: Slots }): Slots =>
+  (scene.slots ??= new Map())
 
 export declare namespace Shaped {
   type Props = {
@@ -31,7 +35,9 @@ function Fill(): React.ReactNode {
   const picture = stage?.root.lastElementChild
   const [ready, setReady] = React.useState<Element>()
   const slots = [...slotsOf(scene)].map(([place, { group, node }]) => ({
-    group: group ?? picture?.children[place + 1], node, place,
+    group: group ?? picture?.children[place + 1],
+    node,
+    place,
   }))
   useDrawing(() => {
     if (!picture) return
@@ -40,23 +46,37 @@ function Fill(): React.ReactNode {
     setReady(picture)
   }, [picture])
   if (!picture || picture !== ready) return null
-  return slots.map(({ group, node, place }) => Dom.createPortal(node, group!, `${place}`))
+  return slots.map(({ group, node, place }) =>
+    Dom.createPortal(node, group!, `${place}`),
+  )
 }
 
 /** Draws elements of an app in place of the shapes of a mark. They can have state and events. */
-export const Shaped = /* @__PURE__ */ asMark(({ by, children }: Shaped.Props): Mark => (scene) => {
-  const drawings = marksOf(read(children).marks).map((mark) => {
-    const own = each(mark, (drawn, _, place, moment) => {
-      const node = by(drawn)
-      if (node === undefined || node === null || node === false) return undefined
-      const { element, isGone } = moment ?? {}
-      // A new shape can have the place of one that leaves.
-      slotsOf(moment?.scene ?? scene).set(isGone ? -1 - place : place, { group: element, node })
-      return ['g', {}]
-    }, true)
-    return own(scene)
-  })
-  return () => {
-    for (const draw of drawings) draw()
-  }
-}, Fill)
+export const Shaped = /* @__PURE__ */ asMark(
+  ({ by, children }: Shaped.Props): Mark =>
+    (scene) => {
+      const drawings = marksOf(read(children).marks).map((mark) => {
+        const own = each(
+          mark,
+          (drawn, _, place, moment) => {
+            const node = by(drawn)
+            if (node === undefined || node === null || node === false)
+              return undefined
+            const { element, isGone } = moment ?? {}
+            // A new shape can have the place of one that leaves.
+            slotsOf(moment?.scene ?? scene).set(isGone ? -1 - place : place, {
+              group: element,
+              node,
+            })
+            return ['g', {}]
+          },
+          true,
+        )
+        return own(scene)
+      })
+      return () => {
+        for (const draw of drawings) draw()
+      }
+    },
+  Fill,
+)

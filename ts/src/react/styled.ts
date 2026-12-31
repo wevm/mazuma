@@ -15,9 +15,14 @@ export declare namespace Styled {
 }
 
 /** Paints each shape of the marks inside it with the result of a function. */
-export const Styled = /* @__PURE__ */ asMark(({ by, children }: Styled.Props): Mark => (scene) => {
-  const drawings = marksOf(read(children).marks).map((mark) => styled(mark, by)(scene))
-  return () => {
-    for (const draw of drawings) draw()
-  }
-})
+export const Styled = /* @__PURE__ */ asMark(
+  ({ by, children }: Styled.Props): Mark =>
+    (scene) => {
+      const drawings = marksOf(read(children).marks).map((mark) =>
+        styled(mark, by)(scene),
+      )
+      return () => {
+        for (const draw of drawings) draw()
+      }
+    },
+)

@@ -18,7 +18,9 @@ export function addElement(): HTMLElement {
 }
 
 /** Returns the first element for a selector. */
-export function find<element extends Element = Element>(selector: string): element {
+export function find<element extends Element = Element>(
+  selector: string,
+): element {
   const found = document.querySelector<element>(selector)
   if (!found) throw new Error(`${selector} is not on the page.`)
   return found
@@ -31,5 +33,7 @@ export const nextFrame = () => new Promise<number>(requestAnimationFrame)
 
 /** Presses a key on the element with the focus, at an exact time. */
 export function press(key: string): void {
-  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }))
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, key }),
+  )
 }

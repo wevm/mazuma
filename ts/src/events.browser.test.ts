@@ -33,12 +33,20 @@ function show(chart: Chart, options: events.Options = {}) {
 }
 
 /** Touches the chart with fingers at an exact time. */
-function touch(type: string, places: readonly (readonly [number, number])[]): void {
+function touch(
+  type: string,
+  places: readonly (readonly [number, number])[],
+): void {
   const element = Reader.find(root)
   const { left, top } = element.getBoundingClientRect()
-  const touches = places.map(([x, y]) => ({ clientX: left + x, clientY: top + y }))
+  const touches = places.map(([x, y]) => ({
+    clientX: left + x,
+    clientY: top + y,
+  }))
   // Firefox and WebKit on a computer have no constructor for a touch.
-  element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches }))
+  element.dispatchEvent(
+    Object.assign(new Event(type, { bubbles: true }), { touches }),
+  )
 }
 
 beforeAll(() => page.viewport(960, 800))
@@ -46,10 +54,26 @@ afterAll(() => page.viewport(688, 800))
 
 test('each event tells what Recharts tells', async () => {
   const { chart } = Events.read('AreaChart__AreaChartWithCustomEvents')
-  const seen: { points: Pointed['points']; title: string | null; type: string }[] = []
+  const seen: {
+    points: Pointed['points']
+    title: string | null
+    type: string
+  }[] = []
   const note = ({ active, points }: Pointed, event: Event) =>
     seen.push({ points, title: active?.title ?? null, type: event.type })
-  const names = ['click', 'contextmenu', 'dblclick', 'mousedown', 'mouseenter', 'mouseleave', 'mousemove', 'mouseup', 'touchend', 'touchmove', 'touchstart']
+  const names = [
+    'click',
+    'contextmenu',
+    'dblclick',
+    'mousedown',
+    'mouseenter',
+    'mouseleave',
+    'mousemove',
+    'mouseup',
+    'touchend',
+    'touchmove',
+    'touchstart',
+  ]
   // The whole card answers without `target`, and Recharts answers in the plot alone.
   show(fromJson({ ...chart, tooltip: { target: 'plot' } }), {
     on: Object.fromEntries(names.map((name) => [name, note])),
@@ -73,20 +97,28 @@ test('each event tells what Recharts tells', async () => {
     const wanted = step.calls
       .filter(({ type }) => step.do === 'move' || type !== 'mousemove')
       .map(({ points, title, type }) => ({ points, title, type }))
-    await expect.poll(() => seen.length, { message: step.do }).toBeGreaterThanOrEqual(wanted.length)
-    const own = seen.filter(({ type }) => step.do === 'move' || type !== 'mousemove')
-    const sort = (all: typeof seen) => all.map((call) => JSON.stringify(call)).sort()
+    await expect
+      .poll(() => seen.length, { message: step.do })
+      .toBeGreaterThanOrEqual(wanted.length)
+    const own = seen.filter(
+      ({ type }) => step.do === 'move' || type !== 'mousemove',
+    )
+    const sort = (all: typeof seen) =>
+      all.map((call) => JSON.stringify(call)).sort()
     if (step.do === 'touchStart') for (const call of own) call.title = null
     // Firefox moves the pointer before it enters the element, so a position is active already.
     for (const call of own) if (call.type === 'mouseenter') call.title = null
-    if (step.do === 'leave') for (const call of [...own, ...wanted]) call.points = []
+    if (step.do === 'leave')
+      for (const call of [...own, ...wanted]) call.points = []
     expect(sort(own), step.do).toEqual(sort(wanted))
   }
 })
 
 test('a function stops the menu of a right click', async () => {
   const { chart } = Events.read('AreaChart__PreventRightClickExample')
-  show(fromJson(chart), { on: { contextmenu: (_, event) => event.preventDefault() } })
+  show(fromJson(chart), {
+    on: { contextmenu: (_, event) => event.preventDefault() },
+  })
   const menus: boolean[] = []
   const listeners = new AbortController()
   Reader.onClose(() => listeners.abort())
@@ -109,9 +141,9 @@ test('a click finds the bar below the pointer, and nothing beside all bars', asy
   const active = new Set<number>()
   const rows: (number | null)[] = []
   const opacities = () =>
-    [...document.querySelectorAll<SVGElement>('main>div>svg:last-child>path')].map((_, row) =>
-      active.has(row) ? 1 : 0.5,
-    )
+    [
+      ...document.querySelectorAll<SVGElement>('main>div>svg:last-child>path'),
+    ].map((_, row) => (active.has(row) ? 1 : 0.5))
   show(fromJson(chart), {
     on: {
       click({ mark }) {
@@ -135,9 +167,20 @@ test('the active values have the words and the places of Recharts', async () => 
     if (at) await Pointer.move(root, at)
     else await Pointer.leave()
     // The example writes each value 10 pixels beside its place, and 5 pixels below it.
-    const near = labels.map(([text, x, y]) => [text, expect.closeTo(x, 0), expect.closeTo(y, 0)])
+    const near = labels.map(([text, x, y]) => [
+      text,
+      expect.closeTo(x, 0),
+      expect.closeTo(y, 0),
+    ])
     await expect
-      .poll(() => active()?.items.map(({ value, x, y }) => [`${value}`, x + 10, y + 5]) ?? [])
+      .poll(
+        () =>
+          active()?.items.map(({ value, x, y }) => [
+            `${value}`,
+            x + 10,
+            y + 5,
+          ]) ?? [],
+      )
       .toEqual(near)
   }
 })
@@ -167,7 +210,11 @@ test('each shape has its mark, its series, and its row', async () => {
   )
   const boxes = [...bars, area!].map((shape) => shape.getBBox())
   for (const { height, width, x, y } of boxes)
-    await commands.mouse(root, [['move', x + width / 2, y + height - 5], ['down'], ['up']])
+    await commands.mouse(root, [
+      ['move', x + width / 2, y + height - 5],
+      ['down'],
+      ['up'],
+    ])
   await commands.mouse(root, [['move', 3, 3], ['down'], ['up']])
   await expect.poll(() => marks.length).toBe(6)
   expect(marks).toEqual([
@@ -190,7 +237,10 @@ test('new data needs no new listener, and the end stops each function', async ()
   })
   await commands.mouse(root, [['move', 450, 100], ['down'], ['up']])
   await expect.poll(() => names).toEqual(['Feb'])
-  view.update({ ...own, data: data.map((row) => ({ ...row, month: `${row.month} 2` })) })
+  view.update({
+    ...own,
+    data: data.map((row) => ({ ...row, month: `${row.month} 2` })),
+  })
   await commands.mouse(root, [['down'], ['up']])
   await expect.poll(() => names).toEqual(['Feb', 'Feb 2'])
   expect(hovers).toEqual(['Feb'])
@@ -218,7 +268,11 @@ test('a click, Enter, and Space open the active position', async () => {
   document.body.replaceChildren()
 
   const rich = show(
-    { data, marks: [bar({ x: 'month', y: 'sales' })], parts: [panel(), keys()] },
+    {
+      data,
+      marks: [bar({ x: 'month', y: 'sales' })],
+      parts: [panel(), keys()],
+    },
     { onClick: ({ title }, event) => seen.push(`${title} ${event.type}`) },
   )
   await commands.clickAt(root, 0.7, 0.5)

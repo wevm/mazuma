@@ -35,9 +35,14 @@ type Events = HTMLElementEventMap
 export declare namespace events {
   type Options = {
     /** Runs on an event of the DOM, such as `contextmenu`, `dblclick`, or `touchmove`. */
-    readonly on?: {
-      readonly [name in keyof Events]?: (pointed: Pointed, event: Events[name]) => void
-    } | undefined
+    readonly on?:
+      | {
+          readonly [name in keyof Events]?: (
+            pointed: Pointed,
+            event: Events[name],
+          ) => void
+        }
+      | undefined
     /** Runs on a click, a tap, Enter, or Space at an active position. */
     readonly onClick?: ((active: Active, event: Event) => void) | undefined
     /** Runs when the active position changes. */
@@ -59,12 +64,14 @@ function markOf({ scene }: Stage, at: number): Pointed.Mark | undefined {
   if (!entry) return undefined
   // A slice, a node, and a link have no source of their own.
   const isPart = entry.index !== undefined
-  const index = isPart ? entry.mark! : sources.findIndex(([, , all]) => all.includes(entry))
+  const index = isPart
+    ? entry.mark!
+    : sources.findIndex(([, , all]) => all.includes(entry))
   const rows = sources[index]?.[5] ?? data
   return {
     index,
     name: series[entry.series]?.name ?? '',
-    row: other ? undefined : entry.index ?? rows.indexOf(entry.row),
+    row: other ? undefined : (entry.index ?? rows.indexOf(entry.row)),
     series: entry.series,
   }
 }
@@ -73,8 +80,11 @@ function markOf({ scene }: Stage, at: number): Pointed.Mark | undefined {
 function read(stage: Stage, event: Event): Pointed {
   // Firefox on a computer without a touch screen has no `TouchEvent`.
   const { touches } = event as Partial<TouchEvent>
-  const places: readonly Place[] = touches ? [...touches] : event instanceof MouseEvent
-    ? [event] : []
+  const places: readonly Place[] = touches
+    ? [...touches]
+    : event instanceof MouseEvent
+      ? [event]
+      : []
   const points = places.map((place) => placeOf(stage, place))
   const shapes = places[0] ? shapesAt(stage, places[0]) : []
   return {

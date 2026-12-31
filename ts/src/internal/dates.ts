@@ -3,7 +3,8 @@
 export const day = 864e5
 
 /** Cuts a time to a whole second. Fractions of doubles can lie just below one. */
-export const whole = (time: number): Date => new Date(Math.floor(time / 1000 + 1e-6) * 1000)
+export const whole = (time: number): Date =>
+  new Date(Math.floor(time / 1000 + 1e-6) * 1000)
 
 /**
  * Reads `2026-12-30`, or `2026-12-30T10:15:00Z` with an optional zone such as `+11:00`. The time
@@ -11,9 +12,12 @@ export const whole = (time: number): Date => new Date(Math.floor(time / 1000 + 1
  */
 export function parse(text: string): number | undefined {
   const found =
-    /^((?!0000)\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d)(:\d\d)?(\.\d*)?(Z|[+-]\d\d:\d\d)?)?$/.exec(text)
+    /^((?!0000)\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d)(:\d\d)?(\.\d*)?(Z|[+-]\d\d:\d\d)?)?$/.exec(
+      text,
+    )
   if (!found) return undefined
-  const [, date, time = '00:00', seconds = ':00', fraction = '.', zone = 'Z'] = found
+  const [, date, time = '00:00', seconds = ':00', fraction = '.', zone = 'Z'] =
+    found
   const local = `${date}T${time}${seconds}`
   const at = Date.parse(`${local}Z`)
   // A browser moves a day such as February 30 to the next month, or refuses it.
@@ -34,14 +38,21 @@ export function nameOf(time: number): string {
 }
 
 /** Returns round moments in a range, with about `count` of them, and never closer than `least`. */
-export function ticks(lo: number, hi: number, count: number, least: number): readonly number[] {
+export function ticks(
+  lo: number,
+  hi: number,
+  count: number,
+  least: number,
+): readonly number[] {
   // The kind of each step, its size, and its usual length: seconds, days, and then months.
   const steps = [
     ...[1, 5, 15, 30, 60, 300, 900, 1800, 3600, 10800, 21600, 43200].map(
       (size) => [0, size * 1000, size * 1000] as const,
     ),
     // The days start again with each month, so the last step of 14 days is a longer one.
-    ...[1, 2, 7, 14].map((size) => [1, size, (size > 7 ? 15 : size) * day] as const),
+    ...[1, 2, 7, 14].map(
+      (size) => [1, size, (size > 7 ? 15 : size) * day] as const,
+    ),
     ...[1, 3, 6, 12, 24, 60, 120, 240, 600, 1200, 12000].map(
       (size) => [2, size, Math.floor(size * 30.4375) * day] as const,
     ),
@@ -55,7 +66,8 @@ export function ticks(lo: number, hi: number, count: number, least: number): rea
   const at = whole(lo)
   const month = at.getUTCFullYear() * 12 + at.getUTCMonth()
   const length = kind ? day : size
-  const first = kind > 1 ? Math.floor(month / size) : Math.ceil(lo / length - 1e-9)
+  const first =
+    kind > 1 ? Math.floor(month / size) : Math.ceil(lo / length - 1e-9)
   const found: number[] = []
   for (let i = first; found.length < 1000; i++) {
     // The months count from the start of year 0.
@@ -64,8 +76,10 @@ export function ticks(lo: number, hi: number, count: number, least: number): rea
     // Days start again with each month: 1, 8, 15, and 22. A tick near the next month stays out,
     // except in a range of one month.
     const date = new Date(time).getUTCDate()
-    const isNearEnd = (size > 2 && hi - lo > 45 * day && date > 28) || (size > 7 && date > 15)
-    if (time >= lo && (kind !== 1 || !((date - 1) % size || isNearEnd))) found.push(time)
+    const isNearEnd =
+      (size > 2 && hi - lo > 45 * day && date > 28) || (size > 7 && date > 15)
+    if (time >= lo && (kind !== 1 || !((date - 1) % size || isNearEnd)))
+      found.push(time)
   }
   return found
 }
@@ -78,8 +92,12 @@ export function labels(times: readonly number[]): readonly string[] {
     const text = at.toISOString()
     /** Returns whether the start of the text differs: its year, its month, or its day. */
     const isNew = (length: number) =>
-      !i || !whole(times[i - 1]!).toISOString().startsWith(text.slice(0, length))
-    if (step >= 360 * day || (step >= 28 * day && i && isNew(4))) return `${at.getUTCFullYear()}`
+      !i ||
+      !whole(times[i - 1]!)
+        .toISOString()
+        .startsWith(text.slice(0, length))
+    if (step >= 360 * day || (step >= 28 * day && i && isNew(4)))
+      return `${at.getUTCFullYear()}`
     if (step >= 28 * day) return monthOf(at)
     if (step >= day && !isNew(7)) return `${at.getUTCDate()}`
     if (step >= day || (i && isNew(10))) return dayOf(at)

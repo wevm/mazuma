@@ -12,7 +12,12 @@ const gap = 8
 const most = 48
 
 /** Returns the next stop in one direction. A near one aside is better than a far one ahead. */
-export function neighbor(stops: readonly Stop[], at: number, dx: number, dy: number): number {
+export function neighbor(
+  stops: readonly Stop[],
+  at: number,
+  dx: number,
+  dy: number,
+): number {
   const { x, y } = stops[at]!
   const far = stops.map((stop) => {
     const ahead = (stop.x - x) * dx + (stop.y - y) * dy
@@ -24,7 +29,10 @@ export function neighbor(stops: readonly Stop[], at: number, dx: number, dy: num
 }
 
 /** Returns places that the active marks fill. */
-function sample({ stage: { root } }: Board, readings: readonly Reading[]): readonly Place[] {
+function sample(
+  { stage: { root } }: Board,
+  readings: readonly Reading[],
+): readonly Place[] {
   const picture = root.lastElementChild as SVGSVGElement
   return readings.flatMap(({ shape, x, y }) => {
     const points: Place[] = [[x, y]]
@@ -51,25 +59,39 @@ function sample({ stage: { root } }: Board, readings: readonly Reading[]): reado
  * which side has more space, and `first` is the place beside the rim of a circle.
  */
 export function roomOf(
-  board: Board, { x, y }: Stop, readings: readonly Reading[], isRight: boolean, first?: Place,
+  board: Board,
+  { x, y }: Stop,
+  readings: readonly Reading[],
+  isRight: boolean,
+  first?: Place,
 ): Place {
-  const { stage: { root }, surface: { offsetHeight: high, offsetWidth: wide } } = board
+  const {
+    stage: { root },
+    surface: { offsetHeight: high, offsetWidth: wide },
+  } = board
   const points = sample(board, readings)
-  const [lefts, tops] = [0, 1].map((i) => points.map((point) => point[i]!)) as [number[], number[]]
+  const [lefts, tops] = [0, 1].map((i) => points.map((point) => point[i]!)) as [
+    number[],
+    number[],
+  ]
   const beside: Place[] = [
-    [Math.max(...lefts) + gap, y - high / 2], [Math.min(...lefts) - gap - wide, y - high / 2],
+    [Math.max(...lefts) + gap, y - high / 2],
+    [Math.min(...lefts) - gap - wide, y - high / 2],
   ]
   if (!isRight) beside.reverse()
   const [outer, inner] = beside as [Place, Place]
   const above: Place = [x - wide / 2, Math.min(...tops) - gap - high]
   const below: Place = [x - wide / 2, Math.max(...tops) + gap]
   // The inner side of a circle comes last, because the other marks lie there.
-  const sides = first ? [first, outer, above, below, inner] : [outer, inner, above, below]
+  const sides = first
+    ? [first, outer, above, below, inner]
+    : [outer, inner, above, below]
   const right = Math.max(0, root.clientWidth - wide)
   const low = Math.max(0, root.clientHeight - high)
   // A place that leaves the card moves back into it, and can then lie on the marks.
   const near = sides.map(([left, top]): Place => [
-    Numbers.clamp(left, 0, right), Numbers.clamp(top, 0, low),
+    Numbers.clamp(left, 0, right),
+    Numbers.clamp(top, 0, low),
   ])
   const count = ([left, top]: Place) =>
     points.filter(
@@ -84,7 +106,8 @@ export function roomOf(
   for (let top = 0; top < low + 6; top += 6)
     for (let left = 0; left < right + 6; left += 6)
       others.push([Math.min(left, right), Math.min(top, low)])
-  const far = ([left, top]: Place) => Math.hypot(left + wide / 2 - x, top + high / 2 - y)
+  const far = ([left, top]: Place) =>
+    Math.hypot(left + wide / 2 - x, top + high / 2 - y)
   const places = [...near, ...others.sort((a, b) => far(a) - far(b))]
   return places[nearest(places, count)]!
 }

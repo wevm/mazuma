@@ -30,7 +30,13 @@ type Case = Call & {
   readonly title: string
 }
 
-const limits = { address: 8_192, body: 1_048_576, chart: 262_144, image: 4_194_304, points: 5_000 }
+const limits = {
+  address: 8_192,
+  body: 1_048_576,
+  chart: 262_144,
+  image: 4_194_304,
+  points: 5_000,
+}
 
 const lines = Charts.pick(['lines'])[0]!
 const chart: Chart = Charts.read(lines)
@@ -40,12 +46,22 @@ const payload = encode(text)
 const image = { cache: 'forever', status: 200 } as const
 
 const images: readonly Case[] = [
-  { expect: { ...image, svg }, path: payload, title: 'a payload draws its chart' },
-  { expect: image, method: 'HEAD', path: payload, title: 'HEAD has the headers of GET' },
+  {
+    expect: { ...image, svg },
+    path: payload,
+    title: 'a payload draws its chart',
+  },
+  {
+    expect: image,
+    method: 'HEAD',
+    path: payload,
+    title: 'HEAD has the headers of GET',
+  },
   {
     expect: { ...image, svg },
     path: `/any/path/${payload.slice(1)}?utm_source=mail`,
-    title: 'an application can use any path in front, and a query changes nothing',
+    title:
+      'an application can use any path in front, and a query changes nothing',
   },
   {
     expect: image,
@@ -86,24 +102,42 @@ const themed: Case = {
   title: 'a request holds its theme',
 }
 
-const kinds = ['donut', 'gauge', 'radar', 'rings', 'funnel', 'treemap', 'sunburst', 'flow']
-const rounds = Charts.pick(kinds).map(
-  (item): Case => ({
-    expect: { ...image, svg: Command.draw(item.args) },
-    path: encode(JSON.stringify(Charts.read(item))),
-    title: `a payload draws the ${item.name}`,
-  }),
-)
+const kinds = [
+  'donut',
+  'gauge',
+  'radar',
+  'rings',
+  'funnel',
+  'treemap',
+  'sunburst',
+  'flow',
+]
+const rounds = Charts.pick(kinds).map((item): Case => ({
+  expect: { ...image, svg: Command.draw(item.args) },
+  path: encode(JSON.stringify(Charts.read(item))),
+  title: `a payload draws the ${item.name}`,
+}))
 
 /** Returns a request with a treemap of a count of nodes. */
 function grow(nodes: number, expect: Case['expect'], title: string): Case {
-  const data = Array.from({ length: nodes }, (_, i) => ({ name: `n${i}`, value: 1 + (i % 9) }))
+  const data = Array.from({ length: nodes }, (_, i) => ({
+    name: `n${i}`,
+    value: 1 + (i % 9),
+  }))
   const body = JSON.stringify({ data, marks: [{ type: 'tree' }] })
   return { body, expect, method: 'POST', path: '/svg', title }
 }
-const isTooMuch = { message: `${limits.points} or fewer`, place: 'marks', status: 413 }
+const isTooMuch = {
+  message: `${limits.points} or fewer`,
+  place: 'marks',
+  status: 413,
+}
 const trees: readonly Case[] = [
-  grow(limits.points - 1, { cache: 'never', status: 200 }, 'the largest tree draws'),
+  grow(
+    limits.points - 1,
+    { cache: 'never', status: 200 },
+    'the largest tree draws',
+  ),
   grow(limits.points + 1, isTooMuch, 'a larger tree is too much'),
 ]
 
@@ -120,9 +154,21 @@ function refuse(theme: unknown, place: string, message: string): Case {
 const address = 'url(https://example.com/a)'
 const refusedThemes: readonly Case[] = [
   refuse('../../etc/passwd', 'theme', 'expected an object'),
-  refuse({ colors: { label: address } }, 'theme.colors.label', 'expected a color'),
-  refuse({ fonts: { text: { families: [address] } } }, 'theme.fonts.text.families', 'font'),
-  refuse({ colors: { series: Array(65).fill('#000000') } }, 'theme.colors.series', '1 to 64'),
+  refuse(
+    { colors: { label: address } },
+    'theme.colors.label',
+    'expected a color',
+  ),
+  refuse(
+    { fonts: { text: { families: [address] } } },
+    'theme.fonts.text.families',
+    'font',
+  ),
+  refuse(
+    { colors: { series: Array(65).fill('#000000') } },
+    'theme.colors.series',
+    '1 to 64',
+  ),
   refuse({ line: { width: 1e9 } }, 'theme.line.width', 'expected a number'),
 ]
 
@@ -130,10 +176,22 @@ const unknown = { message: 'no chart has this address', status: 404 }
 const refusals: readonly Case[] = [
   { expect: unknown, path: '/', title: 'the root is no chart' },
   { expect: unknown, path: '/favicon.ico', title: 'another file is no chart' },
-  { expect: unknown, path: '/revenue.svg', title: 'a name without a chart is unknown' },
-  { expect: unknown, path: '/svg/', title: 'the last part of the path decides' },
+  {
+    expect: unknown,
+    path: '/revenue.svg',
+    title: 'a name without a chart is unknown',
+  },
+  {
+    expect: unknown,
+    path: '/svg/',
+    title: 'the last part of the path decides',
+  },
   { expect: unknown, path: '/.svg', title: 'an empty name is unknown' },
-  { expect: unknown, path: '/%2e%2e%2fsvg', title: 'an escape in a path stays as it is' },
+  {
+    expect: unknown,
+    path: '/%2e%2e%2fsvg',
+    title: 'an escape in a path stays as it is',
+  },
   {
     expect: { allow: 'GET, HEAD', message: 'takes GET, HEAD', status: 405 },
     method: 'DELETE',
@@ -142,7 +200,11 @@ const refusals: readonly Case[] = [
   },
   {
     body: small,
-    expect: { allow: 'GET, HEAD, POST', message: 'takes GET, HEAD, POST', status: 405 },
+    expect: {
+      allow: 'GET, HEAD, POST',
+      message: 'takes GET, HEAD, POST',
+      status: 405,
+    },
     method: 'PUT',
     path: '/svg',
     title: 'the path for bodies takes no other method',
@@ -157,7 +219,11 @@ const refusals: readonly Case[] = [
     path: `${payload.slice(0, 40)}AAAA${payload.slice(44)}`,
     title: 'a changed payload is damaged',
   },
-  { expect: { message: 'source', status: 400 }, path: '/svg', title: 'the source is necessary' },
+  {
+    expect: { message: 'source', status: 400 },
+    path: '/svg',
+    title: 'the source is necessary',
+  },
   {
     expect: { message: 'percent-encoded', status: 400 },
     path: '/svg?source=%7B%FF',
@@ -183,7 +249,13 @@ const refusals: readonly Case[] = [
     path: '/svg',
     title: 'the body is not text',
   },
-  { body: '', expect: { status: 400 }, method: 'POST', path: '/svg', title: 'the body is empty' },
+  {
+    body: '',
+    expect: { status: 400 },
+    method: 'POST',
+    path: '/svg',
+    title: 'the body is empty',
+  },
   {
     body: '{"data":[{"a":1}],"marks":[{"type":"bar","data":[],"x":"a","y":"a"}]}',
     expect: { message: "no column 'a'", place: 'marks[0].x', status: 400 },
@@ -193,7 +265,11 @@ const refusals: readonly Case[] = [
   },
   {
     body: small.replace('"y":"sales"', '"y":"<script>"'),
-    expect: { message: "no column '<script>'", place: 'marks[0].y', status: 400 },
+    expect: {
+      message: "no column '<script>'",
+      place: 'marks[0].y',
+      status: 400,
+    },
     method: 'POST',
     path: '/svg',
     title: 'a mistake in a chart names its place',
@@ -269,7 +345,11 @@ const edges: readonly Case[] = [
   },
   {
     body: count(limits.points + 1),
-    expect: { message: `${limits.points} or fewer`, place: 'marks', status: 413 },
+    expect: {
+      message: `${limits.points} or fewer`,
+      place: 'marks',
+      status: 413,
+    },
     method: 'POST',
     path: '/svg',
     title: 'one value more is too much',
@@ -303,14 +383,19 @@ beforeAll(async () => {
 }, Hosts.timeout)
 afterAll(() => Hosts.stopAll(hosts))
 
-const caches = { forever: 'public, max-age=31536000, immutable', never: 'no-store' }
+const caches = {
+  forever: 'public, max-age=31536000, immutable',
+  never: 'no-store',
+}
 
 /** Compares a reply with its case, and with the rules of every reply. */
 function check(item: Case, { body, headers, status }: Reply): void {
   const { allow, cache = 'never', message = '', place = '', svg } = item.expect
   expect(status, body.toString().slice(0, 200)).toBe(item.expect.status)
   const isImage = status === 200
-  expect(headers['content-type']).toBe(isImage ? 'image/svg+xml' : 'application/json')
+  expect(headers['content-type']).toBe(
+    isImage ? 'image/svg+xml' : 'application/json',
+  )
   expect(headers['cache-control']).toBe(caches[cache])
   expect(headers['x-content-type-options']).toBe('nosniff')
   expect(headers['content-security-policy']).toContain("default-src 'none'")
@@ -327,26 +412,27 @@ function check(item: Case, { body, headers, status }: Reply): void {
   expect(problem.path).toBe(place)
 }
 
-test.each([
-  ...images,
-  themed,
-  ...rounds,
-  ...trees,
-  ...refusals,
-  ...refusedThemes,
-  ...edges,
-].filter((item) => !item.isRefusedEarly))(
-  'every host answers $expect.status: $title',
-  async (item) => {
-    const replies = await Promise.all(hosts.map((host) => send(host.address, item)))
-    const [first, ...others] = replies
-    check(item, first!)
-    for (const [i, reply] of others.entries()) {
-      const { name } = hosts[i + 1]!
-      expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
-    }
-  },
-)
+test.each(
+  [
+    ...images,
+    themed,
+    ...rounds,
+    ...trees,
+    ...refusals,
+    ...refusedThemes,
+    ...edges,
+  ].filter((item) => !item.isRefusedEarly),
+)('every host answers $expect.status: $title', async (item) => {
+  const replies = await Promise.all(
+    hosts.map((host) => send(host.address, item)),
+  )
+  const [first, ...others] = replies
+  check(item, first!)
+  for (const [i, reply] of others.entries()) {
+    const { name } = hosts[i + 1]!
+    expect(Messages.describe(reply), name).toEqual(Messages.describe(first!))
+  }
+})
 
 test.each([...refusals, ...edges].filter((item) => item.isRefusedEarly))(
   'every host refuses with $expect.status: $title',
@@ -357,7 +443,9 @@ test.each([...refusals, ...edges].filter((item) => item.isRefusedEarly))(
         (error: NodeJS.ErrnoException) => error.code,
       )
       // A host can also close the connection during a long body.
-      const isClosed = item.body !== undefined && ['ECONNRESET', 'EPIPE'].includes(String(status))
+      const isClosed =
+        item.body !== undefined &&
+        ['ECONNRESET', 'EPIPE'].includes(String(status))
       if (!isClosed) expect(status, host.name).toBe(item.expect.status)
     }
   },
@@ -366,7 +454,9 @@ test.each([...refusals, ...edges].filter((item) => item.isRefusedEarly))(
 test('HEAD has the length of the image', async () => {
   for (const host of hosts) {
     const [get, head] = await Promise.all(
-      ['GET', 'HEAD'].map((method) => send(host.address, { ...images[0]!, method })),
+      ['GET', 'HEAD'].map((method) =>
+        send(host.address, { ...images[0]!, method }),
+      ),
     )
     expect(head!.headers, host.name).toEqual(get!.headers)
   }
@@ -389,7 +479,12 @@ test('an address in a request stays unopened', async () => {
     { path: encode(quoted) },
     { path: `/${target}.svg` },
     { body: chart, method: 'POST', path: '/svg' },
-    { body: target, headers: { 'content-type': 'text/uri-list' }, method: 'POST', path: '/svg' },
+    {
+      body: target,
+      headers: { 'content-type': 'text/uri-list' },
+      method: 'POST',
+      path: '/svg',
+    },
   ]
   const replies = await Promise.all(
     hosts.flatMap((host) => calls.map((call) => send(host.address, call))),

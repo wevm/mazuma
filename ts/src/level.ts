@@ -11,7 +11,10 @@ export const level = (options: axes.Options = {}, space?: axes.Space): Axes =>
   ({ ...axes(options, space), isLevel: true, order }) as Axes
 
 /** Returns the axes in the order of their first use. The level axis of a mark is the first one. */
-function order({ sources, tracks }: Scene): readonly (readonly [string, Track])[] {
+function order({
+  sources,
+  tracks,
+}: Scene): readonly (readonly [string, Track])[] {
   const all = Object.entries(tracks)
   const known = new Set<Track>()
   // A mark of a level chart makes its upright axis first.

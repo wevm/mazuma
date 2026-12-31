@@ -40,7 +40,10 @@ export const polarLine =
   }
 
 /** Fills the inside of each line, or the space between two of them in a stack. */
-export const polarArea = ({ line = true, ...options }: polarArea.Options): Mark =>
+export const polarArea = ({
+  line = true,
+  ...options
+}: polarArea.Options): Mark =>
   loops({ ...options, stack: options.stack ?? stack() }, true, line)
 
 /** The most values of a line that show a point each. */
@@ -55,13 +58,23 @@ const loops =
     if (options.format) disc.formats.set(source, options.format)
     return () => {
       const { look = scene.look, points: shown } = options
-      const { series: all, shapes, theme: { background, sizes } } = scene
+      const {
+        series: all,
+        shapes,
+        theme: { background, sizes },
+      } = scene
       const wheel = disc.wheel!
       const pointOf = ({ at, from, to }: Entry, isEnd: boolean): Point => {
         const far = Wheel.placeOf(wheel, wheel.radius, isEnd ? to : from)
-        return Circle.polar(wheel.center, far, Wheel.placeOf(wheel, wheel.angle, at))
+        return Circle.polar(
+          wheel.center,
+          far,
+          Wheel.placeOf(wheel, wheel.angle, at),
+        )
       }
-      const isStacked = source[2].some(({ from, stack }) => stack !== undefined && from)
+      const isStacked = source[2].some(
+        ({ from, stack }) => stack !== undefined && from,
+      )
       for (const [series, raw] of groupsOf()) {
         const runs = raw.filter(([first]) => first)
         if (!runs[0]) continue
@@ -80,11 +93,16 @@ const loops =
           shapes.push(['path', { d, ...style }, undefined, undefined, values])
         if (isArea) {
           const inside = tops.map((run, i) => {
-            const lows = runs[i]!.map((entry) => pointOf(entry, false)).reverse()
-            const isPoint = lows.every(([x, y]) => x === lows[0]![0] && y === lows[0]![1])
+            const lows = runs[i]!.map((entry) =>
+              pointOf(entry, false),
+            ).reverse()
+            const isPoint = lows.every(
+              ([x, y]) => x === lows[0]![0] && y === lows[0]![1],
+            )
             // The base of a loop turns the other way, so that the middle stays open.
             const back = straight(lows, false)
-            if (end) return `${straight(run, false)}Z${isPoint ? '' : `${back}Z`}`
+            if (end)
+              return `${straight(run, false)}Z${isPoint ? '' : `${back}Z`}`
             return `${straight(run, false)}${back.replace('M', 'L')}Z`
           })
           const plain = isStacked
@@ -103,7 +121,8 @@ const loops =
           for (const entry of values) {
             const [x, y] = entry.box!
             const diameter = (sizes?.dot?.size ?? 8) * 0.8
-            const edge = diameter < 5 ? {} : { 'stroke-width': 1, stroke: background }
+            const edge =
+              diameter < 5 ? {} : { 'stroke-width': 1, stroke: background }
             const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
             const dot = symbolOf(hue)(x, y, diameter, style)
             dot[4] = [entry]

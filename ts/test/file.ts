@@ -20,4 +20,5 @@ export type Chart = Readonly<Record<string, unknown>> & {
 }
 
 /** Reads a chart as a file holds it, so without the functions of an application. It stands still. */
-export const open = (file: object): Drawable => fromJson(JSON.stringify(file), { motion: false })
+export const open = (file: object): Drawable =>
+  fromJson(JSON.stringify(file), { motion: false })

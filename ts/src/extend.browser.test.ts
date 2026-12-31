@@ -27,7 +27,10 @@ function show(chart: Chart) {
   Reader.onClose(view.destroy)
   return view
 }
-const texts = () => [...document.querySelectorAll('main svg text')].map((text) => text.textContent)
+const texts = () =>
+  [...document.querySelectorAll('main svg text')].map(
+    (text) => text.textContent,
+  )
 
 test('an own tooltip takes the place of the plain one', async () => {
   const own: Part = (stage) => {
@@ -36,8 +39,12 @@ test('an own tooltip takes the place of the plain one', async () => {
     root.prepend(panel)
     root.onpointermove = ({ offsetX }) => {
       const [, , entries] = stage.scene.sources[0]!
-      const found = entries.find(({ box }) => box![0] <= offsetX && offsetX <= box![0] + box![2])
-      panel.textContent = found ? `${stage.scene.series[found.series]!.name}: ${found.value}` : ''
+      const found = entries.find(
+        ({ box }) => box![0] <= offsetX && offsetX <= box![0] + box![2],
+      )
+      panel.textContent = found
+        ? `${stage.scene.series[found.series]!.name}: ${found.value}`
+        : ''
     }
   }
   show({ ...make(values), parts: [own] })
@@ -46,7 +53,9 @@ test('an own tooltip takes the place of the plain one', async () => {
   const root = Reader.find('main>div').getBoundingClientRect()
   const share = (box.left + box.width / 2 - root.left) / root.width
   await commands.point('main>div', share, 0.5)
-  await expect.poll(() => Reader.find('main output').textContent).toBe('sales: 4')
+  await expect
+    .poll(() => Reader.find('main output').textContent)
+    .toBe('sales: 4')
 })
 
 test('a part hears each new position, and moves the reader to one', async () => {
@@ -93,7 +102,10 @@ test('two charts share their position through one value', () => {
   const move = new PointerEvent('pointermove', { clientX: 30 })
   Reader.find('main:first-of-type>div').dispatchEvent(move)
   const panels = [...document.querySelectorAll<HTMLElement>('main>div>div')]
-  expect(panels.map((panel) => panel.textContent)).toEqual(['Jan\nsales  4', 'Jan\nsales  1'])
+  expect(panels.map((panel) => panel.textContent)).toEqual([
+    'Jan\nsales  4',
+    'Jan\nsales  1',
+  ])
 })
 
 test('a part pairs the shapes of two drawings, and moves them from their old place', async () => {
@@ -103,13 +115,19 @@ test('a part pairs the shapes of two drawings, and moves them from their old pla
     return () => {
       const next = new Map<string, DOMRect>()
       Identity.name(stage.scene)
-      for (const { element, name } of Identity.open(stage.scene, stage.root.lastElementChild!)) {
+      for (const { element, name } of Identity.open(
+        stage.scene,
+        stage.root.lastElementChild!,
+      )) {
         const box = element!.getBoundingClientRect()
         const old = last.get(name)
         next.set(name, box)
         if (!old || !name.includes('sales') || old.top === box.top) continue
         moved.push(name)
-        element!.animate([{ translate: `0 ${old.top - box.top}px` }, { translate: '0 0' }], 50)
+        element!.animate(
+          [{ translate: `0 ${old.top - box.top}px` }, { translate: '0 0' }],
+          50,
+        )
       }
       last = next
     }
@@ -126,7 +144,8 @@ test('a part changes each chart before its drawing, and removes its listeners at
   let count = 0
   const limit: Part = (stage) => {
     const { destroy, draw } = stage
-    stage.draw = (chart) => draw(chart && { ...chart, data: chart.data.slice(0, 2) })
+    stage.draw = (chart) =>
+      draw(chart && { ...chart, data: chart.data.slice(0, 2) })
     stage.destroy = () => {
       count++
       destroy()
@@ -155,7 +174,8 @@ test('a part shows a range of an axis, and draws a frame for each step', () => {
   let zoom = (_from: number, _to: number) => {}
   const chart = make(values)
   const part: Part = (stage) => {
-    zoom = (from, to) => stage.draw({ ...chart, axes: { x: { scale: cut(band, from, to) } } })
+    zoom = (from, to) =>
+      stage.draw({ ...chart, axes: { x: { scale: cut(band, from, to) } } })
   }
   show({ ...chart, parts: [part] })
   expect(texts().slice(0, 6)).toEqual(months)

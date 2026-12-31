@@ -16,7 +16,9 @@ beforeAll(async () => {
 afterAll(() => server?.stop())
 
 describe.each(Browsers.names)('%s', (browser) => {
-  test('the headers of an image keep its colors in light and dark', async ({ open }) => {
+  test('the headers of an image keep its colors in light and dark', async ({
+    open,
+  }) => {
     const colors: string[] = []
     const reports: string[] = []
     for (const colorScheme of ['light', 'dark'] as const) {
@@ -24,7 +26,9 @@ describe.each(Browsers.names)('%s', (browser) => {
       page.on('console', (message) => reports.push(message.text()))
       await page.goto(image)
       const title = page.locator('text', { hasText: 'Sales' })
-      colors.push(await title.evaluate((element) => getComputedStyle(element).fill))
+      colors.push(
+        await title.evaluate((element) => getComputedStyle(element).fill),
+      )
     }
     expect(new Set(colors).size).toBe(2)
     // Firefox asks for an icon of the site, and the headers block it.
@@ -32,9 +36,13 @@ describe.each(Browsers.names)('%s', (browser) => {
   })
 
   test('a page of another site shows the image', async ({ visit }) => {
-    const { page } = await visit(browser, { body: `<img alt="Sales" src="${image}">` })
+    const { page } = await visit(browser, {
+      body: `<img alt="Sales" src="${image}">`,
+    })
     expect(new URL(page.url()).origin).not.toBe(new URL(image).origin)
-    const width = page.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)
+    const width = page
+      .locator('img')
+      .evaluate((image: HTMLImageElement) => image.naturalWidth)
     expect(await width).toBe(640)
   })
 
@@ -42,8 +50,12 @@ describe.each(Browsers.names)('%s', (browser) => {
     const page = await open(browser)
     await page.goto(image)
     const ran = await page.evaluate(() => {
-      const script = document.createElementNS('http://www.w3.org/2000/svg', 'script')
-      script.textContent = 'document.documentElement.setAttribute("data-ran", "yes")'
+      const script = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'script',
+      )
+      script.textContent =
+        'document.documentElement.setAttribute("data-ran", "yes")'
       document.documentElement.append(script)
       return document.documentElement.getAttribute('data-ran')
     })

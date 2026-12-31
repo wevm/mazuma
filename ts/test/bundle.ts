@@ -14,7 +14,11 @@ export type Bundle = {
 
 export declare namespace bundle {
   type Options =
-    | { readonly code: string; readonly later?: readonly string[]; readonly name: string }
+    | {
+        readonly code: string
+        readonly later?: readonly string[]
+        readonly name: string
+      }
     | { readonly file: string; readonly name: string }
 }
 
@@ -32,7 +36,9 @@ export async function bundle(options: bundle.Options): Promise<Bundle> {
   const roots = [first, ...chunks.filter((chunk) => later.includes(chunk.name))]
   // A module can import a part of another one. The page then loads both.
   const imports = new Set(roots.flatMap((chunk) => chunk.imports))
-  const shared = chunks.filter((chunk) => imports.has(chunk.fileName) && !roots.includes(chunk))
+  const shared = chunks.filter(
+    (chunk) => imports.has(chunk.fileName) && !roots.includes(chunk),
+  )
   const code = [...roots, ...shared].map((chunk) => chunk.code).join('\n')
   return { code, path: `/${name}/${first.fileName}` }
 }
@@ -44,14 +50,19 @@ async function compile(input: string, name: string, outDir: string) {
   try {
     const result = await build({
       base: `/${name}/`,
-      build: { emptyOutDir: true, outDir, rollupOptions: { input }, target: 'es2022' },
+      build: {
+        emptyOutDir: true,
+        outDir,
+        rollupOptions: { input },
+        target: 'es2022',
+      },
       configFile: false,
       logLevel: 'silent',
       plugins: [packed()],
       root: app,
     })
-    const outputs = (Array.isArray(result) ? result : [result]).flatMap((part) =>
-      'output' in part ? part.output : [],
+    const outputs = (Array.isArray(result) ? result : [result]).flatMap(
+      (part) => ('output' in part ? part.output : []),
     )
     return outputs.flatMap((part) => (part.type === 'chunk' ? [part] : []))
   } finally {

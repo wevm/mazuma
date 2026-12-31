@@ -12,13 +12,19 @@ declare module 'vite-plus/test/browser' {
     /** Clicks at a share of the width and the height of an element. */
     readonly clickAt: (selector: string, x: number, y: number) => Promise<void>
     /** Does what a mouse does, in pixels from the corner of an element. */
-    readonly mouse: (selector: string, actions: readonly MouseAction[]) => Promise<void>
+    readonly mouse: (
+      selector: string,
+      actions: readonly MouseAction[],
+    ) => Promise<void>
     /** Returns the errors that the page reported since the last call. */
     readonly problems: () => Promise<readonly string[]>
     /** Moves the pointer to a share of the width and the height of an element. */
     readonly point: (selector: string, x: number, y: number) => Promise<void>
     /** Draws a chart file as a picture in Node, and returns the bytes of the picture. */
-    readonly renderImage: (file: Chart, format: 'png' | 'webp') => Promise<readonly number[]>
+    readonly renderImage: (
+      file: Chart,
+      format: 'png' | 'webp',
+    ) => Promise<readonly number[]>
     /** Sets the page as a new test finds it. */
     readonly reset: () => Promise<void>
     /** Sets what the reader prefers. */
@@ -44,17 +50,32 @@ type Library = typeof import('@wevm/sanguine/image')
 const reported = new WeakMap<Page, string[]>()
 
 /** Returns a place on the page in pixels. */
-async function find(context: BrowserCommandContext, selector: string, x: number, y: number) {
+async function find(
+  context: BrowserCommandContext,
+  selector: string,
+  x: number,
+  y: number,
+) {
   const box = await context.iframe.locator(selector).first().boundingBox()
   if (!box) throw new Error(`${selector} is not on the page.`)
   return [box.x + box.width * x, box.y + box.height * y] as const
 }
 
-const point: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
+const point: BrowserCommand<[string, number, number]> = async (
+  context,
+  selector,
+  x,
+  y,
+) => {
   await context.page.mouse.move(...(await find(context, selector, x, y)))
 }
 
-const clickAt: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
+const clickAt: BrowserCommand<[string, number, number]> = async (
+  context,
+  selector,
+  x,
+  y,
+) => {
   await context.page.mouse.click(...(await find(context, selector, x, y)))
 }
 
@@ -84,13 +105,23 @@ const mouse: BrowserCommand<[string, readonly MouseAction[]]> = async (
   }
 }
 
-const tap: BrowserCommand<[string, number, number]> = async (context, selector, x, y) => {
+const tap: BrowserCommand<[string, number, number]> = async (
+  context,
+  selector,
+  x,
+  y,
+) => {
   await context.page.touchscreen.tap(...(await find(context, selector, x, y)))
 }
 
-const problems: BrowserCommand<[]> = ({ page }) => reported.get(page)?.splice(0) ?? []
+const problems: BrowserCommand<[]> = ({ page }) =>
+  reported.get(page)?.splice(0) ?? []
 
-const renderImage: BrowserCommand<[Chart, 'png' | 'webp']> = async ({ project }, file, format) => {
+const renderImage: BrowserCommand<[Chart, 'png' | 'webp']> = async (
+  { project },
+  file,
+  format,
+) => {
   const place = pathToFileURL(path.join(Package.library, 'dist/image.js')).href
   const library: Library = Package.isSource
     ? ((await project.vite.ssrLoadModule(`${Package.name}/image`)) as Library)
@@ -113,7 +144,8 @@ const reset: BrowserCommand<[]> = async ({ page }) => {
   await page.emulateMedia({ colorScheme: null, reducedMotion: null })
 }
 
-const setMedia: BrowserCommand<[Media]> = ({ page }, options) => page.emulateMedia(options)
+const setMedia: BrowserCommand<[Media]> = ({ page }, options) =>
+  page.emulateMedia(options)
 
 export const commands = {
   clickAt,

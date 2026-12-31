@@ -1,7 +1,15 @@
 // Marks that leave a chart stay on their way when another change arrives.
 
 import {
-  arc, bar, type Chart, dot, funnel, linear, type Moment, moved, turn,
+  arc,
+  bar,
+  type Chart,
+  dot,
+  funnel,
+  linear,
+  type Moment,
+  moved,
+  turn,
 } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
@@ -16,7 +24,8 @@ const rows = [
 type Rows = typeof rows
 
 /** Adds to each value, so that every mark moves. */
-const grow = (data: Rows, by: number) => data.map((row) => ({ ...row, value: row.value + by }))
+const grow = (data: Rows, by: number) =>
+  data.map((row) => ({ ...row, value: row.value + by }))
 
 /** Fades the old shape out and the new one in. */
 const fade = ({ from, progress, to }: Moment) => [
@@ -31,16 +40,24 @@ const kinds: Readonly<Record<string, (data: Rows) => Chart>> = {
   bars: (data) => ({ data, marks: [bar(names)] }),
   'bars of a function': (data) => ({ data, marks: [moved(bar(names), fade)] }),
   dots: (data) => ({ axes, data, marks: [dot(places)] }),
-  'dots of a function': (data) => ({ axes, data, marks: [moved(dot(places), fade)] }),
+  'dots of a function': (data) => ({
+    axes,
+    data,
+    marks: [moved(dot(places), fade)],
+  }),
   slices: (data) => ({ data, marks: [arc({ names: 'name', value: 'value' })] }),
-  stages: (data) => ({ data, marks: [funnel({ names: 'name', value: 'value' })] }),
+  stages: (data) => ({
+    data,
+    marks: [funnel({ names: 'name', value: 'value' })],
+  }),
 }
 
 type Seen = { readonly box: readonly number[]; readonly opacity: number }
 
 /** Returns the marks that a reader sees, with their boxes. */
 function look(host: Element): readonly Seen[] {
-  const shapes = Page.pictureIn(host).querySelectorAll<SVGGraphicsElement>('path,circle')
+  const shapes =
+    Page.pictureIn(host).querySelectorAll<SVGGraphicsElement>('path,circle')
   return [...shapes].flatMap((shape) => {
     if (shape.closest('defs,clipPath')) return []
     const { height, width, x, y } = shape.getBBox()
@@ -52,7 +69,10 @@ function look(host: Element): readonly Seen[] {
 }
 
 /** Returns the marks that have no partner at the same place with the same opacity. */
-function findLost(before: readonly Seen[], after: readonly Seen[]): readonly Seen[] {
+function findLost(
+  before: readonly Seen[],
+  after: readonly Seen[],
+): readonly Seen[] {
   const free = [...after]
   return before.filter(({ box, opacity }) => {
     const at = free.findIndex(
@@ -68,7 +88,10 @@ function findLost(before: readonly Seen[], after: readonly Seen[]): readonly See
 test.each(Object.entries(kinds))(
   '%s that leave stay on their way when another change arrives',
   (_, toChart) => {
-    const { at, host, isMoving, update } = Page.pause(toChart(rows), { turn, update: 1 })
+    const { at, host, isMoving, update } = Page.pause(toChart(rows), {
+      turn,
+      update: 1,
+    })
     at(1e4)
     update(toChart(grow(rows.slice(0, 3), 2)))
     at(200)

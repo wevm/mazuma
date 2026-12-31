@@ -4,7 +4,11 @@
  * Writes a value. Without `places`, it stands in a text, and shows the decimals that it has. With
  * `isTick`, it stands on an axis, and `places` is the count of decimals that the step needs.
  */
-export type Format = (value: number, places?: number, isTick?: boolean) => string
+export type Format = (
+  value: number,
+  places?: number,
+  isTick?: boolean,
+) => string
 
 export const clamp = (value: number, least: number, most: number): number =>
   Math.min(Math.max(value, least), most)
@@ -60,7 +64,11 @@ export function fixed(value: number, places: number, unit = ''): string {
 /** Writes a value with a short unit, such as `1.5K`. */
 export function compact(value: number, places: number): string {
   const unit = clamp(Math.floor(decade(value) / 3), 0, 4)
-  return write(value / power(unit * 3), Math.min(places + unit * 3, 12), 'KMBT'[unit - 1])
+  return write(
+    value / power(unit * 3),
+    Math.min(places + unit * 3, 12),
+    'KMBT'[unit - 1],
+  )
 }
 
 /** Writes all digits in a text, and short units on an axis. */

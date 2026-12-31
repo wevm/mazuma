@@ -24,25 +24,41 @@ export const funnelInside =
   (scene, _, mark) => ({
     wide: 0,
     write({ height, item, lower, middle, upper, y: top }) {
-      const { anchor = 'start', dx = 0, dy = 0, offset = 5, position = 'center', text } = options
+      const {
+        anchor = 'start',
+        dx = 0,
+        dy = 0,
+        offset = 5,
+        position = 'center',
+        text,
+      } = options
       const { format = Numbers.plain } = mark
       const type = typeOf(scene)
       const [line] = Round.linesOf(scene, item, format(item.value), mark, text)
       const words = line!.text
       const isSpot = typeof position !== 'string'
-      const has = (side: place.Edge) => Number(!isSpot && position.includes(side))
-      const side: Side = [has('right') - has('left'), has('bottom') - has('top')]
+      const has = (side: place.Edge) =>
+        Number(!isSpot && position.includes(side))
+      const side: Side = [
+        has('right') - has('left'),
+        has('bottom') - has('top'),
+      ]
       const [across, down] = isSpot ? [-1, -1] : side
       const mean = (upper + lower) / 2
       // Words beside a stage start at its slanted edge, and not at its widest point.
-      const wide = [upper, across ? mean : Math.max(upper, lower), lower][down + 1]!
+      const wide = [upper, across ? mean : Math.max(upper, lower), lower][
+        down + 1
+      ]!
       const box: Rect = [middle - wide / 2, top, wide, height]
       const isIn = isSpot || position.startsWith('inside')
       const spot = isSpot
         ? {
             anchor,
             isInside:
-              position[0] >= 0 && position[0] <= wide && position[1] >= 0 && position[1] <= height,
+              position[0] >= 0 &&
+              position[0] <= wide &&
+              position[1] >= 0 &&
+              position[1] <= height,
             x: box[0] + position[0],
             y: top + position[1],
           }
@@ -51,10 +67,18 @@ export const funnelInside =
       // Words that are wider than the stage need a color for the card as well.
       const steep = (Math.abs(upper - lower) * type[1]) / height / 2
       const isWide = Text.width(words, type) > mean - steep
-      const ink = isWide || !spot.isInside ? undefined : inkOf(scene, item.series)
-      Text.write(scene, words, spot.x + across * away + dx, spot.y + down * away + dy, type, {
-        'text-anchor': spot.anchor === 'start' ? undefined : spot.anchor,
-        ...(ink ? { fill: ink } : haloOf(scene)),
-      })
+      const ink =
+        isWide || !spot.isInside ? undefined : inkOf(scene, item.series)
+      Text.write(
+        scene,
+        words,
+        spot.x + across * away + dx,
+        spot.y + down * away + dy,
+        type,
+        {
+          'text-anchor': spot.anchor === 'start' ? undefined : spot.anchor,
+          ...(ink ? { fill: ink } : haloOf(scene)),
+        },
+      )
     },
   })

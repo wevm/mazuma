@@ -3,10 +3,16 @@ import { clamp } from './numbers.js'
 import type { Paint, Rect } from './types.js'
 
 /** Returns a color with two opacities. The digits of a page repeat them. */
-export function solve([light, dark]: Paint, ...opacities: readonly [number, number]): Paint {
+export function solve(
+  [light, dark]: Paint,
+  ...opacities: readonly [number, number]
+): Paint {
   const [day, night] = [light, dark].map((color, i) => {
     const alpha = Math.round(clamp(opacities[i]!, 0, 1) * 255)
-    return color.slice(0, 7) + (alpha < 255 ? alpha.toString(16).padStart(2, '0') : '')
+    return (
+      color.slice(0, 7) +
+      (alpha < 255 ? alpha.toString(16).padStart(2, '0') : '')
+    )
   }) as [string, string]
   return [day, night, ...opacities]
 }
@@ -14,14 +20,18 @@ export function solve([light, dark]: Paint, ...opacities: readonly [number, numb
 /** Mixes a color into another one. A share of 1 returns `over`. */
 export const mix = (under: string, over: string, share: number) =>
   [1, 3, 5].reduce((text, at) => {
-    const [a, b] = [under, over].map((color) => Number(`0x${color.slice(at, at + 2)}`))
+    const [a, b] = [under, over].map((color) =>
+      Number(`0x${color.slice(at, at + 2)}`),
+    )
     const value = Math.floor(a! + (b! - a!) * share + 0.5)
     return text + value.toString(16).padStart(2, '0')
   }, '#')
 
 /** Returns a color with a share of its opacity. */
 export const veil = (paint: Paint, share: number): Paint =>
-  share === 1 ? paint : solve(paint, (paint[2] ?? 1) * share, (paint[3] ?? 1) * share)
+  share === 1
+    ? paint
+    : solve(paint, (paint[2] ?? 1) * share, (paint[3] ?? 1) * share)
 
 /** Returns a pale form of a color. A dark card needs more of it. */
 export const fade = (paint: Paint, opacity: number): Paint =>

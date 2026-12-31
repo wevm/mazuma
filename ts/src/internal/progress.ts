@@ -29,7 +29,10 @@ const rest = 9.4
  * Makes a motion of a number of seconds. A spring is critically damped, so it never bounces.
  * `curve` turns a share of the time into a share of the way in its place.
  */
-export function create(seconds: number, curve?: (time: number) => number): Progress {
+export function create(
+  seconds: number,
+  curve?: (time: number) => number,
+): Progress {
   const rate = (2 * Math.PI) / seconds
   const end = curve ? seconds : rest / rate
   return {
@@ -37,7 +40,9 @@ export function create(seconds: number, curve?: (time: number) => number): Progr
     place({ aim, from, to }, time) {
       if (time >= end) return to
       const angle = rate * time
-      const share = curve ? curve(time / seconds) : 1 - (1 + angle) * Math.exp(-angle)
+      const share = curve
+        ? curve(time / seconds)
+        : 1 - (1 + angle) * Math.exp(-angle)
       return from.map((value, i) => {
         const start = value + ((aim[i]! - value) * angle) / (1 + angle)
         return start + (to[i]! - start) * share
@@ -48,7 +53,11 @@ export function create(seconds: number, curve?: (time: number) => number): Progr
 }
 
 /** Returns where a way would come to rest by its speed, between its last place and its goal. */
-export function aimOf(way: Way, { place, rate }: Progress, seconds: number): readonly number[] {
+export function aimOf(
+  way: Way,
+  { place, rate }: Progress,
+  seconds: number,
+): readonly number[] {
   const past = place(way, Math.max(seconds - 0.001, 0))
   return way.now.map((value, i) => {
     const ends = [way.from[i]!, way.aim[i]!, way.to[i]!]

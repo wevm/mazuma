@@ -16,7 +16,8 @@ export const power: Registration = {
           const length = bend!(hi) - bend!(lo)
           if (hi > lo && !(length > 0 && length < Infinity))
             throw new Reader.FileError(
-              own.place('exponent'), 'the exponent is too large for the numbers',
+              own.place('exponent'),
+              'the exponent is too large for the numbers',
             )
         },
       }

@@ -11,7 +11,20 @@ import { runLate } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
 import type {
-  Attributes, Disc, Entry, Frame, Group, Item, Look, Paint, Part, Rect, Row, Scene, Shape, Source,
+  Attributes,
+  Disc,
+  Entry,
+  Frame,
+  Group,
+  Item,
+  Look,
+  Paint,
+  Part,
+  Rect,
+  Row,
+  Scene,
+  Shape,
+  Source,
   Stop,
 } from './types.js'
 
@@ -41,7 +54,12 @@ export type Rows = Options & {
 
 /** Returns what the round marks of a chart share. The first mark brings the frame. */
 export function open(scene: Scene): Disc {
-  const disc = scene.disc ?? { formats: new Map(), groups: [], heights: [() => 80], lines: [] }
+  const disc = scene.disc ?? {
+    formats: new Map(),
+    groups: [],
+    heights: [() => 80],
+    lines: [],
+  }
   scene.kind ??= 'Chart'
   return Object.assign(scene, { disc, frame: scene.polar ?? frame }).disc
 }
@@ -64,7 +82,9 @@ export const frame: Frame = (scene, heading) => {
   scene.height ??= Math.min(Math.max(natural, least && top + least), 4096)
   const plot = margin
     ? [
-        margin.left, margin.top, width - margin.left - margin.right,
+        margin.left,
+        margin.top,
+        width - margin.left - margin.right,
         scene.height - margin.top - margin.bottom,
       ]
     : [x, y, across, scene.height - y - low]
@@ -79,7 +99,10 @@ export const frame: Frame = (scene, heading) => {
   return () => {
     if (theme.drawCard) return theme.drawCard(scene)
     const { height } = scene
-    scene.shapes.push(['rect', { x: 0, y: 0, width, height, rx: 0, fill: theme.background }])
+    scene.shapes.push([
+      'rect',
+      { x: 0, y: 0, width, height, rx: 0, fill: theme.background },
+    ])
   }
 }
 
@@ -92,33 +115,67 @@ function answer(scene: Scene): void {
   const base = baseOf(groups.flatMap(({ items }) => items))
   const stops: Stop[] = []
   /** Adds the stops of a mark, and returns its values for the plain tooltip. */
-  const add = ({ format = Numbers.plain, hasShare, items, name }: Group): Source => {
+  const add = ({
+    format = Numbers.plain,
+    hasShare,
+    items,
+    name,
+  }: Group): Source => {
     const own = series.push({ fill: theme.label, name }) - 1
     const entries = items.map((item): Entry => {
-      const { at: [x, y], name: title, row, series, share, value } = item
+      const {
+        at: [x, y],
+        name: title,
+        row,
+        series,
+        share,
+        value,
+      } = item
       const shape = item.shape && item.shape + lines.length
       const place = { row, series, x, y }
       const read = () => ({
         readings: [
           { ...place, name, shape, text: format(value), value },
           ...(hasShare
-            ? [{ ...place, name: 'Share', text: percentOf(share), value: share }]
+            ? [
+                {
+                  ...place,
+                  name: 'Share',
+                  text: percentOf(share),
+                  value: share,
+                },
+              ]
             : []),
         ],
         title,
       })
       const at = stops.push({ at: stops.length, read, x, y }) - 1
-      const entry = { at, box: [x, y, 0, 0] as const, field: name, from: 0, row: {}, series: own }
+      const entry = {
+        at,
+        box: [x, y, 0, 0] as const,
+        field: name,
+        from: 0,
+        row: {},
+        series: own,
+      }
       return { ...entry, ...(shape && { shape }), to: value, value }
     })
     return [base, { format } as Track.Track, entries]
   }
   // A chart without a value still has a source.
-  sources.splice(0, sources.length, ...[...groups, { items: [], name: '' }].map(add))
+  sources.splice(
+    0,
+    sources.length,
+    ...[...groups, { items: [], name: '' }].map(add),
+  )
   const rings = groups.map(({ items }) => items.length).filter(Boolean)
   scene.round = {
-    aim: 'shape', center, hasVeil: !isPlain, isChain,
-    rings: isChain && rings[1] ? rings : undefined, stops,
+    aim: 'shape',
+    center,
+    hasVeil: !isPlain,
+    isChain,
+    rings: isChain && rings[1] ? rings : undefined,
+    stops,
   }
   // The plain panel then stays on the right, because an item has no place on an axis.
   Object.assign(scene, { find, isLevel: true })
@@ -129,28 +186,40 @@ function find({ root, scene }: Stage, x: number, y: number): number {
   const picture = root.lastChild as SVGSVGElement
   const point = Object.assign(picture.createSVGPoint(), { x, y })
   const all = scene.sources.flatMap(([, , entries]) => entries)
-  for (let i = all.length; i--; ) {
+  for (let i = all.length; i--;) {
     const shape = picture.children[all[i]!.shape ?? 0] as SVGGeometryElement
     if (!all[i]!.shape) continue
     const isLine = shape.getAttribute('fill') === 'none'
-    if (isLine ? shape.isPointInStroke(point) : shape.isPointInFill(point)) return i
+    if (isLine ? shape.isPointInStroke(point) : shape.isPointInFill(point))
+      return i
   }
   const far = ({ box }: Entry) => Math.hypot(box![0] - x, box![1] - y)
-  return all.reduce((near, entry, i) => (far(entry) < far(all[near]!) ? i : near), 0)
+  return all.reduce(
+    (near, entry, i) => (far(entry) < far(all[near]!) ? i : near),
+    0,
+  )
 }
 
 /** Returns the place of a series, and adds it when it is new. */
 export function seriesOf(
-  { names, series, theme: { series: palette } }: Scene, { data, fill, look, name: own }: Options,
-  name: string, isField: boolean, mark: number,
+  { names, series, theme: { series: palette } }: Scene,
+  { data, fill, look, name: own }: Options,
+  name: string,
+  isField: boolean,
+  mark: number,
 ): number {
   const color = typeof fill === 'object' ? fill : undefined
   // Marks with rows of their own do not share a series, unless it has a name.
   const owner = data && own === undefined ? mark : ''
   const place = Track.place(
-    names, isField ? ` ${name}` : `${color ?? ''}\n${owner}\n${name}`,
+    names,
+    isField ? ` ${name}` : `${color ?? ''}\n${owner}\n${name}`,
   )
-  series[place] ??= { fill: color ?? palette[place % palette.length]!, look, name }
+  series[place] ??= {
+    fill: color ?? palette[place % palette.length]!,
+    look,
+    name,
+  }
   return place
 }
 
@@ -159,7 +228,11 @@ export function seriesOf(
  * each name a color of its own. `shareOf` returns the share of a row.
  */
 export function partsOf(
-  scene: Scene, options: Rows, isSplit: boolean, mark: number, shareOf: (cells: Row) => number,
+  scene: Scene,
+  options: Rows,
+  isSplit: boolean,
+  mark: number,
+  shareOf: (cells: Row) => number,
 ): readonly Part[] {
   const { data = scene.data, fill, names, value } = options
   return data.map((cells, row) => {
@@ -179,14 +252,18 @@ export function partsOf(
 }
 
 /** Returns the size of a part. An empty cell has none. */
-export const numberOf = (cells: Row, field: string): number => Number(cells[field] ?? 0)
+export const numberOf = (cells: Row, field: string): number =>
+  Number(cells[field] ?? 0)
 
 /**
  * Names the chart after its first mark with parts, and lets the key number count them. A flow has
  * no sum, because its amounts pass several nodes.
  */
 export function describe(
-  scene: Scene, kind: string, parts: readonly Pick<Part, 'name' | 'value'>[], options: Options,
+  scene: Scene,
+  kind: string,
+  parts: readonly Pick<Part, 'name' | 'value'>[],
+  options: Options,
   hasSum = true,
 ): void {
   const { format = Numbers.plain } = options
@@ -194,33 +271,48 @@ export function describe(
   const isFirst = scene.kind === 'Chart'
   if (isFirst) scene.kind = kind
   if (!first) return
-  const { name, value } = parts.reduce((most, part) => (part.value > most.value ? part : most))
+  const { name, value } = parts.reduce((most, part) =>
+    part.value > most.value ? part : most,
+  )
   if (isFirst)
-    scene.items =
-      `with ${parts.length} parts, the largest is ${name} with ${format(value)}`
-  if (hasSum) scene.disc!.whole ??= [baseOf(parts), { format } as Track.Track, parts.map(entryOf)]
+    scene.items = `with ${parts.length} parts, the largest is ${name} with ${format(value)}`
+  if (hasSum)
+    scene.disc!.whole ??= [
+      baseOf(parts),
+      { format } as Track.Track,
+      parts.map(entryOf),
+    ]
 }
 
 /** Returns an axis that names items by their place. */
 const baseOf = (items: readonly { readonly name: string }[]) =>
-  ({ scale: { name: (_: unknown, at: number) => items[at]!.name } }) as Track.Track
+  ({
+    scale: { name: (_: unknown, at: number) => items[at]!.name },
+  }) as Track.Track
 
-const entryOf = ({ value }: { readonly value: number }, at: number) => ({ at, value }) as Entry
+const entryOf = ({ value }: { readonly value: number }, at: number) =>
+  ({ at, value }) as Entry
 
 /** Returns the plot without the space of the labels around a circle. */
-export const areaOf = ({ disc, plot }: Scene): Rect => disc!.area?.(plot) ?? plot
+export const areaOf = ({ disc, plot }: Scene): Rect =>
+  disc!.area?.(plot) ?? plot
 
 /** Returns the attributes of a line of the grid. */
 export function gridPen({ theme: { grid, sizes } }: Scene): Attributes {
   const { dash, width = 1 } = sizes?.grid ?? {}
   return {
-    'stroke-width': width, 'stroke-dasharray': dash?.map(Numbers.px).join(' '), stroke: grid,
+    'stroke-width': width,
+    'stroke-dasharray': dash?.map(Numbers.px).join(' '),
+    stroke: grid,
   }
 }
 
 /** Returns a shape in the color of a series, or nothing for a shape without an outline. */
 export function paint(
-  scene: Scene, { look = scene.look }: Options, series: number, d: string,
+  scene: Scene,
+  { look = scene.look }: Options,
+  series: number,
+  d: string,
 ): Shape | undefined {
   if (!d) return undefined
   const pen = look?.edge(scene, series)
@@ -233,19 +325,47 @@ export function paint(
  * counts the marks from 1. `more` holds the box or the slice of the shape.
  */
 export function show(
-  { shapes }: Scene, mark: number, item: Item, shape: Shape | undefined, more?: Partial<Entry>,
+  { shapes }: Scene,
+  mark: number,
+  item: Item,
+  shape: Shape | undefined,
+  more?: Partial<Entry>,
 ): Item {
   if (!shape) return item
-  const { at: [x, y], cells = {}, name, row, series, share, value } = item
-  shape[4] = [{
-    at: row, box: [x, y, 0, 0], field: name, from: 0, index: row, mark: mark - 1,
-    row: cells, series, share, to: value, value, ...more,
-  }]
+  const {
+    at: [x, y],
+    cells = {},
+    name,
+    row,
+    series,
+    share,
+    value,
+  } = item
+  shape[4] = [
+    {
+      at: row,
+      box: [x, y, 0, 0],
+      field: name,
+      from: 0,
+      index: row,
+      mark: mark - 1,
+      row: cells,
+      series,
+      share,
+      to: value,
+      value,
+      ...more,
+    },
+  ]
   return { ...item, shape: shapes.push(shape) }
 }
 
 /** Tells which value the texts after a place show. */
-export function claim({ shapes, texts }: Scene, { shape }: Item, from: number): void {
+export function claim(
+  { shapes, texts }: Scene,
+  { shape }: Item,
+  from: number,
+): void {
   const entries = shape && shapes[shape - 1]![4]
   if (entries) for (const text of texts.slice(from)) text[4] = entries
 }
@@ -264,7 +384,10 @@ export type Line = {
 
 /** Returns the words of a label, or a number above the name of its part. */
 export function linesOf(
-  scene: Scene, part: Part, number: string, options: Options,
+  scene: Scene,
+  part: Part,
+  number: string,
+  options: Options,
   write: ((words: Words) => string) | undefined,
 ): readonly Line[] {
   const { cells = {}, name, share, value } = part
@@ -273,7 +396,16 @@ export function linesOf(
     const entry = { share } as Entry
     const format = options.format ?? formatOf({ scale: {} } as Track.Track)
     const places = placesOf(value)
-    const words = { category: name, entry, format, name, places, row: cells, scene, value }
+    const words = {
+      category: name,
+      entry,
+      format,
+      name,
+      places,
+      row: cells,
+      scene,
+      value,
+    }
     return [{ text: write(words), type }]
   }
   const below = { isQuiet: true, text: name, type: sizesOf(scene).axis }
@@ -281,26 +413,38 @@ export function linesOf(
 }
 
 export const widthOf = (lines: readonly Line[]): number =>
-  lines.reduce((most, { text, type }) => Math.max(most, Text.width(text, type)), 0)
+  lines.reduce(
+    (most, { text, type }) => Math.max(most, Text.width(text, type)),
+    0,
+  )
 
 export const heightOf = (lines: readonly Line[]): number =>
   lines.reduce((sum, { type: [, line] }) => sum + line, 0)
 
 /** Adds lines of text around a middle height. `style` paints words on a mark. */
 export function writeLines(
-  scene: Scene, lines: readonly Line[], x: number, middle: number, anchor: string | undefined,
-  style?: Attributes, item?: Item,
+  scene: Scene,
+  lines: readonly Line[],
+  x: number,
+  middle: number,
+  anchor: string | undefined,
+  style?: Attributes,
+  item?: Item,
 ): void {
   const from = scene.texts.length
   let y = middle - heightOf(lines) / 2
   for (const { isQuiet, text, type } of lines) {
     const [size, line, , , toCase] = type
-    const quiet = { style: 'font-variant-numeric: tabular-nums', fill: scene.theme.quiet }
+    const quiet = {
+      style: 'font-variant-numeric: tabular-nums',
+      fill: scene.theme.quiet,
+    }
     const tone = style ?? (isQuiet ? quiet : haloOf(scene))
     const words = toCase?.(text) ?? text
     if (text)
       Text.write(scene, words, x, y + line / 2 + size * 0.35, type, {
-        'text-anchor': anchor, ...tone,
+        'text-anchor': anchor,
+        ...tone,
       })
     y += line
   }

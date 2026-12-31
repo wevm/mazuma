@@ -11,7 +11,9 @@ import type { ColorScale } from './internal/types.js'
 export const colorScale =
   (field: string): ColorScale =>
   (rows) => {
-    const numbers = rows.map((row) => row[field]).filter(Number.isFinite) as number[]
+    const numbers = rows
+      .map((row) => row[field])
+      .filter(Number.isFinite) as number[]
     const ends = rangeOf(numbers)
     const [least, most] = ends
     return {
@@ -19,7 +21,10 @@ export const colorScale =
       field,
       paint({ theme: { background } }, [light, dark], share) {
         const strength = 0.12 + clamp(share, 0, 1) * 0.88
-        return [mix(background[0], light, strength), mix(background[1], dark, strength)]
+        return [
+          mix(background[0], light, strength),
+          mix(background[1], dark, strength),
+        ]
       },
       shareOf({ [field]: value }) {
         if (!Number.isFinite(value)) return undefined

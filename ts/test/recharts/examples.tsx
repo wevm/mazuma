@@ -14,14 +14,26 @@ function usePoints() {
   const [points, setPoints] = React.useState<readonly Point[]>([])
   const follow = ({ points }: Pointed) => setPoints(points)
   const leave = () => setPoints([])
-  const on: On = { mouseleave: leave, mousemove: follow, touchend: leave, touchmove: follow }
+  const on: On = {
+    mouseleave: leave,
+    mousemove: follow,
+    touchend: leave,
+    touchmove: follow,
+  }
   return [points, on] as const
 }
 
-function Layer(props: { readonly chart: Format; readonly children: React.ReactNode }) {
+function Layer(props: {
+  readonly chart: Format
+  readonly children: React.ReactNode
+}) {
   const { height, width } = props.chart
   return (
-    <svg height={height} style={{ inset: 0, position: 'absolute' }} width={width}>
+    <svg
+      height={height}
+      style={{ inset: 0, position: 'absolute' }}
+      width={width}
+    >
       {props.children}
     </svg>
   )
@@ -48,7 +60,13 @@ export function Pixels({ chart }: { readonly chart: Format }) {
 }
 
 /** Draws two lines through the value that is nearest to the pointer. */
-function Lines({ at: [x, y], to }: { readonly at: Point; readonly to: 'data' | 'ticks' }) {
+function Lines({
+  at: [x, y],
+  to,
+}: {
+  readonly at: Point
+  readonly to: 'data' | 'ticks'
+}) {
   const plot = usePlot()
   const [level, upright] = [useScale('x'), useScale('y')]
   const [name, value] = [level?.snap(x, to), upright?.snap(y, to)]
@@ -59,14 +77,21 @@ function Lines({ at: [x, y], to }: { readonly at: Point; readonly to: 'data' | '
     <g className="cross">
       <line x1={left} x2={left} y1={low} y2={plot.y} />
       <line x1={plot.x} x2={right} y1={top} y2={top} />
-      <text x={left} y={plot.y - 5}>{name}</text>
-      <text x={right + 5} y={top}>{value}</text>
+      <text x={left} y={plot.y - 5}>
+        {name}
+      </text>
+      <text x={right + 5} y={top}>
+        {value}
+      </text>
     </g>
   )
 }
 
 /** Moves a crosshair from value to value, or from tick to tick. */
-export function Snaps(props: { readonly chart: Format; readonly to: 'data' | 'ticks' }) {
+export function Snaps(props: {
+  readonly chart: Format
+  readonly to: 'data' | 'ticks'
+}) {
   const { chart, to } = props
   const [points, on] = usePoints()
   return (

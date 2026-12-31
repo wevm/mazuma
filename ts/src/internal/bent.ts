@@ -24,7 +24,9 @@ export function raise(value: number, exponent: number): number {
  * half of their space from the outside, and the space of one position follows the straight axis.
  */
 export function setEnds(
-  track: Track, scene: Scene, [lo, hi]: readonly [least: number, most: number],
+  track: Track,
+  scene: Scene,
+  [lo, hi]: readonly [least: number, most: number],
 ): void {
   const { bend, domain, pad, straighten } = track
   const positions = positionsOf(scene, track)

@@ -1,11 +1,24 @@
 import { bundleOf, type Case } from '../sizes.js'
 
 const words = [
-  'internal/beside', 'internal/extent', 'internal/places', 'keys', 'label', 'tooltip',
+  'internal/beside',
+  'internal/extent',
+  'internal/places',
+  'keys',
+  'label',
+  'tooltip',
 ]
-const bars = (options: string) => [`bar({ label: label(${options}), x: 'month', y: 'revenue' })`]
+const bars = (options: string) => [
+  `bar({ label: label(${options}), x: 'month', y: 'revenue' })`,
+]
 
-const points = ['curve', 'internal/ends', 'internal/lines', 'internal/symbol', 'marks/line']
+const points = [
+  'curve',
+  'internal/ends',
+  'internal/lines',
+  'internal/symbol',
+  'marks/line',
+]
 
 export const cases: readonly Case[] = [
   {
@@ -17,7 +30,8 @@ export const cases: readonly Case[] = [
   {
     budget: 7_880,
     code: bundleOf({
-      imports: ['label', 'place'], marks: bars("{ place: place({ position: 'inside_top' }) }"),
+      imports: ['label', 'place'],
+      marks: bars("{ place: place({ position: 'inside_top' }) }"),
     }),
     modules: [...words, 'internal/ink', 'internal/paint', 'place'],
     name: 'bars with labels inside, a tooltip, and keys',
@@ -25,7 +39,8 @@ export const cases: readonly Case[] = [
   {
     budget: 7_590,
     code: bundleOf({
-      imports: ['label', 'template'], marks: bars("{ text: template('{name}: {value}') }"),
+      imports: ['label', 'template'],
+      marks: bars("{ text: template('{name}: {value}') }"),
     }),
     modules: [...words, 'number', 'template'],
     name: 'bars with own words, a tooltip, and keys',
@@ -33,7 +48,8 @@ export const cases: readonly Case[] = [
   {
     budget: 8_350,
     code: bundleOf({
-      imports: ['label'], marks: ["line({ label: label(), x: 'month', y: 'revenue' })"],
+      imports: ['label'],
+      marks: ["line({ label: label(), x: 'month', y: 'revenue' })"],
     }),
     modules: ['-marks/bar', ...points, ...words],
     name: 'a line with labels, a tooltip, and keys',

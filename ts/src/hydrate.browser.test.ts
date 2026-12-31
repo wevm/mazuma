@@ -23,7 +23,10 @@ import * as Range from '../test/browser/range.js'
 import * as Reader from '../test/browser/reader.js'
 
 const make = (sales: number): Chart => ({
-  data: [{ month: 'Jan', sales }, { month: 'Feb', sales: 2 }],
+  data: [
+    { month: 'Jan', sales },
+    { month: 'Feb', sales: 2 },
+  ],
   marks: [bar({ x: 'month', y: 'sales' })],
   parts: [tooltip(), keys()],
 })
@@ -45,7 +48,9 @@ test('a chart from a server responds without a new drawing', async () => {
 
   await commands.point('main', 0.7, 0.6)
   await expect.poll(() => element.textContent).toContain('Feb\nsales  2')
-  const bars = [...picture!.querySelectorAll('path')].map((path) => path.style.opacity)
+  const bars = [...picture!.querySelectorAll('path')].map(
+    (path) => path.style.opacity,
+  )
   expect(bars).toEqual(['0.32', '1'])
 
   chart.update({ ...make(4), parts: [] })
@@ -57,7 +62,8 @@ test('a chart from a server responds without a new drawing', async () => {
 
 test('the picture of a server has the elements and the colors of a browser', () => {
   const chart = {
-    data: make(4).data, marks: [styled(bar({ x: 'month', y: 'sales' }), () => ({ opacity: 0.5 }))],
+    data: make(4).data,
+    marks: [styled(bar({ x: 'month', y: 'sales' }), () => ({ opacity: 0.5 }))],
   }
   const server = addElement(renderHtml(chart)).querySelector('svg')!
   const element = addElement('')
@@ -65,8 +71,11 @@ test('the picture of a server has the elements and the colors of a browser', () 
   const browser = element.querySelector('svg')!
   const describe = (svg: Element) =>
     [...svg.querySelectorAll('*')].map((shape) => [
-      shape.tagName, shape.textContent, shape.getAttributeNames(),
-      getComputedStyle(shape).fill, getComputedStyle(shape).stroke,
+      shape.tagName,
+      shape.textContent,
+      shape.getAttributeNames(),
+      getComputedStyle(shape).fill,
+      getComputedStyle(shape).stroke,
     ])
   expect(describe(server)).toEqual(describe(browser))
   const boxes = [server, browser].map((svg) => svg.getBoundingClientRect())
@@ -86,7 +95,9 @@ test('a part learns that the picture is on the page already', () => {
   const states: unknown[] = []
   const part = (stage: Stage) => void states.push(stage.isDrawn)
   for (const html of [renderHtml(make(4)), ''])
-    Reader.onClose(hydrate(addElement(html), { ...make(4), parts: [part] }).destroy)
+    Reader.onClose(
+      hydrate(addElement(html), { ...make(4), parts: [part] }).destroy,
+    )
   expect(states).toEqual([true, false])
 })
 
@@ -105,7 +116,10 @@ test('a tree from a server opens a branch with a click', async () => {
     marks: [
       treemap({
         data: {
-          children: [{ children: [{ name: 'dom', value: 60 }], name: 'react' }, { name: 'app', value: 40 }],
+          children: [
+            { children: [{ name: 'dom', value: 60 }], name: 'react' },
+            { name: 'app', value: 40 },
+          ],
           name: 'bundle',
         },
         drill: open,
@@ -116,7 +130,8 @@ test('a tree from a server opens a branch with a click', async () => {
   })
   const element = addElement(renderHtml(toChart()))
   Reader.onClose(hydrate(element, toChart()).destroy)
-  const texts = () => [...element.querySelectorAll('svg text')].map((text) => text.textContent)
+  const texts = () =>
+    [...element.querySelectorAll('svg text')].map((text) => text.textContent)
   const first = texts()
   expect(first).not.toContain('›')
   await commands.clickAt('main>div', 0.1, 0.6)
@@ -129,7 +144,11 @@ test('a chart from a server zooms with its first gesture', async () => {
     axes: zoom({}),
     data: Range.weeks,
     marks: [bar({ x: 'week', y: 'orders' })],
-    parts: [tooltip(), explore([wheel], { onZoom: (visible) => seen.push(visible) }), keys()],
+    parts: [
+      tooltip(),
+      explore([wheel], { onZoom: (visible) => seen.push(visible) }),
+      keys(),
+    ],
   }
   const element = addElement(renderHtml(chart))
   const picture = element.querySelector('svg')

@@ -20,7 +20,10 @@ export const middle =
   (scene) => {
     Round.open(scene)
     return () => {
-      const { disc, theme: { quiet, sizes } } = scene
+      const {
+        disc,
+        theme: { quiet, sizes },
+      } = scene
       const type = sizes?.legend ?? [13, 18]
       const [[x, y]] = Circle.fit(disc!.circle ?? {}, Round.areaOf(scene))
       const style = { 'text-anchor': 'middle', fill: fill ?? quiet }

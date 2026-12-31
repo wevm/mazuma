@@ -7,7 +7,9 @@ import { packed } from './test/package.js'
 // package lie in `src/`, and the ones of the core and of the command line in `test/blood/`.
 const browser = ['src/**/*.browser.test.{ts,tsx}']
 const server = [
-  'src/handler.test.ts', 'test/blood/cli/serve.test.ts', 'test/blood/server/**/*.test.ts',
+  'src/handler.test.ts',
+  'test/blood/cli/serve.test.ts',
+  'test/blood/server/**/*.test.ts',
 ]
 
 /** Runs tests in Node. */
@@ -156,7 +158,11 @@ export default defineConfig({
           exclude: ['@wevm/sanguine'],
           // Vite reloads the page of a running test when it finds a new dependency late.
           include: [
-            'react', 'react-dom', 'react-dom/client', 'react/jsx-dev-runtime', 'react/jsx-runtime',
+            'react',
+            'react-dom',
+            'react-dom/client',
+            'react/jsx-dev-runtime',
+            'react/jsx-runtime',
           ],
         },
         plugins: [packed()],
@@ -165,8 +171,14 @@ export default defineConfig({
             commands,
             enabled: true,
             headless: true,
-            instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
-            provider: playwright({ contextOptions: { deviceScaleFactor: 2, hasTouch: true } }),
+            instances: [
+              { browser: 'chromium' },
+              { browser: 'firefox' },
+              { browser: 'webkit' },
+            ],
+            provider: playwright({
+              contextOptions: { deviceScaleFactor: 2, hasTouch: true },
+            }),
             screenshotFailures: false,
             viewport: { height: 800, width: 688 },
           },

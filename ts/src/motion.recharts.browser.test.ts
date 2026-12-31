@@ -13,13 +13,21 @@ const limit = 1
 type Plot = Moves.Recording['charts'][number]['plot']
 
 /** Compares one frame with the recording. */
-function check(host: Element, plot: Plot, frame: Moves.Frame, where: string, isBetween: boolean) {
+function check(
+  host: Element,
+  plot: Plot,
+  frame: Moves.Frame,
+  where: string,
+  isBetween: boolean,
+) {
   // Recharts makes a new curve through the rows for each frame, and Sanguine moves the old curve.
   // The two lines have the same rows, and they lie 1.8 pixels apart between them.
   const rows = frame.shapes.filter(({ kind }) => kind === 'point')
   if (isBetween && rows.length > 0) {
     const [line] = Moves.found(Page.pictureIn(host))
-    const far = rows.map(({ at }) => Outline.reach([at![0]!, at![1]!], line!.outline))
+    const far = rows.map(({ at }) =>
+      Outline.reach([at![0]!, at![1]!], line!.outline),
+    )
     expect(Math.max(...far), where).toBeLessThanOrEqual(limit)
     return
   }
@@ -27,7 +35,9 @@ function check(host: Element, plot: Plot, frame: Moves.Frame, where: string, isB
     Moves.cut(Moves.wanted(frame.shapes), plot),
     Moves.cut(Page.found(Page.pictureIn(host)), plot),
   )
-  const far = pairs.filter(({ distance, opacity }) => !(distance <= limit && opacity <= 0.02))
+  const far = pairs.filter(
+    ({ distance, opacity }) => !(distance <= limit && opacity <= 0.02),
+  )
   expect(far, `${where}, ${pairs.length} shapes`).toEqual([])
   expect(extra, `${where}, shapes without a partner`).toBe(0)
 }
@@ -41,7 +51,8 @@ function addHost({ width }: Sanguine.Chart): HTMLElement {
 
 // One example has a test of its own, because the page scrolls, and another one moves with CSS alone.
 const isKnown = (name: string) =>
-  !/Scroll|Width/.test(name) && ('dot' in Sanguine || !name.startsWith('Scatter'))
+  !/Scroll|Width/.test(name) &&
+  ('dot' in Sanguine || !name.startsWith('Scatter'))
 const names = Moves.recordings.map(({ name }) => name).filter(isKnown)
 
 describe('the recorded motions', () => {
@@ -62,21 +73,36 @@ describe('the recorded motions', () => {
         if (share !== undefined && window) {
           // The line of Recharts grows along its length, and the one of Sanguine along its axis.
           const { width } = recording.charts[0]!.plot
-          expect(window.width.baseVal.value / (width + 12)).toBeCloseTo(share, 3)
+          expect(window.width.baseVal.value / (width + 12)).toBeCloseTo(
+            share,
+            3,
+          )
         }
         const isBetween = i > 0 && frame.ms! > 0 && frame.ms! < run.duration
-        check(host, recording.charts[0]!.plot, frame, `${run.name} at ${frame.ms} ms`, isBetween)
+        check(
+          host,
+          recording.charts[0]!.plot,
+          frame,
+          `${run.name} at ${frame.ms} ms`,
+          isBetween,
+        )
       }
     }
   })
 
   test('bars grow with the scroll of the page as in ScrollAnimateBarChart', async () => {
-    const recording = Moves.recordings.find(({ name }) => name.endsWith('ScrollAnimateBarChart'))!
+    const recording = Moves.recordings.find(({ name }) =>
+      name.endsWith('ScrollAnimateBarChart'),
+    )!
     const chart = Page.fromExample(Moves.toCharts(recording)[0]!)
     const host = addHost(chart)
     host.style.marginBottom = '2000px'
     const finish = 1000
-    Page.show(chart, { clock: Moves.fromScroll(finish), curve: Sanguine.ease }, host)
+    Page.show(
+      chart,
+      { clock: Moves.fromScroll(finish), curve: Sanguine.ease },
+      host,
+    )
     for (const frame of recording.runs[0]!.frames) {
       const event = new Promise((resolve) => {
         window.addEventListener('scroll', resolve, { once: true })
@@ -85,7 +111,13 @@ describe('the recorded motions', () => {
       const isSame = window.scrollY === top
       window.scrollTo(0, top)
       if (!isSame) await event
-      check(host, recording.charts[0]!.plot, frame, `the page at ${top} pixels`, false)
+      check(
+        host,
+        recording.charts[0]!.plot,
+        frame,
+        `the page at ${top} pixels`,
+        false,
+      )
     }
   })
 })

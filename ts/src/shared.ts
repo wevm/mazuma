@@ -9,7 +9,10 @@ import type { Mode } from './mode.js'
 
 /** Returns how far a value is from a place. The base axis counts first for a box. */
 export function distance(
-  { box, x, y }: Pick<Reading, 'box' | 'x' | 'y'>, left: number, top: number, isLevel?: boolean,
+  { box, x, y }: Pick<Reading, 'box' | 'x' | 'y'>,
+  left: number,
+  top: number,
+  isLevel?: boolean,
 ): number {
   if (!box) return Math.hypot(x - left, y - top)
   const across = Math.max(box[0] - left, left - box[0] - box[2], 0)
@@ -28,19 +31,41 @@ function signOf(scene: Scene, stops: readonly Stop[]): Cursor | undefined {
 }
 
 export const shared: Mode = {
-  aim({ stage: { scene: { isLevel } }, stops }, [x, y]) {
-    const at = nearest(stops, (stop) => Math.abs(isLevel ? stop.y - y : stop.x - x))
+  aim(
+    {
+      stage: {
+        scene: { isLevel },
+      },
+      stops,
+    },
+    [x, y],
+  ) {
+    const at = nearest(stops, (stop) =>
+      Math.abs(isLevel ? stop.y - y : stop.x - x),
+    )
     const { readings } = stops[at]?.read() ?? { readings: [] }
-    return [at, readings[1] && nearest(readings, (own) => distance(own, x, y, isLevel))]
+    return [
+      at,
+      readings[1] && nearest(readings, (own) => distance(own, x, y, isLevel)),
+    ]
   },
   isShared: true,
   place({ isCallout, stage: { root, scene }, surface }, { x, y }, readings) {
-    const { isLevel, plot: [left, top, across, down] } = scene
+    const {
+      isLevel,
+      plot: [left, top, across, down],
+    } = scene
     const { offsetHeight: high, offsetWidth: wide } = surface
     const edge = root.clientWidth - wide
     const right = isLevel ? Math.max(...readings.map((own) => own.x)) : x
     const upper = isLevel ? y : Math.min(...readings.map((own) => own.y))
-    if (isCallout) return [right, upper, Numbers.clamp(right - wide / 2, 0, edge), top - high - 8]
+    if (isCallout)
+      return [
+        right,
+        upper,
+        Numbers.clamp(right - wide / 2, 0, edge),
+        top - high - 8,
+      ]
 
     // A label can lie right after a level bar. The panel then covers all of it, and not a part.
     const half = isLevel ? 4 : 12 + Track.bandOf(Stops.baseOf(scene, {})!) * 0.4
@@ -48,7 +73,8 @@ export const shared: Mode = {
     const isRight = isLevel || x < left + across / 2
     const low = Math.max(top, top + down - high)
     return [
-      right, upper,
+      right,
+      upper,
       Numbers.clamp(right + (isRight ? away : -away - wide), 0, edge),
       Numbers.clamp(isLevel ? upper - high / 2 : upper - 12, top, low),
     ]

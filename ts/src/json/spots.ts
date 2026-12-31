@@ -8,17 +8,37 @@ import * as Reader from './reader.js'
 import type { Context, Found } from './registry.js'
 
 /** Reads the places, the color, and the paint of a mark. A field with numbers is a color scale. */
-export function optionsOf({ axis, data, isUpright, own }: Found, { theme }: Context) {
-  const { data: rows, fill, x, x1, x2, y, y1, y2 } = own.value as Lists & Reader.Json
+export function optionsOf(
+  { axis, data, isUpright, own }: Found,
+  { theme }: Context,
+) {
+  const {
+    data: rows,
+    fill,
+    x,
+    x1,
+    x2,
+    y,
+    y1,
+    y2,
+  } = own.value as Lists & Reader.Json
   return {
     axis,
     data: rows === undefined ? undefined : data,
-    fill: typeof fill === 'string' && isNumeric(data, fill) ? colorScale(fill) : fillOf(own, theme),
+    fill:
+      typeof fill === 'string' && isNumeric(data, fill)
+        ? colorScale(fill)
+        : fillOf(own, theme),
     isUpright,
     label: labelOf(own, data),
     look: lookOf(own, theme),
     name: Reader.text(own, 'name'),
-    x, x1, x2, y, y1, y2,
+    x,
+    x1,
+    x2,
+    y,
+    y1,
+    y2,
   }
 }
 

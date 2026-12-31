@@ -16,7 +16,9 @@ afterAll(() => Hosts.stopAll(hosts))
  * Sends a request to each host, and returns the reply that all of them share.
  */
 async function ask(call: Call) {
-  const replies = await Promise.all(hosts.map((host) => send(host.address, call)))
+  const replies = await Promise.all(
+    hosts.map((host) => send(host.address, call)),
+  )
   const [first, ...others] = replies
   for (const [i, reply] of others.entries()) {
     const { name } = hosts[i + 1]!
@@ -26,7 +28,10 @@ async function ask(call: Call) {
 }
 
 const { encode, small } = Messages
-const [lines, donut] = Charts.pick(['lines', 'donut']) as [Charts.Case, Charts.Case]
+const [lines, donut] = Charts.pick(['lines', 'donut']) as [
+  Charts.Case,
+  Charts.Case,
+]
 const textOf = (item: Charts.Case) => JSON.stringify(Charts.read(item))
 /** Returns the address of a chart with another kind of image. */
 const at = (text: string, end: string) => encode(text).replace('.svg', end)
@@ -37,15 +42,19 @@ test.each([
   ['png', donut, []],
   ['webp', donut, []],
   ['png', lines, ['--scale', '1.5', '--appearance', 'dark']],
-] as const)('every host draws the %s of the command line', async (format, item, args) => {
-  const query = args.length > 0 ? '?scale=1.5&appearance=dark&utm_source=mail' : ''
-  const path = at(textOf(item), `.${format}${query}`)
-  const reply = await ask({ path })
-  expect(reply.status).toBe(200)
-  expect(reply.headers['content-type']).toBe(`image/${format}`)
-  expect(reply.headers['cache-control']).toContain('immutable')
-  expect(reply.body.equals(Command.picture(item, format, args))).toBe(true)
-})
+] as const)(
+  'every host draws the %s of the command line',
+  async (format, item, args) => {
+    const query =
+      args.length > 0 ? '?scale=1.5&appearance=dark&utm_source=mail' : ''
+    const path = at(textOf(item), `.${format}${query}`)
+    const reply = await ask({ path })
+    expect(reply.status).toBe(200)
+    expect(reply.headers['content-type']).toBe(`image/${format}`)
+    expect(reply.headers['cache-control']).toContain('immutable')
+    expect(reply.body.equals(Command.picture(item, format, args))).toBe(true)
+  },
+)
 
 test('a body and a source become pictures too', async () => {
   const own = await ask({ path: at(small, '.png') })
@@ -53,7 +62,9 @@ test('a body and a source become pictures too', async () => {
   expect(posted.headers['cache-control']).toBe('no-store')
   expect(posted.body.equals(own.body)).toBe(true)
   const source = encodeURIComponent(small)
-  expect((await ask({ path: `/png?source=${source}` })).body.equals(own.body)).toBe(true)
+  expect(
+    (await ask({ path: `/png?source=${source}` })).body.equals(own.body),
+  ).toBe(true)
   const head = await ask({ method: 'HEAD', path: at(small, '.png') })
   expect(head.headers).toEqual(own.headers)
   expect(head.body).toHaveLength(0)
@@ -62,7 +73,11 @@ test('a body and a source become pictures too', async () => {
 const pie = small.replace(/\{"type.*\}\]/, '{"type":"arc","value":"sales"}]')
 test.each([
   ['a chart without a size has the shape of a preview', small, [1_200, 630]],
-  ['a chart keeps its own size', small.replace('{', '{"width":500,'), [1_000, 600]],
+  [
+    'a chart keeps its own size',
+    small.replace('{', '{"width":500,'),
+    [1_000, 600],
+  ],
   ['a pie has the shape of a preview', pie, [1_200, 630]],
 ])('%s', async (_, text, size) => {
   const { body } = await ask({ path: at(text, '.png?preview') })
@@ -72,9 +87,24 @@ test.each([
 
 const wide = small.replace('{', '{"width":3000,"height":1000,')
 test.each([
-  ['a scale above the limit', '.png?scale=4.5', small, 'scale is a number from 0.5 to 4'],
-  ['a scale that is no number', '.webp?scale=big', small, 'scale is a number from 0.5 to 4'],
-  ['an unknown appearance', '.png?appearance=blue', small, 'appearance is light or dark'],
+  [
+    'a scale above the limit',
+    '.png?scale=4.5',
+    small,
+    'scale is a number from 0.5 to 4',
+  ],
+  [
+    'a scale that is no number',
+    '.webp?scale=big',
+    small,
+    'scale is a number from 0.5 to 4',
+  ],
+  [
+    'an unknown appearance',
+    '.png?appearance=blue',
+    small,
+    'appearance is light or dark',
+  ],
   ['a broken escape', '.png?scale=%FF', small, 'percent-encoded'],
   ['too many pixels', '.png', wide, '12000000 pixels, and the most is 2500000'],
 ])('every host refuses %s', async (_, end, text, message) => {

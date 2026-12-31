@@ -25,7 +25,9 @@ export function open(address: string): Promise<Client> {
     socket.on('close', () => resolve(performance.now() - start))
   })
   return new Promise((resolve, reject) => {
-    socket.once('connect', () => resolve({ closed, received: () => text, socket }))
+    socket.once('connect', () =>
+      resolve({ closed, received: () => text, socket }),
+    )
     socket.once('error', reject)
   })
 }
@@ -35,7 +37,10 @@ export const sleep = (milliseconds: number) =>
 
 /** Waits for the end of a connection. The time is `Infinity` when the connection stays open. */
 export const within = (client: Client, limit: number) =>
-  Promise.race([client.closed, sleep(limit).then(() => Number.POSITIVE_INFINITY)])
+  Promise.race([
+    client.closed,
+    sleep(limit).then(() => Number.POSITIVE_INFINITY),
+  ])
 
 /** Returns an address of this computer that other computers can reach. */
 export function findOutside(): string | undefined {

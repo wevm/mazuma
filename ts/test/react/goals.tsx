@@ -11,11 +11,20 @@ const data = [
 ]
 
 /** A component with its own state, inside the picture. */
-function Flag(props: { readonly month: string; readonly x: number; readonly y: number }) {
+function Flag(props: {
+  readonly month: string
+  readonly x: number
+  readonly y: number
+}) {
   const { month, x, y } = props
   const [count, setCount] = React.useState(0)
   return (
-    <g className="flag" onClick={() => setCount(count + 1)} pointerEvents="auto" strokeWidth={2}>
+    <g
+      className="flag"
+      onClick={() => setCount(count + 1)}
+      pointerEvents="auto"
+      strokeWidth={2}
+    >
       <path d={`M${x} ${y}v-16h12l-3 4 3 4h-12`} stroke="currentColor" />
       <title>{`Goal & limit of ${month}: ${count}`}</title>
     </g>
@@ -37,7 +46,9 @@ export function Goals() {
           <Bar x="month" y="revenue" />
         </Styled>
         <Shaped
-          by={({ datum, x, y }) => datum && <Flag month={String(datum['month'])} x={x} y={y} />}
+          by={({ datum, x, y }) =>
+            datum && <Flag month={String(datum['month'])} x={x} y={y} />
+          }
         >
           <Line points x="month" y="goal" />
         </Shaped>

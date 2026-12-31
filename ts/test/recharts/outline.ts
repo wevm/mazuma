@@ -14,7 +14,10 @@ const at = (a: Point, b: Point, share: number): Point => [
 ]
 
 function line(from: Point, to: Point): Point[] {
-  const count = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / step))
+  const count = Math.max(
+    1,
+    Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / step),
+  )
   return Array.from({ length: count + 1 }, (_, i) => at(from, to, i / count))
 }
 
@@ -50,7 +53,10 @@ function arc({ from, isLarge, isSweep, radius, to }: Arc): Point[] {
   const far = Math.sqrt(Math.max(0, r * r - distance * distance)) / distance
   const sign = isLarge === isSweep ? -1 : 1
   const middle = at(from, to, 0.5)
-  const center: Point = [middle[0] + sign * far * half[1], middle[1] - sign * far * half[0]]
+  const center: Point = [
+    middle[0] + sign * far * half[1],
+    middle[1] - sign * far * half[0],
+  ]
   const start = Math.atan2(from[1] - center[1], from[0] - center[0])
   let turn = Math.atan2(to[1] - center[1], to[0] - center[0]) - start
   if (isSweep && turn < 0) turn += Math.PI * 2
@@ -72,7 +78,9 @@ export function read(d: string): Outline {
   let isRing = false
   let from: Point = [0, 0]
   let first: Point = [0, 0]
-  for (const [, command = '', rest = ''] of d.matchAll(/([a-df-zA-DF-Z])([^a-df-zA-DF-Z]*)/g)) {
+  for (const [, command = '', rest = ''] of d.matchAll(
+    /([a-df-zA-DF-Z])([^a-df-zA-DF-Z]*)/g,
+  )) {
     const numbers = (rest.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number)
     const kind = command.toUpperCase()
     const [dx, dy] = command === kind ? [0, 0] : from
@@ -86,19 +94,30 @@ export function read(d: string): Outline {
       const n = numbers.slice(i, i + size)
       const last: Point = [(n[size - 2] ?? 0) + dx, (n[size - 1] ?? 0) + dy]
       const end: Point =
-        kind === 'H' ? [n[0]! + dx, from[1]] : kind === 'V' ? [from[0], n[0]! + dy] : last
+        kind === 'H'
+          ? [n[0]! + dx, from[1]]
+          : kind === 'V'
+            ? [from[0], n[0]! + dy]
+            : last
       if (kind === 'M') first = end
       else if (kind === 'A') {
         const isLarge = n[3] === 1
         const radius = n[0]!
-        const isWhole = isLarge && Math.hypot(end[0] - from[0], end[1] - from[1]) < 0.05
+        const isWhole =
+          isLarge && Math.hypot(end[0] - from[0], end[1] - from[1]) < 0.05
         // Recharts starts a whole ring on the right of its center. In a small ring, its rounding
         // puts both ends of the arc on one point.
         if (isWhole) points.push(...circle([from[0] - radius, from[1], radius]))
-        else points.push(...arc({ from, isLarge, isSweep: n[4] === 1, radius, to: end }))
+        else
+          points.push(
+            ...arc({ from, isLarge, isSweep: n[4] === 1, radius, to: end }),
+          )
         isRing ||= isWhole
       } else if (kind === 'C') {
-        const [a, b]: [Point, Point] = [[n[0]! + dx, n[1]! + dy], [n[2]! + dx, n[3]! + dy]]
+        const [a, b]: [Point, Point] = [
+          [n[0]! + dx, n[1]! + dy],
+          [n[2]! + dx, n[3]! + dy],
+        ]
         points.push(...cubic([from, a, b, end]))
       } else lines.push(line(from, end))
       from = end
@@ -114,7 +133,9 @@ export function rectangle(box: readonly number[]): Outline {
 
 export function circle(numbers: readonly number[]): Outline {
   const [x = 0, y = 0, r = 0] = numbers
-  return read(`M${x - r} ${y}A${r} ${r} 0 0 1 ${x + r} ${y}A${r} ${r} 0 0 1 ${x - r} ${y}`)
+  return read(
+    `M${x - r} ${y}A${r} ${r} 0 0 1 ${x + r} ${y}A${r} ${r} 0 0 1 ${x - r} ${y}`,
+  )
 }
 
 export function segment(numbers: readonly number[]): Outline {
@@ -132,9 +153,13 @@ export function reach(point: Point, outline: Outline): number {
     const length = dx * dx + dy * dy
     // Points of two parts of the outline follow each other in the list, and no line joins them.
     const isJoined = length > 0 && length <= (step * 1.01) ** 2
-    const along = ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / (length || 1)
+    const along =
+      ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / (length || 1)
     const share = isJoined ? Math.max(0, Math.min(1, along)) : 0
-    least = Math.min(least, Math.hypot(a[0] + dx * share - point[0], a[1] + dy * share - point[1]))
+    least = Math.min(
+      least,
+      Math.hypot(a[0] + dx * share - point[0], a[1] + dy * share - point[1]),
+    )
   }
   return least
 }

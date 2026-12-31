@@ -15,7 +15,8 @@ function containers(chart: Json): readonly Tree[] {
 
 /** Returns simpler values for one value. */
 function simplify(value: unknown): readonly unknown[] {
-  if (typeof value === 'number') return [0, 1, Math.round(value), Number(value.toPrecision(2))]
+  if (typeof value === 'number')
+    return [0, 1, Math.round(value), Number(value.toPrecision(2))]
   if (typeof value === 'string') return ['a', value.slice(0, value.length / 2)]
   return []
 }
@@ -23,7 +24,10 @@ function simplify(value: unknown): readonly unknown[] {
 /** Removes half of a long list, single items, and digits. */
 export function shrink(chart: Json, isFailing: (chart: Json) => boolean): Json {
   let smallest = chart
-  const attempt = (change: (item: Tree, tree: readonly Tree[]) => void, i: number): boolean => {
+  const attempt = (
+    change: (item: Tree, tree: readonly Tree[]) => void,
+    i: number,
+  ): boolean => {
     const trial = structuredClone(smallest)
     const tree = containers(trial)
     if (!tree[i]) return false
@@ -36,7 +40,7 @@ export function shrink(chart: Json, isFailing: (chart: Json) => boolean): Json {
     if (fails) smallest = trial
     return fails
   }
-  for (let hasChanged = true; hasChanged; ) {
+  for (let hasChanged = true; hasChanged;) {
     hasChanged = false
     for (let i = containers(smallest).length - 1; i >= 0; i--) {
       const item = containers(smallest)[i]
@@ -44,7 +48,9 @@ export function shrink(chart: Json, isFailing: (chart: Json) => boolean): Json {
       if (Array.isArray(item))
         for (let size = item.length >> 1; size > 1; size >>= 1)
           for (let at = 0; at < item.length; at += size)
-            hasChanged = attempt((own) => (own as unknown[]).splice(at, size), i) || hasChanged
+            hasChanged =
+              attempt((own) => (own as unknown[]).splice(at, size), i) ||
+              hasChanged
       for (const key of Object.keys(item).reverse()) {
         const isGone = attempt((own) => {
           if (Array.isArray(own)) own.splice(Number(key), 1)
@@ -54,7 +60,11 @@ export function shrink(chart: Json, isFailing: (chart: Json) => boolean): Json {
         if (isGone) continue
         for (const value of simplify((item as Json)[key])) {
           // Each step must lead to a shorter text, or the search could run in a circle.
-          if (JSON.stringify(value).length >= JSON.stringify((item as Json)[key]).length) continue
+          if (
+            JSON.stringify(value).length >=
+            JSON.stringify((item as Json)[key]).length
+          )
+            continue
           if (attempt((own) => Object.assign(own, { [key]: value }), i)) {
             hasChanged = true
             break

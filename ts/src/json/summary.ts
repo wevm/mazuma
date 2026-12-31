@@ -6,9 +6,13 @@ import type { Registration } from './registry.js'
 export const summary: Registration = {
   chart: {
     keys: 'summary',
-    read: (own) => ({ summary: Reader.choice(
-        own, 'summary', { average, last, total }, 'expected "average", "last", or "total"',
+    read: (own) => ({
+      summary: Reader.choice(
+        own,
+        'summary',
+        { average, last, total },
+        'expected "average", "last", or "total"',
       ),
-     }),
+    }),
   },
 }

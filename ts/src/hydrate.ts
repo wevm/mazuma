@@ -7,7 +7,10 @@ import type { mount } from './mount.js'
 
 /** Returns the width of a picture from `renderHtml`, or of one that a browser drew. */
 const widthOf = (picture: Element | null) =>
-  Number(picture?.getAttribute('viewBox')?.split(' ')[2] ?? picture?.getAttribute('width'))
+  Number(
+    picture?.getAttribute('viewBox')?.split(' ')[2] ??
+      picture?.getAttribute('width'),
+  )
 
 /** Writes everything that a reader sees. */
 const textOf = ({ height, shapes, title }: Scene) =>
@@ -53,7 +56,9 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
   } else stage.draw(chart)
   // A drawing changes the height too. A browser reports an error for a change inside the observer.
   const observer = new ResizeObserver(() => {
-    frame = requestAnimationFrame(() => root.clientWidth === stage.scene.width || stage.draw())
+    frame = requestAnimationFrame(
+      () => root.clientWidth === stage.scene.width || stage.draw(),
+    )
   })
   observer.observe(root)
   return {

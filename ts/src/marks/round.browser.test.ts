@@ -28,8 +28,20 @@ const data = [
 ]
 const modules = {
   children: [
-    { children: [{ name: 'dom', value: 130 }, { name: 'core', value: 70 }], name: 'react' },
-    { children: [{ name: 'scale', value: 60 }, { name: 'paint', value: 40 }], name: 'charts' },
+    {
+      children: [
+        { name: 'dom', value: 130 },
+        { name: 'core', value: 70 },
+      ],
+      name: 'react',
+    },
+    {
+      children: [
+        { name: 'scale', value: 60 },
+        { name: 'paint', value: 40 },
+      ],
+      name: 'charts',
+    },
   ],
   name: 'app',
 }
@@ -40,7 +52,12 @@ const links = [
 ]
 
 function show(chart: Omit<Chart, 'data'> & Partial<Pick<Chart, 'data'>>) {
-  const view = mount(Reader.addElement(), { data, height: 300, parts, ...chart })
+  const view = mount(Reader.addElement(), {
+    data,
+    height: 300,
+    parts,
+    ...chart,
+  })
   Reader.onClose(view.destroy)
   return view
 }
@@ -54,7 +71,11 @@ async function point(shape: Element, across = 0.5, down = 0.5) {
   const root = Reader.find('main>div').getBoundingClientRect()
   const box = shape.getBoundingClientRect()
   const left = (box.left + box.width * across - root.left) / root.width
-  await commands.point('main>div', left, (box.top + box.height * down - root.top) / root.height)
+  await commands.point(
+    'main>div',
+    left,
+    (box.top + box.height * down - root.top) / root.height,
+  )
 }
 
 const shapes = (selector: string) => [
@@ -62,45 +83,75 @@ const shapes = (selector: string) => [
 ]
 const texts = () => shapes('text').map((text) => text.textContent)
 
-const kinds: readonly (readonly [name: string, mark: Mark, titles: readonly string[]])[] = [
+const kinds: readonly (readonly [
+  name: string,
+  mark: Mark,
+  titles: readonly string[],
+])[] = [
   ['a pie', arc({ names: 'method', value: 'fees' }), ['Card', 'Bank', 'Cash']],
-  ['a funnel', funnel({ names: 'method', value: 'fees' }), ['Card', 'Bank', 'Cash']],
-  ['a treemap', treemap({ data: modules }), ['react', 'dom', 'core', 'charts', 'scale', 'paint']],
-  ['a sunburst', sunburst({ data: modules }), ['react', 'dom', 'core', 'charts', 'scale', 'paint']],
   [
-    'a flow', flow({ data: links }),
+    'a funnel',
+    funnel({ names: 'method', value: 'fees' }),
+    ['Card', 'Bank', 'Cash'],
+  ],
+  [
+    'a treemap',
+    treemap({ data: modules }),
+    ['react', 'dom', 'core', 'charts', 'scale', 'paint'],
+  ],
+  [
+    'a sunburst',
+    sunburst({ data: modules }),
+    ['react', 'dom', 'core', 'charts', 'scale', 'paint'],
+  ],
+  [
+    'a flow',
+    flow({ data: links }),
     [
-      'Card → Accepted', 'Bank → Accepted', 'Accepted → Settled', 'Card', 'Accepted', 'Bank',
+      'Card → Accepted',
+      'Bank → Accepted',
+      'Accepted → Settled',
+      'Card',
+      'Accepted',
+      'Bank',
       'Settled',
     ],
   ],
 ]
 
-test.for(kinds)('the keys read all of %s, and Escape leaves it', async ([, mark, titles]) => {
-  show({ marks: [mark] })
-  await userEvent.tab()
-  await userEvent.keyboard('{Home}')
-  for (const title of titles) {
-    await expect.poll(() => words()?.split('\n')[0]).toBe(title)
-    await userEvent.keyboard('{ArrowRight}')
-  }
-  await userEvent.keyboard('{Escape}')
-  expect(words()).toBe('')
-})
+test.for(kinds)(
+  'the keys read all of %s, and Escape leaves it',
+  async ([, mark, titles]) => {
+    show({ marks: [mark] })
+    await userEvent.tab()
+    await userEvent.keyboard('{Home}')
+    for (const title of titles) {
+      await expect.poll(() => words()?.split('\n')[0]).toBe(title)
+      await userEvent.keyboard('{ArrowRight}')
+    }
+    await userEvent.keyboard('{Escape}')
+    expect(words()).toBe('')
+  },
+)
 
-test.for(kinds)('a pointer on a shape of %s reads its value', async ([name, mark, titles]) => {
-  show({ marks: [mark] })
-  // The first shape is the card. A branch lies behind its children, so they answer for it.
-  const drawn = shapes('path, rect').slice(1).filter((shape) => shape instanceof SVGGeometryElement)
-  expect(drawn).toHaveLength(titles.length)
-  for (const [i, shape] of drawn.entries()) {
-    if (/treemap/.test(name) && i % 3 === 0) continue
-    if (/sunburst|pie/.test(name)) continue
-    await point(shape)
-    await expect.poll(() => words()?.split('\n')[0]).toBe(titles[i])
-    expect(shape.style.opacity).toBe('1')
-  }
-})
+test.for(kinds)(
+  'a pointer on a shape of %s reads its value',
+  async ([name, mark, titles]) => {
+    show({ marks: [mark] })
+    // The first shape is the card. A branch lies behind its children, so they answer for it.
+    const drawn = shapes('path, rect')
+      .slice(1)
+      .filter((shape) => shape instanceof SVGGeometryElement)
+    expect(drawn).toHaveLength(titles.length)
+    for (const [i, shape] of drawn.entries()) {
+      if (/treemap/.test(name) && i % 3 === 0) continue
+      if (/sunburst|pie/.test(name)) continue
+      await point(shape)
+      await expect.poll(() => words()?.split('\n')[0]).toBe(titles[i])
+      expect(shape.style.opacity).toBe('1')
+    }
+  },
+)
 
 test('the slice below the pointer answers, and not the one with the nearest middle', async () => {
   show({ marks: [arc({ inner: 0.2, names: 'method', value: 'fees' })] })
@@ -108,7 +159,11 @@ test('the slice below the pointer answers, and not the one with the nearest midd
   // The first slice fills the right half of the circle, and its edge lies near the last slice.
   await point(ring!, 0.12, 0.08)
   await expect.poll(words).toBe('Card\nfees  50')
-  expect(shapes('path').map(({ style }) => style.opacity)).toEqual(['1', '0.32', '0.32'])
+  expect(shapes('path').map(({ style }) => style.opacity)).toEqual([
+    '1',
+    '0.32',
+    '0.32',
+  ])
   await commands.point('main>div', 0.02, 0.98)
   await expect.poll(words).toBe('Bank\nfees  30')
 })
@@ -141,7 +196,9 @@ test('the nearest angle of a radar and the nearest ring answer with every value'
     { a: 40, b: 30, skill: 'Safety' },
   ]
   const radar = show({
-    axes: polar(), data: skills, marks: [polarLine({ x: 'skill', y: ['a', 'b'] })],
+    axes: polar(),
+    data: skills,
+    marks: [polarLine({ x: 'skill', y: ['a', 'b'] })],
   })
   for (const [left, top, title] of [
     [0.5, 0.05, 'Speed\na  80\nb  60'],
@@ -155,7 +212,10 @@ test('the nearest angle of a radar and the nearest ring answer with every value'
   radar.destroy()
   document.body.replaceChildren()
 
-  show({ axes: polar({}, { angle: 'y' }), marks: [polarBar({ x: 'method', y: 'fees' })] })
+  show({
+    axes: polar({}, { angle: 'y' }),
+    marks: [polarBar({ x: 'method', y: 'fees' })],
+  })
   const rings = shapes('path[fill]:not([fill=none])')
   await point(rings.at(-1)!, 0.02, 0.15)
   await expect.poll(words).toBe('Cash\nfees  20')
@@ -165,7 +225,10 @@ test('the nearest angle of a radar and the nearest ring answer with every value'
 
 test('a click and Enter open a branch, and its name and Backspace lead back', async () => {
   const open = drill()
-  show({ marks: [treemap({ data: modules, drill: open })], parts: [tooltip(), open, keys()] })
+  show({
+    marks: [treemap({ data: modules, drill: open })],
+    parts: [tooltip(), open, keys()],
+  })
   expect(texts()).toEqual(['app', 'react', 'charts'])
   const first = texts()
   await commands.clickAt('main>div', 0.1, 0.6)
@@ -183,7 +246,11 @@ test('a click and Enter open a branch, and its name and Backspace lead back', as
 test('new data closes the open branch', async () => {
   const chart = () => {
     const open = drill([1])
-    return { data: [], marks: [sunburst({ data: modules, drill: open })], parts: [tooltip(), open] }
+    return {
+      data: [],
+      marks: [sunburst({ data: modules, drill: open })],
+      parts: [tooltip(), open],
+    }
   }
   const view = show(chart())
   expect(texts()).toEqual(['app', '›', 'charts'])

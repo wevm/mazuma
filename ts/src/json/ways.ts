@@ -37,8 +37,9 @@ export function read(found: Found, context: Context): Mark {
 
 /** Returns whether marks grow in both directions. */
 export const areMixed = (marks: readonly Found[], isLevel: boolean): boolean =>
-  marks.some(({ isUpright, kind, own }) =>
-    isUpright === isLevel && (kind.isSeries || own.value['type'] === 'dot'),
+  marks.some(
+    ({ isUpright, kind, own }) =>
+      isUpright === isLevel && (kind.isSeries || own.value['type'] === 'dot'),
   )
 
 /**
@@ -67,8 +68,10 @@ const withYears = (scale: Scale): Scale => ({
   fit(track, scene) {
     const positions = positionsOf(scene, track)
     const areYears = (values: readonly number[]) =>
-      values.every((at) => at >= 1500 && at <= 2200) && positions.every((at) => at % 1 === 0)
-    if (!positions[0] || !areYears(dataOf(scene, track))) return scale.fit(track, scene)
+      values.every((at) => at >= 1500 && at <= 2200) &&
+      positions.every((at) => at % 1 === 0)
+    if (!positions[0] || !areYears(dataOf(scene, track)))
+      return scale.fit(track, scene)
     const [lo, hi] = (track.ends ?? ends)(scene, track)
     const [start, end] = track.domain ?? []
     track.domain = [start ?? lo, end ?? hi]

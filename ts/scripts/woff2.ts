@@ -7,12 +7,20 @@
 import * as fs from 'node:fs'
 import * as zlib from 'node:zlib'
 
-export type Point = { readonly isOn: boolean; readonly x: number; readonly y: number }
+export type Point = {
+  readonly isOn: boolean
+  readonly x: number
+  readonly y: number
+}
 
 /** Contours of its own, or other glyphs at a place. */
 export type Glyph = {
   readonly contours: readonly (readonly Point[])[]
-  readonly parts: readonly { readonly glyph: number; readonly x: number; readonly y: number }[]
+  readonly parts: readonly {
+    readonly glyph: number
+    readonly x: number
+    readonly y: number
+  }[]
 }
 
 export type Font = {
@@ -28,7 +36,37 @@ export type Font = {
   readonly unitsPerEm: number
 }
 
-const tags = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB']
+const tags = [
+  'cmap',
+  'head',
+  'hhea',
+  'hmtx',
+  'maxp',
+  'name',
+  'OS/2',
+  'post',
+  'cvt ',
+  'fpgm',
+  'glyf',
+  'loca',
+  'prep',
+  'CFF ',
+  'VORG',
+  'EBDT',
+  'EBLC',
+  'gasp',
+  'hdmx',
+  'kern',
+  'LTSH',
+  'PCLT',
+  'VDMX',
+  'vhea',
+  'vmtx',
+  'BASE',
+  'GDEF',
+  'GPOS',
+  'GSUB',
+]
 
 /** Reads numbers from bytes, one after the other. */
 function open(bytes: Uint8Array, start = 0) {
@@ -80,19 +118,25 @@ function readTables(file: Uint8Array): ReadonlyMap<string, Table> {
   reader.skip(24)
   const entries = Array.from({ length: count }, () => {
     const flags = reader.u8()
-    const own = () => String.fromCharCode(reader.u8(), reader.u8(), reader.u8(), reader.u8())
+    const own = () =>
+      String.fromCharCode(reader.u8(), reader.u8(), reader.u8(), reader.u8())
     const tag = (flags & 63) === 63 ? own() : tags[flags & 63]
     if (!tag) throw new Error(`The font has an unknown table: ${flags & 63}.`)
     const length = reader.wide()
     const isPlain = flags >> 6 === (tag === 'glyf' || tag === 'loca' ? 3 : 0)
     return { isPlain, length: isPlain ? length : reader.wide(), tag }
   })
-  const data = zlib.brotliDecompressSync(file.subarray(reader.at(), reader.at() + size))
+  const data = zlib.brotliDecompressSync(
+    file.subarray(reader.at(), reader.at() + size),
+  )
   let at = 0
   return new Map(
     entries.map(({ isPlain, length, tag }) => {
       at += length
-      return [tag, { bytes: new Uint8Array(data.subarray(at - length, at)), isPlain }]
+      return [
+        tag,
+        { bytes: new Uint8Array(data.subarray(at - length, at)), isPlain },
+      ]
     }),
   )
 }
@@ -113,19 +157,27 @@ function readStep(flag: number, reader: Reader): readonly [number, number] {
   if (code < 120) {
     const rest = code - 84
     const x = 1 + (Math.floor(rest / 12) << 8) + a
-    return [sign(code, x), sign(code >> 1, 1 + ((rest % 12 >> 2) << 8) + b)]
+    return [sign(code, x), sign(code >> 1, 1 + (((rest % 12) >> 2) << 8) + b)]
   }
   const c = reader.u8()
-  if (code < 124) return [sign(code, (a << 4) + (b >> 4)), sign(code >> 1, ((b & 15) << 8) + c)]
+  if (code < 124)
+    return [
+      sign(code, (a << 4) + (b >> 4)),
+      sign(code >> 1, ((b & 15) << 8) + c),
+    ]
   return [sign(code, (a << 8) + b), sign(code >> 1, (c << 8) + reader.u8())]
 }
 
-function readParts(reader: Reader): { hasCode: boolean; parts: Glyph['parts'] } {
+function readParts(reader: Reader): {
+  hasCode: boolean
+  parts: Glyph['parts']
+} {
   const parts: { glyph: number; x: number; y: number }[] = []
   let hasCode = false
-  for (let hasMore = true; hasMore; ) {
+  for (let hasMore = true; hasMore;) {
     const flags = reader.u16()
-    if ((flags & 2) === 0 || (flags & 0xc8) !== 0) throw new Error('A part changes its size.')
+    if ((flags & 2) === 0 || (flags & 0xc8) !== 0)
+      throw new Error('A part changes its size.')
     const glyph = reader.u16()
     const byte = () => (reader.u8() << 24) >> 24
     const read = flags & 1 ? reader.i16 : byte
@@ -192,7 +244,8 @@ function readCharacters(table: Uint8Array): ReadonlyMap<number, number> {
     ends.forEach((end, i) => {
       for (let code = starts[i]!; code <= end && code < 0xffff; code++) {
         const offset = offsets[i]!
-        const read = () => open(table, base + i * 2 + offset + (code - starts[i]!) * 2).u16()
+        const read = () =>
+          open(table, base + i * 2 + offset + (code - starts[i]!) * 2).u16()
         const glyph = offset === 0 ? code : read()
         if (glyph !== 0) found.set(code, (glyph + deltas[i]!) & 0xffff)
       }
@@ -202,7 +255,11 @@ function readCharacters(table: Uint8Array): ReadonlyMap<number, number> {
 }
 
 /** Returns the places of the subtables of one kind, for each lookup that a feature uses. */
-function findLookups(table: Uint8Array, tag: string, kind: number): readonly number[][] {
+function findLookups(
+  table: Uint8Array,
+  tag: string,
+  kind: number,
+): readonly number[][] {
   const head = open(table, 6)
   const [features, lookups] = [head.u16(), head.u16()]
   const list = open(table, features)
@@ -210,7 +267,8 @@ function findLookups(table: Uint8Array, tag: string, kind: number): readonly num
   for (let i = list.u16(); i > 0; i--) {
     const name = String.fromCharCode(list.u8(), list.u8(), list.u8(), list.u8())
     const feature = open(table, features + list.u16() + 2)
-    if (name === tag) for (const lookup of feature.list(feature.u16())) used.add(lookup)
+    if (name === tag)
+      for (const lookup of feature.list(feature.u16())) used.add(lookup)
   }
   const extension = tag === 'kern' ? 9 : 7
   return [...used].map((index) => {
@@ -227,23 +285,33 @@ function findLookups(table: Uint8Array, tag: string, kind: number): readonly num
 }
 
 /** Reads a list of glyphs, with the place of each one. */
-function readCoverage(table: Uint8Array, place: number): ReadonlyMap<number, number> {
+function readCoverage(
+  table: Uint8Array,
+  place: number,
+): ReadonlyMap<number, number> {
   const reader = open(table, place)
-  if (reader.u16() === 1) return new Map(reader.list(reader.u16()).map((glyph, i) => [glyph, i]))
+  if (reader.u16() === 1)
+    return new Map(reader.list(reader.u16()).map((glyph, i) => [glyph, i]))
   const found = new Map<number, number>()
   for (let i = reader.u16(); i > 0; i--) {
     const [start, end, first] = [reader.u16(), reader.u16(), reader.u16()]
-    for (let glyph = start; glyph <= end; glyph++) found.set(glyph, first + glyph - start)
+    for (let glyph = start; glyph <= end; glyph++)
+      found.set(glyph, first + glyph - start)
   }
   return found
 }
 
 /** Reads the class of each glyph. A glyph that is absent has the class 0. */
-function readClasses(table: Uint8Array, place: number): ReadonlyMap<number, number> {
+function readClasses(
+  table: Uint8Array,
+  place: number,
+): ReadonlyMap<number, number> {
   const reader = open(table, place)
   if (reader.u16() === 1) {
     const start = reader.u16()
-    return new Map(reader.list(reader.u16()).map((value, i) => [start + i, value]))
+    return new Map(
+      reader.list(reader.u16()).map((value, i) => [start + i, value]),
+    )
   }
   const found = new Map<number, number>()
   for (let i = reader.u16(); i > 0; i--) {
@@ -262,7 +330,9 @@ function readPairs(table: Uint8Array, place: number): Kern {
   const [first, second] = [reader.u16(), reader.u16()]
   // Bit 4 is the change of the width, and it comes after the two bits for a move.
   const before = [1, 2].filter((bit) => first & bit).length
-  const size = [first, second].map((bits) => bits.toString(2).replaceAll('0', '').length)
+  const size = [first, second].map(
+    (bits) => bits.toString(2).replaceAll('0', '').length,
+  )
   const fields = size[0]! + size[1]!
   const read = (values: readonly number[]) =>
     first & 4 ? ((values[before] ?? 0) << 16) >> 16 : 0
@@ -270,7 +340,10 @@ function readPairs(table: Uint8Array, place: number): Kern {
     const sets = reader.list(reader.u16()).map((offset) => {
       const set = open(table, place + offset)
       return new Map(
-        Array.from({ length: set.u16() }, () => [set.u16(), read(set.list(fields))] as const),
+        Array.from(
+          { length: set.u16() },
+          () => [set.u16(), read(set.list(fields))] as const,
+        ),
       )
     })
     return (left, right) => sets[coverage.get(left) ?? -1]?.get(right)
@@ -278,7 +351,9 @@ function readPairs(table: Uint8Array, place: number): Kern {
   const lefts = readClasses(table, place + reader.u16())
   const rights = readClasses(table, place + reader.u16())
   const [rows, columns] = [reader.u16(), reader.u16()]
-  const values = Array.from({ length: rows * columns }, () => read(reader.list(fields)))
+  const values = Array.from({ length: rows * columns }, () =>
+    read(reader.list(fields)),
+  )
   return (left, right) =>
     coverage.has(left)
       ? values[(lefts.get(left) ?? 0) * columns + (rights.get(right) ?? 0)]
@@ -293,7 +368,8 @@ function readTabular(table: Uint8Array): ReadonlyMap<number, number> {
     const coverage = readCoverage(table, place + reader.u16())
     const delta = form === 1 ? reader.i16() : 0
     const others = form === 1 ? [] : reader.list(reader.u16())
-    for (const [glyph, i] of coverage) found.set(glyph, others[i] ?? glyph + delta)
+    for (const [glyph, i] of coverage)
+      found.set(glyph, others[i] ?? glyph + delta)
   }
   return found
 }
@@ -310,10 +386,14 @@ export function read(file: string): Font {
   const known = open(table('hhea'), 34).u16()
   // A short form of the table has the widths alone, after one byte.
   const isPlain = tables.get('hmtx')?.isPlain
-  const metrics = open(table('hmtx'), isPlain ? 0 : 1).list(isPlain ? known * 2 : known)
+  const metrics = open(table('hmtx'), isPlain ? 0 : 1).list(
+    isPlain ? known * 2 : known,
+  )
   const widths = isPlain ? metrics.filter((_, i) => i % 2 === 0) : metrics
   const places = tables.has('GPOS') ? findLookups(table('GPOS'), 'kern', 2) : []
-  const lookups = places.map((list) => list.map((place) => readPairs(table('GPOS'), place)))
+  const lookups = places.map((list) =>
+    list.map((place) => readPairs(table('GPOS'), place)),
+  )
   return {
     advances: glyphs.map((_, i) => widths[Math.min(i, known - 1)]!),
     characters: readCharacters(table('cmap')),

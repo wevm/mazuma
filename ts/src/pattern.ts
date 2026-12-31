@@ -20,21 +20,37 @@ export const pattern =
   (scene, paint, opacity, place) => {
     if (typeof place === 'object') return undefined
     const own = veil(paint, opacity)
-    const ground = { width: size, height: size, fill: veil(paint, opacity * 0.16) }
+    const ground = {
+      width: size,
+      height: size,
+      fill: veil(paint, opacity * 0.16),
+    }
     const drawn = { 'stroke-width': line, fill: 'none', stroke: own }
     const pen = line === undefined ? { fill: own } : drawn
     return addServer(scene, [
       'pattern',
       { width: size, height: size, patternUnits: 'userSpaceOnUse' },
-      [['rect', ground], ['path', { d: path, ...pen }]],
+      [
+        ['rect', ground],
+        ['path', { d: path, ...pen }],
+      ],
     ])
   }
 
 export const checkers: pattern.Tile = { path: 'M0 0H4V4H0ZM4 4H8V8H4Z' }
-export const cross: pattern.Tile = { line: 1, path: 'M-1 -1L8 8M-1 8L8 -1', size: 7 }
-export const diagonal: pattern.Tile = { line: 1.5, path: 'M-2 2L2 -2M-1 7L7 -1M4 8L8 4', size: 6 }
+export const cross: pattern.Tile = {
+  line: 1,
+  path: 'M-1 -1L8 8M-1 8L8 -1',
+  size: 7,
+}
+export const diagonal: pattern.Tile = {
+  line: 1.5,
+  path: 'M-2 2L2 -2M-1 7L7 -1M4 8L8 4',
+  size: 6,
+}
 export const dots: pattern.Tile = {
-  path: 'M1.5 3A1.5 1.5 0 0 1 4.5 3A1.5 1.5 0 0 1 1.5 3Z', size: 6,
+  path: 'M1.5 3A1.5 1.5 0 0 1 4.5 3A1.5 1.5 0 0 1 1.5 3Z',
+  size: 6,
 }
 export const grid: pattern.Tile = { line: 1, path: 'M0 3H6M3 0V6', size: 6 }
 export const stripes: pattern.Tile = { line: 1.5, path: 'M0 2.5H5', size: 5 }

@@ -72,10 +72,14 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
   const other = parts.find((part) => part.file?.claims(json))?.file
   const own = open(json, other?.keys)
   const { data: table, marks } = own.value
-  if (marks === undefined) throw new Reader.FileError('marks', 'a chart needs a list of marks')
-  if (!Array.isArray(marks)) throw new Reader.FileError('marks', 'expected a list')
-  if (!marks.length) throw new Reader.FileError('marks', 'a chart needs one mark or more')
-  if (marks.length > 256) throw new Reader.FileError('marks', 'a chart holds 256 marks or fewer')
+  if (marks === undefined)
+    throw new Reader.FileError('marks', 'a chart needs a list of marks')
+  if (!Array.isArray(marks))
+    throw new Reader.FileError('marks', 'expected a list')
+  if (!marks.length)
+    throw new Reader.FileError('marks', 'a chart needs one mark or more')
+  if (marks.length > 256)
+    throw new Reader.FileError('marks', 'a chart holds 256 marks or fewer')
   const theme = Theme.read(own)
   const heading = {
     title: Reader.text(own, 'title'),
@@ -87,16 +91,24 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
   // A part can extend what the parts before it added.
   const extend = (chart: Chart, context: Context) =>
     parts.reduce<Chart>(
-      (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }), chart,
+      (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }),
+      chart,
     )
-  const scales = Object.assign({ category: band }, ...parts.map((part) => part.scales))
+  const scales = Object.assign(
+    { category: band },
+    ...parts.map((part) => part.scales),
+  )
   if (other) {
     const { chart: marked, finish } = other.read(own, theme, scales)
-    const chart = extend({ ...heading, ...marked }, { found: [], isLevel: false, options, theme })
+    const chart = extend(
+      { ...heading, ...marked },
+      { found: [], isLevel: false, options, theme },
+    )
     return { ...chart, ...finish(chart) }
   }
   let data: readonly Row[] | undefined
-  const rows = () => (data ??= table === undefined ? Rows.absent : Rows.open(table))
+  const rows = () =>
+    (data ??= table === undefined ? Rows.absent : Rows.open(table))
   const kinds = Object.assign({}, ...parts.map((part) => part.marks))
   const opened = Axes.open(own)
   const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
@@ -117,30 +129,37 @@ export function fromJson(file: object | string, options: Options = {}): Chart {
   for (const mark of found) Rows.check(mark, (name) => scaleOf.get(name)!)
   Marks.checkBars(found)
   const axes = Object.fromEntries(
-    [...scaleOf].map(([name, scale]) => [name, Axes.read(opened.get(name), scale)]),
+    [...scaleOf].map(([name, scale]) => [
+      name,
+      Axes.read(opened.get(name), scale),
+    ]),
   )
   const isMixed = Ways.areMixed(found, isLevel)
   const chart: Chart = {
     ...heading,
     axes,
     data: rows(),
-    marks: [
-      ...inOrder(found, read),
-      ...(isMixed ? [Ways.settle] : []),
-    ],
+    marks: [...inOrder(found, read), ...(isMixed ? [Ways.settle] : [])],
   }
   const margin = Axes.marginOf(own)
   // The usual frame has a line at each zero, and the zero of a time is a day in 1970.
-  const hasTimes = found.some(({ axis, isUpright, kind }) =>
-    kind.isSeries && !!scaleOf.get(isUpright ? axis.y : axis.x)!.unit,
+  const hasTimes = found.some(
+    ({ axis, isUpright, kind }) =>
+      kind.isSeries && !!scaleOf.get(isUpright ? axis.y : axis.x)!.unit,
   )
   const needsFrame =
-    hasTimes || isLevel || isMixed || [...names].some((name) => name[1]) || margin !== undefined ||
+    hasTimes ||
+    isLevel ||
+    isMixed ||
+    [...names].some((name) => name[1]) ||
+    margin !== undefined ||
     Object.values(axes).some(Axes.isRich) ||
     // A chart of rules has no axis with positions.
     !found.some(({ kind }) => kind.isSeries) ||
     parts.some((part) => part.needsFrame?.(own, found))
-  const framed = needsFrame ? Axes.withFrame(chart, axes, margin, isLevel) : chart
+  const framed = needsFrame
+    ? Axes.withFrame(chart, axes, margin, isLevel)
+    : chart
   return extend(framed, context)
 }
 
@@ -155,7 +174,10 @@ function open(json: unknown, more = ''): Reader.Reader {
  * Reads marks with constants last, because a constant may name a category of the data. The marks
  * then lie above each other by their layers.
  */
-function inOrder(found: readonly Found[], marks: readonly Mark[]): readonly Mark[] {
+function inOrder(
+  found: readonly Found[],
+  marks: readonly Mark[],
+): readonly Mark[] {
   const layers = found.map(({ own, x, y }, i) => ({
     isFixed: [...x, ...y].every((channel) => typeof channel !== 'string'),
     layer: Reader.number(own, 'layer', -1e6, 1e6) ?? 0,
@@ -163,11 +185,22 @@ function inOrder(found: readonly Found[], marks: readonly Mark[]): readonly Mark
     place: i,
   }))
   const count = layers.length
-  if (layers.every(({ isFixed, layer }, i) => !layer && (!isFixed || i === count - 1))) return marks
+  if (
+    layers.every(
+      ({ isFixed, layer }, i) => !layer && (!isFixed || i === count - 1),
+    )
+  )
+    return marks
   // Equal layers keep the order of the file, also when a constant is read late.
-  const ranks = [...layers].sort((a, b) => a.layer - b.layer || a.place - b.place)
-  const sorted = [...layers].sort((a, b) => Number(a.isFixed) - Number(b.isFixed))
-  const all = layered(...sorted.map((own) => ({ layer: ranks.indexOf(own), mark: own.mark })))
+  const ranks = [...layers].sort(
+    (a, b) => a.layer - b.layer || a.place - b.place,
+  )
+  const sorted = [...layers].sort(
+    (a, b) => Number(a.isFixed) - Number(b.isFixed),
+  )
+  const all = layered(
+    ...sorted.map((own) => ({ layer: ranks.indexOf(own), mark: own.mark })),
+  )
   return [
     (scene) => {
       const draw = all(scene)

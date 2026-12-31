@@ -8,7 +8,10 @@ import type { SizeScale } from './internal/types.js'
  * compare areas. A row without a number counts as 0.
  */
 export const sizeScale =
-  (field: string, [small, large]: readonly [small: number, large: number] = [6, 40]): SizeScale =>
+  (
+    field: string,
+    [small, large]: readonly [small: number, large: number] = [6, 40],
+  ): SizeScale =>
   (items) => {
     for (const item of items) {
       const [x, y] = item.fields!

@@ -25,7 +25,9 @@ test('a browser draws the bytes of a server, and loads one library for them', as
     for (const format of ['png', 'webp'] as const) {
       const bytes = image(JSON.stringify(chart), { format })
       expect([...bytes]).toEqual(await commands.renderImage(chart, format))
-      const picture = await createImageBitmap(new Blob([bytes], { type: `image/${format}` }))
+      const picture = await createImageBitmap(
+        new Blob([bytes], { type: `image/${format}` }),
+      )
       expect(picture.width).toBe(1280)
     }
   expect(wasm()).toEqual(['image.wasm'])

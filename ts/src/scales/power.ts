@@ -12,7 +12,8 @@ import { linear } from './linear.js'
 export function power(exponent = 0.5): Scale {
   const to =
     (exponent: number): Bend =>
-    (value) => Math.sign(value) * raise(Math.abs(value), exponent)
+    (value) =>
+      Math.sign(value) * raise(Math.abs(value), exponent)
   return {
     ...linear,
     fit(track, scene) {

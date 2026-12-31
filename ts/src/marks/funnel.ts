@@ -18,7 +18,9 @@ export type Stage = {
 
 /** Measures the words of a funnel, and writes them beside its stages or on them. */
 export type FunnelLabel = (
-  scene: Scene, parts: readonly Round.Part[], options: funnel.Options,
+  scene: Scene,
+  parts: readonly Round.Part[],
+  options: funnel.Options,
 ) => {
   /** The width of the column beside the stages, or 0. */
   readonly wide: number
@@ -48,13 +50,22 @@ export const space = 28
 export const funnel =
   (options: funnel.Options): Mark =>
   (scene) => {
-    const { data = scene.data, gap, isPointed, isRising, label, value, width = 1 } = options
+    const {
+      data = scene.data,
+      gap,
+      isPointed,
+      isRising,
+      label,
+      value,
+      width = 1,
+    } = options
     const { format, name = value } = options
     const disc = Round.open(scene)
     const count = data.length
     const [first = {}] = data
     const whole = Round.numberOf(first, value)
-    const shareOf = (cells: Row) => (whole > 0 ? Round.numberOf(cells, value) / whole : 0)
+    const shareOf = (cells: Row) =>
+      whole > 0 ? Round.numberOf(cells, value) / whole : 0
     const mark = disc.heights.length
     const parts = Round.partsOf(scene, options, false, mark, shareOf)
     disc.heights.push(() => Math.max(count, 1) * 52)
@@ -63,7 +74,10 @@ export const funnel =
     const words = label?.(scene, parts, options)
 
     return () => {
-      const { plot: [left, top, across, down], theme: { sizes } } = scene
+      const {
+        plot: [left, top, across, down],
+        theme: { sizes },
+      } = scene
       const most = parts.reduce((most, part) => Math.max(most, part.value), 0)
       const side = words?.wide ? Math.min(words.wide + space, across / 2) : 0
       const middle = left + (across - side) / 2
@@ -78,21 +92,35 @@ export const funnel =
         // The edge keeps its slope, so the gap does not bend the funnel.
         const cut = next ? apart : 0
         const end = thin + ((wide - thin) * cut) / row
-        const y = top + row * (isRising ? count - 1 - i : i) + (isRising ? cut : 0)
+        const y =
+          top + row * (isRising ? count - 1 - i : i) + (isRising ? cut : 0)
         const height = row - cut
         const [upper, lower] = isRising ? [end, wide] : [wide, end]
         const corners: readonly Point[] = [
-          [middle - upper / 2, y], [middle + upper / 2, y],
-          [middle + lower / 2, y + height], [middle - lower / 2, y + height],
+          [middle - upper / 2, y],
+          [middle + upper / 2, y],
+          [middle + lower / 2, y + height],
+          [middle - lower / 2, y + height],
         ]
         const d = `${straight(corners, false)}Z`
-        const box: Rect = [middle - Math.max(upper, lower) / 2, y, Math.max(upper, lower), height]
+        const box: Rect = [
+          middle - Math.max(upper, lower) / 2,
+          y,
+          Math.max(upper, lower),
+          height,
+        ]
         const item = Round.show(
-          scene, mark, { ...part, at: [middle, y + height / 2] },
-          Round.paint(scene, options, part.series, d), { box },
+          scene,
+          mark,
+          { ...part, at: [middle, y + height / 2] },
+          Round.paint(scene, options, part.series, d),
+          { box },
         )
         const from = scene.texts.length
-        words?.write({ height, item, lower, middle, upper, y }, Math.max(side - space, 0))
+        words?.write(
+          { height, item, lower, middle, upper, y },
+          Math.max(side - space, 0),
+        )
         Round.claim(scene, item, from)
         return item
       })

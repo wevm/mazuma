@@ -27,19 +27,28 @@ export const dot =
   (scene) => {
     const { look = scene.look, size, symbol = circle } = options
     scene.kind ??= 'Dot chart'
-    const { across, base, down, items, paint, writeLabels } = Items.read(scene, options, symbol)
+    const { across, base, down, items, paint, writeLabels } = Items.read(
+      scene,
+      options,
+      symbol,
+    )
     const sizeOf = typeof size === 'function' ? size(items) : () => size
     return () => {
       const { shapes, theme } = scene
       // Names and dates follow each other. Dots between numbers answer in two directions.
-      if (!base.scale.isBand && !base.scale.unit && isMeasure(scene, base)) scene.find ??= find
+      if (!base.scale.isBand && !base.scale.unit && isMeasure(scene, base))
+        scene.find ??= find
       for (const item of items) {
-        const [x, y] = [Track.px(across, item.spot.x[0]), Track.px(down, item.spot.y[0])]
+        const [x, y] = [
+          Track.px(across, item.spot.x[0]),
+          Track.px(down, item.spot.y[0]),
+        ]
         if (!holds(scene, [x, y])) continue
         const diameter = sizeOf(item) ?? theme.sizes?.dot?.size ?? 8
         const fill = paint(item, theme.label)
         // An edge in the color of the card separates dots that touch.
-        const edge = diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
+        const edge =
+          diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
         const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
         item.box = [x - diameter / 2, y - diameter / 2, diameter, diameter]
         const shape = symbol(x, y, diameter, style)

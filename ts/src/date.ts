@@ -3,10 +3,28 @@ import { whole } from './internal/dates.js'
 import type { Format } from './internal/numbers.js'
 
 const months = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
-  'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ]
-const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const weekdays = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+]
 
 const two = (value: number) => `${value}`.padStart(2, '0')
 
@@ -32,5 +50,8 @@ export function date(pattern: string): Format {
   if (!/^([^%]|%[%ABHMSYabdemy])*$/.test(pattern))
     throw new TypeError(`'${pattern}' is no pattern such as '%b %d'.`)
   return (time) =>
-    pattern.replace(/%(.)/g, (_, code: string) => `${codes[code]!(whole(time))}`)
+    pattern.replace(
+      /%(.)/g,
+      (_, code: string) => `${codes[code]!(whole(time))}`,
+    )
 }

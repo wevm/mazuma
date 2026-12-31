@@ -13,8 +13,19 @@ import * as Rows from './rows.js'
 export const keys = 'anchor background dx dy position rotate'
 
 const positions = [
-  'bottom', 'center', 'inside_bottom', 'inside_bottom_left', 'inside_bottom_right', 'inside_left',
-  'inside_right', 'inside_top', 'inside_top_left', 'inside_top_right', 'left', 'right', 'top',
+  'bottom',
+  'center',
+  'inside_bottom',
+  'inside_bottom_left',
+  'inside_bottom_right',
+  'inside_left',
+  'inside_right',
+  'inside_top',
+  'inside_top_left',
+  'inside_top_right',
+  'left',
+  'right',
+  'top',
 ] as const
 
 /** What the pattern of a number looks like. */
@@ -29,14 +40,22 @@ export function placeOf(own: Reader.Reader): place.Options | undefined {
   if (!keys.split(' ').some((key) => value[key] !== undefined)) return undefined
   const isSpot = Array.isArray(value['position'])
   if (value['anchor'] !== undefined && !isSpot)
-    throw new Reader.FileError(place('anchor'), 'an anchor needs a position in pixels')
+    throw new Reader.FileError(
+      place('anchor'),
+      'an anchor needs a position in pixels',
+    )
   const { background } = value
   const box =
     typeof background === 'object' && background && !Array.isArray(background)
       ? (Reader.number(
-          Reader.open(background, place('background'), 'opacity'), 'opacity', 0, 1,
+          Reader.open(background, place('background'), 'opacity'),
+          'opacity',
+          0,
+          1,
         ) ?? 1)
-      : Reader.flag(own, 'background') ? 1 : undefined
+      : Reader.flag(own, 'background')
+        ? 1
+        : undefined
   return {
     anchor: Reader.name(own, 'anchor', ['end', 'middle', 'start']),
     background: box,
@@ -54,7 +73,10 @@ export function placeOf(own: Reader.Reader): place.Options | undefined {
  * because only a label needs the columns of `rows`. `path` is the place of the template.
  */
 export function wordsOf(
-  own: Reader.Reader, key: string, rows: readonly Row[], path = own.place(key),
+  own: Reader.Reader,
+  key: string,
+  rows: readonly Row[],
+  path = own.place(key),
 ): ((words: Words) => string) | undefined {
   const text = Reader.text(own, key)
   if (!text) return undefined
@@ -69,9 +91,14 @@ export function wordsOf(
 /** The names of a template that are no columns. */
 const known = ['category', 'name', 'percent', 'value']
 
-function fill(text: string, rows: readonly Row[], path: string): (words: Words) => string {
+function fill(
+  text: string,
+  rows: readonly Row[],
+  path: string,
+): (words: Words) => string {
   for (const [, name, end] of text.matchAll(/\{([^:}]*)[^}]*(\}?)/g)) {
-    if (!end) throw new Reader.FileError(path, 'a brace opens and does not close')
+    if (!end)
+      throw new Reader.FileError(path, 'a brace opens and does not close')
     if (!known.includes(name!)) Rows.find(rows, name, path)
   }
   try {
@@ -101,21 +128,37 @@ function parse(own: Reader.Reader, pattern: string): Format {
 }
 
 /** Reads `true`, a template, or an object. It returns nothing for a mark without a label. */
-export function optionsOf(own: Reader.Reader, rows: readonly Row[]): label.Options | undefined {
+export function optionsOf(
+  own: Reader.Reader,
+  rows: readonly Row[],
+): label.Options | undefined {
   const { label } = own.value
   if (label === undefined || label === false) return undefined
   const format = formatOf(own)
   if (label === null || typeof label === 'number' || Array.isArray(label))
-    throw new Reader.FileError(own.place('label'), 'expected true, text, or an object')
+    throw new Reader.FileError(
+      own.place('label'),
+      'expected true, text, or an object',
+    )
   if (typeof label !== 'object')
-    return { format, text: label === true ? undefined : wordsOf(own, 'label', rows) }
+    return {
+      format,
+      text: label === true ? undefined : wordsOf(own, 'label', rows),
+    }
   const inside = Reader.open(label, own.place('label'), `${keys} text`)
   const spot = placeOf(inside)
-  return { format, place: spot && place(spot), text: wordsOf(inside, 'text', rows, inside.path) }
+  return {
+    format,
+    place: spot && place(spot),
+    text: wordsOf(inside, 'text', rows, inside.path),
+  }
 }
 
 /** Returns the label of a mark with the `format` of the mark. */
-export function labelOf(own: Reader.Reader, rows: readonly Row[]): Label | undefined {
+export function labelOf(
+  own: Reader.Reader,
+  rows: readonly Row[],
+): Label | undefined {
   const options = optionsOf(own, rows)
   return options && label(options)
 }

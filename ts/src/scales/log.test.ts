@@ -17,7 +17,9 @@ test('bars from zero have no place on a log axis, and neither does zero itself',
   const bars = [bar({ x: 'month', y: 'fast' })]
   expect(() => render({ axes, data, marks: bars })).toThrow(RangeError)
   const lines = [line({ x: 'month', y: 'slow' })]
-  expect(() => render({ axes, data, marks: lines })).toThrow('a log axis needs values above zero')
+  expect(() => render({ axes, data, marks: lines })).toThrow(
+    'a log axis needs values above zero',
+  )
 })
 
 test('a bar between two values takes the space of their ratio', () => {
@@ -27,9 +29,9 @@ test('a bar between two values takes the space of their ratio', () => {
   ]
   const marks = [bar({ x: 'month', y: range('from', 'to') })]
   const svg = render({ axes, data: rows, marks })
-  const heights = [...svg.matchAll(/<path d="M\S+ (\S+)L\S+ \S+L\S+ (\S+)L/g)].map(
-    ([, top, low]) => Number(low) - Number(top),
-  )
+  const heights = [
+    ...svg.matchAll(/<path d="M\S+ (\S+)L\S+ \S+L\S+ (\S+)L/g),
+  ].map(([, top, low]) => Number(low) - Number(top))
   expect(heights).toHaveLength(2)
   expect(heights[0]).toBeCloseTo(heights[1]!, 1)
 })

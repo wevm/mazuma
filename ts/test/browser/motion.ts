@@ -9,34 +9,62 @@ import { kinds as all, type Row } from './changes.js'
 import * as Reader from './reader.js'
 
 /** Turns rows into a chart of each kind that this package draws. */
-export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> = {
-  ...Object.fromEntries(
-    [
-      'areas', 'bars', 'flow', 'funnel', 'gauge', 'groups', 'level', 'mixed', 'pie', 'radar',
-      'rings', 'rose', 'round', 'step', 'sunburst', 'time', 'treemap',
-      ...('dot' in Sanguine ? ['circles', 'heat'] : []),
-    ].map((name) => [name, (rows: readonly Row[]) => fromJson(all[name]!(rows))]),
-  ),
-  shape: (data) => {
-    const by = ({ height, width, x, y }: Sanguine.Drawn): Sanguine.Shape => {
-      const [cx, cy] = [x + width / 2, y + height / 2]
-      return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
-    }
-    return { data, marks: [Sanguine.shaped(Sanguine.bar({ x: 'name', y: 'value' }), by)] }
-  },
-  line: (data) => {
-    const own: File = {
-      data, marks: [{ points: true, type: 'line', x: 'name', y: ['value', 'other'] }],
-    }
-    return fromJson(own)
-  },
-}
+export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> =
+  {
+    ...Object.fromEntries(
+      [
+        'areas',
+        'bars',
+        'flow',
+        'funnel',
+        'gauge',
+        'groups',
+        'level',
+        'mixed',
+        'pie',
+        'radar',
+        'rings',
+        'rose',
+        'round',
+        'step',
+        'sunburst',
+        'time',
+        'treemap',
+        ...('dot' in Sanguine ? ['circles', 'heat'] : []),
+      ].map((name) => [
+        name,
+        (rows: readonly Row[]) => fromJson(all[name]!(rows)),
+      ]),
+    ),
+    shape: (data) => {
+      const by = ({ height, width, x, y }: Sanguine.Drawn): Sanguine.Shape => {
+        const [cx, cy] = [x + width / 2, y + height / 2]
+        return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
+      }
+      return {
+        data,
+        marks: [Sanguine.shaped(Sanguine.bar({ x: 'name', y: 'value' }), by)],
+      }
+    },
+    line: (data) => {
+      const own: File = {
+        data,
+        marks: [
+          { points: true, type: 'line', x: 'name', y: ['value', 'other'] },
+        ],
+      }
+      return fromJson(own)
+    },
+  }
 
-export const pictureIn = (host: Element) => host.querySelector<SVGSVGElement>(':scope>div>svg:last-child')!
+export const pictureIn = (host: Element) =>
+  host.querySelector<SVGSVGElement>(':scope>div>svg:last-child')!
 
 /** Shows a chart that moves, and collects what it says about its motion. */
 export function show(
-  chart: Chart, options: motion.Options = {}, host = Reader.addElement(),
+  chart: Chart,
+  options: motion.Options = {},
+  host = Reader.addElement(),
   others: readonly Sanguine.Part[] = [tooltip()],
 ) {
   const events: Moving[] = []
@@ -52,7 +80,9 @@ export function show(
  * milliseconds after the last change.
  */
 export function pause(
-  chart: Chart, options?: motion.Options, others?: readonly Sanguine.Part[],
+  chart: Chart,
+  options?: motion.Options,
+  others?: readonly Sanguine.Part[],
 ) {
   const time = Moves.drive()
   Reader.onClose(time.stop)
@@ -90,30 +120,49 @@ export function draw(host: HTMLElement, chart: Chart): string {
 /** Returns the marks outside of the card, and the attributes that are no numbers. */
 export function faults(host: Element): readonly string[] {
   const svg = pictureIn(host)
-  const [width, height] = ['width', 'height'].map((name) => Number(svg.getAttribute(name)))
+  const [width, height] = ['width', 'height'].map((name) =>
+    Number(svg.getAttribute(name)),
+  )
   const slack = 1
-  return [...svg.querySelectorAll<SVGGraphicsElement>('*')].flatMap((element) => {
-    if (element.closest('defs')) return []
-    const text = (element.cloneNode() as Element).outerHTML
-    if (/NaN|Infinity|undefined|\de-/.test(text)) return [text]
-    if (!/^(circle|path|rect)$/.test(element.tagName)) return []
-    // A mark past the end of its axis has an area that cuts it, and a mark can fade on its way.
-    if (element.closest('[clip-path],clipPath') || element.style.opacity !== '') return []
-    if (element.ownerSVGElement !== svg) return []
-    const box = element.getBBox()
-    const isInside =
-      box.x >= -slack && box.x + box.width <= width! + slack &&
-      box.y >= -slack && box.y + box.height <= height! + slack
-    return isInside ? [] : [text]
-  })
+  return [...svg.querySelectorAll<SVGGraphicsElement>('*')].flatMap(
+    (element) => {
+      if (element.closest('defs')) return []
+      const text = (element.cloneNode() as Element).outerHTML
+      if (/NaN|Infinity|undefined|\de-/.test(text)) return [text]
+      if (!/^(circle|path|rect)$/.test(element.tagName)) return []
+      // A mark past the end of its axis has an area that cuts it, and a mark can fade on its way.
+      if (
+        element.closest('[clip-path],clipPath') ||
+        element.style.opacity !== ''
+      )
+        return []
+      if (element.ownerSVGElement !== svg) return []
+      const box = element.getBBox()
+      const isInside =
+        box.x >= -slack &&
+        box.x + box.width <= width! + slack &&
+        box.y >= -slack &&
+        box.y + box.height <= height! + slack
+      return isInside ? [] : [text]
+    },
+  )
 }
 
 /** Returns the options of an example, with functions in place of names. */
-export function toOptions({ curve, enter, key, update }: Moves.Motion): motion.Options {
+export function toOptions({
+  curve,
+  enter,
+  key,
+  update,
+}: Moves.Motion): motion.Options {
   const linear = (time: number) => time
   return {
-    curve: curve === 'linear' ? linear : Sanguine.ease, enter, key: key as motion.Options['key'],
-    morph: Sanguine.morph, turn: Sanguine.turn, update,
+    curve: curve === 'linear' ? linear : Sanguine.ease,
+    enter,
+    key: key as motion.Options['key'],
+    morph: Sanguine.morph,
+    turn: Sanguine.turn,
+    update,
   }
 }
 
@@ -122,9 +171,16 @@ export function fromExample({ marks, ...file }: File): Chart {
   type Own = Record<string, unknown> & { motion?: never; shape?: unknown }
   const all = marks.map((mark) => {
     const { motion, shape, ...own } = mark as unknown as Own
-    const { marks: [first], ...chart } = fromJson({ ...file, marks: [own] })
+    const {
+      marks: [first],
+      ...chart
+    } = fromJson({ ...file, marks: [own] })
     // One example makes its line visible while it enters.
-    const fade = ({ isEntry, progress, to }: Sanguine.Moment<Sanguine.Moved.Line>) =>
+    const fade = ({
+      isEntry,
+      progress,
+      to,
+    }: Sanguine.Moment<Sanguine.Moved.Line>) =>
       isEntry && to ? { ...to, opacity: progress } : undefined
     const move = motion ?? (shape ? (fade as never) : undefined)
     return { chart, mark: move ? Sanguine.moved(first!, move) : first! }

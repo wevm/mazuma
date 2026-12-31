@@ -47,7 +47,13 @@ export const weeks = Array.from({ length: 30 }, (_, i) => ({
 }))
 
 /** Every way to change a range. */
-export const controls: readonly Control[] = [drag, pinch, wheel, shortcuts, resetButton()]
+export const controls: readonly Control[] = [
+  drag,
+  pinch,
+  wheel,
+  shortcuts,
+  resetButton(),
+]
 
 /** Returns the axes of `days` with a range. */
 export const over = (options: zoom.Options = {}): Axes =>
@@ -63,7 +69,11 @@ export type Shown = {
 }
 
 /** Shows a chart with a tooltip, with keys, and with controls. It leaves after the test. */
-export function show(chart: Chart, id = 'chart', own: readonly Control[] = controls): Shown {
+export function show(
+  chart: Chart,
+  id = 'chart',
+  own: readonly Control[] = controls,
+): Shown {
   const element = Reader.addElement()
   element.id = id
   const events: Visible[] = []
@@ -90,7 +100,11 @@ export async function rest({ stage }: Pick<Shown, 'stage'>): Promise<Visible> {
 
 /** Returns the value of the level axis at a pixel. */
 export function valueAt({ stage }: Shown, px: number): number {
-  const { hi, lo, range: [from, to] } = stage.scene.tracks['x']!
+  const {
+    hi,
+    lo,
+    range: [from, to],
+  } = stage.scene.tracks['x']!
   return lo + ((px - from) / (to - from)) * (hi - lo)
 }
 
@@ -104,18 +118,36 @@ export function handleOf({ root }: Shown, place: number): Pointer.Point {
 
 /** Returns the two handles that take the keys. */
 export const grips = (root = '#chart>div') =>
-  [...document.querySelectorAll<HTMLElement>(`${root} [role=slider]`)] as [HTMLElement, HTMLElement]
+  [...document.querySelectorAll<HTMLElement>(`${root} [role=slider]`)] as [
+    HTMLElement,
+    HTMLElement,
+  ]
 
 /** Does one random thing that a reader can do. */
 export async function act(shown: Shown, random: Random): Promise<string> {
   const { root, stage } = shown
   const [x, y, width, height] = stage.scene.plot
-  const place = (): Pointer.Point => [x + random.below(width), y + random.below(height)]
-  const kind = random.pick(['brush', 'key', 'pinch', 'select', 'swipe', 'wheel', 'wheel'])
+  const place = (): Pointer.Point => [
+    x + random.below(width),
+    y + random.below(height),
+  ]
+  const kind = random.pick([
+    'brush',
+    'key',
+    'pinch',
+    'select',
+    'swipe',
+    'wheel',
+    'wheel',
+  ])
   const at = place()
   if (kind === 'wheel')
-    Pointer.wheel(root, at, { ctrlKey: true, deltaY: random.pick([-120, -40, -3, 5, 60, 400]) })
-  if (kind === 'swipe') Pointer.wheel(root, at, { deltaX: random.below(400) - 200, deltaY: 1 })
+    Pointer.wheel(root, at, {
+      ctrlKey: true,
+      deltaY: random.pick([-120, -40, -3, 5, 60, 400]),
+    })
+  if (kind === 'swipe')
+    Pointer.wheel(root, at, { deltaX: random.below(400) - 200, deltaY: 1 })
   if (kind === 'select') await Pointer.drag(root, at, place())
   if (kind === 'brush') {
     const from = handleOf(shown, random.below(2))

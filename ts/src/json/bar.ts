@@ -11,7 +11,10 @@ import * as Stacks from './stacks.js'
 export const bar: Registration = {
   // A later mark can change the stack of a bar with a label, and only this frame measures again.
   needsFrame: (_, found) =>
-    found.some(({ own: { value } }) => value['type'] === 'bar' && value['label'] !== undefined) &&
+    found.some(
+      ({ own: { value } }) =>
+        value['type'] === 'bar' && value['label'] !== undefined,
+    ) &&
     found.length > 1 &&
     found.some(({ own }) => own.value['stack'] || own.value['offset']),
   marks: {
@@ -29,12 +32,14 @@ export const bar: Registration = {
           size: Reader.number(own, 'size', 0.1, 4096),
           width: Reader.number(own, 'width', 0.01, 1),
         }
-        return keepNear(mark({
-          ...Marks.seriesOf(found, context),
-          label: labelOf(own, data),
-          look: lookOf(own, context.theme, form, isUpright ? axis.y : axis.x),
-          stack: Stacks.read(own, Reader.text(own, 'group')),
-        }))
+        return keepNear(
+          mark({
+            ...Marks.seriesOf(found, context),
+            label: labelOf(own, data),
+            look: lookOf(own, context.theme, form, isUpright ? axis.y : axis.x),
+            stack: Stacks.read(own, Reader.text(own, 'group')),
+          }),
+        )
       },
     },
   },

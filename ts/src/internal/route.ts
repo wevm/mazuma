@@ -24,17 +24,26 @@ export type Route = {
 /** Finds what the last part of the path names. An application can use any path in front. */
 export function find(address: string, hasPictures: boolean): Route {
   if (address.length > limits.address)
-    throw new Refusal(414, `an address holds ${limits.address} bytes or fewer, use POST /svg`)
+    throw new Refusal(
+      414,
+      `an address holds ${limits.address} bytes or fewer, use POST /svg`,
+    )
   const [path = '', ...rest] = address.split('?')
   const query = rest.join('?')
-  const [, name = '', kind] = /(?:^|\/)(?:([^/]+)\.)?(svg|png|webp)$/.exec(path) ?? []
+  const [, name = '', kind] =
+    /(?:^|\/)(?:([^/]+)\.)?(svg|png|webp)$/.exec(path) ?? []
   if (!kind || (kind !== 'svg' && !hasPictures)) throw refuse()
-  return { name, query, want: kind === 'svg' ? undefined : read(kind as Format, query) }
+  return {
+    name,
+    query,
+    want: kind === 'svg' ? undefined : read(kind as Format, query),
+  }
 }
 
 const refuse = () =>
   new Refusal(
-    404, 'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
+    404,
+    'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
   )
 
 /** Returns the payload of an address. A name that is no payload is an unknown address. */
@@ -49,9 +58,17 @@ function read(format: Format, query: string): Want {
   if (appearance !== 'dark' && appearance !== 'light')
     throw new Refusal(400, 'appearance is light or dark')
   const text = valueOf(query, 'scale') ?? '2'
-  const scale = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text) ? Number(text) : 0
-  if (scale < 0.5 || scale > 4) throw new Refusal(400, 'scale is a number from 0.5 to 4')
-  return { appearance, format, isPreview: valueOf(query, 'preview') !== undefined, scale }
+  const scale = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text)
+    ? Number(text)
+    : 0
+  if (scale < 0.5 || scale > 4)
+    throw new Refusal(400, 'scale is a number from 0.5 to 4')
+  return {
+    appearance,
+    format,
+    isPreview: valueOf(query, 'preview') !== undefined,
+    scale,
+  }
 }
 
 /** Returns the value of a key. Forms and scripts write the same encoding. */

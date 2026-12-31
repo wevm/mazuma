@@ -39,9 +39,16 @@ export const treemapLabel =
       // A few letters say less than an empty rectangle, and a part of a number is wrong.
       const isLong = new TextEncoder().encode(short).length >= 6
       if (short !== word && (i || !isLong)) return
-      Text.write(scene, short, left + 6 + dx, y + line / 2 + size * 0.35, type, {
-        ...(ink ? { fill: ink } : haloOf(scene)),
-      })
+      Text.write(
+        scene,
+        short,
+        left + 6 + dx,
+        y + line / 2 + size * 0.35,
+        type,
+        {
+          ...(ink ? { fill: ink } : haloOf(scene)),
+        },
+      )
       y += line + 1
     }
   }

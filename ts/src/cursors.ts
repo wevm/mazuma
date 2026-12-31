@@ -22,21 +22,40 @@ export declare namespace Cursor {
 /** Fills the space of the position. It is the usual sign of bars with lines. */
 export const bandCursor: Cursor = ({ base, scene, x, y }) => {
   const band = Track.bandOf(base!)
-  const { isLevel, plot: [left, top, width, height] } = scene
+  const {
+    isLevel,
+    plot: [left, top, width, height],
+  } = scene
   const { highlight: fill } = sizeOf(scene, 'tooltip')
-  return ['rect', isLevel
-    ? { x: left, y: y - band / 2, width, height: band, fill }
-    : { x: x - band / 2, y: top, width: band, height, fill }]
+  return [
+    'rect',
+    isLevel
+      ? { x: left, y: y - band / 2, width, height: band, fill }
+      : { x: x - band / 2, y: top, width: band, height, fill },
+  ]
 }
 
 /** Draws a line through the plot, or in both directions. */
-const lineOf = (isCross: boolean): Cursor => ({ ends: [top, low], scene, x, y }) => {
-  const { isLevel, plot: [left, , across], theme } = scene
-  const d =
-    (isLevel && !isCross ? '' : `M${x} ${top}V${low}`) +
-    (isLevel || isCross ? `M${left} ${y}h${across}` : '')
-  return ['path', { d, 'stroke-width': sizeOf(scene, 'hover').line, stroke: theme.baseline }]
-}
+const lineOf =
+  (isCross: boolean): Cursor =>
+  ({ ends: [top, low], scene, x, y }) => {
+    const {
+      isLevel,
+      plot: [left, , across],
+      theme,
+    } = scene
+    const d =
+      (isLevel && !isCross ? '' : `M${x} ${top}V${low}`) +
+      (isLevel || isCross ? `M${left} ${y}h${across}` : '')
+    return [
+      'path',
+      {
+        d,
+        'stroke-width': sizeOf(scene, 'hover').line,
+        stroke: theme.baseline,
+      },
+    ]
+  }
 
 /** Draws a line through the plot. It is the usual sign of lines. */
 export const lineCursor: Cursor = /* @__PURE__ */ lineOf(false)

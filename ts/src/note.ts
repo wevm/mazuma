@@ -21,7 +21,8 @@ export declare namespace note {
  */
 export const note =
   (
-    words?: string | ((words: Words) => string), { format: own, place }: note.Options = {},
+    words?: string | ((words: Words) => string),
+    { format: own, place }: note.Options = {},
   ): NonNullable<rule.Options['label']> =>
   (scene, { isLevel, row, value = NaN, x1, x2, y1, y2 }, values) => {
     const format = own ?? formatOf(values)
@@ -29,14 +30,29 @@ export const note =
     const number = Number.isNaN(value) ? '' : format(value, 2)
     const text =
       typeof words === 'function'
-        ? words({ category: '', format, name: '', places: 2, row, scene, value })
+        ? words({
+            category: '',
+            format,
+            name: '',
+            places: 2,
+            row,
+            scene,
+            value,
+          })
         : (words ?? number)
     if (!text) return
-    const box: Rect = [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]
+    const box: Rect = [
+      Math.min(x1, x2),
+      Math.min(y1, y2),
+      Math.abs(x2 - x1),
+      Math.abs(y2 - y1),
+    ]
     const spot: Spot = isLevel
       ? { anchor: 'start', isInside: false, x: box[0] + 2, y: y1 - 5 }
       : { anchor: 'middle', isInside: false, x: x1, y: box[1] - 6 }
-    const shapes = place?.write(scene, text, spot, box) ?? [add(scene, text, spot)]
+    const shapes = place?.write(scene, text, spot, box) ?? [
+      add(scene, text, spot),
+    ]
     for (const shape of shapes)
       if (!place?.isFixed && !shape[1]['transform']) keepInside(scene, shape)
   }

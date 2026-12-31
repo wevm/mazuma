@@ -41,19 +41,30 @@ type Tag = {
 }
 
 /** The place of the words. Words that moved have a line to their slice, with one bend. */
-type Spot = { readonly at: Point; readonly bend?: Point | undefined; readonly tag: Tag }
+type Spot = {
+  readonly at: Point
+  readonly bend?: Point | undefined
+  readonly tag: Tag
+}
 
 /** Writes words around a pie. The smallest slices lose them first when the space ends. */
 export const arcLabel =
   (options: arcLabel.Options = {}): ArcLabel =>
   (scene, parts, mark) => {
     const { isFixed, offset = leader, text } = options
-    const { axis: [, line], padding } = sizesOf(scene)
+    const {
+      axis: [, line],
+      padding,
+    } = sizesOf(scene)
     const linesOf = (part: Round.Part) =>
       Round.linesOf(scene, part, Round.percentOf(part.share), mark, text)
-    const wide = Math.max(0, ...parts.map((part) => Round.widthOf(linesOf(part))))
+    const wide = Math.max(
+      0,
+      ...parts.map((part) => Round.widthOf(linesOf(part))),
+    )
     // Words around a small pie would leave it no space, and a legend names the slices then.
-    if (!isFixed && (scene.width - padding * 2) / 2 - (wide + leader) < 56) return undefined
+    if (!isFixed && (scene.width - padding * 2) / 2 - (wide + leader) < 56)
+      return undefined
     const disc = scene.disc!
     // A fixed radius leaves the space for its words to the author.
     if (typeof mark.outer !== 'number') {
@@ -66,26 +77,45 @@ export const arcLabel =
     }
 
     return (pieces) => {
-      const { plot: [, top, , down] } = scene
+      const {
+        plot: [, top, , down],
+      } = scene
       const tags = pieces.map((piece): Tag => {
         const { item, slice } = piece
         const lines = linesOf(item)
-        const want = Circle.polar(slice.center, slice.outer + offset, Circle.middleOf(slice))
+        const want = Circle.polar(
+          slice.center,
+          slice.outer + offset,
+          Circle.middleOf(slice),
+        )
         const isRight = want[0] >= slice.center[0]
-        return { height: Round.heightOf(lines), isRight, lines, piece, tail: '', want }
+        return {
+          height: Round.heightOf(lines),
+          isRight,
+          lines,
+          piece,
+          tail: '',
+          want,
+        }
       })
       const isCrowded = tags.some(({ height, isRight, want: [, y] }, i) => {
         const last = tags[i - 1]
         return (
           y - height / 2 < top - drift ||
           y + height / 2 > top + down + drift ||
-          (last?.isRight === isRight && Math.abs(last.want[1] - y) < (last.height + height) / 2)
+          (last?.isRight === isRight &&
+            Math.abs(last.want[1] - y) < (last.height + height) / 2)
         )
       })
       // Short words keep closer to their slices, and all of them have one form.
       const shown = isCrowded && !text ? tags.map((tag) => shortOf(tag)) : tags
       for (const isRight of [false, true])
-        writeSide(scene, shown.filter((tag) => tag.isRight === isRight), isRight, options)
+        writeSide(
+          scene,
+          shown.filter((tag) => tag.isRight === isRight),
+          isRight,
+          options,
+        )
     }
   }
 
@@ -95,44 +125,83 @@ function shortOf(tag: Tag): Tag {
   if (!name) return tag
   const { type } = number!
   return {
-    ...tag, height: type[1] + 3, lines: [{ text: name.text, type }], tail: ` ${number!.text}`,
+    ...tag,
+    height: type[1] + 3,
+    lines: [{ text: name.text, type }],
+    tail: ` ${number!.text}`,
   }
 }
 
 /** Writes the words of one side. Words that would touch move apart, as little as possible. */
 function writeSide(
-  scene: Scene, tags: readonly Tag[], isRight: boolean, options: arcLabel.Options,
+  scene: Scene,
+  tags: readonly Tag[],
+  isRight: boolean,
+  options: arcLabel.Options,
 ): void {
-  const { disc, height, plot: [, y, , down], theme, width } = scene
+  const {
+    disc,
+    height,
+    plot: [, y, , down],
+    theme,
+    width,
+  } = scene
   const { dx = 0, dy = 0, offset = leader } = options
   const top = Math.min(y, height - 1)
   const low = y + down
   let kept = keepLargest(
-    [...tags].sort(({ want: a }, { want: b }) => a[1] - b[1] || a[0] - b[0]), low - top,
+    [...tags].sort(({ want: a }, { want: b }) => a[1] - b[1] || a[0] - b[0]),
+    low - top,
   )
   let spots = spotsOf(kept, offset, top, low)
   // Each step leaves out the smallest slice, until each line has space beside the circle.
   while (spots.some(cuts)) {
-    const least = kept.reduce((least, tag) => (valueOf(tag) <= valueOf(least) ? tag : least))
+    const least = kept.reduce((least, tag) =>
+      valueOf(tag) <= valueOf(least) ? tag : least,
+    )
     kept = kept.filter((tag) => tag !== least)
     spots = spotsOf(kept, offset, top, low)
   }
-  for (const { at: [x, middle], bend, tag } of spots) {
-    const { lines, piece: { slice }, tail } = tag
+  for (const {
+    at: [x, middle],
+    bend,
+    tag,
+  } of spots) {
+    const {
+      lines,
+      piece: { slice },
+      tail,
+    } = tag
     if (bend) {
-      const rim = Circle.polar(slice.center, slice.outer + 2, Circle.middleOf(slice))
+      const rim = Circle.polar(
+        slice.center,
+        slice.outer + 2,
+        Circle.middleOf(slice),
+      )
       const end: Point = [x - (isRight ? 4 : -4), middle]
-      for (const [[x1, y1], [x2, y2]] of [[rim, bend], [bend, end]] as const) {
-        const pen = { 'stroke-width': theme.sizes?.grid?.width ?? 1, stroke: theme.baseline }
+      for (const [[x1, y1], [x2, y2]] of [
+        [rim, bend],
+        [bend, end],
+      ] as const) {
+        const pen = {
+          'stroke-width': theme.sizes?.grid?.width ?? 1,
+          stroke: theme.baseline,
+        }
         disc!.lines.push(['line', { x1, y1, x2, y2, ...pen }])
       }
     }
     const room = (isRight ? width - x : x) - 4
     const short = lines.map((line) => ({
-      ...line, text: Text.shorten(line.text, tail, line.type, room),
+      ...line,
+      text: Text.shorten(line.text, tail, line.type, room),
     }))
     Round.writeLines(
-      scene, short, x + dx, middle + dy, isRight ? undefined : 'end', undefined,
+      scene,
+      short,
+      x + dx,
+      middle + dy,
+      isRight ? undefined : 'end',
+      undefined,
       tag.piece.item,
     )
   }
@@ -154,28 +223,53 @@ function keepLargest(tags: readonly Tag[], room: number): readonly Tag[] {
 
 /** Finds the places of the words, from the top to the bottom. */
 function spotsOf(
-  tags: readonly Tag[], offset: number, top: number, low: number,
+  tags: readonly Tag[],
+  offset: number,
+  top: number,
+  low: number,
 ): readonly Spot[] {
   const places = spread(tags, top, low)
   return tags.map((tag, i) => {
-    const { isRight, piece: { slice }, want } = tag
-    const { center: [x, y], outer } = slice
+    const {
+      isRight,
+      piece: { slice },
+      want,
+    } = tag
+    const {
+      center: [x, y],
+      outer,
+    } = slice
     const place = places[i]!
     if (Math.abs(place - want[1]) <= drift) return { at: [want[0], place], tag }
     // The words stay outside the circle at their new height.
     const far = outer + offset
     const rise = Math.min(Math.abs(place - y), far * 0.98)
     const wide = Math.sqrt(far * far - rise * rise)
-    const left = isRight ? Math.max(want[0], x + wide) : Math.min(want[0], x - wide)
-    const bend = Circle.polar(slice.center, outer + leader * 0.6, Circle.middleOf(slice))
+    const left = isRight
+      ? Math.max(want[0], x + wide)
+      : Math.min(want[0], x - wide)
+    const bend = Circle.polar(
+      slice.center,
+      outer + leader * 0.6,
+      Circle.middleOf(slice),
+    )
     return { at: [left, place], bend, tag }
   })
 }
 
 /** Returns whether the line from a bend to its words comes close to the circle. */
-function cuts({ at, bend, tag: { piece: { slice } } }: Spot): boolean {
+function cuts({
+  at,
+  bend,
+  tag: {
+    piece: { slice },
+  },
+}: Spot): boolean {
   if (!bend) return false
-  const { center: [x, y], outer } = slice
+  const {
+    center: [x, y],
+    outer,
+  } = slice
   const [dx, dy] = [at[0] - bend[0], at[1] - bend[1]]
   const length = dx * dx + dy * dy
   if (!length) return false
@@ -191,7 +285,11 @@ function cuts({ at, bend, tag: { piece: { slice } } }: Spot): boolean {
  * regression of the wishes, and the pool-adjacent-violators method finds it in linear time. See
  * Best and Chakravarti, 1990.
  */
-function spread(tags: readonly Tag[], top: number, low: number): readonly number[] {
+function spread(
+  tags: readonly Tag[],
+  top: number,
+  low: number,
+): readonly number[] {
   /** The sum of the wishes of each pool, and its places. */
   const pools: [sum: number, shifts: readonly number[]][] = []
   let used = 0

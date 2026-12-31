@@ -4,8 +4,10 @@
  */
 
 /** A value without parts. The place of a mistake inside a text is the start of the text. */
-const word = /"(?:[^"\\\0-\x1f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"|[^\s",[\]{}][^ \t\n\r,\]}]*/y
-const plain = /^(?:null|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|".*)$/s
+const word =
+  /"(?:[^"\\\0-\x1f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"|[^\s",[\]{}][^ \t\n\r,\]}]*/y
+const plain =
+  /^(?:null|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|".*)$/s
 
 /** Returns the line and the column of the first mistake, from 1. A column counts bytes. */
 export function find(text: string): readonly [line: number, column: number] {

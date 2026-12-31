@@ -8,7 +8,8 @@ export const refuseSize = (): Refusal =>
 
 /** Reads a stream up to a limit, and one byte or more past it when the stream is longer. */
 export async function read(
-  stream: ReadableStream<Uint8Array> | null, limit: number,
+  stream: ReadableStream<Uint8Array> | null,
+  limit: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const parts: Uint8Array[] = []
   const reader = stream?.getReader()
@@ -34,12 +35,15 @@ export async function read(
  * Returns bytes in small parts, with the checksum in the last one. A damaged part then does not
  * hide that the parts before it are above the limit.
  */
-function streamOf(bytes: Uint8Array<ArrayBuffer>): ReadableStream<Uint8Array<ArrayBuffer>> {
+function streamOf(
+  bytes: Uint8Array<ArrayBuffer>,
+): ReadableStream<Uint8Array<ArrayBuffer>> {
   let at = 0
   return new ReadableStream({
     pull(controller) {
       const end = Math.max(bytes.length - 4, at + 1)
-      if (at < bytes.length) controller.enqueue(bytes.slice(at, (at = Math.min(at + 64, end))))
+      if (at < bytes.length)
+        controller.enqueue(bytes.slice(at, (at = Math.min(at + 64, end))))
       else controller.close()
     },
   })
@@ -49,8 +53,13 @@ function streamOf(bytes: Uint8Array<ArrayBuffer>): ReadableStream<Uint8Array<Arr
 export async function pack(text: Uint8Array<ArrayBuffer>): Promise<string> {
   const stream = streamOf(text).pipeThrough(new CompressionStream('deflate'))
   const bytes = await read(stream, Infinity)
-  const letters = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')
-  return btoa(letters).replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_')
+  const letters = Array.from(bytes, (byte) => String.fromCharCode(byte)).join(
+    '',
+  )
+  return btoa(letters)
+    .replace(/=+$/, '')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
 }
 
 /** Returns whether a payload starts with the header of zlib. See RFC 1950, section 2.2. */
@@ -61,7 +70,9 @@ export function isPayload(name: string): boolean {
 }
 
 /** Returns the text of a payload. The expansion stops at the limit. */
-export async function unpack(payload: string): Promise<Uint8Array<ArrayBuffer>> {
+export async function unpack(
+  payload: string,
+): Promise<Uint8Array<ArrayBuffer>> {
   const bytes = decode(payload)
   if (!bytes) throw damaged()
   const stream = streamOf(bytes).pipeThrough(new DecompressionStream('deflate'))

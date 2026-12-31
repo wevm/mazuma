@@ -41,7 +41,9 @@ function describe(scene: Scene): string {
   const subject = title ? title + ', ' + kind!.toLowerCase() : kind
   const all = entriesOf(scene)
   if (!all[0]) return `${subject} ${scene.items ?? 'without data'}`
-  const [base, { format = Numbers.plain }] = sources.find(([, , entries]) => entries[0])!
+  const [base, { format = Numbers.plain }] = sources.find(
+    ([, , entries]) => entries[0],
+  )!
   const sorted = all.map((entry) => entry.value).sort((a, b) => a - b)
   const nameOf = (entry: Entry) => base.scale.name(base, entry.at)
   const join = <item>(items: readonly item[], write: (item: item) => string) =>

@@ -24,7 +24,8 @@ import type { Json } from './values.js'
 const px = (value: number) => Number(Numbers.px(value))
 
 /** The core writes the value for an application with 12 decimals, and rounds its last digits. */
-const isNear = (a: number, b: number) => Math.abs(a - b) <= 1e-12 + Math.abs(a) * 1e-12
+const isNear = (a: number, b: number) =>
+  Math.abs(a - b) <= 1e-12 + Math.abs(a) * 1e-12
 
 /** Returns what the core says about a chart. */
 function readBlood(chart: Json) {
@@ -32,14 +33,34 @@ function readBlood(chart: Json) {
   if (!found) return undefined
   const { aim, center = [], chain, rings } = found.round ?? {}
   const stops = found.stops.map(([x, y, title, total, readings]) => ({
-    readings: readings.map(([series, text, value, row, x, y, at, name]) => (
-      { at, name, row, series, text, value, x, y }
-    )), title, total, x, y,
+    readings: readings.map(([series, text, value, row, x, y, at, name]) => ({
+      at,
+      name,
+      row,
+      series,
+      text,
+      value,
+      x,
+      y,
+    })),
+    title,
+    total,
+    x,
+    y,
   }))
   return {
     band: found.band,
-    circle: aim && { aim, center, isChain: !!chain, isVeiled: !!found.veil, rings },
-    cursor: found.cursor, isShared: !!found.shared, stops, veil: aim ? '' : found.veil,
+    circle: aim && {
+      aim,
+      center,
+      isChain: !!chain,
+      isVeiled: !!found.veil,
+      rings,
+    },
+    cursor: found.cursor,
+    isShared: !!found.shared,
+    stops,
+    veil: aim ? '' : found.veil,
   }
 }
 
@@ -48,7 +69,8 @@ const nameOf = (sign: unknown) =>
 
 /** Returns whether a tooltip reads a mark. */
 const isRead = ({ type, x, x1, x2, y, y1, y2 }: Json) =>
-  type !== 'rule' && type !== 'text' &&
+  type !== 'rule' &&
+  type !== 'text' &&
   [x, x1, x2, y, y1, y2].flat().some((channel) => typeof channel === 'string')
 
 function readTypescript(chart: Json, isShared: boolean) {
@@ -77,22 +99,41 @@ function readTypescript(chart: Json, isShared: boolean) {
   const right = px(x! + width!)
   const veil = `M${px(x!)} ${px(y!)}H${right}V${px(y! + height!)}H${px(x!)}`
   const sign = round
-    ? round.hasRule ? 'rule' : 'none' : nameOf(isShared && shared.signOf!(scene, stops))
+    ? round.hasRule
+      ? 'rule'
+      : 'none'
+    : nameOf(isShared && shared.signOf!(scene, stops))
   return {
-    band: round ? 0 : px(Track.bandOf(axis ? scene.tracks[axis]! : Stops.baseOf(scene, {})!)),
+    band: round
+      ? 0
+      : px(Track.bandOf(axis ? scene.tracks[axis]! : Stops.baseOf(scene, {})!)),
     circle: round && {
-      aim: round.aim, center: round.center.map(px), isChain: !!round.isChain,
-      isVeiled: !!round.hasVeil, rings: round.rings,
+      aim: round.aim,
+      center: round.center.map(px),
+      isChain: !!round.isChain,
+      isVeiled: !!round.hasVeil,
+      rings: round.rings,
     },
-    cursor: cursor === false ? 'none' : cursor ?? sign,
+    cursor: cursor === false ? 'none' : (cursor ?? sign),
     stops: stops.map((stop) => {
       const { readings, title, total = '' } = stop.read()
       return {
-        readings: readings.map(({ line, name, row, series, shape, text, value, x, y }) => ({
-          at: line ? -toPlace(line) : toPlace(shape), name, row, series, text, value, x: px(x),
-          y: px(y),
-        })),
-        title, total, x: px(stop.x), y: px(stop.y),
+        readings: readings.map(
+          ({ line, name, row, series, shape, text, value, x, y }) => ({
+            at: line ? -toPlace(line) : toPlace(shape),
+            name,
+            row,
+            series,
+            text,
+            value,
+            x: px(x),
+            y: px(y),
+          }),
+        ),
+        title,
+        total,
+        x: px(stop.x),
+        y: px(stop.y),
       }
     }),
     veil: !round && Stops.isVeiled(scene) ? veil : '',
@@ -105,28 +146,39 @@ export function compare(chart: Json): string | null | undefined {
   try {
     blood = readBlood(chart)
   } catch (error) {
-    if (error instanceof CoreError && refused.test(error.message)) return undefined
+    if (error instanceof CoreError && refused.test(error.message))
+      return undefined
     throw error
   }
   if (!blood?.stops[0]) return undefined
   const typescript = readTypescript(chart, blood.isShared)
-  const [circle, own] = [blood, typescript].map((side) => JSON.stringify(side.circle))
-  if (circle !== own) return `circle
+  const [circle, own] = [blood, typescript].map((side) =>
+    JSON.stringify(side.circle),
+  )
+  if (circle !== own)
+    return `circle
   Blood:      ${circle}
   TypeScript: ${own}`
   for (const key of ['cursor', 'band', 'veil'] as const)
     // Only the sign `band` needs the width of a position.
-    if ((key !== 'band' || blood.cursor === key) && blood[key] !== typescript[key])
+    if (
+      (key !== 'band' || blood.cursor === key) &&
+      blood[key] !== typescript[key]
+    )
       return `${key}\n  Blood:      ${blood[key]}\n  TypeScript: ${typescript[key]}`
   for (const [i, stop] of typescript.stops.entries())
     for (const [k, reading] of stop.readings.entries()) {
       const { value } = blood.stops[i]?.readings[k] ?? {}
-      if (value !== undefined && isNear(reading.value, value)) reading.value = value
+      if (value !== undefined && isNear(reading.value, value))
+        reading.value = value
     }
   const at = blood.stops.findIndex(
-    (stop: unknown, i: number) => JSON.stringify(stop) !== JSON.stringify(typescript.stops[i]),
+    (stop: unknown, i: number) =>
+      JSON.stringify(stop) !== JSON.stringify(typescript.stops[i]),
   )
   if (at < 0 && blood.stops.length === typescript.stops.length) return null
-  const [a, b] = [blood, typescript].map(({ stops }) => JSON.stringify(stops[at]))
+  const [a, b] = [blood, typescript].map(({ stops }) =>
+    JSON.stringify(stops[at]),
+  )
   return `stop ${at} of ${blood.stops.length}\n  Blood:      ${a}\n  TypeScript: ${b}`
 }

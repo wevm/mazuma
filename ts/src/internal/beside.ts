@@ -26,11 +26,15 @@ export const riseOf = ([size]: Text.Type): number => size * 0.7
 /** Returns the format for values of an axis. The pattern of shares and dates writes no value. */
 export const formatOf = ({ format, scale, share }: Track): Numbers.Format =>
   (!share && !scale.unit && format) ||
-  ((value, places) => (places === undefined ? Numbers.plain(value) : Numbers.fixed(value, places)))
+  ((value, places) =>
+    places === undefined ? Numbers.plain(value) : Numbers.fixed(value, places))
 
 /** Returns the place of a text at one side of a box, or in its middle. */
 export function beside(
-  [x, y, wide, high]: Rect, [across, down]: Side, type: Text.Type, isInside = false,
+  [x, y, wide, high]: Rect,
+  [across, down]: Side,
+  type: Text.Type,
+  isInside = false,
 ): Spot {
   const gap = isInside ? -5 : 5
   const [dx, dy] = [across * gap, down * gap]
@@ -45,7 +49,9 @@ export function beside(
 }
 
 /** Returns a line in the color of the card around the letters. It separates them from the marks. */
-export const haloOf = ({ theme: { background, label } }: Scene): Attributes => ({
+export const haloOf = ({
+  theme: { background, label },
+}: Scene): Attributes => ({
   'stroke-width': 3,
   'stroke-linejoin': 'round',
   'paint-order': 'stroke',
@@ -55,7 +61,9 @@ export const haloOf = ({ theme: { background, label } }: Scene): Attributes => (
 
 /** Adds a text, and returns its shape. */
 export function add(
-  scene: Scene, text: string, { anchor, x, y }: Pick<Spot, 'anchor' | 'x' | 'y'>,
+  scene: Scene,
+  text: string,
+  { anchor, x, y }: Pick<Spot, 'anchor' | 'x' | 'y'>,
   style = haloOf(scene),
 ): Shape {
   const own = anchor === 'start' ? undefined : anchor

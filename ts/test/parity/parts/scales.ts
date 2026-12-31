@@ -2,7 +2,13 @@
 
 import type { Random } from '../../fuzz/random.js'
 import {
-  type Generator, isRare, type Json, type Part, toFrame, toNames, toNumber,
+  type Generator,
+  isRare,
+  type Json,
+  type Part,
+  toFrame,
+  toNames,
+  toNumber,
 } from '../values.js'
 import { toOptions } from './axes.js'
 
@@ -10,7 +16,10 @@ import { toOptions } from './axes.js'
 export function toSizes(random: Random, count: number): () => number {
   const start = random.pick([1e-9, 1e-4, 0.01, 1, 1, 10, 500, 1e6])
   const span = random.pick([1.5, 10, 100, 1e4, 1e7, 1e10])
-  const exponents = Array.from({ length: count }, () => random.below(1000) / 1000)
+  const exponents = Array.from(
+    { length: count },
+    () => random.below(1000) / 1000,
+  )
   let next = 0
   return () => {
     const share = exponents[next++ % count]!
@@ -21,18 +30,40 @@ export function toSizes(random: Random, count: number): () => number {
 }
 
 /** Returns options that suit the numbers of an axis. */
-export function toEnds(random: Random, values: readonly number[], isLog: boolean): Json {
+export function toEnds(
+  random: Random,
+  values: readonly number[],
+  isLog: boolean,
+): Json {
   const [least, most] = [Math.min(...values), Math.max(...values)]
   const round = (value: number) => Number(value.toPrecision(12))
   const start = !isLog && isRare(random, 3) ? 0 : round(least)
-  const low = random.pick([null, 'data', start, round(start / 3), { times: 0.5 }])
-  const end = random.pick([null, 'data', round(most), round(most * 7), { times: 2 }])
-  const isEmpty = typeof low === 'number' && typeof end === 'number' && low >= end
+  const low = random.pick([
+    null,
+    'data',
+    start,
+    round(start / 3),
+    { times: 0.5 },
+  ])
+  const end = random.pick([
+    null,
+    'data',
+    round(most),
+    round(most * 7),
+    { times: 2 },
+  ])
+  const isEmpty =
+    typeof low === 'number' && typeof end === 'number' && low >= end
   return {
     ...(isRare(random, 3) && { domain: [low, isEmpty ? null : end] }),
-    ...(isRare(random, 6) && { format: random.pick(['$', ',.2f', '~s', '.0%', '.1f']) }),
     ...(isRare(random, 6) && {
-      ticks: random.pick([1 + random.below(9), [round(least), round(most / 2), round(most)]]),
+      format: random.pick(['$', ',.2f', '~s', '.0%', '.1f']),
+    }),
+    ...(isRare(random, 6) && {
+      ticks: random.pick([
+        1 + random.below(9),
+        [round(least), round(most / 2), round(most)],
+      ]),
     }),
     ...(isRare(random, 12) && most > 0 && { tick_step: round(most / 5) }),
     ...(isRare(random, 8) && { zero: random.pick([true, false]) }),
@@ -45,7 +76,9 @@ export const toType = (random: Random, isLog: boolean): Json =>
     ? { type: 'log' }
     : {
         type: 'power',
-        ...(isRare(random, 2) && { exponent: random.pick([0.01, 1 / 3, 0.75, 1, 1.5, 2, 3.7]) }),
+        ...(isRare(random, 2) && {
+          exponent: random.pick([0.01, 1 / 3, 0.75, 1, 1.5, 2, 3.7]),
+        }),
       }
 
 export const make: Generator = (random) => {
@@ -63,9 +96,13 @@ export const make: Generator = (random) => {
     return isSigned && isRare(random, 2) ? -value : value
   }
   const places = toSizes(random, count)
-  const names = isBent ? Array.from({ length: count }, places) : toNames(random, count)
+  const names = isBent
+    ? Array.from({ length: count }, places)
+    : toNames(random, count)
   const data = names.map((name) => ({ name, v: cell(), w: cell() }))
-  const values = data.flatMap(({ v, w }) => [v, w].filter((value) => value !== null))
+  const values = data.flatMap(({ v, w }) =>
+    [v, w].filter((value) => value !== null),
+  )
   const kinds = isLog && !isBent ? ['line'] : ['area', 'bar', 'line']
   const isPlain = isLog && isBent
   const type = random.pick(kinds)
@@ -98,7 +135,9 @@ export const make: Generator = (random) => {
     data,
     marks: [
       { ...mark, along, [base!]: 'name' },
-      ...(isRare(random, 4) ? [{ type: 'rule', [along!]: goal, label: 'Goal' }] : []),
+      ...(isRare(random, 4)
+        ? [{ type: 'rule', [along!]: goal, label: 'Goal' }]
+        : []),
       ...(isRare(random, 6) && isBent ? [rule] : []),
     ],
   }

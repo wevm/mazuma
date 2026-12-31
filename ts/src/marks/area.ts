@@ -25,14 +25,24 @@ export const area =
     const [source, groupsOf] = Lines.read(scene, options, true)
     const writeLabels = options.label?.(scene, source)
     return () => {
-      const { isLevel, series: known, theme: { background } } = scene
+      const {
+        isLevel,
+        series: known,
+        theme: { background },
+      } = scene
       const [, , entries] = source
       const isOuter = outerOf(scene)
       const isStacked = entries.some(
         (entry) => entry.stack !== undefined && (entry.from || !isOuter(entry)),
       )
       for (const [series, whole] of groupsOf()) {
-        const [runs, all, way] = Lines.shownOf(scene, source, whole, options, curve)
+        const [runs, all, way] = Lines.shownOf(
+          scene,
+          source,
+          whole,
+          options,
+          curve,
+        )
         const draw = (run: readonly Curves.Point[], own = way) =>
           run[1] ? own(run, !!isLevel) : ''
         const tops = runs.map((run) => Lines.pointsOf(scene, source, run))
@@ -44,7 +54,9 @@ export const area =
           const back = draw([...lows[i]!].reverse(), turn(way))
           return top && `${top}${back.replace('M', 'L')}Z`
         })
-        const isWhole = [...tops, ...lows].flat().every((point) => Lines.holds(scene, point))
+        const isWhole = [...tops, ...lows]
+          .flat()
+          .every((point) => Lines.holds(scene, point))
         const { fill } = known[series]!
         const plain = isStacked
           ? { 'stroke-width': 1, stroke: background, fill }
@@ -55,7 +67,8 @@ export const area =
         const body = inside.join('')
         if (body) add(body, look?.area(scene, series, isStacked) ?? plain)
         if (options.line ?? !isStacked) {
-          if (runs.some(([first]) => first?.isRange)) add(lows.map((run) => draw(run)).join(''))
+          if (runs.some(([first]) => first?.isRange))
+            add(lows.map((run) => draw(run)).join(''))
           add(tops.map((run) => draw(run)).join(''))
         }
         Lines.addPoints(scene, options, series, runs, true, all)

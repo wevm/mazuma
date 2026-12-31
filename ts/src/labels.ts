@@ -87,11 +87,21 @@ export function labels(options: labels.Options): Labels {
 }
 
 /** Returns the lines of a label. Only a level axis has space for more than one. */
-const linesOf = ({ axis, options, seat }: Job, text: string, limit: number): readonly string[] =>
-  options.isWrapped && seat.isLevel ? Text.wrap(text, axis, Math.max(limit - 4, 8)) : [text]
+const linesOf = (
+  { axis, options, seat }: Job,
+  text: string,
+  limit: number,
+): readonly string[] =>
+  options.isWrapped && seat.isLevel
+    ? Text.wrap(text, axis, Math.max(limit - 4, 8))
+    : [text]
 
 /** Returns the width and the height of a label, after its rotation. */
-function boxOf(job: Job, text: string, limit: number): readonly [width: number, height: number] {
+function boxOf(
+  job: Job,
+  text: string,
+  limit: number,
+): readonly [width: number, height: number] {
   const { axis, cosine, rotate, sine } = job
   const [size, line] = axis
   const lines = linesOf(job, text, limit)
@@ -103,7 +113,11 @@ function boxOf(job: Job, text: string, limit: number): readonly [width: number, 
 }
 
 /** Moves the middle of a name so that its ends stay on the card. A number stays at its place. */
-function inside({ options, padding, scene, seat }: Job, at: number, half: number): number {
+function inside(
+  { options, padding, scene, seat }: Job,
+  at: number,
+  half: number,
+): number {
   if (options.isInside || !seat.isLevel || seat.isExact) return at
   const least = padding + half
   return Numbers.clamp(at, least, Math.max(scene.width - padding - half, least))
@@ -111,11 +125,29 @@ function inside({ options, padding, scene, seat }: Job, at: number, half: number
 
 /** Decides which labels stay, and writes them. */
 function draw(job: Job): void {
-  const { axis, cosine, gap, isLeft, options, padding, rotate, row, scene, seat } = job
+  const {
+    axis,
+    cosine,
+    gap,
+    isLeft,
+    options,
+    padding,
+    rotate,
+    row,
+    scene,
+    seat,
+  } = job
   const { isWrapped, keep } = options
   const { isExact, isLevel, track } = seat
-  const { labels: all, range: [from, to], scale: { isBand } } = track
-  const { plot: [, , across, down], width } = scene
+  const {
+    labels: all,
+    range: [from, to],
+    scale: { isBand },
+  } = track
+  const {
+    plot: [, , across, down],
+    width,
+  } = scene
   const count = all.length
   const unit = Math.abs(to - from) / (track.hi - track.lo)
   const band = isBand ? unit : (isLevel ? across : down) / count
@@ -129,7 +161,11 @@ function draw(job: Job): void {
   let every = options.every ?? 1
   if (isAuto && options.every === undefined && isBand && needed > band) {
     if (isShort && band >= 36) limit = band - 4
-    else every = Math.max(Math.ceil(needed / band), isLevel ? Math.ceil(count / 7) : 1)
+    else
+      every = Math.max(
+        Math.ceil(needed / band),
+        isLevel ? Math.ceil(count / 7) : 1,
+      )
     if (track.cut) every = Track.doubled(every)
   }
   const isWhole = every === 1 && isShort
@@ -142,32 +178,55 @@ function draw(job: Job): void {
   // A wide number near the side of a small card has no space, and it cannot move.
   const isFixed = isLevel && isExact && !rotate
   const hasSpace = boxes.map(
-    ([wide], i) => !isFixed || (places[i]! >= wide / 2 && places[i]! + wide / 2 <= width),
+    ([wide], i) =>
+      !isFixed || (places[i]! >= wide / 2 && places[i]! + wide / 2 <= width),
   )
   // A name counts its place among all names, so a range does not change the ones with a label.
   const first = isBand ? all[0]![1] : 0
   const after = isBand ? track.names.size - first - count : 0
-  const kept = pick(spans, hasSpace, every, isWhole ? 'all' : (keep ?? 'start'), first, after)
+  const kept = pick(
+    spans,
+    hasSpace,
+    every,
+    isWhole ? 'all' : (keep ?? 'start'),
+    first,
+    after,
+  )
   const right = width - padding
   const roomOf = (at: number) => {
     if (isLevel && rotate)
       return ((isLeft ? at : width - at) - edge + 1) / Math.max(cosine, 0.01)
     if (!isWhole) return limit
-    const own = Math.min(at + band / 2, right) - Math.max(at - band / 2, padding) - 4
+    const own =
+      Math.min(at + band / 2, right) - Math.max(at - band / 2, padding) - 4
     return Math.min(limit, own)
   }
   for (const [i, [name]] of all.entries()) {
     if (!kept[i]) continue
     const at = places[i]!
-    const text = (isWrapped || isExact) && !rotate ? name : Text.fit(name, axis, roomOf(at))
+    const text =
+      (isWrapped || isExact) && !rotate
+        ? name
+        : Text.fit(name, axis, roomOf(at))
     if (text) put(job, text, at)
   }
 }
 
 /** Writes a label with each of its lines. */
 function put(job: Job, text: string, at: number): void {
-  const { axis, isLeft, label, options: { isInside }, rises, rotate, scene, seat } = job
-  const { plot: [x, y, across, down] } = scene
+  const {
+    axis,
+    isLeft,
+    label,
+    options: { isInside },
+    rises,
+    rotate,
+    scene,
+    seat,
+  } = job
+  const {
+    plot: [x, y, across, down],
+  } = scene
   const { isLevel, side, track } = seat
   const [size, line] = axis
   if (!isLevel) {
@@ -181,7 +240,8 @@ function put(job: Job, text: string, at: number): void {
     })
   }
   let low = besideOf(scene, seat)
-  if (isInside) low = side === 'bottom' ? y + down - label : y + label + size * 0.7
+  if (isInside)
+    low = side === 'bottom' ? y + down - label : y + label + size * 0.7
   if (rotate) {
     // The end of the text that lies next to the axis touches its tick.
     if (!rises) low -= size * 0.35
@@ -190,7 +250,11 @@ function put(job: Job, text: string, at: number): void {
       transform: Text.turn(rotate, at, low),
     })
   }
-  const lines = linesOf(job, text, track.scale.isBand ? Track.bandOf(track) : across)
+  const lines = linesOf(
+    job,
+    text,
+    track.scale.isBand ? Track.bandOf(track) : across,
+  )
   if (rises) low -= line * (lines.length - 1)
   for (const [i, own] of lines.entries()) {
     const middle = inside(job, at, Text.width(own, axis) / 2)
@@ -199,14 +263,24 @@ function put(job: Job, text: string, at: number): void {
 }
 
 /** Returns the space past the left and the right side that turned labels need. */
-function reachOf({ axis, cosine, isLeft, rotate, scene, seat }: Job): readonly [number, number] {
+function reachOf({
+  axis,
+  cosine,
+  isLeft,
+  rotate,
+  scene,
+  seat,
+}: Job): readonly [number, number] {
   const { isLevel, track } = seat
   if (!isLevel || !rotate || track.hidden) return [0, 0]
   let far = 0
   for (const [text, value] of track.labels) {
     const at = Track.px(track, value)
     const long = Text.width(text, axis) * cosine
-    far = Math.max(far, isLeft ? long + edge - at : at + long + edge - scene.width)
+    far = Math.max(
+      far,
+      isLeft ? long + edge - at : at + long + edge - scene.width,
+    )
   }
   // The plot keeps most of the card, and longer names become shorter.
   far = Math.min(far, scene.width / 4)
@@ -215,9 +289,19 @@ function reachOf({ axis, cosine, isLeft, rotate, scene, seat }: Job): readonly [
 
 /** Returns the space beside the plot. `width` is the one of the plot. */
 function spaceOf(job: Job, width: number): number {
-  const { axis, label, options: { isInside }, row, seat } = job
+  const {
+    axis,
+    label,
+    options: { isInside },
+    row,
+    seat,
+  } = job
   const { isLevel, track } = seat
-  const { hidden, labels: all, scale: { isBand } } = track
+  const {
+    hidden,
+    labels: all,
+    scale: { isBand },
+  } = track
   const kept = Track.keptOf(track)
   if (hidden || isInside || !kept[0]) return 0
   if (!isLevel) {
@@ -225,8 +309,13 @@ function spaceOf(job: Job, width: number): number {
     return (isBand ? Math.min(most, row * 7) : most) + label
   }
   const room = Math.max(width - padsOf(seat), 1)
-  const band = isBand ? room / (track.hi - track.lo) : room / Math.max(all.length, 1)
-  return Math.max(axis[1], ...kept.map(([text]) => boxOf(job, text, band)[1])) + label
+  const band = isBand
+    ? room / (track.hi - track.lo)
+    : room / Math.max(all.length, 1)
+  return (
+    Math.max(axis[1], ...kept.map(([text]) => boxOf(job, text, band)[1])) +
+    label
+  )
 }
 
 /** Returns the space at the two ends of an axis. */
@@ -242,17 +331,26 @@ function setLabels(track: Track.Track, { at, step }: labels.Options): void {
   if (!values && step) {
     const first = Math.ceil(lo / step - 1e-9)
     const count = Math.min(Math.floor(hi / step + 1e-9) - first + 1, 1001)
-    values = Array.from({ length: Math.max(count, 0) }, (_, i) => (first + i) * step)
+    values = Array.from(
+      { length: Math.max(count, 0) },
+      (_, i) => (first + i) * step,
+    )
   }
   if (!values) return
-  const write = (value: number) => (track.format ?? Numbers.plain)(value, placesOf(value), true)
-  track.labels = scale.label?.(track, values) ?? values.map((value) => [write(value), value])
+  const write = (value: number) =>
+    (track.format ?? Numbers.plain)(value, placesOf(value), true)
+  track.labels =
+    scale.label?.(track, values) ?? values.map((value) => [write(value), value])
 }
 
 /** Decides which labels stay. */
 function pick(
-  spans: readonly Span[], hasSpace: readonly boolean[], every: number,
-  keep: NonNullable<labels.Options['keep']>, first: number, after: number,
+  spans: readonly Span[],
+  hasSpace: readonly boolean[],
+  every: number,
+  keep: NonNullable<labels.Options['keep']>,
+  first: number,
+  after: number,
 ): readonly boolean[] {
   const count = spans.length
   const kept = spans.map(() => false)
@@ -267,12 +365,15 @@ function pick(
   if (keep === 'all') return spans.map((_, i) => isNext(i) && hasSpace[i]!)
   if (keep === 'end')
     for (let i = count - 1; i >= 0; i--)
-      kept[i] = (after + count - 1 - i) % every === 0 && hasSpace[i]! && claim(i)
+      kept[i] =
+        (after + count - 1 - i) % every === 0 && hasSpace[i]! && claim(i)
   if (keep === 'start')
-    for (let i = 0; i < count; i++) kept[i] = isNext(i) && hasSpace[i]! && claim(i)
+    for (let i = 0; i < count; i++)
+      kept[i] = isNext(i) && hasSpace[i]! && claim(i)
   if (keep === 'both') {
     const end = spans[count - 1]!
-    for (let i = 0; i < count - 1; i++) kept[i] = isNext(i) && !touches(end, spans[i]!) && claim(i)
+    for (let i = 0; i < count - 1; i++)
+      kept[i] = isNext(i) && !touches(end, spans[i]!) && claim(i)
     kept[count - 1] = true
   }
   if (keep === 'even') {

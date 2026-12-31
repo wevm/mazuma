@@ -18,21 +18,24 @@ const appearances = ['auto', 'light', 'dark'] as const
 // The core refuses a chart that is too small for its labels, a domain without a value of the data,
 // and a step with too many labels. The implementation in TypeScript draws them, so there is nothing
 // to compare.
-export const refused = /is too (narrow|low) for|lies outside the domain|more than 1000 ticks/
+export const refused =
+  /is too (narrow|low) for|lies outside the domain|more than 1000 ticks/
 
 /**
  * Returns the first line that differs, or `null`. `turn` picks one of the three appearances. The
  * result is `undefined` when the core refuses the chart.
  */
 export function compare(
-  chart: Json, turn = JSON.stringify(chart).length,
+  chart: Json,
+  turn = JSON.stringify(chart).length,
 ): Difference | null | undefined {
   const appearance = appearances[turn % appearances.length]!
   let blood: string
   try {
     blood = draw(chart as never, { appearance })
   } catch (error) {
-    if (error instanceof CoreError && refused.test(error.message)) return undefined
+    if (error instanceof CoreError && refused.test(error.message))
+      return undefined
     throw error
   }
   let typescript: string
@@ -52,7 +55,8 @@ export function compare(
  * own, and the search must not follow it.
  */
 export function toTest(chart: Json): (own: Json) => boolean {
-  const isRefused = (own: Json) => compare(own)?.typescript.startsWith('FileError')
+  const isRefused = (own: Json) =>
+    compare(own)?.typescript.startsWith('FileError')
   const wanted = isRefused(chart)
   return (own) => !!compare(own) && isRefused(own) === wanted
 }

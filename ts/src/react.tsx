@@ -8,11 +8,36 @@ export { Chart } from './react/chart.js'
 export { asMark, asPart } from './react/children.js'
 export { useChart } from './react/context.js'
 export {
-  Arc, Area, Bar, Cell, Dot, Flow, Funnel, Line, Middle, Needle, PolarArea, PolarBar, PolarLine,
-  Rule, Sunburst, Text, Treemap,
+  Arc,
+  Area,
+  Bar,
+  Cell,
+  Dot,
+  Flow,
+  Funnel,
+  Line,
+  Middle,
+  Needle,
+  PolarArea,
+  PolarBar,
+  PolarLine,
+  Rule,
+  Sunburst,
+  Text,
+  Treemap,
 } from './react/marks.js'
 export {
-  Arrows, Drill, Events, Explore, KeepColors, Keys, Linked, Motion, Names, Panel, RuleCursor,
+  Arrows,
+  Drill,
+  Events,
+  Explore,
+  KeepColors,
+  Keys,
+  Linked,
+  Motion,
+  Names,
+  Panel,
+  RuleCursor,
   Tooltip,
 } from './react/parts.js'
 export { usePlot } from './react/plot.js'

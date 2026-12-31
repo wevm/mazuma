@@ -41,9 +41,29 @@ const cut = (image: Png.Image, height: number): Png.Image => ({
 const paint = { channelLimit: 32, reach: 1 }
 
 // These charts hold every kind of shape and paint. The own theme has round corners.
-const few = Charts.pick(['monthly', 'gradients', 'patterns', 'paint', 'own-theme', 'own-donut', 'pie', 'treemap', 'flow', 'radar', 'symbols', 'rotate-wrap', 'heatmap', 'zoom-line'])
+const few = Charts.pick([
+  'monthly',
+  'gradients',
+  'patterns',
+  'paint',
+  'own-theme',
+  'own-donut',
+  'pie',
+  'treemap',
+  'flow',
+  'radar',
+  'symbols',
+  'rotate-wrap',
+  'heatmap',
+  'zoom-line',
+])
 const cases = [
-  ...Charts.cases.map((item) => ({ item, look: 'light', name: item.name, scale: 2 })),
+  ...Charts.cases.map((item) => ({
+    item,
+    look: 'light',
+    name: item.name,
+    scale: 2,
+  })),
   ...few.map((item) => ({ item, look: 'light', name: item.name, scale: 1 })),
   ...few.map((item) => ({ item, look: 'dark', name: item.name, scale: 2 })),
 ]
@@ -52,21 +72,31 @@ test.each(cases)(
   'a PNG of $name at scale $scale in $look looks as in Chromium',
   async ({ item, look, scale }) => {
     const args = [...item.args, '--appearance', look]
-    const own = Png.read(draw([...args, '--scale', String(scale)], `${item.name}.png`))
+    const own = Png.read(
+      draw([...args, '--scale', String(scale)], `${item.name}.png`),
+    )
     const page = await studio.draw(Command.draw(args), scale)
     expect(page.width).toBe(own.width)
     // A chart can end inside a pixel of the page.
     expect(Math.abs(page.height - own.height)).toBeLessThanOrEqual(scale)
     const other = cut(page, Math.min(own.height, page.height))
     const same = cut(own, other.height)
-    expect(Images.compare(same, other)).toBeLessThan(scale === 1 ? 0.01 : 0.0025)
+    expect(Images.compare(same, other)).toBeLessThan(
+      scale === 1 ? 0.01 : 0.0025,
+    )
     expect(Images.comparePaint(same, other, paint)).toBeLessThan(0.002)
   },
 )
 
 test.each(few)('a WebP of $name has the pixels of the PNG', async (item) => {
-  const png = await studio.decode(draw(item.args, `${item.name}.png`), 'image/png')
-  const webp = await studio.decode(draw(item.args, `${item.name}.webp`), 'image/webp')
+  const png = await studio.decode(
+    draw(item.args, `${item.name}.png`),
+    'image/png',
+  )
+  const webp = await studio.decode(
+    draw(item.args, `${item.name}.webp`),
+    'image/webp',
+  )
   expect([webp.width, webp.height]).toEqual([png.width, png.height])
   expect(Buffer.from(webp.data).equals(Buffer.from(png.data))).toBe(true)
 })
@@ -76,7 +106,14 @@ test.each(few)('a WebP of $name has the pixels of the PNG', async (item) => {
 test.each([
   ['png', 770_000],
   ['webp', 584_000],
-] as const)('all shared charts together need %s files of %i bytes or fewer', (format, budget) => {
-  const sizes = Charts.cases.map((item) => draw(item.args, `${item.name}.${format}`).length)
-  expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(budget)
-})
+] as const)(
+  'all shared charts together need %s files of %i bytes or fewer',
+  (format, budget) => {
+    const sizes = Charts.cases.map(
+      (item) => draw(item.args, `${item.name}.${format}`).length,
+    )
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(
+      budget,
+    )
+  },
+)

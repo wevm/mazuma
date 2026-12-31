@@ -7,12 +7,16 @@ import type { Drill, Node } from './internal/tree.js'
 /** Returns a node after every node above it. */
 function lineOf(node: Node): readonly Node[] {
   const line: Node[] = []
-  for (let own: Node | undefined = node; own; own = own.parent) line.unshift(own)
+  for (let own: Node | undefined = node; own; own = own.parent)
+    line.unshift(own)
   return line
 }
 
 /** Returns the place of a branch in each list. */
-const wayOf = (node: Node): readonly number[] => lineOf(node).slice(1).map(({ place }) => place)
+const wayOf = (node: Node): readonly number[] =>
+  lineOf(node)
+    .slice(1)
+    .map(({ place }) => place)
 
 /**
  * Remembers the open branch of a tree. It is a part of the chart too, and it opens a branch with a
@@ -25,7 +29,10 @@ export function drill(root: readonly number[] = []): Drill & Part {
   const own: Drill = {
     doors: [],
     draw(scene, open) {
-      const { plot: [left, top], theme } = scene
+      const {
+        plot: [left, top],
+        theme,
+      } = scene
       const type: Text.Type = theme.sizes?.legend ?? [13, 18]
       const middle = top + type[1] / 2
       const y = middle + type[0] * 0.35
@@ -36,7 +43,8 @@ export function drill(root: readonly number[] = []): Drill & Part {
         const name = node.name || (node.parent ? '…' : 'All')
         const width = Text.width(name, type)
         const quiet = { fill: theme.quiet }
-        if (node === open) Text.write(scene, name, x, y, typeOf(scene), haloOf(scene))
+        if (node === open)
+          Text.write(scene, name, x, y, typeOf(scene), haloOf(scene))
         else {
           Text.write(scene, name, x, y, type, quiet)
           Text.write(scene, '›', x + width + 7, y, type, quiet)
@@ -85,7 +93,10 @@ const listen: Part = (stage) => {
       ([[left, top, width, height]]) =>
         x >= left && x <= left + width && y >= top && y <= top + height,
     )
-    return door?.[1] ?? (drillOf() && y >= plot[1] ? branchOf(find!(stage, x, y)) : undefined)
+    return (
+      door?.[1] ??
+      (drillOf() && y >= plot[1] ? branchOf(find!(stage, x, y)) : undefined)
+    )
   }
 
   root.addEventListener('pointermove', (event) => {

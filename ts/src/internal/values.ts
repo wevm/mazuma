@@ -27,9 +27,15 @@ function choose({ ticks = 3 }: Track, lo: number, hi: number): Grid {
   // Many ticks can need a longer step, because no chart shows more than 12 of them.
   for (let exponent = base; exponent < base + (best ? 3 : 5); exponent++)
     // Steps that a reader can add without effort, with the cost of each one.
-    for (const [step, cost] of [[1, 0], [2, 0.02], [2.5, 0.04], [5, 0.02]] as const) {
+    for (const [step, cost] of [
+      [1, 0],
+      [2, 0.02],
+      [2.5, 0.04],
+      [5, 0.02],
+    ] as const) {
       const scale = Numbers.power(Math.abs(exponent))
-      const at = (index: number) => (exponent < 0 ? (index * step) / scale : index * step * scale)
+      const at = (index: number) =>
+        exponent < 0 ? (index * step) / scale : index * step * scale
       const first = Math.floor(lo / at(1) + 1e-9)
       const last = Math.ceil(hi / at(1) - 1e-9)
       const steps = last - first
@@ -46,7 +52,10 @@ function choose({ ticks = 3 }: Track, lo: number, hi: number): Grid {
 }
 
 /** Labels the round values between the two ends of an axis. */
-export function label(track: Track, format = track.format ?? Numbers.plain): void {
+export function label(
+  track: Track,
+  format = track.format ?? Numbers.plain,
+): void {
   const { hi, lo } = track
   if (lo >= hi) {
     // No value lies in the domain. An axis far from all of them leaves the plot empty.
@@ -61,7 +70,10 @@ export function label(track: Track, format = track.format ?? Numbers.plain): voi
 
 /** Decides the ends of an axis that measures. Bars start at zero, so their range holds it. */
 function fit(track: Track, scene: Scene): void {
-  const [lo, hi] = track.ends?.(scene, track) ?? [track.lo, track.hi || Number(!track.lo)]
+  const [lo, hi] = track.ends?.(scene, track) ?? [
+    track.lo,
+    track.hi || Number(!track.lo),
+  ]
   const [at, first, last] = choose(track, lo, hi)
   // An own range can set the domain, so it comes first.
   const [start, end] = track.domain ?? []

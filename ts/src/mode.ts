@@ -39,13 +39,19 @@ export type Goal = readonly [x: number, y: number, left: number, top: number]
 export type Mode = {
   /** Returns the position that a pointer means. */
   readonly aim: (
-    board: Board, at: readonly [x: number, y: number], event: Place,
+    board: Board,
+    at: readonly [x: number, y: number],
+    event: Place,
   ) => Target
   /** Whether each position holds several values, and its points lie on their lines. */
   readonly isShared?: boolean
   /** Adds more to the copies of the active marks. */
   readonly lift?: (board: Board, readings: readonly Reading[]) => void
-  readonly place: (board: Board, stop: Stop, readings: readonly Reading[]) => Goal
+  readonly place: (
+    board: Board,
+    stop: Stop,
+    readings: readonly Reading[],
+  ) => Goal
   /** Returns the usual sign of a chart. */
   readonly signOf?: (scene: Scene, stops: readonly Stop[]) => Cursor | undefined
   /** Returns where a key leads. Without it, the keys follow the positions and their values. */

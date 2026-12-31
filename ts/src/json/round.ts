@@ -18,7 +18,13 @@ import * as Rows from './rows.js'
 import { tree } from './tree.js'
 import { wordsOf } from './words.js'
 
-const kinds: Readonly<Record<string, Kind>> = { arc, flow, funnel, needle, tree }
+const kinds: Readonly<Record<string, Kind>> = {
+  arc,
+  flow,
+  funnel,
+  needle,
+  tree,
+}
 
 /** The keys of every round mark. */
 const common =
@@ -39,10 +45,13 @@ function markOf(mark: unknown, path: string, shared: Context): layered.Layer {
   Reader.text(own, 'names')
   const layer = Reader.number(own, 'layer', -1e6, 1e6)
   const read = kind.read(own, shared)
-  return { layer, mark: Reader.placed(path, (scene) => {
-    const draw = read(scene)
-    return draw && Reader.placed(path, draw)
-  }) }
+  return {
+    layer,
+    mark: Reader.placed(path, (scene) => {
+      const draw = read(scene)
+      return draw && Reader.placed(path, draw)
+    }),
+  }
 }
 
 export const round: Registration = {
@@ -56,7 +65,8 @@ export const round: Registration = {
       const parts: Part[] = []
       const dataOf: Context['data'] = ({ place, value }) => {
         if (value['data'] !== undefined) return [value['data'], place('data')]
-        if (data === undefined) throw new Reader.FileError('data', 'a chart needs data')
+        if (data === undefined)
+          throw new Reader.FileError('data', 'a chart needs data')
         return [data, 'data']
       }
       // Every mark without own data reads the same table.
@@ -68,7 +78,8 @@ export const round: Registration = {
       const found = (marks as readonly unknown[]).map((mark, i) =>
         markOf(mark, `marks[${i}]`, { data: dataOf, parts, rows, theme }),
       )
-      if (table === Rows.absent) throw new Reader.FileError('data', 'a chart needs data')
+      if (table === Rows.absent)
+        throw new Reader.FileError('data', 'a chart needs data')
       refuseZoom(own)
       for (const axis of Axes.open(own).values()) Axes.read(axis, linear)
       const margin = Axes.marginOf(own)
@@ -80,7 +91,11 @@ export const round: Registration = {
         },
         finish({ legend: shown, parts: others = [], summary }) {
           const none = { ...own, value: { ...own.value, legend: false } }
-          const { legend: hidden } = legend.chart!.read(none, {} as Chart, {} as never)
+          const { legend: hidden } = legend.chart!.read(
+            none,
+            {} as Chart,
+            {} as never,
+          )
           // A legend names what the labels of a pie do not.
           const isAuto = names === undefined || names === true
           return {

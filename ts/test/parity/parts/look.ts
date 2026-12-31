@@ -37,7 +37,8 @@ export const make: Generator = (random) => {
     ...mark,
     ...toPaint(random),
     ...(mark['type'] === 'bar' && toForm(random)),
-    ...(isRare(random, 8) && !mark['fill'] && { fill: { series: random.below(12) } }),
+    ...(isRare(random, 8) &&
+      !mark['fill'] && { fill: { series: random.below(12) } }),
     ...(isRare(random, 6) && { name: random.pick(['Sales', 'v', '']) }),
   }))
   const radius = random.pick([0, 6, { bar: 4 }, { card: 12, bar: 0 }])
@@ -47,8 +48,15 @@ export const make: Generator = (random) => {
     marks,
     ...(isRare(random, 5) && { radius }),
     ...(isRare(random, 5) && { colors }),
-    ...(isRare(random, 5) && { color_order: random.pick([['w', 'v'], ['Q1', 'x', 'v', 'Jan']]) }),
-    ...(isRare(random, 5) && { legend: random.pick(['top', 'right', 'bottom', 'left', true]) }),
+    ...(isRare(random, 5) && {
+      color_order: random.pick([
+        ['w', 'v'],
+        ['Q1', 'x', 'v', 'Jan'],
+      ]),
+    }),
+    ...(isRare(random, 5) && {
+      legend: random.pick(['top', 'right', 'bottom', 'left', true]),
+    }),
   }
 }
 

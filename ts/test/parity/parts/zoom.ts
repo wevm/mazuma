@@ -20,13 +20,32 @@ import { make as makeTheme } from './theme.js'
 import { make as makeTimes } from './times.js'
 
 const others = [
-  makeAreas, makeAxes, makeBars, makeBars, makeCells, makeCurves, makeDots, makeGradients,
-  makeLabels, makeLines, makeLines, makeLook, makeRules, makeScales, makeStacks, makeTexts,
-  makeTheme, makeTimes,
+  makeAreas,
+  makeAxes,
+  makeBars,
+  makeBars,
+  makeCells,
+  makeCurves,
+  makeDots,
+  makeGradients,
+  makeLabels,
+  makeLines,
+  makeLines,
+  makeLook,
+  makeRules,
+  makeScales,
+  makeStacks,
+  makeTexts,
+  makeTheme,
+  makeTimes,
 ]
 
 /** Returns an end on an axis that holds these cells. */
-function toEdge(random: Random, cells: readonly unknown[], isNamed: boolean): unknown {
+function toEdge(
+  random: Random,
+  cells: readonly unknown[],
+  isNamed: boolean,
+): unknown {
   const share = random.below(1001) / 1000
   const cell = cells[random.below(cells.length)]
   const known = cells.filter((cell) => typeof cell === 'number')
@@ -44,22 +63,29 @@ function toEdge(random: Random, cells: readonly unknown[], isNamed: boolean): un
   return Number((least + (most - least) * share).toPrecision(12))
 }
 
-const isDate = (cell: unknown) => typeof cell === 'string' && /^\d{4}-\d\d-\d\d/.test(cell)
+const isDate = (cell: unknown) =>
+  typeof cell === 'string' && /^\d{4}-\d\d-\d\d/.test(cell)
 const isNumber = (cell: unknown) => cell === null || typeof cell === 'number'
 
 /** Adds a range to a chart. */
 export function toZoom(chart: Json, random: Random): Json {
-  const { axes = {}, data, marks } = chart as {
+  const {
+    axes = {},
+    data,
+    marks,
+  } = chart as {
     axes?: Readonly<Record<string, Json>>
     data: readonly Json[]
     marks: readonly Json[]
   }
-  const isSeries = ({ type }: Json) => ['area', 'bar', 'line'].includes(type as string)
+  const isSeries = ({ type }: Json) =>
+    ['area', 'bar', 'line'].includes(type as string)
   const first = marks.find(({ type }) => type !== 'rule' && type !== 'text')
   const main = marks.find(isSeries) ?? first ?? marks[0]!
-  const [base, along] = main['along'] === 'x' || main['y'] === 'name'
-    ? (['y', 'x'] as const)
-    : (['x', 'y'] as const)
+  const [base, along] =
+    main['along'] === 'x' || main['y'] === 'name'
+      ? (['y', 'x'] as const)
+      : (['x', 'y'] as const)
   /** Returns the cells that the marks read on an axis. */
   const cellsOf = (way: 'x' | 'y'): readonly unknown[] => {
     const cells = marks.flatMap((mark) => {
@@ -75,7 +101,8 @@ export function toZoom(chart: Json, random: Random): Json {
     const cells = cellsOf(way)
     const { type } = axes[way] ?? {}
     if (type !== undefined) return type === 'category'
-    if (!cells.every(isNumber)) return !cells.every((cell) => cell === null || isDate(cell))
+    if (!cells.every(isNumber))
+      return !cells.every((cell) => cell === null || isDate(cell))
     return way === base && marks.some(({ type }) => type === 'bar')
   }
   const pair = (way: 'x' | 'y') => {
@@ -88,15 +115,15 @@ export function toZoom(chart: Json, random: Random): Json {
   // Without an axis, cells and dots zoom the axes that their data decides.
   const hasRange = hasBase || !isAuto
   const ways = axis === 'xy' ? (['x', 'y'] as const) : [axis ?? base]
-  const ranges = Object.fromEntries(
-    ways.map((way) => [way, pair(way)]),
-  )
+  const ranges = Object.fromEntries(ways.map((way) => [way, pair(way)]))
   const range = axis === 'xy' || isRare(random, 4) ? ranges : ranges[ways[0]!]
   return {
     ...chart,
     zoom: isRare(random, 12) || {
       ...(axis && { axis }),
-      ...(hasRange && ways.includes('x') && isRare(random, 2) && { brush: true }),
+      ...(hasRange &&
+        ways.includes('x') &&
+        isRare(random, 2) && { brush: true }),
       ...(hasRange && !isRare(random, 8) && { range }),
       ...(isRare(random, 4) && { refit: random.pick([true, false]) }),
       ...(isRare(random, 3) && { snap: random.pick([true, false]) }),
@@ -104,6 +131,10 @@ export function toZoom(chart: Json, random: Random): Json {
   }
 }
 
-export const make: Generator = (random) => toZoom(random.pick(others)(random), random)
+export const make: Generator = (random) =>
+  toZoom(random.pick(others)(random), random)
 
-export const part: Part = { cases: ['zoom-bars', 'zoom-line', 'zoom-scatter'], make }
+export const part: Part = {
+  cases: ['zoom-bars', 'zoom-line', 'zoom-scatter'],
+  make,
+}

@@ -13,7 +13,8 @@ export type State = {
 }
 
 // React 18 warns about layout effects during a server render, and a server runs no effect.
-export const useDrawing = typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
+export const useDrawing =
+  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
 
 export const Context = React.createContext<State | undefined>(undefined)
 
@@ -23,6 +24,7 @@ export const Context = React.createContext<State | undefined>(undefined)
  */
 export function useChart(): State {
   const state = React.useContext(Context)
-  if (!state) throw new Error('This hook works in a component inside `<Chart>`.')
+  if (!state)
+    throw new Error('This hook works in a component inside `<Chart>`.')
   return state
 }

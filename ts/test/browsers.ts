@@ -14,7 +14,11 @@ import * as Site from './site.js'
 const engines = { chromium, firefox, webkit }
 
 export type Name = keyof typeof engines
-export const names = ['chromium', 'firefox', 'webkit'] as const satisfies readonly Name[]
+export const names = [
+  'chromium',
+  'firefox',
+  'webkit',
+] as const satisfies readonly Name[]
 
 /** A page with what it did since it opened. */
 export type Visit = {
@@ -47,7 +51,10 @@ export const test = base
     onCleanup(async () => {
       for (const page of pages) await page.context().close()
     })
-    return async (name: Name, options: BrowserContextOptions = {}): Promise<Page> => {
+    return async (
+      name: Name,
+      options: BrowserContextOptions = {},
+    ): Promise<Page> => {
       const context = await (await launch(name)).newContext(options)
       const page = await context.newPage()
       pages.push(page)
@@ -59,20 +66,26 @@ export const test = base
   .extend('visit', async ({ open, site }, { onCleanup }) => {
     const problems: string[] = []
     onCleanup(() => {
-      if (problems.length > 0) throw new Error(`The page reports: ${problems.join(', ')}`)
+      if (problems.length > 0)
+        throw new Error(`The page reports: ${problems.join(', ')}`)
     })
     return async (
       name: Name,
       content: Site.Page,
       options: BrowserContextOptions = {},
     ): Promise<Visit> => {
-      const page = await open(name, { viewport: { height: 800, width: 688 }, ...options })
+      const page = await open(name, {
+        viewport: { height: 800, width: 688 },
+        ...options,
+      })
       const requests: string[] = []
       page.on('pageerror', (error) => problems.push(error.message))
       page.on('console', (message) => {
         if (message.type() === 'error') problems.push(message.text())
       })
-      page.on('request', (request) => requests.push(new URL(request.url()).pathname))
+      page.on('request', (request) =>
+        requests.push(new URL(request.url()).pathname),
+      )
       await page.goto(site.add(content), { waitUntil: 'networkidle' })
       return { page, requests }
     }

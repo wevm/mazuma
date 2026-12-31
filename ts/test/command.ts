@@ -23,12 +23,17 @@ export function draw(args: readonly string[], input: unknown = ''): string {
 
 /** Draws a shared chart as a file, and returns its bytes. */
 export function picture(
-  item: Charts.Case, format: 'png' | 'webp', args: readonly string[] = [],
+  item: Charts.Case,
+  format: 'png' | 'webp',
+  args: readonly string[] = [],
 ): Buffer {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sanguine-'))
   const file = path.join(folder, `picture.${format}`)
   const options = ['draw', ...item.args, ...args, '--out', file]
-  childProcess.execFileSync(binary, options, { cwd: Charts.folder, stdio: 'pipe' })
+  childProcess.execFileSync(binary, options, {
+    cwd: Charts.folder,
+    stdio: 'pipe',
+  })
   const bytes = fs.readFileSync(file)
   fs.rmSync(folder, { recursive: true })
   return bytes

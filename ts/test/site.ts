@@ -46,7 +46,8 @@ export async function start(): Promise<Site> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
   return {
-    add: (page) => `http://127.0.0.1:${port}/pages/${pages.push(toHtml(page)) - 1}`,
+    add: (page) =>
+      `http://127.0.0.1:${port}/pages/${pages.push(toHtml(page)) - 1}`,
     async stop() {
       server.closeAllConnections()
       await new Promise((resolve) => server.close(resolve))

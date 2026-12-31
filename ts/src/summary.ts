@@ -8,12 +8,16 @@ const sum = (entries: readonly Entry[]) =>
   entries.reduce((total, entry) => total + entry.value, 0)
 
 /** Returns the first mark with a value. */
-const firstOf = ({ sources }: Scene) => sources.find(([, , entries]) => entries[0])
+const firstOf = ({ sources }: Scene) =>
+  sources.find(([, , entries]) => entries[0])
 
 /** Returns the values on its base axis. A second one has other positions. */
 const mainOf = (scene: Scene) => {
   const first = firstOf(scene)
-  return entriesOf({ ...scene, sources: scene.sources.filter(([base]) => base === first![0]) })
+  return entriesOf({
+    ...scene,
+    sources: scene.sources.filter(([base]) => base === first![0]),
+  })
 }
 
 /** Returns the last position with a value. */
@@ -38,7 +42,8 @@ const show =
 
 /** Shows the average of the positions. A stack counts as one value. */
 export const average: Summary = /* @__PURE__ */ show('Average', (scene) => {
-  const value = sum(entriesOf(scene)) / new Set(mainOf(scene).map(({ at }) => at)).size
+  const value =
+    sum(entriesOf(scene)) / new Set(mainOf(scene).map(({ at }) => at)).size
   // Decimals add nothing to a key number with four digits or more.
   return Math.abs(value) < 1000 ? value : Math.floor(value + 0.5)
 })
@@ -50,4 +55,6 @@ export const last: Summary = /* @__PURE__ */ show(undefined, (scene) => {
 })
 
 /** Shows the sum of all values. */
-export const total: Summary = /* @__PURE__ */ show('Total', (scene) => sum(entriesOf(scene)))
+export const total: Summary = /* @__PURE__ */ show('Total', (scene) =>
+  sum(entriesOf(scene)),
+)

@@ -24,7 +24,13 @@ export const arcInside =
   (scene, _, mark) =>
   (pieces) => {
     for (const { item, slice } of pieces) {
-      const lines = Round.linesOf(scene, item, Round.percentOf(item.share), mark, text)
+      const lines = Round.linesOf(
+        scene,
+        item,
+        Round.percentOf(item.share),
+        mark,
+        text,
+      )
       const shown = isCentered ? lines : lines.slice(0, 1)
       const [width, height] = [Round.widthOf(shown), Round.heightOf(shown)]
       if (!isCentered && !Circle.holds(slice, width, height)) continue

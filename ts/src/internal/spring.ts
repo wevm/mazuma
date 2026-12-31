@@ -27,7 +27,9 @@ export function spring(
     const decay = Math.exp(-rate * seconds)
     const push = goal!.map((end, i) => speed![i]! + rate * (at![i]! - end))
     speed = push.map((push, i) => (speed![i]! - rate * push * seconds) * decay)
-    at = goal!.map((end, i) => end + (at![i]! - end + push[i]! * seconds) * decay)
+    at = goal!.map(
+      (end, i) => end + (at![i]! - end + push[i]! * seconds) * decay,
+    )
     const isNear = (end: number, i: number) =>
       Math.abs(at![i]! - end) < near && Math.abs(speed![i]!) < near * rate
     if (goal!.every(isNear)) rest()

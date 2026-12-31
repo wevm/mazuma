@@ -7,15 +7,26 @@ import * as Track from './internal/track.js'
 import type { Shape } from './internal/types.js'
 
 /** Draws a line through the plot, and a point on each line. */
-function draw({ positions, root, scene }: Stage, index: number): Element | undefined {
-  const { isLevel, plot: [left, top, across, down], series, sources: [source], theme } = scene
+function draw(
+  { positions, root, scene }: Stage,
+  index: number,
+): Element | undefined {
+  const {
+    isLevel,
+    plot: [left, top, across, down],
+    series,
+    sources: [source],
+    theme,
+  } = scene
   const position = positions[index]
   if (position === undefined) return undefined
   const at = Track.px(source![0], position)
   const ends = isLevel
     ? { x1: left, y1: at, x2: left + across, y2: at }
     : { x1: at, y1: top, x2: at, y2: top + down }
-  const shapes: Shape[] = [['line', { ...ends, 'stroke-width': 1.5, stroke: theme.baseline }]]
+  const shapes: Shape[] = [
+    ['line', { ...ends, 'stroke-width': 1.5, stroke: theme.baseline }],
+  ]
   for (const { at, box, series: place, shape } of entriesOf(scene)) {
     if (shape || at !== position) continue
     const { fill, symbol = circle } = series[place]!

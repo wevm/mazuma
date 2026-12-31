@@ -10,7 +10,10 @@ export type Point = readonly [x: number, y: number]
 export type Curve = {
   (points: readonly Point[], isUpright: boolean): string
   /** Returns the ends of the parts of the outline. Without it, they are the points. */
-  readonly ends?: (points: readonly Point[], isUpright: boolean) => readonly Point[]
+  readonly ends?: (
+    points: readonly Point[],
+    isUpright: boolean,
+  ) => readonly Point[]
   /** Whether one point changes the whole line. A part of the line then needs every point. */
   readonly isWhole?: boolean
 }
@@ -44,25 +47,33 @@ export const monotone: Curve = (points, isUpright) => {
   const slopes = ways.map(([wide, slope], i) => {
     const [next, after] = ways[i + 1] ?? [0, 0]
     const mean = ratio(slope * next + after * wide, wide + next)
-    const least = Math.min(Math.abs(slope), Math.abs(after), 0.5 * Math.abs(mean))
+    const least = Math.min(
+      Math.abs(slope),
+      Math.abs(after),
+      0.5 * Math.abs(mean),
+    )
     return (Math.sign(slope) + Math.sign(after)) * least
   })
   const last = slopes.length - 1
   slopes[0] = (3 * ways[1]![1] - slopes[1]!) / 2
   slopes[last] = (3 * ways[last]![1] - slopes[last - 1]!) / 2
-  return level.map(([x, y], i) => {
-    if (!i) return write('M', points[0]!)
-    const [left, top] = level[i - 1]!
-    const third = (x - left) / 3
-    const a = turn([left + third, top + third * slopes[i - 1]!])
-    const b = turn([x - third, y - third * slopes[i]!])
-    return write('C', a, b, points[i]!)
-  }).join('')
+  return level
+    .map(([x, y], i) => {
+      if (!i) return write('M', points[0]!)
+      const [left, top] = level[i - 1]!
+      const third = (x - left) / 3
+      const a = turn([left + third, top + third * slopes[i - 1]!])
+      const b = turn([x - third, y - third * slopes[i]!])
+      return write('C', a, b, points[i]!)
+    })
+    .join('')
 }
 
 /** Returns the point at a share of the way between two others. */
-export const between = (from: Point, to: Point, share: number): Point =>
-  [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share]
+export const between = (from: Point, to: Point, share: number): Point => [
+  from[0] + (to[0] - from[0]) * share,
+  from[1] + (to[1] - from[1]) * share,
+]
 
 /** Draws steps. `share` is the place of each step between two points. */
 const stepAt = (share: number): Curve => {
@@ -71,12 +82,21 @@ const stepAt = (share: number): Curve => {
     ...points.slice(1).flatMap((to, i): readonly Point[] => {
       const from = points[i]!
       const [x, y] = between(from, to, share)
-      return isUpright ? [[from[0], y], [to[0], y]] : [[x, from[1]], [x, to[1]]]
+      return isUpright
+        ? [
+            [from[0], y],
+            [to[0], y],
+          ]
+        : [
+            [x, from[1]],
+            [x, to[1]],
+          ]
     }),
     points.at(-1)!,
   ]
   return Object.assign(
-    (points: readonly Point[], isUpright: boolean) => straight(ends(points, isUpright), isUpright),
+    (points: readonly Point[], isUpright: boolean) =>
+      straight(ends(points, isUpright), isUpright),
     { ends },
   )
 }

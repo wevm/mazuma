@@ -4,9 +4,22 @@ import { type Generator, isRare, type Part } from '../values.js'
 import { toLabel, toOptions, toRound, toRows } from './pies.js'
 
 const places = [
-  'bottom', 'center', 'end', 'inside', 'inside_bottom', 'inside_bottom_left',
-  'inside_bottom_right', 'inside_left', 'inside_right', 'inside_top', 'inside_top_left',
-  'inside_top_right', 'left', 'outside', 'right', 'top',
+  'bottom',
+  'center',
+  'end',
+  'inside',
+  'inside_bottom',
+  'inside_bottom_left',
+  'inside_bottom_right',
+  'inside_left',
+  'inside_right',
+  'inside_top',
+  'inside_top_left',
+  'inside_top_right',
+  'left',
+  'outside',
+  'right',
+  'top',
 ]
 
 export const make: Generator = (random) => ({
@@ -26,8 +39,14 @@ export const make: Generator = (random) => ({
       ...(isRare(random, 2) && {
         label: isRare(random, 4)
           ? {
-              position: random.pick([[12, 20], [-10, 4], [300, 5]]),
-              ...(isRare(random, 2) && { anchor: random.pick(['start', 'middle', 'end']) }),
+              position: random.pick([
+                [12, 20],
+                [-10, 4],
+                [300, 5],
+              ]),
+              ...(isRare(random, 2) && {
+                anchor: random.pick(['start', 'middle', 'end']),
+              }),
             }
           : toLabel(random, places),
       }),

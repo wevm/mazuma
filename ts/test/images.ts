@@ -7,7 +7,10 @@ import { output, root } from './package.js'
 import * as Png from './png.js'
 
 declare module 'vite-plus/test' {
-  interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown> {
+  interface Matchers<
+    R extends void | Promise<void> = void | Promise<void>,
+    T = unknown,
+  > {
     /**
      * Compares a picture with `<module>.images/<name>.png` beside the test. `-u` replaces the
      * approved picture. Look at each new one first. A failure leaves the new one in
@@ -39,7 +42,10 @@ type State = ReturnType<ExpectStatic['getState']>
 
 export function toMatchImage(this: State, image: Uint8Array, name: string) {
   const test = this.testPath ?? ''
-  const approved = path.join(test.replace(/\.test\.tsx?$/, '.images'), `${name}.png`)
+  const approved = path.join(
+    test.replace(/\.test\.tsx?$/, '.images'),
+    `${name}.png`,
+  )
   if (inject('isUpdate')) {
     fs.mkdirSync(path.dirname(approved), { recursive: true })
     fs.writeFileSync(approved, image)
@@ -48,16 +54,30 @@ export function toMatchImage(this: State, image: Uint8Array, name: string) {
   const isKnown = fs.existsSync(approved)
   const known = isKnown ? fs.readFileSync(approved) : undefined
   const isSame = known?.equals(image)
-  const share = isSame ? 0 : known ? compare(Png.read(image), Png.read(known)) : 1
+  const share = isSame
+    ? 0
+    : known
+      ? compare(Png.read(image), Png.read(known))
+      : 1
   const pass = share <= shareLimit
-  const made = path.join(output, 'images', path.basename(test).split('.')[0]!, `${name}.png`)
+  const made = path.join(
+    output,
+    'images',
+    path.basename(test).split('.')[0]!,
+    `${name}.png`,
+  )
   if (!pass) {
     fs.mkdirSync(path.dirname(made), { recursive: true })
     fs.writeFileSync(made, image)
   }
-  const reason = isKnown ? `${(share * 100).toFixed(3)}% of its pixels differ` : 'none is approved'
+  const reason = isKnown
+    ? `${(share * 100).toFixed(3)}% of its pixels differ`
+    : 'none is approved'
   const place = path.relative(root, made)
-  return { message: () => `${name}: ${reason}. ${place} holds the new picture.`, pass }
+  return {
+    message: () => `${name}: ${reason}. ${place} holds the new picture.`,
+    pass,
+  }
 }
 
 /** The limits for the paint of two programs that draw the same marks. */
@@ -69,7 +89,13 @@ export type Paint = {
 }
 
 /** Returns whether a color lies between the colors around a place. */
-function isNear(color: Uint8Array, to: Png.Image, x: number, y: number, paint: Paint): boolean {
+function isNear(
+  color: Uint8Array,
+  to: Png.Image,
+  x: number,
+  y: number,
+  paint: Paint,
+): boolean {
   const { channelLimit, reach } = paint
   // A soft edge has a color between the two sides of the edge.
   const low = [255, 255, 255]
@@ -82,7 +108,9 @@ function isNear(color: Uint8Array, to: Png.Image, x: number, y: number, paint: P
         high[i] = Math.max(high[i]!, near)
       }
   return [0, 1, 2].every(
-    (i) => color[i]! >= low[i]! - channelLimit && color[i]! <= high[i]! + channelLimit,
+    (i) =>
+      color[i]! >= low[i]! - channelLimit &&
+      color[i]! <= high[i]! + channelLimit,
   )
 }
 

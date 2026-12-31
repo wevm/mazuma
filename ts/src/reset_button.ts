@@ -18,11 +18,16 @@ export const resetButton =
       Explorer.say(explorer)
     }
     return () => {
-      const { plot: [left, top, across], theme, width } = stage.scene
+      const {
+        plot: [left, top, across],
+        theme,
+        width,
+      } = stage.scene
       const { background, font, label, quiet } = theme
       const pale = Explorer.colorOf(fade(quiet, 0.12))
       // The button lies beside the title, or in the corner of the plot when nothing is above it.
-      const [low, right] = top < 52 ? [top + 8, width - left - across + 8] : [17, 20]
+      const [low, right] =
+        top < 52 ? [top + 8, width - left - across + 8] : [17, 20]
       button.style.cssText =
         'position:absolute;pointer-events:auto;cursor:pointer;border:0;border-radius:99px;' +
         `padding:5px 12px;top:${low}px;right:${right}px;font:13px/18px ${font};` +

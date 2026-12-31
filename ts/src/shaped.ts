@@ -10,10 +10,18 @@ import type { Shape } from './internal/types.js'
  * frame, and `motion` has the share of the way.
  */
 export const shaped = (
-  mark: Mark, by: (drawn: Drawn) => Shape | readonly Shape[] | undefined,
+  mark: Mark,
+  by: (drawn: Drawn) => Shape | readonly Shape[] | undefined,
 ): Mark =>
-  each(mark, (drawn) => {
-    const own = by(drawn)
-    const shapes = own && typeof own[0] === 'string' ? [own as Shape] : (own as readonly Shape[])
-    return shapes && ['g', {}, shapes]
-  }, true)
+  each(
+    mark,
+    (drawn) => {
+      const own = by(drawn)
+      const shapes =
+        own && typeof own[0] === 'string'
+          ? [own as Shape]
+          : (own as readonly Shape[])
+      return shapes && ['g', {}, shapes]
+    },
+    true,
+  )

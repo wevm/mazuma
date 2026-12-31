@@ -6,11 +6,15 @@ import { keys } from './keys.js'
 type Target = readonly [index: number, row?: number | undefined]
 
 /** Returns where a key leads in a chart that shows every value at a position. */
-function stepOf({ active, scene, stops = [] }: Stage, key: string): Target | undefined {
+function stepOf(
+  { active, scene, stops = [] }: Stage,
+  key: string,
+): Target | undefined {
   const { index = -1, row } = active?.() ?? {}
   const { isLevel } = scene
   const last = stops.length - 1
-  const step = (more: string, less: string) => (key === more ? 1 : key === less ? -1 : 0)
+  const step = (more: string, less: string) =>
+    key === more ? 1 : key === less ? -1 : 0
   const across = step('ArrowRight', 'ArrowLeft')
   const down = step('ArrowDown', 'ArrowUp')
   const page = step('PageDown', 'PageUp') * Math.ceil(last / 10)
@@ -28,7 +32,10 @@ function stepOf({ active, scene, stops = [] }: Stage, key: string): Target | und
   const from = row ?? (turn > 0 ? -1 : end + 1)
   const chosen = turn ? Numbers.clamp(from + turn, 0, end) : row
   const most = endOf(next)
-  return [next, chosen === undefined || !most ? undefined : Math.min(chosen, most)]
+  return [
+    next,
+    chosen === undefined || !most ? undefined : Math.min(chosen, most),
+  ]
 }
 
 /**

@@ -15,7 +15,8 @@ export const fromZero: Ends = (scene, track) => ends(scene, track, true)
  */
 export const stretch =
   (
-    low: ((least: number) => number) | null, high: ((most: number) => number) | null,
+    low: ((least: number) => number) | null,
+    high: ((most: number) => number) | null,
     next?: Ends,
   ): Ends =>
   (scene, track) => {

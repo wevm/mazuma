@@ -16,7 +16,10 @@ export declare namespace layered {
 export const layered =
   (...layers: readonly layered.Layer[]): Mark =>
   (scene) => {
-    const drawings = layers.map(({ layer = 0, mark }) => ({ draw: mark(scene), layer }))
+    const drawings = layers.map(({ layer = 0, mark }) => ({
+      draw: mark(scene),
+      layer,
+    }))
     drawings.sort((a, b) => a.layer - b.layer)
     return () => {
       for (const { draw } of drawings) draw()

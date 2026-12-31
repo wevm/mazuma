@@ -13,7 +13,10 @@ export type Stand<props> = ((props: props) => null) & {
 }
 
 /** A part of the children, before the chart starts it. */
-export type Found = { readonly make: (props: Props) => Part; readonly props: Props }
+export type Found = {
+  readonly make: (props: Props) => Part
+  readonly props: Props
+}
 
 /** What the children of a chart hold. */
 export type Children = {
@@ -23,12 +26,13 @@ export type Children = {
 }
 
 /** Makes a component from the function of a mark, such as `asMark(bar)`. */
-export const asMark = <props,>(
-  mark: (props: props) => Mark, layer?: React.ComponentType,
+export const asMark = <props>(
+  mark: (props: props) => Mark,
+  layer?: React.ComponentType,
 ): Stand<props> => Object.assign(() => null, { layer, mark })
 
 /** Makes a component from the function of a part, such as `asPart(tooltip)`. */
-export const asPart = <props,>(part: (props: props) => Part): Stand<props> =>
+export const asPart = <props>(part: (props: props) => Part): Stand<props> =>
   Object.assign(() => null, { part })
 
 /** Sorts children into marks, parts, and elements on top. It opens fragments. */
@@ -44,12 +48,15 @@ export function read(children: React.ReactNode): Children {
     const { layer, mark, part } = (type ?? {}) as Partial<Stand<Props>>
     if (layer) own.add(layer)
     if (type === React.Fragment)
-      queue.unshift(...React.Children.toArray(props['children'] as React.ReactNode))
+      queue.unshift(
+        ...React.Children.toArray(props['children'] as React.ReactNode),
+      )
     else if (mark) marks.push(element)
     else if (part) parts.push({ make: part, props })
     else layers.push(child)
   }
-  for (const layer of own) layers.push(React.createElement(layer, { key: 'layer' }))
+  for (const layer of own)
+    layers.push(React.createElement(layer, { key: 'layer' }))
   return { layers, marks, parts }
 }
 
@@ -68,7 +75,8 @@ export function isSame(a: unknown, b: unknown, isLive = false): boolean {
   const pairs: [unknown, unknown][] = [[a, b]]
   for (const [own, other] of pairs) {
     if (Object.is(own, other)) continue
-    if (isLive && typeof own === 'function' && typeof other === 'function') continue
+    if (isLive && typeof own === 'function' && typeof other === 'function')
+      continue
     // An element also names its owner, and the owner is no part of its look.
     if (React.isValidElement(own) && React.isValidElement(other)) {
       if (own.type !== other.type) return false
@@ -88,7 +96,10 @@ export function isSame(a: unknown, b: unknown, isLive = false): boolean {
 /** Returns whether two lists hold the same parts. The functions in their options can be new. */
 export const areSame = (a: readonly Found[], b: readonly Found[]): boolean =>
   a.length === b.length &&
-  a.every(({ make, props }, i) => make === b[i]!.make && isSame(props, b[i]!.props, true))
+  a.every(
+    ({ make, props }, i) =>
+      make === b[i]!.make && isSame(props, b[i]!.props, true),
+  )
 
 /**
  * Returns a value whose functions call the ones of the last render. A part starts once, and an app
@@ -97,8 +108,12 @@ export const areSame = (a: readonly Found[], b: readonly Found[]): boolean =>
 export function live(get: () => unknown): unknown {
   const value = get()
   if (typeof value === 'function')
-    return (...args: unknown[]) => (get() as (...args: unknown[]) => unknown)(...args)
+    return (...args: unknown[]) =>
+      (get() as (...args: unknown[]) => unknown)(...args)
   if (!isPlain(value) || React.isValidElement(value)) return value
-  const entries = Object.keys(value).map((key) => [key, live(() => (get() as Props)[key])])
+  const entries = Object.keys(value).map((key) => [
+    key,
+    live(() => (get() as Props)[key]),
+  ])
   return Object.fromEntries(entries)
 }

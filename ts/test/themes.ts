@@ -13,8 +13,12 @@ export type Shape = Readonly<Record<string, string>>
 
 /** Returns the elements with a name, in their order. */
 export function find(svg: string, name: string): readonly Shape[] {
-  return [...svg.matchAll(new RegExp(`<${name}((?: [a-z-]+="[^"]*")*)`, 'gi'))].map((found) => {
+  return [
+    ...svg.matchAll(new RegExp(`<${name}((?: [a-z-]+="[^"]*")*)`, 'gi')),
+  ].map((found) => {
     const pairs = [...(found[1] ?? '').matchAll(/ ([a-zA-Z-]+)="([^"]*)"/g)]
-    return Object.fromEntries(pairs.map(([, key = '', value = '']) => [key, value]))
+    return Object.fromEntries(
+      pairs.map(([, key = '', value = '']) => [key, value]),
+    )
   })
 }

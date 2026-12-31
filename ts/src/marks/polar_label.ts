@@ -29,16 +29,32 @@ export declare namespace polarLabel {
 export const polarLabel =
   (options: polarLabel.Options = {}): PolarLabel =>
   (scene, [base, values, entries]) => {
-    const { dx = 0, dy = 0, format = formatOf(values), offset = 6, text: say, within } = options
+    const {
+      dx = 0,
+      dy = 0,
+      format = formatOf(values),
+      offset = 6,
+      text: say,
+      within,
+    } = options
     const type = typeOf(scene)
     const [size, line] = type
-    const places = entries.reduce((most, { value }) => Math.max(most, placesOf(value)), 0)
+    const places = entries.reduce(
+      (most, { value }) => Math.max(most, placesOf(value)),
+      0,
+    )
     return (entry, slice, isRing) => {
       const { at, row, series, value } = entry
       const words = say
         ? say({
-            category: base.scale.name(base, at), entry, format, name: scene.series[series]!.name,
-            places, row, scene, value,
+            category: base.scale.name(base, at),
+            entry,
+            format,
+            name: scene.series[series]!.name,
+            places,
+            row,
+            scene,
+            value,
           })
         : format(value, places)
       const ink = within && inkOf(scene, series)
@@ -49,14 +65,25 @@ export const polarLabel =
       if (!isRing) {
         const far = within ? middle : outer + offset + line / 2
         const [x, y] = Circle.polar(center, far, Circle.middleOf(slice))
-        Round.writeLines(scene, [{ text: words, type }], x + dx, y + dy, 'middle', style)
+        Round.writeLines(
+          scene,
+          [{ text: words, type }],
+          x + dx,
+          y + dy,
+          'middle',
+          style,
+        )
         return
       }
       const far = Math.max(middle, 1)
       const half = Text.width(words, type) / 2
-      const turn = ((((offset + half) / far) * 180) / Math.PI) * (end >= start ? 1 : -1)
+      const turn =
+        ((((offset + half) / far) * 180) / Math.PI) * (end >= start ? 1 : -1)
       const angle = {
-        end: end - turn, middle: Circle.middleOf(slice), past: end + turn, start: start + turn,
+        end: end - turn,
+        middle: Circle.middleOf(slice),
+        past: end + turn,
+        start: start + turn,
       }[within ?? 'past']
       // The words lie on the tangent, and they never stand on their heads.
       const lean = Circle.upright(90 - angle)
@@ -65,7 +92,9 @@ export const polarLabel =
       const x = left - sine * size * 0.35 + dx
       const y = top + cosine * size * 0.35 + dy
       Text.write(scene, words, x, y, type, {
-        'text-anchor': 'middle', transform: lean ? Text.turn(lean, x, y) : undefined, ...style,
+        'text-anchor': 'middle',
+        transform: lean ? Text.turn(lean, x, y) : undefined,
+        ...style,
       })
     }
   }

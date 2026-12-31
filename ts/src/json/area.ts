@@ -10,7 +10,10 @@ export const area: Registration = {
       isSeries: true,
       keys: `${Lines.keys} line`,
       read: (found, context) =>
-        mark({ ...Lines.optionsOf(found, context), line: Reader.flag(found.own, 'line') }),
+        mark({
+          ...Lines.optionsOf(found, context),
+          line: Reader.flag(found.own, 'line'),
+        }),
     },
   },
 }

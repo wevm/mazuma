@@ -11,13 +11,29 @@ export { bezier, ease, easeIn, easeInOut, easeOut } from './bezier.js'
 export { type Brush, brush } from './brush.js'
 export { centered } from './centered.js'
 export type {
-  Active, Axes, Bound, Chart, Item, Mark, Part, Range, Stage, Visible,
+  Active,
+  Axes,
+  Bound,
+  Chart,
+  Item,
+  Mark,
+  Part,
+  Range,
+  Stage,
+  Visible,
 } from './chart.js'
 export { colorScale } from './color_scale.js'
 export { corners } from './corners.js'
 export { ruleCursor } from './cursor.js'
 export { bandCursor, crossCursor, type Cursor, lineCursor } from './cursors.js'
-export { type Curve, monotone, step, stepAfter, stepBefore, straight } from './curve.js'
+export {
+  type Curve,
+  monotone,
+  step,
+  stepAfter,
+  stepBefore,
+  straight,
+} from './curve.js'
 export { basis, basisClosed, basisOpen } from './curves/basis.js'
 export { bumpX, bumpY } from './curves/bump.js'
 export { cardinal } from './curves/cardinal.js'
@@ -35,8 +51,31 @@ export { hydrate } from './hydrate.js'
 export type { Format } from './internal/numbers.js'
 export type { Appearance } from './internal/svg.js'
 export type {
-  Axis, ColorScale, Ends, Entry, Frame, Heading, Labels, Legend, Look, Offset, Paint, Row, Scale,
-  Scene, Seat, Shape, SizeScale, Source, Summary, Symbol, Texture, Theme, Title, Track, Value,
+  Axis,
+  ColorScale,
+  Ends,
+  Entry,
+  Frame,
+  Heading,
+  Labels,
+  Legend,
+  Look,
+  Offset,
+  Paint,
+  Row,
+  Scale,
+  Scene,
+  Seat,
+  Shape,
+  SizeScale,
+  Source,
+  Summary,
+  Symbol,
+  Texture,
+  Theme,
+  Title,
+  Track,
+  Value,
 } from './internal/types.js'
 export { keepColors } from './keep_colors.js'
 export { keys } from './keys.js'
@@ -46,7 +85,14 @@ export { layered } from './layered.js'
 export { layout } from './layout.js'
 export { legend } from './legend.js'
 export { level } from './level.js'
-export { byPosition, byRow, linked, type Match, nearest, type Position } from './linked.js'
+export {
+  byPosition,
+  byRow,
+  linked,
+  type Match,
+  nearest,
+  type Position,
+} from './linked.js'
 export { look } from './look.js'
 export { arc, type ArcLabel } from './marks/arc.js'
 export { arcInside } from './marks/arc_inside.js'
@@ -84,7 +130,16 @@ export { number } from './number.js'
 export { byName, byValue, type Order } from './orders.js'
 export { theme } from './own_theme.js'
 export { panel } from './panel.js'
-export { checkers, cross, diagonal, dots, grid, pattern, stripes, waves } from './pattern.js'
+export {
+  checkers,
+  cross,
+  diagonal,
+  dots,
+  grid,
+  pattern,
+  stripes,
+  waves,
+} from './pattern.js'
 export { pinch } from './pinch.js'
 export { place } from './place.js'
 export { polar } from './polar.js'
@@ -105,10 +160,28 @@ export { shared } from './shared.js'
 export { shortcuts } from './shortcuts.js'
 export { single } from './single.js'
 export { sizeScale } from './size_scale.js'
-export { apart, center, percent, sign, type Stack, stack, together, wiggle, zero } from './stack.js'
+export {
+  apart,
+  center,
+  percent,
+  sign,
+  type Stack,
+  stack,
+  together,
+  wiggle,
+  zero,
+} from './stack.js'
 export { type Drawn, styled } from './styled.js'
 export { average, last, total } from './summary.js'
-export { circle, diamond, plus, square, star, triangle, wye } from './symbols.js'
+export {
+  circle,
+  diamond,
+  plus,
+  square,
+  star,
+  triangle,
+  wye,
+} from './symbols.js'
 export { template } from './template.js'
 export { preset } from './theme.js'
 export { tint } from './tint.js'

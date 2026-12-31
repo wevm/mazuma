@@ -10,89 +10,142 @@ export type Row = {
   readonly value: number
 }
 
-const names = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lou']
+const names = [
+  'Ada',
+  'Ben',
+  'Cy',
+  'Dee',
+  'Eve',
+  'Fay',
+  'Gus',
+  'Hal',
+  'Ivy',
+  'Jo',
+  'Kit',
+  'Lou',
+]
 
 const start = Date.UTC(2026, 0, 1)
 const toDay = (name: string) =>
   new Date(start + names.indexOf(name) * 2 * 864e5).toISOString().slice(0, 10)
 
 /** Turns rows into a chart of each kind. Each kind moves in another way. */
-export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> = {
-  areas: (data) => ({
-    data,
-    marks: [{ stack: true, type: 'area', x: 'name', y: ['value', 'other'] }],
-  }),
-  bars: (data) => ({ data, marks: [{ label: true, type: 'bar', x: 'name', y: 'value' }] }),
-  circles: (data) => ({
-    data: data.map((row, i) => ({ ...row, x: (i * 7) % 11 })),
-    marks: [{ size: 'value', type: 'dot', x: 'x', y: 'value' }],
-  }),
-  flow: (data) => ({
-    data: data.flatMap(({ name, value }) => [
-      { source: name, target: value > 50 ? 'High' : 'Low', value: value + 1 },
-      { source: value > 50 ? 'High' : 'Low', target: 'All', value: value + 1 },
-    ]),
-    marks: [{ type: 'flow' }],
-  }),
-  funnel: (data) => ({ data, marks: [{ names: 'name', type: 'funnel', value: 'value' }] }),
-  gauge: (data) => ({
-    data,
-    marks: [{ end: 0, inner: 0.7, sort: true, start: 180, type: 'arc', value: 'value' }],
-  }),
-  groups: (data) => ({ data, marks: [{ type: 'bar', x: 'name', y: ['value', 'other'] }] }),
-  heat: (data) => ({
-    data: data.flatMap(({ name, other, value }) => [
-      { count: value, hour: '9', name },
-      { count: other ?? 0, hour: '10', name },
-    ]),
-    marks: [{ fill: 'count', type: 'cell', x: 'name', y: 'hour' }],
-  }),
-  level: (data) => ({ data, marks: [{ label: true, type: 'bar', x: 'value', y: 'name' }] }),
-  line: (data) => ({
-    data,
-    marks: [{ label: 'end', points: true, type: 'line', x: 'name', y: ['value', 'other'] }],
-  }),
-  mixed: (data) => ({
-    axes: { y2: {} },
-    data,
-    marks: [
-      { fill: { color: '#8E8E93' }, type: 'bar', x: 'name', y: 'value' },
-      { axis: 'y2', type: 'line', x: 'name', y: 'other' },
-      { label: 'Goal', type: 'rule', y: 40 },
-    ],
-  }),
-  pie: (data) => ({ data, marks: [{ label: true, type: 'arc', value: 'value' }] }),
-  radar: (data) => ({
-    coordinates: { type: 'polar' },
-    data,
-    marks: [{ type: 'area', x: 'name', y: 'value' }],
-  }),
-  rings: (data) => ({
-    coordinates: { angle: 'y', type: 'polar' },
-    data,
-    marks: [{ background: true, type: 'bar', x: 'name', y: 'value' }],
-  }),
-  rose: (data) => ({
-    coordinates: { type: 'polar' },
-    data,
-    marks: [{ stack: true, type: 'bar', x: 'name', y: ['value', 'other'] }],
-  }),
-  round: (data) => ({
-    data,
-    marks: [{ stack: true, type: 'bar', x: 'name', y: ['value', 'other'] }],
-    radius: 6,
-  }),
-  step: (data) => ({
-    data: data.map((row) => ({ ...row, day: toDay(row.name) })),
-    marks: [{ curve: 'step', type: 'line', x: 'day', y: 'value' }],
-  }),
-  sunburst: (data) => ({ data: toTree(data), marks: [{ layout: 'sunburst', type: 'tree' }] }),
-  time: (data) => ({
-    data: data.map((row) => ({ ...row, day: toDay(row.name) })),
-    marks: [{ type: 'area', x: 'day', y: 'value' }],
-  }),
-  treemap: (data) => ({ data: toTree(data), marks: [{ type: 'tree' }] }),
-}
+export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> =
+  {
+    areas: (data) => ({
+      data,
+      marks: [{ stack: true, type: 'area', x: 'name', y: ['value', 'other'] }],
+    }),
+    bars: (data) => ({
+      data,
+      marks: [{ label: true, type: 'bar', x: 'name', y: 'value' }],
+    }),
+    circles: (data) => ({
+      data: data.map((row, i) => ({ ...row, x: (i * 7) % 11 })),
+      marks: [{ size: 'value', type: 'dot', x: 'x', y: 'value' }],
+    }),
+    flow: (data) => ({
+      data: data.flatMap(({ name, value }) => [
+        { source: name, target: value > 50 ? 'High' : 'Low', value: value + 1 },
+        {
+          source: value > 50 ? 'High' : 'Low',
+          target: 'All',
+          value: value + 1,
+        },
+      ]),
+      marks: [{ type: 'flow' }],
+    }),
+    funnel: (data) => ({
+      data,
+      marks: [{ names: 'name', type: 'funnel', value: 'value' }],
+    }),
+    gauge: (data) => ({
+      data,
+      marks: [
+        {
+          end: 0,
+          inner: 0.7,
+          sort: true,
+          start: 180,
+          type: 'arc',
+          value: 'value',
+        },
+      ],
+    }),
+    groups: (data) => ({
+      data,
+      marks: [{ type: 'bar', x: 'name', y: ['value', 'other'] }],
+    }),
+    heat: (data) => ({
+      data: data.flatMap(({ name, other, value }) => [
+        { count: value, hour: '9', name },
+        { count: other ?? 0, hour: '10', name },
+      ]),
+      marks: [{ fill: 'count', type: 'cell', x: 'name', y: 'hour' }],
+    }),
+    level: (data) => ({
+      data,
+      marks: [{ label: true, type: 'bar', x: 'value', y: 'name' }],
+    }),
+    line: (data) => ({
+      data,
+      marks: [
+        {
+          label: 'end',
+          points: true,
+          type: 'line',
+          x: 'name',
+          y: ['value', 'other'],
+        },
+      ],
+    }),
+    mixed: (data) => ({
+      axes: { y2: {} },
+      data,
+      marks: [
+        { fill: { color: '#8E8E93' }, type: 'bar', x: 'name', y: 'value' },
+        { axis: 'y2', type: 'line', x: 'name', y: 'other' },
+        { label: 'Goal', type: 'rule', y: 40 },
+      ],
+    }),
+    pie: (data) => ({
+      data,
+      marks: [{ label: true, type: 'arc', value: 'value' }],
+    }),
+    radar: (data) => ({
+      coordinates: { type: 'polar' },
+      data,
+      marks: [{ type: 'area', x: 'name', y: 'value' }],
+    }),
+    rings: (data) => ({
+      coordinates: { angle: 'y', type: 'polar' },
+      data,
+      marks: [{ background: true, type: 'bar', x: 'name', y: 'value' }],
+    }),
+    rose: (data) => ({
+      coordinates: { type: 'polar' },
+      data,
+      marks: [{ stack: true, type: 'bar', x: 'name', y: ['value', 'other'] }],
+    }),
+    round: (data) => ({
+      data,
+      marks: [{ stack: true, type: 'bar', x: 'name', y: ['value', 'other'] }],
+      radius: 6,
+    }),
+    step: (data) => ({
+      data: data.map((row) => ({ ...row, day: toDay(row.name) })),
+      marks: [{ curve: 'step', type: 'line', x: 'day', y: 'value' }],
+    }),
+    sunburst: (data) => ({
+      data: toTree(data),
+      marks: [{ layout: 'sunburst', type: 'tree' }],
+    }),
+    time: (data) => ({
+      data: data.map((row) => ({ ...row, day: toDay(row.name) })),
+      marks: [{ type: 'area', x: 'day', y: 'value' }],
+    }),
+    treemap: (data) => ({ data: toTree(data), marks: [{ type: 'tree' }] }),
+  }
 
 function toTree(rows: readonly Row[]) {
   const part = (isHigh: boolean) =>
@@ -114,18 +167,26 @@ const toRow = (random: Random, name: string): Row => ({
 
 /** Returns the first rows of a chart. */
 export const begin = (random: Random): readonly Row[] =>
-  names.slice(random.below(3), 4 + random.below(4)).map((name) => toRow(random, name))
+  names
+    .slice(random.below(3), 4 + random.below(4))
+    .map((name) => toRow(random, name))
 
 /** Changes, adds, removes, or sorts rows, and often does more than one of these. */
 export function change(random: Random, rows: readonly Row[]): readonly Row[] {
   let next = [...rows]
   const absent = names.filter((name) => !next.some((row) => row.name === name))
   if (random.below(2)) next = next.map((row) => toRow(random, row.name))
-  if (random.below(2) && next.length > 3) next.splice(random.below(next.length), 1)
+  if (random.below(2) && next.length > 3)
+    next.splice(random.below(next.length), 1)
   if (random.below(2) && absent.length > 0)
-    next.splice(random.below(next.length + 1), 0, toRow(random, random.pick(absent)))
+    next.splice(
+      random.below(next.length + 1),
+      0,
+      toRow(random, random.pick(absent)),
+    )
   if (!random.below(4)) next.sort((a, b) => a.value - b.value)
-  if (!random.below(3)) next.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name))
+  if (!random.below(3))
+    next.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name))
   return next
 }
 
@@ -153,7 +214,9 @@ export async function record<value>(
   const limit = 1_000
   try {
     while (frames.length < limit) {
-      const at = await new Promise<number>((resolve) => requestAnimationFrame.call(window, resolve))
+      const at = await new Promise<number>((resolve) =>
+        requestAnimationFrame.call(window, resolve),
+      )
       for (const id of [...steps.keys()]) {
         // A step can cancel a later one of the same frame.
         const step = steps.get(id)

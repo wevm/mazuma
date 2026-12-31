@@ -28,5 +28,7 @@ test.each([
   ['a text that ends too late', '"Sales', 1, 20],
   ['a word that JSON does not have', '\n  yes', 2, 3],
 ])('a chart file with %s names the place', (_, title, line, column) => {
-  expect(() => draw(title)).toThrow(`invalid JSON at line ${line}, column ${column}`)
+  expect(() => draw(title)).toThrow(
+    `invalid JSON at line ${line}, column ${column}`,
+  )
 })

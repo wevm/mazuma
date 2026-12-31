@@ -3,7 +3,12 @@ import type { Brush } from './brush.js'
 import type { Part, Visible } from './chart.js'
 import { zoomingOf } from './internal/cut.js'
 import {
-  type Control, describe, type Explorer, renew, reset, seek,
+  type Control,
+  describe,
+  type Explorer,
+  renew,
+  reset,
+  seek,
 } from './internal/explorer.js'
 
 export type { Control } from './internal/explorer.js'
@@ -26,7 +31,11 @@ export const explore =
     const { root, select } = stage
     const layer = document.createElement('div')
     layer.style.cssText = 'position:absolute;inset:0;pointer-events:none'
-    Object.assign(root.style, { position: 'relative', touchAction: 'pan-y', userSelect: 'none' })
+    Object.assign(root.style, {
+      position: 'relative',
+      touchAction: 'pan-y',
+      userSelect: 'none',
+    })
     root.prepend(layer)
     // The controls are no part of the plot, so no tooltip belongs to them.
     layer.onpointerdown = layer.onpointermove = (event) => {
@@ -35,10 +44,26 @@ export const explore =
     }
     const voice = layer.appendChild(document.createElement('div'))
     voice.ariaLive = 'polite'
-    voice.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;opacity:0'
+    voice.style.cssText =
+      'position:absolute;width:1px;height:1px;overflow:hidden;opacity:0'
     const explorer: Explorer = {
-      axes: [], echoes: [], frame: 0, goal: [], isBusy: false, isFollowing: false, isHeld: false,
-      last: 0, layer, onZoom, position: [], rate: 0, said: '', shown: {}, speed: [], stage, voice,
+      axes: [],
+      echoes: [],
+      frame: 0,
+      goal: [],
+      isBusy: false,
+      isFollowing: false,
+      isHeld: false,
+      last: 0,
+      layer,
+      onZoom,
+      position: [],
+      rate: 0,
+      said: '',
+      shown: {},
+      speed: [],
+      stage,
+      voice,
     }
 
     if (select)
@@ -65,7 +90,9 @@ export const explore =
     return () => {
       const { brush } = zoomingOf<Brush>(stage.scene)?.options ?? {}
       renew(explorer)
-      paints ??= [...controls, ...(brush ? [brush.hold] : [])].map((control) => control(explorer))
+      paints ??= [...controls, ...(brush ? [brush.hold] : [])].map((control) =>
+        control(explorer),
+      )
       for (const paint of paints) paint?.()
       const { isBusy, row } = explorer
       if (isBusy || row === undefined) return

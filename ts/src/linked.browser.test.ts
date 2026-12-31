@@ -59,7 +59,11 @@ test('a group finds its positions by row, by value, or by the nearest value', ()
     ['row', byRow, others],
     ['position', byPosition, [undefined, undefined, '2026-01-06', undefined]],
     // Two days is the limit, and the last name is ten days away.
-    ['nearest', nearest(2 * day), ['2026-01-03', '2026-01-03', '2026-01-06', undefined]],
+    [
+      'nearest',
+      nearest(2 * day),
+      ['2026-01-03', '2026-01-03', '2026-01-06', undefined],
+    ],
   ] as const) {
     const first = show(toBars(names), group, match)
     const second = show(toBars(others), group, match)
@@ -72,13 +76,20 @@ test('a group finds its positions by row, by value, or by the nearest value', ()
 
 test('charts with dates and with names agree on the nearest day', () => {
   const data = Array.from({ length: 120 }, (_, i) => ({
-    day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), value: i % 7,
+    day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+    value: i % 7,
   }))
   const days: Chart = {
-    axes: { x: { scale: time } }, data, marks: [line({ x: 'day', y: 'value' })],
+    axes: { x: { scale: time } },
+    data,
+    marks: [line({ x: 'day', y: 'value' })],
   }
   const first = show(days, 'days', nearest())
-  const second = show(toBars(['2026-01-05', '2026-02-10', '2026-04-01']), 'days', nearest())
+  const second = show(
+    toBars(['2026-01-05', '2026-02-10', '2026-04-01']),
+    'days',
+    nearest(),
+  )
   first.select(30)
   expect(second.active()?.title).toBe('2026-02-10')
   first.select(118)
@@ -166,7 +177,8 @@ test('a range follows by row, by value, and by the nearest value', () => {
 
 test('a chart file names its group', () => {
   const file = {
-    data: weeks.data, marks: [{ type: 'bar', x: 'name', y: 'value' }],
+    data: weeks.data,
+    marks: [{ type: 'bar', x: 'name', y: 'value' }],
     sync: { group: 'file', match: 'value' },
   }
   const first = show(weeks, 'file', byPosition)
@@ -175,5 +187,7 @@ test('a chart file names its group', () => {
   first.select(1)
   expect(host.innerText).toContain('W2')
   expect(() => fromJson({ ...file, sync: { match: 'index' } })).toThrow('sync')
-  expect(() => fromJson({ ...file, sync: { group: 'a', max_distance: 2 } })).toThrow('max_distance')
+  expect(() =>
+    fromJson({ ...file, sync: { group: 'a', max_distance: 2 } }),
+  ).toThrow('max_distance')
 })

@@ -30,7 +30,9 @@ function log10(value: number): number {
   const low = over - high - half + s * (half + 2 * z * series)
   const [whole, part] = [twos * 0.30102999566361177, high * 0.4342944818781689]
   const rest =
-    twos * 3.694239077158931e-13 + (low + high) * 2.5082946711645275e-11 + low * 0.4342944818781689
+    twos * 3.694239077158931e-13 +
+    (low + high) * 2.5082946711645275e-11 +
+    low * 0.4342944818781689
   const sum = whole + part
   return rest + (whole - sum + part) + sum
 }
@@ -40,7 +42,8 @@ const decadesOf = (lo: number, hi: number) =>
 
 /** A value of zero has no logarithm. It lies far below every axis. */
 const bend: Bend = (value) => (value > 0 ? log10(value) : -1e4)
-const straighten: Bend = (value) => (value < 0 ? 1 / raise(10, -value) : raise(10, value))
+const straighten: Bend = (value) =>
+  value < 0 ? 1 / raise(10, -value) : raise(10, value)
 
 /**
  * Places numbers by their ratio, so each power of ten takes the same space. It holds numbers above
@@ -56,19 +59,24 @@ export const log: Scale = {
     track.ends?.(scene, track)
     track.ticks = ticks
     const start = track.domain?.[0] ?? least
-    const hasZero = scene.sources.some(([, own], i) => own === track && !track.free?.has(i))
-    if (hasZero) throw new RangeError('a log axis has no zero, use dots or a line')
+    const hasZero = scene.sources.some(
+      ([, own], i) => own === track && !track.free?.has(i),
+    )
+    if (hasZero)
+      throw new RangeError('a log axis has no zero, use dots or a line')
     if (start <= 0) throw new RangeError('a log axis needs values above zero')
     if (least <= 0) least = start
     const [lowest, highest] = decadesOf(least, Math.max(most, least))
     Object.assign(track, { bend, straighten })
     setEnds(track, scene, [
-      Numbers.power(lowest), Numbers.power(Math.max(highest, lowest + 1)),
+      Numbers.power(lowest),
+      Numbers.power(Math.max(highest, lowest + 1)),
     ])
 
     const { hi, lo } = track
     // No value lies in the domain. An axis far from all of them leaves the plot empty.
-    if (!(lo < hi)) return void Object.assign(track, { hi: 2e30, labels: [], lo: 1e30 })
+    if (!(lo < hi))
+      return void Object.assign(track, { hi: 2e30, labels: [], lo: 1e30 })
     const [first, last] = decadesOf(lo, hi)
     const decades = last - first
     const step = Math.max(Math.floor((decades + count) / (count + 1)), 1)
@@ -77,11 +85,17 @@ export const log: Scale = {
       // Few powers of ten leave space for 2 and 5 between them.
       for (const factor of decades > 2 ? [1] : [1, 2, 5])
         values.push(factor * Numbers.power(exponent))
-    const shown = values.filter((value) => value >= lo * (1 - 1e-9) && value <= hi * (1 + 1e-9))
+    const shown = values.filter(
+      (value) => value >= lo * (1 - 1e-9) && value <= hi * (1 + 1e-9),
+    )
     track.labels = label(track, shown)
   },
   // The multiples of a long step hold zero.
-  label: (track, values) => label(track, values.filter((value) => value > 0)),
+  label: (track, values) =>
+    label(
+      track,
+      values.filter((value) => value > 0),
+    ),
   name,
   read,
 }

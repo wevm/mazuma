@@ -9,7 +9,10 @@ const share = 0.2
 
 /** The way of each arrow. */
 const ways: Readonly<Record<string, Spans.Point>> = {
-  ArrowDown: [0, -1], ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
 }
 
 /**
@@ -20,22 +23,39 @@ export const shortcuts: Explorer.Control = (explorer) => {
   const { stage } = explorer
   Explorer.on(explorer, 'keydown', (event) => {
     const { goal } = explorer
-    const { isLevel, plot: [x, y, across, down], sources: [source] } = stage.scene
+    const {
+      isLevel,
+      plot: [x, y, across, down],
+      sources: [source],
+    } = stage.scene
     const { altKey, ctrlKey, key, metaKey, shiftKey } = event
     if (altKey || ctrlKey || metaKey || !explorer.axes[0]) return
     const seconds = Explorer.timeOf(explorer, 'key')
     const way = shiftKey ? ways[key] : undefined
-    const size = /^[+=]$/.test(key) ? factor : /^[-_]$/.test(key) ? 1 / factor : 0
+    const size = /^[+=]$/.test(key)
+      ? factor
+      : /^[-_]$/.test(key)
+        ? 1 / factor
+        : 0
     if (key === '0') Explorer.reset(explorer)
     else if (size) {
       // The active value stays in its place, and without one the middle of the plot does.
       const middle: [number, number] = [x + across / 2, y + down / 2]
       const { active } = explorer
-      if (active !== undefined) middle[isLevel ? 1 : 0] = Track.px(source![0], active)
-      Explorer.move(explorer, Spans.scale(explorer.axes, goal, size, middle), seconds)
+      if (active !== undefined)
+        middle[isLevel ? 1 : 0] = Track.px(source![0], active)
+      Explorer.move(
+        explorer,
+        Spans.scale(explorer.axes, goal, size, middle),
+        seconds,
+      )
     } else if (way && !Explorer.isWhole(explorer)) {
       const to: Spans.Point = [across * way[0] * share, down * way[1] * share]
-      Explorer.move(explorer, Spans.scale(explorer.axes, goal, 1, [0, 0], to), seconds)
+      Explorer.move(
+        explorer,
+        Spans.scale(explorer.axes, goal, 1, [0, 0], to),
+        seconds,
+      )
     } else return
     event.preventDefault()
     event.stopImmediatePropagation()

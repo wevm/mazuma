@@ -27,17 +27,32 @@ export const isSource = process.env['SANGUINE_SOURCE'] === '1'
 export function pack(): string {
   const stage = path.join(output, 'package')
   fs.rmSync(stage, { force: true, recursive: true })
-  for (const file of ['LICENSE', 'README.md', 'package.json', 'src', 'tsconfig.json'])
-    fs.cpSync(path.join(folder, file), path.join(stage, file), { recursive: true })
+  for (const file of [
+    'LICENSE',
+    'README.md',
+    'package.json',
+    'src',
+    'tsconfig.json',
+  ])
+    fs.cpSync(path.join(folder, file), path.join(stage, file), {
+      recursive: true,
+    })
   const run = (program: string, args: readonly string[]) =>
     childProcess.execFileSync(program, args, { cwd: stage, encoding: 'utf8' })
   try {
     run(path.join(folder, 'node_modules/.bin/zile'), ['publish:prepare'])
   } catch (error) {
     // The compiler reports its mistakes there.
-    throw new Error(`Zile failed. ${(error as { stdout?: string }).stdout}`, { cause: error })
+    throw new Error(`Zile failed. ${(error as { stdout?: string }).stdout}`, {
+      cause: error,
+    })
   }
-  const file = run('npm', ['pack', '--silent', '--pack-destination', output]).trim()
+  const file = run('npm', [
+    'pack',
+    '--silent',
+    '--pack-destination',
+    output,
+  ]).trim()
   return path.join(output, file)
 }
 
@@ -48,32 +63,40 @@ export function install(): void {
   fs.mkdirSync(library, { recursive: true })
   const args = ['-xzf', archive, '-C', library, '--strip-components', '1']
   childProcess.execFileSync('tar', args)
-  fs.writeFileSync(path.join(app, 'package.json'), '{ "private": true, "type": "module" }\n')
+  fs.writeFileSync(
+    path.join(app, 'package.json'),
+    '{ "private": true, "type": "module" }\n',
+  )
   // Bun would take the paths of this package, and they lead to the source.
   fs.writeFileSync(path.join(app, 'tsconfig.json'), '{}\n')
 }
 
 /** Resolves the library and its entries as a module of the application does. */
 export function packed(): Plugin {
-  if (isSource && process.env['CI']) throw new Error('CI tests the packed library alone.')
+  if (isSource && process.env['CI'])
+    throw new Error('CI tests the packed library alone.')
   return {
     enforce: 'pre',
     name: 'sanguine:packed',
     async resolveId(source) {
       // Only a build has the two files of this name.
       if (isSource && source === '#picture') {
-        const file = this.environment.name === 'client' ? 'picture.browser' : 'picture'
+        const file =
+          this.environment.name === 'client' ? 'picture.browser' : 'picture'
         return this.resolve(path.join(folder, 'src/react', file))
       }
       if (source !== name && !source.startsWith(`${name}/`)) return undefined
       const entry = source.slice(name.length + 1)
-      if (isSource) return this.resolve(path.join(folder, 'src', entry || 'index'))
+      if (isSource)
+        return this.resolve(path.join(folder, 'src', entry || 'index'))
       // No application can import these modules. The tests compare a few of their results.
-      if (entry.startsWith('internal/')) return path.join(library, 'dist', `${entry}.js`)
+      if (entry.startsWith('internal/'))
+        return path.join(library, 'dist', `${entry}.js`)
       // Vite starts at the root for an importer that does not exist, and this package has the name.
       const importer = path.join(app, 'package.json')
       const found = await this.resolve(source, importer, { skipSelf: true })
-      if (!found?.id.startsWith(library)) throw new Error(`${source} is not the packed library.`)
+      if (!found?.id.startsWith(library))
+        throw new Error(`${source} is not the packed library.`)
       return found
     },
   }

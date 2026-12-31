@@ -29,7 +29,8 @@ export type Named =
  * of `@wevm/sanguine/image` is one.
  */
 export type Image = (
-  chart: Chart | string, options: Omit<Route.Want, 'isPreview'>,
+  chart: Chart | string,
+  options: Omit<Route.Want, 'isPreview'>,
 ) => Uint8Array<ArrayBuffer>
 
 export type Handler = {
@@ -79,7 +80,8 @@ export function create(options: create.Options = {}): Handler {
       throw new Refusal(405, `this address takes ${allow}`, { allow })
     }
     if (named) {
-      const { draw, maxAge = 0 } = typeof named === 'function' ? { draw: named } : named
+      const { draw, maxAge = 0 } =
+        typeof named === 'function' ? { draw: named } : named
       const chart = await draw(request)
       if (!(maxAge >= 0 && maxAge <= 31_536_000))
         throw new FileError('maxAge', 'expected 0 to 31536000 seconds')
@@ -87,7 +89,9 @@ export function create(options: create.Options = {}): Handler {
       const cache = age ? `public, max-age=${age}` : caches.never
       return toImage(drawChart(chart, want, image), want, cache)
     }
-    const text = isOpen ? sourceOf(query) : await Payload.unpack(Route.payloadOf(route))
+    const text = isOpen
+      ? sourceOf(query)
+      : await Payload.unpack(Route.payloadOf(route))
     return toImage(drawText(text, want, image), want, caches.forever)
   }
 
@@ -95,7 +99,8 @@ export function create(options: create.Options = {}): Handler {
     async fetch(request) {
       if (wrong !== undefined)
         throw new FileError(
-          'charts', `the name '${wrong}' holds more than letters, digits, and - . _ ~`,
+          'charts',
+          `the name '${wrong}' holds more than letters, digits, and - . _ ~`,
         )
       const reply = await answer(request).catch((error) => {
         if (error instanceof Refusal) return toProblem(error)
@@ -128,10 +133,14 @@ export declare namespace address {
  * Returns the address of an image that holds a whole chart file. It rejects with a `FileError` for
  * a chart that the server refuses, or that does not fit in an address.
  */
-export async function address(file: object, options: address.Options = {}): Promise<string> {
+export async function address(
+  file: object,
+  options: address.Options = {},
+): Promise<string> {
   const { appearance, base = '', format = 'svg', isPreview, scale } = options
   // A file cannot hold code, so the reader refuses the place of each function.
-  const code = (_: string, value: unknown) => typeof value === 'function' || value
+  const code = (_: string, value: unknown) =>
+    typeof value === 'function' || value
   const text = new TextEncoder().encode(JSON.stringify(file, code))
   let payload: string
   try {
@@ -144,7 +153,9 @@ export async function address(file: object, options: address.Options = {}): Prom
       throw new Refusal(413, `the chart needs ${sizes}, send it to POST /svg`)
     }
   } catch (error) {
-    throw error instanceof Refusal ? new FileError(error.path, error.message) : error
+    throw error instanceof Refusal
+      ? new FileError(error.path, error.message)
+      : error
   }
   const query = [
     appearance && `appearance=${appearance}`,
@@ -158,7 +169,8 @@ export async function address(file: object, options: address.Options = {}): Prom
 /** Returns the chart in the query. */
 function sourceOf(query: string): Uint8Array {
   const text = Route.valueOf(query, 'source')
-  if (text === undefined) throw new Refusal(400, 'the query needs the chart in source')
+  if (text === undefined)
+    throw new Refusal(400, 'the query needs the chart in source')
   return new TextEncoder().encode(text)
 }
 
@@ -166,7 +178,9 @@ function sourceOf(query: string): Uint8Array {
 function read(bytes: Uint8Array): readonly [chart: Chart, file: object] {
   let text: string
   try {
-    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      bytes,
+    )
   } catch {
     throw new Refusal(400, 'the chart is not UTF-8 text')
   }
@@ -180,8 +194,7 @@ function read(bytes: Uint8Array): readonly [chart: Chart, file: object] {
   const chart = attempt(() => Limits.check(fromJson(text), file))
   const count = countOf(file as File)
   if (count > limits.points) {
-    const message =
-      `the marks read ${count} values, and this server draws ${limits.points} or fewer`
+    const message = `the marks read ${count} values, and this server draws ${limits.points} or fewer`
     throw new Refusal(413, message, { path: 'marks' })
   }
   return [chart, file]
@@ -200,7 +213,9 @@ function attempt<value>(run: () => value): value {
 type Node = { readonly children?: readonly Node[] | null }
 type File = {
   readonly data?: unknown
-  readonly marks: readonly (Readonly<Record<string, unknown>> & { readonly type: string })[]
+  readonly marks: readonly (Readonly<Record<string, unknown>> & {
+    readonly type: string
+  })[]
 }
 
 /** The marks without straight axes. */
@@ -215,13 +230,16 @@ function countOf({ data: shared = [], marks }: File): number {
   for (const { data = shared, type, x = [], x1, x2, y = [], y1, y2 } of marks) {
     const [across, down] = [[x].flat(), [y].flat()]
     if (isRound && (type === 'needle' || !rounds.includes(type))) total++
-    else if (type === 'tree') total += countNodes(data as Node | readonly Node[])
+    else if (type === 'tree')
+      total += countNodes(data as Node | readonly Node[])
     else if (type === 'flow' && !Array.isArray(data)) {
       type Lists = { readonly [name in 'links' | 'nodes']?: readonly unknown[] }
       const { links = [], nodes = [] } = data as Lists
       total += links.length + nodes.length
     } else {
-      const isFixed = !type.startsWith('f') && type !== 'arc' &&
+      const isFixed =
+        !type.startsWith('f') &&
+        type !== 'arc' &&
         ![...across, ...down, x1, x2, y1, y2].some(isField)
       const rows = isFixed ? 1 : (data as readonly unknown[]).length
       total += rows * Math.max(across.length, down.length, 1)
@@ -241,7 +259,9 @@ type Want = Route.Want | undefined
 
 /** Draws a chart from a request, within every limit. */
 function drawText(
-  bytes: Uint8Array, want: Want, image: Image | undefined,
+  bytes: Uint8Array,
+  want: Want,
+  image: Image | undefined,
 ): Uint8Array<ArrayBuffer> {
   const [chart, file] = read(bytes)
   const drawn = attempt(() => drawChart(chart, want, image, file))
@@ -252,7 +272,10 @@ function drawText(
 
 /** Draws a chart. A picture of a `file` has the bytes of the command line. */
 function drawChart(
-  chart: Chart, want: Want, image: Image | undefined, file?: object,
+  chart: Chart,
+  want: Want,
+  image: Image | undefined,
+  file?: object,
 ): Uint8Array<ArrayBuffer> {
   if (!want) return new TextEncoder().encode(Svg.write(arrange(chart)))
   const { isPreview, ...options } = want
@@ -274,7 +297,10 @@ function drawChart(
   const count = across * down
   if (count > limits.pixels) {
     const sizes = `${count} pixels, and the most is ${limits.pixels}`
-    throw new FileError('', `the picture has ${sizes}, use a lower scale or size`)
+    throw new FileError(
+      '',
+      `the picture has ${sizes}, use a lower scale or size`,
+    )
   }
   return image!(file ? JSON.stringify({ ...file, ...size }) : own, options)
 }
@@ -283,13 +309,17 @@ function drawChart(
 function arrange(chart: Chart) {
   const scene = place(chart, chart.width ?? 640)
   const [, , width, height] = scene.plot
-  if (width < Limits.plotMin) throw new FileError('width', 'the chart is too narrow for its labels')
-  if (height < Limits.plotMin) throw new FileError('height', 'the chart is too low for its labels')
+  if (width < Limits.plotMin)
+    throw new FileError('width', 'the chart is too narrow for its labels')
+  if (height < Limits.plotMin)
+    throw new FileError('height', 'the chart is too low for its labels')
   return scene
 }
 
 function toResponse(
-  status: number, body: Uint8Array<ArrayBuffer>, headers: Readonly<Record<string, string>>,
+  status: number,
+  body: Uint8Array<ArrayBuffer>,
+  headers: Readonly<Record<string, string>>,
 ): Response {
   return new Response(body, {
     headers: {
@@ -297,7 +327,8 @@ function toResponse(
       'content-length': `${body.length}`,
       // No browser runs a script, loads a file, or sends a form for a reply. The style of a chart
       // holds its dark colors, so inline styles stay possible.
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      'content-security-policy':
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox",
       'x-content-type-options': 'nosniff',
     },
     status,

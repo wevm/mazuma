@@ -1,7 +1,15 @@
 // Bars: simple, stacked, beside each other, upright, and level.
 
 import {
-  type Generator, isRare, type Part, sizeOf, toColor, toFrame, toNames, toNumber, toValueAxis,
+  type Generator,
+  isRare,
+  type Part,
+  sizeOf,
+  toColor,
+  toFrame,
+  toNames,
+  toNumber,
+  toValueAxis,
   words,
 } from '../values.js'
 
@@ -12,7 +20,9 @@ export const make: Generator = (random) => {
   const names = toNames(random, count)
   const cell = () => (isRare(random, 25) ? null : toNumber(random, size, sign))
   const isSplit = isRare(random, 3)
-  const fields = isSplit ? ['v'] : [...'vwutsrq'].slice(0, random.pick([1, 1, 1, 2, 3, 7]))
+  const fields = isSplit
+    ? ['v']
+    : [...'vwutsrq'].slice(0, random.pick([1, 1, 1, 2, 3, 7]))
   const kinds = words.slice(0, 1 + random.below(8))
   const data = names.flatMap((name) =>
     (isSplit ? kinds : ['']).map((kind) => ({
@@ -36,7 +46,8 @@ export const make: Generator = (random) => {
       {
         type: 'bar',
         // Two columns with numbers have no direction of their own.
-        ...((isRare(random, 6) || names.some((name) => typeof name !== 'string')) && { along }),
+        ...((isRare(random, 6) ||
+          names.some((name) => typeof name !== 'string')) && { along }),
         [base!]: 'name',
         [along!]: values,
         ...(isSplit && { fill: 'kind' }),
@@ -49,6 +60,14 @@ export const make: Generator = (random) => {
 }
 
 export const part: Part = {
-  cases: ['grouped', 'level', 'monthly', 'narrow', 'stacked', 'time-bars', 'vertical-line'],
+  cases: [
+    'grouped',
+    'level',
+    'monthly',
+    'narrow',
+    'stacked',
+    'time-bars',
+    'vertical-line',
+  ],
   make,
 }

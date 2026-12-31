@@ -3,7 +3,15 @@ import type { Mark } from '../chart.js'
 import * as Numbers from '../internal/numbers.js'
 import * as Spots from '../internal/spots.js'
 import * as Track_ from '../internal/track.js'
-import type { Dash, Look, Paint, Row, Scene, Shape, Track } from '../internal/types.js'
+import type {
+  Dash,
+  Look,
+  Paint,
+  Row,
+  Scene,
+  Shape,
+  Track,
+} from '../internal/types.js'
 
 export type { Channel } from '../internal/spots.js'
 
@@ -29,7 +37,9 @@ export declare namespace rule {
     /** Whether `y` holds the number of the rule. Without it, the channels decide. */
     readonly isUpright?: boolean | undefined
     /** Writes words beside each rule, such as `note('Goal')`. */
-    readonly label?: ((scene: Scene, line: Line, values: Track) => void) | undefined
+    readonly label?:
+      | ((scene: Scene, line: Line, values: Track) => void)
+      | undefined
     readonly look?: Look | undefined
     readonly x?: Spots.Channel | undefined
     readonly y?: Spots.Channel | undefined
@@ -60,11 +70,24 @@ function shiftOf(track: Track, align: rule.Options['align']): number {
 }
 
 function draw(
-  scene: Scene, { row, x, y }: Spots.Spot, across: Track, down: Track, options: rule.Options,
+  scene: Scene,
+  { row, x, y }: Spots.Spot,
+  across: Track,
+  down: Track,
+  options: rule.Options,
 ): void {
-  const { plot: [left, top, wide, high], shapes, theme } = scene
+  const {
+    plot: [left, top, wide, high],
+    shapes,
+    theme,
+  } = scene
   const { align, cap = 0, fill, label, look = scene.look } = options
-  const place = (track: Track, pair: Spots.Pair, start: number, length: number): Spots.Pair => {
+  const place = (
+    track: Track,
+    pair: Spots.Pair,
+    start: number,
+    length: number,
+  ): Spots.Pair => {
     const shift = pair[0] === pair[1] ? shiftOf(track, align) : 0
     const [from, to] = Spots.pixelsOf(track, pair, start, length)
     return [from + shift, to + shift]
@@ -73,9 +96,14 @@ function draw(
   const [y1, y2] = place(down, y, top, high)
   const isFull = !Number.isFinite(x[0]) || !Number.isFinite(y[0])
   const isLevel = !Number.isFinite(x[0]) || (y[0] === y[1] && x[0] !== x[1])
-  const isInside = x1 >= left - 0.01 && x1 <= left + wide + 0.01 && y1 >= top - 0.01 &&
+  const isInside =
+    x1 >= left - 0.01 &&
+    x1 <= left + wide + 0.01 &&
+    y1 >= top - 0.01 &&
     y1 <= top + high + 0.01
-  const kept = isFull ? isInside && [x1, y1, x2, y2] : clip([x1, y1, x2, y2], scene.plot)
+  const kept = isFull
+    ? isInside && [x1, y1, x2, y2]
+    : clip([x1, y1, x2, y2], scene.plot)
   if (!kept) return
   const { dash = [4, 3], width = 1.5 } = theme.sizes?.rule ?? {}
   // A line across the plot is a dash. The range of a value needs the strongest color.
@@ -83,7 +111,9 @@ function draw(
   const paint = fill ?? (isRule || cap ? theme.label : theme.quiet)
   const own: Dash | undefined = isRule ? dash : undefined
   const style = look?.rule(scene, paint, width, own) ?? {
-    'stroke-width': width, 'stroke-dasharray': own?.map(Numbers.px).join(' '), stroke: paint,
+    'stroke-width': width,
+    'stroke-dasharray': own?.map(Numbers.px).join(' '),
+    stroke: paint,
   }
   const add = (x1: number, y1: number, x2: number, y2: number) => {
     const line: Shape = ['line', { x1, y1, x2, y2, ...style }]
@@ -92,10 +122,14 @@ function draw(
   const [a, b, c, d] = kept as readonly [number, number, number, number]
   add(a, b, c, d)
   if (cap && !isFull)
-    for (const [x, y] of [[a, b], [c, d]] as const)
+    for (const [x, y] of [
+      [a, b],
+      [c, d],
+    ] as const)
       if (isLevel) add(x, y - cap / 2, x, y + cap / 2)
       else add(x - cap / 2, y, x + cap / 2, y)
-  const { isUpright = options.x1 === undefined || options.y1 !== undefined } = options
+  const { isUpright = options.x1 === undefined || options.y1 !== undefined } =
+    options
   const values = isUpright ? down : across
   const value = isUpright ? y[0] : x[0]
   const isNumber = Number.isFinite(value) && !values.scale.isBand
@@ -105,12 +139,16 @@ function draw(
 
 /** Cuts a segment at the edges of the plot. See Liang and Barsky, 1984. */
 function clip(
-  [x1, y1, x2, y2]: readonly number[], [left, top, wide, high]: Scene['plot'],
+  [x1, y1, x2, y2]: readonly number[],
+  [left, top, wide, high]: Scene['plot'],
 ): readonly number[] | false {
   const [dx, dy] = [x2! - x1!, y2! - y1!]
   let [first, last] = [0, 1]
   const edges = [
-    [-dx, x1! - left], [dx, left + wide - x1!], [-dy, y1! - top], [dy, top + high - y1!],
+    [-dx, x1! - left],
+    [dx, left + wide - x1!],
+    [-dy, y1! - top],
+    [dy, top + high - y1!],
   ] as const
   for (const [way, room] of edges) {
     if (way === 0) {
@@ -120,7 +158,12 @@ function clip(
     if (way < 0) first = Math.max(first, room / way)
     else last = Math.min(last, room / way)
   }
-  return first <= last && [
-    x1! + dx * first, y1! + dy * first, x1! + dx * last, y1! + dy * last,
-  ]
+  return (
+    first <= last && [
+      x1! + dx * first,
+      y1! + dy * first,
+      x1! + dx * last,
+      y1! + dy * last,
+    ]
+  )
 }

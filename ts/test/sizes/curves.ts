@@ -1,6 +1,12 @@
 import { bundleOf, type Case } from '../sizes.js'
 
-const lines = ['curve', 'internal/ends', 'internal/lines', 'internal/symbol', 'marks/line']
+const lines = [
+  'curve',
+  'internal/ends',
+  'internal/lines',
+  'internal/symbol',
+  'marks/line',
+]
 
 const bar = "bar({ x: 'month', y: 'revenue' })"
 

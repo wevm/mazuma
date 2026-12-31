@@ -6,6 +6,9 @@ import type { Registration } from './registry.js'
 
 export const log: Registration = {
   scales: {
-    log: ({ path }): Scale => ({ ...scale, fit: Reader.placed(path, scale.fit) }),
+    log: ({ path }): Scale => ({
+      ...scale,
+      fit: Reader.placed(path, scale.fit),
+    }),
   },
 }

@@ -19,7 +19,11 @@ export type Brush = Placer & {
 }
 
 /** Returns the left sides of the two handles. */
-const handlesOf = ([x, , width]: Rect, { full: [first, last], track }: Zoomed, ends: Pair) =>
+const handlesOf = (
+  [x, , width]: Rect,
+  { full: [first, last], track }: Zoomed,
+  ends: Pair,
+) =>
   ends.map((end, i) => {
     const share = first < last ? (end - first) / (last - first) : i
     return x + (width - handle) * (track.extra?.reverse ? 1 - share : share)
@@ -31,10 +35,18 @@ function place(scene: Scene, zoomed: Zoomed, handles?: Pair): () => void {
   const { label = 8, padding = 20 } = space ?? {}
   scene.below += height + label
   return () => {
-    const { below, foot, plot, texts, theme: { quiet } } = scene
+    const {
+      below,
+      foot,
+      plot,
+      texts,
+      theme: { quiet },
+    } = scene
     const [x, y, width, down] = plot
     const low =
-      foot === undefined ? scene.height - padding - below + label : y + down + foot + label
+      foot === undefined
+        ? scene.height - padding - below + label
+        : y + down + foot + label
     // A fixed margin can be too small for the brush, and the brush then stays on the card.
     const top = Math.max(Math.min(low, scene.height - height), 0)
     const rx = Math.min(bar?.radius ?? 0, height / 4)
@@ -42,7 +54,8 @@ function place(scene: Scene, zoomed: Zoomed, handles?: Pair): () => void {
     const ends = handlesOf(scene.zoom!.brush, axis, handles ?? axis.range)
     const [left, right] = [Math.min(...ends), Math.max(...ends)]
     const box = (x: number, width: number, rx: number, fill = quiet): Shape => [
-      'rect', { x, y: top, width, height, rx, fill },
+      'rect',
+      { x, y: top, width, height, rx, fill },
     ]
     texts.push(
       box(x, width, rx, fade(quiet, 0.08)),
@@ -54,26 +67,53 @@ function place(scene: Scene, zoomed: Zoomed, handles?: Pair): () => void {
 
 /** Moves the brush. A range that snaps takes the last name that each handle passed. */
 function move(explorer: Explorer.Explorer, handles: Pair, seconds = 0): void {
-  const { axes: [axis], goal, stage } = explorer
-  const isStepped = zoomingOf(stage.scene)!.options.snap && axis!.track.scale.isBand
+  const {
+    axes: [axis],
+    goal,
+    stage,
+  } = explorer
+  const isStepped =
+    zoomingOf(stage.scene)!.options.snap && axis!.track.scale.isBand
   const [low, high] = [Math.min(...handles), Math.max(...handles)]
   const ends: Pair = isStepped
     ? [Math.floor(low + 1e-9), Math.floor(high + 1e-9)]
     : Spans.fit(axis!, [low, high])
   // The handles stay below the finger, and the names change one by one.
-  Explorer.move(explorer, [ends, ...goal.slice(1)], seconds, isStepped ? handles : undefined)
+  Explorer.move(
+    explorer,
+    [ends, ...goal.slice(1)],
+    seconds,
+    isStepped ? handles : undefined,
+  )
 }
 
 /** The steps of each key. */
 const steps: Readonly<Record<string, number>> = {
-  ArrowDown: -1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, End: 1e9, Home: -1e9, PageDown: -10,
+  ArrowDown: -1,
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: 1,
+  End: 1e9,
+  Home: -1e9,
+  PageDown: -10,
   PageUp: 10,
 }
 
 /** Moves one handle with a key. The two handles never pass each other. */
-function slide(explorer: Explorer.Explorer, place: number, event: KeyboardEvent): void {
-  const { axes: [axis], goal: [range] } = explorer
-  const { full: [first, last], least, track: { scale } } = axis!
+function slide(
+  explorer: Explorer.Explorer,
+  place: number,
+  event: KeyboardEvent,
+): void {
+  const {
+    axes: [axis],
+    goal: [range],
+  } = explorer
+  const {
+    full: [first, last],
+    least,
+    track: { scale },
+  } = axis!
   const step = steps[event.key]
   if (!step) return
   event.preventDefault()
@@ -95,7 +135,9 @@ function slide(explorer: Explorer.Explorer, place: number, event: KeyboardEvent)
 }
 
 /** Makes the target for a pointer, and the two handles for the keys. */
-function build(explorer: Explorer.Explorer): readonly [track: HTMLElement, HTMLElement[]] {
+function build(
+  explorer: Explorer.Explorer,
+): readonly [track: HTMLElement, HTMLElement[]] {
   const track = explorer.layer.appendChild(document.createElement('div'))
   const grips = ['Start', 'End'].map((label, i) => {
     const grip = track.appendChild(document.createElement('div'))
@@ -109,14 +151,20 @@ function build(explorer: Explorer.Explorer): readonly [track: HTMLElement, HTMLE
 const hold: Explorer.Control = (explorer) => {
   const { stage } = explorer
   const [track, grips] = build(explorer)
-  let start: { readonly at: number; readonly handles: Pair; readonly place: number } | undefined
+  let start:
+    | { readonly at: number; readonly handles: Pair; readonly place: number }
+    | undefined
 
   const widthOf = () => stage.scene.zoom!.brush![2] - handle
   /** Returns the value of the axis below a pointer. */
   const valueOf = (event: PointerEvent) => {
-    const { full: [first, last], track: { extra } } = explorer.axes[0]!
+    const {
+      full: [first, last],
+      track: { extra },
+    } = explorer.axes[0]!
     const [x] = stage.scene.zoom!.brush!
-    const share = (Explorer.pointOf(explorer, event)[0] - x - handle / 2) / widthOf()
+    const share =
+      (Explorer.pointOf(explorer, event)[0] - x - handle / 2) / widthOf()
     return first + (last - first) * (extra?.reverse ? 1 - share : share)
   }
   const end = () => {
@@ -125,14 +173,21 @@ const hold: Explorer.Control = (explorer) => {
   }
   track.onpointerdown = (event) => {
     if (event.button || start) return
-    const { full: [first, last] } = explorer.axes[0]!
+    const {
+      full: [first, last],
+    } = explorer.axes[0]!
     const at = valueOf(event)
     let handles = explorer.handles ?? explorer.position[0]!
-    const [low, high] = handles.map((end) => Math.abs(end - at)) as [number, number]
+    const [low, high] = handles.map((end) => Math.abs(end - at)) as [
+      number,
+      number,
+    ]
     // Two handles in one place share the space around them.
     const near = high < low || (high === low && at > handles[1]) ? 1 : 0
     // A mouse needs less space than a finger.
-    const reach = ((event.pointerType === 'mouse' ? 10 : target / 2) * (last - first)) / widthOf()
+    const reach =
+      ((event.pointerType === 'mouse' ? 10 : target / 2) * (last - first)) /
+      widthOf()
     const place = Math.min(low, high) <= reach ? near : 2
     Explorer.hold(explorer)
     if (place > 1 && (at < Math.min(...handles) || at > Math.max(...handles))) {
@@ -151,10 +206,14 @@ const hold: Explorer.Control = (explorer) => {
     if (!event.buttons) return end()
     if (!start) return
     const { at, handles, place } = start
-    const { full: [first, last] } = explorer.axes[0]!
+    const {
+      full: [first, last],
+    } = explorer.axes[0]!
     const moved = place > 1 ? handles : [handles[place]!]
     const shift = Numbers.clamp(
-      valueOf(event) - at, first - Math.min(...moved), last - Math.max(...moved),
+      valueOf(event) - at,
+      first - Math.min(...moved),
+      last - Math.max(...moved),
     )
     const next = handles.map((end, i) => (place === 1 - i ? end : end + shift))
     move(explorer, next as [number, number])
@@ -165,9 +224,16 @@ const hold: Explorer.Control = (explorer) => {
 
 /** Puts the target and the handles over the picture of the brush. */
 function paint(
-  explorer: Explorer.Explorer, track: HTMLElement, grips: readonly HTMLElement[],
+  explorer: Explorer.Explorer,
+  track: HTMLElement,
+  grips: readonly HTMLElement[],
 ): void {
-  const { axes: [axis], handles, position: [range], stage: { scene } } = explorer
+  const {
+    axes: [axis],
+    handles,
+    position: [range],
+    stage: { scene },
+  } = explorer
   const box = scene.zoom?.brush
   track.hidden = !box || !axis
   if (!box || !axis) return
@@ -177,7 +243,10 @@ function paint(
   track.style.cssText =
     'position:absolute;pointer-events:auto;touch-action:none;cursor:grab;' +
     `left:${left}px;top:${top - above}px;width:${width}px;height:${target}px`
-  const { full: [first, last], track: { scale } } = axis
+  const {
+    full: [first, last],
+    track: { scale },
+  } = axis
   const ends = handles ?? range!
   for (const [i, x] of handlesOf([0, 0, width, height], axis, ends).entries()) {
     const grip = grips[i]!
@@ -185,9 +254,13 @@ function paint(
       'position:absolute;cursor:ew-resize;border-radius:5px;width:9px;height:32px;' +
       `left:${x + handle / 2 - 4.5}px;top:${target / 2 - 16}px`
     const end = ends[i]!
-    const [now, most] = scale.isBand ? [end, last] : [((end - first) / (last - first)) * 100, 100]
+    const [now, most] = scale.isBand
+      ? [end, last]
+      : [((end - first) / (last - first)) * 100, 100]
     Object.assign(grip, {
-      ariaValueMax: `${most}`, ariaValueMin: '0', ariaValueNow: `${Math.round(now)}`,
+      ariaValueMax: `${most}`,
+      ariaValueMin: '0',
+      ariaValueNow: `${Math.round(now)}`,
       ariaValueText: Spans.nameOf(axis, end),
     })
   }

@@ -30,7 +30,9 @@ export async function load(): Promise<void> {
 }
 
 function start(): Exports {
-  library ??= new WebAssembly.Module(process.getBuiltinModule('node:fs').readFileSync(file))
+  library ??= new WebAssembly.Module(
+    process.getBuiltinModule('node:fs').readFileSync(file),
+  )
   return new WebAssembly.Instance(library).exports as unknown as Exports
 }
 
@@ -41,7 +43,8 @@ let room = 1 << 20
 
 function call(chart: object, output: number, appearance = 0): string {
   const input = new TextEncoder().encode(JSON.stringify(chart))
-  const { blood_alloc, blood_free, memory, sanguine_draw } = (instance ??= start())
+  const { blood_alloc, blood_free, memory, sanguine_draw } = (instance ??=
+    start())
   const text = blood_alloc(input.length, 16)
   new Uint8Array(memory.buffer, text).set(input)
   const size = blood_alloc(4, 16)
@@ -49,7 +52,15 @@ function call(chart: object, output: number, appearance = 0): string {
     const out = blood_alloc(room, 16)
     let status: number
     try {
-      status = sanguine_draw(text, input.length, output, appearance, out, room, size)
+      status = sanguine_draw(
+        text,
+        input.length,
+        output,
+        appearance,
+        out,
+        room,
+        size,
+      )
     } catch (cause) {
       // A stop leaves the memory in an unknown state.
       instance = undefined
@@ -74,7 +85,8 @@ export type Appearance = keyof typeof appearances
 
 /** Draws a chart file as SVG. */
 export const render = (
-  chart: Chart, options: { readonly appearance?: Appearance } = {},
+  chart: Chart,
+  options: { readonly appearance?: Appearance } = {},
 ): string => call(chart, outputs.svg, appearances[options.appearance ?? 'auto'])
 
 export type Scene = {
@@ -90,10 +102,20 @@ export type Scene = {
 }
 
 /** Places the marks and the axes of a chart file. */
-export const scene = (chart: Chart): Scene => JSON.parse(call(chart, outputs.scene))
+export const scene = (chart: Chart): Scene =>
+  JSON.parse(call(chart, outputs.scene))
 
 /** A value: its series, text, value, row, x, y, the place of its shape, and its name. */
-type Reading = readonly [number, string, number, number, number, number, number, string?]
+type Reading = readonly [
+  number,
+  string,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string?,
+]
 
 /** What a reader can point at. */
 export type Tooltip = {
@@ -108,10 +130,15 @@ export type Tooltip = {
   }
   readonly shared: 0 | 1
   readonly stops: readonly (readonly [
-    x: number, y: number, title: string, total: string, readings: readonly Reading[],
+    x: number,
+    y: number,
+    title: string,
+    total: string,
+    readings: readonly Reading[],
   ])[]
   readonly veil: string
 }
 
 /** Returns what the tooltip of a chart file shows, or `null` for a chart without a value. */
-export const tooltip = (chart: Chart): Tooltip | null => JSON.parse(call(chart, outputs.tooltip))
+export const tooltip = (chart: Chart): Tooltip | null =>
+  JSON.parse(call(chart, outputs.tooltip))

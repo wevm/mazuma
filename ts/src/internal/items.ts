@@ -4,7 +4,16 @@ import * as Numbers from './numbers.js'
 import { runLate } from './scene.js'
 import * as Spots from './spots.js'
 import * as Track from './track.js'
-import type { ColorScale, Entry, Look, Paint, Row, Scene, Source, Symbol } from './types.js'
+import type {
+  ColorScale,
+  Entry,
+  Look,
+  Paint,
+  Row,
+  Scene,
+  Source,
+  Symbol,
+} from './types.js'
 
 export type Options = Spots.Lists & {
   /**
@@ -25,7 +34,8 @@ export type Options = Spots.Lists & {
 /** An item with its place on both axes. Its series is -1 when it has the color of the theme. */
 export type Item = Entry & { readonly spot: Spots.Spot }
 
-const nameOf = (channel: unknown) => (typeof channel === 'string' ? channel : undefined)
+const nameOf = (channel: unknown) =>
+  typeof channel === 'string' ? channel : undefined
 
 /** Returns the name of one field, or the one of its axis. */
 function fieldOf(options: Options, way: 'x' | 'y'): string {
@@ -42,35 +52,67 @@ const middleOf = ({ scale }: Track.Track, [from, to]: Spots.Pair): number =>
  * is the shape of a dot, and a cell has none.
  */
 export function read(scene: Scene, options: Options, dot?: Symbol) {
-  const { names, series: all, sources: { length: mark }, theme: { series: palette } } = scene
-  const { data = scene.data, fill, isUpright = !scene.isLevel, look, name: own, x, y } = options
+  const {
+    names,
+    series: all,
+    sources: { length: mark },
+    theme: { series: palette },
+  } = scene
+  const {
+    data = scene.data,
+    fill,
+    isUpright = !scene.isLevel,
+    look,
+    name: own,
+    x,
+    y,
+  } = options
   // A cell has the names of its fields on both axes.
-  const isField = (channel: unknown) => typeof channel === 'string' || Array.isArray(channel)
+  const isField = (channel: unknown) =>
+    typeof channel === 'string' || Array.isArray(channel)
   const preset = scene.isLevel ? 'y' : 'x'
   const named = dot
     ? preset
-    : (['x', 'y'] as const).filter((way) => way === preset || isField(options[way])).join('')
+    : (['x', 'y'] as const)
+        .filter((way) => way === preset || isField(options[way]))
+        .join('')
   const spots: (readonly [spot: Spots.Spot, step: number])[] = []
   const add = (own: readonly Spots.Spot[], step: number) => {
     for (const spot of own) spots.push([spot, step])
   }
-  const [, across, down, isFixed] = Spots.readLists(scene, options, add, named, !dot)
+  const [, across, down, isFixed] = Spots.readLists(
+    scene,
+    options,
+    add,
+    named,
+    !dot,
+  )
   const [base, values] = isUpright ? [across, down] : [down, across]
   const list = [isUpright ? y : x].flat()
   const color = typeof fill === 'object' ? fill : undefined
   const isSplit = typeof fill === 'string'
   const scale = typeof fill === 'function' ? fill(data) : undefined
   // Rows of its own keep a mark without a name apart from the others.
-  const owner = isSplit || (own !== undefined && !list[1]) || !options.data || `-${names.size}`
+  const owner =
+    isSplit ||
+    (own !== undefined && !list[1]) ||
+    !options.data ||
+    `-${names.size}`
   const fields = [fieldOf(options, 'x'), fieldOf(options, 'y')] as const
 
   const seriesOf = (row: Row, field: string | undefined) => {
     // A mark at a fixed place explains the data, so it has the color of the text.
     if (isFixed && !fill) return -1
-    const title = (list[1] ? (field ?? own) : (own ?? field)) ?? (dot ? 'dot' : 'cell')
+    const title =
+      (list[1] ? (field ?? own) : (own ?? field)) ?? (dot ? 'dot' : 'cell')
     const name = isSplit ? Numbers.text(row[fill]) : (scale?.field ?? title)
     const place = Track.place(names, `${isSplit || color}${name}${owner}`)
-    all[place] ??= { dot, fill: color ?? palette[place % palette.length]!, look, name }
+    all[place] ??= {
+      dot,
+      fill: color ?? palette[place % palette.length]!,
+      look,
+      name,
+    }
     all[place].scale ??= scale
     return place
   }
@@ -84,14 +126,28 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
     const value = Number.isFinite(cell) ? (cell as number) : NaN
     const place = [middleOf(across, x), middleOf(down, y)] as const
     return {
-      at: place[isUpright ? 0 : 1], field: field ?? '', fields, from: 0,
-      kind: dot ? 'dot' : 'cell', mark, place, row,
+      at: place[isUpright ? 0 : 1],
+      field: field ?? '',
+      fields,
+      from: 0,
+      kind: dot ? 'dot' : 'cell',
+      mark,
+      place,
+      row,
       series: scale && share === undefined ? -1 : seriesOf(row, field),
-      share, spot, to: value, value,
+      share,
+      spot,
+      to: value,
+      value,
     }
   })
-  if (!isFixed) runLate(scene, () => show(scene, [base, values, items], isUpright, data))
-  const writeLabels = options.label?.(scene, [base, values, items], dot ? 'top' : 'center')
+  if (!isFixed)
+    runLate(scene, () => show(scene, [base, values, items], isUpright, data))
+  const writeLabels = options.label?.(
+    scene,
+    [base, values, items],
+    dot ? 'top' : 'center',
+  )
   /** Returns the color of an item. `preset` is the one of an item without a series. */
   const paint = ({ series, share }: Item, preset: Paint) => {
     const own = all[series]?.fill ?? preset
@@ -105,12 +161,23 @@ export function read(scene: Scene, options: Options, dot?: Symbol) {
  * the other marks, so this step comes last.
  */
 function show(
-  scene: Scene, [base, values, items]: Source, isUpright: boolean, data: readonly Row[],
+  scene: Scene,
+  [base, values, items]: Source,
+  isUpright: boolean,
+  data: readonly Row[],
 ): void {
   const { sources } = scene
   const shown = items.filter(({ shape }) => shape)
   // Items without bars or lines decide the direction in which a reader moves.
   if (!sources[0]) Object.assign(scene, { isLevel: !isUpright })
   // The hidden items count for the decimals of a tooltip.
-  sources.push([base, values, shown, items.map(({ at }) => at), undefined, data, items])
+  sources.push([
+    base,
+    values,
+    shown,
+    items.map(({ at }) => at),
+    undefined,
+    data,
+    items,
+  ])
 }

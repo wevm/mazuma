@@ -11,11 +11,16 @@ import { make as makeRules } from './rules.js'
 /** Returns a part of an own theme, or all of it. */
 export function toTheme(random: Random): Json {
   if (isRare(random, 3)) return whole
-  const sections = Object.entries(whole as unknown as Json).filter(() => isRare(random, 3))
+  const sections = Object.entries(whole as unknown as Json).filter(() =>
+    isRare(random, 3),
+  )
   return Object.fromEntries(
     sections.map(([name, section]) => {
-      if (typeof section !== 'object' || isRare(random, 2)) return [name, section]
-      const keys = Object.entries(section as Json).filter(() => isRare(random, 2))
+      if (typeof section !== 'object' || isRare(random, 2))
+        return [name, section]
+      const keys = Object.entries(section as Json).filter(() =>
+        isRare(random, 2),
+      )
       return [name, Object.fromEntries(keys)]
     }),
   )
@@ -26,4 +31,7 @@ export const make: Generator = (random) => ({
   theme: toTheme(random),
 })
 
-export const part: Part = { cases: ['own-area', 'own-level', 'own-stacked', 'own-theme'], make }
+export const part: Part = {
+  cases: ['own-area', 'own-level', 'own-stacked', 'own-theme'],
+  make,
+}

@@ -5,7 +5,16 @@ import { fade, inset, veil } from './internal/paint.js'
 import { outerOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 import type {
-  Attributes, Dash, Entry, Look, Paint, Rect, Scene, Shape, Source, Texture,
+  Attributes,
+  Dash,
+  Entry,
+  Look,
+  Paint,
+  Rect,
+  Scene,
+  Shape,
+  Source,
+  Texture,
 } from './internal/types.js'
 
 export declare namespace look {
@@ -46,19 +55,31 @@ export function look(options: look.Options = {}): Look {
   const { dash, fillOpacity, opacity = 1, stroke, strokeWidth } = options
   /** Returns a dash. A look without one keeps `preset`. */
   const dashOf = (own: Dash | undefined, preset?: Dash) => {
-    const pair = dash === undefined ? preset : dash === true ? (own ?? [4, 3]) : dash
+    const pair =
+      dash === undefined ? preset : dash === true ? (own ?? [4, 3]) : dash
     return pair ? pair.map(Numbers.px).join(' ') : undefined
   }
 
-  const textureOf = (scene: Scene, own: number) => options.texture ?? patternOf(scene, own)
+  const textureOf = (scene: Scene, own: number) =>
+    options.texture ?? patternOf(scene, own)
   const self: Look = {
-    area: (scene, series, isStacked) => paintArea(scene, series, isStacked, self, options),
+    area: (scene, series, isStacked) =>
+      paintArea(scene, series, isStacked, self, options),
     bars: (scene, source) => drawBars(scene, source, self, options),
     body(scene, own, place) {
-      const { series, theme: { sizes } } = scene
+      const {
+        series,
+        theme: { sizes },
+      } = scene
       const { fill } = series[own]!
-      return textureOf(scene, own)?.(scene, fill, opacity * (fillOpacity ?? 1), place) ??
-        veil(fill, opacity * (fillOpacity ?? sizes?.bar?.opacity ?? 1))
+      return (
+        textureOf(scene, own)?.(
+          scene,
+          fill,
+          opacity * (fillOpacity ?? 1),
+          place,
+        ) ?? veil(fill, opacity * (fillOpacity ?? sizes?.bar?.opacity ?? 1))
+      )
     },
     dot: (scene, paint, diameter) => paintDot(scene, paint, diameter, options),
     edge({ series, theme: { sizes } }, own) {
@@ -76,13 +97,19 @@ export function look(options: look.Options = {}): Look {
     isOutlined: !!stroke || strokeWidth !== undefined,
     isSolid: dash === false,
     pale: (paint, strength) =>
-      veil(fillOpacity === undefined ? fade(paint, strength) : veil(paint, fillOpacity), opacity),
+      veil(
+        fillOpacity === undefined
+          ? fade(paint, strength)
+          : veil(paint, fillOpacity),
+        opacity,
+      ),
     line(scene, paint, points) {
       const { sizes } = scene.theme
       return {
         'stroke-width': strokeWidth ?? sizes?.line?.width ?? 2,
         'stroke-dasharray': dashOf(sizes?.rule?.dash),
-        stroke: (points && options.texture?.(scene, paint, opacity, points)) ??
+        stroke:
+          (points && options.texture?.(scene, paint, opacity, points)) ??
           veil(stroke ?? paint, opacity),
         fill: 'none',
         'stroke-linejoin': 'round',
@@ -107,13 +134,23 @@ export function look(options: look.Options = {}): Look {
 }
 
 /** Returns the pattern that the theme gives the color of a series. */
-function patternOf({ names, series, theme }: Scene, own: number): Texture | undefined {
+function patternOf(
+  { names, series, theme }: Scene,
+  own: number,
+): Texture | undefined {
   // The key of a color that the author fixed starts with the color, and it has no pattern.
   if ([...names.keys()][own]!.startsWith('#')) return undefined
-  return theme.sizes?.patterns?.[(series[own]!.hue ?? own) % theme.series.length]
+  return theme.sizes?.patterns?.[
+    (series[own]!.hue ?? own) % theme.series.length
+  ]
 }
 
-function paintSample(scene: Scene, series: number, box: Rect, look: Look): Shape {
+function paintSample(
+  scene: Scene,
+  series: number,
+  box: Rect,
+  look: Look,
+): Shape {
   const pen = look.edge(scene, series)
   const wide = pen && Math.min(pen['stroke-width'] as number, box[2] / 6)
   const [x, y, width, height] = inset(box, wide)
@@ -124,14 +161,22 @@ function paintSample(scene: Scene, series: number, box: Rect, look: Look): Shape
 }
 
 function paintArea(
-  scene: Scene, series: number, isStacked: boolean, look: Look, options: look.Options,
+  scene: Scene,
+  series: number,
+  isStacked: boolean,
+  look: Look,
+  options: look.Options,
 ): Attributes {
   const { stroke, texture } = options
-  const { theme: { background, sizes } } = scene
+  const {
+    theme: { background, sizes },
+  } = scene
   if (isStacked) {
     // A thin line in the color of the card separates the layers of a stack.
     const hasEdge = stroke || sizes?.bar?.edge
-    const line = hasEdge ? look.edge(scene, series) : { 'stroke-width': 1, stroke: background }
+    const line = hasEdge
+      ? look.edge(scene, series)
+      : { 'stroke-width': 1, stroke: background }
     return { ...line, fill: look.body(scene, series) }
   }
   if (texture) return { fill: look.body(scene, series) }
@@ -142,7 +187,10 @@ function paintArea(
 }
 
 function paintDot(
-  { theme: { background, sizes } }: Scene, paint: Paint, diameter: number, options: look.Options,
+  { theme: { background, sizes } }: Scene,
+  paint: Paint,
+  diameter: number,
+  options: look.Options,
 ): Attributes {
   const { fillOpacity, opacity = 1, stroke, strokeWidth = 1 } = options
   const { edge = 1, hollow } = sizes?.dot ?? {}
@@ -153,9 +201,11 @@ function paintDot(
     fill = background
     pen = { 'stroke-width': edge, stroke: own }
     // An edge in the color of the card separates points that touch.
-  } else if (diameter >= 5 && edge > 0) pen = { 'stroke-width': edge, stroke: background }
+  } else if (diameter >= 5 && edge > 0)
+    pen = { 'stroke-width': edge, stroke: background }
   if (fillOpacity !== undefined) fill = veil(paint, fillOpacity * opacity)
-  if (stroke) pen = { 'stroke-width': strokeWidth, stroke: veil(stroke, opacity) }
+  if (stroke)
+    pen = { 'stroke-width': strokeWidth, stroke: veil(stroke, opacity) }
   return { ...pen, fill }
 }
 
@@ -176,35 +226,54 @@ function fadeOut(scene: Scene, near: Paint, share: number): string {
 
 /** Returns the width of a bar, the gap beside it, and half of the gap between parts of a stack. */
 function divide(
-  { theme: { sizes } }: Scene, base: Track.Track, options: look.Options,
+  { theme: { sizes } }: Scene,
+  base: Track.Track,
+  options: look.Options,
 ): readonly [width: number, gap: number, apart: number] {
-  const { groupGap = 2, groupShare = 0.76, maxWidth = 56, share = 0.68, stackGap = 1.5 } =
-    sizes?.bar ?? {}
+  const {
+    groupGap = 2,
+    groupShare = 0.76,
+    maxWidth = 56,
+    share = 0.68,
+    stackGap = 1.5,
+  } = sizes?.bar ?? {}
   const count = Math.max(base.slots.size, 1)
-  const inner = Track.bandOf(base) * (options.width ?? (count > 1 ? groupShare : share))
+  const inner =
+    Track.bandOf(base) * (options.width ?? (count > 1 ? groupShare : share))
   let gap = options.gap ?? (inner / count > groupGap * 3 ? groupGap : 0)
   if (gap * (count - 1) >= inner) gap = 0
   const wide = (inner - gap * (count - 1)) / count
-  const width = options.size ?? (options.width === undefined ? Math.min(wide, maxWidth) : wide)
+  const width =
+    options.size ??
+    (options.width === undefined ? Math.min(wide, maxWidth) : wide)
   return [width, gap, options.gap === undefined ? stackGap : 0]
 }
 
-function drawBars(scene: Scene, source: Source, look: Look, options: look.Options): void {
+function drawBars(
+  scene: Scene,
+  source: Source,
+  look: Look,
+  options: look.Options,
+): void {
   const { isLevel, plot, shapes, theme } = scene
   const [base, values, entries] = source
   const [width, gap, apart] = divide(scene, base, options)
   const { minLength = 0, radius = theme.sizes?.bar?.radius ?? 0 } = options
   const start = -(width * base.slots.size + gap * (base.slots.size - 1)) / 2
   base.step = width + gap
-  const nearOf = (entry: Entry) => Track.px(base, entry.at) + start + entry.slot! * base.step!
-  const edge = (value: number) => Track.px(values, Numbers.clamp(value, values.lo, values.hi))
+  const nearOf = (entry: Entry) =>
+    Track.px(base, entry.at) + start + entry.slot! * base.step!
+  const edge = (value: number) =>
+    Track.px(values, Numbers.clamp(value, values.lo, values.hi))
   if (options.background)
     for (const entry of entries) {
       // The parts of a stack share one backdrop.
       if (entry.from && !entry.isRange) continue
       const [x, y, wide, high] = plot
       const near = nearOf(entry)
-      const box: Rect = isLevel ? [x, near, wide, width] : [near, y, width, high]
+      const box: Rect = isLevel
+        ? [x, near, wide, width]
+        : [near, y, width, high]
       const back = { ...entry, box }
       if (base.cut?.(back)) continue
       const [left, top, across, down] = back.box
@@ -226,19 +295,25 @@ function drawBars(scene: Scene, source: Source, look: Look, options: look.Option
       end = root + (isBack ? minLength : -minLength)
     }
     const [low, length] = [Math.min(root, end), Math.abs(end - root)]
-    entry.box = isLevel ? [low, nearOf(entry), length, width] : [nearOf(entry), low, width, length]
+    entry.box = isLevel
+      ? [low, nearOf(entry), length, width]
+      : [nearOf(entry), low, width, length]
     if (base.cut?.(entry) || length <= 0) continue
     const pen = look.edge(scene, entry.series)
     const box = inset(entry.box, pen?.['stroke-width'] as number | undefined)
     const round = Math.min(radius, entry.box[isLevel ? 3 : 2] / 2)
     const d = outline(box, roundsOf(entry, isOuter(entry)), round, !!isLevel)
-    entry.shape = shapes.push(['path', { d, ...pen, fill: look.body(scene, entry.series) }])
+    entry.shape = shapes.push([
+      'path',
+      { d, ...pen, fill: look.body(scene, entry.series) },
+    ])
   }
 }
 
 /** Returns the round ends of a bar. An inner part of a stack has none. */
 function roundsOf(
-  { from, isRange, to }: Entry, isOuter: boolean,
+  { from, isRange, to }: Entry,
+  isOuter: boolean,
 ): readonly [start: boolean, end: boolean] {
   if (isRange) return [true, true]
   return [isOuter && to < from, isOuter && to >= from]
@@ -246,13 +321,16 @@ function roundsOf(
 
 /** Writes a bar as a path. */
 function outline(
-  [x, y, wide, high]: Rect, [start, end]: readonly [boolean, boolean], radius: number,
+  [x, y, wide, high]: Rect,
+  [start, end]: readonly [boolean, boolean],
+  radius: number,
   isLevel: boolean,
 ): string {
   const room = isLevel ? wide : high
   const r = Math.min(radius, start && end ? room / 2 : room)
   const [right, low] = [x + wide, y + high]
-  const point = (command: string, ...at: number[]) => command + at.map(Numbers.px).join(' ')
+  const point = (command: string, ...at: number[]) =>
+    command + at.map(Numbers.px).join(' ')
   const corner = (r: number, x: number, y: number) =>
     r ? `${point('A', r, r)} 0 0 1 ${point('', x, y)}` : ''
   // An upright bar grows up, so its end is the top.
@@ -260,10 +338,15 @@ function outline(
     isLevel ? [start, end, end, start] : [end, end, start, start]
   ).map((isRound) => (isRound ? r : 0)) as [number, number, number, number]
   return [
-    point('M', x + topLeft, y), point('L', right - topRight, y),
-    corner(topRight, right, y + topRight), point('L', right, low - lowRight),
-    corner(lowRight, right - lowRight, low), point('L', x + lowLeft, low),
-    corner(lowLeft, x, low - lowLeft), point('L', x, y + topLeft),
-    corner(topLeft, x + topLeft, y), 'Z',
+    point('M', x + topLeft, y),
+    point('L', right - topRight, y),
+    corner(topRight, right, y + topRight),
+    point('L', right, low - lowRight),
+    corner(lowRight, right - lowRight, low),
+    point('L', x + lowLeft, low),
+    corner(lowLeft, x, low - lowLeft),
+    point('L', x, y + topLeft),
+    corner(topLeft, x + topLeft, y),
+    'Z',
   ].join('')
 }

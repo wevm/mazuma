@@ -19,12 +19,19 @@ const checkScale = (path: string, scale: Scale, step: unknown): Scale => {
     if (scale === time && (least < first || most > final))
       throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
     // An axis beside its data leaves the ends that the file fixes.
-    const [start = lo, end = hi] = track.domain?.map((own) => own ?? undefined) ?? []
+    const [start = lo, end = hi] =
+      track.domain?.map((own) => own ?? undefined) ?? []
     if (!(lo < hi) || start !== lo || end !== hi)
-      throw new Reader.FileError(`${path}.domain`, 'the data lies outside the domain')
+      throw new Reader.FileError(
+        `${path}.domain`,
+        'the data lies outside the domain',
+      )
     const width = typeof step === 'number' ? step : Infinity
     if (Math.floor(hi / width + 1e-9) - Math.ceil(lo / width - 1e-9) > 1000)
-      throw new Reader.FileError(`${path}.tick_step`, 'the step makes more than 1000 ticks')
+      throw new Reader.FileError(
+        `${path}.tick_step`,
+        'the step makes more than 1000 ticks',
+      )
   }
   const fit: Scale['fit'] = (track, scene) => {
     let failure: unknown
@@ -42,30 +49,49 @@ const checkScale = (path: string, scale: Scale, step: unknown): Scale => {
 }
 
 /** Refuses names beside the plot that need more height than the chart has. */
-const checkLegend = (legend: Legend): Legend => (scene) => {
-  const draw = legend(scene)
-  return draw && ((top) => {
-    const { height, outside: { least = 0 } = {}, plot } = scene
-    // A chart that is also too narrow names its width first.
-    if (least && plot[2] >= plotMin && least > height - top)
-      throw new Reader.FileError('height', 'the chart is too low for its legend')
-    draw(top)
-  })
-}
+const checkLegend =
+  (legend: Legend): Legend =>
+  (scene) => {
+    const draw = legend(scene)
+    return (
+      draw &&
+      ((top) => {
+        const { height, outside: { least = 0 } = {}, plot } = scene
+        // A chart that is also too narrow names its width first.
+        if (least && plot[2] >= plotMin && least > height - top)
+          throw new Reader.FileError(
+            'height',
+            'the chart is too low for its legend',
+          )
+        draw(top)
+      })
+    )
+  }
 
 /** Returns a chart of a file that throws a `FileError` for each limit of the core. */
 export function check(chart: Chart, file: object): Chart {
   type Own = { readonly tick_step?: unknown; readonly ticks?: unknown }
-  const { axes: options = {} } = file as { readonly axes?: Readonly<Record<string, Own>> }
+  const { axes: options = {} } = file as {
+    readonly axes?: Readonly<Record<string, Own>>
+  }
   const axes = Object.entries(chart.axes ?? {}).map(([name, own]) => {
     const axis = own as Axis
     if (!/^[xy]/.test(name) || !axis?.scale) return [name, own]
     const { tick_step: step, ticks } = options[name] ?? {}
     // A list takes the place of the step, and dates have none.
-    const hasStep = axis.scale !== time && !(ticks as readonly unknown[] | undefined)?.length
-    const scale = checkScale(`axes.${name}`, axis.scale, hasStep ? step : undefined)
+    const hasStep =
+      axis.scale !== time && !(ticks as readonly unknown[] | undefined)?.length
+    const scale = checkScale(
+      `axes.${name}`,
+      axis.scale,
+      hasStep ? step : undefined,
+    )
     return [name, { ...axis, scale }]
   })
   const { legend } = chart
-  return { ...chart, axes: Object.fromEntries(axes), legend: legend && checkLegend(legend) }
+  return {
+    ...chart,
+    axes: Object.fromEntries(axes),
+    legend: legend && checkLegend(legend),
+  }
 }

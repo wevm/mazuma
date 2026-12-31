@@ -10,11 +10,17 @@ export type Drawn = Omit<State, 'marks' | 'plot'> & {
 /** Returns the points that a line passes through. */
 export function pointsOf(path: Element): readonly (readonly number[])[] {
   const steps = path.getAttribute('d')?.match(/[MLC][^MLCZ]*/g) ?? []
-  return steps.map((step) => (step.match(/-?[\d.]+/g) ?? []).slice(-2).map(Number))
+  return steps.map((step) =>
+    (step.match(/-?[\d.]+/g) ?? []).slice(-2).map(Number),
+  )
 }
 
 /** Returns the recorded shapes in the plot that have no shape within `limit` pixels. */
-export function compare(drawn: Drawn, state: State, limit: number): readonly string[] {
+export function compare(
+  drawn: Drawn,
+  state: State,
+  limit: number,
+): readonly string[] {
   const { height, width, x, y } = state.plot
   const wanted = state.marks.flatMap(({ key, shapes }) =>
     shapes
@@ -27,13 +33,17 @@ export function compare(drawn: Drawn, state: State, limit: number): readonly str
   const missed = wanted.filter(
     ({ numbers }) =>
       !drawn.shapes.some((shape) =>
-        numbers.every((number, i) => Math.abs(number - (shape[i] ?? Number.NaN)) <= limit),
+        numbers.every(
+          (number, i) => Math.abs(number - (shape[i] ?? Number.NaN)) <= limit,
+        ),
       ),
   )
   const bars = wanted.filter(({ numbers }) => numbers.length > 2).length
   const extra = bars > 0 && bars !== drawn.shapes.length
   return [
-    ...missed.map(({ key, numbers, row }) => `${key} of row ${row} at ${numbers}`),
+    ...missed.map(
+      ({ key, numbers, row }) => `${key} of row ${row} at ${numbers}`,
+    ),
     ...(extra ? [`${drawn.shapes.length} bars for ${bars}`] : []),
   ]
 }

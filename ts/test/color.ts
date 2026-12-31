@@ -17,7 +17,9 @@ const map = (color: Rgb, run: (value: number, i: number) => number): Rgb => [
 ]
 
 const toLinear = (color: Rgb) =>
-  map(color, (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+  map(color, (value) =>
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+  )
 
 const fromLinear = (color: Rgb) =>
   map(color, (value) => {
@@ -35,7 +37,10 @@ const multiply = (matrix: Matrix, color: Rgb) =>
 
 /** Puts a color with an opacity on a solid color. */
 export const cover = (under: Rgb, over: Rgb, opacity: number) =>
-  map(under, (value, i) => value + ((over[i as 0 | 1 | 2] ?? 0) - value) * opacity)
+  map(
+    under,
+    (value, i) => value + ((over[i as 0 | 1 | 2] ?? 0) - value) * opacity,
+  )
 
 /** Returns the contrast of WCAG 2.2, from 1 to 21. */
 export function contrast(a: Rgb, b: Rgb): number {
@@ -72,7 +77,10 @@ const deficiencies: Readonly<Record<string, Matrix>> = {
 export const visions: Readonly<Record<string, (color: Rgb) => Rgb>> = {
   ...Object.fromEntries(
     Object.entries(deficiencies).map(([name, matrix]) => {
-      return [name, (color: Rgb) => fromLinear(multiply(matrix, toLinear(color)))]
+      return [
+        name,
+        (color: Rgb) => fromLinear(multiply(matrix, toLinear(color))),
+      ]
     }),
   ),
   usual: (color) => color,
@@ -91,7 +99,9 @@ function toLab(color: Rgb): Lab {
   const xyz = multiply(toXyz, toLinear(color))
   const [x, y, z] = map(xyz, (value, i) => {
     const share = value / white[i as 0 | 1 | 2]
-    return share > 216 / 24389 ? Math.cbrt(share) : (share * 24389) / 27 / 116 + 16 / 116
+    return share > 216 / 24389
+      ? Math.cbrt(share)
+      : (share * 24389) / 27 / 116 + 16 / 116
   })
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
 }
@@ -99,7 +109,8 @@ function toLab(color: Rgb): Lab {
 const radians = Math.PI / 180
 
 /** Returns how different two colors look, as their CIEDE2000 distance. */
-export const difference = (first: Rgb, second: Rgb) => distance(toLab(first), toLab(second))
+export const difference = (first: Rgb, second: Rgb) =>
+  distance(toLab(first), toLab(second))
 
 /** Returns the CIEDE2000 distance of two colors in CIELAB. See Sharma, Wu, and Dalal, 2005. */
 export function distance(first: Lab, second: Lab): number {
@@ -109,33 +120,50 @@ export function distance(first: Lab, second: Lab): number {
   const g = 0.5 * (1 - Math.sqrt(middle / (middle + 25 ** 7)))
   const [p1, p2] = [a1 * (1 + g), a2 * (1 + g)]
   const [c1, c2] = [Math.hypot(p1, b1), Math.hypot(p2, b2)]
-  const angle = (b: number, a: number) => (a || b ? (Math.atan2(b, a) / radians + 360) % 360 : 0)
+  const angle = (b: number, a: number) =>
+    a || b ? (Math.atan2(b, a) / radians + 360) % 360 : 0
   const [h1, h2] = [angle(b1, p1), angle(b2, p2)]
   const turn = c1 * c2 === 0 ? 0 : ((h2 - h1 + 540) % 360) - 180
   const dh = 2 * Math.sqrt(c1 * c2) * Math.sin((turn / 2) * radians)
   const sum = h1 + h2
-  const h = c1 * c2 === 0 ? sum : Math.abs(h1 - h2) <= 180 ? sum / 2 : (sum + 360) / 2
-  const wave = (factor: number, shift: number) => Math.cos((factor * h + shift) * radians)
-  const t = 1 - 0.17 * wave(1, -30) + 0.24 * wave(2, 0) + 0.32 * wave(3, 6) - 0.2 * wave(4, -63)
+  const h =
+    c1 * c2 === 0 ? sum : Math.abs(h1 - h2) <= 180 ? sum / 2 : (sum + 360) / 2
+  const wave = (factor: number, shift: number) =>
+    Math.cos((factor * h + shift) * radians)
+  const t =
+    1 -
+    0.17 * wave(1, -30) +
+    0.24 * wave(2, 0) +
+    0.32 * wave(3, 6) -
+    0.2 * wave(4, -63)
   const l = ((l1 + l2) / 2 - 50) ** 2
   const c = (c1 + c2) / 2
   const sl = 1 + (0.015 * l) / Math.sqrt(20 + l)
   const sc = 1 + 0.045 * c
   const sh = 1 + 0.015 * c * t
   const bend = Math.exp(-(((h - 275) / 25) ** 2)) * 30
-  const rt = -2 * Math.sqrt(c ** 7 / (c ** 7 + 25 ** 7)) * Math.sin(2 * bend * radians)
+  const rt =
+    -2 * Math.sqrt(c ** 7 / (c ** 7 + 25 ** 7)) * Math.sin(2 * bend * radians)
   const parts = [(l2 - l1) / sl, (c2 - c1) / sc, dh / sh] as const
-  return Math.sqrt(parts[0] ** 2 + parts[1] ** 2 + parts[2] ** 2 + rt * parts[1] * parts[2])
+  return Math.sqrt(
+    parts[0] ** 2 + parts[1] ** 2 + parts[2] ** 2 + rt * parts[1] * parts[2],
+  )
 }
 
 /** Returns the smallest difference between two colors of a list, in every way of seeing. */
 export function least(colors: readonly Rgb[]) {
-  let found = { first: 0, second: 0, value: Number.POSITIVE_INFINITY, vision: 'usual' }
+  let found = {
+    first: 0,
+    second: 0,
+    value: Number.POSITIVE_INFINITY,
+    vision: 'usual',
+  }
   for (const [vision, see] of Object.entries(visions)) {
     const seen = colors.map(see)
     for (const [i, first] of seen.entries())
       for (const [k, second] of seen.entries()) {
-        const value = i < k ? difference(first, second) : Number.POSITIVE_INFINITY
+        const value =
+          i < k ? difference(first, second) : Number.POSITIVE_INFINITY
         if (value < found.value) found = { first: i, second: k, value, vision }
       }
   }

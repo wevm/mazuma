@@ -35,13 +35,25 @@ export declare namespace image {
  * The letters are those of Inter. A character that Inter does not have, such as a Chinese one or an
  * emoji, becomes an empty box.
  */
-export function image(chart: Chart | string, options: image.Options = {}): Uint8Array<ArrayBuffer> {
+export function image(
+  chart: Chart | string,
+  options: image.Options = {},
+): Uint8Array<ArrayBuffer> {
   const { appearance = 'light', format = 'png', module, scale = 2 } = options
-  const numbers = [Number(format === 'webp'), appearance === 'dark' ? 2 : 1, scale]
+  const numbers = [
+    Number(format === 'webp'),
+    appearance === 'dark' ? 2 : 1,
+    scale,
+  ]
   const { bytes, isMistake } =
     typeof chart === 'string'
       ? Library.call('sanguine_image', chart, [...numbers, 0], module)
-      : Library.call('sanguine_paint', write(place(chart, chart.width ?? 640)), numbers, module)
+      : Library.call(
+          'sanguine_paint',
+          write(place(chart, chart.width ?? 640)),
+          numbers,
+          module,
+        )
   if (!isMistake) return bytes
   const { message, path } = JSON.parse(new TextDecoder().decode(bytes))
   throw new FileError(path, message)
@@ -51,8 +63,11 @@ export function image(chart: Chart | string, options: image.Options = {}): Uint8
 function write({ height, shapes, width }: Scene): string {
   // The library knows no group, and a group of this package has no attributes.
   const bare = ([name, attributes, content]: Shape): readonly Shape[] => {
-    const inside = typeof content === 'object' ? content.flatMap(bare) : content!
-    return name === 'g' ? (inside as readonly Shape[]) : [[name, attributes, inside]]
+    const inside =
+      typeof content === 'object' ? content.flatMap(bare) : content!
+    return name === 'g'
+      ? (inside as readonly Shape[])
+      : [[name, attributes, inside]]
   }
   return JSON.stringify({ height, shapes: shapes.flatMap(bare), width })
 }

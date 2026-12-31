@@ -1,8 +1,18 @@
 // Lines over names, dates, and numbers.
 
 import {
-  type Generator, isRare, type Part, sizeOf, toColor, toFrame, toNames, toNumber, toPlaces, toTimes,
-  toValueAxis, words,
+  type Generator,
+  isRare,
+  type Part,
+  sizeOf,
+  toColor,
+  toFrame,
+  toNames,
+  toNumber,
+  toPlaces,
+  toTimes,
+  toValueAxis,
+  words,
 } from '../values.js'
 
 export const make: Generator = (random) => {
@@ -14,9 +24,13 @@ export const make: Generator = (random) => {
   const names = toBase(random, count)
   const holes = random.pick([1000, 1000, 25, 3])
   const cell = () =>
-    isRare(random, holes) ? null : Number((toNumber(random, size, sign) + offset).toPrecision(15))
+    isRare(random, holes)
+      ? null
+      : Number((toNumber(random, size, sign) + offset).toPrecision(15))
   const isSplit = isRare(random, 4)
-  const fields = isSplit ? ['v'] : [...'vwutsr'].slice(0, random.pick([1, 1, 1, 2, 3, 6]))
+  const fields = isSplit
+    ? ['v']
+    : [...'vwutsr'].slice(0, random.pick([1, 1, 1, 2, 3, 6]))
   const kinds = words.slice(0, 1 + random.below(7))
   const data = names.flatMap((name) =>
     (isSplit ? kinds : ['']).map((kind) => ({
@@ -34,8 +48,12 @@ export const make: Generator = (random) => {
         { hidden: true },
         { grid: true },
         { ticks: 1 + random.below(8) },
-        ...(toBase === toTimes ? [{ format: '%b %d' }, { format: '%Y-%m' }] : []),
-        ...(toBase === toTimes || toBase === toNames ? [{ type: 'category' }] : []),
+        ...(toBase === toTimes
+          ? [{ format: '%b %d' }, { format: '%Y-%m' }]
+          : []),
+        ...(toBase === toTimes || toBase === toNames
+          ? [{ type: 'category' }]
+          : []),
       ]),
     }),
   }
@@ -46,13 +64,20 @@ export const make: Generator = (random) => {
     marks: [
       {
         type: 'line',
-        ...((isRare(random, 6) || names.some((name) => typeof name !== 'string')) && { along }),
+        ...((isRare(random, 6) ||
+          names.some((name) => typeof name !== 'string')) && { along }),
         [base!]: 'name',
         [along!]: fields.length === 1 ? fields[0] : fields,
         ...(isSplit && { fill: 'kind' }),
         ...(isRare(random, 8) && !isSplit && { fill: toColor(random) }),
         ...(isRare(random, 3) && {
-          curve: random.pick(['linear', 'monotone', 'step', 'step_after', 'step_before']),
+          curve: random.pick([
+            'linear',
+            'monotone',
+            'step',
+            'step_after',
+            'step_before',
+          ]),
         }),
         ...(isRare(random, 3) && { points: random.pick([true, false]) }),
       },

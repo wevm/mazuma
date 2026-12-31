@@ -2,7 +2,13 @@
 
 import type { Random } from '../../fuzz/random.js'
 import {
-  type Generator, isRare, type Json, type Part, sizeOf, toNumber, words,
+  type Generator,
+  isRare,
+  type Json,
+  type Part,
+  sizeOf,
+  toNumber,
+  words,
 } from '../values.js'
 import { toCircle, toLabel, toOptions, toRound } from './pies.js'
 
@@ -12,12 +18,18 @@ type Node = { children?: Node[]; [key: string]: unknown }
 function toTree(random: Random) {
   const size = sizeOf(random)
   const make = (i: number): Node => ({
-    name: isRare(random, 12) ? random.pick(['', null, 2026]) : `${random.pick(words)} ${i}`,
-    ...(!isRare(random, 12) && { value: isRare(random, 12) ? 0 : toNumber(random, size, 0) }),
+    name: isRare(random, 12)
+      ? random.pick(['', null, 2026])
+      : `${random.pick(words)} ${i}`,
+    ...(!isRare(random, 12) && {
+      value: isRare(random, 12) ? 0 : toNumber(random, size, 0),
+    }),
     ...(isRare(random, 3) && { kind: random.pick(words.slice(0, 5)) }),
   })
   const root = make(0)
-  const all: { readonly node: Node; readonly way: readonly number[] }[] = [{ node: root, way: [] }]
+  const all: { readonly node: Node; readonly way: readonly number[] }[] = [
+    { node: root, way: [] },
+  ]
   const count = random.pick([1, 2, 4, 8, 20, 60])
   for (let i = 1; i < count; i++) {
     // Most nodes lie near the root.
@@ -49,16 +61,29 @@ export const make: Generator = (random) => {
     ...(isRare(random, 4) && { header: random.pick([true, false]) }),
     ...(isRare(random, 4) && { sort: random.pick([true, false]) }),
     ...(isRare(random, 3) && { drill: true }),
-    ...(isRare(random, 3) && branches[0] && { root: random.pick(branches).way }),
+    ...(isRare(random, 3) &&
+      branches[0] && { root: random.pick(branches).way }),
     ...(isRare(random, 3) && {
-      label: random.pick([true, false, '{name}', '{name} {percent}', '{value}', { dx: 4, dy: 3 }]),
+      label: random.pick([
+        true,
+        false,
+        '{name}',
+        '{name} {percent}',
+        '{value}',
+        { dx: 4, dy: 3 },
+      ]),
     }),
   }
   return {
     ...toRound(random),
-    data: isRare(random, 3) ? [...(root.children ?? []), { name: 'x', value: 4 }] : root,
+    data: isRare(random, 3)
+      ? [...(root.children ?? []), { name: 'x', value: 4 }]
+      : root,
     marks: [mark],
   }
 }
 
-export const part: Part = { cases: ['sunburst', 'treemap', 'treemap-flat', 'treemap-open'], make }
+export const part: Part = {
+  cases: ['sunburst', 'treemap', 'treemap-flat', 'treemap-open'],
+  make,
+}

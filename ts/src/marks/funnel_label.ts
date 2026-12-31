@@ -23,9 +23,15 @@ export const funnelLabel =
     const linesOf = (part: Round.Part) =>
       Round.linesOf(scene, part, format(part.value), mark, text)
     return {
-      wide: parts.reduce((most, part) => Math.max(most, Round.widthOf(linesOf(part))), 0),
+      wide: parts.reduce(
+        (most, part) => Math.max(most, Round.widthOf(linesOf(part))),
+        0,
+      ),
       write({ height, item, lower, middle, upper, y: top }, room) {
-        const { disc, plot: [left, , across] } = scene
+        const {
+          disc,
+          plot: [left, , across],
+        } = scene
         const lines = linesOf(item)
         if (Round.heightOf(lines) > height + 6) return
         const y = top + height / 2
@@ -33,10 +39,18 @@ export const funnelLabel =
         const column = left + across - room
         if (column - edge > space)
           disc!.lines.push([
-            'line', { x1: edge + 6, y1: y, x2: column - 6, y2: y, ...Round.gridPen(scene) },
+            'line',
+            {
+              x1: edge + 6,
+              y1: y,
+              x2: column - 6,
+              y2: y,
+              ...Round.gridPen(scene),
+            },
           ])
         const short = lines.map((line) => ({
-          ...line, text: Text.fit(line.text, line.type, room + 0.5),
+          ...line,
+          text: Text.fit(line.text, line.type, room + 0.5),
         }))
         Round.writeLines(scene, short, column + dx, y + dy, undefined)
       },

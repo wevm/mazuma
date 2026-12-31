@@ -2,7 +2,14 @@
 
 import { note, number } from '@wevm/sanguine'
 import {
-  Bar, Chart, Rule, Tooltip, useActive, usePlot, useScale, useSeries,
+  Bar,
+  Chart,
+  Rule,
+  Tooltip,
+  useActive,
+  usePlot,
+  useScale,
+  useSeries,
 } from '@wevm/sanguine/react'
 import * as React from 'react'
 
@@ -24,7 +31,8 @@ function Marker() {
   const top = y?.px(active.item.value) ?? 0
   return (
     <output id="marker" style={{ left, position: 'absolute', top }}>
-      {active.title} {Math.round(Number(y?.invert(top)))} {x?.invert(left)} {Math.round(plot.width)}
+      {active.title} {Math.round(Number(y?.invert(top)))} {x?.invert(left)}{' '}
+      {Math.round(plot.width)}
     </output>
   )
 }
@@ -51,7 +59,10 @@ export function Revenue() {
         <Marker />
         <Names />
       </Chart>
-      <button onClick={() => setData([...data, { month: 'May', revenue: 61200 }])} type="button">
+      <button
+        onClick={() => setData([...data, { month: 'May', revenue: 61200 }])}
+        type="button"
+      >
         Add May
       </button>
       <button onClick={() => setCount(count + 1)} type="button">

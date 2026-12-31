@@ -14,12 +14,17 @@ declare module 'vite-plus/test' {
 }
 
 export default function setup(project: TestProject): void {
-  project.provide('isUpdate', project.config.snapshotOptions.updateSnapshot === 'all')
+  project.provide(
+    'isUpdate',
+    project.config.snapshotOptions.updateSnapshot === 'all',
+  )
   const files = [
-    Command.binary, path.join(Package.output, 'oracle.wasm'),
+    Command.binary,
+    path.join(Package.output, 'oracle.wasm'),
     path.join(Package.folder, 'src/image.wasm'),
   ]
   const absent = files.find((file) => !fs.existsSync(file))
-  if (absent) throw new Error(`${absent} is absent. Run \`bun run build:blood\` first.`)
+  if (absent)
+    throw new Error(`${absent} is absent. Run \`bun run build:blood\` first.`)
   if (!Package.isSource) Package.install()
 }

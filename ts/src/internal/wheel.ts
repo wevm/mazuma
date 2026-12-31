@@ -7,7 +7,8 @@ import type { Wheel } from './types.js'
 export type { Wheel }
 
 /** Returns whether the circle closes, so that the first name follows the last one. */
-export const isWhole = ({ end, start }: Wheel): boolean => Math.abs(end - start) >= Circle.full
+export const isWhole = ({ end, start }: Wheel): boolean =>
+  Math.abs(end - start) >= Circle.full
 
 /** Returns 1 for a circle against the clock, and -1 for one with the clock. */
 export const wayOf = ({ end, start }: Wheel): number => (end > start ? 1 : -1)
@@ -17,7 +18,8 @@ export function bandOf(wheel: Wheel, track: Track.Track): number {
   const { angle, bars, end, inner, outer, start } = wheel
   const isAngle = track === angle
   const length = isAngle ? Math.abs(end - start) : outer - inner
-  if (!track.scale.isBand) return (length * (track.band ?? 1)) / (track.hi - track.lo)
+  if (!track.scale.isBand)
+    return (length * (track.band ?? 1)) / (track.hi - track.lo)
   const count = Math.max(track.names.size, 1)
   // The last name of a line lies at the end of an open circle.
   const isTight = isAngle && !bars.has(track) && !isWhole(wheel)
@@ -25,19 +27,27 @@ export function bandOf(wheel: Wheel, track: Track.Track): number {
 }
 
 /** Returns the angle of a value, or its distance from the center. */
-export function placeOf(wheel: Wheel, track: Track.Track, value: number): number {
+export function placeOf(
+  wheel: Wheel,
+  track: Track.Track,
+  value: number,
+): number {
   const { angle, end, inner, outer, start } = wheel
   const isAngle = track === angle
   const isBack = !!track.extra?.reverse
   const [from, to] = isAngle ? [start, end] : [inner, outer]
   if (!track.scale.isBand) {
     const range = isBack ? ([to, from] as const) : ([from, to] as const)
-    return Track.px({ ...track, range }, Numbers.clamp(value, track.lo, track.hi))
+    return Track.px(
+      { ...track, range },
+      Numbers.clamp(value, track.lo, track.hi),
+    )
   }
   const band = bandOf(wheel, track)
   const way = wayOf(wheel)
   // The first name is the outermost ring. The names then read down beside their rings.
-  if (!isAngle) return isBack ? inner + (value + 0.5) * band : outer - (value + 0.5) * band
+  if (!isAngle)
+    return isBack ? inner + (value + 0.5) * band : outer - (value + 0.5) * band
   if (isWhole(wheel)) return start + (isBack ? -way : way) * value * band
   const at = (value + (wheel.bars.has(track) ? 0.5 : 0)) * band
   return isBack ? end - way * at : start + way * at

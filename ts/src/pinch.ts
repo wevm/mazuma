@@ -34,18 +34,32 @@ export const pinch: Explorer.Control = (explorer) => {
       explorer.stage.select?.(-1)
     }
     const factor = distance / start.distance
-    Explorer.move(explorer, Spans.scale(explorer.axes, start.goal, factor, start.middle, middle))
+    Explorer.move(
+      explorer,
+      Spans.scale(explorer.axes, start.goal, factor, start.middle, middle),
+    )
   }
   const touch = (event: TouchEvent) => {
-    const [a, b, c] = [...event.touches].map((touch) => Explorer.pointOf(explorer, touch))
+    const [a, b, c] = [...event.touches].map((touch) =>
+      Explorer.pointOf(explorer, touch),
+    )
     if (!a || !b || c) return end()
     const distance = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 1)
     follow(event, distance, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
   }
-  for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
+  for (const name of [
+    'touchstart',
+    'touchmove',
+    'touchend',
+    'touchcancel',
+  ] as const)
     Explorer.on(explorer, name, touch)
   for (const name of ['pointerdown', 'pointermove'] as const)
-    Explorer.on(explorer, name, (event) => start && event.stopImmediatePropagation())
+    Explorer.on(
+      explorer,
+      name,
+      (event) => start && event.stopImmediatePropagation(),
+    )
   // Fingers on a screen send touches as well.
   if (!('ongesturestart' in window) || 'ontouchstart' in window) return
   const squeeze = (event: Event) => {

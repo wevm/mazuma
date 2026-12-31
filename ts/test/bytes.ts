@@ -30,9 +30,15 @@ export function measure(code: string, external: readonly string[] = []): Bytes {
   const [output] = Object.values(metafile.outputs)
   const modules = Object.entries(output!.inputs)
     .filter(([, { bytesInOutput }]) => bytesInOutput > 0)
-    .map(([name]) => path.relative(path.join(library, 'dist'), path.resolve(name)))
+    .map(([name]) =>
+      path.relative(path.join(library, 'dist'), path.resolve(name)),
+    )
     .filter((name) => !name.startsWith('..'))
     .map((name) => name.replace('.js', ''))
   const { text } = outputFiles[0]!
-  return { code: text, gzip: zlib.gzipSync(text, { level: 9 }).length, modules: modules.sort() }
+  return {
+    code: text,
+    gzip: zlib.gzipSync(text, { level: 9 }).length,
+    modules: modules.sort(),
+  }
 }

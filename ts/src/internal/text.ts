@@ -31,7 +31,9 @@ export const semibold = /* @__PURE__ */ read(
 function advance(letter: string, letters: Letters): number {
   const code = letter.codePointAt(0)!
   if (code < 32) return 0
-  return (code < 0x1e00 ? code >= 0x1100 : code >= 0x2e80) ? 1050 : letters(code)
+  return (code < 0x1e00 ? code >= 0x1100 : code >= 0x2e80)
+    ? 1050
+    : letters(code)
 }
 
 /** Returns the width of a line in pixels. */
@@ -56,11 +58,19 @@ export function fit(line: string, type: Type, limit: number): string {
 }
 
 /** Returns a text with its tail. A long text loses its end, and the tail stays whole. */
-export const shorten = (line: string, tail: string, type: Type, limit: number): string =>
-  fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
+export const shorten = (
+  line: string,
+  tail: string,
+  type: Type,
+  limit: number,
+): string => fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
 
 /** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
-export function wrap(text: string, type: Type, limit: number): readonly string[] {
+export function wrap(
+  text: string,
+  type: Type,
+  limit: number,
+): readonly string[] {
   const lines: string[] = []
   let line = ''
   for (const [i, word] of text.split(' ').entries()) {
@@ -80,7 +90,17 @@ export const turn = (angle: number, x: number, y: number): string =>
 
 /** Adds a text to the picture. */
 export function write(
-  { texts }: Scene, text: string, x: number, y: number, type: Type, more: Attributes,
+  { texts }: Scene,
+  text: string,
+  x: number,
+  y: number,
+  type: Type,
+  more: Attributes,
 ): void {
-  texts.push(['text', { x, y, 'font-size': type[0], ...type[3], ...more }, text, type])
+  texts.push([
+    'text',
+    { x, y, 'font-size': type[0], ...type[3], ...more },
+    text,
+    type,
+  ])
 }

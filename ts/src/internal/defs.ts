@@ -13,14 +13,19 @@ export function hash(text: string): string {
  * Adds a paint server, such as `linearGradient`, and returns the value of a `fill` or a `stroke`
  * that uses it. Equal servers share one element, also between the charts of a page.
  */
-export function addServer(scene: Scene, [name, attributes, content]: Shape): string {
+export function addServer(
+  scene: Scene,
+  [name, attributes, content]: Shape,
+): string {
   const { shapes } = scene
   const id = `sg-${hash(JSON.stringify([name, attributes, content]))}`
   scene.writeServers = write
   const isKnown = shapes.some(
-    ([own, , inside]) => own === 'defs' && (inside![0] as Shape)[1]['id'] === id,
+    ([own, , inside]) =>
+      own === 'defs' && (inside![0] as Shape)[1]['id'] === id,
   )
-  if (!isKnown) shapes.push(['defs', {}, [[name, { id, ...attributes }, content!]]])
+  if (!isKnown)
+    shapes.push(['defs', {}, [[name, { id, ...attributes }, content!]]])
   return `url(#${id})`
 }
 
@@ -29,7 +34,9 @@ export function addServer(scene: Scene, [name, attributes, content]: Shape): str
  * its colors can differ between two appearances.
  */
 function write(
-  { shapes }: Scene, open: (shape: Shape) => string, body: string,
+  { shapes }: Scene,
+  open: (shape: Shape) => string,
+  body: string,
 ): readonly [servers: string, body: string] {
   // Two servers can differ on a page and have one text here.
   const servers = new Set<string>()

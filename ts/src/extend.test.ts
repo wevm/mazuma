@@ -54,7 +54,10 @@ test('a frame places marks without straight axes', () => {
       const [, , width, height] = scene.plot
       const middle = { cx: width / 2, cy: height / 2 }
       for (const [i, { sales }] of data.entries())
-        scene.shapes.push(['circle', { ...middle, r: sales * 10, fill: scene.theme.series[i]! }])
+        scene.shapes.push([
+          'circle',
+          { ...middle, r: sales * 10, fill: scene.theme.series[i]! },
+        ])
     }
   }
   const svg = render({ axes: { frame }, data, marks: [ring], width: 200 })
@@ -64,12 +67,18 @@ test('a frame places marks without straight axes', () => {
 })
 
 test.for([bar, line])('a label lies where a function puts it', (mark) => {
-  const inside: Label = (scene, [, , entries]) => () => {
-    for (const { box, value } of entries) {
-      const [x, y] = box!
-      scene.texts.push(['text', { x: x + 4, y: y + 12, 'font-size': 11 }, `${value}`])
+  const inside: Label =
+    (scene, [, , entries]) =>
+    () => {
+      for (const { box, value } of entries) {
+        const [x, y] = box!
+        scene.texts.push([
+          'text',
+          { x: x + 4, y: y + 12, 'font-size': 11 },
+          `${value}`,
+        ])
+      }
     }
-  }
   const marks = [mark({ label: inside, x: 'month', y: 'sales' })]
   const svg = render({ data, marks })
   const plain = render({ data, marks: [mark({ x: 'month', y: 'sales' })] })
@@ -86,9 +95,14 @@ test('a look draws the bars in another way', () => {
       for (const entry of entries as readonly Entry[]) {
         const share = (entry.at - base.lo) / (base.hi - base.lo)
         const x = base.range[0] + (base.range[1] - base.range[0]) * share
-        const y = low + (high - low) * ((entry.to - values.lo) / (values.hi - values.lo))
+        const y =
+          low +
+          (high - low) * ((entry.to - values.lo) / (values.hi - values.lo))
         entry.box = [x, y, 0, low - y]
-        entry.shape = scene.shapes.push(['circle', { cx: x, cy: y, r: 5, fill: scene.theme.label }])
+        entry.shape = scene.shapes.push([
+          'circle',
+          { cx: x, cy: y, r: 5, fill: scene.theme.label },
+        ])
       }
     },
   }

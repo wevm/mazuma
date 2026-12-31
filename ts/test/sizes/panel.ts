@@ -2,8 +2,17 @@ import { bundleOf, type Case } from '../sizes.js'
 
 /** The modules of a panel that shows every value at a position. */
 const modules = [
-  'cursors', 'internal/extent', 'internal/places', 'internal/pointer', 'internal/sizes',
-  'internal/spring', 'internal/stops', 'internal/surface', 'internal/trail', 'keys', 'panel',
+  'cursors',
+  'internal/extent',
+  'internal/places',
+  'internal/pointer',
+  'internal/sizes',
+  'internal/spring',
+  'internal/stops',
+  'internal/surface',
+  'internal/trail',
+  'keys',
+  'panel',
   'shared',
 ]
 
@@ -24,13 +33,19 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 11_770,
-    code: bundleOf({ imports: ['single'], parts }).replace('panel()', 'panel({ mode: single })'),
+    code: bundleOf({ imports: ['single'], parts }).replace(
+      'panel()',
+      'panel({ mode: single })',
+    ),
     modules: [...modules, 'internal/room', 'single'],
     name: 'bars with a panel for one mark at a time',
   },
   {
     budget: 12_340,
-    code: bundleOf({ imports: ['around'], parts }).replace('panel()', 'panel({ mode: around })'),
+    code: bundleOf({ imports: ['around'], parts }).replace(
+      'panel()',
+      'panel({ mode: around })',
+    ),
     modules: [...modules, 'around', 'internal/room'],
     name: 'bars with a panel for charts without straight axes',
   },
@@ -48,7 +63,10 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 5_960,
-    code: bundleOf({ parts: ['tooltip', 'keys', 'linked'] }).replace('linked()', "linked('sales')"),
+    code: bundleOf({ parts: ['tooltip', 'keys', 'linked'] }).replace(
+      'linked()',
+      "linked('sales')",
+    ),
     modules: ['keys', 'linked', 'tooltip'],
     name: 'linked bars with a tooltip and with keys',
   },

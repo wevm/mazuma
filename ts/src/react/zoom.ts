@@ -7,7 +7,8 @@ import { useChart } from './context.js'
  * The range is `undefined` for a chart without a part that zooms.
  */
 export function useZoom(): readonly [
-  visible: Visible | undefined, zoom: (range: Range | null) => void,
+  visible: Visible | undefined,
+  zoom: (range: Range | null) => void,
 ] {
   const { stage } = useChart()
   return [stage?.zoom?.(), (range) => stage?.zoom?.(range)]

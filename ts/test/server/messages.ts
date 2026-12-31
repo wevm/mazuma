@@ -9,12 +9,19 @@ export const small =
   '{"data":[{"month":"Jan","sales":4}],"marks":[{"type":"bar","x":"month","y":"sales"}]}'
 
 /** Encodes a text as the guide of the server describes it, and without the code of the server. */
-export const encode = (text: string) => `/${zlib.deflateSync(text).toString('base64url')}.svg`
+export const encode = (text: string) =>
+  `/${zlib.deflateSync(text).toString('base64url')}.svg`
 
 /** Returns a chart with an exact count of values. */
 export function count(values: number, options: object = {}): string {
-  const data = Array.from({ length: values }, (_, i) => ({ day: i, visits: (i * 7) % 101 }))
-  return JSON.stringify({ data, marks: [{ type: 'line', x: 'day', y: 'visits', ...options }] })
+  const data = Array.from({ length: values }, (_, i) => ({
+    day: i,
+    visits: (i * 7) % 101,
+  }))
+  return JSON.stringify({
+    data,
+    marks: [{ type: 'line', x: 'day', y: 'visits', ...options }],
+  })
 }
 
 /** Fills a text with spaces, which JSON ignores. */
@@ -28,6 +35,9 @@ export function describe(reply: Reply) {
 }
 
 /** Returns the place and the message of a refusal. */
-export function readProblem(reply: Reply): { readonly message: string; readonly path: string } {
+export function readProblem(reply: Reply): {
+  readonly message: string
+  readonly path: string
+} {
   return JSON.parse(reply.body.toString())
 }

@@ -7,7 +7,10 @@ import type { Scale, Track } from '../internal/types.js'
 
 /** Names dates. A name leaves out what the one before it already states. */
 function label(track: Track, times: readonly number[]): Track['labels'] {
-  return Dates.labels(times).map((name, i) => [track.format?.(times[i]!) ?? name, times[i]!])
+  return Dates.labels(times).map((name, i) => [
+    track.format?.(times[i]!) ?? name,
+    times[i]!,
+  ])
 }
 
 /**
@@ -17,10 +20,13 @@ function label(track: Track, times: readonly number[]): Track['labels'] {
 export const time: Scale = {
   fit(track, scene) {
     // Lines ask for the zero of numbers, and the zero of a time is a day in 1970.
-    const read = track.ends === ends ? dataOf : track.ends ?? dataOf
+    const read = track.ends === ends ? dataOf : (track.ends ?? dataOf)
     let [lo, hi] = read(scene, track)
     // An own range can set the domain, so it comes first.
-    const { domain, ticks = Numbers.clamp(Math.floor(scene.width / 100), 2, 8) } = track
+    const {
+      domain,
+      ticks = Numbers.clamp(Math.floor(scene.width / 100), 2, 8),
+    } = track
     if (lo > hi) [lo, hi] = [0, Dates.day]
     const band = (track.band = gapOf(positionsOf(scene, track)) ?? Dates.day)
     const hasBars = track.pad === 0 && !isMeasure(scene, track)

@@ -34,7 +34,7 @@ export const gradient =
   (scene, paint, opacity, place) => {
     const { plot, theme, tracks } = scene
     const colors = stops.map(([at, color, share = 1]): [number, Paint] => {
-      const own = color === 'background' ? theme.background : color ?? paint
+      const own = color === 'background' ? theme.background : (color ?? paint)
       return [at, veil(own, share * opacity)]
     })
     if (axis) {
@@ -52,7 +52,11 @@ export const gradient =
     // The legend shows the whole gradient, also one that spans the plot.
     const isWide = (axis || space === 'plot') && place !== 'sample'
     const points = typeof place === 'object' && place
-    const [x, y, width, height] = isWide ? plot : points ? frameOf(points) : [0, 0, 1, 1]
+    const [x, y, width, height] = isWide
+      ? plot
+      : points
+        ? frameOf(points)
+        : [0, 0, 1, 1]
     const turn = (angle * Math.PI) / 180
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     // The longer side of the direction reaches the edge, so 45 degrees end in the corner.
@@ -62,11 +66,15 @@ export const gradient =
     return addServer(scene, [
       'linearGradient',
       {
-        x1: middle - dx, y1: center - dy, x2: middle + dx, y2: center + dy,
+        x1: middle - dx,
+        y1: center - dy,
+        x2: middle + dx,
+        y2: center + dy,
         gradientUnits: isWide || points ? 'userSpaceOnUse' : undefined,
       },
       colors.map(([at, color]) => [
-        'stop', { offset: `${Math.round(at * 1e4) / 1e4}`, 'stop-color': color },
+        'stop',
+        { offset: `${Math.round(at * 1e4) / 1e4}`, 'stop-color': color },
       ]),
     ])
   }

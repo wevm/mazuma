@@ -1,11 +1,25 @@
 /** @module The values beside the marks, or other words. */
-import { add, beside, formatOf, type Side, type Spot, typeOf } from './internal/beside.js'
+import {
+  add,
+  beside,
+  formatOf,
+  type Side,
+  type Spot,
+  typeOf,
+} from './internal/beside.js'
 import { optionalOf } from './internal/extent.js'
 import * as Numbers from './internal/numbers.js'
 import { placesOf } from './internal/places.js'
 import { holds, outerOf } from './internal/scene.js'
 import * as Text from './internal/text.js'
-import type { Entry, Rect, Row, Scene, Shape, Source } from './internal/types.js'
+import type {
+  Entry,
+  Rect,
+  Row,
+  Scene,
+  Shape,
+  Source,
+} from './internal/types.js'
 
 /**
  * Reserves the space for the labels of a mark. It returns a function that writes them after every
@@ -13,7 +27,9 @@ import type { Entry, Rect, Row, Scene, Shape, Source } from './internal/types.js
  * place on a mark that is no bar and no line.
  */
 export type Label = (
-  scene: Scene, source: Source, preset?: 'center' | 'top',
+  scene: Scene,
+  source: Source,
+  preset?: 'center' | 'top',
 ) => (entries?: readonly Entry[]) => void
 
 /** What a label can say about one value. */
@@ -40,7 +56,11 @@ export type Place = {
   readonly isFixed: boolean
   /** Adds the words. `spot` is their usual place beside `box`. */
   readonly write: (
-    scene: Scene, text: string, spot: Spot, box: Rect, entry?: Entry,
+    scene: Scene,
+    text: string,
+    spot: Spot,
+    box: Rect,
+    entry?: Entry,
   ) => readonly Shape[]
 }
 
@@ -91,7 +111,9 @@ const growsOf = ([, { extra }]: Source, { from, isRange, to }: Entry) =>
 
 /** Returns the words of each value with a label. */
 function read(
-  scene: Scene, source: Source, { format: own, place, text: say }: label.Options,
+  scene: Scene,
+  source: Source,
+  { format: own, place, text: say }: label.Options,
 ): ReadonlyMap<Entry, string> {
   const [base, values, entries] = source
   // A label of the author stands on each part of a stack, and it shows the value of this part.
@@ -101,7 +123,10 @@ function read(
     isRange || isOwn || slot === undefined ? value : to,
   )
   const known = numbers.filter((value) => !Number.isNaN(value))
-  const places = known.reduce((most, value) => Math.max(most, placesOf(value)), 0)
+  const places = known.reduce(
+    (most, value) => Math.max(most, placesOf(value)),
+    0,
+  )
   const format = own ?? formatOf(values)
   return new Map(
     shown.map((entry, i) => {
@@ -109,9 +134,14 @@ function read(
       if (!say) return [entry, Number.isNaN(value) ? '' : format(value, places)]
       const { at, row, series } = entry
       const isPlaced = Number.isFinite(at)
-      const category = isPlaced ? (base.scale.name?.(base, at) ?? Numbers.text(at)) : ''
+      const category = isPlaced
+        ? (base.scale.name?.(base, at) ?? Numbers.text(at))
+        : ''
       const name = scene.series[series]?.name ?? ''
-      return [entry, say({ category, entry, format, name, places, row, scene, value })]
+      return [
+        entry,
+        say({ category, entry, format, name, places, row, scene, value }),
+      ]
     }),
   )
 }
@@ -134,7 +164,11 @@ function reserve(scene: Scene, source: Source, options: label.Options): void {
 
 /** Adds the words of one value. */
 function draw(
-  scene: Scene, source: Source, { place }: label.Options, entry: Entry, text: string,
+  scene: Scene,
+  source: Source,
+  { place }: label.Options,
+  entry: Entry,
+  text: string,
   preset?: 'center' | 'top',
 ): void {
   const { isLevel, theme } = scene
@@ -157,7 +191,9 @@ function draw(
   const side: Side = isBar && isLevel ? [way, 0] : [0, down]
   const spot = beside(box, side, type)
   const style = ink && spot.isInside ? { fill: ink } : undefined
-  const shapes = place?.write(scene, text, spot, box, entry) ?? [add(scene, text, spot, style)]
+  const shapes = place?.write(scene, text, spot, box, entry) ?? [
+    add(scene, text, spot, style),
+  ]
   const optional = optionalOf(scene)
   // A turned text stays where it is.
   for (const shape of shapes) {

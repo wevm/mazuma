@@ -68,7 +68,11 @@ export type Registration = {
   readonly needsFrame?: (own: Reader, found: readonly Found[]) => boolean
   readonly chart?: {
     readonly keys?: string
-    readonly read: (own: Reader, chart: Chart, context: Context) => Partial<Chart>
+    readonly read: (
+      own: Reader,
+      chart: Chart,
+      context: Context,
+    ) => Partial<Chart>
   }
   /** Reads a whole file in another way, such as one without straight axes. */
   readonly file?: {
@@ -76,7 +80,11 @@ export type Registration = {
     /** The keys of such a file, beside the ones of every chart. */
     readonly keys?: string
     /** Returns the marks. `finish` changes what the other keys of the file made. */
-    readonly read: (own: Reader, theme: Theme, scales: Readonly<Record<string, Scale>>) => {
+    readonly read: (
+      own: Reader,
+      theme: Theme,
+      scales: Readonly<Record<string, Scale>>,
+    ) => {
       readonly chart: Pick<Chart, 'axes' | 'data' | 'marks'>
       readonly finish: (chart: Chart) => Partial<Chart>
     }

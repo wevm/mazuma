@@ -14,9 +14,15 @@ type Point = Spans.Point
 
 /** Returns the selected area, and its ranges. An axis that does not zoom keeps its whole side. */
 function select(
-  explorer: Explorer.Explorer, from: Point, to: Point,
+  explorer: Explorer.Explorer,
+  from: Point,
+  to: Point,
 ): readonly [area: Rect, goal: readonly Pair[]] {
-  const { axes, goal, stage: { scene } } = explorer
+  const {
+    axes,
+    goal,
+    stage: { scene },
+  } = explorer
   const area = [...scene.plot] as [number, number, number, number]
   const ranges = axes.map((axis, i): Pair => {
     const { full, name, track } = axis
@@ -32,10 +38,16 @@ function select(
       const row = nearest(scene, track, straighten(track, value))
       return [px(track, row), Numbers.clamp(track.bend(row), ...full)] as const
     })
-    const [low, high] = ends.sort(([a], [b]) => a - b) as unknown as readonly [Pair, Pair]
+    const [low, high] = ends.sort(([a], [b]) => a - b) as unknown as readonly [
+      Pair,
+      Pair,
+    ]
     area[way] = low[0]
     area[way + 2] = high[0] - low[0]
-    const [least, most] = [low[1], high[1]].sort((a, b) => a - b) as [number, number]
+    const [least, most] = [low[1], high[1]].sort((a, b) => a - b) as [
+      number,
+      number,
+    ]
     // Bars need space beside their middle, and it is not a part of the range.
     const pad = snap ? 0 : Spans.padOf(axis)
     return Spans.fit(axis, [least + pad, most - pad])
@@ -46,11 +58,17 @@ function select(
 const drags =
   (isPan: boolean): Explorer.Control =>
   (explorer) => {
-    const { layer, stage: { root } } = explorer
+    const {
+      layer,
+      stage: { root },
+    } = explorer
     const box = layer.appendChild(document.createElement('div'))
-    box.style.cssText = 'position:absolute;box-sizing:border-box;border:0 solid;border-width:0 1px'
+    box.style.cssText =
+      'position:absolute;box-sizing:border-box;border:0 solid;border-width:0 1px'
     box.hidden = true
-    let start: { at: Point; goal: readonly Pair[]; isMoved?: boolean; isPan: boolean } | undefined
+    let start:
+      | { at: Point; goal: readonly Pair[]; isMoved?: boolean; isPan: boolean }
+      | undefined
     /** Ends the drag. A canceled one returns to its start. */
     const end = (isCanceled: boolean, to?: Point) => {
       const own = start
@@ -58,7 +76,8 @@ const drags =
       removeEventListener('keydown', escape, true)
       box.hidden = true
       if (!own?.isMoved) return
-      if (isCanceled) Explorer.move(explorer, own.goal, Explorer.timeOf(explorer))
+      if (isCanceled)
+        Explorer.move(explorer, own.goal, Explorer.timeOf(explorer))
       else if (to && !own.isPan) {
         const [[, , width, height], goal] = select(explorer, own.at, to)
         if (width >= slop && height >= slop)
@@ -71,7 +90,8 @@ const drags =
     Explorer.on(explorer, 'pointerdown', (event) => {
       isDragged = false
       // One finger reads the values and scrolls the page. Two fingers move the range.
-      if (event.button || event.pointerType === 'touch' || !explorer.axes[0]) return
+      if (event.button || event.pointerType === 'touch' || !explorer.axes[0])
+        return
       const at = Explorer.pointOf(explorer, event)
       start = { at, goal: explorer.goal, isPan: isPan !== event.shiftKey }
     })
@@ -90,14 +110,23 @@ const drags =
         explorer.stage.select?.(-1)
       }
       event.stopImmediatePropagation()
-      if (start.isPan) return Explorer.move(explorer, Spans.scale(explorer.axes, goal, 1, at, to))
+      if (start.isPan)
+        return Explorer.move(
+          explorer,
+          Spans.scale(explorer.axes, goal, 1, at, to),
+        )
       const [[left, top, width, height]] = select(explorer, at, to)
       box.hidden = false
       Object.assign(box.style, {
-        height: `${height}px`, left: `${left}px`, top: `${top}px`, width: `${width}px`,
+        height: `${height}px`,
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
       })
     })
-    Explorer.on(explorer, 'pointerup', (event) => end(false, Explorer.pointOf(explorer, event)))
+    Explorer.on(explorer, 'pointerup', (event) =>
+      end(false, Explorer.pointOf(explorer, event)),
+    )
     Explorer.on(explorer, 'pointercancel', () => end(true))
     Explorer.on(explorer, 'click', (event) => {
       if (isDragged) event.stopImmediatePropagation()

@@ -33,9 +33,12 @@ async function start(
     env: { ...process.env, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  const exited = new Promise<number | null>((resolve) => child.on('close', resolve))
+  const exited = new Promise<number | null>((resolve) =>
+    child.on('close', resolve),
+  )
   const kill = () => {
-    if (child.exitCode === null && child.pid) process.kill(-child.pid, 'SIGTERM')
+    if (child.exitCode === null && child.pid)
+      process.kill(-child.pid, 'SIGTERM')
   }
   // A failed test or an interrupt ends this process early, and no server may outlive it.
   const end = () => {
@@ -61,7 +64,10 @@ async function start(
     })
   child.on('error', found.reject)
   void exited.then(() => found.reject(new Error(`${name} stopped: ${output}`)))
-  const timer = setTimeout(() => found.reject(new Error(`${name} is silent: ${output}`)), 60_000)
+  const timer = setTimeout(
+    () => found.reject(new Error(`${name} is silent: ${output}`)),
+    60_000,
+  )
   try {
     return { address: await found.promise, name, stop }
   } catch (error) {
@@ -73,7 +79,8 @@ async function start(
 }
 
 /** Starts the command line. It has no charts of an application. */
-export const startNative = () => start('native', [Command.binary, 'serve', '--port', '0'])
+export const startNative = () =>
+  start('native', [Command.binary, 'serve', '--port', '0'])
 
 const apps = path.join(import.meta.dirname, 'apps')
 
@@ -86,17 +93,32 @@ function copy(name: string): void {
 /** Starts the real runtime of Cloudflare Workers on this computer. It deploys nothing. */
 export function startWorker(): Promise<Host> {
   copy('worker.ts')
-  const config = { compatibility_date: '2026-12-01', main: 'worker.ts', name: 'sanguine-test' }
-  fs.writeFileSync(path.join(folder, 'wrangler.json'), `${JSON.stringify(config)}\n`)
+  const config = {
+    compatibility_date: '2026-12-01',
+    main: 'worker.ts',
+    name: 'sanguine-test',
+  }
+  fs.writeFileSync(
+    path.join(folder, 'wrangler.json'),
+    `${JSON.stringify(config)}\n`,
+  )
   const wrangler = path.join(own, 'node_modules/.bin/wrangler')
-  const options = ['--ip', '127.0.0.1', '--port', '0', '--show-interactive-dev-session=false']
+  const options = [
+    '--ip',
+    '127.0.0.1',
+    '--port',
+    '0',
+    '--show-interactive-dev-session=false',
+  ]
   const env = { CI: '1', WRANGLER_SEND_METRICS: 'false' }
   return start('workerd', [wrangler, 'dev', ...options], env)
 }
 
 export function startNode(): Promise<Host> {
   // The oldest version of Node that the package accepts does not read TypeScript.
-  const code = stripTypeScriptTypes(fs.readFileSync(path.join(apps, 'node.ts'), 'utf8'))
+  const code = stripTypeScriptTypes(
+    fs.readFileSync(path.join(apps, 'node.ts'), 'utf8'),
+  )
   fs.mkdirSync(folder, { recursive: true })
   fs.writeFileSync(path.join(folder, 'node.mjs'), code)
   return start('node', ['node', 'node.mjs'])
@@ -115,9 +137,13 @@ export const startEach = (): Promise<readonly Host[]> =>
   startAll([startNative, startWorker, startNode, startBun])
 
 /** Starts several hosts at once. When one of them fails, none stays behind. */
-export async function startAll(starts: readonly (() => Promise<Host>)[]): Promise<readonly Host[]> {
+export async function startAll(
+  starts: readonly (() => Promise<Host>)[],
+): Promise<readonly Host[]> {
   const results = await Promise.allSettled(starts.map((start) => start()))
-  const hosts = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+  const hosts = results.flatMap((result) =>
+    result.status === 'fulfilled' ? [result.value] : [],
+  )
   const failed = results.find((result) => result.status === 'rejected')
   if (!failed) return hosts
   await stopAll(hosts)
@@ -125,4 +151,5 @@ export async function startAll(starts: readonly (() => Promise<Host>)[]): Promis
 }
 
 /** Stops the hosts, and returns their exit codes. */
-export const stopAll = (hosts: readonly Host[]) => Promise.all(hosts.map((host) => host.stop()))
+export const stopAll = (hosts: readonly Host[]) =>
+  Promise.all(hosts.map((host) => host.stop()))
