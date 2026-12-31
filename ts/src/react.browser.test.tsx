@@ -3,9 +3,12 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { expect, test } from 'vitest'
 import { commands } from 'vitest/browser'
 import * as Reader from '../../test/browser/reader.js'
-import { bar, keys, type Part, render, renderHtml, tooltip } from '../../test/typescript.js'
 import {
-  asMark, asPart, Bar, Chart, Shaped, Tooltip, useActive, useChart, useScale, useZoom,
+  bar, keys, type Part, render, renderHtml, shortcuts, tooltip, zoom,
+} from '../../test/typescript.js'
+import {
+  asMark, asPart, Bar, Cell, Chart, Dot, Explore, Keys, Shaped, Text, Tooltip, useActive, useChart,
+  useScale, useZoom,
 } from '../../test/typescript_react.js'
 
 const parts = [tooltip(), keys()]
@@ -113,6 +116,67 @@ test('a component on top moves the chart, and an own mark is a child', async () 
   await expect.poll(words).toBe('none undefined')
   Reader.find<HTMLElement>('button').click()
   await expect.poll(words).toBe('Jan true')
+})
+
+test('a reader moves the range of a component, and a new render keeps it', async () => {
+  const data = ['Jan', 'Feb', 'Mar', 'Apr'].map((month, i) => ({ month, sales: 4 + i }))
+  const heard: string[] = []
+  function Range() {
+    const [visible, move] = useZoom()
+    return (
+      <button onClick={() => move(['Feb', 'Mar'])} type="button">
+        {visible?.isZoomed ? visible.x!.map(Math.round).join('-') : 'all'}
+      </button>
+    )
+  }
+  function App() {
+    const [count, setCount] = React.useState(0)
+    return (
+      <>
+        <Chart axes={zoom()} data={data}>
+          <Bar x="month" y="sales" />
+          <Tooltip />
+          <Explore
+            controls={[shortcuts]}
+            onZoom={({ x }) => heard.push(`${count} ${x!.map(Math.round).join('-')}`)}
+          />
+          <Keys />
+          <Range />
+        </Chart>
+        <output onClick={() => setCount(count + 1)}>{count}</output>
+      </>
+    )
+  }
+  show(<App />)
+  const words = () => document.querySelector('button')?.textContent
+  await expect.poll(words).toBe('all')
+  Reader.find<HTMLElement>('output').click()
+  await expect.poll(() => Reader.find('output').textContent).toBe('1')
+  Reader.find<HTMLElement>('button').click()
+  await expect.poll(words).toBe('1-2')
+  await expect.poll(() => heard.at(-1)).toBe('1 1-2')
+  const names = () =>
+    [...document.querySelectorAll('main svg text')].map(({ textContent }) => textContent)
+  await expect.poll(names).not.toContain('Jan')
+  Reader.find<HTMLElement>('output').click()
+  await expect.poll(() => Reader.find('output').textContent).toBe('2')
+  await Reader.wait(50)
+  expect(names()).not.toContain('Jan')
+  expect(words()).toBe('1-2')
+})
+
+test('dots, cells, and words are children of a chart', async () => {
+  show(
+    <Chart data={make(4).data}>
+      <Cell x="month" />
+      <Dot x="month" y="sales" />
+      <Text text={{ value: 'Launch' }} x="month" y="sales" />
+    </Chart>,
+  )
+  await expect.poll(() => document.querySelectorAll('main circle').length).toBe(1)
+  // The card and the cell are rectangles.
+  expect(document.querySelectorAll('main rect')).toHaveLength(2)
+  expect(picture().textContent).toContain('Launch')
 })
 
 test('an element keeps its state while the app renders for each move of a pointer', async () => {
