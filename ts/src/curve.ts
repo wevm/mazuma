@@ -14,16 +14,15 @@ export type Curve = {
 }
 
 /** Writes a command with its points. */
-const write = (command: string, ...points: readonly Point[]) =>
-  command + points.map((point) => point.map(Numbers.px).join(' ')).join(' ')
+export const write = (command: string, ...points: readonly Point[]) =>
+  command + points.flat().map(Numbers.px).join(' ')
 
 /** Joins the points with straight lines. */
 export const straight: Curve = (points) =>
   points.map((point, i) => write(i ? 'L' : 'M', point)).join('')
 
 /** Two points at one position have no slope. */
-const ratio = (over: number, under: number) => (under === 0 ? 0 : over / under)
-const sign = (value: number) => (value < 0 ? -1 : 1)
+const ratio = (over: number, under: number) => under && over / under
 
 /**
  * Draws a smooth line that never passes a peak or a valley of the data. See Steffen, "A Simple
@@ -35,29 +34,33 @@ export const monotone: Curve = (points, isUpright) => {
   // A curve that runs down the plot is a level curve on its side.
   const turn = ([x, y]: Point): Point => (isUpright ? [y, x] : [x, y])
   const level = points.map(turn)
-  const last = level.length - 1
-  const slope = (i: number) => {
-    const [from, to] = [level[i]!, level[i + 1]!]
-    return ratio(to[1] - from[1], to[0] - from[0])
-  }
-  const slopes = level.map(([x], i) => {
-    if (!i || i === last) return 0
-    const [before, after] = [x - level[i - 1]![0], level[i + 1]![0] - x]
-    const [s0, s1] = [slope(i - 1), slope(i)]
-    const p = ratio(s0 * after + s1 * before, before + after)
-    return (sign(s0) + sign(s1)) * Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(p))
+  /** The way from the point before each one: its width and its slope. */
+  const ways = level.map(([x, y], i) => {
+    const [left, top] = level[i - 1] ?? [x, y]
+    return [x - left, ratio(y - top, x - left)] as const
   })
-  slopes[0] = (3 * slope(0) - slopes[1]!) / 2
-  slopes[last] = (3 * slope(last - 1) - slopes[last - 1]!) / 2
-  return level.reduce((path, to, i) => {
+  const slopes = ways.map(([wide, slope], i) => {
+    const [next, after] = ways[i + 1] ?? [0, 0]
+    const mean = ratio(slope * next + after * wide, wide + next)
+    const least = Math.min(Math.abs(slope), Math.abs(after), 0.5 * Math.abs(mean))
+    return (Math.sign(slope) + Math.sign(after)) * least
+  })
+  const last = slopes.length - 1
+  slopes[0] = (3 * ways[1]![1] - slopes[1]!) / 2
+  slopes[last] = (3 * ways[last]![1] - slopes[last - 1]!) / 2
+  return level.map(([x, y], i) => {
     if (!i) return write('M', points[0]!)
-    const from = level[i - 1]!
-    const third = (to[0] - from[0]) / 3
-    const a: Point = [from[0] + third, from[1] + third * slopes[i - 1]!]
-    const b: Point = [to[0] - third, to[1] - third * slopes[i]!]
-    return path + write('C', turn(a), turn(b), turn(to))
-  }, '')
+    const [left, top] = level[i - 1]!
+    const third = (x - left) / 3
+    const a = turn([left + third, top + third * slopes[i - 1]!])
+    const b = turn([x - third, y - third * slopes[i]!])
+    return write('C', a, b, points[i]!)
+  }).join('')
 }
+
+/** Returns the point at a share of the way between two others. */
+export const between = (from: Point, to: Point, share: number): Point =>
+  [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share]
 
 /** Draws steps. `share` is the place of each step between two points. */
 const stepAt = (share: number): Curve => {
@@ -65,8 +68,8 @@ const stepAt = (share: number): Curve => {
     points[0]!,
     ...points.slice(1).flatMap((to, i): readonly Point[] => {
       const from = points[i]!
-      const [x, y] = [0, 1].map((axis) => from[axis]! + (to[axis]! - from[axis]!) * share)
-      return isUpright ? [[from[0], y!], [to[0], y!]] : [[x!, from[1]], [x!, to[1]]]
+      const [x, y] = between(from, to, share)
+      return isUpright ? [[from[0], y], [to[0], y]] : [[x, from[1]], [x, to[1]]]
     }),
     points.at(-1)!,
   ]

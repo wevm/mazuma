@@ -1,0 +1,1 @@
+{"axes":{"y":{"domain":[0,10]}},"data":[{"name":"k0","v":1},{"name":"k1","v":2},{"name":"k2","v":3},{"name":"k3","v":4},{"name":"k4","v":null},{"name":"k5","v":50},{"name":"k6","v":60}],"marks":[{"type":"area","x":"name","y":"v","curve":"basis_open"}]}

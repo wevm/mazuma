@@ -37,8 +37,9 @@ export const area =
           run.map((entry) => Lines.pointOf(scene, source, entry, false)),
         )
         const inside = tops.map((run, i) => {
+          const top = draw(run)
           const back = draw([...lows[i]!].reverse(), turn(curve))
-          return run[1] ? `${draw(run)}${back.replace('M', 'L')}Z` : ''
+          return top && `${top}${back.replace('M', 'L')}Z`
         })
         const isWhole = [...tops, ...lows].flat().every((point) => Lines.holds(scene, point))
         const { fill } = all[series]!
