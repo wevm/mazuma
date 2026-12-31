@@ -1,0 +1,1 @@
+{"height":333,"coordinates":{"type":"polar","inner":0.3},"data":[{"name":"1991-04-23","kind":"a","w":0},{"name":"1991-07-23","w":0},{"name":"1991-10-22","w":0}],"marks":[{"type":"bar","x":"name","y":"w","fill":"kind","width":1}]}

@@ -22,14 +22,16 @@ function toStops(random: Random, toPlace: (share: number) => number): readonly u
   })
 }
 
+const spaces = ['mark', 'plot', 'data']
+
 /** Returns a gradient or a tile. `size` is the largest number of the data. */
-function toTexture(random: Random, size: number): Json {
+export function toTexture(random: Random, size: number, own = spaces): Json {
   if (isRare(random, 6)) {
     const path = random.pick(['M0 0H4V4H0Z', 'm1,1 l3.5-2', 'M0 4Q2 1 4 4T8 4'])
     const line = isRare(random, 2) && { line: random.pick([0, 1, 2.5]) }
     return { pattern: { path, ...line, ...(isRare(random, 2) && { size: random.pick([2, 9.5]) }) } }
   }
-  const space = random.pick(['mark', 'plot', 'data'])
+  const space = random.pick(own)
   if (space === 'data') {
     const toValue = (share: number) => Number(((share * 3 - 1.5) * size).toPrecision(12))
     return { gradient: { space, stops: toStops(random, toValue) } }

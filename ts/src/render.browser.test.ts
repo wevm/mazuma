@@ -11,7 +11,7 @@ test.for(Object.entries(parts))(
   `${runs} random charts of %s have the bytes of the core in this browser`,
   { timeout: 120_000 },
   async ([, { make }]) => {
-    await load()
+    await Promise.all([load(), load({ kind: 'round' })])
     for (let run = 0; run < runs; run++) {
       const chart = make(Random.create(run))
       expect(Oracle.compare(chart) ?? null, `run ${run}: ${JSON.stringify(chart)}`).toBeNull()

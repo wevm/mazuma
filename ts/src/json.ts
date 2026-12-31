@@ -12,9 +12,11 @@ import { linear } from './json/linear.js'
 import { log } from './json/log.js'
 import * as Marks from './json/marks.js'
 import { motion } from './json/motion.js'
+import { polar } from './json/polar.js'
 import { power } from './json/power.js'
 import * as Reader from './json/reader.js'
 import type { Context, Found, Registration } from './json/registry.js'
+import { round } from './json/round.js'
 import * as Rows from './json/rows.js'
 import { rule } from './json/rule.js'
 import { summary } from './json/summary.js'
@@ -38,7 +40,9 @@ const parts: readonly Registration[] = [
   line,
   linear,
   log,
+  polar,
   power,
+  round,
   rule,
   summary,
   text,
@@ -59,14 +63,33 @@ const most = 4096
  */
 export function fromJson(file: object | string): Chart {
   const own = open(typeof file === 'string' ? JSON.parse(file) : file)
-  const { marks } = own.value
+  const { data: table, marks } = own.value
   if (marks === undefined) throw new Reader.FileError('marks', 'a chart needs a list of marks')
   if (!Array.isArray(marks)) throw new Reader.FileError('marks', 'expected a list')
   if (!marks.length) throw new Reader.FileError('marks', 'a chart needs one mark or more')
   if (marks.length > 256) throw new Reader.FileError('marks', 'a chart holds 256 marks or fewer')
-  const data = Rows.open(own.value['data'] === undefined ? Rows.missing(marks) : own.value['data'])
-  const kinds = Object.assign({}, ...parts.map((part) => part.marks))
+  const theme = Theme.read(own)
+  const heading = {
+    height: Reader.number(own, 'height', least, most),
+    subtitle: Reader.text(own, 'subtitle'),
+    theme,
+    title: Reader.text(own, 'title'),
+    width: Reader.number(own, 'width', least, most),
+  }
+  // A part can extend what the parts before it added.
+  const extend = (chart: Chart, context: Context) =>
+    parts.reduce<Chart>(
+      (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }), chart,
+    )
   const scales = Object.assign({ category: band }, ...parts.map((part) => part.scales))
+  const other = parts.find(({ file }) => file?.claims(own))?.file
+  if (other) {
+    const { chart: marked, finish } = other.read(own, theme, scales)
+    const chart = extend({ ...heading, ...marked }, { found: [], isLevel: false, theme })
+    return { ...chart, ...finish(chart) }
+  }
+  const data = Rows.open(table === undefined ? Rows.missing(marks) : table)
+  const kinds = Object.assign({}, ...parts.map((part) => part.marks))
   const opened = Axes.open(own)
   const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
   const found = marks.map((mark, i) =>
@@ -83,17 +106,12 @@ export function fromJson(file: object | string): Chart {
     [...scaleOf].map(([name, scale]) => [name, Axes.read(opened.get(name), scale)]),
   )
   const isLevel = Marks.isLevel(found)
-  const theme = Theme.read(own)
   const context: Context = { found, isLevel, theme }
   const chart: Chart = {
+    ...heading,
     axes,
     data,
-    height: Reader.number(own, 'height', least, most),
     marks: inOrder(found, found.map((mark) => Rows.known(mark, mark.kind.read(mark, context)))),
-    subtitle: Reader.text(own, 'subtitle'),
-    theme,
-    title: Reader.text(own, 'title'),
-    width: Reader.number(own, 'width', least, most),
   }
   const margin = Axes.marginOf(own)
   const needsFrame =
@@ -102,10 +120,7 @@ export function fromJson(file: object | string): Chart {
     !found.some(({ kind }) => kind.isSeries) ||
     parts.some((part) => part.needsFrame?.(own, found))
   const framed = needsFrame ? Axes.withFrame(chart, axes, margin, isLevel) : chart
-  // A part can extend what the parts before it added.
-  return parts.reduce<Chart>(
-    (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }), framed,
-  )
+  return extend(framed, context)
 }
 
 /** Opens the file. An unknown key is an error. */

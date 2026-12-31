@@ -52,6 +52,15 @@ export type Registration = {
     readonly keys?: string
     readonly read: (own: Reader, chart: Chart, context: Context) => Partial<Chart>
   }
+  /** Reads a whole file in another way, such as one without straight axes. */
+  readonly file?: {
+    readonly claims: (own: Reader) => boolean
+    /** Returns the marks. `finish` changes what the other keys of the file made. */
+    readonly read: (own: Reader, theme: Theme, scales: Readonly<Record<string, Scale>>) => {
+      readonly chart: Pick<Chart, 'axes' | 'data' | 'marks'>
+      readonly finish: (chart: Chart) => Partial<Chart>
+    }
+  }
   readonly marks?: Readonly<Record<string, Kind>>
   /** The scales by the name of their type. A scale with options reads them from its axis. */
   readonly scales?: Readonly<Record<string, Scale | ((own: Reader) => Scale)>>
