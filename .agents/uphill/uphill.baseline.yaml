@@ -42,8 +42,8 @@ style:
     src/server/reply.test.ts: { baseline: fail }
     src/server/serve.fuzz.test.ts: { baseline: fail }
     src/server/serve.test.ts: { baseline: fail }
+    src/theme.test.ts: { baseline: fail }
     test/color.test.ts: { baseline: fail }
-    themes/themes.test.ts: { baseline: fail }
     vitest.config.ts: { baseline: fail }
   visibility:
     "*": { baseline: pass }
@@ -104,7 +104,6 @@ correctness:
     bindings/ts/src/internal/stage.ts: { baseline: 0 }
     bindings/ts/src/internal/sync.ts: { baseline: 0 }
     bindings/ts/src/internal/target.ts: { baseline: 0 }
-    bindings/ts/src/internal/theme_files.ts: { baseline: 0 }
     bindings/ts/src/internal/trace.ts: { baseline: 0 }
     bindings/ts/src/internal/tween.ts: { baseline: 0 }
     bindings/ts/src/internal/view.ts: { baseline: 0 }
@@ -116,7 +115,6 @@ correctness:
     bindings/ts/src/react/markup.ts: { baseline: 0 }
     bindings/ts/src/scale.ts: { baseline: 0 }
     scripts/generate_abi.ts: { baseline: 0 }
-    scripts/generate_themes.ts: { baseline: 0 }
     src/abi/draw.blood: { baseline: 0.5 }
     src/axis.blood: { baseline: 0.29 }
     src/chart.blood: { baseline: 0 }
@@ -128,7 +126,7 @@ correctness:
     src/curve.blood: { baseline: 0.33 }
     src/date.blood: { baseline: 1 }
     src/domain.blood: { baseline: 0.27 }
-    src/draw.blood: { baseline: 1.67 }
+    src/draw.blood: { baseline: 2 }
     src/drawing.blood: { baseline: 0.5 }
     src/error.blood: { baseline: 1 }
     src/label.blood: { baseline: 0.6 }
@@ -181,7 +179,6 @@ correctness:
     src/text.blood: { baseline: 1.8 }
     src/theme.blood: { baseline: 0.5 }
     src/theme_file.blood: { baseline: 0.71 }
-    src/themes/files.blood: { baseline: 0.5 }
     src/track.blood: { baseline: 0.25 }
     src/zoom.blood: { baseline: 0.63 }
   compound-assertions:
@@ -218,7 +215,6 @@ architecture:
     bindings/ts/src/internal/ways.ts: { baseline: skip }
     bindings/ts/src/internal/wheel.ts: { baseline: skip }
     bindings/ts/src/react/interactive.tsx: { baseline: skip }
-    scripts/generate_themes.ts: { baseline: skip }
   tangle:
     "*": { baseline: pass }
     ".agents/uphill/packs/blood/metrics/source.ts": { baseline: skip }
