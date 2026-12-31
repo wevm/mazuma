@@ -204,6 +204,7 @@ priv fn name_rim(
         let anchor: sanguine.scene.Anchor = if lean.x > 0.1 { .Start }
             else if lean.x < -0.1 { .End } else { .Middle }
         let text = sanguine.text.fit(ticks[i].label, style.face(), limit)
+        if text.is_empty() { continue }
         scene.base.texts.push(.{
             part: .AxisLabel, anchor, x: at.x,
             y: at.y + lean.y * style.line * 0.35 + style.size * 0.35, text, is_optional: true,
@@ -254,6 +255,7 @@ priv fn name_rings(
             else { .Middle }
         let room = if lean < 0.0 { at.x - 4.0 } else { scene.base.width - at.x - 4.0 }
         let text = sanguine.text.fit(tick.label, style.face(), std.f64.max(room, 1.0))
+        if text.is_empty() { continue }
         scene.base.texts.push(.{
             part: .AxisLabel, anchor, x: at.x, y: at.y + style.size * 0.35, text,
             is_optional: true,
@@ -291,6 +293,10 @@ priv fn place_rings(
     if !is_ring { look.group_gap = 0.0; look.max_width = 360.0 }
     let slots = sanguine.layout.divide_band(plan.tracks[base], line, bar, look)
     let span = plan.entry_spans[m]
+    let places: u64 = 0
+    for i in span.0..span.1 {
+        places = std.num.max(places, sanguine.number.places(plan.entries[i].value ?? 0.0))
+    }
     if bar.background {
         for i in span.0..span.1 {
             let entry = plan.entries[i]
@@ -325,7 +331,7 @@ priv fn place_rings(
         }
         if stock.words[m] is .Some(label) {
             let own = scene.base.texts.len()
-            label_bar(chart, stock, label, piece, is_ring, theme, mut scene)?
+            label_bar(chart, stock, label, piece, is_ring, places, theme, mut scene)?
             claim(mut scene, own, piece.fact)
         }
         scene.items.push(.Piece(piece))
@@ -361,11 +367,10 @@ priv fn lengthen(mut slice: Slice, value: f64, least: f64, is_ring: bool) {
 
 /// Labels a bar. Words on a ring follow its direction.
 priv fn label_bar(
-    chart: Chart, stock: Stock, label: Label, piece: Piece, is_ring: bool,
+    chart: Chart, stock: Stock, label: Label, piece: Piece, is_ring: bool, places: u64,
     theme: sanguine.theme.Theme, mut scene: Scene,
 ) fails { sanguine.Error } {
     let m = piece.fact.mark
-    let places = stock.plan.places[m].decimals
     let format = sanguine.layout.read_format(chart.base, stock.plan, m)?
     let text = format.label(piece.fact.value, places)
     if !label.text.is_empty() {
@@ -378,6 +383,7 @@ priv fn label_bar(
             chart.base, m, piece.fact.row, label.text, format, words,
         )?
     }
+    if text.is_empty() { return }
     let style = theme.type_of(.ValueLabel)
     let slice = piece.slice
     let behind = sanguine.scene.Behind.Series { index: piece.fact.series, shade: .None }

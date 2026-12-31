@@ -327,3 +327,24 @@ test "an empty tree has no name in its legend" {
     std.r#test.assert_eq("needles", sanguine.testing.count(svg, "<path"), 1)
     std.r#test.assert_eq("samples", sanguine.testing.count(svg, "<rect"), 1)
 }
+
+test "a label of polar bars has the digits of its own part, and an empty one has no element" {
+    let data = r#"[{"n":"a","k":"p","v":0.25},{"n":"a","k":"q","v":0.75},{"n":"","k":"p","v":1}]"#
+    for angle in ["x", "y"] {
+        for label in ["true", "\"{k}\""] {
+            let mark = "{\"type\":\"bar\",\"x\":\"n\",\"y\":\"v\",\"fill\":\"k\",\"label\":${label}}"
+            let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"${angle}\"}"
+            let rows = if label == "true" { data.clone() } else { data.replace("\"p\"", "\"\"") }
+            let file = "{${polar},\"data\":${rows},\"marks\":[${mark}]}"
+            let theme = sanguine.theme.Theme.preset()
+            let texts = arrange(sanguine.testing.round.read(file)?, theme)?.base.texts
+            if label == "true" {
+                assert std.text.join([text.text.clone() for text in texts], " ").contains("0.25")
+            }
+            for text in texts {
+                if text.part is .LegendLabel { continue }
+                assert !text.text.is_empty()
+            }
+        }
+    }
+}
