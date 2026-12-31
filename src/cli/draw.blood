@@ -56,10 +56,10 @@ pub struct Draw {
     pub theme: Option<str>
     /// Colors: auto follows the light or dark setting of the reader.
     pub appearance: Look = Look.Auto
-    /// Pixels of a PNG for each pixel of the chart, from 0.5 to 4.
+    /// Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4.
     pub scale: f64 = 2.0
-    /// File to write: an SVG, or a PNG when its name ends in .png. Without it, the SVG is the
-    /// output.
+    /// File to write. Its name decides the format: .png, .webp, or SVG for any other name. Without
+    /// a file, the SVG is the output.
     @incur.Commands(alias: "o") pub out: Option<str>
 }
 
@@ -80,11 +80,7 @@ priv fn draw(
     if options.file is .None && std.os.args().contains("--mcp") {
         return c.error("FILE_REQUIRED", "over MCP, draw needs a file")
     }
-    let format: Option<sanguine.image.Format> = .None
-    if options.out is .Some(out) {
-        if out.ends_with(".png") { format = .Some(.Png) }
-        if out.ends_with(".webp") { format = .Some(.Webp) }
-    }
+    let format = sanguine.image.Format.from_name(options.out ?? "")
     let picture = try { render(options, format)? } catch {
         sanguine.Error { path, message } => {
             let error = sanguine.Error { path, message }

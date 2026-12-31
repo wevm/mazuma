@@ -33,7 +33,7 @@ pub fn paint(
     for i in 0..drawing.shapes.len() {
         p.draw(drawing, drawing.shapes[i], i == 0)
         if p.raster.is_spent() {
-            fail sanguine.Error { path: "", message: "the picture takes too much time to draw" }
+            fail refuse("the picture takes too much time to draw")
         }
     }
     let Painter { canvas, .. } = move p

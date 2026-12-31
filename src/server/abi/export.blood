@@ -13,10 +13,10 @@ pub fn serve(
     let verb = std.text.from_utf8_slice(method) ?? ""
     let place = std.text.from_utf8_slice(address) ?? ""
     if step == sanguine.server.STEP_BODY {
-        return write_reply(sanguine.server.answer_body(input), mut out, mut length)
+        return write_reply(sanguine.server.answer_body(place, input), mut out, mut length)
     }
     if step == sanguine.server.STEP_CHART {
-        let reply = try { sanguine.server.answer_chart(verb, input, max_age_s)? } catch {
+        let reply = try { sanguine.server.answer_chart(verb, place, input, max_age_s)? } catch {
             sanguine.Error { path, message } => {
                 return write_mistake(message, path, mut out, mut length)
             }

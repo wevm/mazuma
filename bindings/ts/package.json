@@ -39,6 +39,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
+    "./image": "./src/image.ts",
+    "./image.wasm": "./src/internal/image.wasm",
     "./react": "./src/react/index.ts",
     "./round.wasm": "./src/internal/round.wasm",
     "./sanguine.wasm": "./src/internal/sanguine.wasm",

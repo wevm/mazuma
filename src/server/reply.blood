@@ -48,9 +48,9 @@ priv fn make_reply(
     Reply { status, headers, body }
 }
 
-priv fn make_image(cache: str, move svg: std.bytes.Bytes) -> Reply {
-    assert !svg.is_empty()
-    make_reply(200, "image/svg+xml", cache, "", svg)
+priv fn make_image(kind: Kind, cache: str, move image: std.bytes.Bytes) -> Reply {
+    assert !image.is_empty()
+    make_reply(200, kind.type_name(), cache, "", image)
 }
 
 /// Turns a refusal into a reply. No cache keeps it, because a new version can accept the request.

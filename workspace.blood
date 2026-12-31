@@ -1,8 +1,8 @@
 /// The headless core and its hosts.
 Workspace {
     members: [
-        "src", "src/abi", "src/cli", "src/image", "src/page", "src/round/abi", "src/server",
-        "src/server/abi", "test/blood",
+        "src", "src/abi", "src/cli", "src/image", "src/image/abi", "src/page",
+        "src/round/abi", "src/server", "src/server/abi", "test/blood",
     ]
     toolchain: "0.0.28"
     grants: [

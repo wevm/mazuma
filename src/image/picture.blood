@@ -8,13 +8,25 @@ pub enum Format { Png, Webp }
 pub struct Options {
     pub format: Format = Format.Png
     pub appearance: Appearance = Appearance.Light
-    /// The pixels of the picture for each pixel of the chart.
+    /// The pixels of the picture for each pixel of the chart. A screen of today needs two.
     pub scale: f64 = 2.0
+    /// The most pixels. A host with more readers than one sets a lower limit.
+    pub pixels_most: u64 = PIXELS_MOST
 }
 
 /// The scales that a picture can have.
 pub const SCALE_MIN: f64 = 0.5
 pub const SCALE_MAX: f64 = 4.0
+
+/// The most pixels of a picture. The memory for one of this size is about 1 GB.
+pub const PIXELS_MOST: u64 = 33_554_432
+
+/// Returns the format that the end of a file name or of an address stands for.
+pub fn Format.from_name(name: str) -> Option<Format> {
+    if name.ends_with(".png") { return .Some(.Png) }
+    if name.ends_with(".webp") { return .Some(.Webp) }
+    .None
+}
 
 /// Writes a drawing as a picture. The letters are always those of Inter, because a picture brings
 /// no font of its reader. A character outside the font becomes an empty box.
@@ -23,7 +35,12 @@ pub fn write(
 ) -> std.bytes.Bytes fails { sanguine.Error } {
     let scale = options.scale
     if !(scale >= SCALE_MIN && scale <= SCALE_MAX) {
-        fail sanguine.Error { path: "", message: "the scale of a picture is 0.5 to 4" }
+        fail refuse("the scale of a picture is 0.5 to 4")
+    }
+    let count = side_of(drawing.width, scale) * side_of(drawing.height, scale)
+    if count > options.pixels_most {
+        let sizes = "${count} pixels, and the most is ${options.pixels_most}"
+        fail refuse("the picture has ${sizes}, use a lower scale or size")
     }
     let canvas = paint(drawing, scale, options.appearance)?
     let out = match options.format {
@@ -32,4 +49,9 @@ pub fn write(
     }
     assert !out.is_empty()
     out
+}
+
+priv fn refuse(message: str) -> sanguine.Error {
+    assert !message.is_empty()
+    sanguine.Error { path: "", message: message.clone() }
 }

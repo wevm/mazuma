@@ -59,7 +59,9 @@ impl http.Handler for Drawer {
             .Answer(reply) => reply,
             .Body => {
                 let first = request.body.off.to_u64()
-                sanguine.server.answer_body(rx[first..first + request.body.len.to_u64()])
+                sanguine.server.answer_body(
+                    address_of(head, rx), rx[first..first + request.body.len.to_u64()],
+                )
             }
             .Chart(_) => { return }
         }

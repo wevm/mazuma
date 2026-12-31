@@ -1,0 +1,95 @@
+/// What an address asks for: a kind of image, and the look of a picture.
+namespace sanguine.server
+
+@derive(Copy)
+priv enum Kind { Svg, Picture(sanguine.image.Format) }
+
+@derive(Copy)
+priv struct Want {
+    kind: Kind
+    appearance: sanguine.image.Appearance = .Light
+    scale: f64 = 2.0
+    /// Whether the picture has the shape that chats and social networks show beside a link.
+    is_preview: bool = false
+}
+
+/// The kinds by the end of an address.
+priv const KINDS: [(str, Kind); 3] = [
+    ("svg", .Svg), ("png", .Picture(.Png)), ("webp", .Picture(.Webp)),
+]
+
+/// The size of a preview at a scale of one. Most readers of links ask for 1,200 by 630 pixels. See
+/// https://developers.facebook.com/docs/sharing/webmasters/images.
+priv const PREVIEW_WIDTH: f64 = 600.0
+priv const PREVIEW_HEIGHT: f64 = 315.0
+
+/// Reads the last part of a path, such as `sales.png` or `png`. It returns the name before the point,
+/// or an empty one for an address without a name.
+priv fn read_part(part: str) -> Option<(str, Kind)> {
+    for known in KINDS {
+        if part == known.0 { return .Some(("", known.1)) }
+        let end = ".${known.0}"
+        if part.ends_with(end) && part.len() > end.len() {
+            return .Some((part[0..part.len() - end.len()].clone(), known.1))
+        }
+    }
+    .None
+}
+
+/// Reads the options of a picture from a query. An SVG has none, and other keys change nothing.
+priv fn read_want(kind: Kind, query: str) -> Want fails { Refusal } {
+    let want = Want { kind }
+    if kind is .Svg { return want }
+    if read_key(query, "appearance")? is .Some(text) {
+        want.appearance = match text {
+            "light" => .Light,
+            "dark" => .Dark,
+            _ => { fail refuse(400, "appearance is light or dark") }
+        }
+    }
+    if read_key(query, "scale")? is .Some(text) {
+        want.scale = sanguine.number.parse(text) ?? 0.0
+        let least = sanguine.image.SCALE_MIN
+        if !(want.scale >= least && want.scale <= sanguine.image.SCALE_MAX) {
+            fail refuse(400, "scale is a number from 0.5 to 4")
+        }
+    }
+    want.is_preview = read_key(query, "preview")?.is_some()
+    want
+}
+
+/// Returns the value of a key, or `.None` when the query does not have it.
+priv fn read_key(query: str, key: str) -> Option<str> fails { Refusal } {
+    try { .Some(std.url.query_param(query, key)?) } catch {
+        std.NotFound {} => .None,
+        std.Malformed { .. } => { fail refuse(400, "the query is not percent-encoded text") }
+    }
+}
+
+/// Gives a chart without a size of its own the shape of a preview.
+pub fn Want.shape(want: Want, mut chart: sanguine.chart.Chart) {
+    if !want.is_preview || !chart.is_fluid || chart.height.is_some() { return }
+    chart.width = PREVIEW_WIDTH
+    chart.height = .Some(PREVIEW_HEIGHT)
+    assert chart.width > 0.0
+}
+
+/// Writes the shapes as the image that the address asks for.
+pub fn Want.write(
+    want: Want, drawing: sanguine.theme.Drawing,
+) -> std.bytes.Bytes fails { sanguine.Error } {
+    let .Picture(format) = want.kind else { return sanguine.svg.write(drawing, .Auto) }
+    sanguine.image.write(drawing, .{
+        format, appearance: want.appearance, scale: want.scale,
+        pixels_most: LIMIT_PIXELS.to_u64(),
+    })?
+}
+
+/// Returns the type of the image.
+pub fn Kind.type_name(kind: Kind) -> str {
+    match kind {
+        .Svg => "image/svg+xml",
+        .Picture(.Png) => "image/png",
+        .Picture(.Webp) => "image/webp",
+    }
+}

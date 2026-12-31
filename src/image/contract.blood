@@ -1,0 +1,5 @@
+/// The numbers of the picture library that cross to a binding. `scripts/generate_abi.ts` copies them.
+namespace sanguine.image
+
+pub const FORMAT_PNG: u32 = 0
+pub const FORMAT_WEBP: u32 = 1

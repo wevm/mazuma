@@ -68,8 +68,19 @@ export function create(options: create.Options = {}): Handler {
 
 export declare namespace address {
   type Options = Pick<create.Options, 'module'> & {
+    /** The colors of a PNG or a WebP. An SVG follows the setting of its reader. @default 'light' */
+    readonly appearance?: 'dark' | 'light' | undefined
     /** The address of the handler, such as `https://example.com/charts`. @default '' */
     readonly base?: string | URL | undefined
+    /** The kind of the image. Mail, chats, and social networks show PNG. @default 'svg' */
+    readonly format?: 'png' | 'svg' | 'webp' | undefined
+    /**
+     * Whether a PNG or a WebP has the 1,200 by 630 pixels that chats and social networks show beside
+     * a link. A chart with its own `width` or `height` keeps it. @default false
+     */
+    readonly isPreview?: boolean | undefined
+    /** Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4. @default 2 */
+    readonly scale?: number | undefined
   }
   type ErrorType = Server.pack.ErrorType
 }
@@ -79,9 +90,15 @@ export declare namespace address {
  * server refuses, or that does not fit in an address.
  */
 export function address(chart: Chart, options: address.Options = {}): string {
-  const { base = '', module } = options
+  const { appearance, base = '', format = 'svg', isPreview, module, scale } = options
   const payload = Server.pack({ chart: Custom.encode(chart), module })
-  return `${String(base).replace(/\/$/, '')}/${payload}.svg`
+  const query = [
+    appearance && `appearance=${appearance}`,
+    isPreview && 'preview',
+    scale !== undefined && `scale=${scale}`,
+  ].filter(Boolean)
+  const end = format === 'svg' || query.length === 0 ? '' : `?${query.join('&')}`
+  return `${String(base).replace(/\/$/, '')}/${payload}.${format}${end}`
 }
 
 /** Reads a body up to one byte past the limit. The server then refuses it. */

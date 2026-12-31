@@ -1,4 +1,4 @@
-// Reads the pictures that Playwright writes: 8 bits per channel, with or without opacity.
+// Reads PNG files: 8 bits per channel with or without opacity, and palettes.
 
 import * as assert from 'node:assert/strict'
 import * as zlib from 'node:zlib'
@@ -31,26 +31,28 @@ function restore(filter: number, row: Uint8Array, above: Uint8Array, size: numbe
   }
 }
 
-/** Joins the compressed parts of the file. */
-function readBody(file: Buffer): Buffer {
+/** Joins the parts of the file with one name. */
+function readParts(file: Buffer, name: string): Buffer {
   const parts: Buffer[] = []
   for (let at = 8; at < file.length; at += file.readUInt32BE(at) + 12)
-    if (file.toString('latin1', at + 4, at + 8) === 'IDAT')
+    if (file.toString('latin1', at + 4, at + 8) === name)
       parts.push(file.subarray(at + 8, at + 8 + file.readUInt32BE(at)))
-  return zlib.inflateSync(Buffer.concat(parts))
+  return Buffer.concat(parts)
 }
 
 export function read(bytes: Uint8Array): Image {
   const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const [width, height] = [file.readUInt32BE(16), file.readUInt32BE(20)]
-  const [depth, color, , , interlace] = file.subarray(24, 29)
-  assert.equal(depth, 8)
+  const [depth = 0, color = 0, , , interlace] = file.subarray(24, 29)
   assert.equal(interlace, 0)
-  assert.ok(color === 2 || color === 6, `The color type is ${color}.`)
-  const size = color === 6 ? 4 : 3
-  const body = readBody(file)
-  const line = width * size
+  const channels = { 2: 3, 3: 1, 6: 4 }[color]
+  assert.ok(channels, `The color type is ${color}.`)
+  if (color !== 3) assert.equal(depth, 8)
+  const size = Math.max((channels * depth) >> 3, 1)
+  const body = zlib.inflateSync(readParts(file, 'IDAT'))
+  const line = Math.ceil((width * channels * depth) / 8)
   assert.equal(body.length, (line + 1) * height)
+  const [palette, clear] = [readParts(file, 'PLTE'), readParts(file, 'tRNS')]
 
   const data = new Uint8Array(width * height * 4).fill(255)
   let above: Uint8Array = new Uint8Array(line)
@@ -58,8 +60,16 @@ export function read(bytes: Uint8Array): Image {
     const start = y * (line + 1)
     const row = body.subarray(start + 1, start + 1 + line)
     restore(body[start]!, row, above, size)
-    for (let x = 0; x < width; x++)
-      for (let i = 0; i < size; i++) data[(y * width + x) * 4 + i] = row[x * size + i]!
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4
+      if (color === 3) {
+        const bits = row[(x * depth) >> 3]! >> (8 - depth - ((x * depth) % 8))
+        const place = bits & ((1 << depth) - 1)
+        assert.ok(place * 3 < palette.length, `The palette has no color ${place}.`)
+        data.set(palette.subarray(place * 3, place * 3 + 3), at)
+        data[at + 3] = clear[place] ?? 255
+      } else for (let i = 0; i < size; i++) data[at + i] = row[x * size + i]!
+    }
     above = row
   }
   return { data, height, width }

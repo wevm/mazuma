@@ -14,7 +14,7 @@ const list = (folder: string) =>
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
 
-test('the package holds the compiled modules, three cores, and nothing else', () => {
+test('the package holds the compiled modules, four cores, and nothing else', () => {
   const sources = list(path.join(Package.root, 'bindings/ts/src'))
   const modules = sources.filter((file) => /^[^.]+\.tsx?$/.test(file))
   expect(modules).toContain('react/chart.tsx')
@@ -25,6 +25,7 @@ test('the package holds the compiled modules, three cores, and nothing else', ()
       'README.md',
       'package.json',
       ...[
+        'internal/image.wasm',
         'internal/round.wasm',
         'internal/sanguine.wasm',
         'internal/server.wasm',

@@ -101,7 +101,9 @@ export function comparePaint(a: Png.Image, b: Png.Image, paint: Paint): number {
         const color = from.data.subarray(at, at + 3)
         if (color.every((value) => value > 250)) continue
         painted += 1
-        if (!isNear(color, to, x, y, paint)) missed += 1
+        // Most pixels are equal, and the search around the others takes long.
+        const isEqual = color.every((value, i) => value === to.data[at + i])
+        if (!isEqual && !isNear(color, to, x, y, paint)) missed += 1
       }
   return painted === 0 ? 1 : missed / painted
 }

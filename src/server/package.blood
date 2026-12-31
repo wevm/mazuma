@@ -4,5 +4,6 @@ Package {
     caps: []
     deps: [
         Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
+        Dep { name: "sanguine.image", source: .Path { path: "../image" }, caps: [] }
     ]
 }

@@ -7,11 +7,12 @@ import * as path from 'node:path'
 const root = path.join(import.meta.dir, '../../..')
 const folder = path.join(import.meta.dir, '../src/internal')
 
-// A browser downloads the first two, and each of them only for a chart that needs it. The rules of
-// the server are only in the last one.
+// A browser downloads the first two, and each of them only for a chart that needs it. It downloads
+// the third one for a picture alone. The rules of the server are only in the last one.
 const libraries = [
   { file: 'sanguine.wasm', name: 'sanguine.abi' },
   { file: 'round.wasm', name: 'sanguine.round.abi' },
+  { file: 'image.wasm', name: 'sanguine.image.abi' },
   { file: 'server.wasm', name: 'sanguine.server.abi' },
 ]
 
