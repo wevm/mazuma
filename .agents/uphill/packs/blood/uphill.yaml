@@ -38,8 +38,8 @@ style:
       full stop or a colon.
   blood-indentation:
     description: Indent Blood with 4 spaces.
-  file-names:
-    description: Name files in `snake_case`.
+  blood-file-names:
+    description: Name Blood files in `snake_case`.
   # A bare item parses as public. A forgotten `priv` widens the interface.
   visibility:
     description: Write `pub` or `priv` on every item. Leave nothing bare.

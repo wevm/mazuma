@@ -133,7 +133,7 @@ for (const { code, comments, file, functions, items, text } of sources) {
       .map((comment) => `line ${comment.line}: ${comment.text.slice(0, 50)}`),
   )
   const name = path.basename(file)
-  check('file-names', file, /^[a-z][a-z0-9_]*\.blood$/.test(name) ? [] : [name])
+  check('blood-file-names', file, /^[a-z][a-z0-9_]*\.blood$/.test(name) ? [] : [name])
   check(
     'visibility',
     file,

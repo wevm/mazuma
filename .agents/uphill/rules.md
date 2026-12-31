@@ -9,7 +9,7 @@ Uphill writes these rules from each metric's `description`. Write code that meet
 - Keep each line to 100 columns or fewer.
 - Write each comment as a sentence that starts with a capital letter and ends with a full stop or a colon.
 - Indent Blood with 4 spaces.
-- Name files in `snake_case`.
+- Name Blood files in `snake_case`.
 - Write `pub` or `priv` on every item. Leave nothing bare.
 - Leave no trailing whitespace, blank lines at the end, or conflict markers in a tracked text file (`git diff --check`).
 - Start each GitHub workflow with `name` and `on`, then list its other top-level keys in alphabetical order.

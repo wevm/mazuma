@@ -5,6 +5,9 @@ style:
   # The rule asks for 4 spaces in every language, and TypeScript here uses 2. The local pack
   # checks Blood as `blood-indentation`.
   indentation: false
+  # The rule asks for `snake_case` in every language, and a module in TypeScript has the name of its
+  # namespace. The local pack checks Blood as `blood-file-names`.
+  file-names: false
   # Closures shift their numbers with each edit. The baseline file records no lengths.
   function-lines: { varies: true }
 

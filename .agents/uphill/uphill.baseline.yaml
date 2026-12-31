@@ -60,70 +60,8 @@ style:
     "*": { baseline: pass }
   blood-indentation:
     "*": { baseline: pass }
-  file-names:
+  blood-file-names:
     "*": { baseline: pass }
-    ts/src/around.browser.test.ts: { baseline: fail }
-    ts/src/brush.browser.test.ts: { baseline: fail }
-    ts/src/crosshair.browser.test.tsx: { baseline: fail }
-    ts/src/events.browser.test.ts: { baseline: fail }
-    ts/src/explore.browser.test.ts: { baseline: fail }
-    ts/src/extend.browser.test.ts: { baseline: fail }
-    ts/src/extend.test.ts: { baseline: fail }
-    ts/src/handler.test.ts: { baseline: fail }
-    ts/src/hydrate.browser.test.ts: { baseline: fail }
-    ts/src/image.browser.test.ts: { baseline: fail }
-    ts/src/image.test.ts: { baseline: fail }
-    ts/src/internal/values.test.ts: { baseline: fail }
-    ts/src/json.test.ts: { baseline: fail }
-    ts/src/json/labels.test.ts: { baseline: fail }
-    ts/src/json/paints.test.ts: { baseline: fail }
-    ts/src/json/round.test.ts: { baseline: fail }
-    ts/src/label.test.ts: { baseline: fail }
-    ts/src/leave.browser.test.ts: { baseline: fail }
-    ts/src/linked.browser.test.ts: { baseline: fail }
-    ts/src/marks/cell.browser.test.ts: { baseline: fail }
-    ts/src/marks/cell.test.ts: { baseline: fail }
-    ts/src/marks/dot.browser.test.ts: { baseline: fail }
-    ts/src/marks/dot.test.ts: { baseline: fail }
-    ts/src/marks/round.browser.test.ts: { baseline: fail }
-    ts/src/marks/round.test.ts: { baseline: fail }
-    ts/src/motion.browser.test.ts: { baseline: fail }
-    ts/src/motion.recharts.browser.test.ts: { baseline: fail }
-    ts/src/mount.browser.test.ts: { baseline: fail }
-    ts/src/names.browser.test.ts: { baseline: fail }
-    ts/src/panel.browser.test.ts: { baseline: fail }
-    ts/src/panel.look.test.ts: { baseline: fail }
-    ts/src/panel.recharts.browser.test.ts: { baseline: fail }
-    ts/src/panel.test.ts: { baseline: fail }
-    ts/src/react.browser.test.tsx: { baseline: fail }
-    ts/src/react.test.tsx: { baseline: fail }
-    ts/src/react/picture.browser.ts: { baseline: fail }
-    ts/src/recharts.paint.test.ts: { baseline: fail }
-    ts/src/recharts.test.ts: { baseline: fail }
-    ts/src/render.browser.test.ts: { baseline: fail }
-    ts/src/render.fuzz.test.ts: { baseline: fail }
-    ts/src/round.browser.test.ts: { baseline: fail }
-    ts/src/scale_of.test.ts: { baseline: fail }
-    ts/src/scales/log.test.ts: { baseline: fail }
-    ts/src/server.test.ts: { baseline: fail }
-    ts/src/styled.test.ts: { baseline: fail }
-    ts/src/tooltip.browser.test.ts: { baseline: fail }
-    ts/src/turn.browser.test.ts: { baseline: fail }
-    ts/test/blood/cli/draw.fuzz.test.ts: { baseline: fail }
-    ts/test/blood/cli/draw.test.ts: { baseline: fail }
-    ts/test/blood/cli/serve.test.ts: { baseline: fail }
-    ts/test/blood/image/picture.test.ts: { baseline: fail }
-    ts/test/blood/layout.test.ts: { baseline: fail }
-    ts/test/blood/reader.test.ts: { baseline: fail }
-    ts/test/blood/round/layout.test.ts: { baseline: fail }
-    ts/test/blood/server/picture.test.ts: { baseline: fail }
-    ts/test/blood/server/reply.test.ts: { baseline: fail }
-    ts/test/blood/server/serve.fuzz.test.ts: { baseline: fail }
-    ts/test/blood/server/serve.test.ts: { baseline: fail }
-    ts/test/blood/theme.test.ts: { baseline: fail }
-    ts/test/color.test.ts: { baseline: fail }
-    ts/test/package.test.ts: { baseline: fail }
-    ts/vite.config.ts: { baseline: fail }
   visibility:
     "*": { baseline: pass }
   whitespace:
