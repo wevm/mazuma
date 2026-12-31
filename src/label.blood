@@ -304,21 +304,22 @@ priv fn push_on_card(
         let extent = extent_of(text, theme)
         let left = std.f64.max(2.0 - extent.left, 0.0)
         let right = std.f64.min(scene.width - 2.0 - extent.right, 0.0)
-        text.move_by(if left > 0.0 { left } else { right }, std.f64.max(-extent.top, 0.0))
+        text.move_by(if left > 0.0 { left } else { right }, std.f64.max(-extent.top, 0.0), theme)
     }
     scene.texts.push(text)
 }
 
 /// Moves a text with the box behind it.
-priv fn sanguine.scene.Text.move_by(mut text: sanguine.scene.Text, across: f64, down: f64) {
+priv fn sanguine.scene.Text.move_by(
+    mut text: sanguine.scene.Text, across: f64, down: f64, theme: sanguine.theme.Theme,
+) {
     assert across.is_finite()
     assert down.is_finite()
     text.x += across
     text.y += down
-    let .Some(rect) = text.box else { return }
-    rect.x += across
-    rect.y += down
-    text.box = .Some(rect)
+    if text.box.is_none() { return }
+    let style = theme.type_of(text.part)
+    text.box = .Some(box_behind(text.text, text.anchor, text.x, text.y, style))
 }
 
 /// Returns the box behind a text with its point at `x` and `y`.
@@ -397,7 +398,7 @@ priv fn extent_of(text: sanguine.scene.Text, theme: sanguine.theme.Theme) -> Ext
     Extent { left, right: left + width, top: text.y - style.size * 0.75, low: text.y }
 }
 
-/// The height of one row of texts. A text touches its own row and the ones beside it.
+/// The height of one row of texts. A text lies in each row that it touches.
 priv const LABEL_ROW: f64 = 16.0
 
 /// Moves labels onto the card, and leaves out each one that would cover another text.
@@ -405,12 +406,13 @@ pub fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scen
     let has_optional = false
     for text in scene.texts { if text.is_optional { has_optional = true } }
     if !has_optional { return }
-    let count = (scene.height / LABEL_ROW).ceil().to_u64() + 3
+    let count = (scene.height / LABEL_ROW).ceil().to_u64() + 1
     let rows = Vec.filled<Vec<Extent>>(count, [])
     for text in scene.texts {
         if text.is_optional || text.rotate != 0.0 { continue }
         let extent = extent_of(text, theme)
-        rows[row_of(extent, count)].push(extent)
+        let span = touched_rows(extent, count)
+        for row in span.0..span.1 { rows[row].push(extent) }
     }
     let kept: Vec<sanguine.scene.Text> = []
     for text in scene.texts {
@@ -422,25 +424,27 @@ pub fn settle_labels(theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scen
         extent.right += shift
         if extent.left < 0.0 || extent.right > scene.width { continue }
         if extent.top < 0.0 || extent.low > scene.height { continue }
-        let row = row_of(extent, count)
+        let span = touched_rows(extent, count)
         let is_free = true
-        for near in row - 1..row + 2 {
-            for other in rows[near] { if covers(extent, other) { is_free = false } }
+        for row in span.0..span.1 {
+            for other in rows[row] { if covers(extent, other) { is_free = false } }
         }
         if !is_free { continue }
-        rows[row].push(extent)
+        for row in span.0..span.1 { rows[row].push(extent) }
         let moved = text.clone()
-        moved.move_by(shift, 0.0)
+        moved.move_by(shift, 0.0, theme)
         kept.push(moved)
     }
     scene.texts = kept
 }
 
-priv fn row_of(extent: Extent, count: u64) -> u64 {
-    assert count >= 3
-    let row = std.f64.clamp((extent.low / LABEL_ROW).floor(), 0.0, count.to_f64() - 3.0)
-    assert row >= 0.0
-    row.to_u64() + 1
+/// Returns the first row of a text, and the one after its last row.
+priv fn touched_rows(extent: Extent, count: u64) -> (u64, u64) {
+    assert count > 0
+    assert extent.top <= extent.low
+    let last = count.to_f64() - 1.0
+    let first = std.f64.clamp((extent.top / LABEL_ROW).floor(), 0.0, last)
+    (first.to_u64(), std.f64.clamp((extent.low / LABEL_ROW).floor(), 0.0, last).to_u64() + 1)
 }
 
 priv fn covers(a: Extent, b: Extent) -> bool {

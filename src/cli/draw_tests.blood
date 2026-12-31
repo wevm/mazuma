@@ -444,6 +444,19 @@ test "a text without words or without a number stays out" {
     assert found.out.contains(">7</text>")
 }
 
+test "a label never covers the key number, which is taller than other texts" {
+    let options = r#""title":"a","summary":"total","width":100,"data":[{"k":"","v":0.6}]"#
+    let area = r#"{"type":"area","x":"k","y":"v"}"#
+    let rule = r#"{"type":"rule","y":2.04}"#
+    let words = r#"{"type":"text","x":"k","y":"v","text":{"value":"Peak"},"dy":-200}"#
+    let hidden = serve(["draw"], "{${options},\"marks\":[${area},${rule},${words}]}")?
+    assert hidden.exit == 0
+    assert !hidden.out.contains(">Peak</text>")
+    let near = words.replace("-200", "0")
+    let shown = serve(["draw"], "{${options},\"marks\":[${area},${rule},${near}]}")?
+    assert shown.out.contains(">Peak</text>")
+}
+
 test "a template fills each name in it" {
     let text = std.text.join(["{v}" for _ in 0..70], "")
     let bar = r#"{"type":"bar","x":"k","y":"v","label":{"position":"top","text":"T"}}"#
