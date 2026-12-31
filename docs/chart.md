@@ -234,7 +234,7 @@ A gradient is a part of `fill`. Each stop has a place, a color, and an opacity.
 |---|---|---|
 | `stops` | 2 to 32 stops in the order of their places. A stop without a color has the color of the series. `"background"` is the color of the card | Required |
 | `angle` | Degrees, clockwise from the right. 45 runs from corner to corner | 90 |
-| `space` | What the places count from. `"mark"` and `"plot"` go from 0 to 1. `"data"` takes values of the axis | `"mark"` |
+| `space` | What the places count from. `"mark"` and `"plot"` go from 0 to 1. `"data"` takes values of the axis, and needs straight axes | `"mark"` |
 
 ### Patterns
 

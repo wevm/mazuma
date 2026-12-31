@@ -91,6 +91,19 @@ test "parts below zero and unknown nodes fail with their place" {
     check_refusal("[{\"n\":\"a\",\"v\":1e400}]", PIE, "row 1 holds a number outside")
 }
 
+test "a gradient over the data fails without straight axes" {
+    let fill = r#""fill":{"gradient":{"space":"data","stops":[[0],[1]]}}"#
+    let data = "[{\"n\":\"a\",\"v\":1}]"
+    let reason = "marks[0].fill.gradient.space: a gradient over the data needs straight axes"
+    check_refusal(data, "{\"type\":\"arc\",\"value\":\"v\",${fill}}", reason)
+    let bar = "{\"type\":\"bar\",\"x\":\"n\",\"y\":\"v\",${fill}}"
+    let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${bar}]}"
+    match try sanguine.testing.round.read(file) {
+        .Ok(_) => std.r#test.fail_msg("the chart draws")
+        .Err(problem) => { assert problem.text() == reason }
+    }
+}
+
 test "one whole slice, and a pie of zeros, have a full circle" {
     let one = sanguine.testing.round.arrange("[{\"n\":\"a\",\"v\":7},{\"n\":\"b\",\"v\":0}]", PIE)?
     let count: u64 = 0

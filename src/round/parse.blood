@@ -23,6 +23,7 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
         let path = sanguine.chart.path_of(i)
         let read = if polar.is_some() { read_polar_mark(items[i], path, mut textures)? }
             else { read_mark(r, items[i], path, mut textures)? }
+        refuse_values(textures, path)?
         bases.push(read.0)
         marks.push(read.1)
     }
@@ -37,6 +38,18 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
     let base = sanguine.chart.Chart.frame(r, data, bases, textures)?
     assert base.marks.len() == marks.len()
     Chart { base, marks, polar }
+}
+
+/// Refuses a gradient over the values of an axis. Only a straight axis has places for them.
+priv fn refuse_values(
+    textures: [sanguine.paint.Texture], path: str,
+) -> () fails { sanguine.Error } {
+    for texture in textures {
+        if texture is .Gradient(gradient) && gradient.space is .Data {
+            let place = sanguine.reader.join(path, "fill.gradient.space")
+            fail sanguine.reader.refuse(place, "a gradient over the data needs straight axes")
+        }
+    }
 }
 
 /// Returns whether a mark reads the rows of the chart. A tree and a flow read the data themselves.
