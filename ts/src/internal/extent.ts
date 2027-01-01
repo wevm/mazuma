@@ -11,8 +11,14 @@ export type Extent = {
   readonly top: number
 }
 
-/** Returns the space of a text. `type` measures its letters. */
-export function extentOf(shape: Scene.Shape, type: Theme.Type): Extent {
+/**
+ * Returns the space of a text. `type` measures its letters. Without one, they
+ * take no space.
+ */
+export function extentOf(
+  shape: Scene.Shape,
+  type: Theme.Type = shape[3] ?? [0, 0],
+): Extent {
   const [, attributes, text] = shape
   const {
     'text-anchor': anchor,
@@ -20,9 +26,8 @@ export function extentOf(shape: Scene.Shape, type: Theme.Type): Extent {
     y,
   } = attributes as Record<string, number | string>
   const width = Text.width(text as string, type)
-  /** The part of the text on the left of its place. */
-  const share = anchor === 'end' ? 1 : Number(anchor === 'middle') / 2
-  const left = (x as number) - width * share
+  let left = x as number
+  if (anchor) left -= anchor === 'end' ? width : width / 2
   const low = y as number
   return { left, low, right: left + width, top: low - type[0] * 0.75 }
 }
@@ -51,9 +56,7 @@ export function writeInside(
 
 /** Moves a text that would leave the card. */
 export function keepInside(scene: Scene.Scene, text: Scene.Shape): void {
-  const [, , , type] = text
-  if (!type) return
-  const extent = extentOf(text, type)
+  const extent = extentOf(text)
   move(text, shiftOf(scene, extent), Math.max(-extent.top, 0))
 }
 
@@ -82,16 +85,12 @@ function covers(a: Extent, b: Extent): boolean {
 function settle(scene: Scene.Scene): void {
   const { height, optional, texts, width } = scene
   // A turned text takes no space here, and a sample of the legend is no text.
-  const taken = texts.flatMap((text) => {
-    const [, { transform }, , type] = text
-    return type && !transform && !optional?.has(text)
-      ? [extentOf(text, type)]
-      : []
-  })
+  const taken = texts
+    .filter((text) => text[3] && !text[1]['transform'] && !optional?.has(text))
+    .map((text) => extentOf(text))
   const kept = texts.flatMap((text) => {
-    const [, , , type] = text
-    if (!type || !optional?.has(text)) return [text]
-    const own = extentOf(text, type)
+    if (!optional?.has(text)) return [text]
+    const own = extentOf(text)
     const shift = shiftOf(scene, own)
     const moved = { ...own, left: own.left + shift, right: own.right + shift }
     if (

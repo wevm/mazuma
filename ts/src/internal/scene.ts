@@ -68,9 +68,12 @@ export function outerOf(scene: Scene.Scene): (entry: Scene.Entry) => boolean {
 export function holds(scene: Scene.Scene, point: readonly number[]): boolean {
   const [x, y, width, height] = scene.plot
   const [across = x, down = y] = point
-  const isIn = (at: number, start: number, length: number) =>
-    at >= start - 0.01 && at <= start + length + 0.01
-  return isIn(across, x, width) && isIn(down, y, height)
+  return (
+    across >= x - 0.01 &&
+    across <= x + width + 0.01 &&
+    down >= y - 0.01 &&
+    down <= y + height + 0.01
+  )
 }
 
 /**
