@@ -330,9 +330,11 @@
 - **The npm package proves its own contents.** `ts/test/package.test.ts` checks the packed files, their types, and the size budgets.
 - **The server tests live in `ts/test/blood/server/`.** `serve.test.ts` sends the same requests to the native server, and to the handler in workerd, Node, and Bun. `reply.test.ts` checks the headers in browsers. `ts/test/blood/cli/serve.test.ts` checks slow clients.
 - **The Recharts recordings live in `ts/test/recharts/`.** `golden/` holds the recorded positions, `gestures/` the results of gestures, `motion/` the frames of motions, `hovers.json` the words of tooltips, and `events.json` the results of events. `README.md` states their source, counts the examples, and compares the features. It also names the test of each recording.
-- **Each package has its own release workflow.** Its tags start with its name, such as `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
-- **Every push to main releases the CLI.** `release-cli.yml` runs when Verify passes. The version is the one in `src/version.blood` and the time of the push. A manual run does the same without publishing.
-- **The incur action builds each CLI release.** `release-cli.yml` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.
+- **One workflow releases every package.** `release.yml` runs when Verify passes on main. A manual run builds and tests the same files, and it publishes nothing.
+- **Each package has a job of its own.** The job `version` reads `src/version.blood` and the time of the push, and all tags of one push have this number. A package that fails stops no other one. A new package needs one more job.
+- **The tags start with the package.** An example is `cli@0.0.1-20261230044400`. Only the CLI takes the "latest" mark, because its install command reads it.
+- **The incur action builds the CLI.** The job `cli` calls `wevm/incur/release`. It builds the programs, the checksums, and the installer. It tests the Linux programs, and creates the release.
+- **npm trusts the workflow by its name.** The job `npm-pack` builds the package, and the job `npm` publishes this file without running code of the project. Before a new name for `release.yml`, change the setting on npm.
 - **The quality metrics live in `.agents/uphill/`.** The folder holds the configuration, baselines, and generated rules. `packs/blood/` scores Blood source.
 - **The TypeScript metrics live in `ts/.agents/uphill/`.** The TypeScript pack reads `package.json` and `tsconfig.json` from its own folder. Run `uphill` in `ts/` for its scores.
 - **Vendored design skills live in `.agents/skills/`.** They are copies with their license. Update them from their source, and do not edit them here.

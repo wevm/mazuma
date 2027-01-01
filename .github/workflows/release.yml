@@ -1,0 +1,188 @@
+name: Release
+on:
+  # Builds and tests every package, and publishes nothing.
+  workflow_dispatch:
+  workflow_run:
+    branches: [main]
+    types: [completed]
+    workflows: [Verify]
+
+# Each push has its own group, so a later push never cancels a release.
+concurrency:
+  cancel-in-progress: false
+  group: >-
+    release-${{ github.event_name }}-${{ github.event.workflow_run.head_sha || github.sha }}
+
+# Every push to main becomes a release of each package once Verify passes. The packages need only
+# the job `version`, so a package that fails never stops another one. A second attempt skips what
+# exists already.
+jobs:
+  # The version in src/version.blood and the time of the push in UTC, such as 0.0.1-20261230044400.
+  version:
+    name: Version
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Read the version
+        id: version
+        env:
+          PUSHED_AT: ${{ github.event.workflow_run.created_at }}
+        run: |
+          base=$(sed -n 's/^pub const VERSION: str = "\(.*\)"$/\1/p' src/version.blood)
+          [[ $base =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "version=$base-$(date -u -d "${PUSHED_AT:-now}" +%Y%m%d%H%M%S)"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # The release takes the "latest" mark, because the install command of the README reads it.
+  cli:
+    name: CLI
+    needs: version
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      # The action makes the version from the same file and the same time. This is a commit of main,
+      # until the tag v1 holds the support for Blood.
+      - name: Build and release
+        id: release
+        uses: wevm/incur/release@f201a4177e5446dbbb295dd0616ef20d7dff2986
+        with:
+          entry: mazuma.cli.main
+          publish: ${{ github.event_name == 'workflow_run' }}
+          tag_prefix: cli@
+          timestamp: true
+
+      - name: Compare the version
+        if: github.event_name == 'workflow_run' && steps.release.outputs.release_tag
+        env:
+          TAG: ${{ steps.release.outputs.release_tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: '[[ "$TAG" == "cli@$VERSION" ]]'
+
+  npm-pack:
+    name: npm Pack
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ts
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.version.outputs.sha }}
+
+      - name: Install Blood
+        uses: ./.github/actions/setup-blood
+
+      - name: Install Bun
+        uses: wevm/actions/vendor/oven-sh/setup-bun/v2.2.0@b518cf981b50a4c745a8b7335fc693f34b108a75
+        with:
+          bun-version: 1.4.4
+
+      # Vitest runs in Node.
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Set the version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Build the core
+        run: bun run build:blood
+
+      # Verify has run the other tests on this commit.
+      - name: Check the contents and the sizes
+        run: bun run test test/package.test.ts
+
+      - name: Pack
+        run: bun run pack
+
+      - name: Upload package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: error
+          name: npm
+          path: ts/*.tgz
+          retention-days: 7
+
+  # npm trusts this workflow by its file name, so no token exists. The job runs no code of the
+  # project: it only sends the file of the job before.
+  npm:
+    name: npm
+    if: github.event_name == 'workflow_run'
+    needs: [version, npm-pack]
+    permissions:
+      contents: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+
+    steps:
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Download package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: npm
+
+      # A slow run can finish after a newer one. Only the newest version takes the tag "latest".
+      - name: Publish
+        run: |
+          versions=$(npm view mazuma versions --json | jq -r '[.] | flatten | .[]')
+          if grep -Fxq -- "$VERSION" <<< "$versions"; then
+            echo "mazuma@$VERSION exists."
+            exit
+          fi
+          tag=older
+          if [[ $(printf '%s\n%s\n' "$versions" "$VERSION" | sort -V | tail -1) == "$VERSION" ]]; then
+            tag=latest
+          fi
+          npm publish ./*.tgz --access public --provenance --tag "$tag"
+
+      - name: Create release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.version.outputs.sha }}
+          TAG: ts@${{ needs.version.outputs.version }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --generate-notes --latest=false --target "$SHA" --title "$TAG" \
+              ./*.tgz
+
+permissions:
+  contents: read
