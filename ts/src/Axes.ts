@@ -166,11 +166,8 @@ export function polar(
     disc.heights = [(width) => Math.min(width, 340)]
     disc.circle = circle
     disc.isSingle = space.isSingle
-    scene.title = titleOf(
-      scene,
-      heading.title,
-      angle === 'x' ? 'Radar chart' : 'Radial bar chart',
-    )
+    const usual = angle === 'x' ? 'Radar chart' : 'Radial bar chart'
+    scene.title = titleOf(scene, heading.title, usual)
     const drawCard = Round.frame(scene, heading)
     // The marks around a circle have these two axes alone.
     const { x, y } = scene.tracks as Record<'x' | 'y', Axis.Track>

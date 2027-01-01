@@ -107,8 +107,10 @@ export function play(options: play.Options): (() => Picture) | undefined {
       redraw(form, { isGone: gone.includes(form), motion, scene })
     follow()
     for (const { form, from, now, to } of ways)
-      if (form.element && shadeOf(from) + shadeOf(to) < 2)
-        form.element.style.cssText += `;transition:none;opacity:${Numbers.px(Math.max(shadeOf(now), 0))}`
+      if (form.element && shadeOf(from) + shadeOf(to) < 2) {
+        const shade = Numbers.px(Math.max(shadeOf(now), 0))
+        form.element.style.cssText += `;transition:none;opacity:${shade}`
+      }
   }
   const step = (now: number) => {
     // The first frame starts the time, because a page can be busy before it.

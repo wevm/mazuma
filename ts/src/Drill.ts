@@ -99,7 +99,7 @@ function listen(stage: Chart.Stage): () => void {
     stage.draw()
   }
   /** Returns the branch below a pointer. */
-  const find = ({ offsetX: x, offsetY: y }: MouseEvent) => {
+  const branchAt = ({ offsetX: x, offsetY: y }: MouseEvent) => {
     const { find, plot } = stage.scene
     const door = drillOf()?.doors.find(
       ([[left, top, width, height]]) =>
@@ -112,9 +112,9 @@ function listen(stage: Chart.Stage): () => void {
   }
 
   root.addEventListener('pointermove', (event) => {
-    root.style.cursor = find(event) ? 'pointer' : ''
+    root.style.cursor = branchAt(event) ? 'pointer' : ''
   })
-  root.addEventListener('click', (event) => open(find(event)))
+  root.addEventListener('click', (event) => open(branchAt(event)))
   return () => {
     if (!drillOf()) return
     stage.scene.press = ({ key }) => {

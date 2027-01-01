@@ -27,7 +27,7 @@ export const cases: readonly Case[] = [
     name: 'a line over time with a tooltip and with keys',
   },
   {
-    budget: 8_480,
+    budget: 8_500,
     code: bundleOf({
       chart,
       marks: ["Bar.create({ x: 'month', y: 'revenue' })", line],

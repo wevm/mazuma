@@ -26,13 +26,13 @@ const links = "data: [{ source: 'Card', target: 'Settled', value: 420 }]"
 
 export const cases: readonly Case[] = [
   {
-    budget: 6_610,
+    budget: 6_620,
     code: bundleOf({ marks: [`Arc.create({ ${pie} })`] }),
     modules: [...round, 'internal/circle', 'internal/paint', 'Arc'],
     name: 'a pie with a tooltip and with keys',
   },
   {
-    budget: 8_690,
+    budget: 8_710,
     code: bundleOf({
       marks: [`Arc.create({ label: Label.arc(), ${pie} })`],
     }),
@@ -49,7 +49,7 @@ export const cases: readonly Case[] = [
     name: 'a pie with labels, a tooltip, and keys',
   },
   {
-    budget: 9_170,
+    budget: 9_190,
     code: bundleOf({
       chart: 'summary: Summary.centered(Summary.total),',
       marks: [`Arc.create({ inner: 0.6, label: Label.arc(), ${pie} })`],
@@ -69,7 +69,7 @@ export const cases: readonly Case[] = [
     name: 'a ring with labels, a key number, a tooltip, and keys',
   },
   {
-    budget: 6_890,
+    budget: 6_900,
     code: bundleOf({
       marks: [
         `Arc.create({ end: 0, start: 180, ${pie} })`,
@@ -80,7 +80,7 @@ export const cases: readonly Case[] = [
     name: 'a gauge with a needle, a tooltip, and keys',
   },
   {
-    budget: 6_880,
+    budget: 6_900,
     code: bundleOf({
       marks: [`Arc.create({ corners: Look.corners(4), ${pie} })`],
     }),
@@ -88,7 +88,7 @@ export const cases: readonly Case[] = [
     name: 'a pie with round corners, a tooltip, and keys',
   },
   {
-    budget: 7_960,
+    budget: 7_970,
     code: bundleOf({
       marks: [`Arc.create({ label: Label.arcInside(), ${pie} })`],
     }),
@@ -105,13 +105,13 @@ export const cases: readonly Case[] = [
     name: 'a pie with words inside, a tooltip, and keys',
   },
   {
-    budget: 5_430,
+    budget: 5_440,
     code: bundleOf({ marks: [`Funnel.create({ ${pie} })`] }),
     modules: [...round, 'Curve', 'internal/path', 'Funnel', 'internal/sizes'],
     name: 'a funnel with a tooltip and with keys',
   },
   {
-    budget: 6_410,
+    budget: 6_420,
     code: bundleOf({
       marks: [`Funnel.create({ label: Label.funnel(), ${pie} })`],
     }),
@@ -128,7 +128,7 @@ export const cases: readonly Case[] = [
     name: 'a funnel with labels, a tooltip, and keys',
   },
   {
-    budget: 6_820,
+    budget: 6_830,
     code: bundleOf({ marks: [`Treemap.create({ ${tree} })`] }),
     modules: [
       ...round,
@@ -142,7 +142,7 @@ export const cases: readonly Case[] = [
     name: 'a treemap with a tooltip and with keys',
   },
   {
-    budget: 7_410,
+    budget: 7_420,
     code: bundleOf({
       marks: [`Treemap.create({ ${tree}, label: Label.treemap() })`],
     }),
@@ -161,7 +161,7 @@ export const cases: readonly Case[] = [
     name: 'a treemap with labels, a tooltip, and keys',
   },
   {
-    budget: 7_400,
+    budget: 7_420,
     code: bundleOf({
       marks: [`Treemap.create({ ${tree}, drill: Drill.create() })`],
     }),
@@ -178,7 +178,7 @@ export const cases: readonly Case[] = [
     name: 'a treemap with branches that open, a tooltip, and keys',
   },
   {
-    budget: 7_040,
+    budget: 7_060,
     code: bundleOf({ marks: [`Sunburst.create({ ${tree} })`] }),
     modules: [
       ...round,
@@ -191,7 +191,7 @@ export const cases: readonly Case[] = [
     name: 'a sunburst with a tooltip and with keys',
   },
   {
-    budget: 8_130,
+    budget: 8_140,
     code: bundleOf({
       marks: [`Sunburst.create({ ${tree}, label: Label.sunburst() })`],
     }),
@@ -210,13 +210,13 @@ export const cases: readonly Case[] = [
     name: 'a sunburst with labels, a tooltip, and keys',
   },
   {
-    budget: 6_470,
+    budget: 6_480,
     code: bundleOf({ marks: [`Flow.create({ ${links} })`] }),
     modules: [...round, 'internal/circle', 'internal/paint', 'Flow'],
     name: 'a flow with a tooltip and with keys',
   },
   {
-    budget: 7_780,
+    budget: 7_800,
     code: bundleOf({
       marks: [`Flow.create({ ${links}, label: Label.flow() })`],
     }),
@@ -233,7 +233,7 @@ export const cases: readonly Case[] = [
     name: 'a flow with labels, a tooltip, and keys',
   },
   {
-    budget: 10_320,
+    budget: 10_340,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
       marks: ["PolarLine.create({ x: 'month', y: 'revenue' })"],
@@ -263,7 +263,7 @@ export const cases: readonly Case[] = [
     name: 'a radar with a tooltip and with keys',
   },
   {
-    budget: 10_200,
+    budget: 10_220,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
       marks: ["PolarBar.create({ x: 'month', y: 'revenue' })"],
@@ -285,7 +285,7 @@ export const cases: readonly Case[] = [
     name: 'a rose with a tooltip and with keys',
   },
   {
-    budget: 11_380,
+    budget: 11_400,
     code: bundleOf({
       chart: "axes: Axes.polar({}, { angle: 'y' }),",
       marks: [

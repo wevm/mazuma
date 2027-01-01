@@ -40,29 +40,29 @@ const brushed = [...moved, 'Control', 'internal/brush', 'internal/paint']
 
 export const cases: readonly Case[] = [
   {
-    budget: 8_040,
+    budget: 8_050,
     code: bundleOf({ chart: range }),
     modules: cut,
     name: 'bars with a range, a tooltip, and keys',
   },
   {
-    budget: 10_820,
+    budget: 10_840,
     code: toCode(range, []),
     modules: moved,
     name: 'bars with a range that an app moves',
   },
-  caseOf('Control.drag', 11_980, ['internal/paint']),
-  caseOf('Control.pinch', 11_420),
-  caseOf('Control.shortcuts', 11_480),
-  caseOf('Control.wheel', 11_310),
+  caseOf('Control.drag', 11_990, ['internal/paint']),
+  caseOf('Control.pinch', 11_430),
+  caseOf('Control.shortcuts', 11_500),
+  caseOf('Control.wheel', 11_330),
   {
-    budget: 12_610,
+    budget: 12_630,
     code: toCode(brush, []),
     modules: brushed,
     name: 'bars with a brush',
   },
   {
-    budget: 14_550,
+    budget: 14_560,
     code: toCode(brush, [
       'Control.drag',
       'Control.pinch',

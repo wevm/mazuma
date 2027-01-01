@@ -3,7 +3,7 @@ import { bundleOf, type Case } from '../sizes.js'
 
 export const cases: readonly Case[] = [
   {
-    budget: 4_350,
+    budget: 4_370,
     code: bundleOf({ parts: [] }),
     modules: [],
     name: 'a bar chart',

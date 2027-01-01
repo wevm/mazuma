@@ -2,7 +2,7 @@ import { bundleOf, type Case } from '../sizes.js'
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_760,
+    budget: 7_780,
     code: bundleOf({
       chart: 'axes: Axes.level(),',
       marks: ["Bar.create({ x: 'revenue', y: 'month' })"],

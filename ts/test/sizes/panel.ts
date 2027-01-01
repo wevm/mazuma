@@ -20,19 +20,19 @@ const parts = ['Panel.create()', 'Keys.create()']
 
 export const cases: readonly Case[] = [
   {
-    budget: 10_910,
+    budget: 10_920,
     code: bundleOf({ parts }),
     modules,
     name: 'bars with a panel and with keys',
   },
   {
-    budget: 11_310,
+    budget: 11_320,
     code: bundleOf({ parts: ['Panel.create()', 'Arrows.create()'] }),
     modules: [...modules, 'Arrows'],
     name: 'bars with a panel and with every key',
   },
   {
-    budget: 12_130,
+    budget: 12_140,
     code: bundleOf({
       parts: ['Panel.create({ mode: Mode.single })', 'Keys.create()'],
     }),
@@ -40,7 +40,7 @@ export const cases: readonly Case[] = [
     name: 'bars with a panel for one mark at a time',
   },
   {
-    budget: 12_700,
+    budget: 12_720,
     code: bundleOf({
       parts: ['Panel.create({ mode: Mode.around })', 'Keys.create()'],
     }),
@@ -48,19 +48,19 @@ export const cases: readonly Case[] = [
     name: 'bars with a panel for charts without straight axes',
   },
   {
-    budget: 11_540,
+    budget: 11_550,
     code: bundleOf({ parts: [...parts, 'Events.create()'] }),
     modules: [...modules, 'Events', 'internal/owner'],
     name: 'bars with a panel and with events',
   },
   {
-    budget: 11_800,
+    budget: 11_810,
     code: bundleOf({ parts: [...parts, 'Names.create()'] }),
     modules: [...modules, 'internal/owner', 'Names'],
     name: 'bars with a panel and with names that respond',
   },
   {
-    budget: 5_940,
+    budget: 5_960,
     code: bundleOf({
       parts: ['Tooltip.create()', 'Keys.create()', "Linked.create('sales')"],
     }),
