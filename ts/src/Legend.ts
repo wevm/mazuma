@@ -183,6 +183,35 @@ export function ramp(options: create.Options = {}): Legend {
   }
 }
 
+/**
+ * Shows a legend only when a pie has no labels. A pie that is too narrow for
+ * its labels then has names.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Label, Legend } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', share: 62 },
+ *     { method: 'Bank', share: 38 },
+ *   ],
+ *   legend: Legend.unlabeled(Legend.create()),
+ *   marks: [
+ *     Arc.create({ label: Label.arc(), names: 'method', value: 'share' }),
+ *   ],
+ *   width: 160,
+ * })
+ * ```
+ *
+ * @param legend - The legend of a pie without labels.
+ * @param other - What colors the slices of a pie with labels.
+ * @returns A legend for `legend` of a chart.
+ */
+export function unlabeled(legend: Legend, other: Legend = tint): Legend {
+  return (scene) => (scene.disc?.isUnnamed ? legend : other)(scene)
+}
+
 /** Returns the sample of a series: a box, or the point of its line. */
 function sampleOf(
   scene: Scene.Scene,

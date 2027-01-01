@@ -1,6 +1,5 @@
 /** @module What one axis shows: its title, its labels, and its range. */
 import type * as Format from './Format.js'
-import * as Legend from './Legend.js'
 import type * as Scale from './Scale.js'
 import type * as Scene from './Scene.js'
 import type * as Theme from './Theme.js'
@@ -354,16 +353,4 @@ export declare namespace labels {
     /** The distance between two values with a label. */
     readonly step?: number | undefined
   }
-}
-
-/**
- * Shows a legend only when a pie has no labels, such as
- * `Axis.unlabeled(Legend.create())`. A pie that is too narrow for its labels
- * then has names. `other` colors the slices of a pie with labels.
- */
-export function unlabeled(
-  legend: Legend.Legend,
-  other: Legend.Legend = Legend.tint,
-): Legend.Legend {
-  return (scene) => (scene.disc?.isUnnamed ? legend : other)(scene)
 }

@@ -732,7 +732,6 @@ A chart without straight axes needs no `axes`. Its marks bring their frame, and 
 // Draw a ring with its total in the middle, and with words around it.
 import {
   Arc,
-  Axis,
   Chart,
   Keys,
   Label,
@@ -747,7 +746,7 @@ Chart.mount(document.querySelector<HTMLElement>('#fees')!, {
     { fees: 18900, method: 'Bank' },
     { fees: 12300, method: 'Wallet' },
   ],
-  legend: Axis.unlabeled(Legend.create()),
+  legend: Legend.unlabeled(Legend.create()),
   marks: [
     Arc.create({
       inner: 0.62,
@@ -762,7 +761,7 @@ Chart.mount(document.querySelector<HTMLElement>('#fees')!, {
 })
 ```
 
-A narrow ring has no space for the words around it. `Axis.unlabeled(Legend.create())` then names the slices below it.
+A narrow ring has no space for the words around it. `Legend.unlabeled(Legend.create())` then names the slices below it.
 
 A part of a whole is never negative. A number below zero in the data makes a wrong picture, and `ChartFile.parse` refuses it.
 
@@ -832,7 +831,7 @@ The last column holds the bytes of a whole chart with the mark, a tooltip, and k
 | `Label.arcInside()` | `label` of an arc | Words inside the slices | 1,341 |
 | `Look.corners(4)` | `corners` of an arc or of polar bars | Round corners. Without a number, they follow the theme | 268 |
 | `Summary.centered(Summary.total)` | `summary` | The key number in the hole of a ring | 453 |
-| `Axis.unlabeled(Legend.create())` | `legend` | A legend for a pie without words | 953 |
+| `Legend.unlabeled(Legend.create())` | `legend` | A legend for a pie without words | 953 |
 | `Needle.create` | `marks` | A pointer to one value of a gauge | 273 |
 | `Middle.create('65%')` | `marks` | Words in the middle of a circle | 122 |
 | `Funnel.create` | `marks` | The stages of a process | 5,431 |

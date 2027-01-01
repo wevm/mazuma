@@ -1,6 +1,6 @@
 /** @module Charts without straight axes in chart files. */
-import * as Axis from '../../Axis.js'
 import type * as Chart from '../../Chart.js'
+import * as Legend from '../../Legend.js'
 import * as Mark from '../../Mark.js'
 import * as Scale from '../../Scale.js'
 import * as Summary from '../../Summary.js'
@@ -81,7 +81,7 @@ export const round: Registration = {
           // A legend names what the labels of a pie do not.
           const isAuto = names === undefined || names === true
           return {
-            legend: isAuto ? Axis.unlabeled(shown!, hidden) : shown,
+            legend: isAuto ? Legend.unlabeled(shown!, hidden) : shown,
             parts: [...others, ...parts],
             summary: summary && Summary.centered(summary),
           }
