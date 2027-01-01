@@ -22,8 +22,11 @@ export type Position = {
  * with names.
  */
 export type Edge = {
+  /** The name at the end. An axis with numbers has none. */
   readonly name?: string | undefined
+  /** The place of the end on the whole axis, from 0 to 1. */
   readonly share: number
+  /** The end in units of the axis. A name has its place, from 0. */
   readonly value: number
 }
 
@@ -44,7 +47,24 @@ export type Match = {
   readonly find: (position: Position, stage: Chart.Stage) => number
 }
 
-/** Compares the number of the row. A range shows the same share of the axis. */
+/**
+ * Compares the number of the row. A range shows the same share of the axis.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Linked, Match, Tooltip } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Tooltip.create(), Linked.create('year', { match: Match.byRow })],
+ * })
+ * // The second row of each chart in the group is active at the same time.
+ * ```
+ */
 export const byRow: Match = {
   edge({ name, share, value }, { full: [first, last], track }) {
     return name !== undefined && namesOf(track)
@@ -55,7 +75,26 @@ export const byRow: Match = {
     stage.positions.findIndex((_, i) => rowsOf(stage, i).includes(row)),
 }
 
-/** Compares the position itself, such as the name or the date. */
+/**
+ * Compares the position itself, such as the name or the date. A chart without
+ * the position shows none.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Linked, Match, Tooltip } from '@wevm/sanguine'
+ *
+ * const match = Match.byPosition
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { revenue: 41200, team: 'Core' },
+ *     { revenue: 38900, team: 'Growth' },
+ *   ],
+ *   marks: [Bar.create({ x: 'team', y: 'revenue' })],
+ *   parts: [Tooltip.create(), Linked.create('teams', { match })],
+ * })
+ * // 'Growth' is active in each chart that has this name, in any order.
+ * ```
+ */
 export const byPosition: Match = {
   edge: ({ name, value }, { track }) => {
     const names = namesOf(track)
@@ -75,8 +114,31 @@ export const byPosition: Match = {
 }
 
 /**
- * Takes the nearest position. `most` is the largest distance, in units of the
- * axis. A date counts in milliseconds.
+ * Takes the nearest position. It links charts with other dates or numbers.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, Linked, Match, Scale, Tooltip } from '@wevm/sanguine'
+ *
+ * const day = 86_400_000
+ * Chart.mount(document.body, {
+ *   axes: { x: { scale: Scale.time } },
+ *   data: [
+ *     { date: '2026-12-01', visits: 1204 },
+ *     { date: '2026-12-08', visits: 1377 },
+ *   ],
+ *   marks: [Line.create({ x: 'date', y: 'visits' })],
+ *   parts: [
+ *     Tooltip.create(),
+ *     Linked.create('december', { match: Match.nearest(3 * day) }),
+ *   ],
+ * })
+ * // 'Dec 6' of another chart is two days from 'Dec 8', so it is active here.
+ * ```
+ *
+ * @param most - The largest distance in units of the axis. A date counts in
+ * milliseconds. Without it, every position has a nearest one.
+ * @returns A match for `Linked.create`.
  */
 export function nearest(most = Infinity): Match {
   return {
@@ -91,10 +153,10 @@ export function nearest(most = Infinity): Match {
     find({ value }, { positions, scene }) {
       const { names } = baseOf(scene)
       const far = positions.map((at) =>
-        Math.abs((names ? toNumber(names[at]!) : at) - value),
+        Math.abs((names ? toNumber(names[at] ?? '') : at) - value),
       )
       const at = nearestOf(far, (size) => size)
-      return far[at]! <= most ? at : -1
+      return (far[at] ?? NaN) <= most ? at : -1
     },
   }
 }

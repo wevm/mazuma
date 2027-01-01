@@ -4,12 +4,15 @@
  */
 import type * as Chart from './Chart.js'
 import type * as Scene from './Scene.js'
+import * as Numbers from './internal/numbers.js'
 import { ownersOf } from './internal/owner.js'
+import { shapeOf, stepsOf } from './internal/pointer.js'
 
 /** A name in the legend, and what a reader does with it. */
 export type Named = {
   /** The place of the series in the legend. */
   readonly index: number
+  /** The name of the series. */
   readonly name: string
   /**
    * A key that moves the focus to a name also enters it. Enter and Space click
@@ -21,16 +24,30 @@ export type Named = {
 /**
  * Lets a reader choose a series in the legend. The chart needs a legend with
  * names.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Legend, Line, Names, Tooltip } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { day: 'Mon', direct: 12, search: 30 },
+ *     { day: 'Tue', direct: 48, search: 22 },
+ *   ],
+ *   legend: Legend.create(),
+ *   marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
+ *   parts: [Tooltip.create(), Names.create()],
+ * })
+ * // A pointer on 'direct' in the legend makes the other line pale.
+ * ```
+ *
+ * @param options - Whether the other series become pale, and what runs.
+ * @returns A part for `parts` of a chart.
  */
 export function create(options: create.Options = {}): Chart.Part {
   const { focus = true, run } = options
   return (stage) => {
-    const { root } = stage
-    const bar = document.createElement('div')
-    bar.role = 'toolbar'
-    bar.ariaLabel = 'Legend'
-    bar.style.cssText = 'position:absolute;inset:0;pointer-events:none'
-    root.prepend(bar)
+    const bar = open(stage)
     const buttons = bar.children as HTMLCollectionOf<HTMLButtonElement>
     /**
      * The series that a pointer or the focus is at, and the one that a click
@@ -40,7 +57,7 @@ export function create(options: create.Options = {}): Chart.Part {
 
     const show = () => {
       if (!focus) return
-      paint(root, stage.scene, entered < 0 ? held : entered)
+      paint(stage, entered < 0 ? held : entered)
       for (const [i, button] of [...buttons].entries())
         button.ariaPressed = `${i === held}`
     }
@@ -75,10 +92,9 @@ export function create(options: create.Options = {}): Chart.Part {
     listen('pointerover', enter)
     listen('pointerout', (_, event) => enter(-1, event))
     // A click moves the focus as well, and the pointer has entered already.
-    listen(
-      'focusin',
-      (at, event) => buttons[at]!.matches(':focus-visible') && enter(at, event),
-    )
+    listen('focusin', (at, event) => {
+      if (buttons[at]?.matches(':focus-visible')) enter(at, event)
+    })
     listen('focusout', (_, event) => enter(-1, event))
     listen('click', (at, event) => {
       held = held === at ? -1 : at
@@ -110,36 +126,42 @@ export declare namespace create {
   }
 }
 
+/** Adds the element that holds a button for each name. */
+function open(stage: Chart.Stage): HTMLElement {
+  const bar = document.createElement('div')
+  bar.role = 'toolbar'
+  bar.ariaLabel = 'Legend'
+  bar.style.cssText = 'position:absolute;inset:0;pointer-events:none'
+  stage.root.prepend(bar)
+  return bar
+}
+
 /** Makes the shapes of the other series pale, or none of them. */
-function paint(root: HTMLElement, scene: Scene.Scene, chosen: number): void {
+function paint(stage: Chart.Stage, chosen: number): void {
+  const { scene } = stage
   const { hover: { veil = 0.68 } = {}, motion } = scene.theme.sizes ?? {}
-  const { children } = root.lastElementChild!
   for (const [i] of scene.shapes.entries()) {
     const [owner] = ownersOf(scene, i + 1)
-    if (!owner) continue
-    const { style } = children[i + 1] as SVGElement
+    const shape = shapeOf(stage, i + 1)
+    if (!owner || !shape) continue
+    const { style } = shape
     style.transition = `opacity ${motion?.fade ?? 0.16}s`
     // A shape without a series, such as a gray cell, belongs to no name.
     const isPale = chosen >= 0 && owner.series >= 0 && owner.series !== chosen
-    style.opacity = !isPale ? '' : `${1 - veil}`
+    style.opacity = isPale ? `${1 - veil}` : ''
   }
 }
 
 /** Moves the focus to another name with an arrow, or to one of the ends. */
 function move(bar: HTMLElement, at: number, event: KeyboardEvent): void {
-  const { key } = event
   const buttons = [...bar.children] as HTMLElement[]
-  const step = /^Arrow(Right|Down)$/.test(key)
-    ? 1
-    : /^Arrow(Left|Up)$/.test(key)
-      ? -1
-      : 0
-  const next =
-    key === 'Home' ? 0 : key === 'End' ? buttons.length - 1 : at + step
-  if (next === at || !buttons[next]) return
-  for (const [i, button] of buttons.entries())
-    button.tabIndex = i === next ? 0 : -1
-  buttons[next].focus()
+  const [across, down, edge] = stepsOf(event.key)
+  const step = across + down + edge * buttons.length
+  const next = Numbers.clamp(at + step, 0, buttons.length - 1)
+  const chosen = buttons[next]
+  if (next === at || !chosen) return
+  for (const button of buttons) button.tabIndex = button === chosen ? 0 : -1
+  chosen.focus()
   event.preventDefault()
 }
 
@@ -147,7 +169,7 @@ function move(bar: HTMLElement, at: number, event: KeyboardEvent): void {
 function place(bar: HTMLElement, scene: Scene.Scene): void {
   const { named = [], series } = scene
   const buttons = bar.children as HTMLCollectionOf<HTMLButtonElement>
-  while (buttons.length > named.length) bar.lastElementChild!.remove()
+  while (buttons.length > named.length) bar.lastElementChild?.remove()
   // One stop of the Tab key leads to the names, and the arrows move between
   // them.
   const active = Math.max(
@@ -159,7 +181,7 @@ function place(bar: HTMLElement, scene: Scene.Scene): void {
     const button =
       buttons[i] ?? bar.appendChild(document.createElement('button'))
     button.type = 'button'
-    button.ariaLabel = series[i]!.name
+    button.ariaLabel = series[i]?.name ?? ''
     button.tabIndex = i === active ? 0 : -1
     button.style.cssText =
       'position:absolute;padding:0;border:0;background:none;border-radius:6px;cursor:pointer;' +

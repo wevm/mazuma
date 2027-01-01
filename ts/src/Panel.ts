@@ -8,7 +8,7 @@ import * as Mode from './Mode.js'
 import type * as Scene from './Scene.js'
 import type * as Target from './Target.js'
 import { make } from './internal/dom.js'
-import { placeOf } from './internal/pointer.js'
+import { placeOf, shapeOf } from './internal/pointer.js'
 import { sizeOf } from './internal/sizes.js'
 import { spring } from './internal/spring.js'
 import * as Stops from './internal/stops.js'
@@ -16,30 +16,70 @@ import { colorOf, dress, sampleOf, write } from './internal/surface.js'
 import { trail } from './internal/trail.js'
 
 /**
- * Shows the values at a position in a panel that glides from place to place.
+ * Shows the values at a position in a panel that glides from place to place. It
+ * has the colors of the series, and the sum of a stack.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Keys, Panel } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', online: 412, store: 230 },
+ *     { month: 'Feb', online: 389, store: 251 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: ['online', 'store'] })],
+ *   parts: [Panel.create(), Keys.create()],
+ * })
+ * // A pointer on 'Feb' shows 'online 389' and 'store 251'.
+ * ```
+ *
+ * @example
+ * ### Own Content
+ *
+ * `content` returns an element or a text in place of the values.
+ *
+ * ```ts
+ * import { Bar, Chart, Panel } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [
+ *     Panel.create({
+ *       content: ({ item, title }) => `${title}: ${item.value / 1000}K`,
+ *     }),
+ *   ],
+ * })
+ * // A pointer on 'Jan' shows 'Jan: 41.2K'.
+ * ```
+ *
+ * @param options - What the panel shows, where it lies, and what moves it.
+ * @returns A part for `parts` of a chart. It comes first.
  */
 export function create(options: create.Options = {}): Chart.Part {
   return (stage) => {
     const { content, cursor, mode = Mode.shared, place, trigger } = options
-    const { root } = stage
     const board = open(stage, mode, options)
+    const pointer = listen(board, options)
     const { layer, surface } = board
     /** The row that is active from the start. */
     let first = options.active
     let active: Chart.Active | undefined
     let draw: Cursor.Cursor | false | undefined
-    let isPointer = false
-    let pointer: PointerEvent | undefined
     let words = ''
     /** Where the sign and the panel go, and where they are. */
-    let [goal, now]: (readonly number[])[] = [[], []]
+    let goal: readonly number[] = []
+    let now: readonly number[] = []
     const move = spring((at) => paint(board, (now = at) as Mode.Goal, draw))
 
     stage.active = () => active
-    stage.step = mode.step && ((key) => mode.step!(board, key))
+    stage.step = mode.step && ((key) => mode.step?.(board, key))
     stage.select = (...target) => {
-      const { key, pointer: pace } = sizeOf(stage.scene, 'motion')
-      if (!isPointer) pointer = undefined
+      if (!pointer.isMoving) pointer.event = undefined
       // A pointer moves many times above one value.
       if (words && `${target}` === `${board.target}`) return words
       board.target = target
@@ -47,12 +87,10 @@ export function create(options: create.Options = {}): Chart.Part {
       const stop = board.stops[target[0]]
       active = stop && describe(board, stop)
       words = active ? wordsOf(active) : ''
-      if (stop) {
-        const [x, y, left, top] = show(board, stop, active!, content)
-        const isStill = matchMedia('(prefers-reduced-motion:reduce)').matches
-        const isHidden = getComputedStyle(surface).opacity === '0'
-        const seconds = isStill || isHidden ? 0 : isPointer ? pace : key
-        move((goal = [x, y, ...(place ?? [left, top])]), seconds)
+      if (stop && active) {
+        const [x, y, left, top] = show(board, stop, active, content)
+        goal = [x, y, ...(place ?? [left, top])]
+        move(goal, secondsOf(board, pointer.isMoving))
       }
       layer.style.opacity = surface.style.opacity = stop ? '1' : '0'
       return words
@@ -63,51 +101,30 @@ export function create(options: create.Options = {}): Chart.Part {
       if (!stop) return
       const { readings } = stop.read()
       lift(board, readings)
-      mode.lift?.(board, readings)
-      if (seconds) move(goal!, seconds)
+      if (seconds) move(goal, seconds)
       else paint(board, now as Mode.Goal, draw)
     }
 
-    /** Moves to what a pointer means. */
-    const follow = (event: PointerEvent) => {
-      pointer = event
-      const isInside = !options.target || options.target(stage, event)
-      const found: Mode.Target = isInside
-        ? mode.aim(board, placeOf(stage, event), event)
-        : [-1]
-      isPointer = true
-      stage.select!(...(trigger?.(event, board.target, found) ?? found))
-      isPointer = false
-    }
-    const leave = () => stage.select!(-1)
-    root.onpointermove = root.onpointerdown = follow
-    root.onpointercancel = leave
-    // A finger leaves the screen, and the value stays to read it. The one of a
-    // click stays too.
-    root.onpointerleave = ({ pointerType }) =>
-      pointerType !== 'touch' && !trigger && leave()
-    // The window sees no element of a shadow tree, but it receives the same
-    // event.
-    listen(stage, (event) => event === pointer || leave())
     const { destroy } = stage
     stage.destroy = () => {
       // No frame of the spring looks for the picture after the end.
-      if (now![0] !== undefined) move(now!, 0)
+      if (now[0] !== undefined) move(now, 0)
       destroy()
     }
 
     return () => {
       const [index, row] = board.target
+      const { event } = pointer
       const usual = renew(board)
       draw = cursor ?? usual
       words = ''
       const isFirst = (stop: Scene.Stop) =>
         stop.read().readings.some(({ row }) => row === first)
-      if (first !== undefined) stage.select!(board.stops.findIndex(isFirst))
+      if (first !== undefined) stage.select?.(board.stops.findIndex(isFirst))
       // New marks move under a pointer that stays, so the nearest one can be
       // another.
-      else if (pointer && index >= 0 && !trigger) follow(pointer)
-      else stage.select!(board.stops[index] ? index : -1, row)
+      else if (event && index >= 0 && !trigger) pointer.follow(event)
+      else stage.select?.(board.stops[index] ? index : -1, row)
       first = undefined
     }
   }
@@ -127,7 +144,9 @@ export declare namespace create {
      */
     readonly cursor?: Cursor.Cursor | false | undefined
     /**
-     * `Mode.single` answers with one mark at a time, for dots and cells.
+     * How the panel finds a position. `Mode.single` answers with one mark at a
+     * time, for dots and cells. `Mode.around` reads a chart without straight
+     * axes.
      * @default Mode.shared
      */
     readonly mode?: Mode.Mode | undefined
@@ -178,14 +197,63 @@ function open(
   }
 }
 
-/** Listens to the presses beside a chart, until it leaves its element. */
-function listen(stage: Chart.Stage, press: (event: Event) => void): void {
-  const { destroy } = stage
+/** The pointer above a panel. */
+type Pointer = {
+  /** Its last event, until a key or an application chooses a position. */
+  event: PointerEvent | undefined
+  /** Moves the panel to what an event means. */
+  readonly follow: (event: PointerEvent) => void
+  /** Whether the pointer chooses the position at this moment. */
+  isMoving: boolean
+}
+
+/** Lets a pointer choose the position, until the chart leaves its element. */
+function listen(board: Mode.Board, options: create.Options): Pointer {
+  const { mode, stage } = board
+  const { target, trigger } = options
+  const { destroy, root } = stage
+  const pointer: Pointer = {
+    event: undefined,
+    follow(event) {
+      pointer.event = event
+      const isInside = !target || target(stage, event)
+      const found: Mode.Target = isInside
+        ? mode.aim(board, placeOf(stage, event), event)
+        : [-1]
+      pointer.isMoving = true
+      stage.select?.(...(trigger?.(event, board.target, found) ?? found))
+      pointer.isMoving = false
+    },
+    isMoving: false,
+  }
+  const leave = () => stage.select?.(-1)
+  root.onpointermove = root.onpointerdown = pointer.follow
+  root.onpointercancel = leave
+  // A finger leaves the screen, and the value stays to read it. The one of a
+  // click stays too.
+  root.onpointerleave = ({ pointerType }) => {
+    if (pointerType !== 'touch' && !trigger) leave()
+  }
+  // The window sees no element of a shadow tree, but it receives the same
+  // event.
+  const press = (event: PointerEvent) => {
+    if (event !== pointer.event) leave()
+  }
   addEventListener('pointerdown', press)
   stage.destroy = () => {
     removeEventListener('pointerdown', press)
     destroy()
   }
+  return pointer
+}
+
+/** Returns the time of the way to a new position. A hidden panel jumps. */
+function secondsOf(board: Mode.Board, isPointer: boolean): number {
+  const { stage, surface } = board
+  const isStill = matchMedia('(prefers-reduced-motion:reduce)').matches
+  if (isStill || getComputedStyle(surface).opacity === '0') return 0
+  const { key, pointer } = sizeOf(stage.scene, 'motion')
+  return isPointer ? pointer : key
 }
 
 /** Reads a new drawing, and returns its usual sign. */
@@ -204,8 +272,10 @@ function renew(board: Mode.Board): Cursor.Cursor | undefined {
     ...(isVeiled ? [make(['rect', { x, y, width, height, ...paint }])] : []),
   )
   // The space above the plot holds three values, and no sum.
-  const isShort = stops.every(({ count, hasTotal }) => count! < 4 && !hasTotal)
-  const room = stops.some(({ count }) => count! > 1) ? 78 : 62
+  const isShort = stops.every(
+    ({ count = Infinity, hasTotal }) => count < 4 && !hasTotal,
+  )
+  const room = stops.some(({ count = Infinity }) => count > 1) ? 78 : 62
   board.isCallout =
     !!mode.isShared && !scene.isLevel && isShort && scene.plot[1] > room
   dress(board)
@@ -213,7 +283,10 @@ function renew(board: Mode.Board): Cursor.Cursor | undefined {
 }
 
 /** Describes a position for an application. */
-function describe(board: Mode.Board, stop: Scene.Stop): Chart.Active {
+function describe(
+  board: Mode.Board,
+  stop: Scene.Stop,
+): Chart.Active | undefined {
   const {
     stage: { scene },
     target: [index, row],
@@ -221,13 +294,15 @@ function describe(board: Mode.Board, stop: Scene.Stop): Chart.Active {
   const { readings, title, total } = stop.read()
   const items = readings.map(
     ({ box: _, line: __, name, shape: ___, ...own }) => {
-      const { fill, name: usual = '' } = scene.series[own.series!] ?? {}
+      const { fill, name: usual = '' } = scene.series[own.series ?? -1] ?? {}
       return { ...own, color: fill ? colorOf(fill) : '', name: name ?? usual }
     },
   )
+  const item = items[row ?? 0]
+  if (!item) return undefined
   return {
     index,
-    item: items[row ?? 0]!,
+    item,
     items,
     row,
     title,
@@ -268,7 +343,6 @@ function show(
     fill()
   }
   lift(board, readings)
-  mode.lift?.(board, readings)
   const goal = mode.place(board, stop, readings)
   const [, , left, top] = goal
   if (board.isCallout)
@@ -281,10 +355,12 @@ function lift(board: Mode.Board, readings: readonly Scene.Reading[]): void {
   const {
     copies,
     dots,
-    stage: { root, scene },
+    mode,
+    stage,
     target: [, row],
     veil,
   } = board
+  const { scene } = stage
   const {
     series,
     theme: { background, label },
@@ -292,10 +368,9 @@ function lift(board: Mode.Board, readings: readonly Scene.Reading[]): void {
   const { dim, line } = sizeOf(scene, 'hover')
   copies.replaceChildren(
     ...readings.flatMap(({ shape }, i) => {
-      if (!shape) return []
-      const copy = root.lastElementChild!.children[shape]!.cloneNode(
-        true,
-      ) as SVGElement
+      const copy =
+        shape && (shapeOf(stage, shape)?.cloneNode(true) as SVGElement)
+      if (!copy) return []
       const { style } = copy
       // The window over marks that move belongs to the picture.
       copy.removeAttribute('clip-path')
@@ -313,8 +388,11 @@ function lift(board: Mode.Board, readings: readonly Scene.Reading[]): void {
   }
   board.points = readings.filter((own) => own.line !== undefined)
   dots.replaceChildren(
-    ...board.points.map((own) => make(sampleOf(series[own.series!]!, ring))),
+    ...board.points.map((own) =>
+      make(sampleOf(series[own.series ?? -1], ring)),
+    ),
   )
+  mode.lift?.(board, readings)
 }
 
 /** Draws the sign, the points, and the panel at one place of their way. */
@@ -324,11 +402,9 @@ function paint(
   draw: Cursor.Cursor | false | undefined,
 ): void {
   const [x, y, left, top] = goal
-  const { dots, isCallout, mode, options, points, sign, stage, surface, veil } =
-    board
-  const { root, scene } = stage
+  const { dots, isCallout, options, points, sign, stage, surface, veil } = board
+  const { scene } = stage
   const {
-    isLevel,
     plot: [, edge, , down],
   } = scene
   const upper = isCallout ? top + surface.offsetHeight : edge
@@ -338,27 +414,31 @@ function paint(
   const base = Stops.baseOf(scene, options)
   const shape = draw && draw({ base, ends: [upper, low], scene, x, y })
   sign.replaceChildren(...(shape ? [make(shape)] : []))
-  for (const [i, { line, ...own }] of points.entries()) {
-    const shape = root.lastElementChild!.children[line!]!
-    // A point stays on its line between two values, so it never shows a false
-    // one.
-    const along =
-      mode.isShared && line
-        ? trail(
-            (shape.querySelector('path') ?? shape).getAttribute('d')!,
-            isLevel ? y : x,
-            isLevel,
-          )
-        : undefined
-    const place = !line
-      ? [own.x, own.y]
-      : !mode.isShared
-        ? [x, y]
-        : isLevel
-          ? [along ?? own.x, y]
-          : [x, along ?? own.y]
-    dots.children[i]!.setAttribute('transform', `translate(${place})`)
+  for (const [i, point] of points.entries()) {
+    const place = placeOnLine(board, point, x, y)
+    dots.children[i]?.setAttribute('transform', `translate(${place})`)
   }
+}
+
+/** Returns where the point of a value lies while the sign is at a place. */
+function placeOnLine(
+  board: Mode.Board,
+  point: Scene.Reading,
+  x: number,
+  y: number,
+): readonly [x: number, y: number] {
+  const { mode, stage } = board
+  const { isLevel } = stage.scene
+  const { line } = point
+  if (!line) return [point.x, point.y]
+  if (!mode.isShared) return [x, y]
+  // A point stays on its line between two values, so it never shows a false
+  // one.
+  const shape = shapeOf(stage, line)
+  const path = shape?.querySelector('path') ?? shape
+  const outline = path?.getAttribute('d') ?? ''
+  const along = trail(outline, isLevel ? y : x, isLevel)
+  return isLevel ? [along ?? point.x, y] : [x, along ?? point.y]
 }
 
 /**
@@ -371,7 +451,7 @@ function clear(
   right: number,
   top: number,
 ): readonly SVGElement[] {
-  const { root, scene } = stage
+  const { scene } = stage
   const { plot, shapes, summary, theme } = scene as Chart.Heading & Scene.Scene
   let isKey = false
   return shapes.flatMap(([name, { fill, 'text-anchor': anchor, x, y }], i) => {
@@ -381,8 +461,8 @@ function clear(
       !anchor &&
       Number(y) < plot[1] &&
       x === sizeOf(scene, 'space').padding
-    if (!isHead) return []
-    const text = root.lastElementChild!.children[i + 1] as SVGGraphicsElement
+    const text = shapeOf(stage, i + 1)
+    if (!isHead || !text) return []
     const box = text.getBBox()
     isKey ||= !!summary && fill === theme.label
     const isFree =

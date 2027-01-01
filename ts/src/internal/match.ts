@@ -5,23 +5,27 @@ import type * as Scene from '../Scene.js'
 import { entriesOf } from './scene.js'
 
 /** Returns a name as a number. It can be a date. */
-export function toNumber(text: string) {
+export function toNumber(text: string): number {
   const number = Number(text)
   return text.trim() && Number.isFinite(number) ? number : Date.parse(text)
 }
 
+/** Returns the names of an axis. An axis with numbers has none. */
 export function namesOf(track: Axis.Track): readonly string[] | undefined {
   const { names, scale } = track
   return scale.isBand ? [...names.keys()] : undefined
 }
 
-/** Returns the base axis with its names. */
-export function baseOf(scene: Scene.Scene) {
+/** Returns the base axis with its names. A chart of rules alone has none. */
+export function baseOf(scene: Scene.Scene): {
+  readonly base: Axis.Track | undefined
+  readonly names: readonly string[] | undefined
+} {
   const {
     sources: [source],
   } = scene
-  const [base] = source!
-  return { base, names: namesOf(base) }
+  const [base] = source ?? []
+  return { base, names: base && namesOf(base) }
 }
 
 /** Returns the rows at a position. */

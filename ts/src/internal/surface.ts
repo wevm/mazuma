@@ -59,29 +59,17 @@ export function write(
     isCallout,
     stage: { scene },
     surface,
-    target,
+    target: [, chosen],
   } = board
   const { items, title, total } = active
   const { series, theme } = scene
   const isOne = !items[1] && (!!scene.round || !series[1])
   const isLarge = isCallout || isOne
-  const text = sizeOf(scene, 'tooltipText')
-  const heading = isLarge ? text : sizeOf(scene, 'tooltipTitle')
+  const type = sizeOf(scene, 'tooltipText')
+  const heading = isLarge ? type : sizeOf(scene, 'tooltipTitle')
   const quiet = isLarge ? `color:${colorOf(theme.quiet)};` : ''
   const row = 'display:flex;justify-content:space-between;gap:20px;'
   const number = `font-variant-numeric:tabular-nums;font-family:${theme.numbers ?? 'inherit'};`
-  const add = (
-    parent: Element,
-    style: string,
-    words = '',
-    [, , , , toCase = String] = text,
-  ) => {
-    const element = document.createElement('div')
-    element.style.cssText = style
-    element.append(toCase(words))
-    parent.append(element)
-    return element
-  }
 
   surface.replaceChildren()
   if (isLarge) surface.style.padding = '6px 12px 7px'
@@ -94,9 +82,8 @@ export function write(
     surface,
     isLarge ? 'display:flex;gap:20px' : 'min-width:148px',
   )
-  for (const [i, { name, series: place, text }] of items.entries()) {
-    const back =
-      target[1] === i ? colorOf(sizeOf(scene, 'tooltip').highlight) : ''
+  for (const [i, { name, series: place = -1, text }] of items.entries()) {
+    const back = chosen === i ? colorOf(sizeOf(scene, 'tooltip').highlight) : ''
     const line = add(
       list,
       row +
@@ -106,18 +93,16 @@ export function write(
         `background:${back}`,
     )
     if (!isOne) {
-      const label = add(
-        line,
-        `display:flex;align-items:center;gap:6px;${quiet}`,
-        name,
-      )
-      if (readings[i]!.name === undefined) {
+      const style = `display:flex;align-items:center;gap:6px;${quiet}`
+      const label = add(line, style, name, type)
+      // A value with a word of its own shows no series.
+      if (readings[i]?.name === undefined) {
         const style = 'width:10px;height:10px;overflow:visible'
         label.prepend(
           make([
             'svg',
             { style, viewBox: '-6 -6 12 12' },
-            [sampleOf(series[place!]!)],
+            [sampleOf(series[place])],
           ]),
         )
       }
@@ -125,16 +110,17 @@ export function write(
     const large = isOne
       ? 'font-size:20px;line-height:25px;'
       : 'font-size:17px;line-height:22px;'
-    add(line, number + (isLarge ? `${large}font-weight:600` : ''), text)
+    const style = number + (isLarge ? `${large}font-weight:600` : '')
+    add(line, style, text, type)
   }
 }
 
 /** Returns the point of a series. A series without a symbol has a box. */
 export function sampleOf(
-  series: Scene.Series,
+  series?: Scene.Series,
   more?: Scene.Attributes,
 ): Scene.Shape {
-  const { fill, symbol } = series
+  const { fill, symbol } = series ?? {}
   const side = 8.86
   const style = { ...more, fill }
   return (
@@ -145,8 +131,23 @@ export function sampleOf(
   )
 }
 
+/** Adds an element with some words. `type` has the case of their letters. */
+function add(
+  parent: Element,
+  style: string,
+  words = '',
+  type?: Theme.Type,
+): HTMLElement {
+  const [, , , , toCase = String] = type ?? []
+  const element = document.createElement('div')
+  element.style.cssText = style
+  element.append(toCase(words))
+  parent.append(element)
+  return element
+}
+
 /** Returns the font of a text for CSS. */
-function fontOf(scene: Scene.Scene, type: Theme.Type) {
+function fontOf(scene: Scene.Scene, type: Theme.Type): string {
   const { theme } = scene
   const [size, line, , style = {}] = type
   const { 'font-family': family = theme.font, 'font-weight': weight = 400 } =

@@ -15,9 +15,19 @@ import * as Track from './track.js'
  */
 export type Formats = readonly (Format.Format | undefined)[]
 
+/** How a panel reads the values of a position. */
 export type Options = {
+  /**
+   * Writes the values of each mark, in the order of `marks`. Without it, the
+   * format of the axis writes them.
+   */
   readonly formats?: Formats | undefined
+  /** Moves the values of two axes together, such as `Target.follow('x')`. */
   readonly join?: Target.Join | undefined
+  /**
+   * Sorts the values of a position, such as `Order.byValue`. Without it, they
+   * have the order of the marks.
+   */
   readonly order?: Order.Order | undefined
 }
 
@@ -69,8 +79,9 @@ export function veilOf(scene: Scene.Scene): Scene.Rect {
   } = scene
   let [left, top, right, low] = [x, y, x + width, y + height]
   for (const text of texts) {
-    if (!text[4]) continue
-    const own = extentOf(text, text[3]!)
+    const [, , , type, entries] = text
+    if (!type || !entries) continue
+    const own = extentOf(text, type)
     left = Math.min(left, own.left)
     top = Math.min(top, own.top)
     right = Math.max(right, own.right)
@@ -134,25 +145,26 @@ export function stopsOf(
     series,
   } = scene
   const sources = sourcesOf(scene)
-  const all = list(scene, formats)
-  const base = baseOf(scene, options)
-  const main = sources.find((source) => source[0] === base)
-  const move = join?.move(base!, sources) ?? ((own: Found) => own)
-  const groups = new Map<number, Found[]>()
-  for (const own of all.flatMap(
-    (own) => (own.isLevel === !!isLevel && move(own)) || [],
-  )) {
+  const main = baseOf(scene, options)
+  const source = sources.find(([base]) => base === main)
+  if (!source) return []
+  const [base, values] = source
+  const move = join?.move(base, sources) ?? ((own: Found) => own)
+  const groups = new Map<number, [Found, ...Found[]]>()
+  for (const found of list(scene, formats)) {
+    const own = found.isLevel === !!isLevel && move(found)
+    if (!own) continue
     const key = Math.round(own.along * 100)
     if (!groups.get(key)?.push(own)) groups.set(key, [own])
   }
   const inside = (at: number, start: number, length: number) =>
-    base && 'cut' in base ? Numbers.clamp(at, start, start + length) : at
+    'cut' in base ? Numbers.clamp(at, start, start + length) : at
   const nameOf = ({ entry, value }: Found) => ({
     name: series[entry.series]?.name ?? '',
     value,
   })
   return [...groups.values()]
-    .sort(([a], [b]) => a!.along - b!.along)
+    .sort(([a], [b]) => a.along - b.along)
     .map((group): Scene.Stop => {
       if (order) group.sort((a, b) => order(nameOf(a), nameOf(b)))
       const [
@@ -165,8 +177,7 @@ export function stopsOf(
           x,
           y,
         },
-      ] = group as [Found]
-      const [, values] = main!
+      ] = group
       const isStack =
         !!group[1] &&
         !!stack &&
@@ -200,8 +211,8 @@ export function stopsOf(
 function sourcesOf(scene: Scene.Scene): readonly Scene.Source[] {
   const { sources } = scene
   const rankOf = (source: Scene.Source) => {
-    const [first] = source[6] ?? source[2]
-    return first?.kind ? first.mark! - 0.5 : sources.indexOf(source)
+    const [{ kind, mark = 0 } = {}] = source[6] ?? source[2]
+    return kind ? mark - 0.5 : sources.indexOf(source)
   }
   return [...sources].sort((a, b) => rankOf(a) - rankOf(b))
 }
@@ -210,53 +221,41 @@ function sourcesOf(scene: Scene.Scene): readonly Scene.Source[] {
 function find(
   scene: Scene.Scene,
   source: Scene.Source,
-  own?: Format.Format,
+  format?: Format.Format,
 ): readonly Found[] {
   const {
     plot: [left, top, across, down],
-    shapes,
   } = scene
-  const [base, values, entries, , , data = scene.data, all = entries] = source
+  const [base, values, entries, , , data = scene.data] = source
   const isLevel = isUpright(scene, base)
-  const tracks = isLevel ? [values, base] : [base, values]
-  const { format = Numbers.fixed, scale, share } = values
-  // The labels of a stack in percent are shares, and a reader sees the values
-  // of the data. The ones of an axis with dates are no numbers.
-  const write = own ?? (share || scale.unit ? Numbers.fixed : format)
+  const [level, upright] = isLevel ? [values, base] : [base, values]
+  const write = writerOf(scene, source, format)
   const isBare = isVeiled(scene)
   const names = [...base.slots.keys()]
   const holds = (x: number, y: number) =>
     Math.abs(x - left - across / 2) <= across / 2 + 0.01 &&
     Math.abs(y - top - down / 2) <= down / 2 + 0.01
-  /** The decimals that the values of a mark share. */
-  let places: number | undefined
 
   return entries.flatMap((entry): Found | readonly [] => {
-    const { at, box, isRange, kind, place, row, series, shape, slot, value } =
-      entry
-    const wordsOf = () => place!.map((at, i) => wordOf(tracks[i]!, at))
-    // A bar has the same words in both directions, and an area names its line
-    // last.
-    const { first = entry.from } = entry
-    const isTurned = isRange && slot !== undefined && first > entry.to
-    const [from, to] = isTurned ? [entry.to, first] : [first, entry.to]
+    const { at, box, isRange, kind, row, series, shape, slot, value } = entry
+    const { place: [px, py] = [NaN, NaN] } = entry
     if (!box) return []
     const isBar = slot !== undefined
     const isBox = kind === 'cell' || (isBar && isBare)
     // The middle of a box differs from the place of a dot in the last bit.
-    const middle = [0, 1].map((i) =>
+    const [middle, height] =
       kind === 'dot'
-        ? Track.px(tracks[i]!, place![i]!)
-        : box[i]! + box[i + 2]! / 2,
-    ) as [number, number]
-    // A bar lies in the middle of its box along the names, and a dot in both
-    // directions.
-    const own = kind || isBar ? middle[isLevel ? 1 : 0] : Track.px(base, at)
-    const along = kind ? own : Track.px(base, at)
+        ? [Track.px(level, px), Track.px(upright, py)]
+        : [box[0] + box[2] / 2, box[1] + box[3] / 2]
+    const [near, far] = isLevel ? [height, middle] : [middle, height]
+    const along = kind ? near : Track.px(base, at)
     // The middle of a bar can lie past the edge that cuts it.
     const isCut = isBar && 'cut' in base
     if (!isCut && !(isLevel ? holds(left, along) : holds(along, top))) return []
-    const end = kind ? middle[isLevel ? 0 : 1] : Track.px(values, to)
+    const [from, to] = endsOf(entry)
+    const end = kind ? far : Track.px(values, to)
+    // A bar lies in the middle of its box, beside the others at its name.
+    const own = isBar ? near : along
     const [x, y] = isLevel ? [end, own] : [own, end]
     const point = {
       box: isBox ? box : undefined,
@@ -267,35 +266,63 @@ function find(
       x: kind ? x : Numbers.clamp(x, left, left + across),
       y: kind ? y : Numbers.clamp(y, top, top + down),
     }
-    const read = (): Scene.Reading => {
-      // A value that a range hides counts too, so the decimals stay the same.
-      places ??= all.reduce(
-        (most, { value }) => Math.max(most, placesOf(value || 0)),
-        0,
-      )
-      const hasLine = !kind && !isBar && holds(x, y)
-      const line =
-        shapes.findLastIndex(
-          ([, , , , own]) => own?.[1] && own.includes(entry),
-        ) + 1
-      const text = isRange
-        ? `${write(from, places)} to ${write(to, places)}`
-        : Number.isFinite(value)
-          ? write(value, places)
-          : ''
-      return {
-        line: (hasLine && line) || undefined,
-        row: data.indexOf(row),
-        series,
-        text: kind === 'dot' ? wordsOf()[isLevel ? 0 : 1]! : text,
-        ...point,
-      }
+    const textOf = () => {
+      if (kind === 'dot') return wordOf(values, isLevel ? px : py)
+      if (isRange) return `${write(from)} to ${write(to)}`
+      return Number.isFinite(value) ? write(value) : ''
     }
+    const read = (): Scene.Reading => ({
+      line: kind || isBar || !holds(x, y) ? undefined : lineOf(scene, entry),
+      row: data.indexOf(row),
+      series,
+      text: textOf(),
+      ...point,
+    })
     const title = () => {
-      if (kind === 'cell') return wordsOf().filter(Boolean).join(', ')
+      const words = [wordOf(level, px), wordOf(upright, py)]
+      if (kind === 'cell') return words.filter(Boolean).join(', ')
       return kind ? wordOf(base, at) : base.scale.name(base, at)
     }
-    const stack = isRange ? undefined : (entry.stack ?? names[slot!])
+    const stack = isRange ? undefined : (entry.stack ?? names[slot ?? -1])
     return { along, at, entry, isLevel, read, source, stack, title, ...point }
   })
+}
+
+/** Returns what writes the values of a mark. They share their decimals. */
+function writerOf(
+  scene: Scene.Scene,
+  source: Scene.Source,
+  own?: Format.Format,
+): (value: number) => string {
+  const [, values, entries, , , , all = entries] = source
+  const { format = Numbers.fixed, scale, share } = values
+  // The labels of a stack in percent are shares, and a reader sees the values
+  // of the data. The ones of an axis with dates are no numbers.
+  const write = own ?? (share || scale.unit ? Numbers.fixed : format)
+  let places: number | undefined
+  return (value) => {
+    // A value that a range hides counts too, so the decimals stay the same.
+    places ??= all.reduce(
+      (most, { value }) => Math.max(most, placesOf(value || 0)),
+      0,
+    )
+    return write(value, places)
+  }
+}
+
+/** Returns the place of the line through a value in the picture, from 1. */
+function lineOf(scene: Scene.Scene, entry: Scene.Entry): number | undefined {
+  const { shapes } = scene
+  const place =
+    shapes.findLastIndex(([, , , , own]) => own?.[1] && own.includes(entry)) + 1
+  return place || undefined
+}
+
+/** Returns the ends of a value in the order of its words. */
+function endsOf(entry: Scene.Entry): Scene.Pair {
+  const { first = entry.from, isRange, slot, to } = entry
+  // A bar has the same words in both directions, and an area names its line
+  // last.
+  const isTurned = isRange && slot !== undefined && first > to
+  return isTurned ? [to, first] : [first, to]
 }

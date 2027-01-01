@@ -6,7 +6,6 @@ import type * as Chart from '../Chart.js'
 import type * as Format from '../Format.js'
 import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
-import type { Point } from './path.js'
 import { placesOf } from './places.js'
 import { runLate } from './scene.js'
 
@@ -15,11 +14,13 @@ import { runLate } from './scene.js'
  * radius.
  */
 export function answer(scene: Scene.Scene): void {
-  if (scene.round) return
   const { disc, sources } = scene
-  const { bars, center = [0, 0, 0], isSingle, wheel } = disc!
-  const base = sources[0]![0]
-  const aim = isSingle ? 'shape' : base === wheel!.angle ? 'angle' : 'radius'
+  const [first] = sources
+  if (scene.round || !disc || !first) return
+  const { bars, center = [0, 0, 0], isSingle, wheel } = disc
+  const [base] = first
+  const shared = base === wheel?.angle ? 'angle' : 'radius'
+  const aim = isSingle ? 'shape' : shared
   const round: Scene.Round = {
     aim,
     center,
@@ -33,20 +34,20 @@ export function answer(scene: Scene.Scene): void {
   runLate(scene, () => {
     // The values of one position answer together, unless a reader points at
     // each of them.
-    const groups = new Map<unknown, Value[]>()
+    const groups = new Map<unknown, [Value, ...Value[]]>()
     for (const source of sources)
       for (const value of valuesOf(scene, source)) {
         const key = isSingle ? value : value.entry.at
-        groups.set(key, [...(groups.get(key) ?? []), value])
+        if (!groups.get(key)?.push(value)) groups.set(key, [value])
       }
     const stops = [...groups.values()].map((group): Scene.Stop => {
       const [
         {
-          entry: { at, box },
+          entry: { at, box: [x, y] = [0, 0] },
           format,
           stack,
         },
-      ] = group as [Value]
+      ] = group
       const isStack =
         !!group[1] && !!stack && group.every((own) => own.stack === stack)
       const sum = () =>
@@ -56,7 +57,7 @@ export function answer(scene: Scene.Scene): void {
         title: base.scale.name(base, at),
         total: isStack ? format(sum()) : undefined,
       })
-      return { at, read, x: box![0], y: box![1] }
+      return { at, read, x, y }
     })
     // The plain panel stays on the right, because a position has no place from
     // left to right.
@@ -88,12 +89,12 @@ function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
   // The labels of a stack in percent are shares, and a reader sees the values
   // of the data.
   const format =
-    scene.disc!.formats.get(source) ?? (share || scale.unit ? undefined : usual)
+    scene.disc?.formats.get(source) ?? (share || scale.unit ? undefined : usual)
   const names = [...base.slots.keys()]
   let places: number | undefined
   return entries.map((entry) => {
     const {
-      box,
+      box: [x, y] = [0, 0],
       dot,
       from,
       isRange,
@@ -110,7 +111,8 @@ function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
         (most, { value }) => Math.max(most, placesOf(value || 0)),
         0,
       )
-      const write = (value: number) => (format ?? Numbers.fixed)(value, places!)
+      const write = (value: number) =>
+        (format ?? Numbers.fixed)(value, places ?? 0)
       return {
         line: shape ? undefined : 0,
         row: data.indexOf(row),
@@ -118,15 +120,15 @@ function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
         shape,
         text: isRange ? `${write(from)} to ${write(to)}` : write(value),
         value: isRange ? to : value,
-        x: box![0],
-        y: box![1],
+        x,
+        y,
       }
     }
     return {
       entry,
       format: format ?? Numbers.plain,
       read,
-      stack: isRange ? undefined : (stack ?? names[slot!]),
+      stack: isRange ? undefined : (stack ?? names[slot ?? -1]),
     }
   })
 }
@@ -134,16 +136,18 @@ function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
 /** Returns the position with the nearest angle, or with the nearest radius. */
 function find(stage: Chart.Stage, x: number, y: number): number {
   const { positions, scene } = stage
+  const { round } = scene
+  if (!round) return -1
   const {
     aim,
     center: [left, top],
     stops,
-  } = scene.round!
-  const seen = ([x, y]: Point) =>
+  } = round
+  const seen = (x: number, y: number) =>
     [x - left, y - top, Math.hypot(x - left, y - top) || 1] as const
-  const [dx, dy, size] = seen([x, y])
-  const far = (stop: { readonly x: number; readonly y: number }) => {
-    const [sx, sy, length] = seen([stop.x, stop.y])
+  const [dx, dy, size] = seen(x, y)
+  const far = ({ x, y }: Scene.Stop) => {
+    const [sx, sy, length] = seen(x, y)
     if (aim === 'shape') return Math.hypot(sx - dx, sy - dy)
     // The angle with the largest cosine is the nearest one.
     return aim === 'radius'

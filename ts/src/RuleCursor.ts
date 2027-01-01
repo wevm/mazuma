@@ -11,7 +11,23 @@ import * as Track from './internal/track.js'
 
 /**
  * Marks the active position with a line and with the points of the lines. It
- * needs a tooltip.
+ * needs a tooltip. A panel has a sign of its own.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, RuleCursor, Tooltip } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *   ],
+ *   marks: [Line.create({ x: 'day', y: 'visits' })],
+ *   parts: [Tooltip.create(), RuleCursor.create()],
+ * })
+ * ```
+ *
+ * @returns A part for `parts` of a chart, after the tooltip.
  */
 export function create(): Chart.Part {
   return (stage) => {
@@ -20,7 +36,7 @@ export function create(): Chart.Part {
     stage.select = (index) => {
       sign?.remove()
       sign = draw(stage, index)
-      return select!(index)
+      return select?.(index) ?? ''
     }
   }
 }
@@ -36,8 +52,8 @@ function draw(stage: Chart.Stage, index: number): Element | undefined {
     theme,
   } = scene
   const position = positions[index]
-  if (position === undefined) return undefined
-  const at = Track.px(source![0], position)
+  if (!source || position === undefined) return undefined
+  const at = Track.px(source[0], position)
   const ends = isLevel
     ? { x1: left, y1: at, x2: left + across, y2: at }
     : { x1: at, y1: top, x2: at, y2: top + down }
@@ -45,10 +61,10 @@ function draw(stage: Chart.Stage, index: number): Element | undefined {
     ['line', { ...ends, 'stroke-width': 1.5, stroke: theme.baseline }],
   ]
   for (const { at, box, series: place, shape } of entriesOf(scene)) {
-    if (shape || at !== position) continue
-    const { fill, symbol = Marker.circle } = series[place]!
+    if (shape || !box || at !== position) continue
+    const { fill, symbol = Marker.circle } = series[place] ?? {}
     const style = { 'stroke-width': 1.5, stroke: theme.background, fill }
-    shapes.push(symbol(box![0], box![1], 10, style))
+    shapes.push(symbol(box[0], box[1], 10, style))
   }
-  return root.lastElementChild!.appendChild(make(['g', {}, shapes]))
+  return root.lastElementChild?.appendChild(make(['g', {}, shapes]))
 }

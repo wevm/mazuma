@@ -1,8 +1,22 @@
-/** @module What lies below a pointer. */
+/** @module What a pointer and a key mean, and the shapes of the picture. */
 import type * as Chart from '../Chart.js'
 
 /** A place in the window, such as an event of a pointer. */
 export type Place = { readonly clientX: number; readonly clientY: number }
+
+/** Returns the picture of a chart. It is the last child of its element. */
+export function pictureOf(stage: Chart.Stage): SVGSVGElement {
+  const { root } = stage
+  return root.lastElementChild as SVGSVGElement
+}
+
+/** Returns the element of a shape by its place in the picture, from 1. */
+export function shapeOf(
+  stage: Chart.Stage,
+  at: number,
+): SVGGeometryElement | undefined {
+  return pictureOf(stage).children[at] as SVGGeometryElement | undefined
+}
 
 /**
  * Returns a place of the window in pixels of the chart. CSS can enlarge its
@@ -26,7 +40,7 @@ export function placeOf(
 export function shapesAt(stage: Chart.Stage, place: Place): readonly number[] {
   const { root } = stage
   const { clientX, clientY } = place
-  const picture = root.lastElementChild as SVGElement
+  const picture = pictureOf(stage)
   // A picture leaves the events to its chart, and the browser then finds no
   // shape in it.
   picture.style.pointerEvents = 'auto'
@@ -40,6 +54,24 @@ export function shapesAt(stage: Chart.Stage, place: Place): readonly number[] {
       found.some((element) => child.contains(element)) ? [i] : [],
     )
     .reverse()
+}
+
+/**
+ * Returns where a key leads: to the right, down, to the last position, and to
+ * the next page. The other way is -1, and a way that the key does not mean is
+ * 0.
+ */
+export function stepsOf(
+  key: string,
+): readonly [across: number, down: number, edge: number, page: number] {
+  const step = (more: string, less: string) =>
+    Number(key === more) - Number(key === less)
+  return [
+    step('ArrowRight', 'ArrowLeft'),
+    step('ArrowDown', 'ArrowUp'),
+    step('End', 'Home'),
+    step('PageDown', 'PageUp'),
+  ]
 }
 
 /** Returns the place of the item with the least measure. */

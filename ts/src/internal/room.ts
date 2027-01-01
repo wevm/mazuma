@@ -2,7 +2,7 @@
 import type * as Mode from '../Mode.js'
 import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
-import { nearest } from './pointer.js'
+import { nearest, pictureOf, shapeOf } from './pointer.js'
 
 type Place = readonly [left: number, top: number]
 
@@ -21,7 +21,9 @@ export function neighbor(
   dx: number,
   dy: number,
 ): number {
-  const { x, y } = stops[at]!
+  const own = stops[at]
+  if (!own) return at
+  const { x, y } = own
   const far = stops.map((stop) => {
     const ahead = (stop.x - x) * dx + (stop.y - y) * dy
     const aside = Math.abs((stop.x - x) * dy + (stop.y - y) * dx)
@@ -50,16 +52,13 @@ export function roomOf(
     surface: { offsetHeight: high, offsetWidth: wide },
   } = board
   const points = sample(board, readings)
-  const [lefts, tops] = [0, 1].map((i) => points.map((point) => point[i]!)) as [
-    number[],
-    number[],
+  const [lefts, tops] = [
+    points.map(([left]) => left),
+    points.map(([, top]) => top),
   ]
-  const beside: Place[] = [
-    [Math.max(...lefts) + gap, y - high / 2],
-    [Math.min(...lefts) - gap - wide, y - high / 2],
-  ]
-  if (!isRight) beside.reverse()
-  const [outer, inner] = beside as [Place, Place]
+  const after: Place = [Math.max(...lefts) + gap, y - high / 2]
+  const before: Place = [Math.min(...lefts) - gap - wide, y - high / 2]
+  const [outer, inner] = isRight ? [after, before] : [before, after]
   const above: Place = [x - wide / 2, Math.min(...tops) - gap - high]
   const below: Place = [x - wide / 2, Math.max(...tops) + gap]
   // The inner side of a circle comes last, because the other marks lie there.
@@ -90,7 +89,7 @@ export function roomOf(
   const far = ([left, top]: Place) =>
     Math.hypot(left + wide / 2 - x, top + high / 2 - y)
   const places = [...near, ...others.sort((a, b) => far(a) - far(b))]
-  return places[nearest(places, count)]!
+  return places[nearest(places, count)] ?? outer
 }
 
 /** Returns places that the active marks fill. */
@@ -98,19 +97,16 @@ function sample(
   board: Mode.Board,
   readings: readonly Scene.Reading[],
 ): readonly Place[] {
-  const {
-    stage: { root },
-  } = board
-  const picture = root.lastElementChild as SVGSVGElement
+  const { stage } = board
   return readings.flatMap(({ shape, x, y }) => {
     const points: Place[] = [[x, y]]
-    if (!shape) return points
-    const mark = picture.children[shape] as SVGGeometryElement
+    const mark = shape && shapeOf(stage, shape)
+    if (!mark) return points
     const box = mark.getBBox()
-    const point = picture.createSVGPoint()
-    const [columns, rows] = [box.width, box.height].map((size) =>
-      Numbers.clamp(Math.ceil(size / 3), 1, most),
-    ) as [number, number]
+    const point = pictureOf(stage).createSVGPoint()
+    const countOf = (size: number) =>
+      Numbers.clamp(Math.ceil(size / 3), 1, most)
+    const [columns, rows] = [countOf(box.width), countOf(box.height)]
     for (let row = 0; row <= rows; row++)
       for (let column = 0; column <= columns; column++) {
         point.x = box.x + (box.width * column) / columns

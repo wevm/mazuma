@@ -35,9 +35,31 @@ export type Trigger = (
 export type Reach = (stage: Chart.Stage, event: PointerEvent) => boolean
 
 /**
- * Moves every value to the position of its row on one base axis, such as
- * `Target.follow('x')`. Without it, marks on two axes meet when they share a
- * pixel.
+ * Moves every value to the position of its row on one base axis. Without it,
+ * marks on two axes meet when they share a pixel.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Line, Panel, Scale, Target } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.create({ x2: { scale: Scale.linear } }),
+ *   data: [
+ *     { day: 'Mon', price: 4, share: 0, sold: 30 },
+ *     { day: 'Tue', price: 6, share: 20, sold: 25 },
+ *     { day: 'Wed', price: 5, share: 100, sold: 28 },
+ *   ],
+ *   marks: [
+ *     Line.create({ x: 'day', y: 'sold' }),
+ *     Line.create({ axis: { x: 'x2' }, x: 'share', y: 'price' }),
+ *   ],
+ *   parts: [Panel.create({ join: Target.follow('x') })],
+ * })
+ * // A pointer on 'Tue' shows 'sold 25' and 'price 6'.
+ * ```
+ *
+ * @param axis - The name of the axis with the positions.
+ * @returns A join for `Panel.create`.
  */
 export function follow(axis: string): Join {
   return {
@@ -84,6 +106,25 @@ export function follow(axis: string): Join {
 /**
  * Opens the panel with a click. A second click at the same place, a click
  * beside the chart, or the key Escape closes it.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Panel, Target } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Panel.create({ trigger: Target.click })],
+ * })
+ * ```
+ *
+ * @param event - What the pointer does.
+ * @param now - The position that the panel shows.
+ * @param next - The position below the pointer.
+ * @returns The position that the panel shows after the event.
  */
 export function click(
   event: PointerEvent,
@@ -98,12 +139,53 @@ export function click(
 /**
  * Lets a dot, a slice, or another shape answer alone, and not the space beside
  * it.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Mode, Panel, Target } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { method: 'Card', share: 62 },
+ *     { method: 'Bank', share: 38 },
+ *   ],
+ *   marks: [Arc.create({ inner: 0.6, names: 'method', value: 'share' })],
+ *   parts: [Panel.create({ mode: Mode.around, target: Target.onMark })],
+ * })
+ * // A pointer in the hole of the ring shows nothing.
+ * ```
+ *
+ * @param stage - The chart on the page.
+ * @param event - Where the pointer is.
+ * @returns Whether a shape with a value lies below the pointer.
  */
 export function onMark(stage: Chart.Stage, event: PointerEvent): boolean {
   return shapesAt(stage, event).some((at) => ownersOf(stage.scene, at)[0])
 }
 
-/** Lets the plot answer, and not the whole card. */
+/**
+ * Lets the plot answer, and not the whole card.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Panel, Target } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Panel.create({ target: Target.inPlot })],
+ *   title: 'Revenue',
+ * })
+ * // A pointer on the title shows nothing.
+ * ```
+ *
+ * @param stage - The chart on the page.
+ * @param event - Where the pointer is.
+ * @returns Whether the pointer lies between the axes.
+ */
 export function inPlot(stage: Chart.Stage, event: PointerEvent): boolean {
   const {
     plot: [left, top, across, down],

@@ -43,6 +43,31 @@ type Events = HTMLElementEventMap
  * Listens to a chart, and moves its active position from code. It needs a
  * panel, and it follows the panel in `parts`. Each chart takes a part of its
  * own.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Events, Panel } from '@wevm/sanguine'
+ *
+ * const events = Events.create({
+ *   onClick: ({ title }) => location.assign(`/months/${title}`),
+ * })
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Panel.create(), events],
+ * })
+ *
+ * events.select(1)
+ * events.active()?.title
+ * // 'Feb'
+ * ```
+ *
+ * @param options - What runs on each event.
+ * @returns A part for `parts` of a chart, after the panel. It also reads and
+ * moves the active position.
  */
 export function create(options: create.Options = {}): create.Reader {
   const { on = {}, onClick, onHover } = options
@@ -58,7 +83,7 @@ export function create(options: create.Options = {}): create.Reader {
     }
     let last = ''
     stage.select = (...target) => {
-      const words = select!(...target)
+      const words = select?.(...target) ?? ''
       const next = words && target.join()
       // A chart that left its element tells nothing more.
       if (next !== last && !listeners.signal.aborted) {
@@ -132,10 +157,10 @@ function markOf(stage: Chart.Stage, at: number): Pointed.Mark | undefined {
   const [entry, other] = ownersOf(scene, at)
   if (!entry) return undefined
   // A slice, a node, and a link have no source of their own.
-  const isPart = entry.index !== undefined
-  const index = isPart
-    ? entry.mark!
-    : sources.findIndex(([, , all]) => all.includes(entry))
+  const index =
+    entry.index === undefined
+      ? sources.findIndex(([, , all]) => all.includes(entry))
+      : (entry.mark ?? -1)
   const rows = sources[index]?.[5] ?? data
   return {
     index,
@@ -147,19 +172,22 @@ function markOf(stage: Chart.Stage, at: number): Pointed.Mark | undefined {
 
 /** Reads what an event points at. */
 function read(stage: Chart.Stage, event: Event): Pointed {
-  // Firefox on a computer without a touch screen has no `TouchEvent`.
-  const { touches } = event as Partial<TouchEvent>
-  const places: readonly Place[] = touches
-    ? [...touches]
-    : event instanceof MouseEvent
-      ? [event]
-      : []
+  const places = placesOf(event)
+  const [first] = places
   const points = places.map((place) => placeOf(stage, place))
-  const shapes = places[0] ? shapesAt(stage, places[0]) : []
+  const shapes = first ? shapesAt(stage, first) : []
   return {
     active: stage.active?.(),
     mark: shapes.map((at) => markOf(stage, at)).find(Boolean),
     point: points[0],
     points,
   }
+}
+
+/** Returns the place of a pointer, or of each finger. A key has none. */
+function placesOf(event: Event): readonly Place[] {
+  // Firefox on a computer without a touch screen has no `TouchEvent`.
+  const { touches } = event as Partial<TouchEvent>
+  if (touches) return [...touches]
+  return event instanceof MouseEvent ? [event] : []
 }
