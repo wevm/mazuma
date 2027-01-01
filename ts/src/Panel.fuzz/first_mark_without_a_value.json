@@ -1,0 +1,1 @@
+{"data":[{"a":1,"b":null}],"marks":[{"type":"dot","x":"a","y":"b","along":"x"},{"type":"line","x":"a","y":"b"},{"type":"dot","x":"a","y":"a","along":"x"}]}

@@ -225,6 +225,11 @@ export type Source = [
    * outside a range.
    */
   every?: readonly Entry[],
+  /**
+   * The number of lines and bars before a mark with dots or cells. Such a mark
+   * joins the list late, and a reader meets it in its own order.
+   */
+  place?: number,
 ] & {
   /** Returns the runs of a line or of an area, after every mark. */
   runsOf?: (() => Groups) | undefined

@@ -78,6 +78,7 @@ export function read(
   // A mark at a fixed place explains the data, so it has the color of the text.
   const isPlain = isFixed && !fill
   const fields = [fieldOf(options, 'x'), fieldOf(options, 'y')] as const
+  const mark = scene.sources.length
   const items = spots.map(([spot, step]): Item => {
     const { row, x, y } = spot
     const field = nameOf(list[step])
@@ -95,7 +96,7 @@ export function read(
       fields,
       from: 0,
       kind: dot ? 'dot' : 'cell',
-      mark: scene.sources.length,
+      mark,
       place,
       row,
       series: hasSeries ? seriesOf(row, field) : -1,
@@ -106,7 +107,7 @@ export function read(
     }
   })
   const source: Scene.Source = [base, values, items]
-  if (!isFixed) runLate(scene, () => show(scene, source, isUpright, data))
+  if (!isFixed) runLate(scene, () => show(scene, source, isUpright, data, mark))
   return {
     across,
     base,
@@ -209,6 +210,7 @@ function show(
   source: Scene.Source,
   isUpright: boolean,
   data: readonly Chart.Row[],
+  mark: number,
 ): void {
   const [base, values, items] = source
   const { sources } = scene
@@ -224,5 +226,6 @@ function show(
     undefined,
     data,
     items,
+    mark,
   ])
 }

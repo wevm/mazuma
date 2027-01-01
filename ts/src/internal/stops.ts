@@ -223,8 +223,9 @@ export function stopsOf(
 function sourcesOf(scene: Scene.Scene): readonly Scene.Source[] {
   const { sources } = scene
   const rankOf = (source: Scene.Source) => {
-    const [{ kind, mark = 0 } = {}] = source[6] ?? source[2]
-    return kind ? mark - 0.5 : sources.indexOf(source)
+    // Lines and bars have no place, and NaN gives way to the one in the list.
+    const [, , , , , , , place = NaN] = source
+    return place - 0.5 || sources.indexOf(source)
   }
   return [...sources].sort((a, b) => rankOf(a) - rankOf(b))
 }

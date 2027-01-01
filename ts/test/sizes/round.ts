@@ -49,7 +49,7 @@ export const cases: readonly Case[] = [
     name: 'a pie with labels, a tooltip, and keys',
   },
   {
-    budget: 9_170,
+    budget: 9_240,
     code: bundleOf({
       chart: 'summary: Summary.centered(Summary.total),',
       marks: [`Marks.arc({ inner: 0.6, label: Label.arc(), ${pie} })`],
