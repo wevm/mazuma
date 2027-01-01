@@ -92,7 +92,7 @@ export function withFrame(
       // share the rest.
       const own = kept ?? {}
       if (!player) Object.assign(own, { chart: heading, title: scene.title })
-      const chart = own.chart!
+      const { chart = heading as Chart.Chart } = own
       const show: Zooming['show'] = (next) => ({
         ...chart,
         axes: withFrame(options, axes, next, own),
@@ -130,11 +130,10 @@ export function settle(
   const { full, least, track } = zoomed
   if (!wanted) return full
   const [first, last] = full
-  const ends = wanted.map((edge, i) => find(track, edge) ?? full[i]!)
-  let [lo, hi] = [
-    Math.max(Math.min(...ends), first),
-    Math.min(Math.max(...ends), last),
-  ]
+  const from = find(track, wanted[0]) ?? first
+  const to = find(track, wanted[1]) ?? last
+  let lo = Math.max(Math.min(from, to), first)
+  let hi = Math.min(Math.max(from, to), last)
   if (lo > last || hi < first) return full
   // An end past the last row stays open, because bars need space beside it.
   if (snap && lo > first) lo = nearest(scene, track, lo)
@@ -187,9 +186,10 @@ function isSeen(track: Axis.Track, from: number, to: number) {
 /** Returns whether an axis shows a part of an item. */
 function holds(track: Axis.Track, pair: Scene.Pair, isCell: boolean): boolean {
   const [from, to] = pair
+  if (!isCell) return isSeen(track, from, to)
   // A cell fills the space of its names. One that only touches the edge is not
   // visible.
-  const half = isCell ? (track.scale.isBand ? 0.5 : 0) - 1e-9 : 0
+  const half = (track.scale.isBand ? 0.5 : 0) - 1e-9
   return isSeen(track, Math.min(from, to) - half, Math.max(from, to) + half)
 }
 
@@ -259,7 +259,8 @@ function frame(
   })
   const zooming: Zooming = { axes: zoomed, goals, options, show, view }
   scene.zoom = zooming
-  const drawBrush = options.brush?.place(scene, zoomed[0]!, view.handles)
+  const [base] = zoomed
+  const drawBrush = base && options.brush?.place(scene, base, view.handles)
   const draw = place(scene, chart, axes.frame ?? scene.theme.frame ?? upright)
   runLate(scene, () => {
     drawBrush?.()
@@ -286,7 +287,8 @@ function zoomedOf(
     tracks,
   } = scene
   const all = Object.entries(tracks)
-  const ways = axis ?? (main ? (scene.isLevel ? 'y' : 'x') : 'xy')
+  const base = scene.isLevel ? 'y' : 'x'
+  const ways = axis ?? (main ? base : 'xy')
   return [...ways].flatMap((way) => {
     const found = all.find(
       ([name, own]) => name[0] === way && (!main || main.includes(own)),
@@ -326,13 +328,10 @@ function leastOf(
 function find(track: Axis.Track, edge: Chart.Bound): number | undefined {
   const { names, scale } = track
   const cell = edge instanceof Date ? Number(edge) : edge
-  const at =
-    scale.isBand || !scale.read
-      ? typeof cell === 'string'
-        ? names.get(cell)
-        : cell
-      : scale.read(track, cell)
-  return Number.isFinite(at) ? at! : undefined
+  const hasNames = scale.isBand || !scale.read
+  const own = hasNames ? cell : scale.read(track, cell)
+  const at = typeof own === 'string' ? names.get(own) : own
+  return at !== null && Number.isFinite(at) ? at : undefined
 }
 
 /**
@@ -347,33 +346,38 @@ function cut(scene: Scene.Scene, zoomed: Scene.Zoomed): void {
   let [lo, hi] = [range[0] + from - full[0], range[1] + to - full[1]]
   if (lo >= hi) [lo, hi] = [lo - 0.5, hi + 0.5]
   const [start, end] = [track.bend(from), track.bend(to)]
-  const [first, last] = [lo, hi].map(
-    (at) => (track.bend(at) - start) / (end - start),
-  ) as [number, number]
+  const first = (track.bend(lo) - start) / (end - start)
+  const last = (track.bend(hi) - start) / (end - start)
   for (const [other, own] of Object.entries(scene.tracks)) {
     if (isLevel(other) !== isLevel(name)) continue
     const [low, high] = [own.bend(own.lo), own.bend(own.hi)]
     const at = (share: number) => straighten(own, low + (high - low) * share)
     const ends: Scene.Pair = own === track ? [lo, hi] : [at(first), at(last)]
-    const way = isLevel(name) ? 0 : 1
     own.whole = { ...own }
     own.cut = (entry) => {
-      const box = [...entry.box!] as [number, number, number, number]
-      const start = Math.max(box[way], scene.plot[way])
-      const end = Math.min(
-        box[way] + box[way + 2]!,
-        scene.plot[way] + scene.plot[way + 2]!,
-      )
-      box[way] = start
-      box[way + 2] = end - start
-      // A sliver of a bar would look like a mistake.
-      const isGone = end - start < 0.05
-      if (isGone) delete entry.box
-      else entry.box = box
-      return isGone
+      entry.box &&= inPlot(scene, entry.box, isLevel(name))
+      return !entry.box
     }
     renew(scene, own, ends)
   }
+}
+
+/** Returns the part of a bar in the plot, along the axis of its base. */
+function inPlot(
+  scene: Scene.Scene,
+  box: Scene.Rect,
+  isLevel: boolean,
+): Scene.Rect | undefined {
+  const [x, y, width, height] = scene.plot
+  const [left, top, wide, high] = box
+  const from = isLevel ? Math.max(left, x) : Math.max(top, y)
+  const to = isLevel
+    ? Math.min(left + wide, x + width)
+    : Math.min(top + high, y + height)
+  const size = to - from
+  // A sliver of a bar would look like a mistake.
+  if (size < 0.05) return undefined
+  return isLevel ? [from, top, size, high] : [left, from, wide, size]
 }
 
 /** Gives an axis new ends, and labels between them. */
@@ -386,7 +390,7 @@ function renew(scene: Scene.Scene, track: Axis.Track, pair: Scene.Pair): void {
       hi,
       labels: labels.filter(([, at]) => at >= lo && at <= hi),
       lo,
-      scale: { ...scale, name: (_: Axis.Track, at: number) => all[at]! },
+      scale: { ...scale, name: (_: Axis.Track, at: number) => all[at] ?? '' },
     })
     return
   }
@@ -438,18 +442,15 @@ function refit(
       })
       // The range of the axis comes from the marks, and they now have the
       // visible values alone.
-      const visible = sources.map(([base, values], i) => {
-        const [from = 0, to = 0] = ends[i]!
+      const visible = sources.map(([base, values], i): Scene.Source => {
+        const [from, to] = ends[i] ?? []
         return [
           base,
           values,
-          ends[i]![0] === undefined ? [] : [{ from, to } as Scene.Entry],
+          from === undefined ? [] : [{ from, to } as Scene.Entry],
         ]
       })
-      track.scale.fit(track, {
-        ...scene,
-        sources: visible as unknown as Scene.Source[],
-      })
+      track.scale.fit(track, { ...scene, sources: visible })
     }
     goals[name] = [track.lo, track.hi]
   }
@@ -521,12 +522,14 @@ function trim(
   if (!cut) return run
   // The names outside a snapped range are not there, so no line leads to them.
   if (snap && scale.isBand) return run.filter(({ at }) => isSeen(base, at, at))
-  const way = run.length && run.at(-1)!.at >= run[0]!.at ? 1 : -1
-  if (
-    curve?.isWhole ||
-    run.some(({ at }, i) => i && (at - run[i - 1]!.at) * way < 0)
-  )
-    return run
+  const [start] = run
+  const end = run.at(-1)
+  const way = start && end && end.at >= start.at ? 1 : -1
+  const turnsBack = run.some(({ at }, i) => {
+    const before = run[i - 1]
+    return before && (at - before.at) * way < 0
+  })
+  if (curve?.isWhole || turnsBack) return run
   const [near, far] = way > 0 ? [lo, hi] : [-hi, -lo]
   const first = run.findIndex(({ at }) => at * way >= near)
   const last = run.findLastIndex(({ at }) => at * way <= far)
@@ -543,21 +546,22 @@ function place(
   chart: Chart.Chart,
   next: NonNullable<Axes.Axes['frame']>,
 ): () => void {
-  const changed = Object.entries(scene.tracks).filter(([, { whole }]) => whole)
-  const own = changed.map(([, track]) => track.labels)
+  const changed = Object.entries(scene.tracks)
+    .filter(([, { whole }]) => whole)
+    .map(([name, track]) => ({ labels: track.labels, name, track }))
   // The other frame reads the labels before the range by itself.
   if (next === upright)
-    for (const [, track] of changed) track.labels = Track_.keptOf(track)
+    for (const { track } of changed) track.labels = Track_.keptOf(track)
   const draw = next(scene, chart)
   if (next === upright)
-    for (const [i, [, track]] of changed.entries()) track.labels = own[i]!
+    for (const { labels, track } of changed) track.labels = labels
   return () => {
     const bands = changed.filter(
-      ([, { extra, scale }]) => scale.isBand && !extra?.labels,
+      ({ track: { extra, scale } }) => scale.isBand && !extra?.labels,
     )
-    for (const [name, track] of bands) space(scene, name, track)
+    for (const { name, track } of bands) space(scene, name, track)
     draw()
-    for (const [, track] of bands) track.band = 1
+    for (const { track } of bands) track.band = 1
   }
 }
 
@@ -587,15 +591,15 @@ function space(scene: Scene.Scene, name: string, track: Axis.Track): void {
  * beside it.
  */
 function isShown(scene: Scene.Scene, base: Axis.Track) {
-  const { isLevel, plot } = scene
+  const [x, y, width, height] = scene.plot
+  const [start, length] = scene.isLevel ? [y, height] : [x, width]
   return (entry: Scene.Entry): boolean => {
     const { at, box, kind, slot } = entry
     // Only a dot or a cell in the plot has a shape, and its mark leaves out the
     // others.
     if (!base.cut || kind) return true
     if (slot !== undefined) return !!box
-    const way = isLevel ? 1 : 0
-    const px = Track_.px(base, at) - plot[way]
-    return px >= -0.01 && px <= plot[way + 2]! + 0.01
+    const px = Track_.px(base, at) - start
+    return px >= -0.01 && px <= length + 0.01
   }
 }
