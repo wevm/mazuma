@@ -63,7 +63,7 @@ jobs:
       # until the tag v1 holds the support for Blood.
       - name: Build and release
         id: release
-        uses: wevm/incur/release@f201a4177e5446dbbb295dd0616ef20d7dff2986
+        uses: wevm/incur/release@936c09eca4c0bf35c5aea6e24a282a105b2973f0
         with:
           entry: mazuma.cli.main
           publish: ${{ github.event_name == 'workflow_run' }}
