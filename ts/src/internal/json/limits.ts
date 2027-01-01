@@ -48,14 +48,23 @@ export function check(chart: Chart.Chart, file: object): Chart.Chart {
     ...chart,
     axes: Object.fromEntries(axes),
     legend: legend && checkLegend(legend),
-    marks: [...marks, (scene) => checkSeries(scene, file)],
+    // The last mark checks the series, because a chart can count its marks.
+    marks: marks.map((mark, i) =>
+      marks[i + 1]
+        ? mark
+        : (scene) => {
+            const draw = mark(scene)
+            checkSeries(scene, file)
+            return draw
+          },
+    ),
   }
 }
 
 /** Refuses too many series, after every mark has read its rows. */
-function checkSeries(scene: Scene.Scene, file: object): () => void {
+function checkSeries(scene: Scene.Scene, file: object): void {
   const { disc, polar, series, width } = scene
-  if (series.length <= seriesMax) return () => {}
+  if (series.length <= seriesMax) return
   let path = 'marks'
   if (disc && !polar) {
     // A mark without straight axes counts its own parts, and the first one with

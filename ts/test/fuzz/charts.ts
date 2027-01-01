@@ -506,8 +506,7 @@ export function mutate(random: Random, chart: Json, donor: Json): void {
         // The core keeps 15 digits of a number. The tables that read and write
         // 17 digits would add 28 kB to the library for pictures.
         values[key] = Number(next.toPrecision(15))
-      }
-      else values[key] = structuredClone(random.pick(strange))
+      } else values[key] = structuredClone(random.pick(strange))
   }
 }
 

@@ -299,6 +299,12 @@ test(
   },
 )
 
+test('a chart with one rule has the words of the core', async () => {
+  const chart = { data: [], marks: [{ type: 'rule', y: 4 }] }
+  const body = JSON.stringify(chart)
+  expect(await check({ body, method: 'POST', path: '/svg' })).toBeNull()
+})
+
 test('every mistake in a chart file has the place and the words of the core', async () => {
   const wrong = await Promise.all(
     mistakes.map((chart) =>
