@@ -724,6 +724,40 @@ describe('a line whose rows change', () => {
     )
   })
 
+  test('a new point stays on a line that a function moves alone', () => {
+    const toMoved = (data: readonly Sale[]): Chart.Chart => ({
+      ...toBars(data),
+      marks: [
+        Mark.moved<Mark.Moved.Line>(
+          Line.create({ points: true, x: 'month', y: 'sales' }),
+          ({ progress, to }) => {
+            // The points keep the motion of the chart.
+            if (!to || !('points' in to)) return undefined
+            const rise = 90 * (1 - progress)
+            return { points: to.points.map(([x, y]) => [x, y - rise]) }
+          },
+        ),
+      ],
+    })
+    const sales = toSales(10, 40, 30)
+    const { at, host, update } = Page.pause(
+      toMoved(sales.filter(({ month }) => month !== 'Feb')),
+      { morph: Morph.lines },
+    )
+    update(toMoved(sales))
+    for (const time of [0, 50, 100, 200]) {
+      at(time)
+      const picture = Page.pictureIn(host)
+      const [, point] = picture.querySelectorAll(':scope>circle')
+      const path = picture.querySelector(':scope>path[fill=none]')!
+      const [x, y] = ['cx', 'cy'].map((name) =>
+        Number(point!.getAttribute(name)),
+      )
+      const outline = Outline.read(path.getAttribute('d')!)
+      expect(Outline.reach([x!, y!], outline)).toBeLessThan(0.1)
+    }
+  })
+
   test.for(['line', 'time', 'step'])('%s has no jump', (kind) => {
     const random = Random.create(4)
     const toChart = Page.kinds[kind]!

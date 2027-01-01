@@ -201,11 +201,13 @@ export function moved<shape extends Moved = Moved.Bar>(
           // at its goal.
           if (form.kind === 'line' && !isGone)
             form.text = form.element!.getAttribute('d')!
-          const at = ways.findIndex((way) => way.form === form)
-          if (at >= 0) ways.splice(at, 1)
           const show = (progress: number) =>
             [move({ ...moment, progress })].flat() as Moved[]
-          ways.push(drive(form, before, show, start as Start))
+          // The way keeps its object, because the points of a line ride on it.
+          const way = ways.find((way) => way.form === form)
+          const own = drive(form, before, show, start as Start)
+          if (way) Object.assign(way, own)
+          else ways.push(own)
         }
       }
       scene.drives = [...drives, run]
