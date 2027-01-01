@@ -501,8 +501,12 @@ export function mutate(random: Random, chart: Json, donor: Json): void {
         target.push(structuredClone(random.pick(target)))
       return
     default:
-      if (typeof values[key] === 'number')
-        values[key] *= random.pick([-1, 0, 1e-12, 0.5, 2, 1e12])
+      if (typeof values[key] === 'number') {
+        const next = values[key] * random.pick([-1, 0, 1e-12, 0.5, 2, 1e12])
+        // The core keeps 15 digits of a number. The tables that read and write
+        // 17 digits would add 28 kB to the library for pictures.
+        values[key] = Number(next.toPrecision(15))
+      }
       else values[key] = structuredClone(random.pick(strange))
   }
 }

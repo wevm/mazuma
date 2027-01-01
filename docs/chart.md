@@ -24,7 +24,7 @@ An unknown key is an error. The message names its place, such as `marks[0].colou
 
 | Key | Value | Default |
 |---|---|---|
-| `data` | List of objects. Each value is text, a number, a boolean, or null. A [tree](#tree) and a [flow](#flow) also take an object | Required |
+| `data` | List of objects. Each value is text, a number with 15 digits or fewer, a boolean, or null. A [tree](#tree) and a [flow](#flow) also take an object | Required |
 | `marks` | List of 1 to 256 marks | Required |
 | `axes` | `x` and `y`, each with the keys below | |
 | `coordinates` | An angle and a radius in place of straight axes, as in [Polar Axes](#polar-axes) | |
