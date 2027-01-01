@@ -29,7 +29,7 @@ export function create(): Chart.Part {
     const { root } = stage
     const panel = document.createElement('div')
     let active = -1
-    root.style.cssText = 'position:relative;touch-action:pan-y;user-select:none'
+    root.style.cssText = 'position:relative;user-select:none;touch-action:pan-y'
     root.prepend(panel)
 
     stage.select = (index) => {
@@ -87,7 +87,7 @@ export function create(): Chart.Part {
       stage.positions = [
         ...new Set(entriesOf(stage.scene).map(({ at }) => at)),
       ].sort((a, b) => a - b)
-      stage.select?.(active)
+      if (active >= 0) stage.select?.(active)
     }
   }
 }

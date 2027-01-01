@@ -44,6 +44,17 @@ test('the nearest bar answers the pointer, and the other bars become pale', asyn
   expect(opacities()).toEqual(['1', '1', '1'])
 })
 
+test('a drawing without an active position leaves each bar alone', async () => {
+  const marks = [Marks.bar({ x, y: 'orders' })]
+  const view = show({ parts, marks })
+  view.update({ data, marks, title: 'Orders' })
+  expect(opacities()).toEqual(['', '', ''])
+  await point(0.5)
+  await expect.poll(words).toBe('Feb\norders  9')
+  view.update({ data, marks })
+  expect(opacities()).toEqual(['0.32', '1', '0.32'])
+})
+
 test('the panel stays on the card at each position', async () => {
   show({ parts, marks: [Marks.bar({ x, y })], title: 'Orders' })
   await userEvent.tab()

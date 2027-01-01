@@ -13,10 +13,11 @@ const drawings = 200
 
 /** Returns code that draws a chart, and a function that makes the next one. */
 const toCode = (type: string, axis: string) => `
-import { ${type}, Chart, Keys, RuleCursor, Scale, Tooltip } from '${Package.name}'
-const parts = [Parts.tooltip(), ${type === 'Line' ? 'Parts.ruleCursor(), ' : ''}Parts.keys()]
-const marks = [${type}.create({ x: 'at', y: 'value' })]
-const axes = { x: { scale: Scale.${axis === 'time' ? 'time' : 'band'} } }
+import { Axes, Chart, Marks, Parts, Scale } from '${Package.name}'
+const parts = [Parts.tooltip(), ${type === 'line' ? 'Parts.ruleCursor(), ' : ''}Parts.keys()]
+const marks = [Marks.${type}({ x: 'at', y: 'value' })]
+const own = { x: { scale: Scale.${axis === 'time' ? 'time' : 'band'} } }
+const axes = ${type === 'polarBar' ? 'Axes.polar(own)' : 'own'}
 const toChart = (turn) => ({ axes, data: toData(turn), marks, parts })
 const start = performance.now()
 const chart = Chart.mount(document.getElementById('chart'), toChart(0))`
@@ -98,11 +99,14 @@ console.log(
 console.log(
   'Milliseconds as median and p95. "Page" starts with the navigation.',
 )
-console.log('chart             first         page          redraw')
+console.log('chart               first         page          redraw')
 for (const [type, axis, count] of [
-  ['Bar', 'category', 12],
-  ['Line', 'time', 100],
-  ['Line', 'time', 1_000],
+  ['bar', 'category', 12],
+  ['line', 'time', 100],
+  ['line', 'time', 1_000],
+  ['bar', 'category', 2_000],
+  ['line', 'time', 5_000],
+  ['polarBar', 'category', 2_000],
 ] as const) {
   const address = site.add(await toPage(type, axis, count))
   const { firsts, redraws, wholes } = await measure(browser, address)
@@ -112,7 +116,7 @@ for (const [type, axis, count] of [
       .join(' / ')
       .padEnd(14),
   )
-  console.log(`${type} of ${count}`.padEnd(18) + cells.join(''))
+  console.log(`${type} of ${count}`.padEnd(20) + cells.join(''))
 }
 await browser.close()
 await site.stop()
