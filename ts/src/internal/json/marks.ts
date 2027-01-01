@@ -1,5 +1,6 @@
 /** @module The keys that every mark of a chart file has. */
 import type * as Chart from '../../Chart.js'
+import type { Options } from '../entries.js'
 import * as Field from '../../Field.js'
 import * as Scale from '../../Scale.js'
 import { fillOf, lookOf } from './paints.js'
@@ -27,7 +28,7 @@ export function open(
   typeOf: (axis: string) => Scale.Scale | undefined,
 ): Found {
   const type = Reader.kindOf(mark)
-  const kind = Object.hasOwn(kinds, type) ? kinds[type]! : undefined
+  const kind = Object.hasOwn(kinds, type) ? kinds[type] : undefined
   if (!kind) {
     const names = Object.keys(kinds)
       .sort()
@@ -119,7 +120,7 @@ export function isLevel(marks: readonly Found[]): boolean {
 /** Checks that the bars of a chart have one direction. */
 export function checkBars(marks: readonly Found[]): void {
   const bars = marks.filter(({ own }) => own.value['type'] === 'bar')
-  const other = bars.find(({ isUpright }) => isUpright !== bars[0]!.isUpright)
+  const other = bars.find(({ isUpright }) => isUpright !== bars[0]?.isUpright)
   if (other)
     throw new Reader.FileError({
       path: other.own.path,
@@ -135,17 +136,20 @@ export function kindOf(marks: readonly Found[]): string {
   const names = marks.map(({ own }) => own.value['type'] as string)
   const [first = ''] = names.includes('bar') ? ['bar'] : names
   const isNamed = names.length === 1 || first !== 'rule'
-  return isNamed ? `${first[0]!.toUpperCase()}${first.slice(1)} chart` : 'Chart'
+  return isNamed
+    ? `${first.charAt(0).toUpperCase()}${first.slice(1)} chart`
+    : 'Chart'
 }
 
 /** Returns the options that bars, lines, and areas share. */
-export function seriesOf(found: Found, context: Context) {
+export function seriesOf(found: Found, context: Context): Options {
   const { axis, data, isUpright, own, x, y } = found
   const [bases, values] = isUpright ? [x, y] : [y, x]
   const isRange = own.value[isUpright ? 'y1' : 'x1'] !== undefined
-  const [low, high] = values
-  const fields: readonly (Field.Range | string)[] = isRange
-    ? [Field.range(low!, high!)]
+  // The check of the cells comes later, and it refuses a range with one end.
+  const [low = '', high = ''] = values
+  const fields = isRange
+    ? [Field.range(low, high)]
     : (values as readonly string[])
   const name = Reader.text(own, 'name')
   return {
@@ -170,10 +174,6 @@ function growsUp(
     place,
     value: { x, x1, y, y1 },
   } = own
-  const isText = (field: string) => {
-    const cells = rows.map((row) => row[field]).filter((cell) => cell != null)
-    return cells.length > 0 && cells.every((cell) => typeof cell !== 'number')
-  }
   const stated = Reader.choice(
     own,
     'along',
@@ -196,7 +196,7 @@ function growsUp(
     return true
   Rows.find(rows, first, place('x'))
   Rows.find(rows, second, place('y'))
-  return !isText(second) || isText(first)
+  return !Rows.isText(rows, second) || Rows.isText(rows, first)
 }
 
 /** Returns the names of the axes of a mark. */

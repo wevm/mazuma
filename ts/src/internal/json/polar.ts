@@ -18,6 +18,7 @@ import {
   refuseValues,
   refuseZoom,
 } from './disc.js'
+import type { Label as Words } from './disc.js'
 import { formatOf } from './labels.js'
 import * as Lines from './lines.js'
 import * as Marks from './marks.js'
@@ -98,6 +99,18 @@ function loopOf(found: Found, context: Context) {
   }
 }
 
+/** The places of a label inside its bar. */
+const insides: {
+  readonly [
+    position in NonNullable<Words['position']>
+  ]?: Label.polar.Options['within']
+} = {
+  center: 'middle',
+  inside: 'middle',
+  inside_end: 'end',
+  inside_start: 'start',
+}
+
 /** Reads the words of a bar. */
 function barLabelOf(found: Found) {
   const { data, own } = found
@@ -105,23 +118,13 @@ function barLabelOf(found: Found) {
     own.value['label'] === undefined ? undefined : labelOf(own, data)
   if (!label) return undefined
   const { dx, dy, offset, position, text } = label
-  const insides = {
-    center: 'middle',
-    inside: 'middle',
-    inside_end: 'end',
-    inside_start: 'start',
-  } as const
-  const within =
-    position && Object.hasOwn(insides, position)
-      ? insides[position as keyof typeof insides]
-      : undefined
   return Label.polar({
     dx,
     dy,
     format: formatOf(own),
     offset,
     text,
-    within,
+    within: position && insides[position],
   })
 }
 
@@ -177,20 +180,12 @@ function read(
   theme: Theme.Theme,
   scales: Readonly<Record<string, Scale.Scale>>,
 ): Pick<Chart.Chart, 'axes' | 'data' | 'marks'> {
-  const { coordinates, data, marks } = own.value
-  const inside = Reader.open(
-    coordinates,
-    'coordinates',
-    'angle center end inner label_angle outer start type',
-  )
-  if (Reader.text(inside, 'type') !== 'polar')
-    throw new Reader.FileError({
-      path: 'coordinates.type',
-      reason: 'expected polar',
-    })
+  const { data, marks } = own.value
+  const inside = openCircle(own)
   const angle = Reader.name(inside, 'angle', ['x', 'y']) ?? 'x'
   const circle = circleOf(inside)
   checkRim(inside, circle)
+
   const opened = Axes.open(own)
   const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
   let table: readonly Chart.Row[] | undefined
@@ -214,51 +209,70 @@ function read(
     ...found.flatMap(({ axis }) => [axis.x, axis.y]),
     ...(hasWords ? ['x', 'y'] : []),
   ])
-  const scaleOf = new Map(
-    [...names].map((name) => [name, typeOf(name) ?? Axes.detect(found, name)]),
-  )
-  for (const mark of found) Rows.check(mark, (name) => scaleOf.get(name)!)
+  const scaleOf = Axes.scalesOf(found, names, typeOf)
+  for (const mark of found) Rows.check(mark, scaleOf)
   Marks.checkBars(found)
   const isLevel = Marks.isLevel(found)
-  const axes = Object.fromEntries(
-    [...scaleOf].map(([name, scale]) => [
-      name,
-      Axes.read(opened.get(name), scale),
-    ]),
-  )
+  const axes = Axes.readAll(opened, scaleOf)
   check(found, names, angle)
+
   const context: Context = { found, isLevel, options: {}, theme }
   const layers = all.map((mark) =>
-    'kind' in mark
-      ? {
-          layer: Reader.number(mark.own, 'layer', -1e6, 1e6),
-          mark: Ways.read(mark, context),
-        }
-      : mark,
+    'kind' in mark ? layerOf(mark, context) : mark,
   )
-  // Words alone still have the two axes around them.
-  const base: Mark.Mark = (scene) => {
-    for (const name of ['x', 'y']) {
-      const track = Entries.trackOf(scene, name, Scale.linear)
-      if (!found[0]) Object.assign(track, { grid: track.grid ?? true })
-    }
-    return () => {}
-  }
+  const { mode } = Object(own.value['tooltip']) as { readonly mode?: unknown }
   return {
     axes: Axes_.polar(axes, {
       ...circle,
       angle,
       isLevel,
-      isSingle:
-        (own.value['tooltip'] as { mode?: string | undefined } | undefined)
-          ?.mode === 'mark',
+      isSingle: mode === 'mark',
       labelAngle: Reader.number(inside, 'label_angle', -720, 720),
       margin: Axes.marginOf(own),
     }),
     data: table ?? [],
     marks: [
-      ...(hasWords ? [base] : []),
-      layers[1] ? Mark.layered(...layers) : layers[0]!.mark,
+      ...(hasWords ? [openAxes(!found[0])] : []),
+      ...(layers[1]
+        ? [Mark.layered(...layers)]
+        : layers.map(({ mark }) => mark)),
     ],
+  }
+}
+
+/** Opens the options of the circle. */
+function openCircle(own: Reader.Reader): Reader.Reader {
+  const { coordinates } = own.value
+  const inside = Reader.open(
+    coordinates,
+    'coordinates',
+    'angle center end inner label_angle outer start type',
+  )
+  if (Reader.text(inside, 'type') === 'polar') return inside
+  throw new Reader.FileError({
+    path: 'coordinates.type',
+    reason: 'expected polar',
+  })
+}
+
+/** Reads a mark with its layer. */
+function layerOf(found: Found, context: Context): Mark.layered.Layer {
+  return {
+    layer: Reader.number(found.own, 'layer', -1e6, 1e6),
+    mark: Ways.read(found, context),
+  }
+}
+
+/**
+ * Draws nothing, and adds the two axes around the words in the middle. Words
+ * alone also have a grid.
+ */
+function openAxes(isAlone: boolean): Mark.Mark {
+  return (scene) => {
+    for (const name of ['x', 'y']) {
+      const track = Entries.trackOf(scene, name, Scale.linear)
+      if (isAlone) Object.assign(track, { grid: track.grid ?? true })
+    }
+    return () => {}
   }
 }

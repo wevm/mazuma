@@ -79,7 +79,8 @@ export function textureOf(own: Reader.Reader): Texture.Texture | undefined {
   if (typeof pattern === 'string') {
     const names = Object.keys(named).sort().join(', ')
     const reason = `'${pattern}' is not a pattern, expected one of: ${names}`
-    return Texture.pattern(Reader.choice(own, 'pattern', named, reason)!)
+    const tile = Reader.choice(own, 'pattern', named, reason)
+    return tile && Texture.pattern(tile)
   }
   const tile = Reader.open(pattern, own.place('pattern'), 'line path size')
   const path = Reader.text(tile, 'path') ?? ''
@@ -110,9 +111,6 @@ export function lookOf(
   const { dash, fill, stroke } = own.value
   const inside =
     typeof fill === 'object' && fill !== null ? openFill(own) : undefined
-  // A place in the palette brings the pattern of the theme.
-  const place = inside?.value['series'] as number | undefined
-  const { patterns } = theme.sizes ?? {}
   const options: Look.create.Options = {
     ...more,
     dash:
@@ -127,13 +125,7 @@ export function lookOf(
         ? undefined
         : paintOf(Reader.open(stroke, own.place('stroke'), 'color dark')),
     strokeWidth: Reader.number(own, 'stroke_width', 0, 100),
-    texture:
-      inside?.value['gradient'] !== undefined
-        ? gradientOf(inside, axis)
-        : ((inside && textureOf(inside)) ??
-          (place === undefined
-            ? undefined
-            : patterns?.[place % theme.series.length])),
+    texture: inside && coverOf(inside, theme, axis),
   }
   const isPlain = Object.values(options).every((option) => option === undefined)
   return isPlain ? undefined : Look.create(options)
@@ -160,6 +152,22 @@ export function dashOf(
       reason: 'one step takes 1 pixel or more',
     })
   return [on, off]
+}
+
+/**
+ * Returns what covers the color of a fill: its gradient, its pattern, or the
+ * pattern of its place in the palette.
+ */
+function coverOf(
+  own: Reader.Reader,
+  theme: Theme.Theme,
+  axis: string,
+): Texture.Texture | undefined {
+  const { gradient, series } = own.value
+  if (gradient !== undefined) return gradientOf(own, axis)
+  const texture = textureOf(own)
+  if (texture || typeof series !== 'number') return texture
+  return theme.sizes?.patterns?.[series % theme.series.length]
 }
 
 /** Opens a color, a gradient, a pattern, or a place in the palette. */

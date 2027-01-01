@@ -14,6 +14,9 @@ const rowsMax = 100_000
 const columnsMax = 256
 const numberMax = 1e100
 
+/** The scales of a chart, by the names of their axes. */
+export type Scales = ReadonlyMap<string, Scale.Scale>
+
 /** Checks that data is a list of objects with one value in each cell. */
 export function open(data: unknown): readonly Chart.Row[] {
   if (!Array.isArray(data)) throw refuse('data must be a list of objects')
@@ -64,6 +67,20 @@ export function checkAbsent(marks: readonly Reader.Json[]): void {
     throw refuse('a chart needs data')
 }
 
+/** Returns the cells of a column. Empty cells do not count. */
+export function cellsOf(
+  rows: readonly Chart.Row[],
+  field: string,
+): readonly Chart.Value[] {
+  return rows.map((row) => row[field]).filter((cell) => cell != null)
+}
+
+/** Returns whether a column holds values, and no number among them. */
+export function isText(rows: readonly Chart.Row[], field: string): boolean {
+  const cells = cellsOf(rows, field)
+  return cells.length > 0 && cells.every((cell) => typeof cell !== 'number')
+}
+
 /** Checks that the rows have a column. */
 export function find(
   rows: readonly Chart.Row[],
@@ -84,12 +101,9 @@ export function find(
  * axis reads.
  */
 export function known(found: Found, mark: Mark.Mark): Mark.Mark {
-  const { axis, own, x, y } = found
+  const { own } = found
   return (scene) => {
-    for (const [name, channels] of [
-      [axis.x, x],
-      [axis.y, y],
-    ] as const)
+    for (const [name, channels] of sidesOf(found))
       for (const channel of channels) {
         if (typeof channel === 'string') continue
         const word = typeof channel === 'object' ? channel.value : channel
@@ -114,50 +128,48 @@ export function checkCells(
   path: string,
   hasDates = false,
 ): void {
-  const at = rows.findIndex((row) => {
-    const cell = row[field]
-    if (cell == null || typeof cell === 'number') return false
-    return !(
-      hasDates &&
-      typeof cell === 'string' &&
-      Dates.parse(cell) !== undefined
-    )
-  })
-  if (at < 0) return
-  const where = `row ${at + 1} has '${text(rows[at]![field])}'`
   const kind = hasDates ? 'dates' : 'numbers'
-  throw new Reader.FileError({
-    path,
-    reason: `column '${field}' needs ${kind}, ${where}`,
-  })
+  for (const [i, row] of rows.entries()) {
+    const cell = row[field]
+    if (cell == null || typeof cell === 'number') continue
+    if (hasDates && typeof cell === 'string' && Dates.parse(cell) !== undefined)
+      continue
+    throw new Reader.FileError({
+      path,
+      reason: `column '${field}' needs ${kind}, row ${i + 1} has '${text(cell)}'`,
+    })
+  }
 }
 
-const ways = ['x', 'y'] as const
+/** Returns each axis of a mark with the fields and the constants on it. */
+export function sidesOf(
+  found: Found,
+): readonly (readonly [axis: string, channels: Found['x']])[] {
+  const { axis, x, y } = found
+  return [
+    [axis.x, x],
+    [axis.y, y],
+  ]
+}
 
 /** Checks the cells that a mark reads from each axis. */
-export function check(
-  found: Found,
-  scaleOf: (axis: string) => Scale.Scale,
-): void {
+export function check(found: Found, scales: Scales): void {
   const { axis, data, isUpright, kind, own, x, y } = found
   if (!kind.isSeries) {
     checkSpot(own)
-    for (const [name, channels] of [
-      [axis.x, x],
-      [axis.y, y],
-    ] as const)
+    for (const [name, channels] of sidesOf(found)) {
+      const scale = scales.get(name)
+      if (scale === Scale.band) continue
       for (const channel of channels)
-        if (typeof channel === 'string' && scaleOf(name) !== Scale.band)
-          checkCells(data, channel, own.path, scaleOf(name) === Scale.time)
+        if (typeof channel === 'string')
+          checkCells(data, channel, own.path, scale === Scale.time)
+    }
     return
   }
   const [bases, values] = isUpright ? [x, y] : [y, x]
-  const [base, scale] = [axis.x, axis.y].map(scaleOf) as [
-    Scale.Scale,
-    Scale.Scale,
-  ]
-  const [across, up] = isUpright ? [base, scale] : [scale, base]
-  if (up === Scale.band)
+  const [base, measure] = isUpright ? [axis.x, axis.y] : [axis.y, axis.x]
+  const isTime = scales.get(measure) === Scale.time
+  if (scales.get(measure) === Scale.band)
     throw new Reader.FileError({
       path: own.path,
       reason: `${own.value['type']} needs numbers on one axis`,
@@ -166,17 +178,18 @@ export function check(
   const isRange = own.value[isUpright ? 'y1' : 'x1'] !== undefined
   for (const value of values)
     if (typeof value === 'string')
-      checkCells(data, value, own.path, isRange && up === Scale.time)
+      checkCells(data, value, own.path, isRange && isTime)
     else if (
       typeof value === 'object' &&
-      (up !== Scale.time || Dates.parse(value.value) === undefined)
+      !(isTime && Dates.parse(value.value) !== undefined)
     )
       throw new Reader.FileError({
         path: own.path,
         reason: `'${value.value}' is not a number`,
       })
-  if (across !== Scale.band)
-    checkCells(data, bases[0] as string, own.path, across === Scale.time)
+  const scale = scales.get(base)
+  if (scale !== Scale.band)
+    checkCells(data, bases[0] as string, own.path, scale === Scale.time)
 }
 
 function refuse(reason: string) {
@@ -199,35 +212,41 @@ function columnsOf(rows: readonly Chart.Row[]): readonly string[] {
  */
 function checkSeries(reader: Reader.Reader, isUpright: boolean): void {
   const { path, place, value } = reader
-  const [base, way] = isUpright ? ['x', 'y'] : ['y', 'x']
-  const [bases, values, from, to] = [base!, way!, `${way}1`, `${way}2`].map(
-    (key) => value[key],
-  )
+  const [base, way] = isUpright ? (['x', 'y'] as const) : (['y', 'x'] as const)
+  const {
+    [base]: bases,
+    [way]: values,
+    [`${way}1`]: from,
+    [`${way}2`]: to,
+  } = value
   const fail = (at: string, reason: string) =>
     new Reader.FileError({ path: at, reason })
   if (bases === undefined)
-    throw fail(place(base!), `${value['type']} needs ${base}`)
+    throw fail(place(base), `${value['type']} needs ${base}`)
   if (Array.isArray(bases) && bases.length > 1)
-    throw fail(place(base!), 'this axis takes one field')
+    throw fail(place(base), 'this axis takes one field')
   if ((from === undefined) !== (to === undefined))
     throw fail(path, `a range needs ${way}1 and ${way}2`)
   if (from !== undefined && values !== undefined)
     throw fail(path, `use ${way}, or ${way}1 with ${way}2`)
   if (from === undefined && values === undefined)
-    throw fail(place(way!), `${value['type']} needs ${way}`)
-  for (const key of [base!, way!])
+    throw fail(place(way), `${value['type']} needs ${way}`)
+  for (const key of [base, way]) {
+    const channel = value[key]
     if (
-      value[key] !== undefined &&
-      !Array.isArray(value[key]) &&
-      typeof value[key] !== 'string'
+      channel !== undefined &&
+      typeof channel !== 'string' &&
+      !Array.isArray(channel)
     )
       throw fail(place(key), 'expected a field, use a rule for a constant')
+  }
 }
 
 /** Checks the places of a mark that stands alone, as a dot does. */
 function checkSpot(reader: Reader.Reader): void {
   const { path, place, value } = reader
   const { fill, type } = value
+  const ways = ['x', 'y'] as const
   const fail = (reason: string) => new Reader.FileError({ path, reason })
   if ((type === 'rule' || type === 'text') && typeof fill === 'string')
     throw new Reader.FileError({

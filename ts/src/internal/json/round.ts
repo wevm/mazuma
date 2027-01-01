@@ -1,4 +1,5 @@
 /** @module Charts without straight axes in chart files. */
+import type * as Axis from '../../Axis.js'
 import type * as Chart from '../../Chart.js'
 import * as Legend from '../../Legend.js'
 import * as Mark from '../../Mark.js'
@@ -37,7 +38,7 @@ export const round: Registration = {
       file['marks'].some((mark) => Object.hasOwn(kinds, Reader.kindOf(mark))),
     keys: 'coordinates',
     read(own, theme) {
-      const { data, legend: names, marks } = own.value
+      const { data, marks } = own.value
       const parts: Chart.Part[] = []
       const dataOf: Context['data'] = ({ place, value }) => {
         if (value['data'] !== undefined) return [value['data'], place('data')]
@@ -69,26 +70,29 @@ export const round: Registration = {
         chart: {
           axes: margin === undefined ? undefined : { margin: marginOf(margin) },
           data: Array.isArray(data) ? (data as readonly Chart.Row[]) : [],
-          marks: found[1] ? [Mark.layered(...found)] : [found[0]!.mark],
+          marks: found[1]
+            ? [Mark.layered(...found)]
+            : found.map(({ mark }) => mark),
         },
-        finish({ legend: shown, parts: others = [], summary }) {
-          const none = { ...own, value: { ...own.value, legend: false } }
-          const { legend: hidden } = legend.chart!.read(
-            none,
-            {} as Chart.Chart,
-            {} as never,
-          )
-          // A legend names what the labels of a pie do not.
-          const isAuto = names === undefined || names === true
-          return {
-            legend: isAuto ? Legend.unlabeled(shown!, hidden) : shown,
-            parts: [...others, ...parts],
-            summary: summary && Summary.centered(summary),
-          }
-        },
+        finish: ({ legend: shown, parts: others = [], summary }) => ({
+          legend: shown && legendOf(own, shown),
+          parts: [...others, ...parts],
+          summary: summary && Summary.centered(summary),
+        }),
       }
     },
   },
+}
+
+/**
+ * Returns the legend of a chart. Without a choice in the file, it names what
+ * the labels of a pie do not.
+ */
+function legendOf(own: Reader.Reader, shown: Legend.Legend): Legend.Legend {
+  const { legend: choice } = own.value
+  if (choice !== undefined && choice !== true) return shown
+  const hidden = { ...own, value: { ...own.value, legend: false } }
+  return Legend.unlabeled(shown, legend.chart.read(hidden).legend)
 }
 
 /** Reads a mark with its layer. */
@@ -99,7 +103,7 @@ function markOf(
 ): Mark.layered.Layer {
   const type = Reader.kindOf(mark)
   if (type === 'text') return wordsOf(mark, path, shared.theme)
-  const kind = Object.hasOwn(kinds, type) ? kinds[type]! : undefined
+  const kind = Object.hasOwn(kinds, type) ? kinds[type] : undefined
   if (!kind) {
     const list = 'arc, flow, funnel, needle, text, or tree'
     const reason = `'${type}' does not fit beside round marks, use ${list}`
@@ -119,7 +123,8 @@ function markOf(
   }
 }
 
-function marginOf(margin: NonNullable<ReturnType<typeof Axes.marginOf>>) {
+/** Returns the space on each side. One number holds for all of them. */
+function marginOf(margin: Partial<Axis.Sides> | number): Axis.Sides {
   const none = { bottom: 0, left: 0, right: 0, top: 0 }
   return typeof margin === 'number'
     ? { bottom: margin, left: margin, right: margin, top: margin }

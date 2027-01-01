@@ -12,7 +12,7 @@ export const power: Registration = {
         fit(track, scene) {
           plain.fit(track, scene)
           const { bend, hi, lo } = track
-          const length = bend!(hi) - bend!(lo)
+          const length = bend(hi) - bend(lo)
           if (hi > lo && !(length > 0 && length < Infinity))
             throw new Reader.FileError({
               path: own.place('exponent'),

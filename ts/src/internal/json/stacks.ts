@@ -14,7 +14,7 @@ const offsets = {
  * Reads where a stack starts. Every mark knows the key, and those without a
  * stack ignore it.
  */
-export function offsetOf(own: Reader.Reader) {
+export function offsetOf(own: Reader.Reader): Stack.Offset | undefined {
   return Reader.choice(
     own,
     'offset',
@@ -45,7 +45,7 @@ export function read(
   return Stack.create({
     beside,
     isStacked: isStacked ?? true,
-    name: isNamed ? `stack\n${name}` : isStacked ? 'stack\nstack' : undefined,
+    name: isStacked ? `stack\n${isNamed ? name : 'stack'}` : undefined,
     offset,
   })
 }

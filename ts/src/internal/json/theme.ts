@@ -1,5 +1,4 @@
 /** @module The theme, the corners, and the colors in chart files. */
-import type * as Look from '../../Look.js'
 import * as Theme from '../../Theme.js'
 import * as Paints from './paints.js'
 import * as Reader from './reader.js'
@@ -59,6 +58,9 @@ const others: Readonly<Record<string, string>> = {
   tooltip: 'background highlight radius',
 }
 
+/** Keeps the value of a key in a section. An absent value changes nothing. */
+type Keep = (section: string, key: string, value: unknown) => void
+
 /** Reads the look of a chart. A chart without one has the default theme. */
 export function read(own: Reader.Reader): Theme.Theme {
   const { colors, radius, theme = {} } = own.value
@@ -77,43 +79,36 @@ export function read(own: Reader.Reader): Theme.Theme {
     const { [name]: section = {} } = file.value
     return Reader.open(section, `theme.${name}`, known)
   }
-  const sizes = Object.fromEntries(
-    sections.map((name) => {
-      const section = open(name)
-      const values = Object.entries(numbers[name] ?? {}).map(
-        ([key, [least, most]]) => [
-          camel(key),
-          Reader.number(section, key, least, most),
-        ],
-      )
-      return [
-        name,
-        Object.fromEntries(values.filter(([, value]) => value !== undefined)),
-      ]
-    }),
-  ) as Record<string, Record<string, unknown>>
-  const hollow = Reader.flag(open('dot'), 'hollow')
-  if (hollow !== undefined) sizes['dot']!['hollow'] = hollow
+  const sizes: Record<string, Record<string, unknown>> = {}
+  const set: Keep = (name, key, value) => {
+    if (value !== undefined) (sizes[name] ??= {})[key] = value
+  }
+  for (const name of sections) {
+    const section = open(name)
+    sizes[name] = {}
+    for (const [key, [least, most]] of Object.entries(numbers[name] ?? {}))
+      set(name, camel(key), Reader.number(section, key, least, most))
+  }
+  set('dot', 'hollow', Reader.flag(open('dot'), 'hollow'))
   for (const name of ['grid', 'rule']) {
     const section = open(name)
     const { dash } = section.value
-    if (dash !== undefined)
-      sizes[name]!['dash'] = (
-        dash === null ? null : Paints.dashOf(section, 'dash')
-      ) as Look.Dash
+    if (dash === null) set(name, 'dash', null)
+    else if (dash !== undefined)
+      set(name, 'dash', Paints.dashOf(section, 'dash'))
   }
-  setRadius(own, sizes)
+  readRadius(own, set)
   const panel = open('tooltip')
   const { background, highlight, radius: corners } = panel.value
-  if (corners !== undefined && corners !== null)
-    sizes['tooltip']!['radius'] = Reader.number(panel, 'radius', 0, 100)
+  if (corners !== null)
+    set('tooltip', 'radius', Reader.number(panel, 'radius', 0, 100))
   for (const [key, color] of Object.entries({ background, highlight }))
     if (color !== undefined)
-      sizes['tooltip']![key] = colorOf(color, panel.place(key))
+      set('tooltip', key, colorOf(color, panel.place(key)))
   const palette = paletteOf(open('colors'), colors)
   return Theme.create({
     ...Object.fromEntries(
-      Object.keys(numbers).map((name) => [name, sizes[name]!]),
+      Object.keys(numbers).map((name) => [name, sizes[name]]),
     ),
     colors: { ...colorsOf(open('colors')), series: palette?.paints },
     fonts: fontsOf(open('fonts')),
@@ -135,18 +130,17 @@ function camel(key: string) {
 /**
  * Reads one radius for every corner, or one for the bars and one for the card.
  */
-function setRadius(
-  own: Reader.Reader,
-  sizes: Record<string, Record<string, unknown>>,
-): void {
+function readRadius(own: Reader.Reader, set: Keep): void {
   const { radius } = own.value
   if (radius === undefined) return
   const isNumber = typeof radius === 'number'
   const inside = isNumber ? own : Reader.open(radius, 'radius', 'bar card')
-  for (const name of ['bar', 'card']) {
-    const value = Reader.number(inside, isNumber ? 'radius' : name, 0, 100)
-    if (value !== undefined) sizes[name]!['radius'] = value
-  }
+  for (const name of ['bar', 'card'])
+    set(
+      name,
+      'radius',
+      Reader.number(inside, isNumber ? 'radius' : name, 0, 100),
+    )
 }
 
 /**

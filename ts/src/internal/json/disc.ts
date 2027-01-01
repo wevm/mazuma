@@ -4,6 +4,7 @@ import type * as Mark from '../../Mark.js'
 import type * as Theme from '../../Theme.js'
 import type { Circle } from '../circle.js'
 import { text } from '../numbers.js'
+import type * as Round from '../round.js'
 import { formatOf, pixels, wordsOf } from './labels.js'
 import { fillOf, lookOf } from './paints.js'
 import * as Reader from './reader.js'
@@ -25,6 +26,22 @@ export type Kind = {
   /** The keys of the mark, beside the ones of every round mark. */
   readonly keys: string
   readonly read: (own: Reader.Reader, context: Context) => Mark.Mark
+}
+
+/** What a label of a round mark says, and where it lies. */
+export type Label = {
+  readonly dx?: number | undefined
+  readonly dy?: number | undefined
+  readonly offset?: number | undefined
+  readonly position?: (typeof places)[number] | undefined
+  /** A place in pixels from the corner of a stage. */
+  readonly spot?:
+    | {
+        readonly anchor: 'end' | 'middle' | 'start' | undefined
+        readonly at: readonly [x: number, y: number]
+      }
+    | undefined
+  readonly text?: ReturnType<typeof wordsOf>
 }
 
 /**
@@ -56,7 +73,7 @@ export function refuseZoom(reader: Reader.Reader): void {
 }
 
 /** Returns the options that every round mark takes. */
-export function commonOf(own: Reader.Reader, context: Context) {
+export function commonOf(own: Reader.Reader, context: Context): Round.Options {
   const { theme } = context
   refuseValues(own)
   return {
@@ -75,7 +92,7 @@ export function rowsOf(
   own: Reader.Reader,
   context: Context,
   parts: readonly string[],
-) {
+): Pick<Round.Rows, 'data' | 'names' | 'value'> {
   const { fill, names } = own.value
   const value = Reader.text(own, 'value')
   if (value === undefined)
@@ -100,12 +117,8 @@ export function rowsOf(
         reason: `column '${field}' holds parts, and row ${at + 1} is below zero`,
       })
   }
-  const isText = (key: string) => {
-    const cells = rows.map((row) => row[key]).filter((cell) => cell != null)
-    return cells.length > 0 && cells.every((cell) => typeof cell !== 'number')
-  }
   const keys = new Set(rows.flatMap((row) => Object.keys(row)))
-  const first = [...keys].find((key) => key !== value && isText(key))
+  const first = [...keys].find((key) => key !== value && Rows.isText(rows, key))
   return {
     data: own.value['data'] === undefined ? undefined : rows,
     names: (names ?? (typeof fill === 'string' ? fill : first)) as
@@ -116,7 +129,7 @@ export function rowsOf(
 }
 
 /** Reads the part of a circle that a mark fills. */
-export function circleOf(own: Reader.Reader) {
+export function circleOf(own: Reader.Reader): Circle {
   const [start, end] = ['start', 'end'].map((key) =>
     Reader.number(own, key, -720, 720),
   )
@@ -196,7 +209,7 @@ export function labelOf(
   own: Reader.Reader,
   rows: readonly Chart.Row[] = [],
   hasSpots = false,
-) {
+): Label | undefined {
   const { label } = own.value
   if (label === false) return undefined
   if (label === undefined || label === true) return {}

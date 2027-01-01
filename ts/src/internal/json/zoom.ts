@@ -144,11 +144,11 @@ function endsOf(
     throw new Reader.FileError({ path, reason: 'expected a list' })
   if (ends.length !== 2)
     throw new Reader.FileError({ path, reason: 'expected two ends' })
-  const main = found.find(({ kind }) => kind.isSeries) ?? found[0]!
-  const { scale } = axes[main.axis[way] as Way] ?? {}
+  const main = found.find(({ kind }) => kind.isSeries) ?? found[0]
+  const { scale } = axes[main?.axis[way] as Way] ?? {}
   const holds = (name: string) =>
     found
-      .filter((mark) => mark.axis[way] === main.axis[way])
+      .filter((mark) => mark.axis[way] === main?.axis[way])
       .some((mark) =>
         mark[way].some((channel) =>
           typeof channel === 'object'
@@ -165,22 +165,16 @@ function endsOf(
         reason: 'expected a name, a number, a date, or null',
       })
     Reader.checkLength(path, end)
-    if (
-      scale === Scale.band
-        ? holds(end)
-        : scale === Scale.time && Dates.parse(end) !== undefined
-    )
-      return end
-    const wanted =
-      scale === Scale.band
-        ? 'name on this axis'
-        : scale === Scale.time
-          ? 'date'
-          : 'number'
-    throw new Reader.FileError({
-      path: 'zoom.range',
-      reason: `'${end}' is not a ${wanted}`,
-    })
+    const fail = (wanted: string) =>
+      new Reader.FileError({
+        path: 'zoom.range',
+        reason: `'${end}' is not a ${wanted}`,
+      })
+    if (scale === Scale.band) {
+      if (!holds(end)) throw fail('name on this axis')
+    } else if (scale !== Scale.time) throw fail('number')
+    else if (Dates.parse(end) === undefined) throw fail('date')
+    return end
   }
   return [read(ends[0]), read(ends[1])]
 }

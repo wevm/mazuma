@@ -45,10 +45,11 @@ export const rule: Registration = {
           y1: channel('y1'),
           y2: channel('y2'),
         }
-        const marks = steps.map((step) => Rule.create({ ...options, ...step }))
-        return marks[1]
-          ? Mark.layered(...marks.map((mark) => ({ mark })))
-          : marks[0]!
+        const marks = steps.map((step) => ({
+          mark: Rule.create({ ...options, ...step }),
+        }))
+        const [first] = marks
+        return first && !marks[1] ? first.mark : Mark.layered(...marks)
       },
     },
   },

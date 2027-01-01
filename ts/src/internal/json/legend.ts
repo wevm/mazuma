@@ -10,12 +10,12 @@ const sides = {
   top: 'top',
 } as const
 
-export const legend: Registration = {
-  needsFrame: ({ value: { legend } }) =>
-    ['left', 'right', 'top'].includes(sideOf(legend) as string),
+export const legend = {
+  needsFrame: ({ value: { legend } }: Reader.Reader) =>
+    ['left', 'right', 'top'].some((side) => side === sideOf(legend)),
   chart: {
     keys: 'color_order legend',
-    read(own) {
+    read(own: Reader.Reader) {
       const { color_order: names = [], legend } = own.value
       const fail = (reason: string) =>
         new Reader.FileError({ path: 'color_order', reason })
@@ -46,9 +46,10 @@ export const legend: Registration = {
       }
     },
   },
-}
+} satisfies Registration
 
-function sideOf(legend: unknown) {
+/** Returns the side that a file names, before a check. */
+function sideOf(legend: unknown): unknown {
   return typeof legend === 'object'
     ? (legend as { side?: unknown } | null)?.side
     : legend

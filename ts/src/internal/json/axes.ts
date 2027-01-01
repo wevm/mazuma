@@ -10,6 +10,7 @@ import * as Dates from '../dates.js'
 import * as Numbers from '../numbers.js'
 import * as Reader from './reader.js'
 import type { Channel, Found, Registration } from './registry.js'
+import * as Rows from './rows.js'
 
 type Options = Axis.Axis & Axis.Extra & Axes.create.Range
 
@@ -88,42 +89,70 @@ export function typeOf(
 /**
  * Picks the scale of an axis from what lies on it. Empty cells do not count.
  */
-export function detect(marks: readonly Found[], name: string): Scale.Scale {
+function detect(marks: readonly Found[], name: string): Scale.Scale {
   const isDate = (cell: unknown) =>
     typeof cell === 'string' && Dates.parse(cell) !== undefined
   const kindOf = (channel: Channel, data: readonly Chart.Row[]) => {
     if (typeof channel === 'number') return Scale.linear
     if (typeof channel === 'object')
       return isDate(channel.value) ? Scale.time : Scale.band
-    const cells = data.map((row) => row[channel]).filter((cell) => cell != null)
+    const cells = Rows.cellsOf(data, channel)
     if (!cells.length) return undefined
     if (cells.every(isDate)) return Scale.time
     return cells.every((cell) => typeof cell === 'number')
       ? Scale.linear
       : Scale.band
   }
-  const kinds = marks.flatMap(({ axis, data, x, y }) =>
-    [axis.x === name ? x : [], axis.y === name ? y : []]
-      .flat()
-      .map((own) => kindOf(own, data)),
+  const channelsOf = (found: Found) =>
+    Rows.sidesOf(found).flatMap(([axis, own]) => (axis === name ? own : []))
+  const kinds = marks.flatMap((found) =>
+    channelsOf(found).map((channel) => kindOf(channel, found.data)),
   )
   if (kinds.includes(Scale.band)) return Scale.band
   if (kinds.includes(Scale.time)) return Scale.time
   // A bar on numbers names each of them, as in one bar for each year. A cell
   // does the same.
-  const isNamed = marks.some(
-    ({ axis, isUpright, kind, own: { value }, x, y }) => {
-      const [first] = axis.x === name ? x : axis.y === name ? y : []
-      if (kind.isGrid)
-        return (
-          typeof first === 'string' &&
-          value['x1'] === undefined &&
-          value['y1'] === undefined
-        )
+  const isNamed = marks.some((found) => {
+    const {
+      axis,
+      isUpright,
+      kind,
+      own: { value },
+    } = found
+    if (!kind.isGrid)
       return kind.isNamed && (isUpright ? axis.x : axis.y) === name
-    },
-  )
+    const [first] = channelsOf(found)
+    return (
+      typeof first === 'string' &&
+      value['x1'] === undefined &&
+      value['y1'] === undefined
+    )
+  })
   return isNamed ? Scale.band : Scale.linear
+}
+
+/**
+ * Picks the scale of each axis: the one that the file fixes, or the one that
+ * suits the data.
+ */
+export function scalesOf(
+  marks: readonly Found[],
+  names: Iterable<string>,
+  typeOf: (name: string) => Scale.Scale | undefined,
+): Rows.Scales {
+  return new Map(
+    [...names].map((name) => [name, typeOf(name) ?? detect(marks, name)]),
+  )
+}
+
+/** Reads the options of every axis. */
+export function readAll(
+  opened: Opened,
+  scales: Rows.Scales,
+): Readonly<Record<string, Options>> {
+  return Object.fromEntries(
+    [...scales].map(([name, scale]) => [name, read(opened.get(name), scale)]),
+  )
 }
 
 /** Reads the options of an axis. */
@@ -134,6 +163,42 @@ export function read(
   if (!own) return { scale }
   const pattern = Reader.text(own, 'format')
   Reader.number(own, 'exponent', 0.01, 10)
+  const labels = labelsOf(own, scale)
+  const { ticks } = own.value
+  const count = Array.isArray(ticks)
+    ? undefined
+    : Reader.number(own, 'ticks', 1, 100)
+  const ends = domainOf(own, scale)
+  if (scale === Scale.band) checkNamed(own)
+  const options: Options = {
+    ...ends,
+    format:
+      pattern === undefined || scale === Scale.band
+        ? undefined
+        : formatOf(own, pattern, scale),
+    grid: Reader.flag(own, 'grid'),
+    hidden: Reader.flag(own, 'hidden'),
+    labels,
+    padding: paddingOf(own),
+    reverse: Reader.flag(own, 'reverse') || undefined,
+    scale,
+    side: sideOf(own),
+    size: Reader.number(own, 'size', 0, 4096),
+    ticks: count === undefined ? undefined : Math.floor(count),
+    title: titleOf(own),
+  }
+  // An option without a value would hide the list of labels in the usual frame.
+  const known = Object.entries(options).filter(
+    ([, option]) => option !== undefined,
+  )
+  return Object.fromEntries(known) as Options
+}
+
+/** Reads the labels of an axis, or nothing when the file leaves them alone. */
+function labelsOf(
+  own: Reader.Reader,
+  scale: Scale.Scale,
+): Axis.Labels | undefined {
   const { labels: keep, ticks } = own.value
   // An empty list leaves the choice to the axis.
   const isList = Array.isArray(ticks) && ticks.length > 0
@@ -172,43 +237,19 @@ export function read(
     step: scale === Scale.time ? undefined : step,
   }
   const hasMode = Object.values(mode).some((option) => option !== undefined)
-  const count = Array.isArray(ticks)
-    ? undefined
-    : Reader.number(own, 'ticks', 1, 100)
-  const { domain } = own.value
-  const ends = domainOf(own, scale)
-  if (
-    scale === Scale.band &&
-    ([domain].flat().some((end) => end != null && end !== 'auto') ||
-      step !== undefined ||
-      mode.at)
-  )
+  return hasMode ? Axis.labels(mode) : undefined
+}
+
+/** Refuses the numbers of an axis with names. */
+function checkNamed(own: Reader.Reader): void {
+  const { domain, tick_step: step, ticks } = own.value
+  const hasDomain = [domain].flat().some((end) => end != null && end !== 'auto')
+  const hasList = Array.isArray(ticks) && ticks.length > 0
+  if (hasDomain || hasList || step !== undefined)
     throw new Reader.FileError({
       path: own.path,
       reason: 'an axis with names takes no domain and no ticks',
     })
-  const options: Options = {
-    ...ends,
-    format:
-      pattern === undefined || scale === Scale.band
-        ? undefined
-        : formatOf(own, pattern, scale),
-    grid: Reader.flag(own, 'grid'),
-    hidden: Reader.flag(own, 'hidden'),
-    labels: hasMode ? Axis.labels(mode) : undefined,
-    padding: paddingOf(own),
-    reverse: Reader.flag(own, 'reverse') || undefined,
-    scale,
-    side: sideOf(own),
-    size: Reader.number(own, 'size', 0, 4096),
-    ticks: count === undefined ? undefined : Math.floor(count),
-    title: titleOf(own),
-  }
-  // An option without a value would hide the list of labels in the usual frame.
-  const known = Object.entries(options).filter(
-    ([, option]) => option !== undefined,
-  )
-  return Object.fromEntries(known) as Options
 }
 
 /**
@@ -262,12 +303,12 @@ export function marginOf(
 }
 
 /** Gives a chart the frame with every option. */
-export function withFrame(
-  chart: Chart.Chart,
+export function withFrame<chart extends Pick<Chart.Chart, 'axes'>>(
+  chart: chart,
   options: Readonly<Record<string, Options>>,
   margin: Partial<Axis.Sides> | number | undefined,
   isLevel: boolean,
-): Chart.Chart {
+): chart {
   return { ...chart, axes: { ...Axes.create(options, { margin }), isLevel } }
 }
 
@@ -334,14 +375,7 @@ function domainOf(
   scale: Scale.Scale,
 ): Pick<Options, 'domain' | 'ends'> {
   const { domain } = own.value
-  const zero = Reader.flag(own, 'zero')
-  // The zero of a time is a day in 1970, so dates never need it.
-  const next =
-    zero === undefined || scale === Scale.time
-      ? undefined
-      : zero
-        ? Axis.fromZero
-        : Axis.free
+  const next = zeroOf(own, scale)
   if (domain === undefined) return { ends: next }
   if (!Array.isArray(domain))
     throw new Reader.FileError({
@@ -354,31 +388,43 @@ function domainOf(
       path: own.place('domain'),
       reason: 'expected two ends, such as [0, "auto"]',
     })
-  /** Returns a change to the end of the data. */
-  const changes = ends.map((end) => {
-    if (end === 'data') return (data: number) => data
-    if (typeof end !== 'object' || end === null || Array.isArray(end))
-      return null
-    const change = Reader.open(end, own.place('domain'), 'add times')
-    const times = Reader.number(change, 'times', -1e6, 1e6) ?? 1
-    const add = Reader.number(change, 'add', -1e100, 1e100) ?? 0
-    return (data: number) => data * times + add
-  })
-  const [lo, hi] = ends.map((end, i) =>
+  const changes = ends.map((end) => changeOf(own, end))
+  const [lo = null, hi = null] = ends.map((end, i) =>
     changes[i] || end === null || end === 'auto'
       ? null
       : valueOf(own, 'domain', end),
-  ) as [number | null, number | null]
+  )
   if (lo !== null && hi !== null && lo >= hi)
     throw new Reader.FileError({
       path: own.place('domain'),
       reason: 'the first end must be below the second',
     })
-  const hasChange = changes.some((change) => change)
+  const [first = null, second = null] = changes
   return {
     domain: [lo, hi],
-    ends: hasChange ? Axis.stretch(changes[0]!, changes[1]!, next) : next,
+    ends: first || second ? Axis.stretch(first, second, next) : next,
   }
+}
+
+/** Reads a change to one end of the data, or nothing for another end. */
+function changeOf(
+  own: Reader.Reader,
+  end: unknown,
+): ((data: number) => number) | null {
+  if (end === 'data') return (data) => data
+  if (typeof end !== 'object' || end === null || Array.isArray(end)) return null
+  const change = Reader.open(end, own.place('domain'), 'add times')
+  const times = Reader.number(change, 'times', -1e6, 1e6) ?? 1
+  const add = Reader.number(change, 'add', -1e100, 1e100) ?? 0
+  return (data) => data * times + add
+}
+
+/** Reads whether an axis holds zero. Without the key, its marks decide. */
+function zeroOf(own: Reader.Reader, scale: Scale.Scale): Axis.Ends | undefined {
+  const zero = Reader.flag(own, 'zero')
+  // The zero of a time is a day in 1970, so dates never need it.
+  if (zero === undefined || scale === Scale.time) return undefined
+  return zero ? Axis.fromZero : Axis.free
 }
 
 function paddingOf(own: Reader.Reader): Options['padding'] {

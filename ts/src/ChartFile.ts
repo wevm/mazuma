@@ -5,6 +5,7 @@
 import type * as Chart from './Chart.js'
 import * as Mark from './Mark.js'
 import * as Scale from './Scale.js'
+import type * as Theme_ from './Theme.js'
 import { area } from './internal/json/area.js'
 import * as Axes from './internal/json/axes.js'
 import { bar } from './internal/json/bar.js'
@@ -63,6 +64,9 @@ const parts: readonly Registry.Registration[] = [
 const least = 40
 const most = 4096
 
+/** What one way to read a file finds. `extend` then adds the other keys. */
+type Body = Pick<Chart.Chart, 'axes' | 'data' | 'marks'>
+
 /**
  * Reads a chart file, and picks the parts that it needs. The columns of the
  * data decide between names, numbers, and dates, unless the file states the
@@ -76,24 +80,7 @@ export function parse(
   const json = typeof file === 'string' ? JSON.parse(file) : file
   const other = parts.find((part) => part.file?.claims(json))?.file
   const own = open(json, other?.keys)
-  const { data: table, marks } = own.value
-  if (marks === undefined)
-    throw new Reader.FileError({
-      path: 'marks',
-      reason: 'a chart needs a list of marks',
-    })
-  if (!Array.isArray(marks))
-    throw new Reader.FileError({ path: 'marks', reason: 'expected a list' })
-  if (!marks.length)
-    throw new Reader.FileError({
-      path: 'marks',
-      reason: 'a chart needs one mark or more',
-    })
-  if (marks.length > 256)
-    throw new Reader.FileError({
-      path: 'marks',
-      reason: 'a chart holds 256 marks or fewer',
-    })
+  const marks = marksOf(own)
   const theme = Theme.read(own)
   const heading = {
     title: Reader.text(own, 'title'),
@@ -102,80 +89,18 @@ export function parse(
     height: Reader.number(own, 'height', least, most),
     theme,
   }
-  // A part can extend what the parts before it added.
-  const extend = (chart: Chart.Chart, context: Registry.Context) =>
-    parts.reduce<Chart.Chart>(
-      (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }),
-      chart,
-    )
   const scales = Object.assign(
     { category: Scale.band },
     ...parts.map((part) => part.scales),
   )
   if (other) {
-    const { chart: marked, finish } = other.read(own, theme, scales)
-    const chart = extend(
-      { ...heading, ...marked },
-      { found: [], isLevel: false, options, theme },
-    )
+    const { chart: body, finish } = other.read(own, theme, scales)
+    const context = { found: [], isLevel: false, options, theme }
+    const chart = extend(own, { ...heading, ...body }, context)
     return { ...chart, ...finish(chart) }
   }
-  let data: readonly Chart.Row[] | undefined
-  const rows = () =>
-    (data ??= table === undefined ? Rows.absent : Rows.open(table))
-  const kinds = Object.assign({}, ...parts.map((part) => part.marks))
-  const opened = Axes.open(own)
-  const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
-  const found = marks.map((mark, i) =>
-    Marks.open(rows, mark, `marks[${i}]`, kinds, typeOf),
-  )
-
-  const names = new Set(found.flatMap(({ axis }) => [axis.x, axis.y]))
-  const scaleOf = new Map<string, Scale.Scale>(
-    [...names].map((name) => [name, typeOf(name) ?? Axes.detect(found, name)]),
-  )
-  Axes.check(opened, found)
-  const isLevel = Marks.isLevel(found)
-  const context: Registry.Context = { found, isLevel, options, theme }
-  // A mistake in an option comes before one that only the rows show.
-  const read = found.map((mark) => Rows.known(mark, Ways.read(mark, context)))
-  if (rows() === Rows.absent) Rows.checkAbsent(marks)
-  for (const mark of found) Rows.check(mark, (name) => scaleOf.get(name)!)
-  Marks.checkBars(found)
-  const axes = Object.fromEntries(
-    [...scaleOf].map(([name, scale]) => [
-      name,
-      Axes.read(opened.get(name), scale),
-    ]),
-  )
-  const isMixed = Ways.areMixed(found, isLevel)
-  const chart: Chart.Chart = {
-    ...heading,
-    axes,
-    data: rows(),
-    marks: [...inOrder(found, read), ...(isMixed ? [Ways.settle] : [])],
-  }
-  const margin = Axes.marginOf(own)
-  // The usual frame has a line at each zero, and the zero of a time is a day in
-  // 1970.
-  const hasTimes = found.some(
-    ({ axis, isUpright, kind }) =>
-      kind.isSeries && !!scaleOf.get(isUpright ? axis.y : axis.x)!.unit,
-  )
-  const needsFrame =
-    hasTimes ||
-    isLevel ||
-    isMixed ||
-    [...names].some((name) => name[1]) ||
-    margin !== undefined ||
-    Object.values(axes).some(Axes.isRich) ||
-    // A chart of rules has no axis with positions.
-    !found.some(({ kind }) => kind.isSeries) ||
-    parts.some((part) => part.needsFrame?.(own, found))
-  const framed = needsFrame
-    ? Axes.withFrame(chart, axes, margin, isLevel)
-    : chart
-  return extend(framed, context)
+  const { body, context } = read(own, marks, scales, options, theme)
+  return extend(own, { ...heading, ...body }, context)
 }
 
 export declare namespace parse {
@@ -192,27 +117,125 @@ function open(json: unknown, more = ''): Reader.Reader {
   return Reader.open(json, '', [own, ...extra, more].join(' '))
 }
 
+/** Returns the marks of a file, before a check of each one. */
+function marksOf(own: Reader.Reader): readonly Reader.Json[] {
+  const { marks } = own.value
+  const fail = (reason: string) =>
+    new Reader.FileError({ path: 'marks', reason })
+  if (marks === undefined) throw fail('a chart needs a list of marks')
+  if (!Array.isArray(marks)) throw fail('expected a list')
+  if (!marks.length) throw fail('a chart needs one mark or more')
+  if (marks.length > 256) throw fail('a chart holds 256 marks or fewer')
+  return marks
+}
+
+/** Reads the other keys of a file. A part can change what the last one added. */
+function extend(
+  own: Reader.Reader,
+  chart: Chart.Chart,
+  context: Registry.Context,
+): Chart.Chart {
+  return parts.reduce(
+    (chart, part) => ({ ...chart, ...part.chart?.read(own, chart, context) }),
+    chart,
+  )
+}
+
+/** Reads the marks and the axes of a chart with straight axes. */
+function read(
+  own: Reader.Reader,
+  marks: readonly Reader.Json[],
+  scales: NonNullable<Registry.Registration['scales']>,
+  options: parse.Options,
+  theme: Theme_.Theme,
+): { readonly body: Body; readonly context: Registry.Context } {
+  const { data: table } = own.value
+  let data: readonly Chart.Row[] | undefined
+  const rows = () =>
+    (data ??= table === undefined ? Rows.absent : Rows.open(table))
+  const kinds = Object.assign({}, ...parts.map((part) => part.marks))
+  const opened = Axes.open(own)
+  const typeOf = (name: string) => Axes.typeOf(opened, scales, name)
+  const found = marks.map((mark, i) =>
+    Marks.open(rows, mark, `marks[${i}]`, kinds, typeOf),
+  )
+
+  const names = new Set(found.flatMap(({ axis }) => [axis.x, axis.y]))
+  const scaleOf = Axes.scalesOf(found, names, typeOf)
+  Axes.check(opened, found)
+  const isLevel = Marks.isLevel(found)
+  const context: Registry.Context = { found, isLevel, options, theme }
+  // A mistake in an option comes before one that only the rows show.
+  const layers = found.map((mark) => ({
+    found: mark,
+    mark: Rows.known(mark, Ways.read(mark, context)),
+  }))
+  if (rows() === Rows.absent) Rows.checkAbsent(marks)
+  for (const mark of found) Rows.check(mark, scaleOf)
+  Marks.checkBars(found)
+  const axes = Axes.readAll(opened, scaleOf)
+  const isMixed = Ways.areMixed(found, isLevel)
+  const body: Body = {
+    axes,
+    data: rows(),
+    marks: [...inOrder(layers), ...(isMixed ? [Ways.settle] : [])],
+  }
+  const margin = Axes.marginOf(own)
+  const needsFrame =
+    isLevel ||
+    isMixed ||
+    margin !== undefined ||
+    Object.values(axes).some(Axes.isRich) ||
+    needsFrameOf(own, found, scaleOf)
+  return {
+    body: needsFrame ? Axes.withFrame(body, axes, margin, isLevel) : body,
+    context,
+  }
+}
+
+/** Returns whether the marks need the frame with every option of an axis. */
+function needsFrameOf(
+  own: Reader.Reader,
+  found: readonly Registry.Found[],
+  scales: Rows.Scales,
+): boolean {
+  return (
+    // A chart of rules has no axis with positions.
+    !found.some(({ kind }) => kind.isSeries) ||
+    // The usual frame has the axes `x` and `y`, and a line at each zero. The
+    // zero of a time is a day in 1970.
+    [...scales.keys()].some((name) => name.length > 1) ||
+    found.some(({ axis, isUpright, kind }) => {
+      const scale = scales.get(isUpright ? axis.y : axis.x)
+      return kind.isSeries && !!scale?.unit
+    }) ||
+    parts.some((part) => part.needsFrame?.(own, found))
+  )
+}
+
 /**
  * Reads marks with constants last, because a constant may name a category of
  * the data. The marks then lie above each other by their layers.
  */
 function inOrder(
-  found: readonly Registry.Found[],
-  marks: readonly Mark.Mark[],
+  marks: readonly {
+    readonly found: Registry.Found
+    readonly mark: Mark.Mark
+  }[],
 ): readonly Mark.Mark[] {
-  const layers = found.map(({ own, x, y }, i) => ({
+  const layers = marks.map(({ found: { own, x, y }, mark }, place) => ({
     isFixed: [...x, ...y].every((channel) => typeof channel !== 'string'),
     layer: Reader.number(own, 'layer', -1e6, 1e6) ?? 0,
-    mark: marks[i]!,
-    place: i,
+    mark,
+    place,
   }))
-  const count = layers.length
+  const last = layers.length - 1
   if (
     layers.every(
-      ({ isFixed, layer }, i) => !layer && (!isFixed || i === count - 1),
+      ({ isFixed, layer, place }) => !layer && (!isFixed || place === last),
     )
   )
-    return marks
+    return layers.map(({ mark }) => mark)
   // Equal layers keep the order of the file, also when a constant is read late.
   const ranks = [...layers].sort(
     (a, b) => a.layer - b.layer || a.place - b.place,
@@ -228,7 +251,7 @@ function inOrder(
       const draw = all(scene)
       // The first mark of the file names the chart, and not the first one that
       // the chart reads.
-      scene.kind = Marks.kindOf(found)
+      scene.kind = Marks.kindOf(marks.map(({ found }) => found))
       return draw
     },
   ]

@@ -67,11 +67,12 @@ export const needle: Kind = {
     return (scene) => {
       const draw = mark(scene)
       return () => {
-        const disc = scene.disc!
+        const { disc } = scene
         // Any mark with parts gives the needle a scale.
-        disc.total ||=
-          disc.whole?.[2].reduce((sum, { value }) => sum + value, 0) ?? 0
-        if (!domain && !disc.total)
+        if (disc)
+          disc.total ||=
+            disc.whole?.[2].reduce((sum, { value }) => sum + value, 0) ?? 0
+        if (!domain && !disc?.total)
           throw new Reader.FileError({
             path: own.place('domain'),
             reason: 'a needle needs two ends, or a pie with values',

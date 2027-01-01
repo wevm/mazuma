@@ -40,21 +40,10 @@ export function placeOf(own: Reader.Reader): Label.place.Options | undefined {
       path: place('anchor'),
       reason: 'an anchor needs a position in pixels',
     })
-  const { background } = value
-  const box =
-    typeof background === 'object' && background && !Array.isArray(background)
-      ? (Reader.number(
-          Reader.open(background, place('background'), 'opacity'),
-          'opacity',
-          0,
-          1,
-        ) ?? 1)
-      : Reader.flag(own, 'background')
-        ? 1
-        : undefined
+  const background = boxOf(own)
   return {
     anchor: Reader.name(own, 'anchor', ['end', 'middle', 'start']),
-    background: box,
+    background,
     dx: Reader.number(own, 'dx', -4096, 4096),
     dy: Reader.number(own, 'dy', -4096, 4096),
     position: isSpot
@@ -139,18 +128,35 @@ export function labelOf(
   return options && Label.create(options)
 }
 
+/** Reads the opacity of the box behind the words, or nothing without a box. */
+function boxOf(own: Reader.Reader): number | undefined {
+  const { background } = own.value
+  if (
+    !background ||
+    typeof background !== 'object' ||
+    Array.isArray(background)
+  )
+    return Reader.flag(own, 'background') ? 1 : undefined
+  const inside = Reader.open(background, own.place('background'), 'opacity')
+  return Reader.number(inside, 'opacity', 0, 1) ?? 1
+}
+
+/**
+ * Turns a template into a function. A name that is no word of the template is a
+ * column.
+ */
 function fill(
   text: string,
   rows: readonly Chart.Row[],
   path: string,
 ): (words: Label.Words) => string {
-  for (const [, name, end] of text.matchAll(/\{([^:}]*)[^}]*(\}?)/g)) {
+  for (const [, name = '', end] of text.matchAll(/\{([^:}]*)[^}]*(\}?)/g)) {
     if (!end)
       throw new Reader.FileError({
         path,
         reason: 'a brace opens and does not close',
       })
-    if (!known.includes(name!)) Rows.find(rows, name, path)
+    if (!known.includes(name)) Rows.find(rows, name, path)
   }
   try {
     return Label.template(text)

@@ -26,8 +26,8 @@ export const dot: Registration = {
       read(found, context) {
         const {
           own,
-          x: [first],
-          y: [second],
+          x: [first = ''],
+          y: [second = ''],
         } = found
         const {
           x: places,
@@ -38,8 +38,9 @@ export const dot: Registration = {
           ...options,
           size: sizeOf(found),
           symbol: Reader.choice(own, 'symbol', symbols, shapes),
-          x: places ?? first!,
-          y: values ?? second!,
+          // The check of the cells comes later, and it asks for both places.
+          x: places ?? first,
+          y: values ?? second,
         })
       },
     },
