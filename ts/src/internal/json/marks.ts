@@ -3,6 +3,7 @@ import type * as Chart from '../../Chart.js'
 import type { Options } from '../entries.js'
 import * as Field from '../../Field.js'
 import * as Scale from '../../Scale.js'
+import { formatOf } from './labels.js'
 import { fillOf, lookOf } from './paints.js'
 import * as Reader from './reader.js'
 import type { Channel, Context, Found, Kind } from './registry.js'
@@ -44,7 +45,8 @@ export function open(
   const [x, y] = [channelsOf(own, 'x'), channelsOf(own, 'y')]
   // Every mark knows these keys, also one that ignores them, and no mistake
   // passes unseen.
-  for (const key of ['format', 'name', 'group']) Reader.text(own, key)
+  for (const key of ['name', 'group']) Reader.text(own, key)
+  formatOf(own)
   Stacks.offsetOf(own)
   const { fill } = value
   if (typeof fill === 'string' && fill.startsWith('#'))
@@ -62,7 +64,9 @@ export function open(
   // names the key.
   for (const [way, fields] of all)
     if (!typeOf(axis[way]))
-      for (const field of fields) Rows.find(rows, field, path)
+      // A line ignores the ends beside its field, and they name a column too.
+      for (const field of [...fields, value[`${way}1`], value[`${way}2`]])
+        Rows.find(rows, field, path)
   for (const [way, fields] of all) {
     const isExact = kind.isSeries && value[way] !== undefined
     for (const field of fields)

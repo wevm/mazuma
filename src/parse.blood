@@ -216,7 +216,7 @@ pub fn read_mark(
     if name != "text" { mark.look = mazuma.paint.Look.read(r, mut textures)? }
     mark.layer = r.number("layer", -LAYER_MAX, LAYER_MAX)? ?? 0.0
     mark.name = r.text("name")?
-    mark.format = r.text("format")?
+    mark.format = read_pattern(r)?
     mark.label = if name == "text" { .Some(read_label_options(r)?) } else { read_label(r)? }
     mark.group = r.text("group")?
     read_stack(r, mut mark)?
@@ -225,6 +225,14 @@ pub fn read_mark(
         mark.is_upright = .Some(axis == "y")
     }
     mark
+}
+
+/// Returns the pattern for the numbers of a mark. A wrong one is a mistake, also when the chart
+/// writes no number.
+pub fn read_pattern(r: mazuma.reader.Reader) -> Option<str> fails { mazuma.Error } {
+    let pattern = r.text("format")?
+    let _ = mazuma.layout.parse_format(pattern, r.place("format"))?
+    pattern
 }
 
 priv fn read_kind(r: mazuma.reader.Reader, name: str) -> Kind fails { mazuma.Error } {

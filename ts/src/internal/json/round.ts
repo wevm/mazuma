@@ -65,7 +65,12 @@ export const round: Registration = {
           reason: 'a chart needs data',
         })
       refuseZoom(own)
-      for (const axis of Axes.open(own).values()) Axes.read(axis, Scale.linear)
+      // No axis writes its values, so a pattern for them can mean dates too.
+      for (const axis of Axes.open(own).values()) {
+        Reader.text(axis, 'format')
+        const value = { ...axis.value, format: undefined }
+        Axes.read({ ...axis, value }, Scale.linear)
+      }
       const margin = Axes.marginOf(own)
       return {
         chart: {

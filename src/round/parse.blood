@@ -203,7 +203,7 @@ priv fn read_mark(
     base.look = mazuma.paint.Look.read(r, mut textures)?
     base.layer = r.number("layer", -1e6, 1e6)? ?? 0.0
     base.name = r.text("name")?
-    base.format = r.text("format")?
+    base.format = mazuma.chart.read_pattern(r)?
     // The group of a mark is the field with its names.
     base.group = r.text("names")?
     let shape = match kind {

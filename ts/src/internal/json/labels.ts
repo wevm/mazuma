@@ -67,26 +67,16 @@ export function wordsOf(
   const text = Reader.text(own, key)
   if (!text) return undefined
   let write: ((words: Label.Words) => string) | undefined
-  return (words) => {
-    // A wrong pattern of the mark is a mistake, also when no word of the
-    // template needs it.
-    if (!write) words.format(0)
-    return (write ??= fill(text, rows, path))(words)
-  }
+  return (words) => (write ??= fill(text, rows, path))(words)
 }
 
 /** The names of a template that are no columns. */
 const known = ['category', 'name', 'percent', 'value']
 
-/**
- * Reads the pattern for the numbers of a mark. The first number reports a wrong
- * one, because a chart that writes no number of the mark does not need it.
- */
+/** Reads the pattern for the numbers of a mark. */
 export function formatOf(own: Reader.Reader): Format.Format | undefined {
   const pattern = Reader.text(own, 'format')
-  if (pattern === undefined) return undefined
-  let format: Format.Format | undefined
-  return (...input) => (format ??= parse(own, pattern))(...input)
+  return pattern === undefined ? undefined : parse(own, pattern)
 }
 
 /**
