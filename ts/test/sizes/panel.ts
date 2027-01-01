@@ -20,7 +20,7 @@ const parts = ['Panel.create()', 'Keys.create()']
 
 export const cases: readonly Case[] = [
   {
-    budget: 10_590,
+    budget: 10_600,
     code: bundleOf({ parts }),
     modules,
     name: 'bars with a panel and with keys',

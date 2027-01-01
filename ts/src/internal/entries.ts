@@ -36,6 +36,9 @@ export type Options = {
    * series.
    */
   readonly x: Field | readonly Field[]
+  /**
+   * A field for the other axis. A chart with `Axes.level` has its names here.
+   */
   readonly y: Field | readonly Field[]
 }
 

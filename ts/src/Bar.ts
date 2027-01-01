@@ -9,7 +9,45 @@ import * as Numbers from './internal/numbers.js'
 import * as Track from './internal/track.js'
 import { upright } from './internal/upright.js'
 
-/** Draws one bar for each value. */
+/**
+ * Draws one bar for each value. One axis names the bars, and the other axis
+ * measures them from zero.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @example
+ * ### Stacks
+ *
+ * `fill` makes a series of each value of a field, and the series of one place
+ * stack. `Stack.apart` places them beside each other.
+ *
+ * ```ts
+ * import { Bar, Stack } from '@wevm/sanguine'
+ *
+ * const stacked = Bar.create({ fill: 'method', x: 'month', y: 'revenue' })
+ * const beside = Bar.create({
+ *   fill: 'method',
+ *   stack: Stack.apart,
+ *   x: 'month',
+ *   y: 'revenue',
+ * })
+ * ```
+ *
+ * @param options - The fields of the two axes, and how the bars look.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const { label, look = scene.look, stack } = options
@@ -75,6 +113,7 @@ function draw(scene: Scene.Scene, source: Scene.Source): void {
     Track.px(values, Numbers.clamp(value, values.lo, values.hi))
   base.step = width + gap
   for (const entry of entries) {
+    // The mark gave each entry its slot before the drawing.
     const near = Track.px(base, entry.at) + start + entry.slot! * base.step
     const end = px(entry.to)
     let root = px(entry.from)
@@ -98,7 +137,7 @@ function draw(scene: Scene.Scene, source: Scene.Source): void {
         d:
           `M${left} ${top}L${right} ${top}L${right} ${bottom}` +
           `L${left} ${bottom}L${left} ${top}Z`,
-        fill: series[entry.series]!.fill,
+        fill: series[entry.series]?.fill,
       },
     ])
   }

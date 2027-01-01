@@ -26,7 +26,7 @@ const points = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 6_910,
+    budget: 6_920,
     code: bundleOf({ marks: bars('') }),
     modules: words,
     name: 'bars with labels, a tooltip, and keys',

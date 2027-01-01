@@ -5,7 +5,7 @@ const parts = ['Keys', 'Tooltip']
 
 export const cases: readonly Case[] = [
   {
-    budget: 5_300,
+    budget: 5_310,
     code: bundleOf({ start: 'hydrate' }),
     modules: parts,
     name: 'a bar chart that takes over the picture of a server',

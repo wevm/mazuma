@@ -31,7 +31,7 @@ export const cases: readonly Case[] = [
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 13_450,
+    budget: 13_480,
     code: bundleOf({
       marks: ["Arc.create({ names: 'month', value: 'revenue' })"],
       parts: [
@@ -84,7 +84,7 @@ export const cases: readonly Case[] = [
     name: 'bars that a function moves, with a tooltip and with keys',
   },
   {
-    budget: 5_880,
+    budget: 5_890,
     code: bundleOf({
       parts: ['Tooltip.create()', 'Keys.create()', 'KeepColors.create()'],
     }),
