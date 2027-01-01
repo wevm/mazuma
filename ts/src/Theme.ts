@@ -38,45 +38,84 @@ export type Type = readonly [
   toCase?: ((text: string) => string) | undefined,
 ]
 
+/**
+ * The sizes that an own theme changes. Lengths are pixels, and shares go from 0
+ * to 1. The defaults are the ones of the default theme.
+ */
 export type Sizes = {
+  /** The space below a line. */
   readonly area?:
     | {
+        /** The share of its opacity that an area has at its base. @default 1 */
         readonly fade?: number | undefined
+        /** The opacity of an area below its line. @default 0.16 */
         readonly opacity?: number | undefined
       }
     | undefined
   /** The labels and the titles of the axes. */
   readonly axis?: Type | undefined
+  /** The bars. */
   readonly bar?:
     | {
+        /** The width of the line around a bar. @default 0 */
         readonly edge?: number | undefined
+        /** The space between bars side by side. @default 2 */
         readonly groupGap?: number | undefined
+        /**
+         * The share of a position that bars side by side fill.
+         * @default 0.76
+         */
         readonly groupShare?: number | undefined
+        /** The largest width of a bar. @default 56 */
         readonly maxWidth?: number | undefined
+        /** The opacity of the inside of a bar. @default 1 */
         readonly opacity?: number | undefined
+        /** The corners at the end of a bar. @default 0 */
         readonly radius?: number | undefined
+        /** The share of a position that one bar fills. @default 0.68 */
         readonly share?: number | undefined
+        /** Half of the space between two parts of a stack. @default 1.5 */
         readonly stackGap?: number | undefined
       }
     | undefined
+  /** The subtitle, and the caption of the key number. */
   readonly caption?: Type | undefined
+  /** The card behind the chart. */
   readonly card?:
     | {
+        /** The width of the line around the card. @default 0 */
         readonly edge?: number | undefined
+        /** The corners of the card. @default 0 */
         readonly radius?: number | undefined
       }
     | undefined
-  readonly cell?: { readonly gap?: number | undefined } | undefined
+  /** The cells of a heatmap. */
+  readonly cell?:
+    | {
+        /** The space between two cells. @default 2 */
+        readonly gap?: number | undefined
+      }
+    | undefined
+  /** The points. */
   readonly dot?:
     | {
+        /** The width of the line around a point. @default 1 */
         readonly edge?: number | undefined
+        /**
+         * Whether the inside of a point has the color of the card.
+         * @default false
+         */
         readonly hollow?: boolean | undefined
+        /** The diameter of a point. @default 8 */
         readonly size?: number | undefined
       }
     | undefined
+  /** The gridlines. */
   readonly grid?:
     | {
+        /** The dash of a gridline. @default null */
         readonly dash?: Look.Dash | undefined
+        /** The width of a gridline. @default 1 */
         readonly width?: number | undefined
       }
     | undefined
@@ -86,63 +125,103 @@ export type Sizes = {
    */
   readonly hover?:
     | {
+        /**
+         * The opacity of the other marks at the active position.
+         * @default 0.55
+         */
         readonly dim?: number | undefined
+        /** The width of the line at the active position. @default 1.5 */
         readonly line?: number | undefined
+        /**
+         * How much the marks at the other positions step back.
+         * @default 0.68
+         */
         readonly veil?: number | undefined
       }
     | undefined
   /** The values beside the marks, and the words beside a rule. */
   readonly label?: Type | undefined
+  /** The names of the series. */
   readonly legend?: Type | undefined
-  readonly line?: { readonly width?: number | undefined } | undefined
+  /** The lines. */
+  readonly line?:
+    | {
+        /** The width of a line. @default 2 */
+        readonly width?: number | undefined
+      }
+    | undefined
   /** The times to settle in seconds. */
   readonly motion?:
     | {
+        /** The time of the marks to enter. @default 0.32 */
         readonly enter?: number | undefined
+        /** The time of a tooltip to appear. @default 0.16 */
         readonly fade?: number | undefined
+        /** The time to follow a key. @default 0.1 */
         readonly key?: number | undefined
+        /** The time to follow a pointer. @default 0.2 */
         readonly pointer?: number | undefined
+        /** The time of the marks to move to new values. @default 0.32 */
         readonly update?: number | undefined
       }
     | undefined
   /** The pattern of each color in the palette. */
   readonly patterns?: readonly (Texture.Texture | undefined)[] | undefined
+  /** The lines of `Rule.create`. */
   readonly rule?:
     | {
+        /** The dash of a rule. @default [4, 3] */
         readonly dash?: Look.Dash | undefined
+        /** The width of a rule. @default 1.5 */
         readonly width?: number | undefined
       }
     | undefined
+  /** The space between the parts of the card. */
   readonly space?:
     | {
+        /** The space below the title. @default 22 */
         readonly header?: number | undefined
         /**
          * The space before the first point of a line, and after the last one.
          */
         readonly inset?: number | undefined
-        /** The space beside the labels of an axis. */
+        /** The space beside the labels of an axis. @default 8 */
         readonly label?: number | undefined
+        /** The space beside the legend. @default 14 */
         readonly legend?: number | undefined
+        /** The space between the card and its content. @default 20 */
         readonly padding?: number | undefined
-        /** The height of one name beside level bars. */
+        /** The height of one name beside level bars. @default 28 */
         readonly row?: number | undefined
+        /** The size of a sample in the legend. @default 9 */
         readonly swatch?: number | undefined
       }
     | undefined
+  /** The key number. */
   readonly summary?: Type | undefined
+  /** The title. */
   readonly title?: Type | undefined
+  /** The panel of `Panel.create`. */
   readonly tooltip?:
     | {
+        /** The color of the panel. @default ['#ffffff', '#3a3a3c'] */
         readonly background?: Paint | undefined
+        /** The width of the line around the panel. @default 0.5 */
         readonly edge?: number | undefined
+        /**
+         * The color behind the active row.
+         * @default ['#767680', '#767680', 0.12, 0.24]
+         */
         readonly highlight?: Paint | undefined
         /** The corners. Without them, the tooltip has the ones of the card. */
         readonly radius?: number | undefined
-        /** The strength of the shadow, from 0 to 1. */
+        /** The strength of the shadow, from 0 to 1. @default 1 */
         readonly shadow?: number | undefined
       }
     | undefined
+  /** The values in the panel. */
   readonly tooltipText?: Type | undefined
+  /** The name of the position in the panel. */
   readonly tooltipTitle?: Type | undefined
 }
 
@@ -151,14 +230,17 @@ export type Sizes = {
  * uses them, and the function `Theme.create` replaces them.
  */
 export type Theme = {
+  /** The card. A point and a stacked area have a line in this color. */
   readonly background: Paint
   /** The line at zero. */
   readonly baseline: Paint
+  /** The families of every text, as CSS writes them. */
   readonly font: string
   /** Draws the card of an own theme, with its corners and its line. */
   readonly drawCard?: ((scene: Scene.Scene) => void) | undefined
   /** Places the header and the axes with the sizes of an own theme. */
   readonly frame?: Axes.Frame | undefined
+  /** The gridlines. */
   readonly grid: Paint
   /** Changes the letters of the header. */
   readonly inCase?:
@@ -178,14 +260,30 @@ export type Theme = {
   readonly look?: Look.Look | undefined
   /** Text that steps back, such as the labels of an axis. */
   readonly quiet: Paint
+  /** The colors of the series, in their order. */
   readonly series: readonly Paint[]
   /** The sizes of an own theme. */
   readonly sizes?: Sizes | undefined
 }
 
 /**
- * The palette omits indigo and purple. A reader with color blindness cannot
- * tell them from blue.
+ * The default theme. The palette omits indigo and purple, because a reader with
+ * color blindness cannot tell them from blue.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Theme } from '@wevm/sanguine'
+ *
+ * // Draw on a cream card, and keep the other colors.
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   theme: { ...Theme.preset, background: ['#fffaf0', '#1c1c1e'] },
+ * })
+ * ```
  */
 export const preset: Theme = {
   background: ['#ffffff', '#1c1c1e'],
@@ -219,8 +317,28 @@ const texts = {
 const weights = { bold: 700, regular: undefined, semibold: 600 } as const
 
 /**
- * Changes the colors, the fonts, and the sizes of the default theme, such as
- * `Theme.create({ bar: { radius: 4 } })`.
+ * Changes the colors, the fonts, and the sizes of the default theme.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Theme } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   theme: Theme.create({
+ *     bar: { radius: 4 },
+ *     colors: { series: ['#3e63dd', '#ad5700'] },
+ *     fonts: { title: { families: ['Georgia', 'system'] } },
+ *   }),
+ * })
+ * ```
+ *
+ * @param options - What differs from the default theme.
+ * @returns A theme for `theme` of a chart.
  */
 export function create(options: create.Options): Theme {
   const {
@@ -303,24 +421,41 @@ export declare namespace create {
     readonly stretch?: number | undefined
   }
   type Words = {
+    /**
+     * The letters from A to Z: as the author wrote them, with a capital at the
+     * start, or all of them as capitals.
+     * @default 'authored'
+     */
     readonly case?: 'authored' | 'capitalize' | 'upper' | undefined
+    /** Which of `fonts` the text has. Each kind has its own default. */
     readonly font?: 'number' | 'text' | 'title' | undefined
+    /** The height of a line in pixels. */
     readonly line?: number | undefined
+    /** The size of the letters in pixels. */
     readonly size?: number | undefined
+    /** The strength of the letters. */
     readonly weight?: 'bold' | 'regular' | 'semibold' | undefined
   }
   type Kind = keyof typeof texts
   type Options = Omit<Sizes, Kind> & {
+    /** The colors of the chart. Each one keeps its default without a value. */
     readonly colors?:
       | {
+          /** The card. */
           readonly background?: Color | undefined
+          /** The line at zero. */
           readonly baseline?: Color | undefined
+          /** The gridlines. */
           readonly grid?: Color | undefined
+          /** The strongest text. */
           readonly label?: Color | undefined
+          /** Text that steps back, such as the labels of an axis. */
           readonly quiet?: Color | undefined
+          /** The colors of the series, in their order. */
           readonly series?: readonly Color[] | undefined
         }
       | undefined
+    /** The fonts of the numbers, of the other text, and of the titles. */
     readonly fonts?:
       | {
           readonly [name in 'number' | 'text' | 'title']?: Font | undefined
@@ -328,6 +463,7 @@ export declare namespace create {
       | undefined
     /** The pattern of each color in `colors.series`. */
     readonly patterns?: readonly (Texture.Texture | undefined)[] | undefined
+    /** The size, the weight, and the font of each kind of text. */
     readonly text?: { readonly [kind in Kind]?: Words | undefined } | undefined
   }
 }

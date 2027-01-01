@@ -23,9 +23,25 @@ export type Range = {
 }
 
 /**
- * Reads the two ends of a bar or of an area from two fields, such as
- * `y: Field.range('low', 'high')`. A number is a fixed end, and so is a date
- * such as `{ value: '2026-12-30' }`.
+ * Reads the two ends of a bar or of an area from two fields. A number is a
+ * fixed end, and so is a date such as `{ value: '2026-12-30' }`.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Field } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { high: 9, low: 2, month: 'Jan' },
+ *     { high: 12, low: 4, month: 'Feb' },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: Field.range('low', 'high') })],
+ * })
+ * ```
+ *
+ * @param low - The end where a value starts.
+ * @param high - The end where a value stops.
+ * @returns A field for `x` or `y` of a mark.
  */
 export function range(low: range.End, high: range.End): Range {
   return {
@@ -51,7 +67,13 @@ export function range(low: range.End, high: range.End): Range {
 
 export declare namespace range {
   /** A field, a number, or a fixed date. */
-  type End = number | string | { readonly value: string }
+  type End =
+    | number
+    | string
+    | {
+        /** The date, such as `2026-12-30`. */
+        readonly value: string
+      }
 }
 
 /** Returns the cell of an end: a fixed one, or the one of a field. */

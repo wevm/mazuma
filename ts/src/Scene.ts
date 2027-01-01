@@ -38,6 +38,7 @@ export type Shape = [
   entries?: readonly Entry[],
 ]
 
+/** A box in pixels, from its top left corner. */
 export type Rect = readonly [
   x: number,
   y: number,
@@ -90,7 +91,9 @@ export type Entry = {
   mark?: number | undefined
   /** The middle of an item on both axes, in units of the data. */
   readonly place?: readonly [x: number, y: number] | undefined
+  /** The row of the data that holds the value. */
   readonly row: Chart.Row
+  /** The place of its series in the scene, from 0. */
   readonly series: number
   /**
    * The place of its shape in the picture, from 1. A line has one shape for all
@@ -110,7 +113,11 @@ export type Entry = {
   slot?: number | undefined
   /** The name of the stack of an area. The slot names the one of a bar. */
   stack?: string | undefined
+  /**
+   * The end of the value on the axis. In a stack, it lies above the last part.
+   */
   to: number
+  /** The number of the row. A range has its length. */
   readonly value: number
 }
 
@@ -133,9 +140,11 @@ export type Reading = {
   readonly shape?: number | undefined
   /** The value as a text. */
   readonly text: string
+  /** The value as a number. */
   readonly value: number
-  /** The place of the value in pixels. */
+  /** The place of the value from the left, in pixels. */
   readonly x: number
+  /** The place of the value from the top, in pixels. */
   readonly y: number
 }
 
@@ -152,15 +161,20 @@ export type Stop = {
    * stops.
    */
   readonly read: () => {
+    /** The values, in the order of the panel. */
     readonly readings: readonly Reading[]
+    /** The name of the position, such as a month. */
     readonly title: string
     /** The sum of a stack. */
     readonly total?: string | undefined
   }
-  /** The box and the shape of a position with one mark. */
+  /** The box of a position with one mark, in pixels. */
   readonly box?: Rect | undefined
+  /** The place of the shape of such a position, from 1. */
   readonly shape?: number | undefined
+  /** The place of the position from the left, in pixels. */
   readonly x: number
+  /** The place of the position from the top, in pixels. */
   readonly y: number
 }
 
@@ -188,6 +202,7 @@ export type Round = {
    * last ring on.
    */
   readonly rings?: readonly number[] | undefined
+  /** The positions that a reader can choose, in their order. */
   readonly stops: readonly Stop[]
 }
 
@@ -217,6 +232,7 @@ export type Source = [
 
 /** The runs of each series. A gap in the data ends a run. */
 export type Groups = ReadonlyMap<number, Runs>
+/** Lists of values that follow each other without a gap. */
 export type Runs = readonly (readonly Entry[])[]
 
 /**
@@ -241,6 +257,7 @@ export type Spot = readonly [
 
 /** What a chart that zooms shows. */
 export type Zoom = {
+  /** The axes that a reader can enlarge. The first one has the brush. */
   readonly axes: readonly Zoomed[]
   /** The place of the brush. */
   brush?: Rect | undefined
@@ -254,20 +271,28 @@ export type Zoomed = {
   readonly full: Pair
   /** The shortest range. */
   readonly least: number
+  /** The name of the axis, such as `x`. */
   readonly name: string
   /** The part that the chart shows. */
   readonly range: Pair
+  /** The axis with its data. */
   readonly track: Axis.Track
 }
 
+/**
+ * What the values of one name share: their color and their sample in the
+ * legend.
+ */
 export type Series = {
   /** The shape of its dots. The legend repeats it. */
   readonly dot?: Marker.Marker | undefined
+  /** The color of its shapes. */
   fill: Theme.Paint
   /** The place in the palette that the chart keeps for the name. */
   hue?: number | undefined
   /** The paint of its first mark. The legend repeats it. */
   readonly look?: Look.Look | undefined
+  /** The name in the legend and in a tooltip. */
   readonly name: string
   /**
    * A wide sample in the legend, such as the one of `Legend.ramp`. It writes
@@ -275,6 +300,7 @@ export type Series = {
    */
   sample?:
     | {
+        /** Draws the sample beside its name, from a place in pixels. */
         readonly draw: (
           x: number,
           middle: number,
@@ -290,10 +316,16 @@ export type Series = {
   symbol?: Marker.Marker | undefined
 }
 
+/**
+ * A chart with everything that its parts know about it. `Chart.layout` returns
+ * it.
+ */
 export type Scene = {
+  /** The options of each axis by its name. */
   readonly axes?: Readonly<Record<string, Axis.Axis | undefined>> | undefined
   /** What the scene comes from. */
   readonly chart: Chart.Heading
+  /** The rows of the chart. */
   readonly data: readonly Chart.Row[]
   /** What the marks without straight axes share. */
   disc?: Disc | undefined
@@ -315,6 +347,10 @@ export type Scene = {
    * it.
    */
   foot?: number | undefined
+  /**
+   * Places the header and the axes. The chart, the theme, or the first mark
+   * brings it.
+   */
   frame: Axes.Frame
   /** The opacity of the box behind a text. */
   boxes?: Map<Shape, number> | undefined
@@ -357,6 +393,7 @@ export type Scene = {
   named?: readonly Rect[] | undefined
   /** The space that fixes the plot. The function `Axes.create` takes it. */
   readonly margin?: Axis.Sides | undefined
+  /** The marks of the chart. */
   readonly marks: readonly unknown[]
   /**
    * Measures the labels of the bars again, when a later mark changed their
@@ -396,15 +433,19 @@ export type Scene = {
   room?: { left: number; right: number } | undefined
   /** The stops of a chart without straight axes. Its frame sets them. */
   round?: Round | undefined
+  /** The series in the order of their first use. */
   readonly series: Series[]
   /** Runs after every mark. `runLate` adds a step. */
   settle?: (() => void) | undefined
+  /** The elements of the picture, from the back to the front. */
   readonly shapes: Shape[]
   /** The values of each mark. */
   readonly sources: Source[]
   /** The values of the marks without a value for each position. */
   spots?: Spot[] | undefined
+  /** The texts, which lie above every other shape. */
   readonly texts: Shape[]
+  /** The colors, the fonts, and the sizes. */
   readonly theme: Theme.Theme
   /** One sentence for a reader who does not see the chart. */
   title: string
@@ -423,6 +464,7 @@ export type Scene = {
         hasLabels: boolean,
       ) => Shown)
     | undefined
+  /** The width of the picture in pixels. */
   readonly width: number
   /**
    * Returns the area that shows a path with these attributes, in place of the
@@ -465,7 +507,31 @@ export type AxisScale = {
   readonly ticks: readonly (number | string)[]
 }
 
-/** Returns an axis by its name, such as `x` or `y2`, in pixels of the chart. */
+/**
+ * Returns an axis of a drawn chart, in pixels of the chart.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Scene } from '@wevm/sanguine'
+ *
+ * const scene = Chart.layout({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ * const months = Scene.scaleOf(scene, 'x')
+ * months?.ticks
+ * // ['Jan', 'Feb']
+ * months?.invert(600)
+ * // 'Feb'
+ * ```
+ *
+ * @param scene - The result of `Chart.layout`, or the scene of a part.
+ * @param name - The name of the axis, such as `x` or `y2`.
+ * @returns The axis, or `undefined` for a name that the chart does not have.
+ */
 export function scaleOf(scene: Scene, name: string): AxisScale | undefined {
   const track = scene.tracks[name]
   if (!track) return undefined

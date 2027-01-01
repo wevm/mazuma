@@ -55,8 +55,27 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
 }
 
 /**
- * Reads a pattern for an axis with dates, such as `%b %d`. It holds the codes
- * of `strftime`.
+ * Reads a pattern for dates. It holds the codes of `strftime`.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Format, Line, Scale } from '@wevm/sanguine'
+ *
+ * // The labels are Dec 28, Dec 29, and Dec 30.
+ * Chart.toSvg({
+ *   axes: { x: { format: Format.date('%b %d'), scale: Scale.time } },
+ *   data: [
+ *     { day: '2026-12-28', visits: 1204 },
+ *     { day: '2026-12-29', visits: 1377 },
+ *     { day: '2026-12-30', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ x: 'day', y: 'visits' })],
+ * })
+ * ```
+ *
+ * @param pattern - Words with the codes `%%`, `%A`, `%B`, `%H`, `%M`, `%S`,
+ * `%Y`, `%a`, `%b`, `%d`, `%e`, `%m`, and `%y`.
+ * @returns A format for `format` of an axis.
  */
 export function date(pattern: string): Format {
   if (!/^([^%]|%[%ABHMSYabdemy])*$/.test(pattern))
@@ -73,8 +92,34 @@ export declare namespace date {
 
 /**
  * Reads a pattern in the order `$`, `,`, `.2`, `~`, and then `f`, `%`, or `s`.
- * Every part is optional. `$,.2f` writes `$1,234.50`, `.0%` writes `25%`, and
- * `$~s` writes `$1.5K`.
+ * Every part is optional.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Format } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: { y: { format: Format.number('$~s') } },
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ *
+ * @example
+ * ```ts
+ * import { Format } from '@wevm/sanguine'
+ *
+ * Format.number('$,.2f')(1234.5)
+ * // '$1,234.50'
+ * Format.number('.0%')(0.25)
+ * // '25%'
+ * ```
+ *
+ * @param pattern - The order of the signs, such as `$,.2f`.
+ * @returns A format for `format` of an axis.
  */
 export function number(pattern: string): Format {
   const found = /^(\$?)(,?)(?:\.(\d))?~?([%fs]?)$/.exec(pattern)
@@ -127,7 +172,21 @@ function two(value: number): string {
   return `${value}`.padStart(2, '0')
 }
 
-/** A pattern for numbers or for dates that no code can read. */
+/**
+ * A pattern for numbers or for dates that no code can read.
+ *
+ * @example
+ * ```ts
+ * import { Format } from '@wevm/sanguine'
+ *
+ * try {
+ *   Format.date('%Q')
+ * } catch (error) {
+ *   if (error instanceof Format.InvalidPatternError) console.log(error.message)
+ * }
+ * // '%Q' is no pattern such as '%b %d'.
+ * ```
+ */
 export class InvalidPatternError extends Error {
   override readonly name = 'Format.InvalidPatternError'
   readonly pattern: string
@@ -142,6 +201,7 @@ export declare namespace InvalidPatternError {
   type Options = {
     /** Right patterns for the message. */
     readonly examples: string
+    /** The pattern that the code cannot read. */
     readonly pattern: string
   }
 }

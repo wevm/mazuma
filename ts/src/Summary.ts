@@ -23,9 +23,26 @@ export type Summary = (
 ) => ((push: Push) => string) | undefined
 
 /**
- * Places the key number in the hole of the first pie, such as
- * `Summary.centered(Summary.total)`. A pie with a hole below half of its radius
- * keeps the number above the plot.
+ * Places the key number in the hole of the first pie. A pie with a hole below
+ * half of its radius keeps the number above the plot.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Summary } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { fees: 41200, method: 'Card' },
+ *     { fees: 18900, method: 'Bank' },
+ *   ],
+ *   marks: [Arc.create({ inner: 0.62, names: 'method', value: 'fees' })],
+ *   summary: Summary.centered(Summary.total),
+ *   title: 'Fees',
+ * })
+ * ```
+ *
+ * @param summary - The key number, such as `Summary.total`.
+ * @returns A key number for `summary` of a chart.
  */
 export function centered(summary: Summary): Summary {
   return (scene) => {
@@ -70,7 +87,24 @@ export function centered(summary: Summary): Summary {
   }
 }
 
-/** Shows the average of the positions. A stack counts as one value. */
+/**
+ * Shows the average of the positions. A stack counts as one value.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Summary } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   summary: Summary.average,
+ *   title: 'Revenue',
+ * })
+ * ```
+ */
 export const average: Summary = /*#__PURE__*/ show('Average', (scene) => {
   const value =
     sum(entriesOf(scene)) / new Set(mainOf(scene).map(({ at }) => at)).size
@@ -78,13 +112,47 @@ export const average: Summary = /*#__PURE__*/ show('Average', (scene) => {
   return Math.abs(value) < 1000 ? value : Math.floor(value + 0.5)
 })
 
-/** Shows the values at the last position, with its name. */
+/**
+ * Shows the values at the last position, with its name.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Summary } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   summary: Summary.last,
+ *   title: 'Revenue',
+ * })
+ * ```
+ */
 export const last: Summary = /*#__PURE__*/ show(undefined, (scene) => {
   const end = endOf(scene)
   return sum(mainOf(scene).filter((entry) => entry.at === end))
 })
 
-/** Shows the sum of all values. */
+/**
+ * Shows the sum of all values.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Summary } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   summary: Summary.total,
+ *   title: 'Revenue',
+ * })
+ * ```
+ */
 export const total: Summary = /*#__PURE__*/ show('Total', (scene) =>
   sum(entriesOf(scene)),
 )

@@ -48,21 +48,137 @@ export type Stack = {
 /**
  * Lets values above zero grow up, and values below zero down. It is the usual
  * offset.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *     { method: 'Bank', month: 'Jan', orders: -60 },
+ *     { method: 'Card', month: 'Feb', orders: 530 },
+ *     { method: 'Bank', month: 'Feb', orders: 240 },
+ *   ],
+ *   marks: [
+ *     Bar.create({
+ *       fill: 'method',
+ *       stack: Stack.create({ offset: Stack.sign }),
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
  */
 export const sign: Offset = { isSigned: true }
 
-/** Starts every value where the last one ended, also below zero. */
+/**
+ * Starts every value where the last one ended, also below zero.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *     { method: 'Bank', month: 'Jan', orders: -60 },
+ *     { method: 'Card', month: 'Feb', orders: 530 },
+ *     { method: 'Bank', month: 'Feb', orders: 240 },
+ *   ],
+ *   marks: [
+ *     Bar.create({
+ *       fill: 'method',
+ *       stack: Stack.create({ offset: Stack.zero }),
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
+ */
 export const zero: Offset = {}
 
-/** Lets every stack fill the whole axis. */
+/**
+ * Lets every stack fill the whole axis. The axis then shows shares.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *     { method: 'Bank', month: 'Jan', orders: 180 },
+ *     { method: 'Card', month: 'Feb', orders: 530 },
+ *     { method: 'Bank', month: 'Feb', orders: 240 },
+ *   ],
+ *   marks: [
+ *     Bar.create({
+ *       fill: 'method',
+ *       stack: Stack.create({ offset: Stack.percent }),
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
+ */
 export const percent: Offset = { isPercent: true, isSigned: true }
 
-/** Puts the middle of every stack at zero. */
+/**
+ * Puts the middle of every stack at zero, as in a stream.
+ *
+ * @example
+ * ```ts
+ * import { Area, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *     { method: 'Bank', month: 'Jan', orders: 180 },
+ *     { method: 'Card', month: 'Feb', orders: 530 },
+ *     { method: 'Bank', month: 'Feb', orders: 240 },
+ *   ],
+ *   marks: [
+ *     Area.create({
+ *       fill: 'method',
+ *       stack: Stack.create({ offset: Stack.center }),
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
+ */
 export const center: Offset = { move: (_, tops) => tops.map((top) => -top / 2) }
 
 /**
  * Moves a stack so that its layers change slope as little as possible. See
  * Byron and Wattenberg, "Stacked Graphs: Geometry and Aesthetics", 2008.
+ *
+ * @example
+ * ```ts
+ * import { Area, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *     { method: 'Bank', month: 'Jan', orders: 180 },
+ *     { method: 'Card', month: 'Feb', orders: 530 },
+ *     { method: 'Bank', month: 'Feb', orders: 240 },
+ *   ],
+ *   marks: [
+ *     Area.create({
+ *       fill: 'method',
+ *       stack: Stack.create({ offset: Stack.wiggle }),
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
  */
 export const wiggle: Offset = {
   move(piles) {
@@ -92,7 +208,35 @@ export const wiggle: Offset = {
   },
 }
 
-/** Describes a stack, such as `Stack.create({ offset: Stack.percent })`. */
+/**
+ * Describes which values add up, and how.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ *
+ * // Each month has one stack for each year.
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412, year: 2025 },
+ *     { method: 'Bank', month: 'Jan', orders: 180, year: 2025 },
+ *     { method: 'Card', month: 'Jan', orders: 530, year: 2026 },
+ *   ],
+ *   marks: [
+ *     Bar.create({
+ *       fill: 'method',
+ *       stack: Stack.create({ beside: 'year' }),
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param options - The values that share a stack, and the offset of their
+ * parts.
+ * @returns A stack for `stack` of a mark.
+ */
 export function create(options: create.Options = {}): Stack {
   const { beside, isStacked = true, name, offset = sign } = options
   const place: Stack['place'] = (entry, mark) => {
@@ -114,11 +258,17 @@ export function create(options: create.Options = {}): Stack {
 
 export declare namespace create {
   type Options = {
-    /** A field that places the values beside each other. */
+    /**
+     * A field that places the values beside each other. Without it, a position
+     * has one stack.
+     */
     readonly beside?: string | undefined
-    /** `false` places every series beside the others. */
+    /**
+     * Whether the series add up. `false` places each one beside the others.
+     * @default true
+     */
     readonly isStacked?: boolean | undefined
-    /** Marks with one name share a stack. */
+    /** Marks with one name share a stack. Without it, each mark has its own. */
     readonly name?: string | undefined
     /** How the parts add up. @default Stack.sign */
     readonly offset?: Offset | undefined
@@ -129,10 +279,49 @@ export declare namespace create {
 const percentOf: Format.Format = (value, places = 0) =>
   Numbers.fixed(value * 100, Math.max(places - 2, 0), '%')
 
-/** Adds up the values of every field, such as `y: ['card', 'bank']`. */
+/**
+ * Adds up the values of every field of a list.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { bank: 180, card: 412, month: 'Jan' },
+ *     { bank: 240, card: 530, month: 'Feb' },
+ *   ],
+ *   marks: [
+ *     Bar.create({ stack: Stack.together, x: 'month', y: ['card', 'bank'] }),
+ *   ],
+ * })
+ * ```
+ */
 export const together: Stack = /*#__PURE__*/ create({ name: 'stack' })
 
-/** Places the series of `fill` beside each other. */
+/**
+ * Places the series of `fill` beside each other.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *     { method: 'Bank', month: 'Jan', orders: 180 },
+ *   ],
+ *   marks: [
+ *     Bar.create({
+ *       fill: 'method',
+ *       stack: Stack.apart,
+ *       x: 'month',
+ *       y: 'orders',
+ *     }),
+ *   ],
+ * })
+ * ```
+ */
 export const apart: Stack = /*#__PURE__*/ create({ isStacked: false })
 
 /**

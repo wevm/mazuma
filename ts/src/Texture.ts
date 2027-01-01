@@ -22,8 +22,28 @@ export type Texture = (
 ) => string | undefined
 
 /**
- * Fills a mark with several colors, such as
- * `Texture.gradient({ stops: [[0], [1, null, 0.2]] })`.
+ * Fills a mark with several colors.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * // Each bar becomes paler toward its base.
+ * const texture = Texture.gradient({ stops: [[0], [1, null, 0.2]] })
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param options - The colors with their places, and the direction between
+ * them.
+ * @returns A texture for `texture` of a look.
  */
 export function gradient(options: gradient.Options): Texture {
   const { angle = 90, axis, space, stops } = options
@@ -96,7 +116,7 @@ export declare namespace gradient {
     readonly angle?: number | undefined
     /**
      * An axis, such as `y`. The places are then its values, and the angle
-     * follows it.
+     * follows it. Without it, the places are shares from 0 to 1.
      */
     readonly axis?: `${'x' | 'y'}${string}` | undefined
     /** What the places from 0 to 1 count from. @default 'mark' */
@@ -107,7 +127,26 @@ export declare namespace gradient {
 }
 
 /**
- * Repeats a tile over a pale ground, such as `Texture.pattern(Texture.dots)`.
+ * Repeats a tile over a pale ground.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern({ line: 1.5, path: 'M0 4H8' })
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param tile - The outline that repeats, such as `Texture.dots`.
+ * @returns A texture for `texture` of a look.
  */
 export function pattern(tile: pattern.Tile): Texture {
   const { line, path, size = 8 } = tile
@@ -145,23 +184,156 @@ export declare namespace pattern {
   }
 }
 
+/**
+ * Fills every second square.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.checkers)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const checkers: pattern.Tile = { path: 'M0 0H4V4H0ZM4 4H8V8H4Z' }
+/**
+ * Draws thin lines in both diagonal directions.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.cross)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const cross: pattern.Tile = {
   line: 1,
   path: 'M-1 -1L8 8M-1 8L8 -1',
   size: 7,
 }
+/**
+ * Draws lines that rise to the right.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.diagonal)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const diagonal: pattern.Tile = {
   line: 1.5,
   path: 'M-2 2L2 -2M-1 7L7 -1M4 8L8 4',
   size: 6,
 }
+/**
+ * Draws round points.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.dots)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const dots: pattern.Tile = {
   path: 'M1.5 3A1.5 1.5 0 0 1 4.5 3A1.5 1.5 0 0 1 1.5 3Z',
   size: 6,
 }
+/**
+ * Draws thin lines that cross, level and upright.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.grid)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const grid: pattern.Tile = { line: 1, path: 'M0 3H6M3 0V6', size: 6 }
+/**
+ * Draws level lines.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.stripes)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const stripes: pattern.Tile = { line: 1.5, path: 'M0 2.5H5', size: 5 }
+/**
+ * Draws lines that swing up and down.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ *
+ * const texture = Texture.pattern(Texture.waves)
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ look: Look.create({ texture }), x: 'month', y: 'revenue' }),
+ *   ],
+ * })
+ * ```
+ */
 export const waves: pattern.Tile = { line: 1.5, path: 'M0 4Q2 1 4 4T8 4' }
 
 /**

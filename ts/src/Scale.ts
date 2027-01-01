@@ -29,6 +29,7 @@ import * as Values from './internal/values.js'
  * one.
  */
 export type Shades = {
+  /** The smallest and the largest number. */
   readonly ends: readonly [least: number, most: number]
   /** The field with the numbers. It names the series. */
   readonly field: string
@@ -79,6 +80,23 @@ export type Scale = {
  * Colors cells and dots by the numbers of a field. The smallest number is
  * almost as pale as the card, and the largest one has the whole color of the
  * series. A row without a number is gray.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Cell, Chart, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create(),
+ *   data: [
+ *     { calls: 48, day: 'Mon', hour: '8:00' },
+ *     { calls: 61, day: 'Mon', hour: '9:00' },
+ *   ],
+ *   marks: [Cell.create({ fill: Scale.color('calls'), x: 'hour', y: 'day' })],
+ * })
+ * ```
+ *
+ * @param field - The field with the numbers.
+ * @returns A color for `fill` of a cell or of a dot.
  */
 export function color(field: string): Color {
   return (rows) => {
@@ -105,7 +123,26 @@ export function color(field: string): Color {
   }
 }
 
-/** Gives each name the same space. Dates and numbers are names here too. */
+/**
+ * Gives each name the same space, in the order of the data. Dates and numbers
+ * are names here too. The base axis of a mark has this scale without a choice.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, Scale } from '@wevm/sanguine'
+ *
+ * // The years are names, so they have equal distances.
+ * Chart.toSvg({
+ *   axes: { x: { scale: Scale.band } },
+ *   data: [
+ *     { members: 120, year: 2019 },
+ *     { members: 340, year: 2024 },
+ *     { members: 410, year: 2026 },
+ *   ],
+ *   marks: [Line.create({ x: 'year', y: 'members' })],
+ * })
+ * ```
+ */
 export const band: Scale = {
   fit(track) {
     track.labels = [...track.names]
@@ -124,6 +161,21 @@ export const band: Scale = {
 /**
  * Places numbers by their distance. The ends take round values only on an axis
  * that measures.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: { x: { scale: Scale.linear } },
+ *   data: [
+ *     { members: 120, year: 2019 },
+ *     { members: 340, year: 2024 },
+ *     { members: 410, year: 2026 },
+ *   ],
+ *   marks: [Line.create({ x: 'year', y: 'members' })],
+ * })
+ * ```
  */
 export const linear: Scale = {
   fit(track, scene) {
@@ -167,8 +219,23 @@ const straighten: Bend = (value) =>
 
 /**
  * Places numbers by their ratio, so each power of ten takes the same space. It
- * holds numbers above zero alone, and bars and areas that start at zero have no
- * place on it.
+ * holds numbers above zero alone. Bars and areas that start at zero have no
+ * place on it, and `Field.range` gives them another start.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: { y: { scale: Scale.log } },
+ *   data: [
+ *     { users: 90, week: 'W1' },
+ *     { users: 1200, week: 'W2' },
+ *     { users: 15000, week: 'W3' },
+ *   ],
+ *   marks: [Line.create({ x: 'week', y: 'users' })],
+ * })
+ * ```
  */
 export const log: Scale = {
   fit(track, scene) {
@@ -223,7 +290,25 @@ export const log: Scale = {
 
 /**
  * Places numbers by the distance of their powers. An exponent below 1 gives
- * small values more space. `exponent` goes from 0.01 to 10.
+ * small values more space.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: { y: { scale: Scale.power(0.5) } },
+ *   data: [
+ *     { country: 'Norway', people: 5 },
+ *     { country: 'Brazil', people: 212 },
+ *   ],
+ *   marks: [Bar.create({ x: 'country', y: 'people' })],
+ * })
+ * ```
+ *
+ * @param exponent - The power, from 0.01 to 10. Without it, the axis has square
+ * roots.
+ * @returns A scale for `scale` of an axis.
  */
 export function power(exponent = 0.5): Scale {
   const to =
@@ -248,6 +333,21 @@ export function power(exponent = 0.5): Scale {
 /**
  * Places dates such as `2026-12-30` by their distance, and also a `Date`. A
  * number counts milliseconds since 1970.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: { x: { scale: Scale.time } },
+ *   data: [
+ *     { day: '2026-12-01', visits: 1204 },
+ *     { day: '2026-12-02', visits: 1377 },
+ *     { day: '2026-12-30', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ x: 'day', y: 'visits' })],
+ * })
+ * ```
  */
 export const time: Scale = {
   fit(track, scene) {
@@ -285,10 +385,30 @@ export const time: Scale = {
 }
 
 /**
- * Finds the size of each dot from the numbers of a field. `range` holds the
- * diameters of the smallest and of the largest number in pixels. The area grows
- * with the number, because readers compare areas. A row without a number counts
- * as 0.
+ * Finds the size of each dot from the numbers of a field. The area grows with
+ * the number, because readers compare areas. A row without a number counts as
+ * 0.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Dot, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create({ x: { scale: Scale.linear } }),
+ *   data: [
+ *     { price: 45, votes: 78, weight: 84 },
+ *     { price: 48, votes: 145, weight: 57 },
+ *   ],
+ *   marks: [
+ *     Dot.create({ size: Scale.size('votes'), x: 'weight', y: 'price' }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param field - The field with the numbers.
+ * @param range - The diameters of the smallest and of the largest number in
+ * pixels.
+ * @returns A size for `size` of a dot.
  */
 export function size(
   field: string,
@@ -375,7 +495,25 @@ function datesOf(
   return times.map((time, i) => [track.format?.(time) ?? names[i] ?? '', time])
 }
 
-/** The values of an axis with the scale `log` reach zero, or go below it. */
+/**
+ * The values of an axis with the scale `log` reach zero, or go below it.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Scale } from '@wevm/sanguine'
+ *
+ * try {
+ *   Chart.toSvg({
+ *     axes: { y: { scale: Scale.log } },
+ *     data: [{ users: 90, week: 'W1' }],
+ *     marks: [Bar.create({ x: 'week', y: 'users' })],
+ *   })
+ * } catch (error) {
+ *   if (error instanceof Scale.LogRangeError) console.log(error.message)
+ * }
+ * // a log axis has no zero, use dots or a line
+ * ```
+ */
 export class LogRangeError extends Error {
   override readonly name = 'Scale.LogRangeError'
   /** Whether bars or areas start at zero. */
@@ -395,5 +533,10 @@ export class LogRangeError extends Error {
 }
 
 export declare namespace LogRangeError {
-  type Options = { readonly hasZero: boolean; readonly start: number }
+  type Options = {
+    /** Whether bars or areas start at zero. */
+    readonly hasZero: boolean
+    /** The first end of the axis. */
+    readonly start: number
+  }
 }

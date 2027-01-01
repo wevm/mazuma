@@ -16,7 +16,24 @@ export type Legend = (scene: Scene.Scene) => ((top: number) => void) | void
 
 /**
  * Gives each series after the last color of the palette a lighter tint of a
- * color before it.
+ * color before it. The chart has no names then.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Legend, Line } from '@wevm/sanguine'
+ *
+ * // The sixth line has a pale form of the first color.
+ * Chart.toSvg({
+ *   data: [
+ *     { a: 4, b: 7, c: 5, d: 9, e: 3, f: 6, week: 'W1' },
+ *     { a: 6, b: 8, c: 4, d: 7, e: 5, f: 9, week: 'W2' },
+ *   ],
+ *   legend: Legend.tint,
+ *   marks: [Line.create({ x: 'week', y: ['a', 'b', 'c', 'd', 'e', 'f'] })],
+ * })
+ * ```
+ *
+ * @param scene - The chart on its way to a picture.
  */
 export function tint(scene: Scene.Scene): void {
   const { series, theme } = scene
@@ -31,8 +48,26 @@ export function tint(scene: Scene.Scene): void {
 /**
  * Gives each series the color of its place in a list of names. A new name takes
  * the first place that no name of the chart has. Two charts with one list then
- * agree. `next` shows the names, as in
- * `legend: Legend.named(['Card', 'Bank'], Legend.create())`.
+ * agree.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Legend } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Bank', month: 'Jan', orders: 180 },
+ *     { method: 'Card', month: 'Jan', orders: 412 },
+ *   ],
+ *   legend: Legend.named(['Card', 'Bank'], Legend.create()),
+ *   marks: [Bar.create({ fill: 'method', x: 'month', y: 'orders' })],
+ * })
+ * ```
+ *
+ * @param names - The names in the order of the palette.
+ * @param next - What shows the names. Without it, the chart has the colors
+ * alone.
+ * @returns A legend for `legend` of a chart.
  */
 export function named(names: readonly string[], next: Legend = tint): Legend {
   return (scene) => {
@@ -76,6 +111,23 @@ const row = 22
 /**
  * Names each series. One series alone needs no legend, because the title names
  * it.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Legend } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { bank: 180, card: 412, month: 'Jan' },
+ *     { bank: 240, card: 530, month: 'Feb' },
+ *   ],
+ *   legend: Legend.create(),
+ *   marks: [Bar.create({ x: 'month', y: ['card', 'bank'] })],
+ * })
+ * ```
+ *
+ * @param options - The side of the plot.
+ * @returns A legend for `legend` of a chart.
  */
 export function create(options: create.Options = {}): Legend {
   const { side } = options
@@ -160,6 +212,24 @@ const shares = [0, 0.25, 0.5, 0.75, 1]
  * Names each series as `Legend.create` does. A color scale has a row of its
  * colors between the smallest and the largest number, and it stands there also
  * as the only series.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Cell, Chart, Legend, Scale } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create(),
+ *   data: [
+ *     { calls: 48, day: 'Mon', hour: '8:00' },
+ *     { calls: 61, day: 'Mon', hour: '9:00' },
+ *   ],
+ *   legend: Legend.ramp(),
+ *   marks: [Cell.create({ fill: Scale.color('calls'), x: 'hour', y: 'day' })],
+ * })
+ * ```
+ *
+ * @param options - The side of the plot.
+ * @returns A legend for `legend` of a chart.
  */
 export function ramp(options: create.Options = {}): Legend {
   return (scene) => {

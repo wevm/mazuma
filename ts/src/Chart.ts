@@ -21,27 +21,41 @@ import * as Svg from './internal/svg.js'
  */
 export type Value = Date | boolean | number | string | null | undefined
 
+/** One row of the data, with a value for each of its fields. */
 export type Row = Readonly<Record<string, Value>>
 
 /** What lies around the marks. A frame places it. */
 export type Heading = {
   /** Names the series, such as `Legend.create()`. */
   readonly legend?: Legend.Legend | undefined
+  /**
+   * The quiet line below the title. Without it, the key number can have a
+   * caption there.
+   */
   readonly subtitle?: string | undefined
   /** The key number above the plot, such as `Summary.total`. */
   readonly summary?: Summary.Summary | undefined
+  /**
+   * The first line of the card. It also starts the description for a screen
+   * reader.
+   */
   readonly title?: string | undefined
 }
 
+/** Everything that a chart shows. It holds data and functions, and no state. */
 export type Chart = Heading & {
   /**
    * The options of each axis. A name that starts with `x` is level, and `y` is
    * upright.
    */
   readonly axes?: Axes.Axes | undefined
+  /** The rows. A mark reads its fields from them, or from rows of its own. */
   readonly data: readonly Row[]
   /** Pixels. Without it, the height follows the content. */
   readonly height?: number | undefined
+  /**
+   * What lies in the plot, from the back to the front, such as `Bar.create`.
+   */
   readonly marks: readonly Mark.Mark[]
   /**
    * What a chart on a page does, such as `Tooltip.create()` and then
@@ -49,6 +63,10 @@ export type Chart = Heading & {
    * them.
    */
   readonly parts?: readonly Part[] | undefined
+  /**
+   * The colors, the fonts, and the sizes, such as `Theme.create`.
+   * @default Theme.preset
+   */
   readonly theme?: Theme.Theme | undefined
   /**
    * Pixels of a picture. A chart on a page has the width of its element.
@@ -59,15 +77,19 @@ export type Chart = Heading & {
 
 /** One value at the active position. */
 export type Item = Omit<Scene.Reading, 'line' | 'name' | 'shape'> & {
+  /** The color of its series, as text for CSS. */
   readonly color: string
+  /** The word for the value, such as the name of its series. */
   readonly name: string
 }
 
 /** The position that a reader points at. */
 export type Active = {
+  /** The place of the position, from 0. */
   readonly index: number
   /** The value nearest to the pointer, or the one that a key chose. */
   readonly item: Item
+  /** The values at the position, in the order of the panel. */
   readonly items: readonly Item[]
   /**
    * The place of the value that the reader chose among `items`. It is absent
@@ -78,8 +100,9 @@ export type Active = {
   readonly title: string
   /** The sum of a stack. */
   readonly total?: string | undefined
-  /** The place in pixels of the element. */
+  /** The place from the left of the element, in pixels. */
   readonly x: number
+  /** The place from the top of the element, in pixels. */
   readonly y: number
 }
 
@@ -92,7 +115,12 @@ export type Bound = Date | number | string | null
 /** Two ends in any order, or two of them for each axis. */
 export type Range =
   | Ends
-  | { readonly x?: Ends | undefined; readonly y?: Ends | undefined }
+  | {
+      /** The two ends of the level axis. */
+      readonly x?: Ends | undefined
+      /** The two ends of the upright axis. */
+      readonly y?: Ends | undefined
+    }
 
 type Ends = readonly [from: Bound, to: Bound]
 
@@ -103,8 +131,11 @@ type Ends = readonly [from: Bound, to: Bound]
 export type Visible = {
   /** Whether a gesture, or the motion after it, moves the range. */
   readonly isMoving: boolean
+  /** Whether the chart shows a part of its data. */
   readonly isZoomed: boolean
+  /** The two ends of the level axis. */
   readonly x?: readonly [from: number, to: number] | undefined
+  /** The two ends of the upright axis. */
   readonly y?: readonly [from: number, to: number] | undefined
 }
 
@@ -138,6 +169,7 @@ export type Stage = {
    * position.
    */
   readonly root: HTMLElement
+  /** What the chart shows now. Each drawing replaces it. */
   scene: Scene.Scene
   /** The values at each position. The function `Panel.create` sets it. */
   stops?: readonly Scene.Stop[] | undefined
@@ -180,6 +212,29 @@ export type Part = (stage: Stage) => (() => void) | void
  * Draws a chart in an element, and draws it again at each new width. Its colors
  * follow the property `color-scheme` of the page: with `light dark`, the
  * setting of the reader decides.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine'
+ *
+ * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+ * const chart = Chart.mount(document.body, {
+ *   data: [{ month: 'Jan', revenue: 41200 }],
+ *   marks,
+ *   parts: [Tooltip.create(), Keys.create()],
+ * })
+ * chart.update({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks,
+ * })
+ * ```
+ *
+ * @param host - The element that holds the chart. Its other children leave.
+ * @param chart - What to draw.
+ * @returns Functions that draw new data, and that remove the listeners.
  */
 export function mount(host: HTMLElement, chart: Chart): mount.View {
   const root = document.createElement('div')
@@ -232,6 +287,27 @@ export declare namespace mount {
  * Makes a chart from `Chart.toHtml` respond to a reader, without a new drawing.
  * An element without a chart receives one, as from `Chart.mount`. `update`
  * keeps the picture when nothing in it changes.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Tooltip } from '@wevm/sanguine'
+ *
+ * const chart = {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Tooltip.create()],
+ *   width: 720,
+ * }
+ * document.body.innerHTML = Chart.toHtml(chart)
+ * Chart.hydrate(document.body, chart)
+ * ```
+ *
+ * @param host - The element around the text of the server.
+ * @param chart - The chart of the server, with its parts.
+ * @returns Functions that draw new data, and that remove the listeners.
  */
 export function hydrate(host: HTMLElement, chart: Chart): mount.View {
   const root = (host.firstElementChild ??
@@ -306,6 +382,24 @@ export type Appearance = 'auto' | 'dark' | 'light'
  * Returns what a chart draws and where: its shapes in their order, its axes,
  * and its values. A shape has the names of SVG, and a color for light and for
  * dark pages.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart } from '@wevm/sanguine'
+ *
+ * const scene = Chart.layout({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ * scene.title
+ * // 'Bar chart with 1 series, Jan to Feb, values from 38,900 to 41,200'
+ * ```
+ *
+ * @param chart - What to draw.
+ * @returns The shapes, the axes, and the values of the chart.
  */
 export function layout(chart: Chart): Scene.Scene {
   return place(chart, chart.width ?? 640)
@@ -316,7 +410,30 @@ export declare namespace layout {
   type ErrorType = Flow.CycleError | Scale.LogRangeError
 }
 
-/** Draws a chart as SVG. It needs no browser. */
+/**
+ * Draws a chart as SVG. It needs no browser.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toSvg(
+ *   {
+ *     data: [
+ *       { month: 'Jan', revenue: 41200 },
+ *       { month: 'Feb', revenue: 38900 },
+ *     ],
+ *     marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   },
+ *   { appearance: 'dark' },
+ * )
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param chart - What to draw.
+ * @param options - The colors of the picture.
+ * @returns The text of an SVG document.
+ */
 export function toSvg(chart: Chart, options: toSvg.Options = {}): string {
   return Svg.write(place(chart, chart.width ?? 640), options.appearance)
 }
@@ -334,6 +451,24 @@ export declare namespace toSvg {
  * the browser. Its colors follow the property `color-scheme` of the page. When
  * `width` of the chart is the width of its element, the browser keeps the
  * picture. With another width, it draws the chart once more.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toHtml({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   width: 720,
+ * })
+ * // '<div><svg viewBox="0 0 720 432" role="img" …'
+ * ```
+ *
+ * @param chart - What to draw.
+ * @returns The HTML of an element with the picture.
  */
 export function toHtml(chart: Chart): string {
   return Markup.write(place(chart, chart.width ?? 640))

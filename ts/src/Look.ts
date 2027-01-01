@@ -96,8 +96,31 @@ export type Look = {
 }
 
 /**
- * Rounds the corners of each slice, as far as they fit. Without a radius in
- * pixels, they follow the bars of the theme.
+ * Rounds the corners of each slice, as far as they fit.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Look } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { method: 'Card', share: 62 },
+ *     { method: 'Bank', share: 38 },
+ *   ],
+ *   marks: [
+ *     Arc.create({
+ *       corners: Look.corners(4),
+ *       inner: 0.6,
+ *       names: 'method',
+ *       value: 'share',
+ *     }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param own - The radius in pixels. Without it, the corners follow the bars of
+ * the theme.
+ * @returns Corners for `corners` of an arc or of polar bars.
  */
 export function corners(own?: number): Circle.Corners {
   return {
@@ -142,8 +165,29 @@ export function corners(own?: number): Circle.Corners {
 }
 
 /**
- * Changes how a mark looks, such as `Look.create({ opacity: 0.5 })`. Its color
- * is `fill` of the mark.
+ * Changes how a mark looks. Its color is `fill` of the mark.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Look } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({
+ *       look: Look.create({ opacity: 0.5, radius: 4 }),
+ *       x: 'month',
+ *       y: 'revenue',
+ *     }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param options - What differs from the theme.
+ * @returns A look for `look` of a mark.
  */
 export function create(options: create.Options = {}): Look {
   const { dash, fillOpacity, opacity = 1, stroke, strokeWidth } = options
@@ -217,33 +261,60 @@ export function create(options: create.Options = {}): Look {
 
 export declare namespace create {
   type Options = {
-    /** Whether a pale bar fills the plot behind each bar. */
+    /** Whether a pale bar fills the plot behind each bar. @default false */
     readonly background?: boolean | undefined
-    /** `true` takes the dash of the rules, and `false` makes a line solid. */
+    /**
+     * `true` takes the dash of the rules, and `false` makes a line solid.
+     * Without it, a rule has its dash, and every other line is solid.
+     */
     readonly dash?: Dash | boolean | undefined
     /** The ends of a line and of its dashes. @default 'round' */
     readonly ends?: 'flat' | 'round' | undefined
-    /** The opacity of the inside of a shape, from 0 to 1. */
+    /**
+     * The opacity of the inside of a shape, from 0 to 1. Without it, the theme
+     * decides.
+     */
     readonly fillOpacity?: number | undefined
-    /** The distance between bars side by side in pixels. */
+    /**
+     * The distance between bars side by side in pixels. Without it, the theme
+     * decides.
+     */
     readonly gap?: number | undefined
-    /** The shortest length of a bar in pixels. A value of zero has no bar. */
+    /**
+     * The shortest length of a bar in pixels. A value of zero has no bar.
+     * @default 0
+     */
     readonly minLength?: number | undefined
-    /** The opacity of the whole mark, from 0 to 1. */
+    /** The opacity of the whole mark, from 0 to 1. @default 1 */
     readonly opacity?: number | undefined
-    /** The corners at the end of a bar in pixels. */
+    /**
+     * The corners at the end of a bar in pixels. Without it, the theme decides.
+     */
     readonly radius?: number | undefined
-    /** The width of one bar in pixels. */
+    /**
+     * The width of one bar in pixels. Without it, the bars share the space of
+     * their position.
+     */
     readonly size?: number | undefined
-    /** The color of the line around a shape. */
+    /**
+     * The color of the line around a shape. Without it, the line has the color
+     * of the series.
+     */
     readonly stroke?: Theme.Paint | undefined
+    /**
+     * The width of a line, or of the line around a shape, in pixels. Without
+     * it, the theme decides.
+     */
     readonly strokeWidth?: number | undefined
     /**
      * Fills bars and areas, such as `Texture.gradient({ stops })` or
      * `Texture.pattern(Texture.dots)`. A line takes a gradient alone.
      */
     readonly texture?: Texture.Texture | undefined
-    /** The share of a position that its bars fill, from 0 to 1. */
+    /**
+     * The share of a position that its bars fill, from 0 to 1. Without it, the
+     * theme decides.
+     */
     readonly width?: number | undefined
   }
 }

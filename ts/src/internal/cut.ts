@@ -18,6 +18,7 @@ export type View = {
   readonly handles?: Scene.Pair | undefined
   /** Draws one frame of a moving chart. A long line then has fewer points. */
   readonly player?: Player | undefined
+  /** The range in place of the one of the author. */
   readonly range?: Chart.Range | undefined
   /** The ends of other axes on the way to new ones, by their names. */
   readonly shown?: Readonly<Record<string, Scene.Pair>> | undefined
@@ -27,16 +28,20 @@ export type View = {
  * What draws the frames of a gesture. Only the part `Explore.create` brings it.
  */
 export type Player = {
+  /** Draws one frame from the last whole drawing. */
   readonly play: typeof Play.play
+  /** Leaves points out of a long line. */
   readonly thin: typeof Play.thin
 }
 
+/** The options of `Axes.zoom`. */
 export type Options = {
   /**
    * The axes that zoom. Without it, it is the base axis, or both axes of a
    * chart with points.
    */
   readonly axis?: 'x' | 'xy' | 'y' | undefined
+  /** Shows the whole axis below the plot. */
   readonly brush?: Placer | undefined
   /**
    * Two ends in any order, such as `['Feb', 'Apr']`. `null` is an open end. An
@@ -52,6 +57,7 @@ export type Options = {
 
 /** Reserves the space of the brush, and draws it. */
 export type Placer = {
+  /** Reserves the space below the plot, and returns what draws the brush. */
   readonly place: (
     scene: Scene.Scene,
     zoomed: Scene.Zoomed,
@@ -61,11 +67,13 @@ export type Placer = {
 
 /** How a chart that zooms draws itself again. */
 export type Zooming<brush extends Placer = Placer> = Scene.Zoom & {
+  /** The options of `Axes.zoom`. */
   readonly options: Omit<Options, 'brush'> & {
     readonly brush?: brush | undefined
   }
   /** Returns the same chart with another range. */
   readonly show: (view: View) => Chart.Chart
+  /** What a gesture shows now. */
   readonly view: View
 }
 

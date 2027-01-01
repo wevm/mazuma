@@ -11,6 +11,7 @@ import type { Job } from './internal/labels.js'
 import { isMeasure } from './internal/scene.js'
 import * as Text from './internal/text.js'
 
+/** The options that every frame reads. */
 export type Axis = {
   /** The two ends. Without one of them, the end follows the data. */
   domain?: readonly [low: number | null, high: number | null] | undefined
@@ -18,7 +19,12 @@ export type Axis = {
   format?: Format.Format | undefined
   /** The options that the function `Axes.create` adds. */
   readonly extra?: Extra | undefined
+  /**
+   * Whether the axis has gridlines. Without it, the first axis that measures
+   * has them.
+   */
   readonly grid?: boolean | undefined
+  /** Whether the axis has no labels. The plot then takes their space. */
   readonly hidden?: boolean | undefined
   /** How the axis reads its values. Without it, the mark decides. */
   readonly scale?: Scale.Scale | undefined
@@ -37,7 +43,7 @@ export type Extra = {
   readonly labels?: Labels | undefined
   /** The space before the first value and after the last one, in pixels. */
   readonly padding?: number | readonly [first: number, last: number] | undefined
-  /** Turns the axis around. */
+  /** Whether the axis turns around. @default false */
   readonly reverse?: boolean | undefined
   /**
    * The side of the plot. A second axis takes the side opposite to the first
@@ -96,6 +102,7 @@ export type Track = Omit<Axis, 'scale'> & {
    * two ends.
    */
   free?: Set<number> | undefined
+  /** The last value of the axis. */
   hi: number
   /** Moves the two ends away from the edges of the plot. */
   inset?: ((track: Track) => void) | undefined
@@ -103,6 +110,7 @@ export type Track = Omit<Axis, 'scale'> & {
   isYears?: boolean | undefined
   /** The labels with their values. */
   labels: (readonly [text: string, at: number])[]
+  /** The first value of the axis. */
   lo: number
   /** The place of each name, in the order of the first use. */
   readonly names: Map<string, number>
@@ -119,6 +127,10 @@ export type Track = Omit<Axis, 'scale'> & {
   points?: number[] | undefined
   /** The pixels of the two ends. */
   range: readonly [from: number, to: number]
+  /**
+   * How the axis reads its values. The first mark on it decides without an own
+   * one.
+   */
   readonly scale: Scale.Scale
   /**
    * Returns the range of an axis with shares from 0 to 1. A stack of the whole
@@ -148,7 +160,9 @@ export type Sides = Record<Side, number>
 
 /** One axis with its place. */
 export type Seat = {
+  /** The options that this frame reads. */
   readonly extra: Extra
+  /** Whether the axis runs from left to right. */
   readonly isLevel: boolean
   /**
    * Whether the axis measures values. Its labels then stay exactly at their
@@ -159,12 +173,15 @@ export type Seat = {
    * Whether it is the first such axis, or an upright one. It has a grid then.
    */
   readonly isFirst?: boolean | undefined
+  /** The name of the axis, such as `x` or `y2`. */
   readonly name: string
   /** The distance from the plot to this axis. */
   offset: number
+  /** The side of the plot where its labels lie. */
   readonly side: Side
   /** The space that the axis takes. */
   space: number
+  /** The axis with its data. */
   readonly track: Track
 }
 
@@ -173,6 +190,7 @@ export type Labels = (
   scene: Scene.Scene,
   seat: Seat,
 ) => {
+  /** Writes the labels. */
   readonly draw: () => void
   /**
    * Returns the space past the left and the right side that turned labels need.
@@ -188,7 +206,9 @@ export type Title = {
     scene: Scene.Scene,
     seat: Seat,
   ): {
+    /** Writes the title. */
     readonly draw: () => void
+    /** The space beside the plot, on the side of the axis. */
     readonly space: number
     /** The space above the plot. */
     readonly top?: number | undefined
@@ -200,6 +220,24 @@ export type Title = {
 /**
  * Names an axis. An upright axis has its title on top of its labels, where it
  * reads level.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Axis, Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create({ y: { title: Axis.title('Revenue') } }),
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ *
+ * @param text - The words of the title.
+ * @param options - The direction of the title.
+ * @returns A title for `title` of an axis.
  */
 export function title(text: string, options: title.Options = {}): Title {
   const { isTurned = false } = options
@@ -256,12 +294,33 @@ export declare namespace title {
     /**
      * Whether the title of an upright axis reads from bottom to top beside its
      * labels.
+     * @default false
      */
     readonly isTurned?: boolean | undefined
   }
 }
 
-/** Lets the axis follow the data, also below bars. */
+/**
+ * Lets the axis follow the data, also below bars.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Axis, Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create({ y: { ends: Axis.free } }),
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ *
+ * @param scene - The chart on its way to a picture.
+ * @param track - The axis with its data.
+ * @returns The range, before its ends take round values.
+ */
 export function free(
   scene: Scene.Scene,
   track: Track,
@@ -269,7 +328,27 @@ export function free(
   return ends(scene, track, false)
 }
 
-/** Lets the axis start at zero, also below a line. */
+/**
+ * Lets the axis start at zero, also below a line.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Axis, Chart, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create({ y: { ends: Axis.fromZero } }),
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Line.create({ x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ *
+ * @param scene - The chart on its way to a picture.
+ * @param track - The axis with its data.
+ * @returns The range, before its ends take round values.
+ */
 export function fromZero(
   scene: Scene.Scene,
   track: Track,
@@ -279,8 +358,30 @@ export function fromZero(
 
 /**
  * Changes one end or both ends of the data, and keeps them without rounding.
- * `null` leaves an end to the axis. `Axis.stretch(null, (most) => most * 1.1)`
- * adds a tenth to the largest value.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Axis, Chart, Line } from '@wevm/sanguine'
+ *
+ * // Leave a tenth of the largest value free above the line.
+ * Chart.toSvg({
+ *   axes: Axes.create({
+ *     y: { ends: Axis.stretch(null, (most) => most * 1.1) },
+ *   }),
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Line.create({ x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ *
+ * @param low - Returns the first end from the smallest value. `null` leaves it
+ * to the axis.
+ * @param high - Returns the last end from the largest value. `null` leaves it
+ * to the axis.
+ * @param next - What decides the other ends, such as `Axis.free`.
+ * @returns A range for `ends` of an axis.
  */
 export function stretch(
   low: ((least: number) => number) | null,
@@ -298,7 +399,27 @@ export function stretch(
   }
 }
 
-/** Changes the labels of an axis, such as `Axis.labels({ rotate: -45 })`. */
+/**
+ * Changes the labels of an axis: their angle, their lines, and the values that
+ * have one.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Axis, Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create({ x: { labels: Axis.labels({ rotate: -45 }) } }),
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ *
+ * @param options - How the labels stand, and which of them stay.
+ * @returns Labels for `labels` of an axis.
+ */
 export function labels(options: labels.Options): Labels {
   const { isInside, minGap, rotate = 0 } = options
   const angle = (rotate * Math.PI) / 180
@@ -331,13 +452,13 @@ export function labels(options: labels.Options): Labels {
 
 export declare namespace labels {
   type Options = {
-    /** The exact values with a label. */
+    /** The exact values with a label. Without it, the scale chooses them. */
     readonly at?: readonly number[] | undefined
-    /** Shows one label of this many. */
+    /** Shows one label of this many. Without it, as many as fit stay. */
     readonly every?: number | undefined
-    /** Whether the labels lie inside the plot. */
+    /** Whether the labels lie inside the plot. @default false */
     readonly isInside?: boolean | undefined
-    /** Whether a long name continues on a new line. */
+    /** Whether a long name continues on a new line. @default false */
     readonly isWrapped?: boolean | undefined
     /**
      * The labels that stay when they do not fit beside each other. `all` keeps
@@ -346,11 +467,17 @@ export declare namespace labels {
      * shortens them.
      */
     readonly keep?: 'all' | 'both' | 'end' | 'even' | 'start' | undefined
-    /** The space between two labels in pixels. */
+    /**
+     * The space between two labels in pixels.
+     * @default 4 on a level axis, and 0 on an upright one
+     */
     readonly minGap?: number | undefined
-    /** Degrees, clockwise, from -90 to 90. */
+    /** Degrees, clockwise, from -90 to 90. @default 0 */
     readonly rotate?: number | undefined
-    /** The distance between two values with a label. */
+    /**
+     * The distance between two values with a label. Without it, the scale
+     * chooses the values.
+     */
     readonly step?: number | undefined
   }
 }

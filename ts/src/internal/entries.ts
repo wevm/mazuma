@@ -13,10 +13,16 @@ import * as Numbers from './numbers.js'
 import * as Track from './track.js'
 import { measure } from './values.js'
 
+/** What a mark with one value at each position reads. */
 export type Options = {
   /** Other axes than `x` and `y`, such as `{ y: 'y2' }`. */
   readonly axis?:
-    | { readonly x?: string | undefined; readonly y?: string | undefined }
+    | {
+        /** The name of the level axis. @default 'x' */
+        readonly x?: string | undefined
+        /** The name of the upright axis. @default 'y' */
+        readonly y?: string | undefined
+      }
     | undefined
   /** Rows for this mark alone. */
   readonly data?: readonly Chart.Row[] | undefined

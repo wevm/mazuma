@@ -317,7 +317,9 @@ export const bumpY: Curve = /*#__PURE__*/ bump(false)
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.cardinal(0.5), x: 'day', y: 'visits' })],
+ *   marks: [
+ *     Line.create({ curve: Curve.cardinal(0.5), x: 'day', y: 'visits' }),
+ *   ],
  * })
  * ```
  *
@@ -359,7 +361,9 @@ export function cardinal(tension = 0): Curve {
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.straightClosed, x: 'day', y: 'visits' })],
+ *   marks: [
+ *     Line.create({ curve: Curve.straightClosed, x: 'day', y: 'visits' }),
+ *   ],
  * })
  * ```
  */

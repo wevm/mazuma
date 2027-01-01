@@ -27,14 +27,44 @@ export type Frame = (scene: Scene.Scene, heading: Chart.Heading) => () => void
  */
 export type Axes = {
   readonly [name: `${'x' | 'y'}${string}`]: Axis.Axis | undefined
+  /** Places the axes. The function `Axes.create` brings one. */
   readonly frame?: Frame | undefined
+  /**
+   * Whether the values grow to the right. The function `Axes.level` sets it.
+   */
   readonly isLevel?: boolean | undefined
+  /** The space that fixes the plot, in pixels. */
   readonly margin?: Axis.Sides | undefined
 }
 
 /**
  * Takes titles, sides, turned labels, and more than two axes. A chart without
- * this function takes the options of `Axis` alone, and it loads less code.
+ * this function takes the options of `Axis.Axis` alone, and it loads less code.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Axis, Bar, Chart, Format, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.create({
+ *     y: { side: 'left', title: Axis.title('Revenue') },
+ *     y2: { format: Format.number('.0%') },
+ *   }),
+ *   data: [
+ *     { month: 'Jan', refunds: 0.02, revenue: 41200 },
+ *     { month: 'Feb', refunds: 0.04, revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Bar.create({ x: 'month', y: 'revenue' }),
+ *     Line.create({ axis: { y: 'y2' }, x: 'month', y: 'refunds' }),
+ *   ],
+ * })
+ * ```
+ *
+ * @param options - The options of each axis by its name. A name that starts
+ * with `x` is level, and `y` is upright.
+ * @param space - The space between the card and the marks.
+ * @returns A value for `axes` of a chart.
  */
 export function create(
   options: create.Options = {},
@@ -70,8 +100,25 @@ export declare namespace create {
 
 /**
  * Lets the values grow to the right, and puts the names on the left. It takes
- * the place of `Axes.create`, as in `axes: Axes.level()`, and it takes the same
- * options. `x` of each mark then holds the numbers.
+ * the place of `Axes.create`. `x` of each mark then holds the numbers.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.level(),
+ *   data: [
+ *     { country: 'Norway', visits: 5200 },
+ *     { country: 'Chile', visits: 3100 },
+ *   ],
+ *   marks: [Bar.create({ x: 'visits', y: 'country' })],
+ * })
+ * ```
+ *
+ * @param options - The options of each axis by its name, as in `Axes.create`.
+ * @param space - The space between the card and the marks.
+ * @returns A value for `axes` of a chart.
  */
 export function level(
   options: create.Options = {},
@@ -81,10 +128,28 @@ export function level(
 }
 
 /**
- * Turns the two axes into an angle and a radius, such as
- * `axes: Axes.polar({ y: { ticks: 4 } })`. The marks of such a chart are
+ * Turns the two axes into an angle and a radius. The marks of such a chart are
  * `PolarArea.create`, `PolarBar.create`, and `PolarLine.create`. Rings leave a
  * quarter of the circle to their names.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, PolarLine } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.polar({ y: { domain: [0, 100], ticks: 4 } }),
+ *   data: [
+ *     { score: 80, skill: 'Speed' },
+ *     { score: 64, skill: 'Range' },
+ *     { score: 72, skill: 'Price' },
+ *   ],
+ *   marks: [PolarLine.create({ x: 'skill', y: 'score' })],
+ * })
+ * ```
+ *
+ * @param options - The options of each axis by its name, as in `Axes.create`.
+ * @param space - The form of the circle, and the axis that runs around it.
+ * @returns A value for `axes` of a chart.
  */
 export function polar(
   options: create.Options = {},
@@ -182,10 +247,28 @@ export declare namespace polar {
 }
 
 /**
- * Shows a part of an axis. It is the value of `axes`, and it takes other axes
- * as its second argument, as in
- * `axes: Axes.zoom({ range: ['Feb', 'Apr'] }, Axes.level())`. A reader changes
- * the range when the chart has the part `Explore.create`.
+ * Shows a part of an axis. A reader changes the range when the chart has the
+ * part `Explore.create`.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Bar, Chart } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }, Axes.level()),
+ *   data: [
+ *     { month: 'Jan', orders: 412 },
+ *     { month: 'Feb', orders: 389 },
+ *     { month: 'Mar', orders: 530 },
+ *   ],
+ *   marks: [Bar.create({ x: 'orders', y: 'month' })],
+ * })
+ * ```
+ *
+ * @param options - The range, and how it changes the axes.
+ * @param axes - The other options of the axes, such as the ones of
+ * `Axes.create`.
+ * @returns A value for `axes` of a chart.
  */
 export function zoom(options: zoom.Options = {}, axes: Axes = {}): Axes {
   return Cut.withFrame(options, axes)
@@ -193,10 +276,7 @@ export function zoom(options: zoom.Options = {}, axes: Axes = {}): Axes {
 
 export declare namespace zoom {
   type Options = Omit<Cut.Options, 'brush'> & {
-    /**
-     * Shows the whole level axis below the plot, as in
-     * `Axes.zoom({ brush: Control.brush })`.
-     */
+    /** Shows the whole level axis below the plot, such as `Control.brush`. */
     readonly brush?: Control.Brush | undefined
   }
 }

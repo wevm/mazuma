@@ -5,7 +5,23 @@ import type * as Chart from './Chart.js'
 
 /**
  * Adds a slider without a look. The browser brings the keys, and a screen
- * reader the values.
+ * reader speaks the values.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Tooltip.create(), Keys.create()],
+ * })
+ * ```
+ *
+ * @returns A part for `parts` of a chart. It comes after a tooltip.
  */
 export function create(): Chart.Part {
   return (stage) => {

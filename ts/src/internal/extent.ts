@@ -4,10 +4,15 @@ import type * as Theme from '../Theme.js'
 import { runLate } from './scene.js'
 import * as Text from './text.js'
 
+/** The sides of a text in pixels, from the top left corner of the card. */
 export type Extent = {
+  /** The left side. */
   readonly left: number
+  /** The line that the letters stand on. */
   readonly low: number
+  /** The right side. */
   readonly right: number
+  /** The top of the letters. */
   readonly top: number
 }
 
