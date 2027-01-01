@@ -74,7 +74,7 @@ export const stepBefore: Curve = /*#__PURE__*/ stepAt(0)
 
 /** Draws a smooth line between the first point and the last one. */
 export const basis: Curve = /*#__PURE__*/ Object.assign(
-  (points: readonly Point[], isUpright: boolean) =>
+  (points: readonly Point[]) =>
     points[2]
       ? write('M', points[0]!) +
         write('L', first(points)) +
@@ -92,7 +92,7 @@ export const basis: Curve = /*#__PURE__*/ Object.assign(
 
 /** Draws a smooth line around its points, back to its start. */
 export const basisClosed: Curve = /*#__PURE__*/ Object.assign(
-  (points: readonly Point[], isUpright: boolean) =>
+  (points: readonly Point[]) =>
     points[2]
       ? `${write('M', means(points)[0]!)}${spline(around(points))}Z`
       : `${straight(points)}Z`,
@@ -121,7 +121,7 @@ export const bumpY: Curve = /*#__PURE__*/ bump(false)
  * straight.
  */
 export function cardinal(tension = 0): Curve {
-  return (points, isUpright) => {
+  return (points) => {
     // Two points have no bend.
     if (!points[2]) return straight(points)
     const share = (1 - tension) / 6
@@ -145,7 +145,7 @@ export function cardinal(tension = 0): Curve {
  * Joins the points with straight lines, and the last one with the first one.
  */
 export const straightClosed: Curve = /*#__PURE__*/ Object.assign(
-  (points: readonly Point[], isUpright: boolean) => `${straight(points)}Z`,
+  (points: readonly Point[]) => `${straight(points)}Z`,
   { isWhole: true },
 )
 
@@ -267,7 +267,7 @@ function controlsOf(
   ])
 }
 
-function drawNatural(points: readonly Point[], isUpright: boolean): string {
+function drawNatural(points: readonly Point[]): string {
   // Two points have no bend.
   if (!points[2]) return straight(points)
   const [xs, ys] = [0, 1].map((axis) =>

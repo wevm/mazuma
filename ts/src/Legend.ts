@@ -175,7 +175,7 @@ const shares = [0, 0.25, 0.5, 0.75, 1]
  * colors between the smallest and the largest number, and it stands there also
  * as the only series.
  */
-export function ramp(options?: create.Options): Legend {
+export function ramp(options: create.Options = {}): Legend {
   return (scene) => {
     for (const series of scene.series)
       if (series.scale) series.sample = colorsOf(scene, series, series.scale)

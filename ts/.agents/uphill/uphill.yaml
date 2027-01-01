@@ -10,6 +10,8 @@ style:
   # The rule also counts private functions. An options object for the five widest ones adds 119 bytes
   # to the chart with bars, and its limit is 5,120 bytes.
   positional-parameters: false
+  # The rule takes the mark of a pure call for a line between two sections.
+  section-dividers: false
 
 testing:
   # The core, a recording of Recharts, or an invariant decides the expected value. A snapshot of the

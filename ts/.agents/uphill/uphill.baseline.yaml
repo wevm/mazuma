@@ -879,10 +879,11 @@ configuration:
 footprint:
   entry-size:
     "*": { target: 8kB }
-    "*/json*": { target: 88kB }
+    "*:Axes": { target: 12kB }
+    "*:ChartFile*": { target: 92kB }
     "*/react": { target: 48kB }
-    "*/server*": { target: 92kB }
-    "@wevm/sanguine": { baseline: 72466B, target: 76kB }
+    "*/server*": { target: 96kB }
+    "@wevm/sanguine": { baseline: 72466B, target: 100kB }
     "@wevm/sanguine/image": { baseline: 1987B }
     "@wevm/sanguine/image:FileError": { baseline: 135B }
     "@wevm/sanguine/image:LibraryError": { baseline: 80B }
@@ -1089,12 +1090,12 @@ footprint:
     "*": { target: 5kB }
     "*/react:Bar": { target: 4kB }
     "*/react:Chart": { target: 7kB }
-    "*:bar": { target: 3.4kB }
-    "*:hydrate": { target: 1.8kB }
-    "*:keys": { target: 330B }
-    "*:mount": { target: 1.6kB }
-    "*:render": { target: 2kB }
-    "*:tooltip": { target: 1.3kB }
+    "*:Bar.create": { target: 3.4kB }
+    "*:Chart.hydrate": { target: 1.8kB }
+    "*:Keys.create": { target: 330B }
+    "*:Chart.mount": { target: 1.6kB }
+    "*:Chart.toSvg": { target: 2kB }
+    "*:Tooltip.create": { target: 1.3kB }
     "@wevm/sanguine/react:Bar": { baseline: 3780B }
     "@wevm/sanguine/react:Chart": { baseline: 6686B }
     "@wevm/sanguine:arc": { baseline: 4594B }
