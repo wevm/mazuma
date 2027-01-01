@@ -82,7 +82,7 @@ export function create(options: create.Options = {}): Chart.Part {
       if (!pointer.isMoving) pointer.event = undefined
       // A pointer moves many times above one value.
       if (words && `${target}` === `${board.target}`) return words
-      board.target = target
+      board.target = known(board, target)
       for (const { style } of board.hidden) style.opacity = ''
       const stop = board.stops[target[0]]
       active = stop && describe(board, stop)
@@ -245,6 +245,15 @@ function listen(board: Mode.Board, options: create.Options): Pointer {
     destroy()
   }
   return pointer
+}
+
+/**
+ * Leaves out a value that a position does not have. New data can have fewer
+ * values than before.
+ */
+function known(board: Mode.Board, target: Mode.Target): Mode.Target {
+  const [index, row = 0] = target
+  return board.stops[index]?.read().readings[row] ? target : [index]
 }
 
 /** Returns the time of the way to a new position. A hidden panel jumps. */

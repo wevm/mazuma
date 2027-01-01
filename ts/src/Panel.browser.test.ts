@@ -324,6 +324,19 @@ test('new data keeps the position, and the end removes the panel', async () => {
   expect(Reader.find(root).children).toHaveLength(1)
 })
 
+test('new data without the chosen value shows every value at its position', () => {
+  const chart = show(visits)
+  chart.select(1, 1)
+  expect(words()).toBe('Tue\ndirect\n48\nsearch\n22')
+  expect(chart.active()?.item.name).toBe('search')
+  chart.update({
+    ...visits,
+    marks: [Line.create({ x: 'day', y: 'direct' })],
+  })
+  expect(words()).toBe('Tue\n48')
+  expect(chart.active()).toMatchObject({ index: 1, row: undefined })
+})
+
 test('a chart file picks the panel that its marks need', async () => {
   const file = {
     data: [
