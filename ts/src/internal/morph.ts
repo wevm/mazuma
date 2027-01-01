@@ -361,9 +361,13 @@ function divide(
   )
   return from.map((start, i): Step | undefined => {
     const end = to[i]
-    if (start && end) return [start, end]
-    if (start) return [start, enter(start, i, from, to, ranges[1])]
-    return end && [enter(end, i, to, from, ranges[0]), end]
+    const piece = start ?? end
+    return (
+      piece && [
+        start ?? enter(piece, i, to, from, ranges[0]),
+        end ?? enter(piece, i, from, to, ranges[1]),
+      ]
+    )
   })
 }
 

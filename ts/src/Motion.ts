@@ -102,18 +102,17 @@ export function create(options: create.Options = {}): Chart.Part {
       seconds = secondsOf(scene, options, before ? 'update' : 'enter')
       const old = stop?.()
       stop = undefined
-      if (seconds && !isStill && canMove(root, turn, scene, before?.scene)) {
-        const openOf = ({ element, scene }: Drawing) =>
-          Player.open(scene, element, key, turn)
+      if (seconds && !isStill && canMove(root, turn, scene, before?.scene))
         stop = Player.play({
           ...options,
           follow,
-          next: openOf(last),
-          old: old ?? (before && openOf(before)),
+          next: Player.open(scene, element, key, turn),
+          old:
+            old ??
+            (before && Player.open(before.scene, before.element, key, turn)),
           seconds,
           settle,
         })
-      }
       // The new picture can be the one that the last motion showed at this
       // moment.
       if (!old && !stop) return

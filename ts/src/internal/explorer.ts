@@ -57,7 +57,8 @@ export type Explorer = {
   said: string
   /** The ends of the other axes on the page. */
   shown: Readonly<Record<string, Scene.Pair>>
-  speed: readonly (readonly [number, number])[]
+  /** The speed of both ends of each range. A range at rest has none. */
+  speed: readonly (readonly number[])[]
   readonly stage: Chart.Stage
   timer?: ReturnType<typeof setTimeout> | undefined
   view?: View | undefined
@@ -115,17 +116,19 @@ export function on<name extends keyof HTMLElementEventMap>(
   root.addEventListener(name, listen, { capture: true, passive: false })
 }
 
-/** Returns whether the chart is already on its way to these ranges. */
+/**
+ * Returns whether the chart is already on its way to these ranges. An axis
+ * without a range shows all of its data.
+ */
 export function isGoal(
   explorer: Explorer,
   ranges: readonly Scene.Pair[],
 ): boolean {
   const { axes, goal } = explorer
   return axes.every(({ full }, i) =>
-    full.every((edge, side) => {
-      const [from = edge, to = edge] = [goal[i]?.[side], ranges[i]?.[side]]
-      return Spans.isNear(from, to, full)
-    }),
+    (ranges[i] ?? full).every((end, side) =>
+      Spans.isNear(end, goal[i]?.[side] ?? end, full),
+    ),
   )
 }
 
@@ -134,10 +137,7 @@ export function isGoal(
  * way.
  */
 export function isWhole(explorer: Explorer): boolean {
-  return isGoal(
-    explorer,
-    explorer.axes.map(({ full }) => full),
-  )
+  return isGoal(explorer, [])
 }
 
 /** Moves to new ranges. `seconds` is the time of the way, and 0 jumps. */
@@ -244,7 +244,7 @@ export function renew(explorer: Explorer): void {
     all.map(({ name }) => name).join()
   const isKnown = namesOf(axes) === namesOf(before)
   if (isNew || !view || !isKnown || !axes[0]) {
-    if (isBusy) cancelAnimationFrame(frame)
+    cancelAnimationFrame(frame)
     Object.assign(explorer, {
       frame: 0,
       handles: undefined,
@@ -299,8 +299,8 @@ export function seek(
 
 /** Returns the axes with a range. An axis with one position has none. */
 function axesOf(scene: Scene.Scene): readonly Scene.Zoomed[] {
-  const { axes = [] } = scene.zoom ?? {}
-  return axes.filter(({ full: [first, last] }) => last > first)
+  const { zoom } = scene
+  return (zoom?.axes ?? []).filter(({ full: [first, last] }) => last > first)
 }
 
 function isStill(): boolean {
@@ -309,11 +309,7 @@ function isStill(): boolean {
 
 /** Puts the ranges at their goal. */
 function rest(explorer: Explorer, goal: readonly Scene.Pair[]) {
-  return Object.assign(explorer, {
-    goal,
-    position: goal,
-    speed: goal.map(() => [0, 0]),
-  })
+  return Object.assign(explorer, { goal, position: goal, speed: [] })
 }
 
 function wake(explorer: Explorer): void {
@@ -343,14 +339,9 @@ function step(explorer: Explorer, now: number): void {
 function draw(explorer: Explorer): void {
   const { axes, handles, isBusy, position, shown, stage } = explorer
   const player = { play, thin }
-  const range = Object.fromEntries(
-    axes.map(({ full, name, track }, i) => [
-      name[0],
-      // An open end follows the data when rows arrive.
-      Spans.both(position[i] ?? full, (end, side) =>
-        Spans.isNear(end, full[side], full) ? null : straighten(track, end),
-      ),
-    ]),
+  const range = rangeOf(axes, position, ({ full, track }, end, side) =>
+    // An open end follows the data when rows arrive.
+    Spans.isNear(end, full[side], full) ? null : straighten(track, end),
   )
   explorer.view = isBusy
     ? { handles, player, range, shown }
@@ -422,11 +413,22 @@ function valuesOf(
 ): Pick<Chart.Visible, 'x' | 'y'> {
   const { axes, stage } = explorer
   const { snap } = zoomingOf(stage.scene)?.options ?? {}
+  return rangeOf(axes, ends, ({ track }, end) =>
+    snap && track.scale.isBand ? Math.round(end) : straighten(track, end),
+  )
+}
+
+/** Returns both ends of each range by the direction of its axis. */
+function rangeOf<end>(
+  axes: readonly Scene.Zoomed[],
+  ranges: readonly Scene.Pair[],
+  change: (axis: Scene.Zoomed, end: number, side: 0 | 1) => end,
+): { readonly x?: readonly [end, end]; readonly y?: readonly [end, end] } {
   return Object.fromEntries(
-    axes.map(({ full, name, track }, i) => [
-      name[0],
-      (ends[i] ?? full).map((end) =>
-        snap && track.scale.isBand ? Math.round(end) : straighten(track, end),
+    axes.map((axis, i) => [
+      axis.name[0],
+      Spans.both(ranges[i] ?? axis.full, (end, side) =>
+        change(axis, end, side),
       ),
     ]),
   )

@@ -228,7 +228,9 @@ export function open(scene: Scene.Scene, picture?: Element): readonly Form[] {
       kind = 'tick'
     if (entry) {
       const [line, row] = entry.id ?? []
-      kind = kindOf(tag, entries)
+      kind = entry.shape && entry.kind !== 'dot' ? 'bar' : 'point'
+      if (other) kind = 'line'
+      if (tag === 'text') kind = 'label'
       // The point at the end of a line marks the last value, and not one row.
       const isLast = !entry.shape && kind === 'point' && counts.get(line) === 1
       name = [line, other ? fill === 'none' : isLast || row]
@@ -240,12 +242,4 @@ export function open(scene: Scene.Scene, picture?: Element): readonly Form[] {
       shape: given,
     }
   })
-}
-
-/** Returns what a shape with values shows. */
-function kindOf(tag: string, entries: readonly Scene.Entry[]): Kind {
-  const [entry, other] = entries
-  if (tag === 'text') return 'label'
-  if (other) return 'line'
-  return entry?.shape && entry.kind !== 'dot' ? 'bar' : 'point'
 }

@@ -248,14 +248,6 @@ export function resetButton(words = 'Reset'): Control {
   }
 }
 
-/** How much shorter one press of each key makes the range. */
-const factors: Readonly<Record<string, number>> = {
-  '+': 1.5,
-  '-': 1 / 1.5,
-  '=': 1.5,
-  _: 1 / 1.5,
-}
-
 /** The part of the plot that one press of an arrow moves. */
 const share = 0.2
 
@@ -316,7 +308,7 @@ export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
     if (altKey || ctrlKey || metaKey || !explorer.axes[0]) return
     const seconds = Explorer.timeOf(explorer, 'key')
     const way = shiftKey ? ways[key] : undefined
-    const factor = factors[key]
+    const factor = factorOf(key)
     if (key === '0') Explorer.reset(explorer)
     else if (factor) {
       // The active value stays in its place, and without one the middle of the
@@ -343,6 +335,12 @@ export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
     Explorer.release(explorer)
     Explorer.say(explorer)
   })
+}
+
+/** Returns how much shorter one press of a key makes the range. */
+function factorOf(key: string): number | undefined {
+  if (key === '+' || key === '=') return 1.5
+  return key === '-' || key === '_' ? 1 / 1.5 : undefined
 }
 
 /** The time in milliseconds after which a wheel stands still. */
@@ -426,13 +424,13 @@ function select(
     goal,
     stage: { scene },
   } = explorer
-  const [x, y, width, height] = scene.plot
-  const area: [number, number, number, number] = [x, y, width, height]
+  const area: [number, number, number, number] = [...scene.plot]
   const { snap } = zoomingOf(scene)?.options ?? {}
   const ranges = axes.map((axis, i): Scene.Pair => {
     const { full, name, track } = axis
     const range = goal[i] ?? full
-    const [way, size] = name < 'y' ? ([0, 2] as const) : ([1, 3] as const)
+    const way = name < 'y' ? 0 : 1
+    const size = way ? 3 : 2
     // A drag along one axis selects a part of that axis alone.
     if (axes[1] && Math.abs(to[way] - from[way]) < slop * 2) return range
     const [start, length] = [area[way], area[size]]

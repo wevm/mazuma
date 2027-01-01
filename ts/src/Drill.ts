@@ -41,7 +41,7 @@ export type Drill = {
  * @returns A part for `parts` of a chart, and the value of `drill` of its mark.
  */
 export function create(root: readonly number[] = []): Drill & Chart.Part {
-  const own: Drill = {
+  const drill: Drill = {
     doors: [],
     draw(scene, open) {
       const {
@@ -72,8 +72,7 @@ export function create(root: readonly number[] = []): Drill & Chart.Part {
     root,
   }
   // Each chart has an object of its own.
-  const part: Chart.Part = (stage) => listen(stage)
-  const self = Object.assign(part, own)
+  const self = Object.assign((stage: Chart.Stage) => listen(stage), drill)
   return self
 }
 
@@ -83,10 +82,7 @@ export function create(root: readonly number[] = []): Drill & Chart.Part {
 function listen(stage: Chart.Stage): () => void {
   const { root, select } = stage
   let active = -1
-  stage.select = (index, row) => {
-    active = index
-    return select?.(index, row) ?? ''
-  }
+  stage.select = (index, row) => select?.((active = index), row) ?? ''
   const drillOf = () => stage.scene.disc?.drill
 
   /** Returns the branch of a node. The open one has nothing to open. */
@@ -97,23 +93,22 @@ function listen(stage: Chart.Stage): () => void {
     return branch && `${wayOf(branch)}` !== `${root}` ? branch : undefined
   }
   const open = (node: Node | undefined) => {
-    const drill = drillOf()
-    if (!node || !drill) return
-    drill.root = wayOf(node)
+    if (!node) return
+    Object.assign(drillOf() ?? {}, { root: wayOf(node) })
     stage.select?.(-1)
     stage.draw()
   }
   /** Returns the branch below a pointer. */
   const find = ({ offsetX: x, offsetY: y }: MouseEvent) => {
-    const { find: placeOf, plot } = stage.scene
-    const drill = drillOf()
-    if (!drill) return undefined
-    const door = drill.doors.find(
+    const { find, plot } = stage.scene
+    const door = drillOf()?.doors.find(
       ([[left, top, width, height]]) =>
         x >= left && x <= left + width && y >= top && y <= top + height,
     )
-    if (door) return door[1]
-    return placeOf && y >= plot[1] ? branchOf(placeOf(stage, x, y)) : undefined
+    return (
+      door?.[1] ??
+      (y >= plot[1] ? branchOf(find?.(stage, x, y) ?? -1) : undefined)
+    )
   }
 
   root.addEventListener('pointermove', (event) => {

@@ -67,7 +67,8 @@ export function find(
   morph?: Morph.Lines,
 ): Found {
   const enter = cast(scene, last, key)
-  const leave = last && cast(last, scene, key)
+  // A chart that appears has no shapes that leave.
+  const leave = last ? cast(last, scene, key) : enter
   const free = new Map(olds.map((form) => [form.name, form]))
   const lines = new Map<unknown, Way>()
   const names = new Map(forms.map((form) => [form.name, form]))
@@ -94,11 +95,7 @@ export function find(
       )
     const hasRows = old && rowsOf(form) === rowsOf(old)
     const joined =
-      kind === 'line' &&
-      old &&
-      leave &&
-      !hasRows &&
-      morph?.join(form, old, enter, leave)
+      kind === 'line' && old && !hasRows && morph?.join(form, old, enter, leave)
     // Rows in another order would tangle a line, so it moves from place to
     // place.
     const isPlain = old && isLike(form, old)
@@ -119,9 +116,8 @@ export function find(
     add({ aim: isPlain ? old.aim : from, change, form, from, to, ...joined })
   }
   const gone = [...free.values()].filter(({ kind }) => kind !== 'other')
-  if (leave)
-    for (const form of gone)
-      add({ aim: form.aim, form, from: form.now, to: outside(form, leave) })
+  for (const form of gone)
+    add({ aim: form.aim, form, from: form.now, to: outside(form, leave) })
   return { gone, pairs, ways }
 }
 
@@ -141,9 +137,9 @@ function isTwin(form: Form, old: Form, place: Form): boolean {
     return entry?.kind === 'dot' && old.entries[0]?.id?.[0] === entry.id?.[0]
   // An axis can write one word twice, and a gridline has no name. Their places
   // count.
-  const [x = 0, y = 0] = old.to
-  const [left = 0, top = 0] = place.to
-  return Math.abs(x - left) < near && Math.abs(y - top) < near
+  return place.to
+    .slice(0, 2)
+    .every((at, i) => Math.abs(at - (old.to[i] ?? at)) < near)
 }
 
 /** Returns whether a shape starts at its goal, and without a speed. */

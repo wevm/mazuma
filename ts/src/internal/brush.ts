@@ -91,25 +91,44 @@ export const hold: Control.Control = (explorer) => {
     grab = undefined
   }
   track.onpointerdown = (event) => {
-    if (event.button || grab) return
-    grab = take(explorer, event)
-    if (!grab) return
+    const found = read(explorer, event)
+    if (event.button || grab || !found) return
+    const { at, axis, unit } = found
+    const { full } = axis
+    let { handles = explorer.position[0] ?? full } = explorer
+    const [low, high] = Spans.both(handles, (end) => Math.abs(end - at))
+    // Two handles in one place share the space around them.
+    const near = high < low || (high === low && at > handles[1]) ? 1 : 0
+    // A mouse needs less space than a finger.
+    const reach = (event.pointerType === 'mouse' ? 10 : target / 2) * unit
+    const place = Math.min(low, high) <= reach ? near : 2
+    Explorer.hold(explorer)
+    if (place > 1 && (at < Math.min(...handles) || at > Math.max(...handles))) {
+      // The window moves below a pointer that pressed the track beside it.
+      const half = Math.abs(handles[1] - handles[0]) / 2
+      const middle = Numbers.clamp(at, full[0] + half, full[1] - half)
+      handles = [middle - half, middle + half]
+      move(explorer, axis, handles, Explorer.timeOf(explorer))
+    }
+    grab = { at, handles, place }
     grips[grab.place]?.focus({ preventScroll: true })
     track.setPointerCapture(event.pointerId)
   }
   track.onpointermove = (event) => {
     // The button came up in another window, and that window has the event.
     if (!event.buttons) return end()
-    const found = grab && read(explorer, event)
+    const found = read(explorer, event)
     if (!grab || !found) return
-    const { handles, place } = grab
-    const { at, axis } = found
-    const [first, last] = axis.full
+    const { at, handles, place } = grab
+    const {
+      axis,
+      axis: { full },
+    } = found
     const held = handles.filter((_, side) => side !== 1 - place)
     const shift = Numbers.clamp(
-      at - grab.at,
-      first - Math.min(...held),
-      last - Math.max(...held),
+      found.at - at,
+      full[0] - Math.min(...held),
+      full[1] - Math.max(...held),
     )
     const next = Spans.both(handles, (end, side) =>
       side === 1 - place ? end : end + shift,
@@ -138,41 +157,6 @@ function read(explorer: Explorer.Explorer, event: PointerEvent) {
   const unit = (last - first) / (width - handle)
   const far = (x - left - handle / 2) * unit
   return { at: extra?.reverse ? last - far : first + far, axis, unit }
-}
-
-/**
- * Starts a drag. The window moves below a pointer that pressed the track beside
- * it.
- */
-function take(
-  explorer: Explorer.Explorer,
-  event: PointerEvent,
-): Grab | undefined {
-  const found = read(explorer, event)
-  if (!found) return undefined
-  const { at, axis, unit } = found
-  const {
-    position: [range = axis.full],
-  } = explorer
-  const { handles = range } = explorer
-  const [low, high] = Spans.both(handles, (end) => Math.abs(end - at))
-  Explorer.hold(explorer)
-  // A mouse needs less space than a finger.
-  const reach = (event.pointerType === 'mouse' ? 10 : target / 2) * unit
-  if (Math.min(low, high) <= reach) {
-    // Two handles in one place share the space around them.
-    const isHigh = high < low || (high === low && at > handles[1])
-    return { at, handles, place: isHigh ? 1 : 0 }
-  }
-  if (at >= Math.min(...handles) && at <= Math.max(...handles))
-    return { at, handles, place: 2 }
-
-  const [first, last] = axis.full
-  const half = Math.abs(handles[1] - handles[0]) / 2
-  const middle = Numbers.clamp(at, first + half, last - half)
-  const next = [middle - half, middle + half] as const
-  move(explorer, axis, next, Explorer.timeOf(explorer))
-  return { at, handles: next, place: 2 }
 }
 
 /** Returns the left sides of the two handles. */
