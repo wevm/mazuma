@@ -133,6 +133,7 @@ style:
     src/internal/around.ts: { baseline: fail }
     src/internal/circle.ts: { baseline: fail }
     src/internal/cut.ts: { baseline: fail }
+    src/internal/describe.ts: { baseline: fail }
     src/internal/drawn.ts: { baseline: fail }
     src/internal/ends.ts: { baseline: fail }
     src/internal/explorer.ts: { baseline: fail }
@@ -162,7 +163,6 @@ style:
     src/internal/json/zoom.ts: { baseline: fail }
     src/internal/label.ts: { baseline: fail }
     src/internal/labels.ts: { baseline: fail }
-    src/internal/layout.ts: { baseline: fail }
     src/internal/lines.ts: { baseline: fail }
     src/internal/match.ts: { baseline: fail }
     src/internal/morph.ts: { baseline: fail }
@@ -205,6 +205,7 @@ style:
     src/round.browser.test.ts: { baseline: fail }
     src/server/Handler.test.ts: { baseline: fail }
     src/server/Handler.ts: { baseline: fail }
+    src/server/hosts.test.ts: { baseline: fail }
     test/blood/cli/draw.test.ts: { baseline: fail }
     test/blood/image/picture.test.ts: { baseline: fail }
     test/blood/layout.test.ts: { baseline: fail }
@@ -222,6 +223,7 @@ style:
     test/bytes.ts: { baseline: fail }
     test/color.ts: { baseline: fail }
     test/parity/parts.ts: { baseline: fail }
+    test/parity/parts/bases.ts: { baseline: fail }
     test/parity/parts/cells.ts: { baseline: fail }
     test/parity/parts/gradients.ts: { baseline: fail }
     test/parity/parts/pies.ts: { baseline: fail }
@@ -492,6 +494,7 @@ documentation:
     test/parity/parts/areas.ts: { baseline: fail }
     test/parity/parts/axes.ts: { baseline: fail }
     test/parity/parts/bars.ts: { baseline: fail }
+    test/parity/parts/bases.ts: { baseline: fail }
     test/parity/parts/cells.ts: { baseline: fail }
     test/parity/parts/curves.ts: { baseline: fail }
     test/parity/parts/dots.ts: { baseline: fail }
@@ -677,6 +680,7 @@ documentation:
     test/parity/parts/areas.ts: { baseline: fail }
     test/parity/parts/axes.ts: { baseline: fail }
     test/parity/parts/bars.ts: { baseline: fail }
+    test/parity/parts/bases.ts: { baseline: fail }
     test/parity/parts/cells.ts: { baseline: fail }
     test/parity/parts/curves.ts: { baseline: fail }
     test/parity/parts/dots.ts: { baseline: fail }
@@ -805,20 +809,20 @@ footprint:
     "*:ChartFile*": { target: 92kB }
     "*/react": { target: 48kB }
     "*/server*": { target: 96kB }
-    mazuma: { baseline: 96880B, target: 100kB }
-    mazuma/image: { baseline: 2290B }
-    "mazuma/image:Picture": { baseline: 2290B }
+    mazuma: { baseline: 97093B, target: 100kB }
+    mazuma/image: { baseline: 2292B }
+    "mazuma/image:Picture": { baseline: 2292B }
     "mazuma/image:Picture.LibraryError": { baseline: 144B }
     "mazuma/image:Picture.load": { baseline: 359B }
-    "mazuma/image:Picture.toBytes": { baseline: 2015B }
-    mazuma/react: { baseline: 48370B }
+    "mazuma/image:Picture.toBytes": { baseline: 2016B }
+    mazuma/react: { baseline: 48374B }
     "mazuma/react:Arc": { baseline: 5196B }
     "mazuma/react:Area": { baseline: 6673B }
     "mazuma/react:Arrows": { baseline: 1336B }
     "mazuma/react:Bar": { baseline: 3809B }
-    "mazuma/react:Cell": { baseline: 5824B }
-    "mazuma/react:Chart": { baseline: 6798B }
-    "mazuma/react:Dot": { baseline: 5143B }
+    "mazuma/react:Cell": { baseline: 5830B }
+    "mazuma/react:Chart": { baseline: 6806B }
+    "mazuma/react:Dot": { baseline: 5151B }
     "mazuma/react:Drill": { baseline: 640B }
     "mazuma/react:Events": { baseline: 1473B }
     "mazuma/react:Explore": { baseline: 4182B }
@@ -830,10 +834,10 @@ footprint:
     "mazuma/react:Linked": { baseline: 1580B }
     "mazuma/react:Middle": { baseline: 3273B }
     "mazuma/react:MissingChartError": { baseline: 1103B }
-    "mazuma/react:Motion": { baseline: 6088B }
+    "mazuma/react:Motion": { baseline: 6091B }
     "mazuma/react:Names": { baseline: 1810B }
     "mazuma/react:Needle": { baseline: 3758B }
-    "mazuma/react:Panel": { baseline: 8016B }
+    "mazuma/react:Panel": { baseline: 8001B }
     "mazuma/react:PolarArea": { baseline: 9803B }
     "mazuma/react:PolarBar": { baseline: 8807B }
     "mazuma/react:PolarLine": { baseline: 8978B }
@@ -842,7 +846,7 @@ footprint:
     "mazuma/react:Shaped": { baseline: 5095B }
     "mazuma/react:Styled": { baseline: 3265B }
     "mazuma/react:Sunburst": { baseline: 5591B }
-    "mazuma/react:Tooltip": { baseline: 1749B }
+    "mazuma/react:Tooltip": { baseline: 1751B }
     "mazuma/react:Treemap": { baseline: 5394B }
     "mazuma/react:Words": { baseline: 7167B }
     "mazuma/react:asMark": { baseline: 625B }
@@ -853,28 +857,28 @@ footprint:
     "mazuma/react:useScale": { baseline: 1603B }
     "mazuma/react:useSeries": { baseline: 1202B }
     "mazuma/react:useZoom": { baseline: 1177B }
-    mazuma/server: { baseline: 95796B }
-    "mazuma/server:Handler": { baseline: 95796B }
-    "mazuma/server:Handler.address": { baseline: 93381B }
-    "mazuma/server:Handler.create": { baseline: 95515B }
-    "mazuma:Axes": { baseline: 14518B }
+    mazuma/server: { baseline: 96101B }
+    "mazuma/server:Handler": { baseline: 96101B }
+    "mazuma/server:Handler.address": { baseline: 93699B }
+    "mazuma/server:Handler.create": { baseline: 95808B }
+    "mazuma:Axes": { baseline: 14734B }
     "mazuma:Axes.brush": { baseline: 4525B }
-    "mazuma:Axes.create": { baseline: 3520B }
-    "mazuma:Axes.level": { baseline: 3649B }
+    "mazuma:Axes.create": { baseline: 4098B }
+    "mazuma:Axes.level": { baseline: 4224B }
     "mazuma:Axes.polar": { baseline: 5162B }
     "mazuma:Axes.zoom": { baseline: 4459B }
     "mazuma:Axis": { baseline: 3946B }
     "mazuma:Axis.labels": { baseline: 3374B }
     "mazuma:Axis.title": { baseline: 1115B }
-    "mazuma:Chart": { baseline: 3045B }
-    "mazuma:Chart.hydrate": { baseline: 1830B }
-    "mazuma:Chart.layout": { baseline: 1179B }
-    "mazuma:Chart.mount": { baseline: 1620B }
-    "mazuma:Chart.toHtml": { baseline: 1555B }
-    "mazuma:Chart.toSvg": { baseline: 2034B }
-    "mazuma:ChartFile": { baseline: 90708B }
+    "mazuma:Chart": { baseline: 3055B }
+    "mazuma:Chart.hydrate": { baseline: 1837B }
+    "mazuma:Chart.layout": { baseline: 1182B }
+    "mazuma:Chart.mount": { baseline: 1623B }
+    "mazuma:Chart.toHtml": { baseline: 1558B }
+    "mazuma:Chart.toSvg": { baseline: 2037B }
+    "mazuma:ChartFile": { baseline: 90881B }
     "mazuma:ChartFile.FileError": { baseline: 149B }
-    "mazuma:ChartFile.parse": { baseline: 90660B }
+    "mazuma:ChartFile.parse": { baseline: 90846B }
     "mazuma:Controls": { baseline: 5331B }
     "mazuma:Controls.drag": { baseline: 3614B }
     "mazuma:Controls.pan": { baseline: 3615B }
@@ -950,13 +954,13 @@ footprint:
     "mazuma:Marker.star": { baseline: 346B }
     "mazuma:Marker.triangle": { baseline: 285B }
     "mazuma:Marker.wye": { baseline: 359B }
-    "mazuma:Marks": { baseline: 26204B }
+    "mazuma:Marks": { baseline: 26220B }
     "mazuma:Marks.CycleError": { baseline: 152B }
     "mazuma:Marks.arc": { baseline: 4665B }
     "mazuma:Marks.area": { baseline: 6120B }
     "mazuma:Marks.bar": { baseline: 3233B }
-    "mazuma:Marks.cell": { baseline: 5263B }
-    "mazuma:Marks.dot": { baseline: 4583B }
+    "mazuma:Marks.cell": { baseline: 5274B }
+    "mazuma:Marks.dot": { baseline: 4593B }
     "mazuma:Marks.flow": { baseline: 4561B }
     "mazuma:Marks.funnel": { baseline: 3522B }
     "mazuma:Marks.layered": { baseline: 149B }
@@ -977,12 +981,12 @@ footprint:
     "mazuma:Match.byPosition": { baseline: 336B }
     "mazuma:Match.byRow": { baseline: 319B }
     "mazuma:Match.nearest": { baseline: 500B }
-    "mazuma:Mode": { baseline: 5488B }
+    "mazuma:Mode": { baseline: 5475B }
     "mazuma:Mode.around": { baseline: 2209B }
-    "mazuma:Mode.shared": { baseline: 3053B }
-    "mazuma:Mode.single": { baseline: 4340B }
-    "mazuma:Morph": { baseline: 5571B }
-    "mazuma:Morph.lines": { baseline: 2201B }
+    "mazuma:Mode.shared": { baseline: 3038B }
+    "mazuma:Mode.single": { baseline: 4327B }
+    "mazuma:Morph": { baseline: 5575B }
+    "mazuma:Morph.lines": { baseline: 2204B }
     "mazuma:Morph.round": { baseline: 3549B }
     "mazuma:Offset": { baseline: 468B }
     "mazuma:Offset.center": { baseline: 72B }
@@ -993,7 +997,7 @@ footprint:
     "mazuma:Order": { baseline: 286B }
     "mazuma:Order.byName": { baseline: 95B }
     "mazuma:Order.byValue": { baseline: 79B }
-    "mazuma:Parts": { baseline: 19909B }
+    "mazuma:Parts": { baseline: 19893B }
     "mazuma:Parts.arrows": { baseline: 785B }
     "mazuma:Parts.drill": { baseline: 1350B }
     "mazuma:Parts.events": { baseline: 934B }
@@ -1001,11 +1005,11 @@ footprint:
     "mazuma:Parts.keepColors": { baseline: 980B }
     "mazuma:Parts.keys": { baseline: 314B }
     "mazuma:Parts.linked": { baseline: 1009B }
-    "mazuma:Parts.motion": { baseline: 5537B }
+    "mazuma:Parts.motion": { baseline: 5541B }
     "mazuma:Parts.names": { baseline: 1252B }
-    "mazuma:Parts.panel": { baseline: 7481B }
+    "mazuma:Parts.panel": { baseline: 7467B }
     "mazuma:Parts.ruleCursor": { baseline: 692B }
-    "mazuma:Parts.tooltip": { baseline: 1185B }
+    "mazuma:Parts.tooltip": { baseline: 1188B }
     "mazuma:Scale": { baseline: 3919B }
     "mazuma:Scale.LogRangeError": { baseline: 191B }
     "mazuma:Scale.band": { baseline: 228B }
@@ -1021,9 +1025,9 @@ footprint:
     "mazuma:Stack.apart": { baseline: 1864B }
     "mazuma:Stack.create": { baseline: 1845B }
     "mazuma:Stack.together": { baseline: 1866B }
-    "mazuma:Summary": { baseline: 2136B }
+    "mazuma:Summary": { baseline: 2227B }
     "mazuma:Summary.average": { baseline: 951B }
-    "mazuma:Summary.centered": { baseline: 1152B }
+    "mazuma:Summary.centered": { baseline: 1247B }
     "mazuma:Summary.last": { baseline: 925B }
     "mazuma:Summary.total": { baseline: 907B }
     "mazuma:Target": { baseline: 603B }
@@ -1039,8 +1043,8 @@ footprint:
     "mazuma:Texture.pattern": { baseline: 835B }
     "mazuma:Texture.stripes": { baseline: 77B }
     "mazuma:Texture.waves": { baseline: 78B }
-    "mazuma:Theme": { baseline: 7047B }
-    "mazuma:Theme.create": { baseline: 6915B }
+    "mazuma:Theme": { baseline: 7593B }
+    "mazuma:Theme.create": { baseline: 7479B }
     "mazuma:Theme.preset": { baseline: 294B }
     "mazuma:Trigger": { baseline: 287B }
     "mazuma:Trigger.click": { baseline: 122B }
@@ -1057,7 +1061,7 @@ footprint:
     "*:Chart.toSvg": { target: 2kB }
     "*:Tooltip.create": { target: 1.3kB }
     "mazuma/react:Bar": { baseline: 3809B }
-    "mazuma/react:Chart": { baseline: 6798B }
-    "mazuma:Chart.hydrate": { baseline: 1830B }
-    "mazuma:Chart.mount": { baseline: 1620B }
-    "mazuma:Chart.toSvg": { baseline: 2034B }
+    "mazuma/react:Chart": { baseline: 6806B }
+    "mazuma:Chart.hydrate": { baseline: 1837B }
+    "mazuma:Chart.mount": { baseline: 1623B }
+    "mazuma:Chart.toSvg": { baseline: 2037B }

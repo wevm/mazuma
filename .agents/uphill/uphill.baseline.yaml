@@ -8,6 +8,7 @@ style:
     ts/src/Explore.browser.test.ts: { baseline: fail }
     ts/src/Morph.browser.test.ts: { baseline: fail }
     ts/src/Motion.browser.test.ts: { baseline: fail }
+    ts/src/Motion.recharts.browser.test.ts: { baseline: fail }
     ts/src/Panel.ts: { baseline: fail }
     ts/src/internal/stops.ts: { baseline: fail }
     ts/src/react/index.test.tsx: { baseline: fail }
@@ -15,8 +16,10 @@ style:
   function-lines: { target: 70 }
   line-length:
     "*": { baseline: pass }
+    src/layout.blood: { baseline: fail }
     src/layout_tests.blood: { baseline: fail }
     ts/src/Motion.browser.test.ts: { baseline: fail }
+    ts/src/Motion.recharts.browser.test.ts: { baseline: fail }
     ts/src/internal/surface.ts: { baseline: fail }
     ts/src/react/index.browser.test.tsx: { baseline: fail }
     ts/src/server/Handler.ts: { baseline: fail }
@@ -111,7 +114,7 @@ correctness:
     src/round/data.blood: { baseline: 0.64 }
     src/round/drawing.blood: { baseline: 0.33 }
     src/round/flow.blood: { baseline: 0.3 }
-    src/round/label.blood: { baseline: 0.37 }
+    src/round/label.blood: { baseline: 0.4 }
     src/round/layout.blood: { baseline: 0.4 }
     src/round/outline.blood: { baseline: 1.11 }
     src/round/parse.blood: { baseline: 0.13 }
@@ -209,6 +212,7 @@ correctness:
     ts/src/internal/cut.ts: { baseline: 0 }
     ts/src/internal/dates.ts: { baseline: 0 }
     ts/src/internal/defs.ts: { baseline: 0 }
+    ts/src/internal/describe.ts: { baseline: 0 }
     ts/src/internal/dom.ts: { baseline: 0 }
     ts/src/internal/drawn.ts: { baseline: 0 }
     ts/src/internal/ends.ts: { baseline: 0 }
@@ -373,6 +377,7 @@ architecture:
     ts/src/internal/circle.ts: { baseline: fail }
     ts/src/internal/cut.ts: { baseline: fail }
     ts/src/internal/defs.ts: { baseline: fail }
+    ts/src/internal/describe.ts: { baseline: fail }
     ts/src/internal/dom.ts: { baseline: fail }
     ts/src/internal/drawn.ts: { baseline: fail }
     ts/src/internal/ends.ts: { baseline: fail }
