@@ -67,10 +67,12 @@ export function Chart(props: Chart.Props): React.ReactElement {
       make(live(() => last.current?.parts[i]?.props ?? {}) as never),
     )
     const tell: Chart_.Part = (stage) => follow(stage, show)
-    const all = [...(chart.parts ?? []), ...own, tell]
     view.current =
       host.current &&
-      Chart_.hydrate(host.current, { ...shown.current, parts: all })
+      Chart_.hydrate(host.current, {
+        ...shown.current,
+        parts: [...(chart.parts ?? []), ...own, tell],
+      })
     return view.current?.destroy
   }, [turn])
   useDrawing(() => {
