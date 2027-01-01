@@ -7,7 +7,28 @@ import type { Point } from './internal/path.js'
 import { holds, outerOf } from './internal/scene.js'
 import { upright } from './internal/upright.js'
 
-/** Fills the space below the values of each series, or between two fields. */
+/**
+ * Fills the space below the values of each series, or between two fields. The
+ * series of a field in `fill` stack.
+ *
+ * @example
+ * ```ts
+ * import { Area, Chart } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', visits: 1204 },
+ *   { month: 'Feb', visits: 1377 },
+ *   { month: 'Mar', visits: 1291 },
+ * ]
+ * const marks = [Area.create({ x: 'month', y: 'visits' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The fields of the two axes, and how the area looks.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const { curve = Curve.monotone, label, stack = Stack.create() } = options

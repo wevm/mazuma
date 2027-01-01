@@ -33,7 +33,29 @@ export type Label = (
  */
 type Bars = readonly [near: number, width: number, step: number]
 
-/** Draws one bar for each value of a chart with `axes: Axes.polar()`. */
+/**
+ * Draws one bar for each value of a chart with `axes: Axes.polar()`. The names
+ * around the circle give slices that grow outward. With `angle: 'y'`, the bars
+ * are rings.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Label, PolarBar } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { minutes: 24, ring: 'Stand' },
+ *   { minutes: 41, ring: 'Exercise' },
+ * ]
+ * const label = Label.polar({ within: 'start' })
+ * const marks = [PolarBar.create({ label, x: 'ring', y: 'minutes' })]
+ *
+ * Chart.toSvg({ axes: Axes.polar({}, { angle: 'y' }), data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" …'
+ * ```
+ *
+ * @param options - The fields of the two axes, and the form of the bars.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const source = read(scene, options)
@@ -94,9 +116,12 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Omit<Bar.create.Options, 'label'> & {
-    /** Whether a pale bar fills the space behind each bar. */
+    /** Whether a pale bar fills the space behind each bar. @default false */
     readonly background?: boolean | undefined
-    /** Rounds the corners, such as `Look.corners(4)`. */
+    /**
+     * Rounds the corners, such as `Look.corners(4)`. Without it, they are
+     * sharp.
+     */
     readonly corners?: Circle.Corners | undefined
     /**
      * Writes the values in a panel. Without it, they have the format of their
@@ -105,16 +130,22 @@ export declare namespace create {
     readonly format?: Format.Format | undefined
     /**
      * The distance between bars side by side: pixels for rings, and degrees for
-     * slices.
+     * slices. Without it, the theme sets it.
      */
     readonly gap?: number | undefined
     /** Writes the values, such as `Label.polar()`. */
     readonly label?: Label | undefined
-    /** The shortest length of a bar in pixels. A value of zero has no bar. */
+    /**
+     * The shortest length of a bar in pixels. A value of zero has no bar.
+     * @default 0
+     */
     readonly minLength?: number | undefined
-    /** The width of one ring in pixels. */
+    /** The width of one ring in pixels. Without it, `width` decides. */
     readonly size?: number | undefined
-    /** The share of a position that its bars fill, from 0 to 1. */
+    /**
+     * The share of a position that its bars fill, from 0 to 1. Without it, the
+     * theme sets it.
+     */
     readonly width?: number | undefined
   }
 }

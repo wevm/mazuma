@@ -11,6 +11,27 @@ import * as Track from './internal/track.js'
 /**
  * Draws a dot for each row. A later dot lies above the ones before it, and it
  * answers a pointer where they overlap.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Dot, Scale } from '@wevm/sanguine'
+ *
+ * const axes = Axes.create({ x: { scale: Scale.linear } })
+ * const data = [
+ *   { price: 45, votes: 78, weight: 84 },
+ *   { price: 48, votes: 145, weight: 57 },
+ *   { price: 78, votes: 142, weight: 94 },
+ * ]
+ * const marks = [
+ *   Dot.create({ size: Scale.size('votes'), x: 'weight', y: 'price' }),
+ * ]
+ *
+ * Chart.toSvg({ axes, data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The fields of the places, and the form of the dots.
+ * @returns A mark for `marks` of a chart.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -57,7 +78,9 @@ export declare namespace create {
      * @default Marker.circle
      */
     readonly symbol?: Marker.Marker | undefined
+    /** The field of the axis from left to right, or a list of fields. */
     readonly x: Channel | readonly string[]
+    /** The field of the other axis, or a list of fields. */
     readonly y: Channel | readonly string[]
   }
 }

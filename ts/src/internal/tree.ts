@@ -30,23 +30,30 @@ export type Json = { readonly [field: string]: unknown }
 export type Options = Omit<Round.Options, 'data'> & {
   /** An object with children, or a list of such objects. */
   readonly data: Json | readonly Json[]
-  /** The number of levels to show. Without it, a chart shows all of them. */
+  /** The number of levels to show. @default Infinity */
   readonly depth?: number | undefined
-  /** Opens branches, such as `Drill.create()`. */
+  /**
+   * Opens branches, such as `Drill.create()`. Without it, a click opens none.
+   */
   readonly drill?: Drill.Drill | undefined
-  /** Pixels between two nodes. */
+  /** Pixels between two nodes. Without it, the theme sets them. */
   readonly gap?: number | undefined
   /** The field with the names. @default 'name' */
   readonly names?: string | undefined
-  /** Pixels between a branch and its children. */
+  /**
+   * Pixels between a branch and its children. Without it, a treemap has none,
+   * and a sunburst has those of `gap`.
+   */
   readonly padding?: number | undefined
   /**
    * The branch that fills the plot, as a place in each list, such as `[0, 2]`.
+   * @default []
    */
   readonly root?: readonly number[] | undefined
   /**
-   * `false` keeps the order of the data. Without it, the largest node comes
-   * first.
+   * Whether the largest node comes first. With `false`, the nodes keep the
+   * order of the data.
+   * @default true
    */
   readonly sort?: boolean | undefined
   /** The field with the numbers. @default 'value' */

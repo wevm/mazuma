@@ -31,7 +31,35 @@ type Tile = readonly [
   isNamed: boolean,
 ]
 
-/** Draws every node inside the rectangle of the node above it. */
+/**
+ * Draws every node inside the rectangle of the node above it. The area of a
+ * node is its value.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Label, Treemap } from '@wevm/sanguine'
+ *
+ * const files = {
+ *   children: [
+ *     {
+ *       children: [
+ *         { name: 'dom', value: 130 },
+ *         { name: 'events', value: 45 },
+ *       ],
+ *       name: 'client',
+ *     },
+ *     { name: 'server', value: 90 },
+ *   ],
+ * }
+ * const marks = [Treemap.create({ data: files, label: Label.treemap() })]
+ *
+ * Chart.toSvg({ data: [], marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'
+ * ```
+ *
+ * @param options - The nested data, and the form of the rectangles.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const nodes = Tree.read(scene, options, 'Treemap', false)
@@ -80,9 +108,12 @@ export declare namespace create {
      * @default 1.5
      */
     readonly aspect?: number | undefined
-    /** `false` hides the names of the branches. @default true */
+    /** Whether the name of a branch stands above its children. @default true */
     readonly header?: boolean | undefined
-    /** Writes the nodes, such as `Label.treemap()`. */
+    /**
+     * Writes the nodes, such as `Label.treemap()`. Without it, they have no
+     * name.
+     */
     readonly label?: Label | undefined
   }
 }

@@ -7,7 +7,9 @@ import * as Round from './internal/round.js'
 
 /** A slice with its part. */
 export type Piece = {
+  /** The part, with the middle of its slice. */
   readonly item: Round.Item
+  /** The place of the slice in pixels. */
   readonly slice: Circle.Slice
 }
 
@@ -21,7 +23,30 @@ export type Label = (
   options: create.Options,
 ) => ((pieces: readonly Piece[]) => void) | undefined
 
-/** Draws one slice for each row. */
+/**
+ * Draws one slice for each row: a pie, or a ring with `inner`. `start` and
+ * `end` make a gauge.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { method: 'Card', revenue: 41200 },
+ *   { method: 'Bank', revenue: 18900 },
+ * ]
+ * const label = Label.arc()
+ * const marks = [
+ *   Arc.create({ inner: 0.6, label, names: 'method', value: 'revenue' }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'
+ * ```
+ *
+ * @param options - The fields of the parts, and the form of the circle.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   const { outer } = options
   // A field sets the rim of each slice alone.
@@ -81,13 +106,20 @@ export function create(options: create.Options): Mark.Mark {
 export declare namespace create {
   type Options = Round.Rows &
     Omit<Circle.Circle, 'outer'> & {
-      /** Rounds the corners, such as `Look.corners(8)`. */
+      /**
+       * Rounds the corners, such as `Look.corners(8)`. Without it, they are
+       * sharp.
+       */
       readonly corners?: Circle.Corners | undefined
       /**
-       * Degrees between two slices. Without it, the gap has a width in pixels.
+       * Degrees between two slices. Without it, the gap has the width in pixels
+       * that the theme sets.
        */
       readonly gap?: number | undefined
-      /** Writes the parts, such as `Label.arc()`. */
+      /**
+       * Writes the parts, such as `Label.arc()`. Without it, a legend names
+       * them.
+       */
       readonly label?: Label | undefined
       /**
        * The rim, as a share of the radius, or a field with the share of each
@@ -95,9 +127,9 @@ export declare namespace create {
        * @default 1
        */
       readonly outer?: number | string | undefined
-      /** `true` puts the largest slice first. */
+      /** Whether the largest slice comes first. @default false */
       readonly sort?: boolean | undefined
-      /** A field that sets the angle in place of `value`. */
+      /** The field that sets the angles. @default `value` */
       readonly weight?: string | undefined
     }
 }

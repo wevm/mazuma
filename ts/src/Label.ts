@@ -60,7 +60,9 @@ export type Words = {
   readonly name: string
   /** The count of decimals that the labels of the mark share. */
   readonly places: number
+  /** The row of the data behind the value. */
   readonly row: Chart.Row
+  /** The chart on its way to a picture. */
   readonly scene: Scene.Scene
   /** The number, or `NaN` for a mark without one. */
   readonly value: number
@@ -89,6 +91,24 @@ export type Place = {
 /**
  * Writes the value past the end of each bar, or above each point. A label that
  * would cover another text stays out.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Format, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const label = Label.create({ format: Format.number('$,') })
+ * const marks = [Bar.create({ label, x: 'month', y: 'revenue' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The words, their format, and their place.
+ * @returns A label for `label` of a mark with two axes.
  */
 export function create(options: create.Options = {}): Label {
   return (scene, source, preset) => {
@@ -115,16 +135,37 @@ export declare namespace create {
     readonly format?: Format.Format | undefined
     /**
      * Another place or paint, such as
-     * `Label.place({ position: 'inside_top' })`.
+     * `Label.place({ position: 'inside_top' })`. Without it, the mark decides.
      */
     readonly place?: Place | undefined
-    /** Returns other words, such as `({ row }) => \`${row.orders} orders\``. */
+    /**
+     * Returns other words, such as `Label.template('{orders} orders')`. Without
+     * it, the words are the value.
+     */
     readonly text?: ((words: Words) => string) | undefined
   }
 }
 
 /**
  * Writes words in the slices of a pie. A slice without space for them has none.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { method: 'Card', revenue: 41200 },
+ *   { method: 'Bank', revenue: 18900 },
+ * ]
+ * const label = Label.arcInside()
+ * const marks = [Arc.create({ label, names: 'method', value: 'revenue' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'
+ * ```
+ *
+ * @param options - The words, and their place.
+ * @returns A label for `label` of `Arc.create`.
  */
 export function arcInside(options: arcInside.Options = {}): Arc.Label {
   const { dx = 0, dy = 0, isCentered, text } = options
@@ -151,12 +192,14 @@ export function arcInside(options: arcInside.Options = {}): Arc.Label {
 
 export declare namespace arcInside {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /**
-     * `true` puts the words in the middle of the whole circle, as for one value
-     * of a ring.
+     * Whether the words stand in the middle of the whole circle, as for one
+     * value of a ring.
+     * @default false
      */
     readonly isCentered?: boolean | undefined
     /** Returns the words. Without it, a slice has its percentage. */
@@ -167,6 +210,24 @@ export declare namespace arcInside {
 /**
  * Writes words around a pie. The smallest slices lose them first when the space
  * ends.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { method: 'Card', revenue: 41200 },
+ *   { method: 'Bank', revenue: 18900 },
+ * ]
+ * const label = Label.arc({ text: ({ category }) => category })
+ * const marks = [Arc.create({ label, names: 'method', value: 'revenue' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'
+ * ```
+ *
+ * @param options - The words, and their distance from the rim.
+ * @returns A label for `label` of `Arc.create`.
  */
 export function arc(options: arc.Options = {}): Arc.Label {
   return (scene, parts, mark) => {
@@ -218,12 +279,14 @@ export function arc(options: arc.Options = {}): Arc.Label {
 
 export declare namespace arc {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /**
-     * `true` keeps the words also around a small pie. A legend then has no
+     * Whether the words stay also around a small pie. A legend then has no
      * other names.
+     * @default false
      */
     readonly isFixed?: boolean | undefined
     /** The distance from the rim in pixels. @default 16 */
@@ -236,6 +299,24 @@ export declare namespace arc {
 /**
  * Writes words beside the nodes, from the largest one on. Words that cover
  * others stay out.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Flow, Format, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { source: 'Card', target: 'Settled', value: 420 },
+ *   { source: 'Card', target: 'Refunded', value: 35 },
+ * ]
+ * const format = Format.number('$,')
+ * const marks = [Flow.create({ format, label: Label.flow() })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" …'
+ * ```
+ *
+ * @param options - The words, and their distance from the nodes.
+ * @returns A label for `label` of `Flow.create`.
  */
 export function flow(options: flow.Options = {}): Flow.Label {
   const { dx = 0, dy = 0, offset = 6, text } = options
@@ -284,8 +365,9 @@ export function flow(options: flow.Options = {}): Flow.Label {
 
 export declare namespace flow {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /** The distance from the node in pixels. @default 6 */
     readonly offset?: number | undefined
@@ -295,8 +377,28 @@ export declare namespace flow {
 }
 
 /**
- * Places the words of a label, such as
- * `Label.place({ background: 0.7, position: 'inside_top' })`.
+ * Places the words of a label. The words then stay, also when they cover
+ * another text.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const label = Label.create({
+ *   place: Label.place({ position: 'inside_top' }),
+ * })
+ * const marks = [Bar.create({ label, x: 'month', y: 'revenue' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The place of the words, and how they look.
+ * @returns A place for `place` of `Label.create` and of `Label.note`.
  */
 export function place(options: place.Options = {}): Place {
   return {
@@ -341,6 +443,7 @@ export function place(options: place.Options = {}): Place {
 }
 
 export declare namespace place {
+  /** A side of a mark. */
   type Edge = 'bottom' | 'left' | 'right' | 'top'
   type Options = {
     /**
@@ -350,29 +453,56 @@ export declare namespace place {
     readonly anchor?: 'end' | 'middle' | 'start' | undefined
     /**
      * The opacity of a box behind the words, from 0 to 1. It has the color of
-     * the card.
+     * the card. Without it, the words have no box.
      */
     readonly background?: number | undefined
-    /** Moves the words to the right in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
-    /** Moves the words down in pixels. */
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
+    /** The color of the words. Without it, their background decides. */
     readonly fill?: Theme.Paint | undefined
-    /** The width in pixels at which the words continue on a new line. */
+    /**
+     * The width in pixels at which the words continue on a new line. Without
+     * it, they stay on one line.
+     */
     readonly maxWidth?: number | undefined
-    /** A side of the mark, or pixels from its top left corner. */
+    /**
+     * A side of the mark, or pixels from its top left corner. Without it, the
+     * mark decides.
+     */
     readonly position?:
       | Edge
       | `inside_${Edge | `${'bottom' | 'top'}_${'left' | 'right'}`}`
       | 'center'
       | readonly [x: number, y: number]
       | undefined
-    /** Degrees, clockwise. */
+    /** Turns the words by degrees, clockwise. @default 0 */
     readonly rotate?: number | undefined
   }
 }
 
-/** Writes the words on each stage, or at one of its sides. */
+/**
+ * Writes the words on each stage, or at one of its sides.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Funnel, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { people: 4210, stage: 'Visited' },
+ *   { people: 1830, stage: 'Signed up' },
+ * ]
+ * const label = Label.funnelInside()
+ * const marks = [Funnel.create({ label, names: 'stage', value: 'people' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="144" …'
+ * ```
+ *
+ * @param options - The words, and their side.
+ * @returns A label for `label` of `Funnel.create`.
+ */
 export function funnelInside(options: funnelInside.Options = {}): Funnel.Label {
   return (scene, _, mark) => ({
     wide: 0,
@@ -434,6 +564,24 @@ export declare namespace funnelInside {
 /**
  * Writes the stages in a column. A thin line leads from a narrow stage to its
  * words.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Funnel, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { people: 4210, stage: 'Visited' },
+ *   { people: 1830, stage: 'Signed up' },
+ * ]
+ * const label = Label.funnel()
+ * const marks = [Funnel.create({ label, names: 'stage', value: 'people' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="144" …'
+ * ```
+ *
+ * @param options - The words, and their place.
+ * @returns A label for `label` of `Funnel.create`.
  */
 export function funnel(options: funnel.Options = {}): Funnel.Label {
   const { dx = 0, dy = 0, text } = options
@@ -478,15 +626,36 @@ export function funnel(options: funnel.Options = {}): Funnel.Label {
 
 export declare namespace funnel {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /** Returns the words. Without it, the value stands above the name. */
     readonly text?: ((words: Words) => string) | undefined
   }
 }
 
-/** Writes the value of each bar. The words on a ring follow its direction. */
+/**
+ * Writes the value of each bar. The words on a ring follow its direction.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Label, PolarBar } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const label = Label.polar()
+ * const marks = [PolarBar.create({ label, x: 'month', y: 'revenue' })]
+ *
+ * Chart.toSvg({ axes: Axes.polar(), data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" …'
+ * ```
+ *
+ * @param options - The words, and their place.
+ * @returns A label for `label` of `PolarBar.create`.
+ */
 export function polar(options: polar.Options = {}): PolarBar.Label {
   return (scene, source) => {
     const { dx = 0, dy = 0, offset = 6, within } = options
@@ -532,21 +701,46 @@ export function polar(options: polar.Options = {}): PolarBar.Label {
 
 export declare namespace polar {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /** Writes the values. Without it, they have the format of their axis. */
     readonly format?: Format.Format | undefined
     /** The distance from the end of the bar in pixels. @default 6 */
     readonly offset?: number | undefined
-    /** Returns other words, such as `({ category }) => category`. */
+    /**
+     * Returns other words, such as `({ category }) => category`. Without it,
+     * the words are the value.
+     */
     readonly text?: ((words: Words) => string) | undefined
     /** The place inside a bar. Without it, the words stand past its end. */
     readonly within?: 'end' | 'middle' | 'start' | undefined
   }
 }
 
-/** Writes the name of a slice when one direction has the space for it. */
+/**
+ * Writes the name of a slice when one direction has the space for it.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Label, Sunburst } from '@wevm/sanguine'
+ *
+ * const files = {
+ *   children: [
+ *     { name: 'dom', value: 130 },
+ *     { name: 'events', value: 45 },
+ *   ],
+ * }
+ * const marks = [Sunburst.create({ data: files, label: Label.sunburst() })]
+ *
+ * Chart.toSvg({ data: [], marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'
+ * ```
+ *
+ * @param options - The words, and their place.
+ * @returns A label for `label` of `Sunburst.create`.
+ */
 export function sunburst(options: sunburst.Options = {}): Sunburst.Label {
   const { text } = options
   return (scene, part, slice, shade, { format }) => {
@@ -570,15 +764,37 @@ export function sunburst(options: sunburst.Options = {}): Sunburst.Label {
 
 export declare namespace sunburst {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /** Returns the words. Without it, a slice has its name. */
     readonly text?: ((words: Words) => string) | undefined
   }
 }
 
-/** Writes the name of a node in its corner, with the value below it. */
+/**
+ * Writes the name of a node in its corner, with the value below it.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Label, Treemap } from '@wevm/sanguine'
+ *
+ * const files = {
+ *   children: [
+ *     { name: 'dom', value: 130 },
+ *     { name: 'events', value: 45 },
+ *   ],
+ * }
+ * const marks = [Treemap.create({ data: files, label: Label.treemap() })]
+ *
+ * Chart.toSvg({ data: [], marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'
+ * ```
+ *
+ * @param options - The words, and their place.
+ * @returns A label for `label` of `Treemap.create`.
+ */
 export function treemap(options: treemap.Options = {}): Treemap.Label {
   const { dx = 0, dy = 0, text } = options
   return (scene, part, [left, top, width, height], mark) => {
@@ -615,8 +831,9 @@ export function treemap(options: treemap.Options = {}): Treemap.Label {
 
 export declare namespace treemap {
   type Options = {
-    /** Moves the words in pixels. */
+    /** Moves the words to the right in pixels. @default 0 */
     readonly dx?: number | undefined
+    /** Moves the words down in pixels. @default 0 */
     readonly dy?: number | undefined
     /** Returns the words. Without it, a node has its name and its value. */
     readonly text?: ((words: Words) => string) | undefined
@@ -625,7 +842,28 @@ export declare namespace treemap {
 
 /**
  * Writes words at the start of a level rule, or on top of an upright one.
- * Without words, it writes the value of the rule.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Label, Rule } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const marks = [
+ *   Bar.create({ x: 'month', y: 'revenue' }),
+ *   Rule.create({ label: Label.note('Goal'), y: 40000 }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param words - The words, or a function that returns them. Without it, the
+ *   label is the value of the rule.
+ * @param options - The format of the value, and the place of the words.
+ * @returns A label for `label` of `Rule.create`.
  */
 export function note(
   words?: string | ((words: Words) => string),
@@ -670,7 +908,10 @@ export declare namespace note {
   type Options = {
     /** Writes the value. Without it, the value has the format of its axis. */
     readonly format?: Format.Format | undefined
-    /** Another place or paint, such as `Label.place({ position: 'right' })`. */
+    /**
+     * Another place or paint, such as `Label.place({ position: 'right' })`.
+     * Without it, the words stand above the line.
+     */
     readonly place?: Place | undefined
   }
 }
@@ -679,6 +920,24 @@ export declare namespace note {
  * Fills a pattern such as `{name}: {value}` with the values of a label. A name
  * in braces is `category`, `name`, `percent`, `value`, or a column of the data.
  * A format can follow it, as in `{orders:$,.0f}`.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { method: 'Card', revenue: 41200 },
+ *   { method: 'Bank', revenue: 18900 },
+ * ]
+ * const label = Label.arc({ text: Label.template('{category}: {value:$,}') })
+ * const marks = [Arc.create({ label, names: 'method', value: 'revenue' })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'
+ * ```
+ *
+ * @param pattern - The words, with names in braces.
+ * @returns A function for `text` of a label.
  */
 export function template(pattern: string): (words: Words) => string {
   const share = Format.number(',.0%')

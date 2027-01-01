@@ -103,17 +103,27 @@ export type Disc = {
 
 /** The options of every round mark. */
 export type Options = {
-  /** Rows for this mark alone. */
+  /** Rows for this mark alone. @default the data of the chart */
   readonly data?: readonly Chart.Row[] | undefined
-  /** A field that gives each of its values a color, or one color. */
+  /**
+   * A field that gives each of its values a color, or one color. Without it,
+   * the mark takes the colors of the theme.
+   */
   readonly fill?: Theme.Paint | string | undefined
-  /** Writes the values, such as `Format.number('$,')`. */
+  /**
+   * Writes the values, such as `Format.number('$,')`. Without it, they have up
+   * to two decimals.
+   */
   readonly format?: Format.Format | undefined
   /**
    * The paint apart from the color, such as `Look.create({ opacity: 0.5 })`.
+   * Without it, the theme decides.
    */
   readonly look?: Look.Look | undefined
-  /** The word for the values, and for a series without a field. */
+  /**
+   * The word for the values, and for a series without a field. Without it, the
+   * mark has a word of its own.
+   */
   readonly name?: string | undefined
 }
 

@@ -16,16 +16,23 @@ import { measure } from './values.js'
 /** A field, a number, or a fixed name or date. */
 export type Channel = number | string | { readonly value: number | string }
 
+/** The places of the items of a mark. */
 export type Options = {
   /** Other axes than `x` and `y`, such as `{ y: 'y2' }`. */
   readonly axis?: Entries.Options['axis'] | undefined
-  /** Rows for this mark alone. */
+  /** Rows for this mark alone. @default the data of the chart */
   readonly data?: readonly Chart.Row[] | undefined
+  /** The place on the first axis. Without it, the item fills the whole axis. */
   readonly x?: Channel | undefined
+  /** The first end on the first axis. @default `x` */
   readonly x1?: Channel | undefined
+  /** The last end on the first axis. @default `x` */
   readonly x2?: Channel | undefined
+  /** The place on the other axis. Without it, the item fills the whole axis. */
   readonly y?: Channel | undefined
+  /** The first end on the other axis. @default `y` */
   readonly y1?: Channel | undefined
+  /** The last end on the other axis. @default `y` */
   readonly y2?: Channel | undefined
 }
 
@@ -33,10 +40,13 @@ export type Options = {
  * The same places, and a list of fields that places one item for each of them.
  */
 export type Lists = Omit<Options, 'x' | 'y'> & {
+  /** The place on the first axis, or a list of fields. */
   readonly x?: Channel | readonly string[] | undefined
+  /** The place on the other axis, or a list of fields. */
   readonly y?: Channel | readonly string[] | undefined
 }
 
+/** The two ends of an item on each axis. */
 export type Spot = {
   readonly row: Chart.Row
   readonly x: Scene.Pair

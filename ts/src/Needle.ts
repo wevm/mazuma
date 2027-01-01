@@ -5,7 +5,31 @@ import * as Circle from './internal/circle.js'
 import * as Numbers from './internal/numbers.js'
 import * as Round from './internal/round.js'
 
-/** Points from the center of a circle at a value. */
+/**
+ * Points from the center of a circle at a value. It takes the same `start` and
+ * `end` as its gauge.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Needle } from '@wevm/sanguine'
+ *
+ * const gauge = { end: 0, start: 180 }
+ * const data = [
+ *   { level: 'Low', share: 60 },
+ *   { level: 'High', share: 40 },
+ * ]
+ * const marks = [
+ *   Arc.create({ ...gauge, inner: 0.7, names: 'level', value: 'share' }),
+ *   Needle.create({ ...gauge, value: 42 }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="210" …'
+ * ```
+ *
+ * @param options - The value, its scale, and the circle.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const disc = Round.open(scene)
@@ -46,13 +70,20 @@ export function create(options: create.Options): Mark.Mark {
 }
 
 export declare namespace create {
-  type Options = Circle.Circle & {
+  type Options = Omit<Circle.Circle, 'outer'> & {
     /**
-     * The values at the two ends. Without it, the scale is the sum of the first
-     * pie.
+     * The values at the two ends. Without it, the scale goes from 0 to the sum
+     * of the first pie.
      */
     readonly domain?: readonly [low: number, high: number] | undefined
+    /** The color of the needle. Without it, it has the color of the text. */
     readonly fill?: Theme.Paint | undefined
+    /**
+     * The tip of the needle, as a share of the radius.
+     * @default 0.8
+     */
+    readonly outer?: number | undefined
+    /** The number that the needle shows. It stops at the ends of the scale. */
     readonly value: number
   }
 }

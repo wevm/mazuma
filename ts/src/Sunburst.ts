@@ -20,7 +20,34 @@ export type Label = (
 /** A node with its slice. A level of 1 is the first ring. */
 type Piece = readonly [node: Tree.Node, slice: Circle.Slice, level: number]
 
-/** Draws one ring for each level. A node lies in the angle of its parent. */
+/**
+ * Draws one ring for each level. A node lies in the angle of its parent.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Label, Sunburst } from '@wevm/sanguine'
+ *
+ * const files = {
+ *   children: [
+ *     {
+ *       children: [
+ *         { name: 'dom', value: 130 },
+ *         { name: 'events', value: 45 },
+ *       ],
+ *       name: 'client',
+ *     },
+ *     { name: 'server', value: 90 },
+ *   ],
+ * }
+ * const marks = [Sunburst.create({ data: files, label: Label.sunburst() })]
+ *
+ * Chart.toSvg({ data: [], marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'
+ * ```
+ *
+ * @param options - The nested data, and the form of the rings.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const nodes = Tree.read(scene, options, 'Sunburst chart', true)
@@ -65,8 +92,13 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Tree.Options &
-    Circle.Circle & {
-      /** Writes the nodes, such as `Label.sunburst()`. */
+    Omit<Circle.Circle, 'inner'> & {
+      /** The hole, as a share of the radius. @default 0.25 */
+      readonly inner?: number | undefined
+      /**
+       * Writes the nodes, such as `Label.sunburst()`. Without it, they have no
+       * name.
+       */
       readonly label?: Label | undefined
     }
 }

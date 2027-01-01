@@ -12,13 +12,19 @@ import * as Track from './internal/track.js'
 
 /** One rule with its place in pixels. */
 export type Line = {
+  /** Whether the rule goes from left to right. */
   readonly isLevel: boolean
+  /** The row of the data behind the rule. */
   readonly row: Chart.Row
-  /** The number that the rule marks. */
+  /** The number that the rule marks. A rule at a name has none. */
   readonly value: number | undefined
+  /** The left end of a level rule. */
   readonly x1: number
+  /** The right end of a level rule. */
   readonly x2: number
+  /** The end of an upright rule at its first value. */
   readonly y1: number
+  /** The end of an upright rule at its last value. */
   readonly y2: number
 }
 
@@ -26,6 +32,26 @@ export type Line = {
  * Draws a line at `x` or at `y`, or a segment between `y1` and `y2` at each
  * `x`. A mark that names a category belongs after the marks with the data,
  * because they decide the order of the names.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Label, Rule } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const marks = [
+ *   Bar.create({ x: 'month', y: 'revenue' }),
+ *   Rule.create({ label: Label.note('Goal'), y: 40000 }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The places of the lines, and how they look.
+ * @returns A mark for `marks` of a chart.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -47,8 +73,10 @@ export declare namespace create {
     readonly align?: 'end' | 'middle' | 'start' | undefined
     /**
      * The length of a short line across each end in pixels, as in an error bar.
+     * @default 0
      */
     readonly cap?: number | undefined
+    /** The color of the line. Without it, the theme sets it. */
     readonly fill?: Theme.Paint | undefined
     /**
      * Whether `y` holds the number of the rule. Without it, the channels
@@ -59,8 +87,14 @@ export declare namespace create {
     readonly label?:
       | ((scene: Scene.Scene, line: Line, values: Axis.Track) => void)
       | undefined
+    /**
+     * The paint apart from the color, such as `Look.create({ dash: false })`.
+     * Without it, the theme decides.
+     */
     readonly look?: Look.Look | undefined
+    /** The place on the axis `x`. Without it, the line is level. */
     readonly x?: Spots.Channel | undefined
+    /** The place on the axis `y`. Without it, the line is upright. */
     readonly y?: Spots.Channel | undefined
   }
 }

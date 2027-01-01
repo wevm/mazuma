@@ -10,12 +10,15 @@ import { funnelSpace } from './internal/sizes.js'
 /** A stage in pixels. It is symmetric about its middle. */
 export type Stage = {
   readonly height: number
+  /** The name and the value of the stage. */
   readonly item: Round.Item
   /** The width at the bottom. */
   readonly lower: number
+  /** The distance of its middle from the left edge of the chart. */
   readonly middle: number
   /** The width at the top. */
   readonly upper: number
+  /** The top edge. */
   readonly y: number
 }
 
@@ -29,12 +32,32 @@ export type Label = (
 ) => {
   /** The width of the column beside the stages, or 0. */
   readonly wide: number
-  /** `room` is the width that the column has. */
+  /** Writes the words of a stage. `room` is the width that the column has. */
   readonly write: (stage: Stage, room: number) => void
 }
 
 /**
  * Draws one stage for each row. The share of a stage counts from the first one.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Funnel, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { people: 4210, stage: 'Visited' },
+ *   { people: 1830, stage: 'Signed up' },
+ *   { people: 640, stage: 'Paid' },
+ * ]
+ * const marks = [
+ *   Funnel.create({ label: Label.funnel(), names: 'stage', value: 'people' }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="196" …'
+ * ```
+ *
+ * @param options - The fields of the stages, and their form.
+ * @returns A mark for `marks` of a chart.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -95,13 +118,16 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Round.Rows & {
-    /** Pixels between two stages. */
+    /** Pixels between two stages. Without it, the theme sets them. */
     readonly gap?: number | undefined
-    /** Whether the last stage ends in a point. */
+    /** Whether the last stage ends in a point. @default false */
     readonly isPointed?: boolean | undefined
-    /** Whether the first stage lies at the bottom. */
+    /** Whether the first stage lies at the bottom. @default false */
     readonly isRising?: boolean | undefined
-    /** Writes the stages, such as `Label.funnel()`. */
+    /**
+     * Writes the stages, such as `Label.funnel()`. Without it, they have no
+     * name.
+     */
     readonly label?: Label | undefined
     /** The share of the plot that the widest stage fills. @default 1 */
     readonly width?: number | undefined

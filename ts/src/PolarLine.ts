@@ -5,7 +5,28 @@ import type * as Lines from './internal/lines.js'
 import { markerOf } from './internal/marker.js'
 import { loops } from './internal/polarLines.js'
 
-/** Draws one line for each series of a chart with `axes: Axes.polar()`. */
+/**
+ * Draws one line for each series of a chart with `axes: Axes.polar()`, as in a
+ * radar.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, PolarLine } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { last: 71, score: 82, skill: 'Speed' },
+ *   { last: 69, score: 64, skill: 'Size' },
+ *   { last: 80, score: 91, skill: 'Access' },
+ * ]
+ * const marks = [PolarLine.create({ x: 'skill', y: ['score', 'last'] })]
+ *
+ * Chart.toSvg({ axes: Axes.polar(), data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" …'
+ * ```
+ *
+ * @param options - The fields of the two axes, and how the line looks.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const known = scene.series.length

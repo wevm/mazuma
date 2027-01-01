@@ -9,29 +9,36 @@ import type { Point } from './path.js'
 /** The part of a circle that a mark fills. */
 export type Circle = {
   /**
-   * Two shares of the plot, such as `[0.5, 1]`. Without it, the part fills the
-   * plot.
+   * The center as two shares of the plot, such as `[0.5, 1]`. Without it, the
+   * part fills the plot.
    */
   readonly center?: readonly [x: number, y: number] | undefined
   /**
-   * Degrees against the clock from the right.
-   * @default a whole circle after `start`
+   * The last angle, in degrees against the clock from the right.
+   * @default `start - 360`
    */
   readonly end?: number | undefined
   /** The hole, as a share of the radius. @default 0 */
   readonly inner?: number | undefined
   /** The rim, as a share of the radius. @default 1 */
   readonly outer?: number | undefined
-  /** @default 90 */
+  /**
+   * The first angle, in degrees against the clock from the right.
+   * @default 90
+   */
   readonly start?: number | undefined
 }
 
-/** A part of a ring in pixels. */
+/** A part of a ring in pixels. Its angles are degrees. */
 export type Slice = {
   readonly center: Point
+  /** The last angle. */
   readonly end: number
+  /** The distance of its inner edge from the center. */
   readonly inner: number
+  /** The distance of its outer edge from the center. */
   readonly outer: number
+  /** The first angle. */
   readonly start: number
   /**
    * Writes the outline of a slice with the same gap and the same corners. A
@@ -44,7 +51,7 @@ export type Slice = {
 export const full = 359.99
 
 /** Returns the two ends of a circle. */
-export function endsOf(circle: Circle): readonly [number, number] {
+export function endsOf(circle: Circle): readonly [start: number, end: number] {
   const { start = 90, end = start - 360 } = circle
   return [start, end]
 }

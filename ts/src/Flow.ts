@@ -9,11 +9,16 @@ import type { Point } from './internal/path.js'
 import * as Round from './internal/round.js'
 
 /** A node with its box, for the words beside it. */
-export type Box = { readonly box: Scene.Rect; readonly item: Round.Item }
+export type Box = {
+  /** The place of the node in pixels. */
+  readonly box: Scene.Rect
+  /** The name and the amount of the node. */
+  readonly item: Round.Item
+}
 
 /**
- * Writes the words beside the nodes. `room` is the space between two columns,
- * or 0 for one.
+ * Writes the words beside the nodes. `edge` is the left edge of the last
+ * column. `room` is the space between two columns, or 0 for one.
  */
 export type Label = (
   scene: Scene.Scene,
@@ -52,7 +57,28 @@ type Link = {
   width: number
 }
 
-/** Draws one link for each row, and the nodes above the links. */
+/**
+ * Draws one link for each row, and the nodes above the links. The width of a
+ * link is its amount. The links name the nodes.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Flow, Label } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { source: 'Card', target: 'Settled', value: 420 },
+ *   { source: 'Bank', target: 'Settled', value: 180 },
+ *   { source: 'Card', target: 'Refunded', value: 35 },
+ * ]
+ * const marks = [Flow.create({ label: Label.flow() })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" …'
+ * ```
+ *
+ * @param options - The fields of the links, and the form of the nodes.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const disc = Round.open(scene)
@@ -93,16 +119,22 @@ export declare namespace create {
   type Options = Round.Options & {
     /** How far a link stays level, from 0 to 1. @default 0.5 */
     readonly curve?: number | undefined
-    /** `false` keeps each node beside the one before it. @default true */
+    /**
+     * Whether the nodes without a next one stand in the last column.
+     * @default true
+     */
     readonly isJustified?: boolean | undefined
-    /** Writes the nodes, such as `Label.flow()`. */
+    /**
+     * Writes the nodes, such as `Label.flow()`. Without it, they have no name.
+     */
     readonly label?: Label | undefined
     /** The height between two nodes in pixels. @default 16 */
     readonly nodeGap?: number | undefined
     /** The width of a node in pixels. @default 10 */
     readonly nodeWidth?: number | undefined
     /**
-     * The names of the nodes. A link can then hold their places in the list.
+     * The names of the nodes in their order. A link can then hold their places
+     * in the list. Without it, the links name them.
      */
     readonly nodes?: readonly string[] | undefined
     /** The field with the start of a link. @default 'source' */
@@ -417,7 +449,24 @@ function stackLinks(nodes: readonly Node[], unit: number): void {
   }
 }
 
-/** The links of a flow lead back to a node before them. */
+/**
+ * The links of a flow lead back to a node before them.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Flow } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { source: 'Paid', target: 'Refunded', value: 12 },
+ *   { source: 'Refunded', target: 'Paid', value: 3 },
+ * ]
+ *
+ * Chart.toSvg({ data, marks: [Flow.create({})] })
+ * // @error: Flow.CycleError: the flow goes in a circle through 'Refunded'
+ * ```
+ *
+ * @param options - The node that the error names.
+ */
 export class CycleError extends Error {
   override readonly name = 'Flow.CycleError'
   /** The name of a node in the circle. */
@@ -430,5 +479,8 @@ export class CycleError extends Error {
 }
 
 export declare namespace CycleError {
-  type Options = { readonly node: string }
+  type Options = {
+    /** The name of a node in the circle. */
+    readonly node: string
+  }
 }

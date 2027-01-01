@@ -6,7 +6,27 @@ import { markerOf } from './internal/marker.js'
 import { holds } from './internal/scene.js'
 import { upright } from './internal/upright.js'
 
-/** Draws one line for each series. A missing value breaks it. */
+/**
+ * Draws one line for each series. A missing value breaks it.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', signups: 118, visits: 1204 },
+ *   { month: 'Feb', signups: 162, visits: 1377 },
+ *   { month: 'Mar', signups: 149, visits: 1291 },
+ * ]
+ * const marks = [Line.create({ x: 'month', y: ['visits', 'signups'] })]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The fields of the two axes, and how the line looks.
+ * @returns A mark for `marks` of a chart.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const { curve = Curve.monotone } = options

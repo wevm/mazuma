@@ -15,6 +15,27 @@ import * as Track from './internal/track.js'
  * Draws a cell for each row. `x` and `y` name its place, and `x1` with `x2` are
  * its two ends. Without a place on one axis, the cell reaches from edge to
  * edge.
+ *
+ * @example
+ * ```ts
+ * import { Cell, Chart, Scale } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { calls: 12, day: 'Mon', hour: '9 AM' },
+ *   { calls: 31, day: 'Mon', hour: '10 AM' },
+ *   { calls: 18, day: 'Tue', hour: '9 AM' },
+ *   { calls: 42, day: 'Tue', hour: '10 AM' },
+ * ]
+ * const marks = [
+ *   Cell.create({ fill: Scale.color('calls'), x: 'hour', y: 'day' }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The fields of the places, and how the cells look.
+ * @returns A mark for `marks` of a chart.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {

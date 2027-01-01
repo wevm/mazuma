@@ -15,10 +15,12 @@ import { runLate } from './scene.js'
 import * as Spots from './spots.js'
 import * as Track from './track.js'
 
+/** The options of cells and of dots. */
 export type Options = Spots.Lists & {
   /**
    * A field that makes one series of each of its values, or a color.
-   * `Scale.color('calls')` colors each item by its number.
+   * `Scale.color('calls')` colors each item by its number. Without it, each
+   * field has a color of the theme.
    */
   readonly fill?: Scale.Color | Theme.Paint | string | undefined
   /**
@@ -26,10 +28,14 @@ export type Options = Spots.Lists & {
    * decides.
    */
   readonly isUpright?: boolean | undefined
-  /** Writes words at each item, such as `Label.create()`. */
+  /**
+   * Writes words at each item, such as `Label.create()`. Without it, an item
+   * has none.
+   */
   readonly label?: Label.Label | undefined
   /**
    * The paint apart from the color, such as `Look.create({ opacity: 0.5 })`.
+   * Without it, the theme decides.
    */
   readonly look?: Look.Look | undefined
   /**

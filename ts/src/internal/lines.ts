@@ -19,19 +19,29 @@ import type { Point } from './path.js'
 import { holds } from './scene.js'
 import * as Track from './track.js'
 
+/** The options of lines and of areas. */
 export type Options = Entries.Options & {
-  /** Joins the points on both sides of a missing value. */
+  /**
+   * Whether a line joins the points on both sides of a missing value.
+   * @default false
+   */
   readonly connect?: boolean | undefined
   /** The way from point to point. @default Curve.monotone */
   readonly curve?: Curve.Curve | undefined
-  /** Writes the values beside the points, such as `Label.create()`. */
+  /**
+   * Writes the values beside the points, such as `Label.create()`. Without it,
+   * the points have no words.
+   */
   readonly label?: Label.Label | undefined
   /**
    * `true` marks each point, and `false` none. Without it, the last point of a
    * line has a mark.
    */
   readonly points?: boolean | undefined
-  /** How the parts of one position add up, such as `Stack.together`. */
+  /**
+   * How the parts of one position add up, such as `Stack.together`. Without it,
+   * only the series of `fill` of an area add up.
+   */
   readonly stack?: Stack.Stack | undefined
 }
 
@@ -75,7 +85,7 @@ export function read(
   values.ends ??= ends
   base.inset ??= inset
   source.runsOf = () => groupsOf(all, connect)
-  // A later step can put another function in its place, but it never removes it.
+  // A later step can replace the function, but it never removes it.
   return [source, () => source.runsOf!()]
 }
 

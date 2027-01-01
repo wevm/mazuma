@@ -8,8 +8,27 @@ import * as Numbers from './internal/numbers.js'
 import * as Spots from './internal/spots.js'
 
 /**
- * Writes words at `x` and `y`, such as
- * `Words.create({ position: 'top', x: 'month', y: 'sales' })`.
+ * Writes words at `x` and `y`: a field, fixed words, or the number there.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Words } from '@wevm/sanguine'
+ *
+ * const data = [
+ *   { month: 'Jan', revenue: 41200 },
+ *   { month: 'Feb', revenue: 38900 },
+ * ]
+ * const marks = [
+ *   Bar.create({ x: 'month', y: 'revenue' }),
+ *   Words.create({ at: 'max', position: 'top', x: 'month', y: 'revenue' }),
+ * ]
+ *
+ * Chart.toSvg({ data, marks })
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param options - The fields of the places, the words, and how they look.
+ * @returns A mark for `marks` of a chart.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -58,8 +77,15 @@ export declare namespace create {
     Label.place.Options & {
       /** Writes one item alone. Without it, each item has its words. */
       readonly at?: 'first' | 'last' | 'max' | 'min' | undefined
+      /**
+       * Writes the numbers, such as `Format.number('$,')`. Without it, they
+       * have the format of their axis.
+       */
       readonly format?: Format.Format | undefined
-      /** Whether `y` holds the numbers. @default true, without `Axes.level` */
+      /**
+       * Whether `y` holds the numbers. Without it, the direction of the chart
+       * decides.
+       */
       readonly isUpright?: boolean | undefined
       /**
        * A field, a number, fixed words such as `{ value: 'Launch' }`, or a
