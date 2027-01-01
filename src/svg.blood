@@ -103,7 +103,7 @@ priv fn add(mut paints: Vec<sanguine.theme.Paint>, fill: sanguine.theme.Fill) {
 /// Adds a paint when no other one has its dark color. The rule of a class names no light color.
 priv fn add_dark(mut paints: Vec<sanguine.theme.Paint>, paint: sanguine.theme.Paint) {
     for known in paints {
-        if known.dark == paint.dark && known.dark_opacity == paint.dark_opacity { return }
+        if known.dark == paint.dark && permille(known) == permille(paint) { return }
     }
     paints.push(paint)
 }
@@ -541,7 +541,13 @@ priv fn push_name(mut out: std.bytes.Bytes, property: str, paint: sanguine.theme
     put(mut out, "-")
     out.push_hex(paint.dark.to_u64(), 6, .Upper)
     out.push_byte('-')
-    out.push_u64((paint.dark_opacity * 1000.0).round().to_u64())
+    out.push_u64(permille(paint))
+}
+
+/// Returns the opacity of a dark color in thousandths. Two paints with one number share a class.
+priv fn permille(paint: sanguine.theme.Paint) -> u64 {
+    assert paint.dark_opacity >= 0.0
+    (paint.dark_opacity * 1000.0).round().to_u64()
 }
 
 /// Writes text from the author. XML forbids most control characters, so a space replaces them.

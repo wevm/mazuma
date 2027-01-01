@@ -515,6 +515,15 @@ test "two colors with the same dark form share one rule" {
     assert std.text.split(bars.out, ".sg-fill-FFFFFF-1000 {").len() == 2
 }
 
+test "two opacities that round to one number share one rule" {
+    let data = r#""data":[{"k":"a","v":5},{"k":"b","v":7}]"#
+    let line = r#"{"type":"line","x":"k","y":"v","opacity":0}"#
+    let faint = r#"{"type":"line","x":"k","y":"v","opacity":1.5e-7}"#
+    let lines = serve(["draw"], "{${data},\"marks\":[${line},${faint}]}")?
+    assert lines.exit == 0
+    assert std.text.split(lines.out, ".sg-fill-0091FF-0 {").len() == 2
+}
+
 test "a number without space on a level axis does not hide the next one" {
     let options = r#""width":100,"axes":{"x":{"format":",.0f"}}"#
     let data = r#""data":[{"k":"","v":-3460470000000}]"#
