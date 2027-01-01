@@ -376,13 +376,13 @@ priv fn place_key(
         }
     }
     if reach <= 0.0 { return }
-    let number = theme.type_of(.Summary)
+    let limit = reach * 1.7
+    let number = narrow(theme.type_of(.Summary), key.0, limit)
     let caption = theme.type_of(.Caption)
     // A half ring has its flat side at the center, so the words stand on it.
     let box = bounds(circle)
     let height = number.line + caption.line
     let y = area.y - (box.2 + box.3) / 2.0 * height - height / 2.0
-    let limit = reach * 1.7
     let lines = [
         (mazuma.scene.Part.Summary, key.0.clone(), number),
         (mazuma.scene.Part.Caption, key.1.clone(), caption),
@@ -393,8 +393,23 @@ priv fn place_key(
         let base = y + style.line / 2.0 + style.size * 0.35
         y += style.line
         if text.is_empty() { continue }
-        scene.base.texts.push(.{ part: line.0, anchor: .Middle, x: area.x, y: base, text })
+        scene.base.texts.push(.{
+            part: line.0, anchor: .Middle, x: area.x, y: base, text, size: .Some(style.size),
+        })
     }
+}
+
+/// The smallest size of a key number in pixels.
+priv const KEY_MIN: f64 = 11.0
+
+/// Returns a style in which a key number fits, in whole pixels. A number that loses its last digits
+/// would say something else.
+priv fn narrow(style: mazuma.theme.Type, number: str, limit_px: f64) -> mazuma.theme.Type {
+    assert limit_px > 0.0
+    let width = mazuma.text.width(style.words(number), style.face())
+    if width <= limit_px { return style }
+    let size = (style.size * limit_px / width).floor()
+    style.resize(std.f64.max(size, std.f64.min(style.size, KEY_MIN)))
 }
 
 /// Places fixed words in the middle of a circle.

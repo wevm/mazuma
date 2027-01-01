@@ -524,6 +524,18 @@ test "two opacities that round to one number share one rule" {
     assert std.text.split(lines.out, ".mz-fill-0091FF-0 {").len() == 2
 }
 
+test "a key number in a narrow ring becomes smaller before it loses digits" {
+    let data = r#""data":[{"k":"a","v":1512345},{"k":"b","v":318900}]"#
+    let ring = r#"{"type":"arc","inner":0.62,"names":"k","value":"v","label":false}"#
+    let options = "\"summary\":\"total\",${data},\"marks\":[${ring}]"
+    let narrow = serve(["draw"], "{\"width\":200,${options}}")?
+    assert narrow.out.contains(">1,831,245</text>")
+    // Text smaller than 11 pixels is hard to read, so a smaller ring cuts the number.
+    let least = serve(["draw"], "{\"width\":90,${options}}")?
+    assert least.out.contains("font-size=\"11\" font-weight=\"700\"")
+    assert !least.out.contains(">1,831,245</text>")
+}
+
 test "a number without space on a level axis does not hide the next one" {
     let options = r#""width":100,"axes":{"x":{"format":",.0f"}}"#
     let data = r#""data":[{"k":"","v":-3460470000000}]"#

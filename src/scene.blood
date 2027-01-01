@@ -120,6 +120,8 @@ pub struct Text {
     pub box_opacity: f64 = 1.0
     /// The value that a label writes. The texts of an axis have none.
     pub owner: Option<Owner> = .None
+    /// The size in pixels of a text that became smaller to fit its place.
+    pub size: Option<f64> = .None
 }
 
 /// The way that the legend shows a series.

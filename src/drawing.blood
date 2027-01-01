@@ -582,7 +582,7 @@ priv fn Theme.draw_text(
     if text.fill is .Some(fill) {
         paint = fill_color(theme, fill, 0, .None)
     }
-    drawing.shapes.push(.Text { text: text.clone(), style: theme.type_of(text.part), paint, halo })
+    drawing.shapes.push(.Text { text: text.clone(), style: theme.style_of(text), paint, halo })
 }
 
 /// Returns whether one color fills the bodies of a series. Text on a texture needs a halo.

@@ -282,7 +282,7 @@ An arc mark draws a pie, a ring, or a gauge. Each row becomes a slice.
 | Key | Value | Default |
 |---|---|---|
 | `value` | The field with the numbers. A chart holds 256 slices or fewer | Required |
-| `inner` | The hole, as a share of the radius. From 0.5, the key number stands in it | 0 |
+| `inner` | The hole, as a share of the radius. From 0.5, the key number stands in it. A number that is wider becomes smaller, down to 11 pixels | 0 |
 | `outer` | The rim as a share of the radius, or a field with the share of each slice | 1 |
 | `start`, `end` | Degrees against the clock from the right | 90 to -270 |
 | `center` | Two shares of the plot, such as `[0.5, 1]` | The middle |

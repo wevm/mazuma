@@ -386,7 +386,7 @@ priv fn anchor_of(align: mazuma.chart.Align) -> mazuma.scene.Anchor {
 priv struct Extent { left: f64, right: f64, top: f64, low: f64 }
 
 priv fn extent_of(text: mazuma.scene.Text, theme: mazuma.theme.Theme) -> Extent {
-    let style = theme.type_of(text.part)
+    let style = theme.style_of(text)
     let width = mazuma.text.width(text.text, style.face())
     let left = match text.anchor {
         .Start => text.x,

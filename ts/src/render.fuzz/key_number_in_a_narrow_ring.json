@@ -1,0 +1,1 @@
+{"width": 200, "title": "Fees", "summary": "total", "data": [{"m": "Card", "v": 1512345.5}, {"m": "Bank", "v": 318900}], "marks": [{"type": "arc", "inner": 0.62, "names": "m", "value": "v", "label": false, "format": "$,.2f"}]}

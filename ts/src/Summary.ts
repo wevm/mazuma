@@ -22,6 +22,9 @@ export type Summary = (
   scene: Scene.Scene,
 ) => ((push: Push) => string) | undefined
 
+/** The smallest size of a key number in pixels. */
+const least = 11
+
 /**
  * Places the key number in the hole of the first pie. A pie with a hole below
  * half of its radius keeps the number above the plot.
@@ -61,14 +64,17 @@ export function centered(summary: Summary): Summary {
       } = first
       const { caption } = sizesOf(scene)
       const lines: Parameters<Push>[] = []
-      const words = show((...line) => lines.push(line))
+      const limit = inner * 1.7
+      const words = show((text, type, fill) =>
+        lines.push([text, narrow(type, limit, text), fill]),
+      )
       lines.push([caption[4]?.(words) ?? words, caption, scene.theme.quiet])
       const high = lines.reduce((sum, [, [, line]]) => sum + line, 0)
       // A half ring has its flat side at the center, so the words stand on it.
       let top = y - Circle.riseOf(circle) * high - high / 2
       for (const [i, [text = '', type, fill]] of lines.entries()) {
         const [size, line] = type
-        const short = Text.fit(text, type, inner * 1.7)
+        const short = Text.fit(text, type, limit)
         const base = top + line / 2 + size * 0.35
         if (short)
           Text.write(scene, short, x, base, type, {
@@ -201,4 +207,19 @@ function show(
       return caption ?? base.scale.name(base, endOf(scene))
     }
   }
+}
+
+/**
+ * Returns a type in which a key number fits, in whole pixels. A number that
+ * loses its last digits would say something else.
+ */
+function narrow(type: Theme.Type, limit: number, text = ''): Theme.Type {
+  const [size, line, ...rest] = type
+  const width = Text.width(text, type)
+  if (width <= limit) return type
+  const own = Math.max(
+    Math.floor((size * limit) / width),
+    Math.min(size, least),
+  )
+  return [own, (line * own) / size, ...rest]
 }

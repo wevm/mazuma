@@ -240,6 +240,19 @@ pub fn Type.words(style: Type, words: str) -> str {
 }
 
 /// Returns the size and weight of a kind of text.
+/// Returns the style of a text of a scene.
+pub fn Theme.style_of(theme: Theme, text: mazuma.scene.Text) -> Type {
+    let style = theme.type_of(text.part)
+    if text.size is .Some(size) { style = style.resize(size) }
+    style
+}
+
+/// Returns a style with another size. Its line keeps the same share of the size.
+pub fn Type.resize(style: Type, size: f64) -> Type {
+    assert size > 0.0
+    Type { size, line: style.line * size / style.size, ..style }
+}
+
 pub fn Theme.type_of(theme: Theme, part: mazuma.scene.Part) -> Type {
     let style = match part {
         .Title => theme.text.title,
