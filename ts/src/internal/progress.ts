@@ -21,6 +21,8 @@ export type Progress = {
   readonly place: (way: Way, seconds: number) => readonly number[]
   /** The rate of the spring in radians for each second. */
   readonly rate: number
+  /** Returns the share of the whole way. A curve that overshoots passes 1. */
+  readonly shareAt: (seconds: number) => number
 }
 
 /**
@@ -40,21 +42,30 @@ export function create(
 ): Progress {
   const rate = (2 * Math.PI) / seconds
   const end = curve ? seconds : rest / rate
+  const shareAt = (time: number) => {
+    if (time >= end) return 1
+    const angle = rate * time
+    return curve ? curve(time / seconds) : 1 - (1 + angle) * Math.exp(-angle)
+  }
   return {
     end,
     place({ aim, from, to }, time) {
       if (time >= end) return to
       const angle = rate * time
-      const share = curve
-        ? curve(time / seconds)
-        : 1 - (1 + angle) * Math.exp(-angle)
-      return from.map((value, i) => {
-        const start = value + ((aim[i]! - value) * angle) / (1 + angle)
-        return start + (to[i]! - start) * share
-      })
+      return mix(mix(from, aim, angle / (1 + angle)), to, shareAt(time))
     },
     rate,
+    shareAt,
   }
+}
+
+/** Returns the numbers between two lists. `share` counts from 0 to 1. */
+export function mix(
+  from: readonly number[],
+  to: readonly number[],
+  share: number,
+): readonly number[] {
+  return from.map((value, i) => value + ((to[i] ?? value) - value) * share)
 }
 
 /**
@@ -66,11 +77,10 @@ export function aimOf(
   progress: Progress,
   seconds: number,
 ): readonly number[] {
-  const { place, rate } = progress
-  const past = place(way, Math.max(seconds - 0.001, 0))
-  return way.now.map((value, i) => {
-    const ends = [way.from[i]!, way.aim[i]!, way.to[i]!]
-    const aim = value + ((value - past[i]!) * 1000) / rate
-    return Math.min(Math.max(aim, Math.min(...ends)), Math.max(...ends))
+  const { aim, from, now, to } = way
+  const past = progress.place(way, Math.max(seconds - 0.001, 0))
+  return mix(past, now, 1 + 1000 / progress.rate).map((value, i) => {
+    const ends = [from, aim, to].map((list) => list[i] ?? value)
+    return Math.min(Math.max(value, Math.min(...ends)), Math.max(...ends))
   })
 }

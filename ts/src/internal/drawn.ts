@@ -79,8 +79,8 @@ export function each(
           shape[0] === 'defs' || ((own[0] || scene.disc) && !values)
         if (i < start || isExtra) continue
         // A clipped path lies in a document of its own.
-        const inner =
-          shape[0] === 'svg' ? (shape[2] as readonly Scene.Shape[])[0]! : shape
+        const [inner = shape] =
+          shape[0] === 'svg' ? (shape[2] as readonly Scene.Shape[]) : []
         const next = change(describe(scene, inner, values, rows), inner, i)
         if (!next) continue
         const [tag, base] = inner
@@ -94,15 +94,16 @@ export function each(
         }
         const [name, attributes, content] =
           inner === shape ? next : [...shape.slice(0, 2), [next]]
-        shapes[i] = [
+        const outer = [
           name,
           attributes,
           content,
           undefined,
           shape[4],
         ] as Scene.Shape
+        shapes[i] = outer
         if (isOwn)
-          Object.assign(inner === shape ? shapes[i]! : next, {
+          Object.assign(inner === shape ? outer : next, {
             own: { base: inner, draw },
           })
       }

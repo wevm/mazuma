@@ -2,7 +2,7 @@
 import type * as Mark from '../Mark.js'
 import type * as Scene from '../Scene.js'
 import type * as Drawn from './drawn.js'
-import { put, wordsOf } from './identity.js'
+import { put, shadeOf, wordsOf } from './identity.js'
 import type { Form } from './identity.js'
 import * as Numbers from './numbers.js'
 import type { Start, Way } from './ways.js'
@@ -13,11 +13,57 @@ const shapesMax = 8
 /** A shape that remembers which mark drew it. */
 export type Own = Scene.Shape & { mover?: number | undefined }
 
+/**
+ * Moves the shapes of a mark with its function. A shape without a result at the
+ * start keeps the motion of the chart. `mover` is the number of the mark.
+ */
+export function replace<shape extends Mark.Moved>(
+  scene: Scene.Scene,
+  start: Start,
+  mover: number,
+  move: (moment: Mark.Moment<shape>) => shape | readonly shape[] | undefined,
+): void {
+  const { forms, gone, old, ways } = start
+  const {
+    disc: { center } = {},
+    plot: [x, y, width, height],
+  } = scene
+  const all = [...forms, ...gone].filter(
+    ({ shape }) => (shape as Own).mover === mover,
+  )
+  for (const [index, form] of all.entries()) {
+    const isGone = gone.includes(form)
+    const before = isGone ? form : old?.get(form)
+    const moment = {
+      center: center && ([center[0], center[1]] as const),
+      count: all.length,
+      from: before && (describe(before, before.now) as shape),
+      index,
+      isEntry: !old,
+      plot: { height, width, x, y },
+      to: isGone ? undefined : (describe(form, form.to) as shape),
+    }
+    if (!move({ ...moment, progress: 0 })) continue
+
+    // Without the function, a line can have more points on its way than at its
+    // goal.
+    if (form.kind === 'line' && !isGone)
+      form.text = form.element?.getAttribute('d') ?? form.text
+    const show = (progress: number) =>
+      [move({ ...moment, progress })].flat() as readonly Mark.Moved[]
+    // The way keeps its object, because the points of a line ride on it.
+    const way = ways.find((way) => way.form === form)
+    const own = drive(form, before, show, start)
+    if (way) Object.assign(way, own)
+    else ways.push(own)
+  }
+}
+
 /** Returns the way of a shape that follows a function. */
-export function drive(
+function drive(
   form: Form,
   before: Form | undefined,
-  show: (progress: number) => Mark.Moved[],
+  show: (progress: number) => readonly Mark.Moved[],
   start: Start,
 ): Way {
   const { element: picture, gone, spring } = start
@@ -26,17 +72,15 @@ export function drive(
    * The opacity of the old shape. A function does not know that another motion
    * faded it.
    */
-  const faded = before?.now.at(-1) ?? 1
+  const faded = before ? shadeOf(before.now) : 1
   let first: number | undefined
-  const [from, aim, to] = [[...form.to.slice(0, -1), 0], form.to, form.to]
+  const { to } = form
+  const from = [...to.slice(0, -1), 0]
   const change = (way: Way, seconds: number) => {
-    const [progress] = spring.place(
-      { aim: [0], from: [0], now: [], to: [1] },
-      seconds,
-    ) as [number]
+    const progress = spring.shareAt(seconds)
     const found = show(progress).filter(Boolean).slice(0, shapesMax)
-    while (shapes.length < found.length) {
-      const element = form.element!.cloneNode() as SVGElement
+    while (form.element && shapes.length < found.length) {
+      const element = form.element.cloneNode() as SVGElement
       // The next motion lets a copy fade, so no other shape can have its name.
       // The function of the app never receives it again.
       const { own } = form.shape as Drawn.Own
@@ -65,8 +109,11 @@ export function drive(
       const numbers = own ? encode(form, own) : shape.now.slice(0, -1)
       // The next motion starts from here, and without a speed.
       shape.now = shape.aim = [...numbers, shade]
-      shape.element!.removeAttribute('clip-path')
-      shape.element!.style.opacity = `${shade}`
+      const { element } = shape
+      if (element) {
+        element.removeAttribute('clip-path')
+        element.style.opacity = `${shade}`
+      }
       put(shape, shape.now)
     }
     Object.assign(way, {
@@ -76,36 +123,32 @@ export function drive(
       to: form.now,
     })
   }
-  return { aim, change, form, from, now: from, to }
+  return { aim: to, change, form, from, now: from, to }
 }
 
 /** Describes a shape for a function. */
-export function describe(form: Form, numbers: readonly number[]): Mark.Moved {
+function describe(form: Form, numbers: readonly number[]): Mark.Moved {
   const { entries, keys, kind } = form
-  const opacity = numbers.at(-1)!
-  const [x = 0, y = 0, width = 0, height = 0] = numbers.slice(-5)
+  const opacity = shadeOf(numbers)
   if (kind === 'point') {
     const { center, radius } = pointOf(form, numbers)
-    return { diameter: radius * 2, opacity, x: center[0], y: center[1] }
+    const [x, y] = center
+    return { diameter: radius * 2, opacity, x, y }
   }
   if (isSlice(form)) {
-    const [start, end, inner, outer, x, y] = numbers as [
-      number,
-      number,
-      number,
-      number,
-      number,
-      number,
-    ]
+    const [start = 0, end = 0, inner = 0, outer = 0, x = 0, y = 0] = numbers
     return { end, inner, opacity, outer, start, x, y }
   }
-  if (kind === 'bar') return { height, opacity, width, x, y }
+  if (kind === 'bar') {
+    const [x = 0, y = 0, width = 0, height = 0] = numbers.slice(-5)
+    return { height, opacity, width, x, y }
+  }
   if (kind === 'line') {
     const count = numbers.length - 1 - entries.length * 4
-    const points = Array.from(
-      { length: count / 2 },
-      (_, i) => [numbers[i * 2]!, numbers[i * 2 + 1]!] as const,
-    )
+    const points = Array.from({ length: count / 2 }, (_, i) => {
+      const [x = 0, y = 0] = numbers.slice(i * 2, i * 2 + 2)
+      return [x, y] as const
+    })
     return { opacity, points }
   }
   return {
@@ -121,11 +164,12 @@ export function describe(form: Form, numbers: readonly number[]): Mark.Moved {
 function pointOf(form: Form, numbers: readonly number[]) {
   const { keys } = form
   const [left = 0, top = 0, width = 0, height = 0] = numbers.slice(-5)
-  const center = [left + width / 2, top + height / 2] as const
-  const far = numbers
-    .slice(0, -5)
-    .map((at, i) => (keys[i] === 'r' ? at : Math.abs(at - center[i % 2]!)))
-  return { center, radius: Math.max(...far) }
+  const [x, y] = [left + width / 2, top + height / 2]
+  const far = numbers.slice(0, -5).map((at, i) => {
+    if (keys[i] === 'r') return at
+    return Math.abs(at - (i % 2 ? y : x))
+  })
+  return { center: [x, y] as const, radius: Math.max(...far) }
 }
 
 /** Returns whether the numbers of a shape are the ones of a slice. */
@@ -151,16 +195,16 @@ function encode(form: Form, moved: Mark.Moved): readonly number[] {
   const home = to.slice(-5, -1)
   if ('diameter' in moved) {
     const { diameter, x, y } = moved
-    const { center, radius } = pointOf(form, to)
+    const {
+      center: [left, top],
+      radius,
+    } = pointOf(form, to)
     const share = diameter / 2 / radius
-    const numbers = to
-      .slice(0, -5)
-      .map((at, i) =>
-        keys[i] === 'r'
-          ? at * share
-          : [x, y][i % 2]! + (at - center[i % 2]!) * share,
-      )
-    const [, , width, height] = home as [number, number, number, number]
+    const numbers = to.slice(0, -5).map((at, i) => {
+      if (keys[i] === 'r') return at * share
+      return i % 2 ? y + (at - top) * share : x + (at - left) * share
+    })
+    const [, , width = 0, height = 0] = home
     return [...numbers, x - width / 2, y - height / 2, width, height]
   }
   const box = [moved.x, moved.y, moved.width, moved.height]
@@ -174,22 +218,23 @@ function stretch(
   home: readonly number[],
   box: readonly number[],
 ): readonly number[] {
+  const [x = 0, y = 0, width = 0, height = 0] = home
+  const [left = 0, top = 0, wide = 0, high = 0] = box
   let [isArc, start] = [false, 0]
-  const words = wordsOf(form)
-  return form.to.slice(0, words.length - 1).map((value, i) => {
-    if (/[A-Z]/.test(words[i]!)) [isArc, start] = [words[i]!.endsWith('A'), i]
-    const place = i - start
-    // An arc has two radii and three flags before its end.
-    if (isArc && place < 5) return value
-    const axis = (isArc ? place - 5 : place) % 2
-    const [at, size, to, length] = [
-      home[axis]!,
-      home[axis + 2]!,
-      box[axis]!,
-      box[axis + 2]!,
-    ]
-    const isNear = value - at < size / 2
-    const away = Math.min(isNear ? value - at : at + size - value, length / 2)
-    return isNear ? to + away : to + length - away
-  })
+  return wordsOf(form)
+    .slice(0, -1)
+    .map((word, i) => {
+      const value = form.to[i] ?? 0
+      if (/[A-Z]/.test(word)) [isArc, start] = [word.endsWith('A'), i]
+      const place = i - start
+      // An arc has two radii and three flags before its end.
+      if (isArc && place < 5) return value
+      const [at, size, to, length] =
+        (isArc ? place - 5 : place) % 2
+          ? [y, height, top, high]
+          : [x, width, left, wide]
+      const isNear = value - at < size / 2
+      const away = Math.min(isNear ? value - at : at + size - value, length / 2)
+      return isNear ? to + away : to + length - away
+    })
 }

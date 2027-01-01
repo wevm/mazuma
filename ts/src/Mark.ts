@@ -8,9 +8,8 @@ import type * as Theme from './Theme.js'
 import type { Slice } from './internal/circle.js'
 import { each } from './internal/drawn.js'
 import type { Moving } from './internal/drawn.js'
-import type { Form } from './internal/identity.js'
-import { describe, drive } from './internal/moved.js'
-import type { Own } from './internal/moved.js'
+import { innerOf } from './internal/identity.js'
+import { replace } from './internal/moved.js'
 import { veil } from './internal/paint.js'
 import type { Start } from './internal/ways.js'
 
@@ -166,51 +165,16 @@ export function moved<shape extends Moved = Moved.Bar>(
   return (scene) => {
     const draw = mark(scene)
     return () => {
-      const {
-        drives = [],
-        plot: [x, y, width, height],
-        shapes,
-      } = scene
+      const { drives = [], shapes } = scene
       const mover = drives.length
       const first = shapes.length
       draw()
-      for (const shape of shapes.slice(first)) {
-        // A nested document cuts a line, and the line is inside it.
-        const own = shape[0] === 'svg' ? shape[2]![0] : shape
-        Object.assign(own as Own, { mover })
-      }
-      const run = (start: unknown) => {
-        const { forms, gone, old, ways } = start as Start
-        const isOwn = ({ shape }: Form) => (shape as Own).mover === mover
-        const all = [...forms, ...gone].filter(isOwn)
-        for (const [index, form] of all.entries()) {
-          const isGone = gone.includes(form)
-          const before = isGone ? form : old?.get(form)
-          const [left, top] = scene.disc?.center ?? []
-          const moment = {
-            center: left === undefined ? undefined : ([left, top!] as const),
-            count: all.length,
-            from: before && (describe(before, before.now) as shape),
-            index,
-            isEntry: !old,
-            plot: { height, width, x, y },
-            to: isGone ? undefined : (describe(form, form.to) as shape),
-          }
-          if (!move({ ...moment, progress: 0 })) continue
-          // Without the function, a line can have more points on its way than
-          // at its goal.
-          if (form.kind === 'line' && !isGone)
-            form.text = form.element!.getAttribute('d')!
-          const show = (progress: number) =>
-            [move({ ...moment, progress })].flat() as Moved[]
-          // The way keeps its object, because the points of a line ride on it.
-          const way = ways.find((way) => way.form === form)
-          const own = drive(form, before, show, start as Start)
-          if (way) Object.assign(way, own)
-          else ways.push(own)
-        }
-      }
-      scene.drives = [...drives, run]
+      for (const shape of shapes.slice(first))
+        Object.assign(innerOf(shape), { mover })
+      scene.drives = [
+        ...drives,
+        (start) => replace(scene, start as Start, mover, move),
+      ]
     }
   }
 }

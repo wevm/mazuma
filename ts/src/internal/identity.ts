@@ -6,7 +6,6 @@ import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import type { Own } from './drawn.js'
 import * as Numbers from './numbers.js'
-import { entriesOf } from './scene.js'
 
 /**
  * The field that names a row, or a function that does from the row and its
@@ -15,43 +14,48 @@ import { entriesOf } from './scene.js'
 export type Key = string | ((row: Chart.Row, index: number) => number | string)
 
 /**
- * Names each value. Without `key`, the position on the base axis names a row. A
- * cell between names also has the one of the other axis. A dot of a scatter
- * chart has no name, and its values stand for it.
+ * Names each value, and gives it to its shape. Without `key`, the position on
+ * the base axis names a row. A cell between names also has the one of the other
+ * axis. A dot of a scatter chart has no name, and its values stand for it.
  */
 export function name(scene: Scene.Scene, key?: Key): void {
-  const { data: rows, series, shapes, sources } = scene
-  for (const [
-    base,
-    values,
-    entries,
-    ,
-    ,
-    data = rows,
-    every = entries,
-  ] of sources)
+  const { series, shapes, sources } = scene
+  for (const source of sources) {
+    const [, , entries, , , data = scene.data, every = entries] = source
     for (const entry of every) {
-      if (entry.id) continue
-      const { at, field, kind, place: spot, row, series: place, slot } = entry
-      const own =
-        typeof key === 'function' ? key(row, data.indexOf(row)) : row[key!]
-      const { isBand, name: nameOf } = values.scale
-      const other =
-        isBand && spot
-          ? ` ${nameOf(values, spot[0] === at ? spot[1] : spot[0])}`
-          : ''
-      const name =
-        kind === 'dot' ? JSON.stringify(row) : base.scale.name(base, at) + other
+      const { field, series: place, slot } = entry
       // A line and bars can show one field.
-      entry.id = [
+      entry.id ??= [
         `${field} ${series[place]?.name} ${slot === undefined}`,
-        `${key ? own : name}`,
+        `${rowOf(entry, source, data, key)}`,
       ]
+      const shape = entry.shape && shapes[entry.shape - 1]
+      if (shape) shape[4] = [entry]
     }
+  }
   // An item at a fixed place explains the data, and no source holds it.
   for (const [, , , , entries = []] of shapes)
     for (const entry of entries)
       entry.id ??= [`${entry.kind} ${entry.mark}`, '']
+}
+
+/** Returns what tells the row of a value from the other rows. */
+function rowOf(
+  entry: Scene.Entry,
+  source: Scene.Source,
+  data: readonly Chart.Row[],
+  key: Key | undefined,
+): unknown {
+  const { at, kind, place, row } = entry
+  if (typeof key === 'function') return key(row, data.indexOf(row))
+  if (key) return row[key]
+  if (kind === 'dot') return JSON.stringify(row)
+
+  const [base, values] = source
+  const name = base.scale.name(base, at)
+  if (!values.scale.isBand || !place) return name
+  const [x, y] = place
+  return `${name} ${values.scale.name(values, x === at ? y : x)}`
 }
 
 /**
@@ -75,7 +79,7 @@ export type Kind =
 export type Form = {
   /** Where the numbers would come to rest by their speed. */
   aim: readonly number[]
-  /** The element on the page. */
+  /** The element on the page. A shape that no page shows has none. */
   readonly element?: SVGElement | undefined
   /** The values that it shows. */
   readonly entries: readonly Scene.Entry[]
@@ -110,9 +114,9 @@ const number = /-?[\d.]+(?:e-?\d+)?/g
 export function read(
   name: string,
   shape: Scene.Shape,
+  outer?: SVGElement | undefined,
   kind: Kind = 'other',
   entries: readonly Scene.Entry[] = [],
-  outer?: SVGElement,
 ): Form {
   const [tag, attributes] = shape
   const keys = Object.keys(attributes).filter((key) =>
@@ -121,11 +125,11 @@ export function read(
   const text = keys.map((key) => attributes[key]).join('|')
   const to = [
     ...(text.match(number) ?? []).map(Number),
-    ...entries.flatMap(({ box }) => box!),
+    ...entries.flatMap(({ box = [] }) => box),
     1,
   ]
   const isNested = outer?.tagName === 'svg' && tag !== 'svg'
-  const element = isNested ? (outer.firstElementChild as SVGElement) : outer!
+  const element = isNested ? (outer.firstElementChild as SVGElement) : outer
   return {
     aim: to,
     element,
@@ -134,7 +138,7 @@ export function read(
     kind,
     name,
     now: to,
-    outer: outer!,
+    outer,
     shape,
     tag,
     text,
@@ -148,7 +152,12 @@ export function wordsOf(form: Form): readonly string[] {
   return text.split(number)
 }
 
-/** Whether the numbers of two shapes mean the same. */
+/** Returns the opacity of a shape. It is the last one of its numbers. */
+export function shadeOf(numbers: readonly number[]): number {
+  return numbers.at(-1) ?? 1
+}
+
+/** Returns whether the numbers of two shapes mean the same. */
 export function isLike(a: Form, b?: Form): b is Form {
   return a.now.length === b?.now.length && `${wordsOf(a)}` === `${wordsOf(b)}`
 }
@@ -158,12 +167,34 @@ export function isLike(a: Form, b?: Form): b is Form {
  */
 export function put(form: Form, now: readonly number[]): void {
   const { element, entries, keys, text, write } = form
-  if (write) return write(element!, now)
+  if (!element) return
+  if (write) return write(element, now)
   let i = 0
-  const parts = text.replace(number, () => Numbers.px(now[i++]!)).split('|')
-  for (const [k, key] of keys.entries()) element!.setAttribute(key, parts[k]!)
+  // A function of an app can return a shorter line. A browser draws a path up
+  // to its first NaN.
+  const parts = text
+    .replace(number, () => Numbers.px(now[i++] ?? NaN))
+    .split('|')
+  for (const [k, key] of keys.entries())
+    element.setAttribute(key, parts[k] ?? '')
   for (const entry of entries)
     entry.box = now.slice(i, (i += 4)) as unknown as Scene.Rect
+}
+
+/** Returns the line inside the nested document that cuts it, or the shape. */
+export function innerOf(shape: Scene.Shape): Scene.Shape {
+  const [tag, , content] = shape
+  const [inner = shape] = (
+    tag === 'svg' ? content : []
+  ) as readonly Scene.Shape[]
+  return inner
+}
+
+/** Counts a name, and returns its number from 1. */
+export function count(counts: Map<unknown, number>, name: unknown): number {
+  const next = (counts.get(name) ?? 0) + 1
+  counts.set(name, next)
+  return next
 }
 
 /**
@@ -175,21 +206,13 @@ export function open(scene: Scene.Scene, picture?: Element): readonly Form[] {
     shapes,
     theme: { baseline, grid },
   } = scene
-  for (const entry of entriesOf(scene))
-    if (entry.shape) shapes[entry.shape - 1]![4] = [entry]
-  const counts = new Map<string, number>()
-  const count = (name: string) => {
-    counts.set(name, (counts.get(name) ?? 0) + 1)
-    return counts.get(name)
-  }
-  for (const [tag, , , , own] of shapes)
-    if (own?.length === 1 && tag !== 'text') count(own[0]!.id![0])
+  const counts = new Map<unknown, number>()
+  for (const [tag, , , , [entry, other] = []] of shapes)
+    if (entry && !other && tag !== 'text') count(counts, entry.id?.[0])
   return shapes.map((outer, i) => {
-    const [, , inside, , values = []] = outer
+    const given: Own = innerOf(outer)
     // A range hides some values of a line, and they can have no place.
-    const entries = values.filter(({ box }) => box)
-    // A nested document cuts a line, and the line is inside it.
-    const given: Own = outer[0] === 'svg' ? (inside![0] as Scene.Shape) : outer
+    const entries = (outer[4] ?? []).filter(({ box }) => box)
     // The numbers of an own shape are the ones of the shape that it replaces.
     const shape = given.own?.base ?? given
     const [tag, { fill, stroke, style }, content] = shape
@@ -204,18 +227,25 @@ export function open(scene: Scene.Scene, picture?: Element): readonly Form[] {
     )
       kind = 'tick'
     if (entry) {
-      const { id: [line, row] = [], kind: item, shape } = entry
-      const isBar = shape && item !== 'dot'
-      kind = tag === 'text' ? 'label' : other ? 'line' : isBar ? 'bar' : 'point'
+      const [line, row] = entry.id ?? []
+      kind = kindOf(tag, entries)
       // The point at the end of a line marks the last value, and not one row.
-      const isLast = !shape && kind === 'point' && counts.get(line!) === 1
+      const isLast = !entry.shape && kind === 'point' && counts.get(line) === 1
       name = [line, other ? fill === 'none' : isLast || row]
     }
     const own = `${kind} ${name}`
-    const element = picture?.children[i + 1] as SVGElement
+    const element = picture?.children[i + 1] as SVGElement | undefined
     return {
-      ...read(`${own} ${count(own)}`, shape, kind, entries, element),
+      ...read(`${own} ${count(counts, own)}`, shape, element, kind, entries),
       shape: given,
     }
   })
+}
+
+/** Returns what a shape with values shows. */
+function kindOf(tag: string, entries: readonly Scene.Entry[]): Kind {
+  const [entry, other] = entries
+  if (tag === 'text') return 'label'
+  if (other) return 'line'
+  return entry?.shape && entry.kind !== 'dot' ? 'bar' : 'point'
 }

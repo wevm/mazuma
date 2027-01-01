@@ -2,6 +2,7 @@
 import type * as Chart from './Chart.js'
 import type * as Morph from './Morph.js'
 import type * as Scene from './Scene.js'
+import type { Zooming } from './internal/cut.js'
 import type { Key } from './internal/identity.js'
 import * as Numbers from './internal/numbers.js'
 import * as Player from './internal/player.js'
@@ -14,8 +15,14 @@ import { entriesOf } from './internal/scene.js'
  */
 export type Clock = (show: (share: number) => void) => () => void
 
-/** Whether a motion starts or ends, and whether the chart appears with it. */
-export type Moving = { readonly isEntry: boolean; readonly isMoving: boolean }
+/** The start or the end of a motion. */
+export type Moving = {
+  /** Whether the chart appears with this motion, and does not change. */
+  readonly isEntry: boolean
+  /** Whether the motion starts. At its end, this is `false`. */
+  readonly isMoving: boolean
+}
+
 /** The most values and the most shapes of a chart that moves. */
 const valuesMax = 1_000
 const shapesMax = 2_500
@@ -31,23 +38,15 @@ export function create(options: create.Options = {}): Chart.Part {
   return (stage) => {
     const { key, onMotion, turn } = options
     const { destroy, root } = stage
-    let active = -1
     let isEntry = false
-    let last:
-      | { readonly element: Element; readonly scene: Scene.Scene }
-      | undefined
+    let keep: ReturnType<typeof keepActive> | undefined
+    let last: Drawing | undefined
     let seconds = 0
-    let select: typeof stage.select
     let stop: ReturnType<typeof Player.play>
     const tell = (isMoving: boolean) => onMotion?.({ isEntry, isMoving })
-
-    /**
-     * Keeps the tooltip on the marks. The first step has the seconds of its
-     * way.
-     */
     const follow = () => {
-      if (stage.follow) stage.follow(seconds)
-      else if (active >= 0) select!(active)
+      keep?.(seconds)
+      // Only the first step has the seconds of its way.
       seconds = 0
     }
     const settle = () => {
@@ -64,47 +63,37 @@ export function create(options: create.Options = {}): Chart.Part {
 
     return () => {
       // Every part has started now, so this one can stand before the tooltip.
-      if (!select && stage.select) {
-        select = stage.select
-        stage.select = (index, row) => select!((active = index), row)
-      }
+      keep ??= keepActive(stage)
       const { scene } = stage
-      const { element, scene: before } = last ?? {}
-      if (before === scene) return
-      last = { element: root.lastElementChild!, scene }
-      const isSame = scene.data === before?.data && scene.marks === before.marks
+      const element = root.lastElementChild
+      const before = last
+      if (!element || before?.scene === scene) return
+      last = { element, scene }
       // A new width does not start a motion, and it does not end one. A picture
       // from a server is on the page already, and it does not enter.
       const isStill = before
-        ? isSame && !(stop && scene.width !== before.width)
+        ? scene.data === before.scene.data &&
+          scene.marks === before.scene.marks &&
+          !(stop && scene.width !== before.scene.width)
         : stage.isDrawn
-      const name = before ? 'update' : 'enter'
-      const { [name]: own = true } = options
-      const preset = scene.theme.sizes?.motion?.[name] ?? 0.32
-      seconds = Numbers.clamp(
-        own === true ? preset : Number(own),
-        0,
-        secondsMax,
-      )
-      const wasMoving = !!stop
+      seconds = secondsOf(scene, options, before ? 'update' : 'enter')
       const old = stop?.()
       stop = undefined
-      if (
-        seconds &&
-        !isStill &&
-        canMove(root, before ? [before, scene] : [scene], turn)
-      )
+      if (seconds && !isStill && canMove(root, turn, scene, before?.scene)) {
+        const openOf = ({ element, scene }: Drawing) =>
+          Player.open(scene, element, key, turn)
         stop = Player.play({
           ...options,
           follow,
-          next: Player.open(scene, last.element, key, turn),
-          old: old ?? (before && Player.open(before, element!, key, turn)),
+          next: openOf(last),
+          old: old ?? (before && openOf(before)),
           seconds,
           settle,
         })
+      }
       // The new picture can be the one that the last motion showed at this
       // moment.
-      if (!wasMoving && !stop) return
+      if (!old && !stop) return
       isEntry = !before
       tell(!!stop)
     }
@@ -150,23 +139,39 @@ export declare namespace create {
 }
 
 /**
- * Returns whether a scene is a frame of a zoom. A gesture must not wait for a
+ * Returns a function that keeps the tooltip on the marks after each step of a
  * motion.
  */
-function isFrame(scene: Scene.Scene) {
-  const { zoom } = scene
-  return !!(
-    zoom as
-      | { readonly view?: { readonly player?: object | undefined } | undefined }
-      | undefined
-  )?.view?.player
+function keepActive(stage: Chart.Stage): (seconds: number) => void {
+  const { select } = stage
+  let active = -1
+  if (select) stage.select = (index, row) => select((active = index), row)
+  return (seconds) => {
+    if (stage.follow) stage.follow(seconds)
+    else if (active >= 0) select?.(active)
+  }
+}
+
+/** A scene with its picture on the page. */
+type Drawing = { readonly element: Element; readonly scene: Scene.Scene }
+
+/** Returns the seconds of a motion, from the option or from the theme. */
+function secondsOf(
+  scene: Scene.Scene,
+  options: create.Options,
+  name: 'enter' | 'update',
+): number {
+  const { [name]: own = true } = options
+  const preset = scene.theme.sizes?.motion?.[name] ?? 0.32
+  return Numbers.clamp(own === true ? preset : Number(own), 0, secondsMax)
 }
 
 /** Returns whether a chart has few enough shapes, and a reader sees it. */
 function canMove(
   root: Element,
-  scenes: readonly Scene.Scene[],
   turn: Morph.Round | undefined,
+  scene: Scene.Scene,
+  before = scene,
 ): boolean {
   const { bottom, left, right, top } = root.getBoundingClientRect()
   return (
@@ -177,13 +182,14 @@ function canMove(
     !matchMedia('(prefers-reduced-motion:reduce)').matches &&
     // The numbers of a circle have no straight way, and nothing joins a circle
     // and straight axes.
-    scenes.every(
-      (scene) =>
-        (!scene.disc || turn) &&
-        !scene.disc === !scenes[0]!.disc &&
-        !isFrame(scene) &&
-        !entriesOf(scene)[valuesMax] &&
-        !scene.shapes[shapesMax],
+    [before, scene].every(
+      (own) =>
+        (!own.disc || turn) &&
+        !own.disc === !scene.disc &&
+        // A gesture must not wait for a motion, so a frame of a zoom is still.
+        !(own.zoom as Partial<Zooming> | undefined)?.view?.player &&
+        !entriesOf(own)[valuesMax] &&
+        !own.shapes[shapesMax],
     )
   )
 }

@@ -6,11 +6,13 @@ import type * as Morph from '../Morph.js'
 import type * as Scene from '../Scene.js'
 import type { Slice } from './circle.js'
 import type { Own } from './drawn.js'
-import { isLike, read, wordsOf } from './identity.js'
-import type { Form, Key } from './identity.js'
+import { count, isLike, put, read, wordsOf } from './identity.js'
+import type { Form, Key, Kind } from './identity.js'
 import * as Loops from './loops.js'
 import * as Numbers from './numbers.js'
+import type * as Progress from './progress.js'
 import * as Rings from './rings.js'
+import { isStill } from './ways.js'
 import type { Way } from './ways.js'
 
 /**
@@ -22,46 +24,29 @@ export function open(
   picture?: Element,
   key?: Key,
 ): readonly Form[] {
-  const { disc, shapes, sources } = scene
-  // The values of polar axes know their shapes, and the shape of another mark
-  // knows its value.
-  for (const entry of disc!.wheel
-    ? sources.flatMap(([, , entries]) => entries)
-    : [])
-    if (entry.shape) shapes[entry.shape - 1]![4] = [entry]
-  const counts = new Map<string, number>()
-  return shapes.flatMap((outer, i): readonly Form[] => {
-    const shape = (outer as Own).own?.base ?? outer
-    const [tag, { fill, stroke, style, 'stroke-width': width }, content] =
-      shape as Scene.Shape
+  const { shapes } = scene
+  const counts = new Map<unknown, number>()
+  return shapes.flatMap((outer: Own, i): readonly Form[] => {
+    const shape = outer.own?.base ?? outer
+    const element = picture?.children[i + 1] as SVGElement | undefined
+    // The card has the height of the picture.
+    if (!i) return [read('round card', shape, element)]
     const entries = outer[4] ?? []
-    const [entry, other] = entries
-    const isTick =
-      tag === 'line' || tag === 'path' || `${style}`.includes('tabular')
-    const element = picture?.children[i + 1] as SVGElement
-    // The card has the height of the picture, and the words beside the plot
-    // stand still.
-    if (!i)
-      return [read('round card', shape as Scene.Shape, 'other', [], element)]
-    if (!entry && !isTick) return []
-    const isText = tag === 'text'
-    const isPoint = !other && entry?.dot !== undefined
-    const kind = !entry ? 'tick' : isText ? 'label' : isPoint ? 'point' : 'bar'
-    const isLoop = !!entry?.id && !entry.slice && !isText && kind !== 'point'
-    const own = entry
-      ? `${isLoop ? `loop ${entry.id![0]} ${fill === 'none'}` : nameOf(entry, key)}`
-      : `${content ?? stroke}`
+    const kind = kindOf(shape, entries)
+    if (!kind) return []
+
+    const [tag, { fill, stroke, 'stroke-width': width }, content] = shape
+    const [entry] = entries
+    const isLoop = kind === 'line'
+    let own = `${content ?? stroke}`
+    if (entry) own = nameOf(entry, key)
+    if (isLoop) own = `${entry?.id?.[0]} ${fill === 'none'}`
     const word = `round ${kind} ${tag} ${own}`
-    counts.set(word, (counts.get(word) ?? 0) + 1)
+    const name = `${word} ${count(counts, word)}`
+    const isText = tag === 'text'
     const boxes = isText || entry?.slice ? [] : entries
     const form = {
-      ...read(
-        `${word} ${counts.get(word)}`,
-        shape as Scene.Shape,
-        isLoop ? 'line' : kind,
-        boxes,
-        element,
-      ),
+      ...read(name, shape, element, kind, boxes),
       entries,
       shape: outer,
     }
@@ -72,117 +57,114 @@ export function open(
   })
 }
 
-type Joined = Omit<Way, 'now'> & {
-  readonly names: readonly string[]
-  readonly text: string
+/** Returns what a shape shows. The words beside the plot show nothing. */
+function kindOf(
+  shape: Scene.Shape,
+  entries: readonly Scene.Entry[],
+): Kind | undefined {
+  const [tag, { style }] = shape
+  const [entry, other] = entries
+  if (!entry)
+    return /line|path/.test(tag) || `${style}`.includes('tabular')
+      ? 'tick'
+      : undefined
+  if (tag === 'text') return 'label'
+  if (!other && entry.dot !== undefined) return 'point'
+  return entry.id && !entry.slice ? 'line' : 'bar'
 }
 
 /** Returns the ways of all shapes, and the old shapes without a new one. */
 export const find: Morph.Round['find'] = (forms, scene, olds, last) => {
+  const { disc, kind } = scene
+  const pairs = pair(forms, olds, disc?.isChain)
+  const outside = placesOf(scene, forms, olds, pairs)
+  const isFlow = !disc?.wheel && kind === 'Flow chart'
+  const ways: Way[] = []
+  /** The way of each corner of a loop, by the names of its line and its row. */
+  const corners = new Map<string, Omit<Progress.Way, 'now'>>()
+  const cornerOf = ({ entries: [entry], kind }: Form) =>
+    kind === 'point' ? corners.get(`${entry?.id}`) : undefined
+  /** Adds a way, and returns whether the shape moves. */
+  const add = (way: Omit<Way, 'now'>): boolean => {
+    if (isStill(way)) return false
+    ways.push({ ...way, now: way.from })
+    return true
+  }
+  for (const form of forms) {
+    const { kind, to } = form
+    const old = pairs.get(form)
+    const isChanged = old && kind === 'line' && hasOtherRows(form, old)
+    const joined = isChanged && joinLoops(form, old)
+    if (joined) {
+      const { names, text, ...way } = joined
+      // A loop that stands still keeps its own numbers.
+      if (add(way)) Object.assign(form, { names, text })
+      const [line] = form.entries[0]?.id ?? []
+      for (const [i, name] of names.entries()) {
+        const at = (numbers: readonly number[]) =>
+          numbers.slice(i * 2, i * 2 + 2)
+        corners.set(`${[line, name]}`, {
+          aim: at(way.aim),
+          from: at(way.from),
+          to: at(way.to),
+        })
+      }
+      continue
+    }
+    if (old && !isChanged) {
+      add({ aim: old.aim, form, from: old.now, to })
+      continue
+    }
+    pairs.delete(form)
+    if (kind === 'other' || (!last && (isFlow || kind === 'tick'))) continue
+    const corner = cornerOf(form)
+    const [aim, from] = corner
+      ? [gather(form, corner.aim), gather(form, corner.from)]
+      : [outside(form, false, 'aim'), outside(form, false)]
+    add({ aim, form, from, to })
+  }
+  const kept = new Set(pairs.values())
+  const gone = olds.filter((form) => form.kind !== 'other' && !kept.has(form))
+  for (const form of gone) {
+    const corner = cornerOf(form)
+    const to = corner ? gather(form, corner.to) : outside(form, true)
+    add({ aim: form.aim, form, from: form.now, to })
+  }
+  return { gone, pairs, ways }
+}
+
+/**
+ * Returns the old shape of each new one. A slice that changes its order around
+ * a whole circle has none, because it opens again.
+ */
+function pair(
+  forms: readonly Form[],
+  olds: readonly Form[],
+  isChain: boolean | undefined,
+): Map<Form, Form> {
   const free = new Map(olds.map((form) => [form.name, form]))
   const pairs = new Map<Form, Form>()
   for (const form of forms) {
     const old = free.get(form.name)
     if (old && (form.kind === 'line' || isLike(form, old))) pairs.set(form, old)
   }
-  const turned = scene.disc!.isChain
-    ? Rings.part(forms.filter(sliceOf), olds.filter(sliceOf), pairs)
-    : []
+  if (!isChain) return pairs
+  const partOf = ({ entries: [entry] }: Form) =>
+    `${entry?.mark} ${entry?.field}`
+  const turned = Rings.part(forms.filter(isSlice), olds.filter(isSlice), pairs)
+  const parts = new Set(turned.map(partOf))
   // The label of a slice that opens again fades with it.
-  const names = new Set(
-    turned.map(({ entries: [entry] }) => `${entry!.mark} ${entry!.field}`),
-  )
-  for (const [form] of pairs) {
-    const [entry] = form.entries
-    if (form.kind === 'label' && names.has(`${entry!.mark} ${entry!.field}`))
-      pairs.delete(form)
-  }
-
-  const ways: Way[] = []
-  const corners = new Map<
-    string,
-    readonly [from: readonly number[], aim: readonly number[]]
-  >()
-  const lost = new Map<string, readonly number[]>()
-  /** Adds a way, and returns whether the shape moves. */
-  const add = (way: Omit<Way, 'now'>): boolean => {
-    const { aim, from, to } = way
-    const isNear = (value: number, i: number) =>
-      Math.abs(value - to[i]!) < 0.005
-    if (from.every(isNear) && aim.every(isNear)) return false
-    ways.push(way as Way)
-    return true
-  }
-  const outside = placesOf(scene, forms, olds, pairs)
-  const isFlow = (form: Form) =>
-    !last &&
-    !scene.disc!.wheel &&
-    scene.kind === 'Flow chart' &&
-    form.kind !== 'tick'
-  for (const form of forms) {
-    const old = pairs.get(form)
-    const isMoved =
-      old &&
-      form.kind === 'line' &&
-      (!isLike(form, old) ||
-        !!old.names ||
-        `${namesOf(form)}` !== `${namesOf(old)}`)
-    const joined = isMoved ? joinLoops(form, old) : undefined
-    if (joined) {
-      const { names, text, ...way } = joined
-      // A loop that stands still keeps its own numbers.
-      if (add(way)) Object.assign(form, { names, text })
-      joined.names.forEach((name, i) => {
-        const [line] = form.entries[0]!.id!
-        const at = (numbers: readonly number[]) =>
-          numbers.slice(i * 2, i * 2 + 2)
-        corners.set(`${line} ${name}`, [at(joined.from), at(joined.aim)])
-        lost.set(`${line} ${name}`, at(joined.to))
-      })
-      continue
-    }
-    if (isMoved) pairs.delete(form)
-    else if (old) {
-      add({ aim: old.aim, form, from: old.now, to: form.to })
-      continue
-    }
-    if (
-      form.kind === 'other' ||
-      isFlow(form) ||
-      (!last && form.kind === 'tick')
-    )
-      continue
-    const corner =
-      form.kind === 'point' && corners.get(form.entries[0]!.id!.join(' '))
-    const [from, aim] = corner
-      ? [rideOf(form, corner[0]), rideOf(form, corner[1])]
-      : [outside(form, false), outside(form, false, 'aim')]
-    add({ aim, form, from, to: form.to })
-  }
-  const kept = new Set(pairs.values())
-  const gone = olds.filter((form) => form.kind !== 'other' && !kept.has(form))
-  for (const form of gone) {
-    const corner =
-      form.kind === 'point' && lost.get(form.entries[0]!.id!.join(' '))
-    const to = corner ? rideOf(form, corner) : outside(form, true)
-    add({ aim: form.aim, form, from: form.now, to })
-  }
-  return { gone, pairs, ways }
+  for (const [form] of pairs)
+    if (form.kind === 'label' && parts.has(partOf(form))) pairs.delete(form)
+  return pairs
 }
 
-function sliceOf(form: Form) {
+function isSlice(form: Form): boolean {
   const {
     entries: [entry],
     kind,
   } = form
-  return kind === 'bar' ? entry?.slice : undefined
-}
-
-/** Writes numbers between the words of an attribute. */
-function fill(words: readonly string[], numbers: readonly number[]) {
-  return words.reduce(
-    (text, word, i) => text + Numbers.px(numbers[i - 1]!) + word,
-  )
+  return kind === 'bar' && !!entry?.slice
 }
 
 /** Gives a slice its angles and its radii as numbers. */
@@ -197,7 +179,7 @@ function toSlice(form: Form, slice: Slice): Form {
     to,
     write(element, [start = 0, end = 0, inner = 0, outer = 0, x = 0, y = 0]) {
       const own = { center: [x, y] as const, end, inner, outer, start }
-      element.setAttribute('d', slice.write!(own))
+      element.setAttribute('d', slice.write?.(own) ?? '')
     },
   }
 }
@@ -209,12 +191,12 @@ function toTurned(form: Form, slice: Slice): Form {
     end,
     start,
   } = slice
-  const [x = 0, y = 0, turn] = form.to
+  const [x = 0, y = 0, turn = 0] = form.to
   const angle = (Math.atan2(cy - y, x - cx) * 180) / Math.PI
   const middle = (start + end) / 2
   const near = angle + Math.round((middle - angle) / 360) * 360
   const isTurned = form.keys.includes('transform')
-  const to = [near, Math.hypot(x - cx, y - cy), ...(isTurned ? [turn!] : []), 1]
+  const to = [near, Math.hypot(x - cx, y - cy), ...(isTurned ? [turn] : []), 1]
   return {
     ...form,
     aim: to,
@@ -223,16 +205,14 @@ function toTurned(form: Form, slice: Slice): Form {
     to,
     write(element, [angle = 0, far = 0, turn = 0]) {
       const radians = (angle * Math.PI) / 180
-      const at = [
-        cx + Math.cos(radians) * far,
-        cy - Math.sin(radians) * far,
-      ].map(Numbers.px)
-      element.setAttribute('x', at[0]!)
-      element.setAttribute('y', at[1]!)
+      const x = Numbers.px(cx + Math.cos(radians) * far)
+      const y = Numbers.px(cy - Math.sin(radians) * far)
+      element.setAttribute('x', x)
+      element.setAttribute('y', y)
       if (isTurned)
         element.setAttribute(
           'transform',
-          `rotate(${[Numbers.px(turn), ...at].join(' ')})`,
+          `rotate(${Numbers.px(turn)} ${x} ${y})`,
         )
     },
   }
@@ -243,16 +223,16 @@ function toTurned(form: Form, slice: Slice): Form {
  * amount.
  */
 function toLink(form: Form, width: number): Form {
-  const words = wordsOf(form)
-  const to = [...form.to.slice(0, words.length - 1), width, 1]
+  const to = [...form.to.slice(0, wordsOf(form).length - 1), width, 1]
   return {
     ...form,
     aim: to,
     now: to,
     to,
     write(element, now) {
-      element.setAttribute('d', fill(words, now))
-      element.setAttribute('stroke-width', Numbers.px(now.at(-2)!))
+      const [width = 0] = now.slice(-2)
+      put({ ...form, element: element as SVGElement, entries: [] }, now)
+      element.setAttribute('stroke-width', Numbers.px(width))
     },
   }
 }
@@ -262,15 +242,25 @@ function toLink(form: Form, width: number): Form {
  * `key` tells it.
  */
 function nameOf(entry: Scene.Entry, key: Key | undefined): string {
-  const { field, id, index, mark, row } = entry
+  const { field, id, index = 0, mark, row } = entry
   if (id) return id.join(' ')
-  const own =
-    typeof key === 'function'
-      ? key(row, index!)
-      : key === undefined
-        ? key
-        : row[key]
+  let own: unknown
+  if (typeof key === 'function') own = key(row, index)
+  else if (key !== undefined) own = row[key]
   return `${mark} ${own ?? field}`
+}
+
+/** Returns the names of the rows of a loop. */
+function rowsOf(form: Form): readonly string[] {
+  const { entries } = form
+  return entries.map(({ id: [, row] = ['', ''] }) => row)
+}
+
+/** Returns whether the corners of two loops are not the same rows. */
+function hasOtherRows(form: Form, old: Form): boolean {
+  return (
+    !isLike(form, old) || !!old.names || `${rowsOf(form)}` !== `${rowsOf(old)}`
+  )
 }
 
 /**
@@ -283,50 +273,52 @@ function cornersOf(
 ): readonly Loops.Corners[] {
   // Two loops of one area show the same rows, and a loop on its way has more
   // corners than rows.
-  const names = form.names ?? form.entries.map(({ id }) => id![1])
-  const count = wordsOf(form).length - 1
-  const points = Array.from({ length: count / 2 }, (_, i) =>
-    numbers.slice(i * 2, i * 2 + 2),
-  )
-  return Array.from({ length: points.length / names.length }, (_, k) =>
-    names.map((name, i) => [name, points[k * names.length + i]!] as const),
+  const { names = rowsOf(form) } = form
+  const size = names.length * 2
+  const length = (wordsOf(form).length - 1) / size
+  return Array.from({ length }, (_, loop) =>
+    names.map((name, i) => {
+      const at = loop * size + i * 2
+      return [name, numbers.slice(at, at + 2)] as const
+    }),
   )
 }
 
 /** Joins two loops with other corners. A loop with a gap has no result. */
-function joinLoops(form: Form, old: Form): Joined | undefined {
-  const isWhole = (own: Form) =>
-    own.text.split('Z').length - 1 === cornersOf(own, own.now).length
-  if (!isWhole(form) || !isWhole(old)) return undefined
-  const [starts, aims, ends] = [
-    cornersOf(old, old.now),
+function joinLoops(form: Form, old: Form) {
+  const [aims, starts, ends] = [
     cornersOf(old, old.aim),
+    cornersOf(old, old.now),
     cornersOf(form, form.to),
   ]
-  if (starts.length !== ends.length) return undefined
-  const [olds, news] = [starts, ends].map(([own]) => own!.map(([name]) => name))
-  const names = Loops.join(olds!, news!)
-  // The first loop of an area is its edge, and the points of the tooltip lie on
-  // it.
-  const lay = (loops: readonly Loops.Corners[], shade: number) => {
+  const { length } = starts
+  const isWhole = ({ text }: Form) => text.split('Z').length - 1 === length
+  if (ends.length !== length || !isWhole(form) || !isWhole(old))
+    return undefined
+  const [olds = [], news = []] = [starts, ends].map(([own = []]) =>
+    own.map(([name]) => name),
+  )
+  const names = Loops.join(olds, news)
+  const lay = (loops: readonly Loops.Corners[]) => {
     const places = loops.map((loop) => Loops.spread(names, loop))
-    const boxes = form.entries.flatMap(({ id }) => [
-      ...places[0]![names.indexOf(id![1])]!,
+    // The first loop of an area is its edge, and the points of the tooltip lie
+    // on it.
+    const [edge = []] = places
+    const boxes = rowsOf(form).flatMap((name) => [
+      ...(edge[names.indexOf(name)] ?? []),
       0,
       0,
     ])
-    return [...places.flat(2), ...boxes, shade]
+    return [...places.flat(2), ...boxes, 1]
   }
-  const text = starts
-    .map(() => `${names.map((_, i) => `${i ? 'L' : 'M'}0 0`).join('')}Z`)
-    .join('')
+  const loop = names.map((_, i) => `${i ? 'L' : 'M'}0 0`).join('')
   return {
-    aim: lay(aims, 1),
+    aim: lay(aims),
     form,
-    from: lay(starts, 1),
+    from: lay(starts),
     names,
-    text,
-    to: lay(ends, 1),
+    text: `${loop}Z`.repeat(length),
+    to: lay(ends),
   }
 }
 
@@ -340,82 +332,80 @@ function placesOf(
   olds: readonly Form[],
   pairs: ReadonlyMap<Form, Form>,
 ) {
-  const { disc, round } = scene
-  const slices = forms.filter(sliceOf)
-  const ring = Rings.open(slices, olds.filter(sliceOf), pairs)
-  const isPolar = !!disc!.wheel
+  const {
+    disc: { center = [0, 0], isChain, wheel } = {},
+    round,
+    sources: [source],
+  } = scene
+  const [news, lasts] = [forms.filter(isSlice), olds.filter(isSlice)]
+  const ring = Rings.open(news, lasts, pairs)
   const closeSlice = (form: Form, isLeaving: boolean, key: 'aim' | 'now') => {
-    const numbers = [...form.now]
-    const all = isLeaving ? olds.filter(sliceOf) : slices
+    const [from = 0, to = 0, inner = 0, outer = 0, x = 0, y = 0, shade = 1] =
+      form.now
+    const all = isLeaving ? lasts : news
     // The bars of a rose grow from its middle, and the ones of rings along
     // their angle.
-    if (
-      isPolar &&
-      round!.aim !== 'radius' &&
-      disc!.wheel!.angle === scene.sources[0]![0]
-    ) {
-      numbers[2] = numbers[3] = Math.min(...all.map(({ to }) => to[2]!))
-      return numbers
+    if (wheel && round?.aim !== 'radius' && wheel.angle === source?.[0]) {
+      const least = Math.min(...all.map(({ to: [, , inner = 0] }) => inner))
+      return [from, to, least, least, x, y, shade]
     }
-    const { mark } = form.entries[0]!
-    const own = all.find(({ entries: [entry] }) => entry!.mark === mark)
-    let angle = own!.now[0]!
-    if (!isPolar && olds[0]) {
-      angle = (numbers[0]! + numbers[1]!) / 2
-      if (disc!.isChain)
-        angle = isLeaving ? ring.leave(form) : ring.enter(form, key)
-      else numbers[numbers.length - 1] = 0
+    const turn = (angle: number, shade: number) => [
+      angle,
+      angle,
+      inner,
+      outer,
+      x,
+      y,
+      shade,
+    ]
+    if (wheel || !olds[0]) {
+      const markOf = ({ entries: [entry] }: Form) => entry?.mark
+      const first = all.find((own) => markOf(own) === markOf(form)) ?? form
+      const [angle = 0] = first.now
+      return turn(angle, shade)
     }
-    numbers[0] = numbers[1] = angle
-    return numbers
+    if (!isChain) return turn((from + to) / 2, 0)
+    return turn(isLeaving ? ring.leave(form) : ring.enter(form, key), shade)
   }
   return (
     form: Form,
     isLeaving: boolean,
     key: 'aim' | 'now' = 'now',
   ): readonly number[] => {
-    if (sliceOf(form)) return closeSlice(form, isLeaving, key)
-    const { kind, now, tag } = form
-    const [x, y] = disc!.center ?? [0, 0]
-    const last = now.length - 1
-    if (kind === 'line')
-      return now.map((_, i) => (i === last ? 1 : placeIn(form, i, [x, y])))
-    if (kind === 'point')
-      return now.map((_, i) => (i === last ? 0 : placeIn(form, i, [x, y])))
+    if (isSlice(form)) return closeSlice(form, isLeaving, key)
+    const { kind, now, tag, write } = form
+    if (kind === 'line') return gather(form, center, 1)
+    if (kind === 'point') return gather(form, center)
+    const numbers = now.slice(0, -1)
+    if (kind !== 'bar' || tag !== 'path' || write) return [...numbers, 0]
     // A stage of a funnel closes in its middle.
-    if (kind === 'bar' && tag === 'path' && !form.write) {
-      const xs = now
-        .slice(0, wordsOf(form).length - 1)
-        .filter((_, i) => !(i % 2))
-      const middle = (Math.min(...xs) + Math.max(...xs)) / 2
-      const isAcross = (i: number) => i < xs.length * 2 && !(i % 2)
-      return now.map((value, i) =>
-        i === last ? 0 : isAcross(i) ? middle : value,
-      )
-    }
-    return [...now.slice(0, -1), 0]
+    const count = wordsOf(form).length - 1
+    const isAcross = (_: number, i: number) => i < count && i % 2 === 0
+    const xs = numbers.filter(isAcross)
+    const middle = (Math.min(...xs) + Math.max(...xs)) / 2
+    return [
+      ...numbers.map((value, i) => (isAcross(value, i) ? middle : value)),
+      0,
+    ]
   }
 }
 
 /**
- * Returns a number of a loop or of its point in the middle of the circle. A box
- * has no size.
+ * Returns the numbers of a loop, or of its point, when all of it lies in one
+ * place. Its boxes have no size.
  */
-function placeIn(form: Form, i: number, center: readonly number[]): number {
-  const { keys, tag, text } = form
-  const count = text.split(/-?[\d.]+/).length - 1
-  if (i < count) return tag === 'circle' && keys[i] === 'r' ? 0 : center[i % 2]!
-  return (i - count) % 4 < 2 ? center[(i - count) % 4]! : 0
-}
-
-function namesOf(form: Form) {
-  const { entries } = form
-  return entries.map(({ id }) => id![1])
-}
-
-/** Returns the numbers of a point without a size at a corner of its loop. */
-function rideOf(form: Form, at: readonly number[]) {
-  return form.now.map((_, i) =>
-    i === form.now.length - 1 ? 0 : placeIn(form, i, at),
-  )
+function gather(
+  form: Form,
+  place: readonly number[],
+  shade = 0,
+): readonly number[] {
+  const { keys, now, tag } = form
+  const [x = 0, y = 0] = place
+  const count = wordsOf(form).length - 1
+  const numbers = now.slice(0, -1).map((_, i) => {
+    const side = i < count ? i % 2 : (i - count) % 4
+    if (side > 1 || (tag === 'circle' && keys[i] === 'r')) return 0
+    return side ? y : x
+  })
+  return [...numbers, shade]
 }
