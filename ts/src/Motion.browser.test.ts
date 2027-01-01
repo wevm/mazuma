@@ -704,6 +704,26 @@ function measure(before: Element, after: Element): number {
 }
 
 describe('a line whose rows change', () => {
+  const toChart = (...sales: readonly number[]): Chart.Chart => ({
+    ...toBars(toSales(...sales)),
+    marks: [Line.create({ points: true, x: 'month', y: 'sales' })],
+  })
+
+  test('a new point appears with its line, also without the option `morph`', () => {
+    const { at, host, update } = Page.pause(toChart(30, 50))
+    update(toChart(30, 50, 70))
+    at(100)
+    const points = Page.pictureIn(host).querySelectorAll(':scope>circle')
+    const shades = [...points].map((point) => (point as SVGElement).style)
+    expect(shades).toHaveLength(3)
+    expect(Number(shades[2]!.opacity)).toBeGreaterThan(0)
+    expect(Number(shades[2]!.opacity)).toBeLessThan(1)
+    at(1e4)
+    expect(Page.pictureIn(host).outerHTML).toBe(
+      Page.draw(host, toChart(30, 50, 70)),
+    )
+  })
+
   test.for(['line', 'time', 'step'])('%s has no jump', (kind) => {
     const random = Random.create(4)
     const toChart = Page.kinds[kind]!

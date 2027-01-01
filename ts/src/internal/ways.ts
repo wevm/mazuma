@@ -121,7 +121,8 @@ export function find(
     const from = isPlain ? old.now : outside(form, enter)
     const line =
       kind === 'point' && !hasRows ? lines.get(entries[0]) : undefined
-    const change = line && ((way: Way) => morph!.ride(way, line, scene.isLevel))
+    const change =
+      line && morph && ((way: Way) => morph.ride(way, line, scene.isLevel))
     add({ aim: isPlain ? old.aim : from, change, form, from, to, ...joined })
   }
   const gone = [...free.values()].filter(({ kind }) => kind !== 'other')
