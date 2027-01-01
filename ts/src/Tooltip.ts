@@ -45,8 +45,8 @@ export function create(): Chart.Part {
               // Without a position, the distance is NaN, and no bar is pale.
               `transition:opacity .2s;opacity:${entry.at - at ? 0.32 : 1}`
           // A dot or a cell without a number has its place alone.
-          if (entry.at === at && entry.value === entry.value)
-            lines += `\n${series[entry.series]?.name}  ${format(entry.value)}`
+          if (entry.at === at && Number.isFinite(entry.value))
+            lines += `\n${series[entry.series]?.name ?? ''}  ${format(entry.value)}`
         }
       if (!lines) {
         panel.style.opacity = '0'
@@ -62,8 +62,8 @@ export function create(): Chart.Part {
         'position:absolute;pointer-events:none;transition:opacity .2s;' +
         'opacity:1;white-space:pre;padding:8px 12px;' +
         `font:13px/18px ${theme.font};color:light-dark(${theme.background});` +
-        `background:light-dark(${theme.label});` +
-        `translate:calc(${x}px - 100% * ${x / width})`
+        `translate:calc(${x}px - 100% * ${x / width});` +
+        `background:light-dark(${theme.label})`
       return (panel.textContent = base.scale.name(base, at) + lines)
     }
 
@@ -73,12 +73,14 @@ export function create(): Chart.Part {
           nearestOf(stage, offsetX, offsetY),
       )
     root.onpointerleave = ({ pointerType }) => {
-      const leave = () => stage.select?.(-1)
+      if (pointerType !== 'touch') stage.select?.(-1)
       // A finger leaves the screen, and the value stays to read it until the
       // next touch.
-      if (pointerType === 'touch')
-        addEventListener('pointerdown', leave, { capture: true, once: true })
-      else leave()
+      else
+        addEventListener('pointerdown', () => stage.select?.(-1), {
+          capture: true,
+          once: true,
+        })
     }
 
     return () => {
