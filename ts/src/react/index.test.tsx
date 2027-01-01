@@ -8,6 +8,7 @@ import * as Bundle from '../../test/bundle.js'
 import * as Bytes from '../../test/bytes.js'
 import { Goals } from '../../test/react/goals.js'
 import { Revenue } from '../../test/react/revenue.js'
+import { Shares } from '../../test/react/shares.js'
 
 const { test } = Browsers
 
@@ -101,6 +102,39 @@ describe.each(Browsers.names)('%s', (browser) => {
     const { page } = await visit(browser, { body, script })
     expect(await page.evaluate(isFirst)).toBe(false)
     expect(await page.locator('#root svg').getAttribute('width')).toBe('400')
+  })
+
+  test('the browser keeps the pictures of round charts, and a panel reads them', async ({
+    visit,
+  }) => {
+    const html = renderToString(<Shares />)
+    expect(html.match(/<svg viewBox/g)).toHaveLength(3)
+    const keepAll =
+      '<script>globalThis.first = [...document.querySelectorAll("#root svg")]</script>'
+    const body = `<div id="root" data-page="shares">${html}</div>${keepAll}`
+    const { page } = await visit(browser, { body, script })
+    /** Counts the pictures of the server that the page still shows. */
+    const count = () =>
+      page.evaluate(
+        () =>
+          (globalThis as unknown as { first: Element[] }).first.filter(
+            (picture) =>
+              picture.isConnected &&
+              picture.parentElement?.lastChild === picture,
+          ).length,
+      )
+    // The slider of the keys shows that the ring responds.
+    await expect.poll(() => page.locator('#root input').count()).toBe(1)
+    expect(await count()).toBe(3)
+    expect(await page.locator('#root svg[role=img]').count()).toBe(3)
+
+    const box = (await page
+      .locator('#root svg[role=img]')
+      .first()
+      .boundingBox())!
+    await page.mouse.move(box.x + box.width / 2 + 100, box.y + box.height / 2)
+    await expect.poll(() => page.locator('#part').innerText()).toBe('Card')
+    expect(await count(), 'a panel draws nothing again').toBe(3)
   })
 
   test('elements of the app stay in the picture, and then respond', async ({
