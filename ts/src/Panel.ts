@@ -92,6 +92,8 @@ export function create(options: create.Options = {}): Chart.Part {
         goal = [x, y, ...(place ?? [left, top])]
         move(goal, secondsOf(board, pointer.isMoving))
       }
+      // A closed panel can glide on over another picture, without its lines.
+      else board.points = []
       layer.style.opacity = surface.style.opacity = stop ? '1' : '0'
       return words
     }

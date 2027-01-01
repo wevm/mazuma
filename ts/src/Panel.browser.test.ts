@@ -4,8 +4,10 @@ import {
   Bar,
   Chart,
   ChartFile,
+  Control,
   Cursor,
   Events,
+  Explore,
   Format,
   Line,
   Mode,
@@ -159,6 +161,32 @@ test('a point stays on its line on the way between two values', async () => {
       far = Math.min(far, Math.hypot(own.x - x!, own.y - y!))
     }
     expect(far).toBeLessThan(0.6)
+  }
+})
+
+test('the points of a panel stay in place when a zoom closes it', async () => {
+  const host = Reader.addElement()
+  const view = Chart.mount(host, {
+    ...visits,
+    axes: Axes.zoom(),
+    parts: [Panel.create(), Explore.create([Control.wheel])],
+  })
+  Reader.onClose(view.destroy)
+  const placesOf = () =>
+    [...Reader.find(`${root}>svg>g:last-child`).children].map((point) =>
+      point.getAttribute('transform'),
+    )
+  jump(0.1)
+  await Reader.wait(400)
+  jump(0.9)
+  Pointer.wheel(root, [300, 150], { ctrlKey: true, deltaY: -40 })
+  await expect.poll(() => layer().style.opacity).toBe('0')
+  const closed = placesOf()
+  expect(closed).toHaveLength(2)
+  for (let frame = 0; frame < 9; frame++) {
+    await Reader.nextFrame()
+    if (layer().style.opacity === '1') break
+    expect(placesOf()).toEqual(closed)
   }
 })
 
