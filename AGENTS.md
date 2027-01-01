@@ -200,6 +200,7 @@
 ### Public Comments
 
 - **Every public export has an example.** Its TSDoc comment has a summary, `@example`, each `@param`, and `@returns`. The example includes its import, and shows the result in a comment.
+- **A private function needs no example.** The linter checks the exports alone. An export that only the package itself imports takes the tag `@internal` in place of an example.
 - **Every option states its own default.** Write one sentence for each property, and then `@default`. A reader sees both in the editor.
 - **Write the comment before the code.** A function that is hard to describe has the wrong shape. The comment changes in the same commit as the behavior.
 - **Each file starts with its purpose.** Open it with `/** @module … */` in one sentence. The index holds the long description and the examples of each module.

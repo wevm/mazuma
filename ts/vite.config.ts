@@ -84,7 +84,18 @@ export default defineConfig({
         rules: {
           'jsdoc-js/require-jsdoc': ['error', { publicOnly: true }],
           'jsdoc-js/require-description': 'error',
-          'jsdoc-js/require-example': 'error',
+          // A private function needs no example. Its comment states what the
+          // code cannot show.
+          'jsdoc-js/require-example': [
+            'error',
+            {
+              contexts: [
+                'ExportNamedDeclaration > ClassDeclaration',
+                'ExportNamedDeclaration > FunctionDeclaration',
+                'ExportNamedDeclaration[declaration.type="VariableDeclaration"]',
+              ],
+            },
+          ],
           // Disabled: example code inside @example blocks contains `{`/`}`,
           // `<->`, indented code fences, and twoslash directives like
           // `// @noErrors`, all of which TSDoc parses as syntax errors.
@@ -106,16 +117,6 @@ export default defineConfig({
         files: ['scripts/**', 'test/**'],
         rules: {
           'no-console': ['error', { allow: ['log', 'warn', 'error'] }],
-        },
-      },
-      {
-        // TEMPORARY: the public documentation is not complete yet. Write it,
-        // and then remove this block. Do not run `vp check --fix` with
-        // `require-example` before that, because its fix writes empty examples.
-        files: ['src/**/*.{ts,tsx}'],
-        rules: {
-          'jsdoc-js/require-example': 'off',
-          'jsdoc-js/require-jsdoc': 'off',
         },
       },
     ],
