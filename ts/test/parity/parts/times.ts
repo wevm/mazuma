@@ -1,5 +1,5 @@
-// Lines, areas, and bars over seconds and over thousands of years, with patterns for dates and
-// numbers.
+// Lines, areas, and bars over seconds and over thousands of years, with
+// patterns for dates and numbers.
 
 import type { Random } from '../../fuzz/random.js'
 import {

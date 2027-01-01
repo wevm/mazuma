@@ -12,12 +12,12 @@ export { FileError } from '../internal/json/reader.js'
 export { LibraryError, load } from '../internal/library.js'
 
 /**
- * Draws a chart as a picture, and returns the bytes of its file. The text of a chart file has the
- * bytes of the command line. Node, Bun, and Deno need no setup. In other hosts, wait for `load()`
- * first, or pass `module`.
+ * Draws a chart as a picture, and returns the bytes of its file. The text of a
+ * chart file has the bytes of the command line. Node, Bun, and Deno need no
+ * setup. In other hosts, wait for `load()` first, or pass `module`.
  *
- * The letters are those of Inter. A character that Inter does not have, such as a Chinese one or an
- * emoji, becomes an empty box.
+ * The letters are those of Inter. A character that Inter does not have, such as
+ * a Chinese one or an emoji, becomes an empty box.
  */
 export function toBytes(
   chart: Chart.Chart | string,
@@ -45,16 +45,23 @@ export function toBytes(
 
 export declare namespace toBytes {
   type Options = {
-    /** The colors. A picture cannot follow the setting of its reader. @default 'light' */
+    /**
+     * The colors. A picture cannot follow the setting of its reader. @default
+     * 'light'
+     */
     readonly appearance?: 'dark' | 'light' | undefined
     /**
-     * WebP is about a quarter smaller. Some programs for mail and chat show PNG only.
+     * WebP is about a quarter smaller. Some programs for mail and chat show PNG
+     * only.
      * @default 'png'
      */
     readonly format?: 'png' | 'webp' | undefined
     /** A compiled `image.wasm`, for a host that cannot compile at runtime. */
     readonly module?: WebAssembly.Module | undefined
-    /** Pixels of the picture for each pixel of the chart, from 0.5 to 4. @default 2 */
+    /**
+     * Pixels of the picture for each pixel of the chart, from 0.5 to 4.
+     * @default 2
+     */
     readonly scale?: number | undefined
   }
 }

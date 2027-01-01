@@ -232,7 +232,8 @@ const names = Object.keys(parts)
 /** Puts a chart of one of the parts in a request, or a text that is no JSON. */
 function make(random: Random): Requests.Input {
   const chart = JSON.stringify(parts[random.pick(names)]!.make(random))
-  // A letter of two units can lose one of them, and no address holds the other one.
+  // A letter of two units can lose one of them, and no address holds the other
+  // one.
   const other = random.below(6)
     ? chart
     : Charts.scramble(random, chart).toWellFormed()
@@ -244,13 +245,17 @@ function make(random: Random): Requests.Input {
   }
 }
 
-/** Returns what differs between the reply of the core and the one of this handler. */
+/**
+ * Returns what differs between the reply of the core and the one of this
+ * handler.
+ */
 async function check(input: Requests.Input): Promise<string | null> {
   const [a, b] = await Promise.all([
     askCore(input),
     Requests.answer(input, own),
   ])
-  // The HTTP layer of the command line refuses a broken escape by itself, as plain text.
+  // The HTTP layer of the command line refuses a broken escape by itself, as
+  // plain text.
   if (a.head.includes('content-type: text/plain'))
     return b.status >= 400 ? null : 'only the core refuses'
   for (const key of ['status', 'head', 'body'] as const)
@@ -295,7 +300,10 @@ function makeChanged(random: Random): Requests.Input {
   }
 }
 
-/** A chart with several mistakes reports one of them, and the core can meet another one first. */
+/**
+ * A chart with several mistakes reports one of them, and the core can meet
+ * another one first.
+ */
 async function checkChanged(input: Requests.Input): Promise<string | null> {
   const replies = await Promise.all([
     askCore(input),

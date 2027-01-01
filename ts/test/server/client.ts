@@ -1,4 +1,5 @@
-// Opens connections without the rules of an HTTP client: slow, broken, and silent ones.
+// Opens connections without the rules of an HTTP client: slow, broken, and
+// silent ones.
 
 import * as net from 'node:net'
 import * as os from 'node:os'
@@ -35,7 +36,10 @@ export function open(address: string): Promise<Client> {
 export const sleep = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds))
 
-/** Waits for the end of a connection. The time is `Infinity` when the connection stays open. */
+/**
+ * Waits for the end of a connection. The time is `Infinity` when the connection
+ * stays open.
+ */
 export const within = (client: Client, limit: number) =>
   Promise.race([
     client.closed,

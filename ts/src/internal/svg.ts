@@ -1,4 +1,7 @@
-/** @module A scene as SVG text. The output holds no scripts and no external references. */
+/**
+ * @module A scene as SVG text. The output holds no scripts and no external
+ * references.
+ */
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
@@ -34,14 +37,18 @@ export function write(
     const id = key + paint.join()
     let name = classes.get(id)
     if (name) return name
-    // A rule in CSS wins over the attribute with the light color. A stop has a rule of its own.
+    // A rule in CSS wins over the attribute with the light color. A stop has a
+    // rule of its own.
     for (const property of key === 'stop-color' ? [key] : ['fill', 'stroke'])
       rules.add(ruleOf(property, paint))
     classes.set(id, (name = classOf(key, paint)))
     return name
   }
 
-  /** Writes the start of an element. A color needs an opacity and a class beside it. */
+  /**
+   * Writes the start of an element. A color needs an opacity and a class beside
+   * it.
+   */
   const open = ([name, attributes]: Scene.Shape) => {
     const colors: string[] = []
     let text = `<${name}`
@@ -56,7 +63,8 @@ export function write(
       } else if (value !== undefined)
         text += ` ${key}="${typeof value === 'number' ? Numbers.px(value) : escape(value)}"`
     }
-    // The rules have one order, and the classes have the order of the attributes.
+    // The rules have one order, and the classes have the order of the
+    // attributes.
     for (const key of ['fill', 'stroke', 'stop-color'])
       if (colors.includes(key)) find(key, attributes[key] as Theme.Paint)
     if (!isAuto || !colors[0]) return text

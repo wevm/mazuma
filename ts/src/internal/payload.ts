@@ -1,4 +1,7 @@
-/** @module A chart inside an address: JSON, compressed with zlib, and then written as base64url. */
+/**
+ * @module A chart inside an address: JSON, compressed with zlib, and then
+ * written as base64url.
+ */
 import { Refusal, limits } from './refusal.js'
 
 export function refuseSize(): Refusal {
@@ -8,7 +11,10 @@ export function refuseSize(): Refusal {
   )
 }
 
-/** Reads a stream up to a limit, and one byte or more past it when the stream is longer. */
+/**
+ * Reads a stream up to a limit, and one byte or more past it when the stream is
+ * longer.
+ */
 export async function read(
   stream: ReadableStream<Uint8Array> | null,
   limit: number,
@@ -46,7 +52,10 @@ export async function pack(text: Uint8Array<ArrayBuffer>): Promise<string> {
     .replaceAll('/', '_')
 }
 
-/** Returns whether a payload starts with the header of zlib. See RFC 1950, section 2.2. */
+/**
+ * Returns whether a payload starts with the header of zlib. See RFC 1950,
+ * section 2.2.
+ */
 export function isPayload(name: string): boolean {
   if (name.length < 4) return false
   const [first = 0, second = 0] = decode(name.slice(0, 4)) ?? []
@@ -72,8 +81,8 @@ function damaged() {
 }
 
 /**
- * Returns bytes in small parts, with the checksum in the last one. A damaged part then does not
- * hide that the parts before it are above the limit.
+ * Returns bytes in small parts, with the checksum in the last one. A damaged
+ * part then does not hide that the parts before it are above the limit.
  */
 function streamOf(
   bytes: Uint8Array<ArrayBuffer>,

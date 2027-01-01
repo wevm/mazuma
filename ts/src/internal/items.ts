@@ -1,4 +1,7 @@
-/** @module The items of cells and of dots: their series, their values, and their colors. */
+/**
+ * @module The items of cells and of dots: their series, their values, and their
+ * colors.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Label from '../Label.js'
@@ -14,26 +17,37 @@ import * as Track from './track.js'
 
 export type Options = Spots.Lists & {
   /**
-   * A field that makes one series of each of its values, or a color. `Scale.color('calls')` colors
-   * each item by its number.
+   * A field that makes one series of each of its values, or a color.
+   * `Scale.color('calls')` colors each item by its number.
    */
   readonly fill?: Scale.Color | Theme.Paint | string | undefined
-  /** Whether `y` holds the values. Without it, the direction of the chart decides. */
+  /**
+   * Whether `y` holds the values. Without it, the direction of the chart
+   * decides.
+   */
   readonly isUpright?: boolean | undefined
   /** Writes words at each item, such as `Label.create()`. */
   readonly label?: Label.Label | undefined
-  /** The paint apart from the color, such as `Look.create({ opacity: 0.5 })`. */
+  /**
+   * The paint apart from the color, such as `Look.create({ opacity: 0.5 })`.
+   */
   readonly look?: Look.Look | undefined
-  /** The name of the series of one field. Without it, the field names the series. */
+  /**
+   * The name of the series of one field. Without it, the field names the
+   * series.
+   */
   readonly name?: string | undefined
 }
 
-/** An item with its place on both axes. Its series is -1 when it has the color of the theme. */
+/**
+ * An item with its place on both axes. Its series is -1 when it has the color
+ * of the theme.
+ */
 export type Item = Scene.Entry & { readonly spot: Spots.Spot }
 
 /**
- * Reads the items of a mark. `paint` then finds their colors, after the legend has set them. `dot`
- * is the shape of a dot, and a cell has none.
+ * Reads the items of a mark. `paint` then finds their colors, after the legend
+ * has set them. `dot` is the shape of a dot, and a cell has none.
  */
 export function read(
   scene: Scene.Scene,
@@ -89,7 +103,8 @@ export function read(
   const fields = [fieldOf(options, 'x'), fieldOf(options, 'y')] as const
 
   const seriesOf = (row: Chart.Row, field: string | undefined) => {
-    // A mark at a fixed place explains the data, so it has the color of the text.
+    // A mark at a fixed place explains the data, so it has the color of the
+    // text.
     if (isFixed && !fill) return -1
     const title =
       (list[1] ? (field ?? own) : (own ?? field)) ?? (dot ? 'dot' : 'cell')
@@ -136,7 +151,10 @@ export function read(
     [base, values, items],
     dot ? 'top' : 'center',
   )
-  /** Returns the color of an item. `preset` is the one of an item without a series. */
+  /**
+   * Returns the color of an item. `preset` is the one of an item without a
+   * series.
+   */
   const paint = ({ series, share }: Item, preset: Theme.Paint) => {
     const own = all[series]?.fill ?? preset
     return share === undefined ? own : scale!.paint(scene, own, share)
@@ -154,7 +172,10 @@ function fieldOf(options: Options, way: 'x' | 'y'): string {
   return (second === undefined && nameOf(first)) || (options.axis?.[way] ?? way)
 }
 
-/** Returns the middle of an item. No name lies between two names, so the first one counts there. */
+/**
+ * Returns the middle of an item. No name lies between two names, so the first
+ * one counts there.
+ */
 function middleOf(track: Axis.Track, pair: Scene.Pair): number {
   const { scale } = track
   const [from, to] = pair
@@ -162,8 +183,8 @@ function middleOf(track: Axis.Track, pair: Scene.Pair): number {
 }
 
 /**
- * Adds the items to the values of the chart, for a tooltip. The description and the axes come from
- * the other marks, so this step comes last.
+ * Adds the items to the values of the chart, for a tooltip. The description and
+ * the axes come from the other marks, so this step comes last.
  */
 function show(
   scene: Scene.Scene,

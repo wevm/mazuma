@@ -5,9 +5,14 @@ import type * as Scene from './Scene.js'
 import { ends, free } from './internal/ends.js'
 import * as Numbers from './internal/numbers.js'
 
-/** Two fields with the ends of a value, such as `Field.range('low', 'high')`. */
+/**
+ * Two fields with the ends of a value, such as `Field.range('low', 'high')`.
+ */
 export type Range = {
-  /** Returns what differs from an entry with one value, and tells the axis about it. */
+  /**
+   * Returns what differs from an entry with one value, and tells the axis about
+   * it.
+   */
   readonly read: (
     row: Chart.Row,
     values: Axis.Track,
@@ -18,8 +23,9 @@ export type Range = {
 }
 
 /**
- * Reads the two ends of a bar or of an area from two fields, such as `y: Field.range('low', 'high')`. A
- * number is a fixed end, and so is a date such as `{ value: '2026-12-30' }`.
+ * Reads the two ends of a bar or of an area from two fields, such as
+ * `y: Field.range('low', 'high')`. A number is a fixed end, and so is a date
+ * such as `{ value: '2026-12-30' }`.
  */
 export function range(low: range.End, high: range.End): Range {
   const cellOf = (row: Chart.Row, end: range.End) =>

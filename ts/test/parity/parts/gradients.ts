@@ -1,4 +1,5 @@
-// Gradients over the mark, over the plot, and over the values of an axis, and own patterns.
+// Gradients over the mark, over the plot, and over the values of an axis, and
+// own patterns.
 
 import type { Random } from '../../fuzz/random.js'
 import {
@@ -16,7 +17,10 @@ import { toTheme } from './theme.js'
 
 const colors = ['#0088FF', '#e5484d', '#30A46C', 'background', null]
 
-/** Returns stops in the order of their places. `toPlace` turns a share into a place. */
+/**
+ * Returns stops in the order of their places. `toPlace` turns a share into a
+ * place.
+ */
 function toStops(
   random: Random,
   toPlace: (share: number) => number,

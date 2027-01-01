@@ -10,7 +10,10 @@ const offsets = {
   zero: Stack.zero,
 }
 
-/** Reads where a stack starts. Every mark knows the key, and those without a stack ignore it. */
+/**
+ * Reads where a stack starts. Every mark knows the key, and those without a
+ * stack ignore it.
+ */
 export function offsetOf(own: Reader.Reader) {
   return Reader.choice(
     own,
@@ -20,7 +23,10 @@ export function offsetOf(own: Reader.Reader) {
   )
 }
 
-/** Reads how the parts of one position add up. `beside` is the field that separates them. */
+/**
+ * Reads how the parts of one position add up. `beside` is the field that
+ * separates them.
+ */
 export function read(
   own: Reader.Reader,
   beside?: string,

@@ -1,4 +1,6 @@
-/** @module Reserves the space for the values beside the marks, and writes them. */
+/**
+ * @module Reserves the space for the values beside the marks, and writes them.
+ */
 import type * as Label from '../Label.js'
 import type * as Scene from '../Scene.js'
 import { add, beside, formatOf, typeOf } from './beside.js'
@@ -17,7 +19,8 @@ export function read(
 ): ReadonlyMap<Scene.Entry, string> {
   const { format: own, place, text: say } = options
   const [base, values, entries] = source
-  // A label of the author stands on each part of a stack, and it shows the value of this part.
+  // A label of the author stands on each part of a stack, and it shows the
+  // value of this part.
   const isOwn = place?.isFixed || say
   const shown = isOwn ? entries : endsOf(scene, source)
   const numbers = shown.map(({ isRange, slot, to, value }) =>
@@ -83,7 +86,8 @@ export function draw(
   const type = typeOf(scene)
   const isBar = slot !== undefined
   const [x, y, wide, high] = entry.box!
-  // A label lies beside the point of a line, also when the line does not show it.
+  // A label lies beside the point of a line, also when the line does not show
+  // it.
   const half = isBar || preset ? 0 : (theme.sizes?.dot?.size ?? 8) / 2
   if (half && !holds(scene, [x, y])) return
   // A label wider than its bar would touch the next one.

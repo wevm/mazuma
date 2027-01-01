@@ -1,7 +1,11 @@
-// The size cases of every part. A new file in `sizes/` joins the test without a change here.
+// The size cases of every part. A new file in `sizes/` joins the test without a
+// change here.
 
 export type Case = {
-  /** The largest size with gzip, level 9. It is the size of today with a small margin. */
+  /**
+   * The largest size with gzip, level 9. It is the size of today with a small
+   * margin.
+   */
   readonly budget: number
   readonly code: string
   /** The modules of the bundle that the usual chart with bars does not have. */
@@ -40,7 +44,10 @@ export declare namespace bundleOf {
   }
 }
 
-/** Writes an app with one chart. Without options, it has bars with a tooltip and with keys. */
+/**
+ * Writes an app with one chart. Without options, it has bars with a tooltip and
+ * with keys.
+ */
 export function bundleOf(options: bundleOf.Options = {}): string {
   const { chart = '', more = '', start = 'mount' } = options
   const { marks = ["Bar.create({ x: 'month', y: 'revenue' })"] } = options

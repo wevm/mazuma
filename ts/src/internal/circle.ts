@@ -1,6 +1,6 @@
 /**
- * @module Points, arcs, and slices around a center. Angles are degrees, and they grow against the
- * clock from the right.
+ * @module Points, arcs, and slices around a center. Angles are degrees, and
+ * they grow against the clock from the right.
  */
 import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
@@ -8,9 +8,15 @@ import type { Point } from './path.js'
 
 /** The part of a circle that a mark fills. */
 export type Circle = {
-  /** Two shares of the plot, such as `[0.5, 1]`. Without it, the part fills the plot. */
+  /**
+   * Two shares of the plot, such as `[0.5, 1]`. Without it, the part fills the
+   * plot.
+   */
   readonly center?: readonly [x: number, y: number] | undefined
-  /** Degrees against the clock from the right. @default a whole circle after `start` */
+  /**
+   * Degrees against the clock from the right. @default a whole circle after
+   * `start`
+   */
   readonly end?: number | undefined
   /** The hole, as a share of the radius. @default 0 */
   readonly inner?: number | undefined
@@ -27,7 +33,10 @@ export type Slice = {
   readonly inner: number
   readonly outer: number
   readonly start: number
-  /** Writes the outline of a slice with the same gap and the same corners. A motion calls it. */
+  /**
+   * Writes the outline of a slice with the same gap and the same corners. A
+   * motion calls it.
+   */
   readonly write?: ((slice: Slice) => string) | undefined
 }
 
@@ -41,9 +50,10 @@ export function endsOf(circle: Circle): readonly [number, number] {
 }
 
 /**
- * Returns the cosine and the sine of an angle, with the same bits in every engine. Engines can
- * disagree about the last bit of a sine, and a pixel can lie between two others. The error of 2^-37
- * moves a point by less than a millionth of a pixel.
+ * Returns the cosine and the sine of an angle, with the same bits in every
+ * engine. Engines can disagree about the last bit of a sine, and a pixel can
+ * lie between two others. The error of 2^-37 moves a point by less than a
+ * millionth of a pixel.
  */
 export function turnOf(angle: number): Point {
   if (angle === last) return turn
@@ -91,10 +101,12 @@ export function arc(
   end: number,
 ): string {
   const sweep = end - start
-  // Two corners can meet, and the last bit then decides about the way between them.
+  // Two corners can meet, and the last bit then decides about the way between
+  // them.
   if (!radius || Math.abs(sweep) < 1e-9) return ''
-  // The error of a curve over 60 degrees is 0.003% of the radius. A sum of angles can pass a
-  // multiple of 60 by the last bit, and it needs no other curve.
+  // The error of a curve over 60 degrees is 0.003% of the radius. A sum of
+  // angles can pass a multiple of 60 by the last bit, and it needs no other
+  // curve.
   const count = Math.ceil(Math.abs(sweep) / 60 - 1e-9) || 1
   const step = sweep / count
   const turn = (step * Math.PI) / 180 / 4
@@ -113,7 +125,10 @@ export function arc(
   return path
 }
 
-/** Returns a circle as a path. A hole turns the other way, so that it stays open. */
+/**
+ * Returns a circle as a path. A hole turns the other way, so that it stays
+ * open.
+ */
 export function ring(center: Point, radius: number, isHole?: boolean): string {
   return radius
     ? `${write('M', polar(center, radius, 90))}${arc(center, radius, 90, isHole ? 450 : -270)}Z`
@@ -132,11 +147,15 @@ export type Touch = {
 
 /** Rounds the corners of a slice. The function `Look.corners` makes it. */
 export type Corners = {
-  /** The radius of the author in pixels. Without it, the corners follow the theme. */
+  /**
+   * The radius of the author in pixels. Without it, the corners follow the
+   * theme.
+   */
   readonly own?: number | undefined
   /**
-   * Returns the curve of a corner. `way` is 1 or -1, from the edge into the slice. `sign` is the
-   * way around the slice, and every corner turns to the same side.
+   * Returns the curve of a corner. `way` is 1 or -1, from the edge into the
+   * slice. `sign` is the way around the slice, and every corner turns to the
+   * same side.
    */
   readonly bend: (
     center: Point,
@@ -160,8 +179,9 @@ export type Corners = {
 }
 
 /**
- * Returns the outline of a slice. `gap` is the space to the next slice in pixels. Both edges move
- * by half of it, so the space has one width near the center and at the rim.
+ * Returns the outline of a slice. `gap` is the space to the next slice in
+ * pixels. Both edges move by half of it, so the space has one width near the
+ * center and at the rim.
  */
 export function outline(
   scene: Scene.Scene,
@@ -178,7 +198,8 @@ export function outline(
   if (sweep >= full) return ring(center, outer) + ring(center, inner, true)
   const wave = Math.sin((sweep * Math.PI) / 360)
   const sine = sweep >= 180 ? 1 : wave
-  // A thin slice keeps half of its width, so that a small value never disappears.
+  // A thin slice keeps half of its width, so that a small value never
+  // disappears.
   const half = Math.min(gap, outer * sine) / 2
   const sign = end > start ? 1 : -1
 
@@ -224,13 +245,18 @@ export function flatness(circle: Circle): number {
   return Math.min((high - low) / (right - left), 1)
 }
 
-/** Returns how far the middle of a part of a circle lies above its center, as a share. */
+/**
+ * Returns how far the middle of a part of a circle lies above its center, as a
+ * share.
+ */
 export function riseOf(circle: Circle): number {
   const [, , low, high] = boundsOf(circle)
   return (low + high) / 2
 }
 
-/** Returns the center of a circle, and the radius that its shares count from. */
+/**
+ * Returns the center of a circle, and the radius that its shares count from.
+ */
 export function fit(circle: Circle, box: Scene.Rect): readonly [Point, number] {
   const [x, y, width, height] = box
   if (circle.center) {
@@ -266,8 +292,9 @@ export function middleOf(slice: Slice): number {
 }
 
 /**
- * Returns whether a box fits in the middle of a slice after a turn: every corner, and the middle of
- * each side, lie inside it. `turn` is degrees, clockwise.
+ * Returns whether a box fits in the middle of a slice after a turn: every
+ * corner, and the middle of each side, lie inside it. `turn` is degrees,
+ * clockwise.
  */
 export function holds(
   slice: Slice,
@@ -304,12 +331,18 @@ export function holds(
   )
 }
 
-/** Returns a turn between -90 and 90 degrees, so that letters never stand on their heads. */
+/**
+ * Returns a turn between -90 and 90 degrees, so that letters never stand on
+ * their heads.
+ */
 export function upright(turn: number): number {
   return turn - Math.sign(turn) * Math.round(Math.abs(turn) / 180) * 180
 }
 
-/** Returns the sides of a part of the unit circle with its center: left, right, low, and high. */
+/**
+ * Returns the sides of a part of the unit circle with its center: left, right,
+ * low, and high.
+ */
 function boundsOf(circle: Circle): readonly [number, number, number, number] {
   const angles = [...endsOf(circle)]
   const [least, most] = [Math.min(...angles), Math.max(...angles)]

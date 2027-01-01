@@ -18,6 +18,9 @@ export type Chart = Readonly<Record<string, unknown>> & {
   readonly width?: number | undefined
 }
 
-/** Reads a chart as a file holds it, so without the functions of an application. It stands still. */
+/**
+ * Reads a chart as a file holds it, so without the functions of an application.
+ * It stands still.
+ */
 export const open = (file: object): Chart_.Chart =>
   ChartFile.parse(JSON.stringify(file), { motion: false })

@@ -1,12 +1,16 @@
-// Gives the converted round charts the paint of their examples. A style function returns the paint
-// that the recording holds for each shape. Three examples draw shapes of their own.
+// Gives the converted round charts the paint of their examples. A style
+// function returns the paint that the recording holds for each shape. Three
+// examples draw shapes of their own.
 
 import type { Chart, Mark } from '../file.js'
 import type { Drawn } from './drawn.js'
 import type { Recorded, Shape } from './round_charts.js'
 import { valuesOf } from './round_shapes.js'
 
-/** Writes a color with its opacity, because a style has no opacity for the line alone. */
+/**
+ * Writes a color with its opacity, because a style has no opacity for the line
+ * alone.
+ */
 function toColor(color: string, opacity = 1): string {
   return opacity === 1
     ? color
@@ -57,7 +61,10 @@ const point = ({ tip_x, tip_y, x, y }: Drawn) =>
   `<circle cx="${x}" cy="${y}" r="5" fill="#d0d000"/>` +
   `<path d="M${x} ${y}L${tip_x} ${tip_y}" stroke="#d0d000" stroke-width="2"/>`
 
-/** Draws the second slice as the active one: a ring around it, and a line to its words. */
+/**
+ * Draws the second slice as the active one: a ring around it, and a line to its
+ * words.
+ */
 function activate({
   d,
   end,
@@ -96,7 +103,9 @@ const shapes: Readonly<Record<string, object>> = {
   PieChart__PieWithGradient: { shape: radiate },
 }
 
-/** Returns the shapes that the picture of a name shows. A click changes them. */
+/**
+ * Returns the shapes that the picture of a name shows. A click changes them.
+ */
 function find(name: string, recorded: Recorded): readonly Shape[] {
   if (
     name === 'RadialBarChart__RadialBarChartClickToFocusLegendExample__active'
@@ -108,8 +117,9 @@ function find(name: string, recorded: Recorded): readonly Shape[] {
 }
 
 /**
- * Puts the paint of a picture on a converted chart, and removes its text, its axes, and its grid.
- * An example with several labels on one shape has a mark for each of them, and one is enough here.
+ * Puts the paint of a picture on a converted chart, and removes its text, its
+ * axes, and its grid. An example with several labels on one shape has a mark
+ * for each of them, and one is enough here.
  */
 export function paint(name: string, chart: Chart, recorded: Recorded): Chart {
   const looks = find(name, recorded)

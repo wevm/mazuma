@@ -1,5 +1,5 @@
-// The charts that several tests share, as objects for the TypeScript library. `charts.json` holds
-// the options of the command line for each of them.
+// The charts that several tests share, as objects for the TypeScript library.
+// `charts.json` holds the options of the command line for each of them.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -46,7 +46,8 @@ export function read(item: Case): Chart {
   if (file.endsWith('.json'))
     return { ...JSON.parse(text), ...(theme ? { theme } : {}) }
 
-  // JavaScript moves a name such as `2026` to the front of an object, so the header decides.
+  // JavaScript moves a name such as `2026` to the front of an object, so the
+  // header decides.
   const { data, names } = readTable(text)
   const base = option('y') ?? names[0] ?? ''
   const isValue = (name: string) =>

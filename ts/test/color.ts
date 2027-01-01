@@ -1,4 +1,5 @@
-// Color science for the rules of a theme: contrast, color blindness, and color difference.
+// Color science for the rules of a theme: contrast, color blindness, and color
+// difference.
 
 export type Rgb = readonly [red: number, green: number, blue: number]
 
@@ -53,8 +54,9 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (high + 0.05) / (low + 0.05)
 }
 
-// The strongest form of each type. See Machado, Oliveira, and Fernandes, "A Physiologically-based
-// Model for Simulation of Color Vision Deficiency", 2009, table 1.
+// The strongest form of each type. See Machado, Oliveira, and Fernandes, "A
+// Physiologically-based Model for Simulation of Color Vision Deficiency", 2009,
+// table 1.
 const deficiencies: Readonly<Record<string, Matrix>> = {
   deuteranopia: [
     [0.367322, 0.860646, -0.227968],
@@ -112,7 +114,10 @@ const radians = Math.PI / 180
 export const difference = (first: Rgb, second: Rgb) =>
   distance(toLab(first), toLab(second))
 
-/** Returns the CIEDE2000 distance of two colors in CIELAB. See Sharma, Wu, and Dalal, 2005. */
+/**
+ * Returns the CIEDE2000 distance of two colors in CIELAB. See Sharma, Wu, and
+ * Dalal, 2005.
+ */
 export function distance(first: Lab, second: Lab): number {
   const [l1, a1, b1] = first
   const [l2, a2, b2] = second
@@ -150,7 +155,10 @@ export function distance(first: Lab, second: Lab): number {
   )
 }
 
-/** Returns the smallest difference between two colors of a list, in every way of seeing. */
+/**
+ * Returns the smallest difference between two colors of a list, in every way of
+ * seeing.
+ */
 export function least(colors: readonly Rgb[]) {
   let found = {
     first: 0,

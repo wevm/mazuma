@@ -35,9 +35,10 @@ import { funnelSpace } from './internal/sizes.js'
 import * as Text from './internal/text.js'
 
 /**
- * Reserves the space for the labels of a mark. It returns a function that writes them after every
- * other text. A line and an area call it once for each series, with its values. `preset` is the
- * place on a mark that is no bar and no line.
+ * Reserves the space for the labels of a mark. It returns a function that
+ * writes them after every other text. A line and an area call it once for each
+ * series, with its values. `preset` is the place on a mark that is no bar and
+ * no line.
  */
 export type Label = (
   scene: Scene.Scene,
@@ -63,9 +64,15 @@ export type Words = {
   readonly value: number
 }
 
-/** Moves, turns, and paints the words beside a mark. The function `Label.place` makes one. */
+/**
+ * Moves, turns, and paints the words beside a mark. The function `Label.place`
+ * makes one.
+ */
 export type Place = {
-  /** Whether the author chose the place. The words then stay, also when they cover another text. */
+  /**
+   * Whether the author chose the place. The words then stay, also when they
+   * cover another text.
+   */
   readonly isFixed: boolean
   /** Adds the words. `spot` is their usual place beside `box`. */
   readonly write: (
@@ -78,13 +85,14 @@ export type Place = {
 }
 
 /**
- * Writes the value past the end of each bar, or above each point. A label that would cover another
- * text stays out.
+ * Writes the value past the end of each bar, or above each point. A label that
+ * would cover another text stays out.
  */
 export function create(options: create.Options = {}): Label {
   return (scene, source, preset) => {
     const measure = () => reserve(scene, source, options)
-    // The words need every label of the axes, and the frame of level bars measures them.
+    // The words need every label of the axes, and the frame of level bars
+    // measures them.
     if (!scene.isLevel) measure()
     ;(scene.measures ??= []).push(measure)
 
@@ -103,14 +111,19 @@ export declare namespace create {
   type Options = {
     /** Writes the values. Without it, they have the format of their axis. */
     readonly format?: Format.Format | undefined
-    /** Another place or paint, such as `Label.place({ position: 'inside_top' })`. */
+    /**
+     * Another place or paint, such as
+     * `Label.place({ position: 'inside_top' })`.
+     */
     readonly place?: Place | undefined
     /** Returns other words, such as `({ row }) => \`${row.orders} orders\``. */
     readonly text?: ((words: Words) => string) | undefined
   }
 }
 
-/** Writes words in the slices of a pie. A slice without space for them has none. */
+/**
+ * Writes words in the slices of a pie. A slice without space for them has none.
+ */
 export function arcInside(options: arcInside.Options = {}): Arc.Label {
   const { dx = 0, dy = 0, isCentered, text } = options
   return (scene, _, mark) => (pieces) => {
@@ -138,14 +151,20 @@ export declare namespace arcInside {
     /** Moves the words in pixels. */
     readonly dx?: number | undefined
     readonly dy?: number | undefined
-    /** `true` puts the words in the middle of the whole circle, as for one value of a ring. */
+    /**
+     * `true` puts the words in the middle of the whole circle, as for one value
+     * of a ring.
+     */
     readonly isCentered?: boolean | undefined
     /** Returns the words. Without it, a slice has its percentage. */
     readonly text?: ((words: Words) => string) | undefined
   }
 }
 
-/** Writes words around a pie. The smallest slices lose them first when the space ends. */
+/**
+ * Writes words around a pie. The smallest slices lose them first when the space
+ * ends.
+ */
 export function arc(options: arc.Options = {}): Arc.Label {
   return (scene, parts, mark) => {
     const { isFixed, offset = leader, text } = options
@@ -159,7 +178,8 @@ export function arc(options: arc.Options = {}): Arc.Label {
       0,
       ...parts.map((part) => Round.widthOf(linesOf(part))),
     )
-    // Words around a small pie would leave it no space, and a legend names the slices then.
+    // Words around a small pie would leave it no space, and a legend names the
+    // slices then.
     if (!isFixed && (scene.width - padding * 2) / 2 - (wide + leader) < 56)
       return undefined
     const disc = scene.disc!
@@ -222,7 +242,10 @@ export declare namespace arc {
     /** Moves the words in pixels. */
     readonly dx?: number | undefined
     readonly dy?: number | undefined
-    /** `true` keeps the words also around a small pie. A legend then has no other names. */
+    /**
+     * `true` keeps the words also around a small pie. A legend then has no
+     * other names.
+     */
     readonly isFixed?: boolean | undefined
     /** The distance from the rim in pixels. @default 16 */
     readonly offset?: number | undefined
@@ -231,7 +254,10 @@ export declare namespace arc {
   }
 }
 
-/** Writes words beside the nodes, from the largest one on. Words that cover others stay out. */
+/**
+ * Writes words beside the nodes, from the largest one on. Words that cover
+ * others stay out.
+ */
 export function flow(options: flow.Options = {}): Flow.Label {
   const { dx = 0, dy = 0, offset = 6, text } = options
   return (scene, nodes, edge, room, mark) => {
@@ -250,7 +276,8 @@ export function flow(options: flow.Options = {}): Flow.Label {
       item,
     } of sorted) {
       const number = format(item.value)
-      // Words at the last column stand on its left, because the card ends there.
+      // Words at the last column stand on its left, because the card ends
+      // there.
       const isLeft = room > 0 && x > edge - 0.5
       const space = (room > 0 ? room : across - width) - offset - 4
       const tail = item.name ? ` ${number}` : number
@@ -293,7 +320,10 @@ export declare namespace flow {
   }
 }
 
-/** Places the words of a label, such as `Label.place({ background: 0.7, position: 'inside_top' })`. */
+/**
+ * Places the words of a label, such as
+ * `Label.place({ background: 0.7, position: 'inside_top' })`.
+ */
 export function place(options: place.Options = {}): Place {
   return {
     isFixed: options.position !== undefined,
@@ -354,9 +384,14 @@ export function place(options: place.Options = {}): Place {
 export declare namespace place {
   type Edge = 'bottom' | 'left' | 'right' | 'top'
   type Options = {
-    /** The part of the words that lies at a place in pixels. @default 'start' */
+    /**
+     * The part of the words that lies at a place in pixels. @default 'start'
+     */
     readonly anchor?: 'end' | 'middle' | 'start' | undefined
-    /** The opacity of a box behind the words, from 0 to 1. It has the color of the card. */
+    /**
+     * The opacity of a box behind the words, from 0 to 1. It has the color of
+     * the card.
+     */
     readonly background?: number | undefined
     /** Moves the words to the right in pixels. */
     readonly dx?: number | undefined
@@ -403,7 +438,8 @@ export function funnelInside(options: funnelInside.Options = {}): Funnel.Label {
       ]
       const [across, down] = isSpot ? [-1, -1] : side
       const mean = (upper + lower) / 2
-      // Words beside a stage start at its slanted edge, and not at its widest point.
+      // Words beside a stage start at its slanted edge, and not at its widest
+      // point.
       const wide = [upper, across ? mean : Math.max(upper, lower), lower][
         down + 1
       ]!
@@ -451,7 +487,10 @@ export declare namespace funnelInside {
   }
 }
 
-/** Writes the stages in a column. A thin line leads from a narrow stage to its words. */
+/**
+ * Writes the stages in a column. A thin line leads from a narrow stage to its
+ * words.
+ */
 export function funnel(options: funnel.Options = {}): Funnel.Label {
   const { dx = 0, dy = 0, text } = options
   return (scene, parts, mark) => {
@@ -605,7 +644,8 @@ export function sunburst(options: sunburst.Options = {}): Sunburst.Label {
     const type = typeOf(scene)
     const [size, line] = type
     const middle = Circle.middleOf(slice)
-    // Level words are the easiest to read. A long name follows its ring, or its radius.
+    // Level words are the easiest to read. A long name follows its ring, or its
+    // radius.
     const turn = [0, Circle.upright(90 - middle), Circle.upright(-middle)].find(
       (turn) => Circle.holds(slice, Text.width(words, type), line, turn),
     )
@@ -651,7 +691,8 @@ export function treemap(options: treemap.Options = {}): Treemap.Label {
       if (!word) continue
       if (y + line > top + height - 2) return
       const short = Text.fit(word, type, room)
-      // A few letters say less than an empty rectangle, and a part of a number is wrong.
+      // A few letters say less than an empty rectangle, and a part of a number
+      // is wrong.
       const isLong = new TextEncoder().encode(short).length >= 6
       if (short !== word && (i || !isLong)) return
       Text.write(
@@ -680,8 +721,8 @@ export declare namespace treemap {
 }
 
 /**
- * Writes words at the start of a level rule, or on top of an upright one. Without words, it writes
- * the value of the rule.
+ * Writes words at the start of a level rule, or on top of an upright one.
+ * Without words, it writes the value of the rule.
  */
 export function note(
   words?: string | ((words: Words) => string),
@@ -732,9 +773,9 @@ export declare namespace note {
 }
 
 /**
- * Fills a pattern such as `{name}: {value}` with the values of a label. A name in braces is
- * `category`, `name`, `percent`, `value`, or a column of the data. A format can follow it, as in
- * `{orders:$,.0f}`.
+ * Fills a pattern such as `{name}: {value}` with the values of a label. A name
+ * in braces is `category`, `name`, `percent`, `value`, or a column of the data.
+ * A format can follow it, as in `{orders:$,.0f}`.
  */
 export function template(pattern: string): (words: Words) => string {
   const share = Format.number(',.0%')
@@ -766,7 +807,10 @@ export function template(pattern: string): (words: Words) => string {
   return (words) => parts.map((part) => part(words)).join('')
 }
 
-/** Adds a box behind a text. A text can still move, so its box comes after every mark. */
+/**
+ * Adds a box behind a text. A text can still move, so its box comes after every
+ * mark.
+ */
 function addBox(scene: Scene.Scene, text: Scene.Shape, opacity: number): void {
   // The texts settle first.
   optionalOf(scene)
@@ -796,7 +840,10 @@ function boxOf(scene: Scene.Scene, text: Scene.Shape): Scene.Shape {
   return ['rect', { x, y, width, height, rx: 3, transform, fill }]
 }
 
-/** Returns the share of a value in its stack. Values below zero count with their size. */
+/**
+ * Returns the share of a value in its stack. Values below zero count with their
+ * size.
+ */
 function shareOf(words: Words): number {
   const { entry, scene } = words
   if (!entry) return NaN

@@ -3,8 +3,9 @@ import type * as Chart from '../Chart.js'
 import { useChart } from './context.js'
 
 /**
- * Returns the range that the chart shows, and a function that moves it. `null` shows all the data.
- * The range is `undefined` for a chart without a part that zooms.
+ * Returns the range that the chart shows, and a function that moves it. `null`
+ * shows all the data. The range is `undefined` for a chart without a part that
+ * zooms.
  */
 export function useZoom(): readonly [
   visible: Chart.Visible | undefined,

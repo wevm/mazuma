@@ -1,4 +1,5 @@
-// Adds elements to a page, and does what a reader does. Tests in browser mode call these functions.
+// Adds elements to a page, and does what a reader does. Tests in browser mode
+// call these functions.
 
 const open: (() => void)[] = []
 

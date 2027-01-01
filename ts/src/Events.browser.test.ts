@@ -72,7 +72,8 @@ test('each event tells what Recharts tells', async () => {
     'touchmove',
     'touchstart',
   ]
-  // The whole card answers without `target`, and Recharts answers in the plot alone.
+  // The whole card answers without `target`, and Recharts answers in the plot
+  // alone.
   show(ChartFile.parse({ ...chart, tooltip: { target: 'plot' } }), {
     on: Object.fromEntries(names.map((name) => [name, note])),
   })
@@ -91,7 +92,8 @@ test('each event tells what Recharts tells', async () => {
     else if (step.do === 'right') await commands.mouse(root, [['context']])
     else if (step.do === 'double') await commands.mouse(root, [['double']])
     else await commands.mouse(root, [step.do === 'down' ? ['down'] : ['up']])
-    // Recharts sends one more move after a click, and it knows no position when a touch starts.
+    // Recharts sends one more move after a click, and it knows no position when
+    // a touch starts.
     const wanted = step.calls
       .filter(({ type }) => step.do === 'move' || type !== 'mousemove')
       .map(({ points, title, type }) => ({ points, title, type }))
@@ -104,7 +106,8 @@ test('each event tells what Recharts tells', async () => {
     const sort = (all: typeof seen) =>
       all.map((call) => JSON.stringify(call)).sort()
     if (step.do === 'touchStart') for (const call of own) call.title = null
-    // Firefox moves the pointer before it enters the element, so a position is active already.
+    // Firefox moves the pointer before it enters the element, so a position is
+    // active already.
     for (const call of own) if (call.type === 'mouseenter') call.title = null
     if (step.do === 'leave')
       for (const call of [...own, ...wanted]) call.points = []
@@ -164,7 +167,8 @@ test('the active values have the words and the places of Recharts', async () => 
   for (const { at, labels } of Events.labels) {
     if (at) await Pointer.move(root, at)
     else await Pointer.leave()
-    // The example writes each value 10 pixels beside its place, and 5 pixels below it.
+    // The example writes each value 10 pixels beside its place, and 5 pixels
+    // below it.
     const near = labels.map(([text, x, y]) => [
       text,
       expect.closeTo(x, 0),

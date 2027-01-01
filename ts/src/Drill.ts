@@ -18,11 +18,22 @@ export type Drill = {
 }
 
 /**
- * Remembers the open branch of a tree. It is a part of the chart too, and it opens a branch with a
- * click or with Enter. The names above the marks and Backspace lead back:
+ * Remembers the open branch of a tree. It is a part of the chart too, and it
+ * opens a branch with a click or with Enter. The names above the marks and
+ * Backspace lead back.
  *
- *     const open = drill()
- *     const chart = { data: [], marks: [treemap({ data, drill: open })], parts: [tooltip(), open] }
+ * @example
+ * ```ts
+ * import { Drill, Tooltip, Treemap } from '@wevm/sanguine'
+ *
+ * const data = { children: [{ name: 'dom', value: 130 }], name: 'app' }
+ * const drill = Drill.create()
+ * const chart = {
+ *   data: [],
+ *   marks: [Treemap.create({ data, drill })],
+ *   parts: [Tooltip.create(), drill],
+ * }
+ * ```
  */
 export function create(root: readonly number[] = []): Drill & Chart.Part {
   const own: Drill = {
@@ -61,7 +72,9 @@ export function create(root: readonly number[] = []): Drill & Chart.Part {
   return self
 }
 
-/** Opens a branch of the chart on the page. New data can bring another object. */
+/**
+ * Opens a branch of the chart on the page. New data can bring another object.
+ */
 const listen: Chart.Part = (stage) => {
   const { root, select } = stage
   let active = -1

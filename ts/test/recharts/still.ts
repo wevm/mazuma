@@ -30,7 +30,10 @@ export const symbols = recorded.Symbols__SymbolsTypes as unknown as {
   readonly width: number
 }
 
-/** Returns a chart without axes whose plot runs from 0 to 1. The y axis runs down. */
+/**
+ * Returns a chart without axes whose plot runs from 0 to 1. The y axis runs
+ * down.
+ */
 export function toFrame({ height, plot, width }: Omit<typeof labels, 'texts'>) {
   const axis = { domain: [0, 1], grid: false, hidden: true, padding: 0 }
   return {
@@ -47,7 +50,10 @@ export function toFrame({ height, plot, width }: Omit<typeof labels, 'texts'>) {
   }
 }
 
-/** Reads the words back. Each one has three entries: at its foot, at its middle, and at its top. */
+/**
+ * Reads the words back. Each one has three entries: at its foot, at its middle,
+ * and at its top.
+ */
 export function readWords(svg: string) {
   return [...svg.matchAll(/<text ([^>]*)>([^<]*)</g)].flatMap(
     ([, rest = '', text = '']) => {

@@ -4,7 +4,10 @@ import * as Numbers from './internal/numbers.js'
 import { entriesOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 
-/** Shows a panel on top of the card with the active values, and makes the other bars pale. */
+/**
+ * Shows a panel on top of the card with the active values, and makes the other
+ * bars pale.
+ */
 export function create(): Chart.Part {
   return (stage) => {
     const { root } = stage
@@ -36,8 +39,8 @@ export function create(): Chart.Part {
 
       const [base] = sources[0]!
       panel.textContent = [base.scale.name(base, at!), ...lines].join('\n')
-      // The panel moves along its own width, so it never leaves the card. Level bars start on the
-      // left, and the panel lies on the right.
+      // The panel moves along its own width, so it never leaves the card. Level
+      // bars start on the left, and the panel lies on the right.
       const x = isLevel ? width : Track.px(base, at!)
       panel.style.translate = `calc(${x}px - 100% * ${x / width})`
       return panel.textContent
@@ -60,7 +63,8 @@ export function create(): Chart.Part {
     }
     root.onpointerleave = ({ pointerType }) => {
       const leave = () => stage.select!(-1)
-      // A finger leaves the screen, and the value stays to read it until the next touch.
+      // A finger leaves the screen, and the value stays to read it until the
+      // next touch.
       if (pointerType === 'touch')
         addEventListener('pointerdown', leave, { capture: true, once: true })
       else leave()

@@ -1,4 +1,5 @@
-// The part of browser mode that runs in Node. A test in a page calls these functions as `commands`.
+// The part of browser mode that runs in Node. A test in a page calls these
+// functions as `commands`.
 
 import * as path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -18,9 +19,14 @@ declare module 'vite-plus/test/browser' {
     ) => Promise<void>
     /** Returns the errors that the page reported since the last call. */
     readonly problems: () => Promise<readonly string[]>
-    /** Moves the pointer to a share of the width and the height of an element. */
+    /**
+     * Moves the pointer to a share of the width and the height of an element.
+     */
     readonly point: (selector: string, x: number, y: number) => Promise<void>
-    /** Draws a chart file as a picture in Node, and returns the bytes of the picture. */
+    /**
+     * Draws a chart file as a picture in Node, and returns the bytes of the
+     * picture.
+     */
     readonly renderImage: (
       file: Chart,
       format: 'png' | 'webp',
@@ -29,7 +35,9 @@ declare module 'vite-plus/test/browser' {
     readonly reset: () => Promise<void>
     /** Sets what the reader prefers. */
     readonly setMedia: (options: Media) => Promise<void>
-    /** Touches the screen at a share of the width and the height of an element. */
+    /**
+     * Touches the screen at a share of the width and the height of an element.
+     */
     readonly tap: (selector: string, x: number, y: number) => Promise<void>
   }
 }
@@ -137,7 +145,8 @@ const reset: BrowserCommand<[]> = async ({ page }) => {
     reported.set(page, problems)
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('console', (message) => {
-      // The test server adds a script with a socket of its own to each page. No chart uses it.
+      // The test server adds a script with a socket of its own to each page. No
+      // chart uses it.
       const isServer = message.location().url.includes('/@vite/client')
       if (message.type() === 'error' && !isServer) problems.push(message.text())
     })

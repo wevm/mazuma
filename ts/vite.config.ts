@@ -3,8 +3,9 @@ import { playwright } from 'vite-plus/test/browser-playwright'
 import { commands } from './test/browser/commands.js'
 import { packed } from './test/package.js'
 
-// A file belongs to exactly one project, and CI runs each project in a job. The tests of the
-// package lie in `src/`, and the ones of the core and of the command line in `test/blood/`.
+// A file belongs to exactly one project, and CI runs each project in a job. The
+// tests of the package lie in `src/`, and the ones of the core and of the
+// command line in `test/blood/`.
 const browser = ['src/**/*.browser.test.{ts,tsx}']
 const server = [
   'src/server/hosts.test.ts',
@@ -108,9 +109,9 @@ export default defineConfig({
         },
       },
       {
-        // TEMPORARY: the public documentation is not complete yet. Write it, and then remove this
-        // block. Do not run `vp check --fix` with `require-example` before that, because its
-        // fix writes empty examples.
+        // TEMPORARY: the public documentation is not complete yet. Write it,
+        // and then remove this block. Do not run `vp check --fix` with
+        // `require-example` before that, because its fix writes empty examples.
         files: ['src/**/*.{ts,tsx}'],
         rules: {
           'jsdoc-js/require-example': 'off',
@@ -135,7 +136,8 @@ export default defineConfig({
   },
   test: {
     globalSetup: ['test/global_setup.ts'],
-    // Animations and slow clients have limits in time, so the groups run one after the other.
+    // Animations and slow clients have limits in time, so the groups run one
+    // after the other.
     projects: [
       inNode({
         exclude: server,
@@ -144,7 +146,8 @@ export default defineConfig({
         sequence: { groupOrder: 1 },
       }),
       inNode({
-        // Two copies of the Workers runtime can pick the same port, and clients need their time.
+        // Two copies of the Workers runtime can pick the same port, and clients
+        // need their time.
         fileParallelism: false,
         include: server,
         name: 'server',
@@ -159,7 +162,8 @@ export default defineConfig({
       {
         optimizeDeps: {
           exclude: ['@wevm/sanguine'],
-          // Vite reloads the page of a running test when it finds a new dependency late.
+          // Vite reloads the page of a running test when it finds a new
+          // dependency late.
           include: [
             'react',
             'react-dom',
@@ -185,7 +189,8 @@ export default defineConfig({
             screenshotFailures: false,
             viewport: { height: 800, width: 688 },
           },
-          // WebKit can hold its frames back for a third of a second, and a motion needs a few.
+          // WebKit can hold its frames back for a third of a second, and a
+          // motion needs a few.
           expect: { poll: { timeout: 5_000 } },
           include: browser,
           name: 'typescript-browser',

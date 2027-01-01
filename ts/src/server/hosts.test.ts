@@ -1,4 +1,5 @@
-// Asks the application of a Worker, which mounts the handler below a path of its own.
+// Asks the application of a Worker, which mounts the handler below a path of
+// its own.
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import * as Png from '../../test/png.js'
 import * as Hosts from '../../test/server/hosts.js'

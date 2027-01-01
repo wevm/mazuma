@@ -14,20 +14,25 @@ export type Progress = {
   /** The seconds after which the motion is over. */
   readonly end: number
   /**
-   * Returns the numbers of a way. They start toward its aim. The aim is where the last motion would
-   * come to rest by its speed, so a motion that replaces another one keeps the speed.
+   * Returns the numbers of a way. They start toward its aim. The aim is where
+   * the last motion would come to rest by its speed, so a motion that replaces
+   * another one keeps the speed.
    */
   readonly place: (way: Way, seconds: number) => readonly number[]
   /** The rate of the spring in radians for each second. */
   readonly rate: number
 }
 
-/** The angle in radians at which a spring rests. It has less than 0.1% of its way left. */
+/**
+ * The angle in radians at which a spring rests. It has less than 0.1% of its
+ * way left.
+ */
 const rest = 9.4
 
 /**
- * Makes a motion of a number of seconds. A spring is critically damped, so it never bounces.
- * `curve` turns a share of the time into a share of the way in its place.
+ * Makes a motion of a number of seconds. A spring is critically damped, so it
+ * never bounces. `curve` turns a share of the time into a share of the way in
+ * its place.
  */
 export function create(
   seconds: number,
@@ -52,7 +57,10 @@ export function create(
   }
 }
 
-/** Returns where a way would come to rest by its speed, between its last place and its goal. */
+/**
+ * Returns where a way would come to rest by its speed, between its last place
+ * and its goal.
+ */
 export function aimOf(
   way: Way,
   progress: Progress,

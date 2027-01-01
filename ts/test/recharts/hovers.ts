@@ -1,12 +1,16 @@
 /// <reference types="vite/client" />
-// Points at the examples of Recharts, and compares the values with the recorded tooltips.
+// Points at the examples of Recharts, and compares the values with the recorded
+// tooltips.
 
 import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
 import recorded from './hovers.json' with { type: 'json' }
 import * as Moves from './moves.js'
 
-/** What the tooltip of Recharts said at a place. An example with its own tooltip has a text. */
+/**
+ * What the tooltip of Recharts said at a place. An example with its own tooltip
+ * has a text.
+ */
 export type Hover = {
   readonly text?: string
   readonly title?: string
@@ -34,7 +38,9 @@ type Active = {
 /** The examples whose tooltip showed something. */
 export const names = Object.keys(hovers)
 
-/** Returns the charts of an example with a tooltip, beside the recorded places. */
+/**
+ * Returns the charts of an example with a tooltip, beside the recorded places.
+ */
 export function read(name: string) {
   const radar = Moves.recordings.find((own) => own.name === name)
   const isRadar = name.startsWith('Radar')
@@ -47,7 +53,8 @@ export function read(name: string) {
       : (Convert.convert(chart) as unknown as Chart)
     const places = hovers[name]![i] ?? []
     if (!places[0]) return []
-    // Each line of one example has an x axis of its own, and the tooltip follows the first one.
+    // Each line of one example has an x axis of its own, and the tooltip
+    // follows the first one.
     const tooltip = name === 'XAxis__MultiXAxisExample' ? { axis: 'x' } : true
     return [
       {
@@ -63,8 +70,8 @@ const numbers = (text: string) =>
   (text.replaceAll(',', '').match(/\d+(\.\d+)?/g) ?? []).map(Number)
 
 /**
- * Returns the words of Recharts that the active position lacks. A tooltip of Recharts can round its
- * values.
+ * Returns the words of Recharts that the active position lacks. A tooltip of
+ * Recharts can round its values.
  */
 export function compare(
   hover: Hover,

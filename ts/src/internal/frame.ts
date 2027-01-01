@@ -1,4 +1,7 @@
-/** @module The frame with every option: any side, several axes, titles, and an own theme. */
+/**
+ * @module The frame with every option: any side, several axes, titles, and an
+ * own theme.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
@@ -35,7 +38,10 @@ const opposite = {
   top: 'bottom',
 } as const
 
-/** Places the header, the legend, and the axes. It returns the function that draws the axes. */
+/**
+ * Places the header, the legend, and the axes. It returns the function that
+ * draws the axes.
+ */
 export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
   const { margin, width } = scene
   if (scene.measures) {
@@ -78,14 +84,16 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
 
   take(false, 0)
   const [left, right] = overhang(seats, axis, !!scene.zoom)
-  // The first label may use the padding of the card, because the labels of the names end there.
+  // The first label may use the padding of the card, because the labels of the
+  // names end there.
   edges.left = Math.max(edges.left + (scene.room?.left ?? 0), left - pad)
   edges.right = Math.max(edges.right, right, scene.room?.right ?? 0)
   let x = pad + sides.left + edges.left
   let across =
     width - (pad + sides.left) - edges.left - (pad + sides.right) - edges.right
   if (margin) [x, across] = [margin.left, width - margin.left - margin.right]
-  // Turned labels can need space past the plot, and their reach depends on its place.
+  // Turned labels can need space past the plot, and their reach depends on its
+  // place.
   scene.plot = [x, 0, across, 0]
   for (const seat of seats) if (seat.isLevel) setRange(scene, seat)
   const turned = margin ? [] : labels.map((own) => own.reach?.() ?? [0, 0])
@@ -177,8 +185,9 @@ export function writeLabel(
 }
 
 /**
- * Returns the place of a label beside its axis. For a level axis, it is the height of the letters.
- * For another one, it is the left or the right end of the text.
+ * Returns the place of a label beside its axis. For a level axis, it is the
+ * height of the letters. For another one, it is the left or the right end of
+ * the text.
  */
 export function besideOf(scene: Scene.Scene, seat: Axis.Seat): number {
   const { offset, side } = seat
@@ -196,8 +205,8 @@ export function besideOf(scene: Scene.Scene, seat: Axis.Seat): number {
 }
 
 /**
- * The labels without options. A short list of names shortens each of them, and a long one leaves
- * some out.
+ * The labels without options. A short list of names shortens each of them, and
+ * a long one leaves some out.
  */
 const plainLabels: Axis.Labels = (scene, seat) => {
   const { isExact, isLevel, side, track } = seat
@@ -231,7 +240,8 @@ const plainLabels: Axis.Labels = (scene, seat) => {
       for (const [name, value] of labels) {
         const at = Track.px(track, value)
         const half = (isLevel ? Text.width(name, axis) : line) / 2
-        // A wide number near the side of a small card has no space, and it cannot move.
+        // A wide number near the side of a small card has no space, and it
+        // cannot move.
         const isLost = isLevel && isExact && (at < half || at + half > width)
         if ((isBand && value % every) || isLost) continue
         const inside = (half: number) => {
@@ -311,7 +321,10 @@ function widest(labels: Axis.Track['labels'], type: Theme.Type) {
   )
 }
 
-/** Returns half of each outer label of a level axis with values. They lie past its ends. */
+/**
+ * Returns half of each outer label of a level axis with values. They lie past
+ * its ends.
+ */
 function overhang(
   seats: readonly Axis.Seat[],
   type: Theme.Type,
@@ -329,7 +342,8 @@ function overhang(
     const ends = [labels[0], labels.at(-1)!].map(
       ([text]) => Text.width(text, type) / 2,
     )
-    // Any label of a range can reach an end, and the plot must not move when it does.
+    // Any label of a range can reach an end, and the plot must not move when it
+    // does.
     if (hasRange) ends.fill(widest(Track.keptOf(track), type) / 2)
     if (reverse) ends.reverse()
     left = Math.max(left, ends[0]!)
@@ -338,7 +352,10 @@ function overhang(
   return [left, right]
 }
 
-/** Returns a height for a chart without one. Names beside the plot need one row each. */
+/**
+ * Returns a height for a chart without one. Names beside the plot need one row
+ * each.
+ */
 function natural(
   seats: readonly Axis.Seat[],
   row: number,
@@ -389,7 +406,8 @@ function drawLines(scene: Scene.Scene, seat: Axis.Seat): void {
     theme,
   } = scene
   const { dash, width = 1 } = theme.sizes?.grid ?? {}
-  // A second axis has other values, and its lines would mix with those of the first.
+  // A second axis has other values, and its lines would mix with those of the
+  // first.
   const { grid = isFirst && !name[1], hidden, labels } = track
   for (const [, value] of labels) {
     const at = Track.px(track, value)
@@ -409,8 +427,8 @@ function drawLines(scene: Scene.Scene, seat: Axis.Seat): void {
 }
 
 /**
- * Moves down the names with the arrow keys. The arrows of a slider count up, and browsers disagree
- * about a slider that stands upright.
+ * Moves down the names with the arrow keys. The arrows of a slider count up,
+ * and browsers disagree about a slider that stands upright.
  */
 function press(event: KeyboardEvent): void {
   const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0

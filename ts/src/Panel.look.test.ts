@@ -76,7 +76,8 @@ describe.concurrent.each([...cases, ...own])(
           reducedMotion: 'reduce',
           viewport: { height: 600, width },
         })
-        // The panel can be the first text in a font, and its width decides its place.
+        // The panel can be the first text in a font, and its width decides its
+        // place.
         await Fonts.load(page)
         const box = (await page.locator('main>div').boundingBox())!
         await page.mouse.move(

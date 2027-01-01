@@ -17,7 +17,8 @@ test.for(Hovers.names)(
     const missed: string[] = []
     for (const { chart, hovers, width } of all) {
       const host = Reader.addElement()
-      // Firefox and WebKit round the place of a pointer, so the chart has its own size.
+      // Firefox and WebKit round the place of a pointer, so the chart has its
+      // own size.
       host.style.width = `${width}px`
       const reader = Events.create()
       const view = Chart.mount(host, {

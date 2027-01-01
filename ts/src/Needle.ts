@@ -27,7 +27,8 @@ export function create(options: create.Options): Mark.Mark {
       const share = Numbers.clamp((value - low) / (high - low), 0, 1)
       const angle = start + (end - start) * share
       const size = Math.min(5, outer * reach)
-      // The needle is a drop from its center to its tip. A chart without a scale has none.
+      // The needle is a drop from its center to its tip. A chart without a
+      // scale has none.
       if (!(high > low) || size <= 0) return
       const d = [
         Circle.write('M', Circle.polar(center, size, angle + 90)),
@@ -57,7 +58,10 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Circle.Circle & {
-    /** The values at the two ends. Without it, the scale is the sum of the first pie. */
+    /**
+     * The values at the two ends. Without it, the scale is the sum of the first
+     * pie.
+     */
     readonly domain?: readonly [low: number, high: number] | undefined
     readonly fill?: Theme.Paint | undefined
     readonly value: number

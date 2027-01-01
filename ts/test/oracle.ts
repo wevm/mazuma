@@ -1,5 +1,6 @@
-// The core in Blood, compiled to WebAssembly. It is the reference for the TypeScript engine, and it
-// runs in Node and in a page. `bun run build:blood` makes the library.
+// The core in Blood, compiled to WebAssembly. It is the reference for the
+// TypeScript engine, and it runs in Node and in a page. `bun run build:blood`
+// makes the library.
 
 import type { Chart } from './file.js'
 
@@ -105,7 +106,10 @@ export type Scene = {
 export const scene = (chart: Chart): Scene =>
   JSON.parse(call(chart, outputs.scene))
 
-/** A value: its series, text, value, row, x, y, the place of its shape, and its name. */
+/**
+ * A value: its series, text, value, row, x, y, the place of its shape, and its
+ * name.
+ */
 type Reading = readonly [
   number,
   string,
@@ -139,6 +143,9 @@ export type Tooltip = {
   readonly veil: string
 }
 
-/** Returns what the tooltip of a chart file shows, or `null` for a chart without a value. */
+/**
+ * Returns what the tooltip of a chart file shows, or `null` for a chart without
+ * a value.
+ */
 export const tooltip = (chart: Chart): Tooltip | null =>
   JSON.parse(call(chart, outputs.tooltip))

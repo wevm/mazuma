@@ -70,13 +70,16 @@ function open(
       },
     ]
   const options = optionsOf(inside, chart, context)
-  // A chart without straight axes has marks of its own, or an angle in place of an axis.
+  // A chart without straight axes has marks of its own, or an angle in place of
+  // an axis.
   const isRound = !context.found[0] || own.value['coordinates'] !== undefined
   const usual = isRound ? { ...options, mode: Mode.around } : options
   return [Panel.create(usual), ...(hasKeys ? [Arrows.create()] : [])]
 }
 
-/** Returns the options of the panel. The marks decide what the file leaves open. */
+/**
+ * Returns the options of the panel. The marks decide what the file leaves open.
+ */
 function optionsOf(
   own: Reader.Reader,
   chart: Chart.Chart,
@@ -133,7 +136,10 @@ function baseOf(mark: Found) {
   return mark.axis[mark.isUpright ? 'x' : 'y']
 }
 
-/** Returns whether a tooltip reads a mark. A rule and a mark at a fixed place explain the data. */
+/**
+ * Returns whether a tooltip reads a mark. A rule and a mark at a fixed place
+ * explain the data.
+ */
 function isRead(found: Found): boolean {
   const {
     own: { value },
@@ -147,7 +153,10 @@ function isRead(found: Found): boolean {
   )
 }
 
-/** Returns whether the marks answer one by one, as cells do, and dots on two axes with numbers. */
+/**
+ * Returns whether the marks answer one by one, as cells do, and dots on two
+ * axes with numbers.
+ */
 function isSingle(all: readonly Found[], chart: Chart.Chart): boolean {
   const { axes } = chart
   const [first] = all

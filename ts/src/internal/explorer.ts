@@ -1,6 +1,6 @@
 /**
- * @module Moves the range of a chart on a page. The chart draws each frame, because its labels and
- * its other axes depend on the range.
+ * @module Moves the range of a chart on a page. The chart draws each frame,
+ * because its labels and its other axes depend on the range.
  */
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
@@ -12,21 +12,29 @@ import { play, thin } from './play.js'
 import * as Spans from './spans.js'
 
 /**
- * What moves the range. Each range counts in units of its axis, in the space where the axis is
- * straight.
+ * What moves the range. Each range counts in units of its axis, in the space
+ * where the axis is straight.
  */
 export type Explorer = {
-  /** The position that a reader points at, and the one before a gesture. A frame shows none. */
+  /**
+   * The position that a reader points at, and the one before a gesture. A frame
+   * shows none.
+   */
   active?: number | undefined
   row?: number | undefined
   /** The axes of the last drawing. An axis with one position has no range. */
   axes: readonly Scene.Zoomed[]
-  /** The ranges of this gesture. The application knows them, and can send them back late. */
+  /**
+   * The ranges of this gesture. The application knows them, and can send them
+   * back late.
+   */
   echoes: string[]
   frame: number
   /** The ranges at the end of the way. */
   goal: readonly Scene.Pair[]
-  /** Where the handles of the brush are, when the range snaps to other places. */
+  /**
+   * Where the handles of the brush are, when the range snaps to other places.
+   */
   handles?: Scene.Pair | undefined
   /** Whether the picture is a frame, and not yet the last one. */
   isBusy: boolean
@@ -88,7 +96,10 @@ export function pointOf(
   return [clientX - left, clientY - top]
 }
 
-/** Listens to the chart before the tooltip does. The controls in the layer listen by themselves. */
+/**
+ * Listens to the chart before the tooltip does. The controls in the layer
+ * listen by themselves.
+ */
 export function on<name extends keyof HTMLElementEventMap>(
   explorer: Explorer,
   name: name,
@@ -115,7 +126,10 @@ export function isGoal(
   )
 }
 
-/** Returns whether the chart shows all of its data, now or at the end of its way. */
+/**
+ * Returns whether the chart shows all of its data, now or at the end of its
+ * way.
+ */
 export function isWhole(explorer: Explorer): boolean {
   return isGoal(
     explorer,
@@ -160,7 +174,10 @@ export function hold(explorer: Explorer): void {
   explorer.isHeld = true
 }
 
-/** Ends a gesture, after a time in milliseconds. The chart then draws with all of its values. */
+/**
+ * Ends a gesture, after a time in milliseconds. The chart then draws with all
+ * of its values.
+ */
 export function release(explorer: Explorer, delay = 0): void {
   clearTimeout(explorer.timer)
   explorer.isHeld = delay > 0
@@ -168,7 +185,10 @@ export function release(explorer: Explorer, delay = 0): void {
   else if (explorer.isBusy) wake(explorer)
 }
 
-/** Returns the visible part of the chart, or `undefined` for a chart without zoom. */
+/**
+ * Returns the visible part of the chart, or `undefined` for a chart without
+ * zoom.
+ */
 export function describe(explorer: Explorer): Chart.Visible | undefined {
   const { isBusy, position, stage } = explorer
   if (!stage.scene.zoom) return undefined
@@ -188,7 +208,10 @@ export function say(explorer: Explorer): void {
   voice.textContent = ranges.join(', ')
 }
 
-/** Reads the axes of a new drawing. The range of the reader stays when the data changes. */
+/**
+ * Reads the axes of a new drawing. The range of the reader stays when the data
+ * changes.
+ */
 export function renew(explorer: Explorer): void {
   const {
     axes: before,
@@ -269,7 +292,8 @@ export function seek(
   }
   move(explorer, goal)
   explorer.isFollowing = true
-  // The other chart can leave the page in the middle of a gesture, so the wait has an end.
+  // The other chart can leave the page in the middle of a gesture, so the wait
+  // has an end.
   if (explorer.isBusy) release(explorer, isMoving ? 300 : 0)
 }
 
@@ -302,7 +326,8 @@ function step(explorer: Explorer, now: number): void {
   else if (!explorer.isHeld) {
     explorer.isBusy = false
     draw(explorer)
-    // The application can send the last range back after the next gesture begins.
+    // The application can send the last range back after the next gesture
+    // begins.
     explorer.echoes = explorer.echoes.slice(-1)
   }
   tell(explorer)
@@ -327,7 +352,10 @@ function draw(explorer: Explorer): void {
   stage.draw(zoomingOf(stage.scene)!.show(explorer.view))
 }
 
-/** Moves the ranges as critically damped springs. It returns whether they still move. */
+/**
+ * Moves the ranges as critically damped springs. It returns whether they still
+ * move.
+ */
 function glide(explorer: Explorer, seconds: number): boolean {
   const { axes, goal, position, rate, speed } = explorer
   const decay = Math.exp(-rate * seconds)
@@ -357,8 +385,9 @@ function glide(explorer: Explorer, seconds: number): boolean {
 }
 
 /**
- * Moves the other axes closer to the ends that fit the visible rows. Their goal changes with each
- * frame, so a share of the way replaces a spring. It returns whether they still move.
+ * Moves the other axes closer to the ends that fit the visible rows. Their goal
+ * changes with each frame, so a share of the way replaces a spring. It returns
+ * whether they still move.
  */
 function follow(explorer: Explorer, seconds: number): boolean {
   const { shown, stage } = explorer

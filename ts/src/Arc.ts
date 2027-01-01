@@ -13,8 +13,8 @@ export type Piece = {
 }
 
 /**
- * Reserves the space for the words of a pie. It returns a function that writes them, or nothing
- * when the pie would be too small.
+ * Reserves the space for the words of a pie. It returns a function that writes
+ * them, or nothing when the pie would be too small.
  */
 export type Label = (
   scene: Scene.Scene,
@@ -85,7 +85,8 @@ export function create(options: create.Options): Mark.Mark {
       const sweep = Math.abs(end - start)
       const way = end > start ? 1 : -1
       const count = known.length
-      // A whole circle has a gap after its last slice, and a part of a circle has none.
+      // A whole circle has a gap after its last slice, and a part of a circle
+      // has none.
       const gaps = sweep >= Circle.full ? count : count - 1
       const space = count > 1 ? Math.min(gap ?? 0, sweep / 2 / gaps) : 0
       const room = sweep - space * gaps
@@ -116,7 +117,8 @@ export function create(options: create.Options): Mark.Mark {
       disc.first ??= pieces[0]?.slice
       const items = pieces.map(({ item }) => item)
       const { format, name = value } = options
-      // The keys start at the last ring, because it lies outside and has the most detail.
+      // The keys start at the last ring, because it lies outside and has the
+      // most detail.
       disc.groups = [{ format, hasShare: true, items, name }, ...disc.groups]
       writeLabels?.(pieces)
     }
@@ -128,11 +130,16 @@ export declare namespace create {
     Omit<Circle.Circle, 'outer'> & {
       /** Rounds the corners, such as `Look.corners(8)`. */
       readonly corners?: Circle.Corners | undefined
-      /** Degrees between two slices. Without it, the gap has a width in pixels. */
+      /**
+       * Degrees between two slices. Without it, the gap has a width in pixels.
+       */
       readonly gap?: number | undefined
       /** Writes the parts, such as `Label.arc()`. */
       readonly label?: Label | undefined
-      /** The rim, as a share of the radius, or a field with the share of each slice. @default 1 */
+      /**
+       * The rim, as a share of the radius, or a field with the share of each
+       * slice. @default 1
+       */
       readonly outer?: number | string | undefined
       /** `true` puts the largest slice first. */
       readonly sort?: boolean | undefined

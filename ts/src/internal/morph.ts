@@ -5,13 +5,21 @@ import { isLike, wordsOf } from './identity.js'
 import type { Form } from './identity.js'
 import type { Side } from './ways.js'
 
-/** One or more places as pairs of x and y. A line in motion also has the place of its aim. */
+/**
+ * One or more places as pairs of x and y. A line in motion also has the place
+ * of its aim.
+ */
 type Point = readonly number[]
 
-/** The four points of a cubic curve, from the smaller place on the base axis to the larger one. */
+/**
+ * The four points of a cubic curve, from the smaller place on the base axis to
+ * the larger one.
+ */
 type Piece = readonly Point[]
 
-/** The pieces of a path: the ones that run ahead, and the ones that run back. */
+/**
+ * The pieces of a path: the ones that run ahead, and the ones that run back.
+ */
 type Edges = readonly [ahead: Piece[], back: Piece[]]
 
 /** A smaller distance than this one is no part of a line, in pixels. */
@@ -22,7 +30,9 @@ type Cuts = ReturnType<typeof cut>
 /** A piece at the start and at the end of a motion. */
 type Step = readonly [from: Piece, to: Piece]
 
-/** Joins two lines. A line that turns back along its base axis has no result. */
+/**
+ * Joins two lines. A line that turns back along its base axis has no result.
+ */
 export const join: Morph.Lines['join'] = (form, old, next, last) => {
   const base = next.scene.isLevel ? 1 : 0
   const { pairs, starts } = match(form, old, next, last, base) ?? {}
@@ -32,7 +42,9 @@ export const join: Morph.Lines['join'] = (form, old, next, last) => {
     follow(pairs),
     follow(pairs.map(([a, b]) => [b!, a!])),
   ]
-  /** Reads a line with its place now, its aim, and its place on the other axes. */
+  /**
+   * Reads a line with its place now, its aim, and its place on the other axes.
+   */
   const open = (own: Form, { ghosts }: Side, trace: (at: number) => number) => {
     const ghost = ghosts.get(own.name)
     const { aim, now } = own
@@ -64,7 +76,8 @@ export const join: Morph.Lines['join'] = (form, old, next, last) => {
   const [ahead, back] = [0, 1].map((k) =>
     divide(lasts[k]!, goals[k]!, base, knots, ranges),
   )
-  // A place far outside of the card has less precision, and the edges of an area can then differ.
+  // A place far outside of the card has less precision, and the edges of an
+  // area can then differ.
   if (isArea && ahead!.some((step, i) => !step !== !back![i])) return undefined
   const { aim, from, to, words } = write(ahead!, back!, base)
   return {
@@ -101,8 +114,9 @@ function mix(a: Point, b: Point, share: number): Point {
 }
 
 /**
- * Follows the method of de Casteljau, with one share for each of its steps. Three equal shares
- * return a point of the curve, and other ones a control point of a part of it.
+ * Follows the method of de Casteljau, with one share for each of its steps.
+ * Three equal shares return a point of the curve, and other ones a control
+ * point of a part of it.
  */
 function blend(piece: Piece, ...shares: readonly number[]): Point {
   return shares.reduce(
@@ -129,7 +143,8 @@ function read(
       .map((k) => lists.flatMap((list) => list.slice(i + k, i + k + 2)))
     const to = points.at(-1)!
     const length = command === 'M' ? 0 : to[base]! - from[base]!
-    // A piece across the base axis is a step, and the pieces beside it reach its ends.
+    // A piece across the base axis is a step, and the pieces beside it reach
+    // its ends.
     if (Math.abs(length) > slack) {
       way ||= length
       const piece = points[1]
@@ -177,8 +192,9 @@ function cut(pieces: readonly Piece[], base: number, knots: readonly number[]) {
 }
 
 /**
- * Returns where a piece is in the drawing that lacks it. A piece past the end of the axis has its
- * place there, and it slides in. Another piece grows from the nearest end of the line.
+ * Returns where a piece is in the drawing that lacks it. A piece past the end
+ * of the axis has its place there, and it slides in. Another piece grows from
+ * the nearest end of the line.
  */
 function enter(
   at: number,
@@ -199,7 +215,8 @@ function enter(
       if (!end) continue
       const middle = blend(place, 0.5, 0.5, 0.5)[base]!
       if (middle > least! && middle < most!) return place.map(() => end)
-      // The value beside it can have changed, and the piece keeps its contact with the line.
+      // The value beside it can have changed, and the piece keeps its contact
+      // with the line.
       const joint = own[near] ? ghostOf(own[near][k]!) : end
       return place.map((point) =>
         point.map((value, i) => value + end[i]! - joint[i]!),
@@ -209,11 +226,15 @@ function enter(
 }
 
 /**
- * Finds the place of each value in both drawings. `starts` holds the boxes of the new line in the
- * old drawing. Rows in another order would tangle a line, and they have no result.
+ * Finds the place of each value in both drawings. `starts` holds the boxes of
+ * the new line in the old drawing. Rows in another order would tangle a line,
+ * and they have no result.
  */
 function match(form: Form, old: Form, next: Side, last: Side, base: number) {
-  /** Returns the box of each value now, by its name. The boxes lie before the opacity. */
+  /**
+   * Returns the box of each value now, by its name. The boxes lie before the
+   * opacity.
+   */
   const boxesOf = ({ entries, now }: Form) =>
     new Map(
       entries.map(({ id }, i) => {
@@ -222,13 +243,15 @@ function match(form: Form, old: Form, next: Side, last: Side, base: number) {
       }),
     )
   const [olds, news] = [boxesOf(old), boxesOf(form)]
-  // Two values can have one name, such as two times in one minute, and no name tells them apart.
+  // Two values can have one name, such as two times in one minute, and no name
+  // tells them apart.
   if (olds.size < old.entries.length || news.size < form.entries.length)
     return undefined
   const both = [...news.keys()].filter(
     (name) => olds.has(name) && next.boxes.has(name),
   )
-  // The old line can be on its way, and a new value keeps its distance to the ones beside it.
+  // The old line can be on its way, and a new value keeps its distance to the
+  // ones beside it.
   const toNow = follow(
     both.map((name) => [next.boxes.get(name)![base]!, olds.get(name)![base]!]),
   )
@@ -290,7 +313,10 @@ function divide(
   })
 }
 
-/** Writes the steps as one path. An area runs along its first edge, and comes back on the other. */
+/**
+ * Writes the steps as one path. An area runs along its first edge, and comes
+ * back on the other.
+ */
 function write(
   ahead: readonly (Step | undefined)[],
   back: readonly (Step | undefined)[],

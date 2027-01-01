@@ -23,19 +23,25 @@ export type View = {
   readonly shown?: Readonly<Record<string, Scene.Pair>>
 }
 
-/** What draws the frames of a gesture. Only the part `Explore.create` brings it. */
+/**
+ * What draws the frames of a gesture. Only the part `Explore.create` brings it.
+ */
 export type Player = {
   readonly play: typeof Play.play
   readonly thin: typeof Play.thin
 }
 
 export type Options = {
-  /** The axes that zoom. Without it, it is the base axis, or both axes of a chart with points. */
+  /**
+   * The axes that zoom. Without it, it is the base axis, or both axes of a
+   * chart with points.
+   */
   readonly axis?: 'x' | 'xy' | 'y' | undefined
   readonly brush?: Placer | undefined
   /**
-   * Two ends in any order, such as `['Feb', 'Apr']`. `null` is an open end. An object with `x`
-   * and `y` holds two ends for each axis. Without it, the chart shows all the data.
+   * Two ends in any order, such as `['Feb', 'Apr']`. `null` is an open end. An
+   * object with `x` and `y` holds two ends for each axis. Without it, the chart
+   * shows all the data.
    */
   readonly range?: Chart.Range | undefined
   /** Whether the other axes fit the visible rows. @default true */
@@ -82,7 +88,8 @@ export function withFrame(
     ...axes,
     frame(scene, heading) {
       const { player } = view
-      // Each drawing of the application starts with nothing, and its frames share the rest.
+      // Each drawing of the application starts with nothing, and its frames
+      // share the rest.
       const own = kept ?? {}
       if (!player) Object.assign(own, { chart: heading, title: scene.title })
       const chart = own.chart!
@@ -110,7 +117,10 @@ export function endsOf(
     : (range as { x?: Ends } | undefined)?.[name[0] as 'x']
 }
 
-/** Returns the part of a range that the axis has. A range beside the data changes nothing. */
+/**
+ * Returns the part of a range that the axis has. A range beside the data
+ * changes nothing.
+ */
 export function settle(
   scene: Scene.Scene,
   zoomed: Omit<Scene.Zoomed, 'range'>,
@@ -137,7 +147,10 @@ export function settle(
   return lo - first <= slack && last - hi <= slack ? full : [lo, hi]
 }
 
-/** Returns the row that is nearest to a value. The first one of two equal distances wins. */
+/**
+ * Returns the row that is nearest to a value. The first one of two equal
+ * distances wins.
+ */
 export function nearest(
   scene: Scene.Scene,
   track: Axis.Track,
@@ -174,18 +187,25 @@ function isSeen(track: Axis.Track, from: number, to: number) {
 /** Returns whether an axis shows a part of an item. */
 function holds(track: Axis.Track, pair: Scene.Pair, isCell: boolean): boolean {
   const [from, to] = pair
-  // A cell fills the space of its names. One that only touches the edge is not visible.
+  // A cell fills the space of its names. One that only touches the edge is not
+  // visible.
   const half = isCell ? (track.scale.isBand ? 0.5 : 0) - 1e-9 : 0
   return isSeen(track, Math.min(from, to) - half, Math.max(from, to) + half)
 }
 
-/** Takes the place of the marks in a frame. The player calls the marks of the application. */
+/**
+ * Takes the place of the marks in a frame. The player calls the marks of the
+ * application.
+ */
 function silent(scene: Scene.Scene) {
   scene.kind = ''
   return () => {}
 }
 
-/** Changes the axes before the frame places them. It returns the function that draws them. */
+/**
+ * Changes the axes before the frame places them. It returns the function that
+ * draws them.
+ */
 function frame(
   scene: Scene.Scene,
   chart: Chart.Chart,
@@ -225,7 +245,8 @@ function frame(
         ? player.thin(source, runs, last, curve)
         : [runs, all, curve]
     },
-    // The whole width of a line at the largest value stays visible on an axis without zoom.
+    // The whole width of a line at the largest value stays visible on an axis
+    // without zoom.
     window({ 'stroke-width': own }) {
       const pen = (own as number | undefined) ?? 0
       const [x, y, width, height] = scene.plot
@@ -244,7 +265,8 @@ function frame(
     drawBrush?.()
     // A reader points at the visible values alone, and a frame has none.
     for (const source of scene.sources) {
-      // The hidden values count for the decimals of a tooltip, so item 6 keeps every entry.
+      // The hidden values count for the decimals of a tooltip, so item 6 keeps
+      // every entry.
       source[6] ??= source[2]
       source[2] = player ? [] : source[2].filter(isShown(scene, source[0]))
     }
@@ -281,7 +303,10 @@ function zoomedOf(
   })
 }
 
-/** Returns the shortest range of an axis. A line needs two names, and a bar stands alone. */
+/**
+ * Returns the shortest range of an axis. A line needs two names, and a bar
+ * stands alone.
+ */
 function leastOf(
   scene: Scene.Scene,
   track: Axis.Track,
@@ -295,7 +320,9 @@ function leastOf(
     : Numbers.clamp(gap, span * 1e-5, span)
 }
 
-/** Returns the position of an end. An open one, and an unknown name, have none. */
+/**
+ * Returns the position of an end. An open one, and an unknown name, have none.
+ */
 function find(track: Axis.Track, edge: Chart.Bound): number | undefined {
   const { names, scale } = track
   const cell = edge instanceof Date ? Number(edge) : edge
@@ -308,7 +335,10 @@ function find(track: Axis.Track, edge: Chart.Bound): number | undefined {
   return Number.isFinite(at) ? at! : undefined
 }
 
-/** Moves one axis to its range. Every other axis of its direction shows the same share. */
+/**
+ * Moves one axis to its range. Every other axis of its direction shows the same
+ * share.
+ */
 function cut(scene: Scene.Scene, zoomed: Scene.Zoomed): void {
   const { full, name, range, track } = zoomed
   if (range === full) return
@@ -362,8 +392,8 @@ function renew(scene: Scene.Scene, track: Axis.Track, pair: Scene.Pair): void {
   }
   track.domain = [lo, hi]
   track.labels = []
-  // A long list of positions takes time, and a few of them give the same ticks. An axis that
-  // measures has no positions.
+  // A long list of positions takes time, and a few of them give the same ticks.
+  // An axis that measures has no positions.
   const sources: Scene.Source[] | undefined =
     few && !isMeasure(scene, track)
       ? [[track, {} as Axis.Track, [], few]]
@@ -372,8 +402,8 @@ function renew(scene: Scene.Scene, track: Axis.Track, pair: Scene.Pair): void {
 }
 
 /**
- * Fits the axes with values to the visible rows, and returns their ends. An axis without a visible
- * row keeps its own.
+ * Fits the axes with values to the visible rows, and returns their ends. An
+ * axis without a visible row keeps its own.
  */
 function refit(
   scene: Scene.Scene,
@@ -406,7 +436,8 @@ function refit(
         lo: Math.min(lo, 0),
         points,
       })
-      // The range of the axis comes from the marks, and they now have the visible values alone.
+      // The range of the axis comes from the marks, and they now have the
+      // visible values alone.
       const visible = sources.map(([base, values], i) => {
         const [from = 0, to = 0] = ends[i]!
         return [
@@ -435,8 +466,9 @@ function pointsOf(spots: readonly Scene.Spot[], track: Axis.Track) {
 }
 
 /**
- * Returns the ends of the visible values of one mark. A line counts where it crosses the edge of
- * the plot, so its axis moves without a jump when a point leaves.
+ * Returns the ends of the visible values of one mark. A line counts where it
+ * crosses the edge of the plot, so its axis moves without a jump when a point
+ * leaves.
  */
 function seen(source: Scene.Source, snap: boolean): readonly [] | Scene.Pair {
   const [base, , entries] = source
@@ -474,7 +506,10 @@ function seen(source: Scene.Source, snap: boolean): readonly [] | Scene.Pair {
   return least > most ? [] : [least, most]
 }
 
-/** Returns the part of a run that the plot shows, with the neighbors that shape a curve. */
+/**
+ * Returns the part of a run that the plot shows, with the neighbors that shape
+ * a curve.
+ */
 function trim(
   source: Scene.Source,
   run: readonly Scene.Entry[],
@@ -499,7 +534,10 @@ function trim(
   return run.slice(Math.max(first < 0 ? run.length : first, 2) - 2, last + 3)
 }
 
-/** Lets the frame place the axes. The labels from before a range keep their space. */
+/**
+ * Lets the frame place the axes. The labels from before a range keep their
+ * space.
+ */
 function place(
   scene: Scene.Scene,
   chart: Chart.Chart,
@@ -524,8 +562,9 @@ function place(
 }
 
 /**
- * Lets a frame leave out names by a power of two. Each step then keeps the labels of the next one,
- * so no label changes its place. A frame reads the step from the space of one name.
+ * Lets a frame leave out names by a power of two. Each step then keeps the
+ * labels of the next one, so no label changes its place. A frame reads the step
+ * from the space of one name.
  */
 function space(scene: Scene.Scene, name: string, track: Axis.Track): void {
   const {
@@ -543,12 +582,16 @@ function space(scene: Scene.Scene, name: string, track: Axis.Track): void {
   track.band = needed / (Track_.doubled(Math.ceil(step)) - 1e-6) / band
 }
 
-/** Returns a test for the values in the plot. The frame removed the box of a bar beside it. */
+/**
+ * Returns a test for the values in the plot. The frame removed the box of a bar
+ * beside it.
+ */
 function isShown(scene: Scene.Scene, base: Axis.Track) {
   const { isLevel, plot } = scene
   return (entry: Scene.Entry): boolean => {
     const { at, box, kind, slot } = entry
-    // Only a dot or a cell in the plot has a shape, and its mark leaves out the others.
+    // Only a dot or a cell in the plot has a shape, and its mark leaves out the
+    // others.
     if (!base.cut || kind) return true
     if (slot !== undefined) return !!box
     const way = isLevel ? 1 : 0

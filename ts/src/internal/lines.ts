@@ -1,4 +1,7 @@
-/** @module What lines and areas share: their values, the gaps between them, and their points. */
+/**
+ * @module What lines and areas share: their values, the gaps between them, and
+ * their points.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Curve from '../Curve.js'
 import type * as Label from '../Label.js'
@@ -21,18 +24,25 @@ export type Options = Entries.Options & {
   readonly curve?: Curve.Curve | undefined
   /** Writes the values beside the points, such as `Label.create()`. */
   readonly label?: Label.Label | undefined
-  /** `true` marks each point, and `false` none. Without it, the last point of a line has a mark. */
+  /**
+   * `true` marks each point, and `false` none. Without it, the last point of a
+   * line has a mark.
+   */
   readonly points?: boolean | undefined
   /** How the parts of one position add up, such as `Stack.together`. */
   readonly stack?: Stack.Stack | undefined
 }
 
-/** The largest distance of a point from the chart. SVG readers use single precision. */
+/**
+ * The largest distance of a point from the chart. SVG readers use single
+ * precision.
+ */
 const far = 5e5
 
 /**
- * Reads the values of a mark. `isArea` states that a field in `fill` stacks them, and it needs a
- * stack in the options. The runs of its series are known after every mark.
+ * Reads the values of a mark. `isArea` states that a field in `fill` stacks
+ * them, and it needs a stack in the options. The runs of its series are known
+ * after every mark.
  */
 export function read(
   scene: Scene.Scene,
@@ -54,7 +64,8 @@ export function read(
   if (!isArea) {
     // A line needs no zero, so its values begin where they end.
     free(values, mark - 1)
-    // A line draws the last end of a range alone, and a tooltip names both ends.
+    // A line draws the last end of a range alone, and a tooltip names both
+    // ends.
     if (!isStacked)
       for (const entry of known)
         [entry.first, entry.from] = [entry.from, entry.to]
@@ -99,7 +110,10 @@ export function pointsOf(
   })
 }
 
-/** Returns the place of one end of a value. The base of an area stops at the edge of the plot. */
+/**
+ * Returns the place of one end of a value. The base of an area stops at the
+ * edge of the plot.
+ */
 export function pointOf(
   scene: Scene.Scene,
   source: Scene.Source,
@@ -120,8 +134,9 @@ export function pointOf(
 }
 
 /**
- * Adds a path. A nested document cuts what lies outside the plot, and it needs no identifier.
- * `runs` holds the values behind the path, also the ones that a range hides.
+ * Adds a path. A nested document cuts what lies outside the plot, and it needs
+ * no identifier. `runs` holds the values behind the path, also the ones that a
+ * range hides.
  */
 export function addPath(
   scene: Scene.Scene,
@@ -141,7 +156,9 @@ export function addPath(
   if (d) shapes.push(shape)
 }
 
-/** Returns the attributes of a line with its points, or of the edge of an area. */
+/**
+ * Returns the attributes of a line with its points, or of the edge of an area.
+ */
 export function penOf(
   scene: Scene.Scene,
   options: Options,
@@ -161,8 +178,8 @@ export function penOf(
 }
 
 /**
- * Marks the points of a series. Each one is a run of its own, or only the last one has a mark.
- * `all` holds the runs before a range cut them.
+ * Marks the points of a series. Each one is a run of its own, or only the last
+ * one has a mark. `all` holds the runs before a range cut them.
  */
 export function addPoints(
   scene: Scene.Scene,

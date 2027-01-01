@@ -7,12 +7,18 @@ import * as Track from './track.js'
 /** How values become places on a circle. */
 export type Wheel = Circle.Slice & {
   readonly angle: Axis.Track
-  /** The axes that name bars. A line alone starts at the first end of an open circle. */
+  /**
+   * The axes that name bars. A line alone starts at the first end of an open
+   * circle.
+   */
   readonly bars: ReadonlySet<Axis.Track>
   readonly radius: Axis.Track
 }
 
-/** Returns whether the circle closes, so that the first name follows the last one. */
+/**
+ * Returns whether the circle closes, so that the first name follows the last
+ * one.
+ */
 export function isWhole(wheel: Wheel): boolean {
   const { end, start } = wheel
   return Math.abs(end - start) >= Circle.full
@@ -24,7 +30,10 @@ export function wayOf(wheel: Wheel): number {
   return end > start ? 1 : -1
 }
 
-/** Returns the space of one position: degrees around the circle, or pixels along the radius. */
+/**
+ * Returns the space of one position: degrees around the circle, or pixels along
+ * the radius.
+ */
 export function bandOf(wheel: Wheel, track: Axis.Track): number {
   const { angle, bars, end, inner, outer, start } = wheel
   const isAngle = track === angle
@@ -56,7 +65,8 @@ export function placeOf(
   }
   const band = bandOf(wheel, track)
   const way = wayOf(wheel)
-  // The first name is the outermost ring. The names then read down beside their rings.
+  // The first name is the outermost ring. The names then read down beside their
+  // rings.
   if (!isAngle)
     return isBack ? inner + (value + 0.5) * band : outer - (value + 0.5) * band
   if (isWhole(wheel)) return start + (isBack ? -way : way) * value * band

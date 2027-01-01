@@ -27,17 +27,28 @@ export type Axis = {
   ticks?: number | undefined
 }
 
-/** The options of an axis that only this frame reads. The function `Axes.create` takes them. */
+/**
+ * The options of an axis that only this frame reads. The function `Axes.create`
+ * takes them.
+ */
 export type Extra = {
-  /** Places the labels in another way, such as `Axis.labels({ keep: 'even' })`. */
+  /**
+   * Places the labels in another way, such as `Axis.labels({ keep: 'even' })`.
+   */
   readonly labels?: Labels | undefined
   /** The space before the first value and after the last one, in pixels. */
   readonly padding?: number | readonly [first: number, last: number] | undefined
   /** Turns the axis around. */
   readonly reverse?: boolean | undefined
-  /** The side of the plot. A second axis takes the side opposite to the first one. */
+  /**
+   * The side of the plot. A second axis takes the side opposite to the first
+   * one.
+   */
   readonly side?: Side | undefined
-  /** The space beside the plot in pixels. Without it, the labels and the title decide. */
+  /**
+   * The space beside the plot in pixels. Without it, the labels and the title
+   * decide.
+   */
   readonly size?: number | undefined
   /** The words beside the axis, such as `Axis.title('Revenue')`. */
   readonly title?: Title | undefined
@@ -53,22 +64,38 @@ export type Ends = (
 export type Track = Omit<Axis, 'scale'> & {
   /** The space of one position, in units of the axis. @default 1 */
   band?: number
-  /** The positions of cells between the names. Each one takes the space of a bar. */
+  /**
+   * The positions of cells between the names. Each one takes the space of a
+   * bar.
+   */
   cells?: readonly number[]
-  /** Moves a value to a space where the axis is straight. A scale can replace it. */
+  /**
+   * Moves a value to a space where the axis is straight. A scale can replace
+   * it.
+   */
   bend: (value: number) => number
-  /** The smallest distance of two positions in units of the data, when `band` differs from it. */
+  /**
+   * The smallest distance of two positions in units of the data, when `band`
+   * differs from it.
+   */
   gap?: number
   /**
-   * Cuts the box of a bar at the edges of the plot, and returns whether nothing is left. Only an
-   * axis that shows a part of its values has it. The function `Axes.zoom` sets it.
+   * Cuts the box of a bar at the edges of the plot, and returns whether nothing
+   * is left. Only an axis that shows a part of its values has it. The function
+   * `Axes.zoom` sets it.
    */
   cut?: ((entry: Scene.Entry) => boolean) | undefined
   /** Positions that decide the ticks as all of them do. A gesture sets them. */
   few?: readonly number[]
-  /** Returns the range before the ends take round values. Without it, the range is the bars. */
+  /**
+   * Returns the range before the ends take round values. Without it, the range
+   * is the bars.
+   */
   ends?: Ends | undefined
-  /** The places of the marks, from 0, that need no zero: lines, and values with two ends. */
+  /**
+   * The places of the marks, from 0, that need no zero: lines, and values with
+   * two ends.
+   */
   free?: Set<number>
   hi: number
   /** Moves the two ends away from the edges of the plot. */
@@ -81,23 +108,33 @@ export type Track = Omit<Axis, 'scale'> & {
   /** The place of each name, in the order of the first use. */
   readonly names: Map<string, number>
   /**
-   * The space before the first position and after the last one, in pixels. A line needs it for its
-   * width. Bars have space of their own, so they set it to 0.
+   * The space before the first position and after the last one, in pixels. A
+   * line needs it for its width. Bars have space of their own, so they set it
+   * to 0.
    */
   pad?: number
-  /** Values of marks without an entry, such as a rule. The range of the axis holds them. */
+  /**
+   * Values of marks without an entry, such as a rule. The range of the axis
+   * holds them.
+   */
   points?: number[]
   /** The pixels of the two ends. */
   range: readonly [from: number, to: number]
   readonly scale: Scale.Scale
-  /** Returns the range of an axis with shares from 0 to 1. A stack of the whole axis sets it. */
+  /**
+   * Returns the range of an axis with shares from 0 to 1. A stack of the whole
+   * axis sets it.
+   */
   share?: (
     least: number,
     most: number,
   ) => readonly [least: number, most: number]
   /** The names of the bars beside each other. */
   readonly slots: Map<string, number>
-  /** Moves a value back from the space of `bend`. Only a scale that bends its values sets it. */
+  /**
+   * Moves a value back from the space of `bend`. Only a scale that bends its
+   * values sets it.
+   */
   straighten?: (value: number) => number
   /** The distance between two bars in pixels. */
   step?: number
@@ -115,9 +152,14 @@ export type Sides = Record<Side, number>
 export type Seat = {
   readonly extra: Extra
   readonly isLevel: boolean
-  /** Whether the axis measures values. Its labels then stay exactly at their numbers. */
+  /**
+   * Whether the axis measures values. Its labels then stay exactly at their
+   * numbers.
+   */
   readonly isExact: boolean
-  /** Whether it is the first such axis, or an upright one. It has a grid then. */
+  /**
+   * Whether it is the first such axis, or an upright one. It has a grid then.
+   */
   readonly isFirst?: boolean
   readonly name: string
   /** The distance from the plot to this axis. */
@@ -134,7 +176,9 @@ export type Labels = (
   seat: Seat,
 ) => {
   readonly draw: () => void
-  /** Returns the space past the left and the right side that turned labels need. */
+  /**
+   * Returns the space past the left and the right side that turned labels need.
+   */
   readonly reach?: () => readonly [left: number, right: number]
   /** Returns the space beside the plot. `width` is the one of the plot. */
   readonly space: (width: number) => number
@@ -155,7 +199,10 @@ export type Title = {
   readonly text?: string
 }
 
-/** Names an axis. An upright axis has its title on top of its labels, where it reads level. */
+/**
+ * Names an axis. An upright axis has its title on top of its labels, where it
+ * reads level.
+ */
 export function title(text: string, options: title.Options = {}): Title {
   const { isTurned = false } = options
   const title: Title = (scene, seat) => {
@@ -208,7 +255,10 @@ export function title(text: string, options: title.Options = {}): Title {
 
 export declare namespace title {
   type Options = {
-    /** Whether the title of an upright axis reads from bottom to top beside its labels. */
+    /**
+     * Whether the title of an upright axis reads from bottom to top beside its
+     * labels.
+     */
     readonly isTurned?: boolean | undefined
   }
 }
@@ -230,8 +280,9 @@ export function fromZero(
 }
 
 /**
- * Changes one end or both ends of the data, and keeps them without rounding. `null` leaves an end
- * to the axis. `Axis.stretch(null, (most) => most * 1.1)` adds a tenth to the largest value.
+ * Changes one end or both ends of the data, and keeps them without rounding.
+ * `null` leaves an end to the axis. `Axis.stretch(null, (most) => most * 1.1)`
+ * adds a tenth to the largest value.
  */
 export function stretch(
   low: ((least: number) => number) | null,
@@ -291,9 +342,10 @@ export declare namespace labels {
     /** Whether a long name continues on a new line. */
     readonly isWrapped?: boolean | undefined
     /**
-     * The labels that stay when they do not fit beside each other. `all` keeps each one, and
-     * `start` and `end` count from an end. `both` keeps the two ends, and `even` keeps equal
-     * distances. Without it, a short list of names shortens them.
+     * The labels that stay when they do not fit beside each other. `all` keeps
+     * each one, and `start` and `end` count from an end. `both` keeps the two
+     * ends, and `even` keeps equal distances. Without it, a short list of names
+     * shortens them.
      */
     readonly keep?: 'all' | 'both' | 'end' | 'even' | 'start' | undefined
     /** The space between two labels in pixels. */
@@ -306,8 +358,9 @@ export declare namespace labels {
 }
 
 /**
- * Shows a legend only when a pie has no labels, such as `Axis.unlabeled(Legend.create())`. A pie that is too
- * narrow for its labels then has names. `other` colors the slices of a pie with labels.
+ * Shows a legend only when a pie has no labels, such as
+ * `Axis.unlabeled(Legend.create())`. A pie that is too narrow for its labels
+ * then has names. `other` colors the slices of a pie with labels.
  */
 export function unlabeled(
   legend: Legend.Legend,

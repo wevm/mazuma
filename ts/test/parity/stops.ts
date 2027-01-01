@@ -11,7 +11,10 @@ import type { Json } from './values.js'
 
 const px = (value: number) => Number(Numbers.px(value))
 
-/** The core writes the value for an application with 12 decimals, and rounds its last digits. */
+/**
+ * The core writes the value for an application with 12 decimals, and rounds its
+ * last digits.
+ */
 const isNear = (a: number, b: number) =>
   Math.abs(a - b) <= 1e-12 + Math.abs(a) * 1e-12
 
@@ -128,7 +131,10 @@ function readTypescript(chart: Json, isShared: boolean) {
   }
 }
 
-/** Returns the first difference, `null`, or `undefined` for a chart that the core refuses. */
+/**
+ * Returns the first difference, `null`, or `undefined` for a chart that the
+ * core refuses.
+ */
 export function compare(chart: Json): string | null | undefined {
   let blood: ReturnType<typeof readBlood>
   try {

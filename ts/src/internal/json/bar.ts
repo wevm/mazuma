@@ -9,7 +9,8 @@ import type { Registration } from './registry.js'
 import * as Stacks from './stacks.js'
 
 export const bar: Registration = {
-  // A later mark can change the stack of a bar with a label, and only this frame measures again.
+  // A later mark can change the stack of a bar with a label, and only this
+  // frame measures again.
   needsFrame: (_, found) =>
     found.some(
       ({ own: { value } }) =>

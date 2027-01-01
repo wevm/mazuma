@@ -1,4 +1,5 @@
-// Compares the places of every mark and of every label with the recordings of Recharts.
+// Compares the places of every mark and of every label with the recordings of
+// Recharts.
 import { Chart, ChartFile } from '@wevm/sanguine'
 import { describe, expect, test } from 'vite-plus/test'
 import { render as core } from '../test/oracle.js'
@@ -13,7 +14,10 @@ import * as Still from '../test/recharts/still.js'
 /** The largest distance between two marks, in pixels. */
 const limit = 1
 
-/** Draws a chart file. It has the bytes of the core too, so both of them pass or fail together. */
+/**
+ * Draws a chart file. It has the bytes of the core too, so both of them pass or
+ * fail together.
+ */
 function draw(file: unknown): string {
   const svg = Chart.toSvg(ChartFile.parse(file as object), {
     appearance: 'light',
@@ -76,7 +80,8 @@ test('each symbol has the outline that Recharts draws', () => {
     plot: { height, width, x: 0, y: 0 },
     width,
   })
-  // Recharts gives the area of a symbol, and Sanguine the diameter of a circle with this area.
+  // Recharts gives the area of a symbol, and Sanguine the diameter of a circle
+  // with this area.
   const marks = symbols.map(({ name, size, x, y }) => ({
     size: 2 * Math.sqrt(size / Math.PI),
     symbol: name,

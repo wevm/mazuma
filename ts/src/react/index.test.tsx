@@ -18,7 +18,10 @@ beforeAll(async () => {
   script = `import ${JSON.stringify(bundle.path)}`
 })
 
-/** Keeps the picture of the server, to compare it with the one on the page later. */
+/**
+ * Keeps the picture of the server, to compare it with the one on the page
+ * later.
+ */
 const keep =
   '<script>globalThis.first = document.querySelector("#root svg")</script>'
 const isFirst = () =>

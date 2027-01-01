@@ -53,7 +53,8 @@ function measureGap(
   const point = Page.pictureIn(host).createSVGPoint()
   let open = 0
   for (let degree = 0; degree < 720; degree++) {
-    // The numbers of a slice have two decimals, so a point on an edge could miss both sides.
+    // The numbers of a slice have two decimals, so a point on an edge could
+    // miss both sides.
     const angle = ((degree / 2 + 0.13) * Math.PI) / 180
     point.x = x + Math.cos(angle) * radius
     point.y = y + Math.sin(angle) * radius

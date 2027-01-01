@@ -1,4 +1,5 @@
-// Drives real browsers from a test in Node. A test in browser mode uses `browser/` instead.
+// Drives real browsers from a test in Node. A test in browser mode uses
+// `browser/` instead.
 
 import {
   type Browser,
@@ -27,7 +28,10 @@ export type Visit = {
   readonly requests: readonly string[]
 }
 
-/** A `test` with browsers. A page that reports an error of its own fails the test. */
+/**
+ * A `test` with browsers. A page that reports an error of its own fails the
+ * test.
+ */
 export const test = base
   .extend('launch', { scope: 'file' }, async ({}, { onCleanup }) => {
     const running = new Map<Name, Promise<Browser>>()

@@ -3,8 +3,9 @@ import { whole } from './internal/dates.js'
 import * as Numbers from './internal/numbers.js'
 
 /**
- * Writes a value. Without `places`, it stands in a text, and shows the decimals that it has. With
- * `isTick`, it stands on an axis, and `places` is the count of decimals that the step needs.
+ * Writes a value. Without `places`, it stands in a text, and shows the decimals
+ * that it has. With `isTick`, it stands on an axis, and `places` is the count
+ * of decimals that the step needs.
  */
 export type Format = (
   value: number,
@@ -53,7 +54,10 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
   y: (at) => two(at.getUTCFullYear() % 100),
 }
 
-/** Reads a pattern for an axis with dates, such as `%b %d`. It holds the codes of `strftime`. */
+/**
+ * Reads a pattern for an axis with dates, such as `%b %d`. It holds the codes
+ * of `strftime`.
+ */
 export function date(pattern: string): Format {
   if (!/^([^%]|%[%ABHMSYabdemy])*$/.test(pattern))
     throw new TypeError(`'${pattern}' is no pattern such as '%b %d'.`)
@@ -65,8 +69,9 @@ export function date(pattern: string): Format {
 }
 
 /**
- * Reads a pattern in the order `$`, `,`, `.2`, `~`, and then `f`, `%`, or `s`. Every part is
- * optional. `$,.2f` writes `$1,234.50`, `.0%` writes `25%`, and `$~s` writes `$1.5K`.
+ * Reads a pattern in the order `$`, `,`, `.2`, `~`, and then `f`, `%`, or `s`.
+ * Every part is optional. `$,.2f` writes `$1,234.50`, `.0%` writes `25%`, and
+ * `$~s` writes `$1.5K`.
  */
 export function number(pattern: string): Format {
   const found = /^(\$?)(,?)(?:\.(\d))?~?([%fs]?)$/.exec(pattern)
@@ -83,7 +88,8 @@ export function number(pattern: string): Format {
       return Numbers.plain(value, places, isTick)
     if (isFree) return Numbers.fixed(value, places!)
     if (type !== '%') return Numbers.fixed(value, own)
-    // The step of an axis can need more decimals than the pattern has. No axis shows more than 12.
+    // The step of an axis can need more decimals than the pattern has. No axis
+    // shows more than 12.
     const needed = isTick ? Math.max(own, Math.min(places!, 12) - 2) : own
     return Numbers.fixed(value * 100, needed, '%')
   }

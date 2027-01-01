@@ -1,5 +1,6 @@
-// Marks that grow up beside marks that grow to the right. A bar names each number of its base axis,
-// and no other mark can measure values there, so these charts have none.
+// Marks that grow up beside marks that grow to the right. A bar names each
+// number of its base axis, and no other mark can measure values there, so these
+// charts have none.
 
 import {
   type Generator,

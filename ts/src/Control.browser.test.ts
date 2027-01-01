@@ -10,7 +10,10 @@ const limit = 1
 
 type Shown = { readonly stage: Chart.Stage; readonly view: Chart.mount.View }
 
-/** Reads a chart. A recording holds points alone, and each curve passes through them. */
+/**
+ * Reads a chart. A recording holds points alone, and each curve passes through
+ * them.
+ */
 const read = (chart: object, options?: ChartFile.parse.Options) =>
   ChartFile.parse(
     JSON.stringify(chart).replaceAll('natural', 'monotone'),

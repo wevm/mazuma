@@ -3,17 +3,23 @@ import { between, write } from './internal/path.js'
 import type { Point } from './internal/path.js'
 
 /**
- * Returns the outline of a line, as a path of SVG. `isUpright` states that the points run down the
- * plot.
+ * Returns the outline of a line, as a path of SVG. `isUpright` states that the
+ * points run down the plot.
  */
 export type Curve = {
   (points: readonly Point[], isUpright: boolean): string
-  /** Returns the ends of the parts of the outline. Without it, they are the points. */
+  /**
+   * Returns the ends of the parts of the outline. Without it, they are the
+   * points.
+   */
   readonly ends?: (
     points: readonly Point[],
     isUpright: boolean,
   ) => readonly Point[]
-  /** Whether one point changes the whole line. A part of the line then needs every point. */
+  /**
+   * Whether one point changes the whole line. A part of the line then needs
+   * every point.
+   */
   readonly isWhole?: boolean
 }
 
@@ -23,8 +29,9 @@ export function straight(points: readonly Point[]): string {
 }
 
 /**
- * Draws a smooth line that never passes a peak or a valley of the data. See Steffen, "A Simple
- * Method for Monotonic Interpolation in One Dimension", 1990.
+ * Draws a smooth line that never passes a peak or a valley of the data. See
+ * Steffen, "A Simple Method for Monotonic Interpolation in One Dimension",
+ * 1990.
  */
 export function monotone(points: readonly Point[], isUpright: boolean): string {
   // Two points have no bend.
@@ -110,8 +117,9 @@ export const bumpX: Curve = /*#__PURE__*/ bump(true)
 export const bumpY: Curve = /*#__PURE__*/ bump(false)
 
 /**
- * Draws a smooth line through the points. It can pass a peak of the data, and `Curve.monotone` does not.
- * `tension` goes from 0 to 1, and a line with 1 is straight.
+ * Draws a smooth line through the points. It can pass a peak of the data, and
+ * `Curve.monotone` does not. `tension` goes from 0 to 1, and a line with 1 is
+ * straight.
  */
 export function cardinal(tension = 0): Curve {
   return (points, isUpright) => {
@@ -134,7 +142,9 @@ export function cardinal(tension = 0): Curve {
   }
 }
 
-/** Joins the points with straight lines, and the last one with the first one. */
+/**
+ * Joins the points with straight lines, and the last one with the first one.
+ */
 export const straightClosed: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[], isUpright: boolean) => `${straight(points)}Z`,
   { isWhole: true },
@@ -176,7 +186,9 @@ function stepAt(share: number): Curve {
   )
 }
 
-/** Returns the place that a point pulls the line to, between its two neighbors. */
+/**
+ * Returns the place that a point pulls the line to, between its two neighbors.
+ */
 function mean(a: Point, b: Point, c: Point): Point {
   return [(a[0] + 4 * b[0] + c[0]) / 6, (a[1] + 4 * b[1] + c[1]) / 6]
 }
@@ -228,8 +240,9 @@ function bump(isLevel: boolean): Curve {
 }
 
 /**
- * Returns the two control points after each value on one axis. The second derivative is then
- * continuous, and it is zero at both ends. The Thomas algorithm solves the equations.
+ * Returns the two control points after each value on one axis. The second
+ * derivative is then continuous, and it is zero at both ends. The Thomas
+ * algorithm solves the equations.
  */
 function controlsOf(
   values: readonly number[],

@@ -1,4 +1,7 @@
-/** @module Tells an application about the events of a chart, and what each of them points at. */
+/**
+ * @module Tells an application about the events of a chart, and what each of
+ * them points at.
+ */
 import type * as Chart from './Chart.js'
 import { ownersOf } from './internal/owner.js'
 import { placeOf, shapesAt } from './internal/pointer.js'
@@ -12,7 +15,10 @@ export type Pointed = {
   readonly active: Chart.Active | undefined
   /** The shape below the pointer. It is absent beside all shapes. */
   readonly mark: Pointed.Mark | undefined
-  /** The pointer, or the first finger, in pixels of the element. It is absent for a key. */
+  /**
+   * The pointer, or the first finger, in pixels of the element. It is absent
+   * for a key.
+   */
   readonly point: Point | undefined
   /** The pointer, or each finger on the screen. */
   readonly points: readonly Point[]
@@ -34,8 +40,9 @@ export declare namespace Pointed {
 type Events = HTMLElementEventMap
 
 /**
- * Listens to a chart, and moves its active position from code. It needs a panel, and it follows
- * the panel in `parts`. Each chart takes a part of its own.
+ * Listens to a chart, and moves its active position from code. It needs a
+ * panel, and it follows the panel in `parts`. Each chart takes a part of its
+ * own.
  */
 export function create(options: create.Options = {}): create.Reader {
   const { on = {}, onClick, onHover } = options
@@ -83,7 +90,10 @@ export function create(options: create.Options = {}): create.Reader {
 
 export declare namespace create {
   type Options = {
-    /** Runs on an event of the DOM, such as `contextmenu`, `dblclick`, or `touchmove`. */
+    /**
+     * Runs on an event of the DOM, such as `contextmenu`, `dblclick`, or
+     * `touchmove`.
+     */
     readonly on?:
       | {
           readonly [name in keyof Events]?: (
@@ -99,16 +109,24 @@ export declare namespace create {
     /** Runs when the active position changes. */
     readonly onHover?: ((active: Chart.Active | undefined) => void) | undefined
   }
-  /** The part of one chart. An application calls its functions after `Chart.mount`. */
+  /**
+   * The part of one chart. An application calls its functions after
+   * `Chart.mount`.
+   */
   type Reader = Chart.Part & {
     /** Returns the active position. */
     readonly active: () => Chart.Active | undefined
-    /** Moves to a position, or away without one. `row` is one value of the position. */
+    /**
+     * Moves to a position, or away without one. `row` is one value of the
+     * position.
+     */
     readonly select: (index?: number, row?: number) => void
   }
 }
 
-/** Returns what a shape of the picture shows. A part of the frame shows nothing. */
+/**
+ * Returns what a shape of the picture shows. A part of the frame shows nothing.
+ */
 function markOf(stage: Chart.Stage, at: number): Pointed.Mark | undefined {
   const { scene } = stage
   const { data, series, sources } = scene

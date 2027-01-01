@@ -1,4 +1,5 @@
-// A Worker with the handler in TypeScript, and an application with its own charts below /charts.
+// A Worker with the handler in TypeScript, and an application with its own
+// charts below /charts.
 import { Bar, ChartFile } from '@wevm/sanguine'
 import { Picture } from '@wevm/sanguine/image'
 import module from '@wevm/sanguine/image.wasm'

@@ -27,7 +27,8 @@ const upright = {
 
 const outline = /viewBox="[\d.]+ ([\d.]+) [\d.]+ ([\d.]+)"><path d="([^"]+)"/g
 
-// The first number is the end that the author fixes, and the other end comes from the data.
+// The first number is the end that the author fixes, and the other end comes
+// from the data.
 test.for([
   [8, null],
   [10, null],

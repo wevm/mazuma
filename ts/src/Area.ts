@@ -56,7 +56,8 @@ export function create(own: create.Options): Mark.Mark {
           : { fill: fade(fill, 0.16) }
         const add = (d: string, style = Lines.penOf(scene, options, series)) =>
           Lines.addPath(scene, isWhole, d, style, all)
-        // A paint with a server adds it to the picture, so an empty area asks for none.
+        // A paint with a server adds it to the picture, so an empty area asks
+        // for none.
         const body = inside.join('')
         if (body) add(body, look?.area(scene, series, isStacked) ?? plain)
         if (options.line ?? !isStacked) {
@@ -73,12 +74,18 @@ export function create(own: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Lines.Options & {
-    /** Whether the area has a line at its edge. Without it, only areas without a stack have one. */
+    /**
+     * Whether the area has a line at its edge. Without it, only areas without a
+     * stack have one.
+     */
     readonly line?: boolean | undefined
   }
 }
 
-/** Returns the curve of the way back. A step before a point is then a step after it. */
+/**
+ * Returns the curve of the way back. A step before a point is then a step after
+ * it.
+ */
 function turn(curve: Curve.Curve): Curve.Curve {
   if (curve === Curve.stepAfter) return Curve.stepBefore
   return curve === Curve.stepBefore ? Curve.stepAfter : curve

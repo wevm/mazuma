@@ -1,4 +1,5 @@
-// Compares the paint of the examples of Recharts with the pictures of their recordings.
+// Compares the paint of the examples of Recharts with the pictures of their
+// recordings.
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { Chart } from '@wevm/sanguine'
@@ -65,7 +66,8 @@ describe.concurrent('paint', () => {
       })
       const file = make()
       const svg = Chart.toSvg(read(file), { appearance: 'light' })
-      // The core draws the same picture, unless a function of the example paints a mark.
+      // The core draws the same picture, unless a function of the example
+      // paints a mark.
       const isPlain = file.marks.every(
         (mark) => !mark['shape'] && !mark['style'],
       )

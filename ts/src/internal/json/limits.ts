@@ -1,4 +1,7 @@
-/** @module The limits that only the data shows. A page draws past them, and a server refuses. */
+/**
+ * @module The limits that only the data shows. A page draws past them, and a
+ * server refuses.
+ */
 import type * as Axis from '../../Axis.js'
 import type * as Chart from '../../Chart.js'
 import type * as Legend from '../../Legend.js'
@@ -12,7 +15,10 @@ const [first, final] = [-62_135_596_800_000, 253_402_300_799_999]
 /** The smallest side of the plot in pixels. */
 export const plotMin = 16
 
-/** Returns a chart of a file that throws a `FileError` for each limit of the core. */
+/**
+ * Returns a chart of a file that throws a `FileError` for each limit of the
+ * core.
+ */
 export function check(chart: Chart.Chart, file: object): Chart.Chart {
   type Own = { readonly tick_step?: unknown; readonly ticks?: unknown }
   const { axes: options = {} } = file as {

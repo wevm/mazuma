@@ -56,7 +56,10 @@ export type Shown = {
   readonly stage: Chart.Stage
 }
 
-/** Shows a chart with a tooltip, with keys, and with controls. It leaves after the test. */
+/**
+ * Shows a chart with a tooltip, with keys, and with controls. It leaves after
+ * the test.
+ */
 export function show(
   chart: Chart.Chart,
   id = 'chart',

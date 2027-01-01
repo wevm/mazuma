@@ -1,12 +1,16 @@
-/** @module Moves positions without a bounce. A new goal continues from the current speed. */
+/**
+ * @module Moves positions without a bounce. A new goal continues from the
+ * current speed.
+ */
 import * as Numbers from './numbers.js'
 
 /** Below this distance in pixels, and this speed, a spring rests. */
 const near = 0.01
 
 /**
- * Moves a list of numbers as critically damped springs. `paint` draws them, once for each frame.
- * The result sets where to go, and how long the way takes in seconds. A time of 0 jumps.
+ * Moves a list of numbers as critically damped springs. `paint` draws them,
+ * once for each frame. The result sets where to go, and how long the way takes
+ * in seconds. A time of 0 jumps.
  */
 export function spring(
   paint: (at: readonly number[]) => void,
@@ -20,8 +24,8 @@ export function spring(
     speed = goal!.map(() => 0)
   }
   const step = (now: number) => {
-    // A frame after a pause must not jump ahead. The time of a first frame can lie before the
-    // event that asked for it, and the parts must not move back.
+    // A frame after a pause must not jump ahead. The time of a first frame can
+    // lie before the event that asked for it, and the parts must not move back.
     const seconds = Numbers.clamp((now - last) / 1000, 0, 0.05)
     last = now
     const decay = Math.exp(-rate * seconds)

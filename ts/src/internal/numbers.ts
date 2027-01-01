@@ -1,15 +1,24 @@
-/** @module Numbers as text. Every number in the output passes through this module. */
+/**
+ * @module Numbers as text. Every number in the output passes through this
+ * module.
+ */
 
 export function clamp(value: number, least: number, most: number): number {
   return Math.min(Math.max(value, least), most)
 }
 
-/** Returns an exact power of ten. Engines disagree about the last digit of `10 ** exponent`. */
+/**
+ * Returns an exact power of ten. Engines disagree about the last digit of
+ * `10 ** exponent`.
+ */
 export function power(exponent: number): number {
   return Number(`1e${exponent}`)
 }
 
-/** Returns the exponent of a value, as it is or after a rounding to some decimals. */
+/**
+ * Returns the exponent of a value, as it is or after a rounding to some
+ * decimals.
+ */
 export function decade(value: number, digits?: number): number {
   return Number(value.toExponential(digits).replace(/.*e/, ''))
 }
@@ -19,7 +28,10 @@ export function px(value: number): string {
   return `${(Math.sign(value) * Math.round(Math.abs(value) * 100)) / 100}`
 }
 
-/** Writes a cell of the data as a name. A number keeps all of its digits, without a comma. */
+/**
+ * Writes a cell of the data as a name. A number keeps all of its digits,
+ * without a comma.
+ */
 export function text(cell: unknown): string {
   return `${cell ?? ''}`
 }
@@ -54,11 +66,15 @@ export function plain(
     : write(value, Math.abs(value) < 1 ? 6 : 2)
 }
 
-/** Writes a number with commas between thousands. A whole number ends with the point. */
+/**
+ * Writes a number with commas between thousands. A whole number ends with the
+ * point.
+ */
 function digitsOf(value: number, places: number): string {
   const size = Math.abs(value)
   while (places && size * power(places) > exact) places--
-  // The digits of a whole number are exact, and a division could change the last one.
+  // The digits of a whole number are exact, and a division could change the
+  // last one.
   const digits = `${Math.round(size * power(places))}`.padStart(places + 1, '0')
   const at = digits.length - places
   const sign = value < 0 && Number(digits) ? '-' : ''
@@ -70,7 +86,8 @@ function write(value: number, places: number, unit = ''): string {
   const size = Math.abs(value)
   if (size > exact || (size && size < 1e-6)) {
     // No plain form can show the value, so it has an exponent such as `1.5e-9`.
-    // The double of 9.95e-10 lies just below the half, and one step upward makes it round up.
+    // The double of 9.95e-10 lies just below the half, and one step upward
+    // makes it round up.
     const exponent = decade(size * 1.0000000000000002, 1)
     return (
       digitsOf(value / power(exponent), 1).replace(/\.?0*$/, '') +

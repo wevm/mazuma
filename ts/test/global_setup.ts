@@ -8,7 +8,9 @@ import * as Package from './package.js'
 
 declare module 'vite-plus/test' {
   interface ProvidedContext {
-    /** Whether a new image replaces the approved one. The option `-u` sets it. */
+    /**
+     * Whether a new image replaces the approved one. The option `-u` sets it.
+     */
     readonly isUpdate: boolean
   }
 }

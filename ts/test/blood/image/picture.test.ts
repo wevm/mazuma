@@ -29,18 +29,23 @@ function draw(args: readonly string[], name: string): Buffer {
   return fs.readFileSync(file)
 }
 
-/** Removes the rows that a screenshot adds at the end of a chart with a part of a pixel. */
+/**
+ * Removes the rows that a screenshot adds at the end of a chart with a part of
+ * a pixel.
+ */
 const cut = (image: Png.Image, height: number): Png.Image => ({
   ...image,
   data: image.data.subarray(0, image.width * height * 4),
   height,
 })
 
-// Each pixel needs its color within one pixel in the other picture, and a channel can move by an
-// eighth. Chromium draws a curve with fewer straight lines, and its letters are a little lighter.
+// Each pixel needs its color within one pixel in the other picture, and a
+// channel can move by an eighth. Chromium draws a curve with fewer straight
+// lines, and its letters are a little lighter.
 const paint = { channelLimit: 32, reach: 1 }
 
-// These charts hold every kind of shape and paint. The own theme has round corners.
+// These charts hold every kind of shape and paint. The own theme has round
+// corners.
 const few = Charts.pick([
   'monthly',
   'gradients',
@@ -101,8 +106,9 @@ test.each(few)('a WebP of $name has the pixels of the PNG', async (item) => {
   expect(Buffer.from(webp.data).equals(Buffer.from(png.data))).toBe(true)
 })
 
-// A budget is the size of today with a small margin. The same charts from resvg have 992,395 bytes
-// after "oxipng -o max", and 657,570 bytes after "cwebp -lossless -z 9".
+// A budget is the size of today with a small margin. The same charts from resvg
+// have 992,395 bytes after "oxipng -o max", and 657,570 bytes after "cwebp
+// -lossless -z 9".
 test.each([
   ['png', 770_000],
   ['webp', 584_000],

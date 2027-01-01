@@ -15,7 +15,10 @@ export function pointsOf(path: Element): readonly (readonly number[])[] {
   )
 }
 
-/** Returns the recorded shapes in the plot that have no shape within `limit` pixels. */
+/**
+ * Returns the recorded shapes in the plot that have no shape within `limit`
+ * pixels.
+ */
 export function compare(
   drawn: Drawn,
   state: State,

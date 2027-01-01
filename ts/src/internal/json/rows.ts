@@ -1,4 +1,6 @@
-/** @module Checks the rows of a chart file, and what the marks read from them. */
+/**
+ * @module Checks the rows of a chart file, and what the marks read from them.
+ */
 import type * as Chart from '../../Chart.js'
 import type * as Mark from '../../Mark.js'
 import * as Scale from '../../Scale.js'
@@ -46,7 +48,10 @@ export function open(data: unknown): readonly Chart.Row[] {
   )
 }
 
-/** The rows of a chart without data. Its options report their mistakes before the data does. */
+/**
+ * The rows of a chart without data. Its options report their mistakes before
+ * the data does.
+ */
 export const absent: readonly Chart.Row[] = []
 
 /** Checks that a chart without data reads no field. */
@@ -74,7 +79,10 @@ export function find(
   )
 }
 
-/** Lets a mark name only the categories of the data, and only the values that an axis reads. */
+/**
+ * Lets a mark name only the categories of the data, and only the values that an
+ * axis reads.
+ */
 export function known(found: Found, mark: Mark.Mark): Mark.Mark {
   const { axis, own, x, y } = found
   return (scene) => {
@@ -179,7 +187,10 @@ function columnsOf(rows: readonly Chart.Row[]): readonly string[] {
   return [...new Set(rows.flatMap((row) => Object.keys(row)))]
 }
 
-/** Checks that a mark with one value at each position has one base, and values or a range. */
+/**
+ * Checks that a mark with one value at each position has one base, and values
+ * or a range.
+ */
 function checkSeries(reader: Reader.Reader, isUpright: boolean): void {
   const { path, place, value } = reader
   const [base, way] = isUpright ? ['x', 'y'] : ['y', 'x']

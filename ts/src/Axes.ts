@@ -1,4 +1,7 @@
-/** @module The axes of a chart: with every option, level, around a circle, or with a range. */
+/**
+ * @module The axes of a chart: with every option, level, around a circle, or
+ * with a range.
+ */
 import type * as Axis from './Axis.js'
 import type * as Chart from './Chart.js'
 import type * as Control from './Control.js'
@@ -10,14 +13,16 @@ import { areaOf, drawGrid, titleOf } from './internal/polarGrid.js'
 import * as Round from './internal/round.js'
 
 /**
- * Decides the height, the area of the marks, and the pixels of the axes. It returns a function that
- * draws the card, the gridlines, and the labels. The usual one is `upright`.
+ * Decides the height, the area of the marks, and the pixels of the axes. It
+ * returns a function that draws the card, the gridlines, and the labels. The
+ * usual one is `upright`.
  */
 export type Frame = (scene: Scene.Scene, heading: Chart.Heading) => () => void
 
 /**
- * The options of each axis by its name. The functions `Axes.create` and `Axes.level` take more of them, and
- * they bring a frame. Another frame can place the marks without straight axes.
+ * The options of each axis by its name. The functions `Axes.create` and
+ * `Axes.level` take more of them, and they bring a frame. Another frame can
+ * place the marks without straight axes.
  */
 export type Axes = {
   readonly [name: `${'x' | 'y'}${string}`]: Axis.Axis | undefined
@@ -27,8 +32,8 @@ export type Axes = {
 }
 
 /**
- * Takes titles, sides, turned labels, and more than two axes. A chart without this function takes
- * the options of `Axis` alone, and it loads less code.
+ * Takes titles, sides, turned labels, and more than two axes. A chart without
+ * this function takes the options of `Axis` alone, and it loads less code.
  */
 export function create(
   options: create.Options = {},
@@ -48,20 +53,24 @@ export declare namespace create {
   }
   type Range = {
     /**
-     * Decides the range before the ends take round values, such as `Axis.free`. Without it, bars start
-     * at zero, and a line follows its data.
+     * Decides the range before the ends take round values, such as `Axis.free`.
+     * Without it, bars start at zero, and a line follows its data.
      */
     readonly ends?: Axis.Ends | undefined
   }
   type Space = {
-    /** Fixes the pixels between the card and the marks. The labels lie in this space. */
+    /**
+     * Fixes the pixels between the card and the marks. The labels lie in this
+     * space.
+     */
     readonly margin?: number | Partial<Axis.Sides> | undefined
   }
 }
 
 /**
- * Lets the values grow to the right, and puts the names on the left. It takes the place of `Axes.create`,
- * as in `axes: Axes.level()`, and it takes the same options. `x` of each mark then holds the numbers.
+ * Lets the values grow to the right, and puts the names on the left. It takes
+ * the place of `Axes.create`, as in `axes: Axes.level()`, and it takes the same
+ * options. `x` of each mark then holds the numbers.
  */
 export function level(
   options: create.Options = {},
@@ -71,9 +80,10 @@ export function level(
 }
 
 /**
- * Turns the two axes into an angle and a radius, such as `axes: Axes.polar({ y: { ticks: 4 } })`. The
- * marks of such a chart are `PolarArea.create`, `PolarBar.create`, and `PolarLine.create`. Rings leave a quarter of the
- * circle to their names.
+ * Turns the two axes into an angle and a radius, such as
+ * `axes: Axes.polar({ y: { ticks: 4 } })`. The marks of such a chart are
+ * `PolarArea.create`, `PolarBar.create`, and `PolarLine.create`. Rings leave a
+ * quarter of the circle to their names.
  */
 export function polar(
   options: create.Options = {},
@@ -129,7 +139,8 @@ export function polar(
       start: from,
     }
     disc.center = [...center, outer]
-    // A pale area under a line fades from the top, also when the values lie on the level axis.
+    // A pale area under a line fades from the top, also when the values lie on
+    // the level axis.
     Object.assign(scene, { isLevel: false })
     return () => {
       drawCard()
@@ -148,23 +159,31 @@ export declare namespace polar {
   type Options = Circle.Circle &
     create.Space & {
       /**
-       * The axis that runs around the circle: `x` for a radar or a rose, `y` for rings.
+       * The axis that runs around the circle: `x` for a radar or a rose, `y`
+       * for rings.
        * @default 'x'
        */
       readonly angle?: 'x' | 'y' | undefined
-      /** Whether a reader points at one value, and not at each one of an angle or of a ring. */
+      /**
+       * Whether a reader points at one value, and not at each one of an angle
+       * or of a ring.
+       */
       readonly isSingle?: boolean | undefined
       /** Whether `x` holds the values. Without it, `y` does. */
       readonly isLevel?: boolean | undefined
-      /** The angle of the values on the radius. Without it, they stand at the start. */
+      /**
+       * The angle of the values on the radius. Without it, they stand at the
+       * start.
+       */
       readonly labelAngle?: number | undefined
     }
 }
 
 /**
- * Shows a part of an axis. It is the value of `axes`, and it takes other axes as its second
- * argument, as in `axes: Axes.zoom({ range: ['Feb', 'Apr'] }, Axes.level())`. A reader changes the range when
- * the chart has the part `Explore.create`.
+ * Shows a part of an axis. It is the value of `axes`, and it takes other axes
+ * as its second argument, as in
+ * `axes: Axes.zoom({ range: ['Feb', 'Apr'] }, Axes.level())`. A reader changes
+ * the range when the chart has the part `Explore.create`.
  */
 export function zoom(options: zoom.Options = {}, axes: Axes = {}): Axes {
   return Cut.withFrame(options, axes)
@@ -172,12 +191,18 @@ export function zoom(options: zoom.Options = {}, axes: Axes = {}): Axes {
 
 export declare namespace zoom {
   type Options = Omit<Cut.Options, 'brush'> & {
-    /** Shows the whole level axis below the plot, as in `Axes.zoom({ brush: Control.brush })`. */
+    /**
+     * Shows the whole level axis below the plot, as in
+     * `Axes.zoom({ brush: Control.brush })`.
+     */
     readonly brush?: Control.Brush | undefined
   }
 }
 
-/** Moves the options that only a frame reads into `extra`, and completes the margin. */
+/**
+ * Moves the options that only a frame reads into `extra`, and completes the
+ * margin.
+ */
 function optionsOf(options: create.Options, room: create.Space): Axes {
   const { margin } = room
   const own = Object.entries(options).map(([name, axis]) => {
@@ -193,7 +218,10 @@ function optionsOf(options: create.Options, room: create.Space): Axes {
   return { ...Object.fromEntries(own), margin: space }
 }
 
-/** Returns the axes in the order of their first use. The level axis of a mark is the first one. */
+/**
+ * Returns the axes in the order of their first use. The level axis of a mark is
+ * the first one.
+ */
 function order(scene: Scene.Scene): readonly (readonly [string, Axis.Track])[] {
   const { sources, tracks } = scene
   const all = Object.entries(tracks)

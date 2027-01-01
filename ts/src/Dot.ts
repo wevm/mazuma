@@ -9,8 +9,8 @@ import type { Channel } from './internal/spots.js'
 import * as Track from './internal/track.js'
 
 /**
- * Draws a dot for each row. A later dot lies above the ones before it, and it answers a pointer
- * where they overlap.
+ * Draws a dot for each row. A later dot lies above the ones before it, and it
+ * answers a pointer where they overlap.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -24,7 +24,8 @@ export function create(options: create.Options): Mark.Mark {
     const sizeOf = typeof size === 'function' ? size(items) : () => size
     return () => {
       const { shapes, theme } = scene
-      // Names and dates follow each other. Dots between numbers answer in two directions.
+      // Names and dates follow each other. Dots between numbers answer in two
+      // directions.
       if (!base.scale.isBand && !base.scale.unit && isMeasure(scene, base))
         scene.find ??= find
       for (const item of items) {
@@ -53,7 +54,10 @@ export declare namespace create {
   type Options = Omit<Items.Options, 'x' | 'y'> & {
     /** The diameter in pixels, or `Scale.size('votes')`. @default 8 */
     readonly size?: Scale.Size | number | undefined
-    /** The shape, such as `Marker.diamond` or `Marker.star`. @default Marker.circle */
+    /**
+     * The shape, such as `Marker.diamond` or `Marker.star`. @default
+     * Marker.circle
+     */
     readonly symbol?: Marker.Marker | undefined
     readonly x: Channel | readonly string[]
     readonly y: Channel | readonly string[]

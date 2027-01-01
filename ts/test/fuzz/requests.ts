@@ -6,7 +6,10 @@ import type { Handler } from '@wevm/sanguine/server'
 import * as Charts from './charts.js'
 import type { Random } from './random.js'
 
-/** A request. `raw` replaces the other keys, and holds every byte of the connection as Latin-1. */
+/**
+ * A request. `raw` replaces the other keys, and holds every byte of the
+ * connection as Latin-1.
+ */
 export type Input = {
   readonly body?: string
   readonly method: string
@@ -29,7 +32,10 @@ const kept = [
 ]
 const files = Charts.readSeeds().filter((item) => item.name.endsWith('.json'))
 
-/** Compresses a text in one of the forms that zlib permits, and sometimes damages it. */
+/**
+ * Compresses a text in one of the forms that zlib permits, and sometimes
+ * damages it.
+ */
 function makePayload(random: Random, text: string): string {
   const level = random.below(10)
   const strategy = random.pick([
@@ -147,7 +153,8 @@ export function wrap(random: Random, text: string): Input {
     random.below(12) === 0
       ? random.pick(['HEAD', 'PUT', 'DELETE', 'POST'])
       : 'GET'
-  // JavaScript removes a path such as `/./` from an address, so none of these has one.
+  // JavaScript removes a path such as `/./` from an address, so none of these
+  // has one.
   const front =
     random.below(6) === 0
       ? random.pick(['/a', '/a/b', '/svg', '/%2F', '/x.svg'])
@@ -226,8 +233,8 @@ export async function answer(
 }
 
 /**
- * Sends bytes, and reads what comes back at once. The server can also wait for the rest of the
- * request. The next requests then show that it still answers.
+ * Sends bytes, and reads what comes back at once. The server can also wait for
+ * the rest of the request. The next requests then show that it still answers.
  */
 export function sendRaw(
   address: string,
@@ -243,8 +250,8 @@ export function sendRaw(
     socket.on('error', () => {})
     socket.on('connect', () => {
       socket.write(Buffer.from(bytes, 'latin1'))
-      // A reset frees the connection in the kernel at once. A normal end holds it for two minutes,
-      // and the table of a small machine is then full.
+      // A reset frees the connection in the kernel at once. A normal end holds
+      // it for two minutes, and the table of a small machine is then full.
       setTimeout(() => socket.resetAndDestroy(), 100)
     })
     socket.on('close', () => {

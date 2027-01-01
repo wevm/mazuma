@@ -192,7 +192,8 @@ test.for(cases)(
     const [left, right] = [Reader.addElement(), Reader.addElement()]
     for (let run = 0; run < 20; run++) {
       const chart = ChartFile.parse(item.make(Random.create(run)))
-      // The marks of a chart file enter, and this test compares the picture at rest.
+      // The marks of a chart file enter, and this test compares the picture at
+      // rest.
       const view = Chart.mount(left, { ...chart, parts: [] })
       right.innerHTML = Chart.toSvg({ ...chart, width: left.clientWidth })
       const shown = Picture.read(left.querySelector('svg:last-child')!)

@@ -1,6 +1,12 @@
-/** @module A request that the server does not answer with an image, and the limits of each one. */
+/**
+ * @module A request that the server does not answer with an image, and the
+ * limits of each one.
+ */
 
-/** The limits of a request. A chart of the application has the one for pixels alone. */
+/**
+ * The limits of a request. A chart of the application has the one for pixels
+ * alone.
+ */
 export const limits = {
   /** The largest path with its query, in bytes. */
   address: 8_192,
@@ -10,7 +16,10 @@ export const limits = {
   chart: 262_144,
   /** The largest image, in bytes. */
   image: 4_194_304,
-  /** The largest payload that an address takes. The path of an application needs space too. */
+  /**
+   * The largest payload that an address takes. The path of an application needs
+   * space too.
+   */
   payload: 8_000,
   /** The most pixels of a PNG or a WebP. */
   pixels: 2_500_000,

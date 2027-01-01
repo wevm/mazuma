@@ -15,12 +15,16 @@ beforeAll(async () => {
 afterAll(() => server?.stop())
 
 let drawn = 0
-/** Returns what is wrong with the reply. `src/server.test.ts` compares it with the handler. */
+/**
+ * Returns what is wrong with the reply. `src/server.test.ts` compares it with
+ * the handler.
+ */
 async function answer(input: Requests.Input): Promise<string | null> {
   if (input.raw !== undefined)
     return Requests.sendRaw(server.address, input.raw)
   const native = await Requests.send(server.address, input, timeout)
-  // The HTTP layer refuses a broken escape and a huge address by itself, as plain text.
+  // The HTTP layer refuses a broken escape and a huge address by itself, as
+  // plain text.
   if (native.head.includes('content-type: text/plain'))
     return native.status >= 400 ? null : `plain text with ${native.status}`
   if (!statuses.includes(native.status)) return `status ${native.status}`

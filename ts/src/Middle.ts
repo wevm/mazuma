@@ -5,7 +5,10 @@ import * as Circle from './internal/circle.js'
 import * as Round from './internal/round.js'
 import * as Text from './internal/text.js'
 
-/** Writes words in the middle of the circle of the first mark, such as `Middle.create('65%')`. */
+/**
+ * Writes words in the middle of the circle of the first mark, such as
+ * `Middle.create('65%')`.
+ */
 export function create(text: string, options: create.Options = {}): Mark.Mark {
   const { dx = 0, dy = 0, fill } = options
   return (scene) => {

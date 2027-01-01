@@ -203,7 +203,8 @@ test.for([
     'does not zoom',
   ],
 ] as const)('a mistake at %s names its place', ([path, chart, message]) => {
-  // The data decides about a category, so its mistake shows when the chart draws.
+  // The data decides about a category, so its mistake shows when the chart
+  // draws.
   expect(() => Chart.toSvg(ChartFile.parse(chart))).toThrow(
     expect.objectContaining({
       message: expect.stringContaining(message),

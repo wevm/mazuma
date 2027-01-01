@@ -3,11 +3,15 @@ import { expect, test } from 'vite-plus/test'
 import * as Charts from '../test/charts.js'
 import * as Oracle from '../test/oracle.js'
 
-/** The core writes two decimals, so each pixel can differ by half of the last one. */
+/**
+ * The core writes two decimals, so each pixel can differ by half of the last
+ * one.
+ */
 const isNear = (own: number, core: number, limit = 0.0051) =>
   expect(Math.abs(own - core)).toBeLessThan(limit)
 
-// These charts have every kind of axis of this version: names, numbers, dates, and turned ones.
+// These charts have every kind of axis of this version: names, numbers, dates,
+// and turned ones.
 const names = [
   'monthly',
   'daily',
@@ -18,7 +22,9 @@ const names = [
   'turned',
   'vertical-line',
 ]
-/** Turns a value of an axis of the core into a pixel. These axes are straight. */
+/**
+ * Turns a value of an axis of the core into a pixel. These axes are straight.
+ */
 function toPixel(
   { domain, names, range, type }: Oracle.Scene['axes'][number],
   value: unknown,

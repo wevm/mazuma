@@ -11,7 +11,10 @@ export type Reader = {
   readonly value: Json
 }
 
-/** A chart file with a mistake, or with an option that this version does not draw. */
+/**
+ * A chart file with a mistake, or with an option that this version does not
+ * draw.
+ */
 export class FileError extends Error {
   override readonly name = 'FileError'
   /** The place of the mistake, such as `marks[0].fill`. */
@@ -41,7 +44,10 @@ export function placed<input extends readonly unknown[], output>(
   }
 }
 
-/** Opens an object. An unknown key is an error, so a mistake never passes unseen. */
+/**
+ * Opens an object. An unknown key is an error, so a mistake never passes
+ * unseen.
+ */
 export function open(value: unknown, path: string, known: string): Reader {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new FileError(path, 'expected an object')
@@ -64,14 +70,20 @@ export function kindOf(mark: unknown): string {
   return typeof type === 'string' ? type : ''
 }
 
-/** A label repeats its text for each row, so a long one would make a large picture. */
+/**
+ * A label repeats its text for each row, so a long one would make a large
+ * picture.
+ */
 export function checkLength(path: string, item: string): void {
   // A letter takes three bytes or fewer, so a short text needs no count.
   if (item.length > 333 && new TextEncoder().encode(item).length > 1000)
     throw new FileError(path, 'a text holds 1000 bytes or fewer')
 }
 
-/** Returns one of the named values. `reason` describes them in other words than a list. */
+/**
+ * Returns one of the named values. `reason` describes them in other words than
+ * a list.
+ */
 export function choice<value>(
   own: Reader,
   key: string,

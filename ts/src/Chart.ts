@@ -1,4 +1,7 @@
-/** @module A chart as an object, and what draws it: on a page, as SVG, or as HTML. */
+/**
+ * @module A chart as an object, and what draws it: on a page, as SVG, or as
+ * HTML.
+ */
 import type * as Axes from './Axes.js'
 import type * as Legend from './Legend.js'
 import type * as Mark from './Mark.js'
@@ -10,7 +13,10 @@ import { place } from './internal/layout.js'
 import * as Markup from './internal/markup.js'
 import * as Svg from './internal/svg.js'
 
-/** A value of the data. A missing value is `null` or `undefined`. Only `Scale.time` reads a `Date`. */
+/**
+ * A value of the data. A missing value is `null` or `undefined`. Only
+ * `Scale.time` reads a `Date`.
+ */
 export type Value = Date | boolean | number | string | null | undefined
 
 export type Row = Readonly<Record<string, Value>>
@@ -26,19 +32,26 @@ export type Heading = {
 }
 
 export type Chart = Heading & {
-  /** The options of each axis. A name that starts with `x` is level, and `y` is upright. */
+  /**
+   * The options of each axis. A name that starts with `x` is level, and `y` is
+   * upright.
+   */
   readonly axes?: Axes.Axes | undefined
   readonly data: readonly Row[]
   /** Pixels. Without it, the height follows the content. */
   readonly height?: number | undefined
   readonly marks: readonly Mark.Mark[]
   /**
-   * What a chart on a page does, such as `Tooltip.create()` and then `Keys.create()`. Each part extends the ones
-   * before it. A picture ignores them.
+   * What a chart on a page does, such as `Tooltip.create()` and then
+   * `Keys.create()`. Each part extends the ones before it. A picture ignores
+   * them.
    */
   readonly parts?: readonly Part[] | undefined
   readonly theme?: Theme.Theme | undefined
-  /** Pixels of a picture. A chart on a page has the width of its element. @default 640 */
+  /**
+   * Pixels of a picture. A chart on a page has the width of its element.
+   * @default 640
+   */
   readonly width?: number | undefined
 }
 
@@ -54,7 +67,10 @@ export type Active = {
   /** The value nearest to the pointer, or the one that a key chose. */
   readonly item: Item
   readonly items: readonly Item[]
-  /** The place of the value that the reader chose among `items`. It is absent for all of them. */
+  /**
+   * The place of the value that the reader chose among `items`. It is absent
+   * for all of them.
+   */
   readonly row?: number | undefined
   /** The name of the position, such as a month. */
   readonly title: string
@@ -65,7 +81,10 @@ export type Active = {
   readonly y: number
 }
 
-/** An end of a range: a value of the axis, a name, a date, or `null` for the end of the data. */
+/**
+ * An end of a range: a value of the axis, a name, a date, or `null` for the end
+ * of the data.
+ */
 export type Bound = Date | number | string | null
 
 /** Two ends in any order, or two of them for each axis. */
@@ -76,8 +95,8 @@ export type Range =
 type Ends = readonly [from: Bound, to: Bound]
 
 /**
- * The visible part of a chart. A date counts milliseconds since 1970, and a name has its place in
- * the data, from 0.
+ * The visible part of a chart. A date counts milliseconds since 1970, and a
+ * name has its place in the data, from 0.
  */
 export type Visible = {
   /** Whether a gesture, or the motion after it, moves the range. */
@@ -93,21 +112,28 @@ export type Stage = {
   active?: () => Active | undefined
   /** Leaves the picture alone. A part wraps it to remove its own listeners. */
   destroy: () => void
-  /** Draws another chart, or the last one again. A part can wrap it to change each new chart. */
+  /**
+   * Draws another chart, or the last one again. A part can wrap it to change
+   * each new chart.
+   */
   draw: (chart?: Chart) => void
   /**
-   * Keeps the signs of the active position on marks that move. A part that moves the marks calls it
-   * after each of its steps, and the first call has the seconds of the way. The function `Panel.create`
-   * sets it. Without it, such a part selects the position again.
+   * Keeps the signs of the active position on marks that move. A part that
+   * moves the marks calls it after each of its steps, and the first call has
+   * the seconds of the way. The function `Panel.create` sets it. Without it,
+   * such a part selects the position again.
    */
   follow?: (seconds?: number) => void
-  /** Whether a server drew the picture that is on the page when the parts start. */
+  /**
+   * Whether a server drew the picture that is on the page when the parts start.
+   */
   readonly isDrawn?: boolean
   /** The distinct positions on the base axis, in order. The tooltip sets it. */
   positions: readonly number[]
   /**
-   * The element of the chart. Its last child is the picture. A part adds its elements before the
-   * picture, and they lie above it when they have a position.
+   * The element of the chart. Its last child is the picture. A part adds its
+   * elements before the picture, and they lie above it when they have a
+   * position.
    */
   readonly root: HTMLElement
   scene: Scene.Scene
@@ -120,30 +146,36 @@ export type Stage = {
       ) => readonly [index: number, row?: number | undefined] | undefined)
     | undefined
   /**
-   * Moves to a position, or away from the chart with -1. It returns the words for a reader. The
-   * tooltip sets it, and a part after the tooltip can wrap it. A wrapper passes every argument on.
-   * `row` is one value of the position, for a tooltip that marks it.
+   * Moves to a position, or away from the chart with -1. It returns the words
+   * for a reader. The tooltip sets it, and a part after the tooltip can wrap
+   * it. A wrapper passes every argument on. `row` is one value of the position,
+   * for a tooltip that marks it.
    */
   select?: (index: number, row?: number) => string
   /**
-   * Moves to a range, or shows all the data with `null`. It returns the visible range, also
-   * without an argument. `isMoving` states that another chart moves this one: the chart then jumps,
-   * and it waits for the next range. The function `Explore.create` sets it.
+   * Moves to a range, or shows all the data with `null`. It returns the visible
+   * range, also without an argument. `isMoving` states that another chart moves
+   * this one: the chart then jumps, and it waits for the next range. The
+   * function `Explore.create` sets it.
    */
   zoom?: (range?: Range | null, isMoving?: boolean) => Visible | undefined
   /**
-   * Hears each range that the reader or the application chooses, and none that another chart
-   * sends. A part wraps it.
+   * Hears each range that the reader or the application chooses, and none that
+   * another chart sends. A part wraps it.
    */
   zoomed?: (visible: Visible) => void
 }
 
-/** A part that responds to a reader. It returns a function that runs after each drawing. */
+/**
+ * A part that responds to a reader. It returns a function that runs after each
+ * drawing.
+ */
 export type Part = (stage: Stage) => (() => void) | void
 
 /**
- * Draws a chart in an element, and draws it again at each new width. Its colors follow the property
- * `color-scheme` of the page: with `light dark`, the setting of the reader decides.
+ * Draws a chart in an element, and draws it again at each new width. Its colors
+ * follow the property `color-scheme` of the page: with `light dark`, the
+ * setting of the reader decides.
  */
 export function mount(host: HTMLElement, chart: Chart): mount.View {
   const root = document.createElement('div')
@@ -165,7 +197,8 @@ export function mount(host: HTMLElement, chart: Chart): mount.View {
   root.append('')
   const parts = chart.parts?.map((part) => part(stage))
   stage.draw(chart)
-  // A drawing changes the height too. A browser reports an error for a change inside the observer.
+  // A drawing changes the height too. A browser reports an error for a change
+  // inside the observer.
   const observer = new ResizeObserver(() => {
     frame = requestAnimationFrame(
       () => root.clientWidth === stage.scene.width || stage.draw(),
@@ -185,8 +218,9 @@ export declare namespace mount {
 }
 
 /**
- * Makes a chart from `Chart.toHtml` respond to a reader, without a new drawing. An element without a
- * chart receives one, as from `Chart.mount`. `update` keeps the picture when nothing in it changes.
+ * Makes a chart from `Chart.toHtml` respond to a reader, without a new drawing.
+ * An element without a chart receives one, as from `Chart.mount`. `update`
+ * keeps the picture when nothing in it changes.
  */
 export function hydrate(host: HTMLElement, chart: Chart): mount.View {
   const root = (host.firstElementChild ??
@@ -200,7 +234,8 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
     destroy() {
       observer.disconnect()
       cancelAnimationFrame(frame!)
-      // The listeners of the parts leave with the old element, and another start finds the picture.
+      // The listeners of the parts leave with the old element, and another
+      // start finds the picture.
       const rest = document.createElement('div')
       rest.append(root.lastChild!)
       root.replaceWith(rest)
@@ -210,7 +245,8 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
       root.lastChild!.replaceWith(Dom.draw(stage.scene))
       refresh()
     },
-    // A part that moves the marks lets the ones of the server rest, also at another width.
+    // A part that moves the marks lets the ones of the server rest, also at
+    // another width.
     isDrawn: !!picture,
     root,
   } as unknown as Stage
@@ -222,7 +258,8 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
     stage.scene = place(chart, width())
     refresh()
   } else stage.draw(chart)
-  // A drawing changes the height too. A browser reports an error for a change inside the observer.
+  // A drawing changes the height too. A browser reports an error for a change
+  // inside the observer.
   const observer = new ResizeObserver(() => {
     frame = requestAnimationFrame(
       () => root.clientWidth === stage.scene.width || stage.draw(),
@@ -234,7 +271,8 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
     update(next) {
       const scene = place(next, width())
       if (textOf(scene) !== textOf(stage.scene)) return stage.draw(next)
-      // The rows and the functions of the chart can be new behind the same picture.
+      // The rows and the functions of the chart can be new behind the same
+      // picture.
       chart = next
       Object.assign(stage.scene, scene)
       refresh()
@@ -242,12 +280,16 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
   }
 }
 
-/** The surroundings that the colors suit. With `auto`, the setting of the reader decides. */
+/**
+ * The surroundings that the colors suit. With `auto`, the setting of the reader
+ * decides.
+ */
 export type Appearance = 'auto' | 'dark' | 'light'
 
 /**
- * Returns what a chart draws and where: its shapes in their order, its axes, and its values. A
- * shape has the names of SVG, and a color for light and for dark pages.
+ * Returns what a chart draws and where: its shapes in their order, its axes,
+ * and its values. A shape has the names of SVG, and a color for light and for
+ * dark pages.
  */
 export function layout(chart: Chart): Scene.Scene {
   return place(chart, chart.width ?? 640)
@@ -266,15 +308,19 @@ export declare namespace toSvg {
 }
 
 /**
- * Draws a chart for the page of a server. `Chart.hydrate` makes it respond in the browser. Its colors
- * follow the property `color-scheme` of the page. When `width` of the chart is the width of its
- * element, the browser keeps the picture. With another width, it draws the chart once more.
+ * Draws a chart for the page of a server. `Chart.hydrate` makes it respond in
+ * the browser. Its colors follow the property `color-scheme` of the page. When
+ * `width` of the chart is the width of its element, the browser keeps the
+ * picture. With another width, it draws the chart once more.
  */
 export function toHtml(chart: Chart): string {
   return Markup.write(place(chart, chart.width ?? 640))
 }
 
-/** Returns the width of a picture from `Chart.toHtml`, or of one that a browser drew. */
+/**
+ * Returns the width of a picture from `Chart.toHtml`, or of one that a browser
+ * drew.
+ */
 function widthOf(picture: Element | null) {
   return Number(
     picture?.getAttribute('viewBox')?.split(' ')[2] ??

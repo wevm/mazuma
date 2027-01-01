@@ -2,14 +2,17 @@
 
 export const day = 864e5
 
-/** Cuts a time to a whole second. Fractions of doubles can lie just below one. */
+/**
+ * Cuts a time to a whole second. Fractions of doubles can lie just below one.
+ */
 export function whole(time: number): Date {
   return new Date(Math.floor(time / 1000 + 1e-6) * 1000)
 }
 
 /**
- * Reads `2026-12-30`, or `2026-12-30T10:15:00Z` with an optional zone such as `+11:00`. The time
- * may omit its seconds, and a space may replace the `T`. A time without a zone is in UTC.
+ * Reads `2026-12-30`, or `2026-12-30T10:15:00Z` with an optional zone such as
+ * `+11:00`. The time may omit its seconds, and a space may replace the `T`. A
+ * time without a zone is in UTC.
  */
 export function parse(text: string): number | undefined {
   const found =
@@ -27,26 +30,34 @@ export function parse(text: string): number | undefined {
   return Date.parse(local + `${fraction}000`.slice(0, 4) + zone)
 }
 
-/** Names a moment, such as `Dec 30, 2026`. A time of the day follows when it is not midnight. */
+/**
+ * Names a moment, such as `Dec 30, 2026`. A time of the day follows when it is
+ * not midnight.
+ */
 export function nameOf(time: number): string {
   const at = whole(time)
   const clock = time % day ? `, ${at.toISOString().slice(11, 16)}` : ''
   return `${dayOf(at)}, ${at.getUTCFullYear()}${clock}`
 }
 
-/** Returns round moments in a range, with about `count` of them, and never closer than `least`. */
+/**
+ * Returns round moments in a range, with about `count` of them, and never
+ * closer than `least`.
+ */
 export function ticks(
   lo: number,
   hi: number,
   count: number,
   least: number,
 ): readonly number[] {
-  // The kind of each step, its size, and its usual length: seconds, days, and then months.
+  // The kind of each step, its size, and its usual length: seconds, days, and
+  // then months.
   const steps = [
     ...[1, 5, 15, 30, 60, 300, 900, 1800, 3600, 10800, 21600, 43200].map(
       (size) => [0, size * 1000, size * 1000] as const,
     ),
-    // The days start again with each month, so the last step of 14 days is a longer one.
+    // The days start again with each month, so the last step of 14 days is a
+    // longer one.
     ...[1, 2, 7, 14].map(
       (size) => [1, size, (size > 7 ? 15 : size) * day] as const,
     ),
@@ -70,8 +81,8 @@ export function ticks(
     // The months count from the start of year 0.
     const time = kind > 1 ? Date.UTC(1970, i * size - 1970 * 12) : i * length
     if (time > hi) break
-    // Days start again with each month: 1, 8, 15, and 22. A tick near the next month stays out,
-    // except in a range of one month.
+    // Days start again with each month: 1, 8, 15, and 22. A tick near the next
+    // month stays out, except in a range of one month.
     const date = new Date(time).getUTCDate()
     const isNearEnd =
       (size > 2 && hi - lo > 45 * day && date > 28) || (size > 7 && date > 15)
@@ -87,7 +98,10 @@ export function labels(times: readonly number[]): readonly string[] {
   return times.map((time, i) => {
     const at = whole(time)
     const text = at.toISOString()
-    /** Returns whether the start of the text differs: its year, its month, or its day. */
+    /**
+     * Returns whether the start of the text differs: its year, its month, or
+     * its day.
+     */
     const isNew = (length: number) =>
       !i ||
       !whole(times[i - 1]!)

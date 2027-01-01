@@ -40,9 +40,14 @@ export type Options = Omit<Round.Options, 'data'> & {
   readonly names?: string | undefined
   /** Pixels between a branch and its children. */
   readonly padding?: number | undefined
-  /** The branch that fills the plot, as a place in each list, such as `[0, 2]`. */
+  /**
+   * The branch that fills the plot, as a place in each list, such as `[0, 2]`.
+   */
   readonly root?: readonly number[] | undefined
-  /** `false` keeps the order of the data. Without it, the largest node comes first. */
+  /**
+   * `false` keeps the order of the data. Without it, the largest node comes
+   * first.
+   */
   readonly sort?: boolean | undefined
   /** The field with the numbers. @default 'value' */
   readonly value?: string | undefined
@@ -74,7 +79,8 @@ export function read(
     ? { children: data as readonly Json[] }
     : (data as Json)
   const first = (root['children'] ?? []) as readonly Json[]
-  // The palette repeats after a few colors, so colors cannot tell many branches apart.
+  // The palette repeats after a few colors, so colors cannot tell many branches
+  // apart.
   const isFlat =
     first.length > branchesMax ||
     !first.some(
@@ -118,7 +124,8 @@ export function read(
     )
     waiting.push(...below.reverse())
   }
-  // A treemap has no space for a value that its children lack. A sunburst shows it as a gap.
+  // A treemap has no space for a value that its children lack. A sunburst shows
+  // it as a gap.
   for (const node of [...nodes].reverse()) {
     if (!node.children[0]) continue
     const sum = node.children.reduceRight((sum, child) => sum + child.value, 0)

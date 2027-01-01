@@ -86,7 +86,8 @@ test('a function receives the value, the geometry, and the name of each shape', 
       Mark.styled(Rule.create({ y: 10 }), keep),
     ],
   })
-  // The bar below zero lies outside the axis, and so does one point of the line.
+  // The bar below zero lies outside the axis, and so does one point of the
+  // line.
   expect(found.map(({ name, type, value }) => [type, name, value])).toEqual([
     ['path', 'profit', 12],
     ['path', 'profit', 9],

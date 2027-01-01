@@ -1,4 +1,5 @@
-// A chart as an application writes it. The server and the browser render the same component.
+// A chart as an application writes it. The server and the browser render the
+// same component.
 import { Format, Label } from '@wevm/sanguine'
 import {
   Bar,

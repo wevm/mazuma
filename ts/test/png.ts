@@ -10,7 +10,10 @@ export type Image = {
   readonly width: number
 }
 
-/** Returns the neighbor that predicts a byte best. PNG names this filter after Paeth. */
+/**
+ * Returns the neighbor that predicts a byte best. PNG names this filter after
+ * Paeth.
+ */
 function predict(left: number, up: number, corner: number): number {
   const byLeft = Math.abs(up - corner)
   const byUp = Math.abs(left - corner)
@@ -19,7 +22,10 @@ function predict(left: number, up: number, corner: number): number {
   return byUp <= byCorner ? up : corner
 }
 
-/** Turns the differences of one row back into bytes. `above` is the row before it. */
+/**
+ * Turns the differences of one row back into bytes. `above` is the row before
+ * it.
+ */
 function restore(
   filter: number,
   row: Uint8Array,

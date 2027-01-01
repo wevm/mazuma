@@ -23,7 +23,8 @@ function line(from: Point, to: Point): Point[] {
 
 function cubic(points: readonly [Point, Point, Point, Point]): Point[] {
   const [a, b, c, d] = points
-  // The speed along the curve is three times the longest side at most, so no step is too long.
+  // The speed along the curve is three times the longest side at most, so no
+  // step is too long.
   const sides = [a, b, c].map((p, i) => {
     const next = points[i + 1]!
     return Math.hypot(next[0] - p[0], next[1] - p[1])
@@ -44,7 +45,10 @@ type Arc = {
   readonly to: Point
 }
 
-/** Follows the conversion from the end points of an arc to its center in SVG 2, appendix B.2.4. */
+/**
+ * Follows the conversion from the end points of an arc to its center in SVG 2,
+ * appendix B.2.4.
+ */
 function arc({ from, isLarge, isSweep, radius, to }: Arc): Point[] {
   const half: Point = [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2]
   const distance = Math.hypot(...half)
@@ -69,8 +73,8 @@ function arc({ from, isLarge, isSweep, radius, to }: Arc): Point[] {
 }
 
 /**
- * Reads the path data of SVG. A whole ring that is one arc has a line between its two circles, and
- * that line shows no edge. The outline leaves it out.
+ * Reads the path data of SVG. A whole ring that is one arc has a line between
+ * its two circles, and that line shows no edge. The outline leaves it out.
  */
 export function read(d: string): Outline {
   const points: Point[] = []
@@ -105,8 +109,8 @@ export function read(d: string): Outline {
         const radius = n[0]!
         const isWhole =
           isLarge && Math.hypot(end[0] - from[0], end[1] - from[1]) < 0.05
-        // Recharts starts a whole ring on the right of its center. In a small ring, its rounding
-        // puts both ends of the arc on one point.
+        // Recharts starts a whole ring on the right of its center. In a small
+        // ring, its rounding puts both ends of the arc on one point.
         if (isWhole) points.push(...circle([from[0] - radius, from[1], radius]))
         else
           points.push(
@@ -151,7 +155,8 @@ export function reach(point: Point, outline: Outline): number {
     const b = outline[i + 1] ?? a
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
     const length = dx * dx + dy * dy
-    // Points of two parts of the outline follow each other in the list, and no line joins them.
+    // Points of two parts of the outline follow each other in the list, and no
+    // line joins them.
     const isJoined = length > 0 && length <= (step * 1.01) ** 2
     const along =
       ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / (length || 1)
@@ -169,7 +174,10 @@ function box(outline: Outline): readonly [number, number, number, number] {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
 }
 
-/** Returns the largest distance from a point of one outline to the other outline, both ways. */
+/**
+ * Returns the largest distance from a point of one outline to the other
+ * outline, both ways.
+ */
 export function distance(a: Outline, b: Outline): number {
   if (a.length === 0 || b.length === 0) return Number.POSITIVE_INFINITY
   const [boxA, boxB] = [box(a), box(b)]

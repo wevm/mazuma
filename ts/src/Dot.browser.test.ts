@@ -74,7 +74,8 @@ test('the nearest dot answers in two directions, and the keys go from left to ri
     marks: [Dot.create({ size: 12, x: 'weight', y: 'price' })],
   })
   const [, second, third] = dots()
-  // This place is as far to the right as the second dot, and next to the third one.
+  // This place is as far to the right as the second dot, and next to the third
+  // one.
   const [a, b] = [second!, third!].map((own) =>
     own.getBoundingClientRect(),
   ) as [DOMRect, DOMRect]

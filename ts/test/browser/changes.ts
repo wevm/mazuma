@@ -3,7 +3,10 @@
 import type { Chart } from '../file.js'
 import type { Random } from '../fuzz/random.js'
 
-/** One row of a changing chart. `other` can be absent, and the line then has a gap. */
+/**
+ * One row of a changing chart. `other` can be absent, and the line then has a
+ * gap.
+ */
 export type Row = {
   readonly name: string
   readonly other: number | null
@@ -171,7 +174,9 @@ export const begin = (random: Random): readonly Row[] =>
     .slice(random.below(3), 4 + random.below(4))
     .map((name) => toRow(random, name))
 
-/** Changes, adds, removes, or sorts rows, and often does more than one of these. */
+/**
+ * Changes, adds, removes, or sorts rows, and often does more than one of these.
+ */
 export function change(random: Random, rows: readonly Row[]): readonly Row[] {
   let next = [...rows]
   const absent = names.filter((name) => !next.some((row) => row.name === name))
@@ -193,8 +198,9 @@ export function change(random: Random, rows: readonly Row[]): readonly Row[] {
 type Frame<value> = { readonly at: number; readonly value: value }
 
 /**
- * Returns the values of a function after each frame, until it returns nothing. It runs all steps of
- * the page itself, because a step that comes later in a frame would change the picture again.
+ * Returns the values of a function after each frame, until it returns nothing.
+ * It runs all steps of the page itself, because a step that comes later in a
+ * frame would change the picture again.
  */
 export async function record<value>(
   read: () => value | undefined,
@@ -204,7 +210,8 @@ export async function record<value>(
   const steps = new Map<number, FrameRequestCallback>()
   let count = 0
   window.requestAnimationFrame = (step) => {
-    // The numbers of the browser are far smaller, and a step from before keeps its own.
+    // The numbers of the browser are far smaller, and a step from before keeps
+    // its own.
     steps.set(1e9 + ++count, step)
     return 1e9 + count
   }

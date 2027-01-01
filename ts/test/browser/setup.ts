@@ -1,4 +1,5 @@
-// Gives each test in browser mode an empty page, and fails a test whose page reports an error.
+// Gives each test in browser mode an empty page, and fails a test whose page
+// reports an error.
 
 import { afterEach, beforeEach } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'

@@ -3,9 +3,9 @@ import type * as Chart from './Chart.js'
 import * as Legend from './Legend.js'
 
 /**
- * Keeps the color of each name when the data changes. A new name takes the first place in the
- * palette that no name of the chart has. A name that comes back takes its color, when no other name
- * took it.
+ * Keeps the color of each name when the data changes. A new name takes the
+ * first place in the palette that no name of the chart has. A name that comes
+ * back takes its color, when no other name took it.
  */
 export function create(): Chart.Part {
   return (stage) => {

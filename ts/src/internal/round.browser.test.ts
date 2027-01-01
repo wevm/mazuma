@@ -143,7 +143,8 @@ test.for(kinds)(
   'a pointer on a shape of %s reads its value',
   async ([name, mark, titles]) => {
     show({ marks: [mark] })
-    // The first shape is the card. A branch lies behind its children, so they answer for it.
+    // The first shape is the card. A branch lies behind its children, so they
+    // answer for it.
     const drawn = shapes('path, rect')
       .slice(1)
       .filter((shape) => shape instanceof SVGGeometryElement)
@@ -161,7 +162,8 @@ test.for(kinds)(
 test('the slice below the pointer answers, and not the one with the nearest middle', async () => {
   show({ marks: [Arc.create({ inner: 0.2, names: 'method', value: 'fees' })] })
   const [ring] = shapes('path')
-  // The first slice fills the right half of the circle, and its edge lies near the last slice.
+  // The first slice fills the right half of the circle, and its edge lies near
+  // the last slice.
   await point(ring!, 0.12, 0.08)
   await expect.poll(words).toBe('Card\nfees  50')
   expect(shapes('path').map(({ style }) => style.opacity)).toEqual([

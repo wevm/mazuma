@@ -4,7 +4,10 @@ import type * as Scene from './Scene.js'
 import { ends } from './internal/ends.js'
 import * as Numbers from './internal/numbers.js'
 
-/** The parts of a chart that share a stack at one position, in the order of the marks. */
+/**
+ * The parts of a chart that share a stack at one position, in the order of the
+ * marks.
+ */
 export type Pile = readonly Scene.Entry[]
 
 /** How a stack adds up. */
@@ -14,8 +17,8 @@ export type Offset = {
   /** Whether values below zero grow down. */
   readonly isSigned?: boolean
   /**
-   * Returns the distance that each pile moves. The piles of one stack are in the order of their
-   * positions, and `tops` holds their ends.
+   * Returns the distance that each pile moves. The piles of one stack are in
+   * the order of their positions, and `tops` holds their ends.
    */
   readonly move?: (
     piles: readonly Pile[],
@@ -26,20 +29,27 @@ export type Offset = {
 /** Which values add up, and how. */
 export type Stack = {
   /**
-   * Returns whether the values of a line or of an area add up. `hasLayers` states that a field in
-   * `fill` splits an area. Without it, only marks with a name share a stack.
+   * Returns whether the values of a line or of an area add up. `hasLayers`
+   * states that a field in `fill` splits an area. Without it, only marks with a
+   * name share a stack.
    */
   readonly holds: (hasLayers: boolean) => boolean
   /**
-   * Returns the name of the place of a value beside others. Values with one name add up. `mark` is
-   * the number of the mark. `undefined` keeps the place that the mark chooses.
+   * Returns the name of the place of a value beside others. Values with one
+   * name add up. `mark` is the number of the mark. `undefined` keeps the place
+   * that the mark chooses.
    */
   readonly place: (entry: Scene.Entry, mark: number) => string | undefined
-  /** Moves the parts of every stack, after the marks up to this one are known. */
+  /**
+   * Moves the parts of every stack, after the marks up to this one are known.
+   */
   readonly settle: (scene: Scene.Scene, source: Scene.Source) => void
 }
 
-/** Lets values above zero grow up, and values below zero down. It is the usual offset. */
+/**
+ * Lets values above zero grow up, and values below zero down. It is the usual
+ * offset.
+ */
 export const sign: Offset = { isSigned: true }
 
 /** Starts every value where the last one ended, also below zero. */
@@ -52,8 +62,8 @@ export const percent: Offset = { isPercent: true, isSigned: true }
 export const center: Offset = { move: (_, tops) => tops.map((top) => -top / 2) }
 
 /**
- * Moves a stack so that its layers change slope as little as possible. See Byron and Wattenberg,
- * "Stacked Graphs: Geometry and Aesthetics", 2008.
+ * Moves a stack so that its layers change slope as little as possible. See
+ * Byron and Wattenberg, "Stacked Graphs: Geometry and Aesthetics", 2008.
  */
 export const wiggle: Offset = {
   move(piles) {
@@ -91,7 +101,8 @@ export function create(options: create.Options = {}): Stack {
     const own = name ?? `${mark} ${isStacked ? field : series}`
     return beside === undefined ? own : `${own}\n${Numbers.text(row[beside])}`
   }
-  // A stack beside others has the name of its field too, and only its values know it.
+  // A stack beside others has the name of its field too, and only its values
+  // know it.
   const shared = beside === undefined ? name : undefined
   const own = (scene: Scene.Scene, source: Scene.Source) =>
     settle(scene, source, offset, shared)
@@ -125,7 +136,10 @@ export const together: Stack = /*#__PURE__*/ create({ name: 'stack' })
 /** Places the series of `fill` beside each other. */
 export const apart: Stack = /*#__PURE__*/ create({ isStacked: false })
 
-/** Returns the stacks of a chart. Each one holds a pile for each position of its base axis. */
+/**
+ * Returns the stacks of a chart. Each one holds a pile for each position of its
+ * base axis.
+ */
 function stacksOf(
   scene: Scene.Scene,
 ): readonly (readonly [key: string, piles: Scene.Entry[][]])[] {
@@ -153,7 +167,10 @@ function stacksOf(
   return [...stacks].map(([key, own]) => [key, [...own.values()]])
 }
 
-/** Gives a missing part of a connected stack no height. The parts above it stay in one piece. */
+/**
+ * Gives a missing part of a connected stack no height. The parts above it stay
+ * in one piece.
+ */
 function fillGaps(scene: Scene.Scene): void {
   const { sources } = scene
   const keysOf = ([base, , entries]: Scene.Source) => {
@@ -202,7 +219,8 @@ function restack(scene: Scene.Scene): void {
       }
       return above
     })
-    // The first mark with such an offset decides, also when none of its values are known.
+    // The first mark with such an offset decides, also when none of its values
+    // are known.
     const marks = new Set([...known].map(({ mark }) => mark))
     const mover = [...(offsets ?? [])].find(
       ([mark, { move, stack: own }]) =>
@@ -241,7 +259,8 @@ function settle(
     const low = least < 0 ? -1 : 0
     return [Math.min(low, least), Math.max(most > 0 || !low ? 1 : 0, most)]
   }
-  // The ticks are shares, and a reader sees the values of the data everywhere else.
+  // The ticks are shares, and a reader sees the values of the data everywhere
+  // else.
   values.format = (value, places, isTick) =>
     (isTick ? own : Numbers.plain)(value, places, isTick)
 }

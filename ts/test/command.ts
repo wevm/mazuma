@@ -9,7 +9,9 @@ import { root } from './package.js'
 
 export const binary = path.join(root, 'dist/sanguine')
 
-/** Draws a file of the shared charts, or `input` when the first argument is `-`. */
+/**
+ * Draws a file of the shared charts, or `input` when the first argument is `-`.
+ */
 export function draw(args: readonly string[], input: unknown = ''): string {
   const result = childProcess.spawnSync(binary, ['draw', ...args], {
     cwd: Charts.folder,

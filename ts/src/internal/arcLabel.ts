@@ -25,7 +25,10 @@ export type Tag = {
   readonly want: Point
 }
 
-/** The place of the words. Words that moved have a line to their slice, with one bend. */
+/**
+ * The place of the words. Words that moved have a line to their slice, with one
+ * bend.
+ */
 type Spot = {
   readonly at: Point
   readonly bend?: Point | undefined
@@ -45,7 +48,10 @@ export function shortOf(tag: Tag): Tag {
   }
 }
 
-/** Writes the words of one side. Words that would touch move apart, as little as possible. */
+/**
+ * Writes the words of one side. Words that would touch move apart, as little as
+ * possible.
+ */
 export function writeSide(
   scene: Scene.Scene,
   tags: readonly Tag[],
@@ -67,7 +73,8 @@ export function writeSide(
     low - top,
   )
   let spots = spotsOf(kept, offset, top, low)
-  // Each step leaves out the smallest slice, until each line has space beside the circle.
+  // Each step leaves out the smallest slice, until each line has space beside
+  // the circle.
   while (spots.some(cuts)) {
     const least = kept.reduce((least, tag) =>
       valueOf(tag) <= valueOf(least) ? tag : least,
@@ -173,7 +180,9 @@ function spotsOf(
   })
 }
 
-/** Returns whether the line from a bend to its words comes close to the circle. */
+/**
+ * Returns whether the line from a bend to its words comes close to the circle.
+ */
 function cuts(spot: Spot): boolean {
   const {
     at,
@@ -197,10 +206,11 @@ function cuts(spot: Spot): boolean {
 }
 
 /**
- * Moves the middles of words apart with the least sum of squared distances. Without the heights
- * before it, each middle may lie at or after the last one. The best such list is the isotonic
- * regression of the wishes, and the pool-adjacent-violators method finds it in linear time. See
- * Best and Chakravarti, 1990.
+ * Moves the middles of words apart with the least sum of squared distances.
+ * Without the heights before it, each middle may lie at or after the last one.
+ * The best such list is the isotonic regression of the wishes, and the
+ * pool-adjacent-violators method finds it in linear time. See Best and
+ * Chakravarti, 1990.
  */
 function spread(
   tags: readonly Tag[],

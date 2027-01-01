@@ -22,8 +22,9 @@ export type Line = {
 }
 
 /**
- * Draws a line at `x` or at `y`, or a segment between `y1` and `y2` at each `x`. A mark that names
- * a category belongs after the marks with the data, because they decide the order of the names.
+ * Draws a line at `x` or at `y`, or a segment between `y1` and `y2` at each
+ * `x`. A mark that names a category belongs after the marks with the data,
+ * because they decide the order of the names.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -38,12 +39,20 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Omit<Spots.Options, 'x' | 'y'> & {
-    /** Moves a rule on a name to the start or to the end of its band. @default 'middle' */
+    /**
+     * Moves a rule on a name to the start or to the end of its band. @default
+     * 'middle'
+     */
     readonly align?: 'end' | 'middle' | 'start' | undefined
-    /** The length of a short line across each end in pixels, as in an error bar. */
+    /**
+     * The length of a short line across each end in pixels, as in an error bar.
+     */
     readonly cap?: number | undefined
     readonly fill?: Theme.Paint | undefined
-    /** Whether `y` holds the number of the rule. Without it, the channels decide. */
+    /**
+     * Whether `y` holds the number of the rule. Without it, the channels
+     * decide.
+     */
     readonly isUpright?: boolean | undefined
     /** Writes words beside each rule, such as `Label.note('Goal')`. */
     readonly label?:
@@ -55,7 +64,10 @@ export declare namespace create {
   }
 }
 
-/** Returns the pixels between the middle of a name and the start or the end of its band. */
+/**
+ * Returns the pixels between the middle of a name and the start or the end of
+ * its band.
+ */
 function shiftOf(track: Axis.Track, align: create.Options['align']): number {
   // A name on an axis with lines alone is a point, and has no band.
   if (!align || align === 'middle' || !track.scale.isBand || track.pad) return 0
@@ -101,7 +113,8 @@ function draw(
     : clip([x1, y1, x2, y2], scene.plot)
   if (!kept) return
   const { dash = [4, 3], width = 1.5 } = theme.sizes?.rule ?? {}
-  // A line across the plot is a dash. The range of a value needs the strongest color.
+  // A line across the plot is a dash. The range of a value needs the strongest
+  // color.
   const isRule = isFull && !look?.isSolid
   const paint = fill ?? (isRule || cap ? theme.label : theme.quiet)
   const own: Look.Dash | undefined = isRule ? dash : undefined

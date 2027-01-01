@@ -64,7 +64,10 @@ function look(host: Element): readonly Seen[] {
   })
 }
 
-/** Returns the marks that have no partner at the same place with the same opacity. */
+/**
+ * Returns the marks that have no partner at the same place with the same
+ * opacity.
+ */
 function findLost(
   before: readonly Seen[],
   after: readonly Seen[],

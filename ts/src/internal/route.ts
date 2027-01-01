@@ -1,4 +1,7 @@
-/** @module What an address asks for: a chart, a kind of image, and the look of a picture. */
+/**
+ * @module What an address asks for: a chart, a kind of image, and the look of a
+ * picture.
+ */
 import { isPayload } from './payload.js'
 import { Refusal, limits } from './refusal.js'
 
@@ -9,19 +12,28 @@ export type Format = 'png' | 'webp'
 export type Want = {
   readonly appearance: 'dark' | 'light'
   readonly format: Format
-  /** Whether the picture has the shape that chats and social networks show beside a link. */
+  /**
+   * Whether the picture has the shape that chats and social networks show
+   * beside a link.
+   */
   readonly isPreview: boolean
   readonly scale: number
 }
 
 export type Route = {
-  /** The name of a chart, or its payload. It is empty when the chart comes with the request. */
+  /**
+   * The name of a chart, or its payload. It is empty when the chart comes with
+   * the request.
+   */
   readonly name: string
   readonly query: string
   readonly want: Want | undefined
 }
 
-/** Finds what the last part of the path names. An application can use any path in front. */
+/**
+ * Finds what the last part of the path names. An application can use any path
+ * in front.
+ */
 export function find(address: string, hasPictures: boolean): Route {
   if (address.length > limits.address)
     throw new Refusal(
@@ -40,7 +52,10 @@ export function find(address: string, hasPictures: boolean): Route {
   }
 }
 
-/** Returns the payload of an address. A name that is no payload is an unknown address. */
+/**
+ * Returns the payload of an address. A name that is no payload is an unknown
+ * address.
+ */
 export function payloadOf(route: Route): string {
   const { name } = route
   if (!isPayload(name)) throw refuse()

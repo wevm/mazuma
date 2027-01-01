@@ -1,6 +1,6 @@
-// Measures the speed of charts in Chromium. Run `bun test/speed.ts`. The charts have a tooltip and no
-// motion. Vite bundles each page as for a release. The site runs on this machine, so the time of a
-// real network comes on top.
+// Measures the speed of charts in Chromium. Run `bun test/speed.ts`. The charts
+// have a tooltip and no motion. Vite bundles each page as for a release. The
+// site runs on this machine, so the time of a real network comes on top.
 
 import * as os from 'node:os'
 import { type Browser, chromium } from 'playwright'

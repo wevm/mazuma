@@ -14,7 +14,10 @@ const edge = 6
 /** The two ends of a label along its axis. */
 type Span = readonly [from: number, to: number]
 
-/** The labels of one axis: their options, their angle, and the sizes of the theme. */
+/**
+ * The labels of one axis: their options, their angle, and the sizes of the
+ * theme.
+ */
 export type Job = ReturnType<typeof sizesOf> & {
   readonly cosine: number
   /** The space between two labels. */
@@ -22,7 +25,9 @@ export type Job = ReturnType<typeof sizesOf> & {
   /** Whether turned labels start on the left of their ticks. */
   readonly isLeft: boolean
   readonly options: Axis.labels.Options
-  /** Whether the labels lie above their place, on the side away from the bottom. */
+  /**
+   * Whether the labels lie above their place, on the side away from the bottom.
+   */
   readonly rises: boolean
   readonly rotate: number
   readonly scene: Scene.Scene
@@ -62,7 +67,8 @@ export function draw(job: Job): void {
   const way = isLevel ? 0 : 1
   const needed = Math.max(...boxes.map((box) => box[way])) + gap
   const isAuto = keep === undefined && !isWrapped
-  // A short list names things, and each name matters. A long list is usually a sequence.
+  // A short list names things, and each name matters. A long list is usually a
+  // sequence.
   const isShort = isAuto && !rotate && isLevel && !!isBand && count <= 12
   let limit = isLevel ? across : row * 7
   let every = options.every ?? 1
@@ -82,13 +88,15 @@ export function draw(job: Job): void {
     const middle = inside(job, places[i]!, box[0] / 2)
     return [middle - half, middle + half + gap]
   })
-  // A wide number near the side of a small card has no space, and it cannot move.
+  // A wide number near the side of a small card has no space, and it cannot
+  // move.
   const isFixed = isLevel && isExact && !rotate
   const hasSpace = boxes.map(
     ([wide], i) =>
       !isFixed || (places[i]! >= wide / 2 && places[i]! + wide / 2 <= width),
   )
-  // A name counts its place among all names, so a range does not change the ones with a label.
+  // A name counts its place among all names, so a range does not change the
+  // ones with a label.
   const first = isBand ? all[0]![1] : 0
   const after = isBand ? track.names.size - first - count : 0
   const kept = pick(
@@ -119,7 +127,9 @@ export function draw(job: Job): void {
   }
 }
 
-/** Returns the space past the left and the right side that turned labels need. */
+/**
+ * Returns the space past the left and the right side that turned labels need.
+ */
 export function reachOf(job: Job): readonly [number, number] {
   const { axis, cosine, isLeft, rotate, scene, seat } = job
   const { isLevel, track } = seat
@@ -198,7 +208,9 @@ function touches(one: Span, other: Span) {
   return low < to && from < high
 }
 
-/** Returns the lines of a label. Only a level axis has space for more than one. */
+/**
+ * Returns the lines of a label. Only a level axis has space for more than one.
+ */
 function linesOf(job: Job, text: string, limit: number): readonly string[] {
   const { axis, options, seat } = job
   return options.isWrapped && seat.isLevel
@@ -217,12 +229,16 @@ function boxOf(
   const lines = linesOf(job, text, limit)
   const width = Math.max(...lines.map((own) => Text.width(own, axis)))
   if (!rotate) return [width, line * lines.length]
-  // Labels at an angle lie beside each other, so only their height counts along the axis.
+  // Labels at an angle lie beside each other, so only their height counts along
+  // the axis.
   const along = Math.min(width, line / Math.max(sine, 0.05))
   return [along, width * sine + size * Math.abs(cosine)]
 }
 
-/** Moves the middle of a name so that its ends stay on the card. A number stays at its place. */
+/**
+ * Moves the middle of a name so that its ends stay on the card. A number stays
+ * at its place.
+ */
 function inside(job: Job, at: number, half: number): number {
   const { options, padding, scene, seat } = job
   if (options.isInside || !seat.isLevel || seat.isExact) return at

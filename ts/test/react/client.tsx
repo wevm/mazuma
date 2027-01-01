@@ -1,4 +1,5 @@
-// The entry of the browser for the charts in TypeScript. HTML from the server stays.
+// The entry of the browser for the charts in TypeScript. HTML from the server
+// stays.
 
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { Goals } from './goals.js'

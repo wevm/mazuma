@@ -13,7 +13,10 @@ const lines = [
 
 const bar = "Bar.create({ x: 'month', y: 'revenue' })"
 
-/** Bars and a line with one curve. The usual chart with a line has the curve `Curve.monotone` too. */
+/**
+ * Bars and a line with one curve. The usual chart with a line has the curve
+ * `Curve.monotone` too.
+ */
 const toCase = (curve: string, budget: number): Case => ({
   budget,
   code: bundleOf({

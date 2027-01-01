@@ -126,7 +126,10 @@ export function recorded(chart: Chart): readonly Shape[] {
     .map(order)
 }
 
-/** Pairs each shape with the nearest one that is still free, up to a distance in pixels. */
+/**
+ * Pairs each shape with the nearest one that is still free, up to a distance in
+ * pixels.
+ */
 export function match(
   wanted: readonly Shape[],
   found: readonly Shape[],

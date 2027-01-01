@@ -1,7 +1,8 @@
-// Compares the pictures of two builds, for a change that must keep each of them. First keep a build:
-// `bun test/compare.ts keep /tmp/before`. Then change the code, and run `bun test/compare.ts
-// /tmp/before`. It draws 20,000 random charts, every shared chart, and every wrong chart file with
-// both builds. `FUZZ_RUNS` and `FUZZ_SEED` choose other random charts.
+// Compares the pictures of two builds, for a change that must keep each of
+// them. First keep a build: `bun test/compare.ts keep /tmp/before`. Then change
+// the code, and run `bun test/compare.ts /tmp/before`. It draws 20,000 random
+// charts, every shared chart, and every wrong chart file with both builds.
+// `FUZZ_RUNS` and `FUZZ_SEED` choose other random charts.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -67,7 +68,8 @@ if (!process.env['KEEP_BUILD']) Package.install()
 const [before, after] = [await read(folder), await read(Package.library)]
 let [count, refused, differences, turn] = [0, 0, 0, 0]
 for (const [name, file] of inputs()) {
-  // The number of the chart decides how it is drawn, so each kind has every way.
+  // The number of the chart decides how it is drawn, so each kind has every
+  // way.
   for (const way of name.startsWith('mistake') ? [0] : [turn, turn + 3]) {
     const [old, now] = [before(file, way), after(file, way)]
     count += 1

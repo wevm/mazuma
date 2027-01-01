@@ -1,4 +1,6 @@
-/** @module The parts for a reader as components, for the children of `<Chart>`. */
+/**
+ * @module The parts for a reader as components, for the children of `<Chart>`.
+ */
 import * as Arrows_ from '../Arrows.js'
 import type * as Chart from '../Chart.js'
 import type * as Control from '../Control.js'
@@ -17,7 +19,10 @@ import { asPart } from './children.js'
 
 export declare namespace Explore {
   type Props = Explore_.create.Options & {
-    /** What a reader can do, such as `[Control.drag, Control.pinch, Control.wheel]`. */
+    /**
+     * What a reader can do, such as
+     * `[Control.drag, Control.pinch, Control.wheel]`.
+     */
     readonly controls?: readonly Control.Control[] | undefined
   }
 }
@@ -31,28 +36,37 @@ export declare namespace Linked {
 
 export declare namespace Motion {
   type Props = Omit<Motion_.create.Options, 'key'> & {
-    /** The option `key` of `Motion.create`. React keeps the name `key` for itself. */
+    /**
+     * The option `key` of `Motion.create`. React keeps the name `key` for
+     * itself.
+     */
     readonly rowKey?: Motion_.create.Options['key']
   }
 }
 
 export const Arrows = /*#__PURE__*/ asPart<object>(Arrows_.create)
 /**
- * Lets a reader open the branches of a tree. `by` is the object from `Drill.create()` that the mark also
- * has. An app keeps it between two renders, such as with `useState(() => Drill.create())`.
+ * Lets a reader open the branches of a tree. `by` is the object from
+ * `Drill.create()` that the mark also has. An app keeps it between two renders,
+ * such as with `useState(() => Drill.create())`.
  */
 export const Drill = /*#__PURE__*/ asPart(
   ({ by }: { readonly by: Drill_.Drill & Chart.Part }) => by,
 )
 export const Events = /*#__PURE__*/ asPart(Events_.create)
-/** Lets a reader change the range of `Axes.zoom`. It comes after a tooltip, and before `<Keys>`. */
+/**
+ * Lets a reader change the range of `Axes.zoom`. It comes after a tooltip, and
+ * before `<Keys>`.
+ */
 export const Explore = /*#__PURE__*/ asPart(
   ({ controls = [], ...options }: Explore.Props) =>
     Explore_.create(controls, options),
 )
 export const KeepColors = /*#__PURE__*/ asPart<object>(KeepColors_.create)
 export const Keys = /*#__PURE__*/ asPart<object>(Keys_.create)
-/** Shares the position and the range with a group. It follows the other parts. */
+/**
+ * Shares the position and the range with a group. It follows the other parts.
+ */
 export const Linked = /*#__PURE__*/ asPart(
   ({ group, ...options }: Linked.Props) => Linked_.create(group, options),
 )

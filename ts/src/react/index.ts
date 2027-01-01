@@ -1,6 +1,7 @@
 'use client'
 /**
- * Charts as React components. They draw on a server, and respond in the browser.
+ * Charts as React components. They draw on a server, and respond in the
+ * browser.
  * @module
  */
 export { useActive } from './active.js'

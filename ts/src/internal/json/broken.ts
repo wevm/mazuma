@@ -1,15 +1,22 @@
 /**
- * Finds the first mistake in a text that is no JSON. Each engine describes it in its own words.
+ * Finds the first mistake in a text that is no JSON. Each engine describes it
+ * in its own words.
  * @module
  */
 
-/** A value without parts. The place of a mistake inside a text is the start of the text. */
+/**
+ * A value without parts. The place of a mistake inside a text is the start of
+ * the text.
+ */
 const word =
   /"(?:[^"\\\0-\x1f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"|[^\s",[\]{}][^ \t\n\r,\]}]*/y
 const plain =
   /^(?:null|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|".*)$/s
 
-/** Returns the line and the column of the first mistake, from 1. A column counts bytes. */
+/**
+ * Returns the line and the column of the first mistake, from 1. A column counts
+ * bytes.
+ */
 export function find(text: string): readonly [line: number, column: number] {
   const before = text.slice(0, placeOf(text))
   const last = before.slice(before.lastIndexOf('\n') + 1)
@@ -50,7 +57,8 @@ function placeOf(text: string): number {
       }
       at++
     } else if (!pass(false)) return at
-    // The value can be the last one of its list, and that list can end another one.
+    // The value can be the last one of its list, and that list can end another
+    // one.
     while (open[0] && next() === open.at(-1)) {
       at++
       open.pop()

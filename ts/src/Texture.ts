@@ -1,4 +1,6 @@
-/** @module What fills a shape in place of one color: a gradient or a pattern. */
+/**
+ * @module What fills a shape in place of one color: a gradient or a pattern.
+ */
 import type * as Scene from './Scene.js'
 import type * as Theme from './Theme.js'
 import { addServer } from './internal/defs.js'
@@ -8,9 +10,9 @@ import { veil } from './internal/paint.js'
 import * as Track from './internal/track.js'
 
 /**
- * Returns the `fill` of a shape in a color. `opacity` is the one of the mark. `place` holds the
- * points of a line, and a texture that cannot draw a line returns nothing for them. In the legend,
- * it is `sample`.
+ * Returns the `fill` of a shape in a color. `opacity` is the one of the mark.
+ * `place` holds the points of a line, and a texture that cannot draw a line
+ * returns nothing for them. In the legend, it is `sample`.
  */
 export type Texture = (
   scene: Scene.Scene,
@@ -19,7 +21,10 @@ export type Texture = (
   place?: 'sample' | readonly (readonly [x: number, y: number])[],
 ) => string | undefined
 
-/** Fills a mark with several colors, such as `Texture.gradient({ stops: [[0], [1, null, 0.2]] })`. */
+/**
+ * Fills a mark with several colors, such as
+ * `Texture.gradient({ stops: [[0], [1, null, 0.2]] })`.
+ */
 export function gradient(options: gradient.Options): Texture {
   const { angle = 90, axis, space, stops } = options
   return (scene, paint, opacity, place) => {
@@ -53,7 +58,8 @@ export function gradient(options: gradient.Options): Texture {
         : [0, 0, 1, 1]
     const turn = (lean * Math.PI) / 180
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
-    // The longer side of the direction reaches the edge, so 45 degrees end in the corner.
+    // The longer side of the direction reaches the edge, so 45 degrees end in
+    // the corner.
     const reach = Math.max(Math.abs(cos), Math.abs(sin)) * 2
     const [dx, dy] = [(cos / reach) * width, (sin / reach) * height]
     const [middle, center] = [x + width / 2, y + height / 2]
@@ -76,8 +82,8 @@ export function gradient(options: gradient.Options): Texture {
 
 export declare namespace gradient {
   /**
-   * A place, its color, and its opacity from 0 to 1. A stop without a color has the one of the
-   * series, and `background` is the color of the card.
+   * A place, its color, and its opacity from 0 to 1. A stop without a color has
+   * the one of the series, and `background` is the color of the card.
    */
   type Stop = readonly [
     at: number,
@@ -85,9 +91,15 @@ export declare namespace gradient {
     opacity?: number | undefined,
   ]
   type Options = {
-    /** Degrees, clockwise from the right. 45 runs from corner to corner. @default 90 */
+    /**
+     * Degrees, clockwise from the right. 45 runs from corner to corner.
+     * @default 90
+     */
     readonly angle?: number | undefined
-    /** An axis, such as `y`. The places are then its values, and the angle follows it. */
+    /**
+     * An axis, such as `y`. The places are then its values, and the angle
+     * follows it.
+     */
     readonly axis?: `${'x' | 'y'}${string}` | undefined
     /** What the places from 0 to 1 count from. @default 'mark' */
     readonly space?: 'mark' | 'plot' | undefined
@@ -96,7 +108,9 @@ export declare namespace gradient {
   }
 }
 
-/** Repeats a tile over a pale ground, such as `Texture.pattern(Texture.dots)`. */
+/**
+ * Repeats a tile over a pale ground, such as `Texture.pattern(Texture.dots)`.
+ */
 export function pattern(tile: pattern.Tile): Texture {
   const { line, path, size = 8 } = tile
   return (scene, paint, opacity, place) => {
@@ -122,7 +136,9 @@ export function pattern(tile: pattern.Tile): Texture {
 
 export declare namespace pattern {
   type Tile = {
-    /** The width of the line along the outline. Without it, the outline is full. */
+    /**
+     * The width of the line along the outline. Without it, the outline is full.
+     */
     readonly line?: number | undefined
     /** An outline in the syntax of an SVG path. */
     readonly path: string
@@ -150,7 +166,10 @@ export const grid: pattern.Tile = { line: 1, path: 'M0 3H6M3 0V6', size: 6 }
 export const stripes: pattern.Tile = { line: 1.5, path: 'M0 2.5H5', size: 5 }
 export const waves: pattern.Tile = { line: 1.5, path: 'M0 4Q2 1 4 4T8 4' }
 
-/** Returns the box around the points of a line. A level line has no height of its own. */
+/**
+ * Returns the box around the points of a line. A level line has no height of
+ * its own.
+ */
 function frameOf(
   points: readonly (readonly [x: number, y: number])[],
 ): Scene.Rect {

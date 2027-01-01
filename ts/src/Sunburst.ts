@@ -111,7 +111,10 @@ export declare namespace create {
     }
 }
 
-/** Returns a slice in a shade of its series. A texture keeps its form in every shade. */
+/**
+ * Returns a slice in a shade of its series. A texture keeps its form in every
+ * shade.
+ */
 function paint(
   scene: Scene.Scene,
   look: Round.Options['look'],

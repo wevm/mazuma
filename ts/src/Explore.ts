@@ -7,8 +7,9 @@ import type { Explorer } from './internal/explorer.js'
 
 /**
  * Lets a reader move the range of `Axes.zoom` with some controls, such as
- * `Explore.create([Control.drag, Control.pinch, Control.wheel])`. It comes after a tooltip, and before `Keys.create`. Without a control,
- * the chart only follows `stage.zoom` and its brush.
+ * `Explore.create([Control.drag, Control.pinch, Control.wheel])`. It comes
+ * after a tooltip, and before `Keys.create`. Without a control, the chart only
+ * follows `stage.zoom` and its brush.
  */
 export function create(
   controls: readonly Control.Control[],
@@ -58,7 +59,8 @@ export function create(
       stage.select = (index, ...rest) => {
         const { isBusy } = explorer
         if (!isBusy) explorer.active = stage.positions[index]
-        // The slider of `Keys.create` continues at the active value, also when a range moved it.
+        // The slider of `Keys.create` continues at the active value, also when
+        // a range moved it.
         const input = root.querySelector<HTMLInputElement>('input[type=range]')
         if (!isBusy && index >= 0 && input) {
           input.max = `${stage.positions.length - 1}`

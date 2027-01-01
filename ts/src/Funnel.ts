@@ -19,7 +19,9 @@ export type Stage = {
   readonly y: number
 }
 
-/** Measures the words of a funnel, and writes them beside its stages or on them. */
+/**
+ * Measures the words of a funnel, and writes them beside its stages or on them.
+ */
 export type Label = (
   scene: Scene.Scene,
   parts: readonly Round.Part[],
@@ -31,7 +33,9 @@ export type Label = (
   readonly write: (stage: Stage, room: number) => void
 }
 
-/** Draws one stage for each row. The share of a stage counts from the first one. */
+/**
+ * Draws one stage for each row. The share of a stage counts from the first one.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const {

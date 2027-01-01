@@ -9,7 +9,10 @@ import * as Svg from '../../fuzz/svg.js'
 const timeout = 5_000
 
 let drawn = 0
-/** Returns what is wrong with an answer. The command draws an SVG, or fails with a message. */
+/**
+ * Returns what is wrong with an answer. The command draws an SVG, or fails with
+ * a message.
+ */
 async function check(input: Command.Input): Promise<string | null> {
   const { code, error, out, signal } = await Command.run(input, timeout)
   if (signal === 'SIGKILL') return `no answer within ${timeout} ms`

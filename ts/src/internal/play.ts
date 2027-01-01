@@ -1,6 +1,6 @@
 /**
- * @module Draws the frames of a gesture. The marks read their rows once, and each frame draws the
- * same values on other axes.
+ * @module Draws the frames of a gesture. The marks read their rows once, and
+ * each frame draws the same values on other axes.
  */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
@@ -11,7 +11,9 @@ import { px } from './track.js'
 
 /** What the frames of one chart share. */
 export type Kept = {
-  /** The parts of the scene that a frame changes, with their values before it. */
+  /**
+   * The parts of the scene that a frame changes, with their values before it.
+   */
   before?: readonly (readonly [part: object, copy: object])[]
   /** The chart of the application. */
   chart?: Chart.Chart
@@ -22,8 +24,8 @@ export type Kept = {
 }
 
 /**
- * Takes the place of a frame. `next` places the axes of a scene that already has its values. The
- * scene of the page then has the shapes of that one.
+ * Takes the place of a frame. `next` places the axes of a scene that already
+ * has its values. The scene of the page then has the shapes of that one.
  */
 export function play(
   kept: Kept,
@@ -38,7 +40,8 @@ export function play(
     Object.assign(part, copy)
   }
   const own = kept.scene!
-  // A mark can add its values while it draws, and the next frame starts without them.
+  // A mark can add its values while it draws, and the next frame starts without
+  // them.
   Object.assign(own, {
     shapes: scene.shapes,
     sources: [...own.sources],
@@ -52,8 +55,9 @@ export function play(
 }
 
 /**
- * Returns the points of the runs that change their picture, and `last` for the mark at the end. In
- * a dense line, no reader sees the curve between two points. The parts of a stack need each point.
+ * Returns the points of the runs that change their picture, and `last` for the
+ * mark at the end. In a dense line, no reader sees the curve between two
+ * points. The parts of a stack need each point.
  */
 export function thin(
   source: Scene.Source,
@@ -98,7 +102,10 @@ function read(kept: Kept, scene: Scene.Scene, chart: Chart.Chart): void {
   ])
 }
 
-/** Returns the positions that decide the ticks of an axis: two neighbors, and one with decimals. */
+/**
+ * Returns the positions that decide the ticks of an axis: two neighbors, and
+ * one with decimals.
+ */
 function fewOf(scene: Scene.Scene, track: Axis.Track): readonly number[] {
   const all = positionsOf(scene, track)
   const gap = gapOf(all)
@@ -110,8 +117,9 @@ function fewOf(scene: Scene.Scene, track: Axis.Track): readonly number[] {
 }
 
 /**
- * Returns the first, the lowest, the highest, and the last point in each column of a pixel. See
- * Jugel et al., "M4: A Visualization-Oriented Time Series Data Aggregation", 2014.
+ * Returns the first, the lowest, the highest, and the last point in each column
+ * of a pixel. See Jugel et al., "M4: A Visualization-Oriented Time Series Data
+ * Aggregation", 2014.
  */
 function thinOne(
   run: readonly Scene.Entry[],

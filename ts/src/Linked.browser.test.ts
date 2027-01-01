@@ -140,7 +140,10 @@ test('a chart with a plain tooltip follows too', () => {
   expect(host.textContent).toContain('W3\nvalue')
 })
 
-/** Stands for the part that zooms. It keeps the range, and it tells the ones of its reader. */
+/**
+ * Stands for the part that zooms. It keeps the range, and it tells the ones of
+ * its reader.
+ */
 const zooming = () => {
   type Ends = Partial<Record<'x' | 'y', readonly number[]>>
   type Zooming = {

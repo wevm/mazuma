@@ -15,8 +15,9 @@ type Message = {
 const event = 'sanguine:linked'
 
 /**
- * Moves the charts of a group together. A chart sends its position and its range to the document,
- * and the others follow. It needs a tooltip, and it follows the other parts in `parts`.
+ * Moves the charts of a group together. A chart sends its position and its
+ * range to the document, and the others follow. It needs a tooltip, and it
+ * follows the other parts in `parts`.
  */
 export function create(
   group: string,
@@ -106,7 +107,10 @@ export function create(
 
 export declare namespace create {
   type Options = {
-    /** `Match.byRow`, `Match.byPosition`, or `Match.nearest()`. @default Match.byRow */
+    /**
+     * `Match.byRow`, `Match.byPosition`, or `Match.nearest()`. @default
+     * Match.byRow
+     */
     readonly match?: Match.Match | undefined
   }
 }

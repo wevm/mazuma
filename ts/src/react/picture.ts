@@ -1,4 +1,7 @@
-/** @module The first picture of a chart from a server. The bundle of a browser holds no copy. */
+/**
+ * @module The first picture of a chart from a server. The bundle of a browser
+ * holds no copy.
+ */
 import * as Chart from '../Chart.js'
 import * as Markup from '../internal/markup.js'
 import type * as Browser from './picture.browser.js'

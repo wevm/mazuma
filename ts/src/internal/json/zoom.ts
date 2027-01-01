@@ -49,9 +49,13 @@ export const zoom: Registration = {
   },
 }
 
-/** Returns the axis with the positions. Cells and dots between two axes with numbers have none. */
+/**
+ * Returns the axis with the positions. Cells and dots between two axes with
+ * numbers have none.
+ */
 function baseOf(found: readonly Found[], axes: Axes.Axes): 'xy' | Way {
-  // Rules, words, and marks at a fixed place explain the data of the other marks.
+  // Rules, words, and marks at a fixed place explain the data of the other
+  // marks.
   const main = found.find(
     ({ kind: { isGrid, isSeries }, own, x, y }) =>
       (isGrid || isSeries || own.value['type'] === 'dot') &&
@@ -123,7 +127,9 @@ function rangeOf(
   )
 }
 
-/** Reads two ends of an axis. A name, a date, and a number must suit the axis. */
+/**
+ * Reads two ends of an axis. A name, a date, and a number must suit the axis.
+ */
 function endsOf(
   ends: unknown,
   path: string,

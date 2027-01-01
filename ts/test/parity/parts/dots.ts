@@ -72,7 +72,10 @@ export function toWords(random: Random, fields: readonly string[]): Json {
   }
 }
 
-/** Returns the size, the shape, and the color of dots. `fields` can hold a number for each row. */
+/**
+ * Returns the size, the shape, and the color of dots. `fields` can hold a
+ * number for each row.
+ */
 function toDot(random: Random, fields: readonly string[], kind?: string): Json {
   const fill = random.pick<unknown>([
     toColor(random),
@@ -100,7 +103,10 @@ function toDot(random: Random, fields: readonly string[], kind?: string): Json {
   }
 }
 
-/** Returns dots without other marks. Both axes can hold numbers, names, or dates. */
+/**
+ * Returns dots without other marks. Both axes can hold numbers, names, or
+ * dates.
+ */
 function makeAlone(random: Random): Json {
   const count = random.pick([1, 2, 3, 8, 20, 60, 200])
   const size = sizeOf(random)

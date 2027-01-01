@@ -5,9 +5,10 @@ import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
 
 /**
- * Round values at equal distance. `at` returns a multiple of the step, as the double nearest to the
- * decimal number. The first and the last multiple lie just outside the range, or at its ends.
- * `places` is the count of decimals that tells two values apart.
+ * Round values at equal distance. `at` returns a multiple of the step, as the
+ * double nearest to the decimal number. The first and the last multiple lie
+ * just outside the range, or at its ends. `places` is the count of decimals
+ * that tells two values apart.
  */
 type Grid = readonly [
   at: (index: number) => number,
@@ -23,7 +24,8 @@ export function label(
 ): void {
   const { hi, lo } = track
   if (lo >= hi) {
-    // No value lies in the domain. An axis far from all of them leaves the plot empty.
+    // No value lies in the domain. An axis far from all of them leaves the plot
+    // empty.
     track.lo = 1e30
     track.hi = 2e30
     return
@@ -37,9 +39,9 @@ export function label(
 export const measure = { fit } as Scale.Scale
 
 /**
- * Returns the best grid for a range for an axis. The search scores the coverage, the
- * density, and the simplicity of each one, as in Talbot, Lin, and Hanrahan, "An Extension of
- * Wilkinson's Algorithm", 2010.
+ * Returns the best grid for a range for an axis. The search scores the
+ * coverage, the density, and the simplicity of each one, as in Talbot, Lin, and
+ * Hanrahan, "An Extension of Wilkinson's Algorithm", 2010.
  */
 function choose(track: Axis.Track, lo: number, hi: number): Grid {
   const { ticks = 3 } = track
@@ -47,7 +49,8 @@ function choose(track: Axis.Track, lo: number, hi: number): Grid {
   // No score is below the first one.
   let most!: number
   const base = Numbers.decade((hi - lo) / ticks) - 1
-  // Many ticks can need a longer step, because no chart shows more than 12 of them.
+  // Many ticks can need a longer step, because no chart shows more than 12 of
+  // them.
   for (let exponent = base; exponent < base + (best ? 3 : 5); exponent++)
     // Steps that a reader can add without effort, with the cost of each one.
     for (const [step, cost] of [
@@ -74,7 +77,10 @@ function choose(track: Axis.Track, lo: number, hi: number): Grid {
   return best
 }
 
-/** Decides the ends of an axis that measures. Bars start at zero, so their range holds it. */
+/**
+ * Decides the ends of an axis that measures. Bars start at zero, so their range
+ * holds it.
+ */
 function fit(track: Axis.Track, scene: Scene.Scene): void {
   const [lo, hi] = track.ends?.(scene, track) ?? [
     track.lo,

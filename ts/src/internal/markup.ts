@@ -1,14 +1,19 @@
-/** @module A scene as HTML for a page. A browser reads the elements that `dom.ts` would make. */
+/**
+ * @module A scene as HTML for a page. A browser reads the elements that
+ * `dom.ts` would make.
+ */
 import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
 import { escape } from './svg.js'
 
-/** Returns the text inside a shape, for a host that fills some shapes itself. */
+/**
+ * Returns the text inside a shape, for a host that fills some shapes itself.
+ */
 export type Fill = (shape: Scene.Shape) => string | undefined
 
 /**
- * Writes the picture, and the element around it that a client takes over. The picture follows the
- * width of its element until then.
+ * Writes the picture, and the element around it that a client takes over. The
+ * picture follows the width of its element until then.
  */
 export function write(scene: Scene.Scene, fill?: Fill): string {
   const { height, shapes, theme, title, width } = scene

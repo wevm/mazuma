@@ -1,11 +1,14 @@
-/** @module The place on a drawn line. A point then never leaves the line that it marks. */
+/**
+ * @module The place on a drawn line. A point then never leaves the line that it
+ * marks.
+ */
 
 /** A place on a curve: its base axis, and then the other axis. */
 type Point = readonly number[]
 
 /**
- * Returns the place on the other axis where an outline passes `base`, or `undefined` in a gap.
- * With `isLevel`, the base axis runs from top to bottom.
+ * Returns the place on the other axis where an outline passes `base`, or
+ * `undefined` in a gap. With `isLevel`, the base axis runs from top to bottom.
  */
 export function trail(
   outline: string,
@@ -27,7 +30,8 @@ export function trail(
     )
       continue
 
-    // A line is a curve, too. Each step cuts it in the middle, and keeps the half with the place.
+    // A line is a curve, too. Each step cuts it in the middle, and keeps the
+    // half with the place.
     const middle = middleOf(from, to)
     const [first, second] =
       kind === 'L' ? [middle, middle] : (points as [Point, Point])

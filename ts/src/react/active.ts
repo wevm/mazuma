@@ -1,11 +1,17 @@
-/** @module The position that a reader points at, for a component inside `<Chart>`. */
+/**
+ * @module The position that a reader points at, for a component inside
+ * `<Chart>`.
+ */
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import * as Numbers from '../internal/numbers.js'
 import * as Track from '../internal/track.js'
 import { useChart } from './context.js'
 
-/** Returns the active position with its values, or `undefined`. The chart needs a tooltip. */
+/**
+ * Returns the active position with its values, or `undefined`. The chart needs
+ * a tooltip.
+ */
 export function useActive(): Chart.Active | undefined {
   const { index, scene, stage } = useChart()
   if (index < 0) return undefined

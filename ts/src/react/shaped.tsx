@@ -8,8 +8,8 @@ import { asMark, marksOf, read } from './children.js'
 import { useChart, useDrawing } from './context.js'
 
 /**
- * The elements of an app by their place in the picture. An empty group holds each place. A shape
- * that leaves brings its group.
+ * The elements of an app by their place in the picture. An empty group holds
+ * each place. A shape that leaves brings its group.
  */
 type Slots = Map<
   number,
@@ -23,7 +23,10 @@ export function slotsOf(scene: Scene.Scene & { slots?: Slots }): Slots {
 
 export declare namespace Shaped {
   type Props = {
-    /** Returns an element of SVG in place of a shape. The shape stays without a result. */
+    /**
+     * Returns an element of SVG in place of a shape. The shape stays without a
+     * result.
+     */
     readonly by: (drawn: Mark.Drawn) => React.ReactNode
     /** The marks that change. */
     readonly children: React.ReactNode
@@ -52,7 +55,10 @@ function Fill(): React.ReactNode {
   )
 }
 
-/** Draws elements of an app in place of the shapes of a mark. They can have state and events. */
+/**
+ * Draws elements of an app in place of the shapes of a mark. They can have
+ * state and events.
+ */
 export const Shaped = /*#__PURE__*/ asMark(
   ({ by, children }: Shaped.Props): Mark.Mark =>
     (scene) => {

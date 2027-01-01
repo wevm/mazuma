@@ -213,6 +213,7 @@
 ### Format
 
 - **Vite+ formats and lints the code.** `bun run check` corrects what it can, and CI runs `vp check` without a correction. The options in `ts/vite.config.ts` are the ones of wevm/ox.
+- **Code and comments end at 80 columns.** The formatter wraps the code alone. Wrap each comment by hand, and keep a code span in one piece.
 - **The linter has no private exceptions.** Fix a finding, or change the rule for every file with a reason. A comment that turns a rule off needs the reason beside it.
 
 ## Modules

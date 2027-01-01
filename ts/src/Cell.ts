@@ -12,8 +12,9 @@ import * as Spots from './internal/spots.js'
 import * as Track from './internal/track.js'
 
 /**
- * Draws a cell for each row. `x` and `y` name its place, and `x1` with `x2` are its two ends.
- * Without a place on one axis, the cell reaches from edge to edge.
+ * Draws a cell for each row. `x` and `y` name its place, and `x1` with `x2` are
+ * its two ends. Without a place on one axis, the cell reaches from edge to
+ * edge.
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -29,8 +30,8 @@ export function create(options: create.Options): Mark.Mark {
     ] as const
     for (const { isRange, track, way } of isFixed ? [] : sides) {
       const { isBand } = track.scale
-      // Cells need no space for the width of a line. A pad of exactly 0 also asks for the space of
-      // a bar around each position, and a range has none.
+      // Cells need no space for the width of a line. A pad of exactly 0 also
+      // asks for the space of a bar around each position, and a range has none.
       if (isBand || !isRange) track.pad = 0
       else if (track.pad !== 0) track.pad = Number.MIN_VALUE
       if (!isBand && !isRange)
@@ -48,7 +49,8 @@ export function create(options: create.Options): Mark.Mark {
           ? 0
           : Track.bandOf(track) / 2,
       )
-      // A small gap separates the cells of a grid. A range keeps its exact ends.
+      // A small gap separates the cells of a grid. A range keeps its exact
+      // ends.
       const gapOf = (side: number, length: number) =>
         sides[side]!.isRange ? 0 : Math.min(sizes?.cell?.gap ?? 2, length * 0.2)
       for (const item of items) {
@@ -83,7 +85,10 @@ export declare namespace create {
   type Options = Items.Options
 }
 
-/** Returns the two ends of a cell. On an axis with names, it fills the space of its names. */
+/**
+ * Returns the two ends of a cell. On an axis with names, it fills the space of
+ * its names.
+ */
 function fill(track: Axis.Track, pair: Scene.Pair): Scene.Pair {
   const {
     scale: { isBand },
@@ -101,7 +106,8 @@ function draw(
   look: Look.Look | undefined,
 ): Scene.Shape {
   const { series, share } = item
-  // Only an author adds a line around a cell. An item without a series has none.
+  // Only an author adds a line around a cell. An item without a series has
+  // none.
   const pen =
     series >= 0 && look?.isOutlined ? look.edge(scene, series) : undefined
   let fill: Scene.Attributes[string] = color

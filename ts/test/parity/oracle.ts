@@ -1,5 +1,5 @@
-// Draws a chart with both implementations, and compares the two texts. This file runs in Node and
-// in a page.
+// Draws a chart with both implementations, and compares the two texts. This
+// file runs in Node and in a page.
 import { Chart, ChartFile } from '@wevm/sanguine'
 import { CoreError, render as draw } from '../oracle.js'
 import type { Json } from './values.js'
@@ -13,15 +13,15 @@ export type Difference = {
 
 const appearances = ['auto', 'light', 'dark'] as const
 
-// The core refuses a chart that is too small for its labels, a domain without a value of the data,
-// and a step with too many labels. The implementation in TypeScript draws them, so there is nothing
-// to compare.
+// The core refuses a chart that is too small for its labels, a domain without a
+// value of the data, and a step with too many labels. The implementation in
+// TypeScript draws them, so there is nothing to compare.
 export const refused =
   /is too (narrow|low) for|lies outside the domain|more than 1000 ticks/
 
 /**
- * Returns the first line that differs, or `null`. `turn` picks one of the three appearances. The
- * result is `undefined` when the core refuses the chart.
+ * Returns the first line that differs, or `null`. `turn` picks one of the three
+ * appearances. The result is `undefined` when the core refuses the chart.
  */
 export function compare(
   chart: Json,
@@ -49,8 +49,8 @@ export function compare(
 }
 
 /**
- * Returns a test for charts that fail as this one does. A smaller chart can have a mistake of its
- * own, and the search must not follow it.
+ * Returns a test for charts that fail as this one does. A smaller chart can
+ * have a mistake of its own, and the search must not follow it.
  */
 export function toTest(chart: Json): (own: Json) => boolean {
   const isRefused = (own: Json) =>

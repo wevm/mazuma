@@ -1,4 +1,7 @@
-/** @module The colors, the gradients, the patterns, and the paint of a mark in chart files. */
+/**
+ * @module The colors, the gradients, the patterns, and the paint of a mark in
+ * chart files.
+ */
 import * as Look from '../../Look.js'
 import * as Texture from '../../Texture.js'
 import type * as Theme from '../../Theme.js'
@@ -77,7 +80,8 @@ export function textureOf(own: Reader.Reader): Texture.Texture | undefined {
   }
   const tile = Reader.open(pattern, own.place('pattern'), 'line path size')
   const path = Reader.text(tile, 'path') ?? ''
-  // The outline has commands and numbers only, so that it cannot end its attribute.
+  // The outline has commands and numbers only, so that it cannot end its
+  // attribute.
   if (!/^m[mlhvcsqtaz0-9., -]*$/i.test(path))
     throw new Reader.FileError(
       tile.place('path'),
@@ -91,8 +95,8 @@ export function textureOf(own: Reader.Reader): Texture.Texture | undefined {
 }
 
 /**
- * Returns the paint of a mark. A mark without one has the look of the theme. `axis` is the name of
- * the axis that measures the mark.
+ * Returns the paint of a mark. A mark without one has the look of the theme.
+ * `axis` is the name of the axis that measures the mark.
  */
 export function lookOf(
   own: Reader.Reader,

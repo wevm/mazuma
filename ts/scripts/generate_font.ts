@@ -1,8 +1,9 @@
-// Copies the letters of Inter into the program that draws pictures.
-// Run `bun scripts/generate_font.ts`. Add `--check` to fail when the copy is stale.
+// Copies the letters of Inter into the program that draws pictures. Run
+// `bun scripts/generate_font.ts`. Add `--check` to fail when the copy is stale.
 //
-// The file has two weights of each letter. Every weight between them is a mix of the two, because
-// the designers of Inter drew the weights with the same points.
+// The file has two weights of each letter. Every weight between them is a mix
+// of the two, because the designers of Inter drew the weights with the same
+// points.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -52,7 +53,8 @@ for (const pair of fonts)
       owners.set(code, pair)
 const codes = [...owners.keys()].sort((a, b) => a - b)
 
-// Text in Blood has these characters without an escape. Each one is a digit of a number.
+// Text in Blood has these characters without an escape. Each one is a digit of
+// a number.
 const digits = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i))
   .filter((digit) => !'"$\\'.includes(digit))
   .join('')
@@ -83,14 +85,23 @@ const writeSigned = (value: number) =>
 
 type Place = { readonly x: number; readonly y: number }
 
-/** The outlines in the order of the file. A letter that looks like another one is a part of it. */
+/**
+ * The outlines in the order of the file. A letter that looks like another one
+ * is a part of it.
+ */
 const outlines: string[] = []
 const known = new Map<string, number>()
 
-/** Coordinates have half of the units of the font. A picture shows no difference. */
+/**
+ * Coordinates have half of the units of the font. A picture shows no
+ * difference.
+ */
 const halve = (value: number) => Math.round(value / 2)
 
-/** Writes the steps from point to point, first the regular ones and then what bold adds. */
+/**
+ * Writes the steps from point to point, first the regular ones and then what
+ * bold adds.
+ */
 function writeSteps(regular: readonly Place[], bold: readonly Place[]): string {
   const step = (list: readonly number[]) =>
     list.map((value, i) => value - (list[i - 1] ?? 0))
@@ -177,7 +188,10 @@ const letters = codes.map((code) =>
   writeGlyph(owners.get(code)!, findGlyph(owners.get(code)!, code)),
 )
 
-/** The letters of equal width, after all others: the place of the letter that each one replaces. */
+/**
+ * The letters of equal width, after all others: the place of the letter that
+ * each one replaces.
+ */
 const tabular = codes.flatMap((code, i) => {
   const pair = owners.get(code)!
   const other = pair.regular.tabular.get(findGlyph(pair, code))
@@ -186,7 +200,10 @@ const tabular = codes.flatMap((code, i) => {
   return [i]
 })
 
-/** Returns what two weights add between two letters. Letters of two files stay as they are. */
+/**
+ * Returns what two weights add between two letters. Letters of two files stay
+ * as they are.
+ */
 function findKern(left: number, right: number): readonly [number, number] {
   for (const pair of fonts) {
     const [a, b] = [
@@ -224,7 +241,10 @@ const values = [...counts.keys()].sort(
   (a, b) => counts.get(b)!.length - counts.get(a)!.length,
 )
 
-/** For each class on the left: the count, and then the step to each class with its value. */
+/**
+ * For each class on the left: the count, and then the step to each class with
+ * its value.
+ */
 const spaces = Array.from({ length: Math.max(...lefts) }, (_, i) => {
   const row = pairs[lefts.indexOf(i + 1)]!
   const cells = Array.from(

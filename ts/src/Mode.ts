@@ -47,7 +47,10 @@ export type Mode = {
     at: readonly [x: number, y: number],
     event: Place,
   ) => Target
-  /** Whether each position holds several values, and its points lie on their lines. */
+  /**
+   * Whether each position holds several values, and its points lie on their
+   * lines.
+   */
   readonly isShared?: boolean
   /** Adds more to the copies of the active marks. */
   readonly lift?: (board: Board, readings: readonly Scene.Reading[]) => void
@@ -61,7 +64,10 @@ export type Mode = {
     scene: Scene.Scene,
     stops: readonly Scene.Stop[],
   ) => Cursor.Cursor | undefined
-  /** Returns where a key leads. Without it, the keys follow the positions and their values. */
+  /**
+   * Returns where a key leads. Without it, the keys follow the positions and
+   * their values.
+   */
   readonly step?: (board: Board, key: string) => Target | undefined
   readonly stops: (
     scene: Scene.Scene,
@@ -130,7 +136,8 @@ export const around: Mode = {
       const share = reach / (Math.hypot(x - cx, y - cy) || 1)
       ;[x, y] = [cx + (x - cx) * share, cy + (y - cy) * share]
     }
-    // The panel lies outside a circle. Without one, it lies on the side with more space.
+    // The panel lies outside a circle. Without one, it lies on the side with
+    // more space.
     const isRight = reach ? x >= cx : x < scene.width / 2
     const beside: Vector = [
       x + (isRight ? 14 : -14 - offsetWidth),
@@ -165,7 +172,8 @@ export const around: Mode = {
         at,
         Numbers.clamp((row ?? (down > 0 ? -1 : end + 1)) + down, 0, end),
       ]
-    // The positions follow each other around the circle, and the last one meets the first one.
+    // The positions follow each other around the circle, and the last one meets
+    // the first one.
     const next = (at + across + down + last + 1) % (last + 1)
     const most = countOf(next)
     const isRow = round.isShared && row !== undefined && most
@@ -211,7 +219,8 @@ export const shared: Mode = {
         top - high - 8,
       ]
 
-    // A label can lie right after a level bar. The panel then covers all of it, and not a part.
+    // A label can lie right after a level bar. The panel then covers all of it,
+    // and not a part.
     const half = isLevel ? 4 : 12 + Track.bandOf(Stops.baseOf(scene, {})!) * 0.4
     const away = Stops.isVeiled(scene) ? half : 12
     const isRight = isLevel || x < left + across / 2
@@ -227,7 +236,10 @@ export const shared: Mode = {
   stops: Stops.stopsOf,
 }
 
-/** Makes a position of each mark. The nearest one answers a pointer at any place of the chart. */
+/**
+ * Makes a position of each mark. The nearest one answers a pointer at any place
+ * of the chart.
+ */
 export const single: Mode = {
   aim(board, [x, y], event) {
     const { stage, stops } = board
@@ -300,7 +312,10 @@ function toVector(round: Scene.Round, x: number, y: number): Vector {
   return [x - cx, y - cy]
 }
 
-/** Moves around a ring with the level arrows, and to another ring with the upright ones. */
+/**
+ * Moves around a ring with the level arrows, and to another ring with the
+ * upright ones.
+ */
 function turn(
   round: Scene.Round,
   at: number,
@@ -338,7 +353,8 @@ function lift(board: Board, readings: readonly Scene.Reading[]): void {
   const shapes = readings.flatMap(({ shape }) =>
     shape ? [picture.children[shape] as SVGGeometryElement] : [],
   )
-  // A copy would cover the labels of a chart without a veil, so its line alone shows it.
+  // A copy would cover the labels of a chart without a veil, so its line alone
+  // shows it.
   const { hasRule, hasVeil } = roundOf(scene)
   if (!hasVeil && !hasRule)
     for (const { style } of copies.children as unknown as SVGElement[])
@@ -355,7 +371,10 @@ function lift(board: Board, readings: readonly Scene.Reading[]): void {
   }
 }
 
-/** Returns how far a value is from a place. The base axis counts first for a box. */
+/**
+ * Returns how far a value is from a place. The base axis counts first for a
+ * box.
+ */
 function distance(
   reading: Pick<Scene.Reading, 'box' | 'x' | 'y'>,
   left: number,
@@ -369,7 +388,10 @@ function distance(
   return isLevel ? across + down * 1e4 : across * 1e4 + down
 }
 
-/** Returns the usual sign of a chart. A rule would cut a bar in two, so a band marks it. */
+/**
+ * Returns the usual sign of a chart. A rule would cut a bar in two, so a band
+ * marks it.
+ */
 function signOf(
   scene: Scene.Scene,
   stops: readonly Scene.Stop[],
@@ -377,7 +399,8 @@ function signOf(
   const { isLevel, sources } = scene
   const hasLines = !Stops.isVeiled(scene)
   if (hasLines && sources.some(Stops.hasBars)) return Cursor.band
-  // Bars show their position alone, but a single value above the plot needs a line to its bar.
+  // Bars show their position alone, but a single value above the plot needs a
+  // line to its bar.
   const isSingle = !isLevel && stops.every(({ count }) => count! < 2)
   return hasLines || isSingle ? Cursor.line : undefined
 }

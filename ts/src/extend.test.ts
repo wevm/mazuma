@@ -1,4 +1,5 @@
-// Each test adds something from outside, with the types that the parts of the library use.
+// Each test adds something from outside, with the types that the parts of the
+// library use.
 import { Bar, Chart, Line } from '@wevm/sanguine'
 import type { Axes, Label, Mark, Scale, Scene } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'

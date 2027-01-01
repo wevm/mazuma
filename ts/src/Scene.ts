@@ -1,4 +1,7 @@
-/** @module A chart on its way to a picture. Each part of a chart reads it, and adds to it. */
+/**
+ * @module A chart on its way to a picture. Each part of a chart reads it, and
+ * adds to it.
+ */
 import type * as Axes from './Axes.js'
 import type * as Axis from './Axis.js'
 import type * as Chart from './Chart.js'
@@ -12,7 +15,10 @@ import type { Slice } from './internal/circle.js'
 import type { Disc } from './internal/round.js'
 import * as Track from './internal/track.js'
 
-/** The attributes of an element. A paint becomes a color, its opacity, and a class for the dark. */
+/**
+ * The attributes of an element. A paint becomes a color, its opacity, and a
+ * class for the dark.
+ */
 export type Attributes = Record<
   string,
   Theme.Paint | number | string | undefined
@@ -25,7 +31,10 @@ export type Shape = [
   content?: string | readonly Shape[] | undefined,
   /** The letters of a text, for the parts that measure it. */
   type?: Theme.Type | undefined,
-  /** The values that it shows, when it is no `shape` of an entry: a line, a point, or a label. */
+  /**
+   * The values that it shows, when it is no `shape` of an entry: a line, a
+   * point, or a label.
+   */
   entries?: readonly Entry[],
 ]
 
@@ -36,11 +45,17 @@ export type Rect = readonly [
   height: number,
 ]
 
-/** One value of a bar, a line, or an area, or one item of a cell mark or of a dot mark. */
+/**
+ * One value of a bar, a line, or an area, or one item of a cell mark or of a
+ * dot mark.
+ */
 export type Entry = {
   /** The position on the base axis. */
   readonly at: number
-  /** The place of the value in pixels. A point of a line has no width and no height. */
+  /**
+   * The place of the value in pixels. A point of a line has no width and no
+   * height.
+   */
   box?: Rect
   /** The place of its point in the picture, from 1, on a line of a radar. */
   dot?: number
@@ -50,11 +65,20 @@ export type Entry = {
   from: number
   /** The field, or both fields of a range. */
   readonly field: string
-  /** The place of a part, of a node, or of a link in its data, from 0. It can have no row. */
+  /**
+   * The place of a part, of a node, or of a link in its data, from 0. It can
+   * have no row.
+   */
   readonly index?: number
-  /** The color of words inside its shape. Without it, the words have a line around them. */
+  /**
+   * The color of words inside its shape. Without it, the words have a line
+   * around them.
+   */
   ink?: Theme.Paint | undefined
-  /** The names of the fields that place an item, and of the one that sets its size. */
+  /**
+   * The names of the fields that place an item, and of the one that sets its
+   * size.
+   */
   fields?: readonly [x: string, y: string, size?: string]
   /** The names of its line and of its row. A motion sets them. */
   id?: readonly [line: string, row: string]
@@ -68,9 +92,15 @@ export type Entry = {
   readonly place?: readonly [x: number, y: number]
   readonly row: Chart.Row
   readonly series: number
-  /** The place of its shape in the picture, from 1. A line has one shape for all of its values. */
+  /**
+   * The place of its shape in the picture, from 1. A line has one shape for all
+   * of its values.
+   */
   shape?: number
-  /** The place of the value between the smallest and the largest one, from 0 to 1. */
+  /**
+   * The place of the value between the smallest and the largest one, from 0 to
+   * 1.
+   */
   share?: number | undefined
   /** The number behind the diameter of a dot. */
   size?: number
@@ -88,7 +118,10 @@ export type Entry = {
 export type Reading = {
   /** The box of its shape in pixels. A value without a box is a point. */
   readonly box?: Rect | undefined
-  /** The place of the line that its point moves along, from 1. A point of 0 stands still. */
+  /**
+   * The place of the line that its point moves along, from 1. A point of 0
+   * stands still.
+   */
   readonly line?: number | undefined
   /** The word for the value. Without it, the series names it. */
   readonly name?: string | undefined
@@ -114,7 +147,10 @@ export type Stop = {
   readonly count?: number | undefined
   /** Whether its values have a sum. */
   readonly hasTotal?: boolean | undefined
-  /** Returns the values, and the words above them. A chart can have thousands of stops. */
+  /**
+   * Returns the values, and the words above them. A chart can have thousands of
+   * stops.
+   */
   readonly read: () => {
     readonly readings: readonly Reading[]
     readonly title: string
@@ -130,9 +166,14 @@ export type Stop = {
 
 /** How a reader points at a chart without straight axes. */
 export type Round = {
-  /** What counts: the nearest angle, the nearest radius, or the shape below the pointer. */
+  /**
+   * What counts: the nearest angle, the nearest radius, or the shape below the
+   * pointer.
+   */
   readonly aim: 'angle' | 'radius' | 'shape'
-  /** The center and the radius of the circle. The radius is 0 without a circle. */
+  /**
+   * The center and the radius of the circle. The radius is 0 without a circle.
+   */
   readonly center: readonly [x: number, y: number, radius: number]
   /** Whether the last stop meets the first one. */
   readonly isChain?: boolean | undefined
@@ -142,7 +183,10 @@ export type Round = {
   readonly hasVeil?: boolean | undefined
   /** Whether a position holds several values. */
   readonly isShared?: boolean | undefined
-  /** The number of stops in each ring of a chart with several pies, from the last ring on. */
+  /**
+   * The number of stops in each ring of a chart with several pies, from the
+   * last ring on.
+   */
   readonly rings?: readonly number[] | undefined
   readonly stops: readonly Stop[]
 }
@@ -154,11 +198,17 @@ export type Source = [
   entries: readonly Entry[],
   /** Every position, when some of them have no value. */
   positions?: readonly number[] | undefined,
-  /** Every entry of a mark that joins its gaps in a stack. A later mark can fill one of them. */
+  /**
+   * Every entry of a mark that joins its gaps in a stack. A later mark can fill
+   * one of them.
+   */
   gaps?: readonly Entry[] | undefined,
   /** The rows that the mark reads. */
   data?: readonly Chart.Row[],
-  /** Every entry of a line or of an area, also the ones without a value or outside a range. */
+  /**
+   * Every entry of a line or of an area, also the ones without a value or
+   * outside a range.
+   */
   every?: readonly Entry[],
 ] & {
   /** Returns the runs of a line or of an area, after every mark. */
@@ -169,10 +219,15 @@ export type Source = [
 export type Groups = ReadonlyMap<number, Runs>
 export type Runs = readonly (readonly Entry[])[]
 
-/** The runs that a range shows, the runs whose points can have a mark, and the curve. */
+/**
+ * The runs that a range shows, the runs whose points can have a mark, and the
+ * curve.
+ */
 export type Shown = readonly [shown: Runs, all: Runs, curve: Curve.Curve]
 
-/** Two ends in units of an axis. An infinite one reaches the edge of the plot. */
+/**
+ * Two ends in units of an axis. An infinite one reaches the edge of the plot.
+ */
 export type Pair = readonly [from: number, to: number]
 
 /** The values of a rule, a text, a dot, or a cell on its two axes. */
@@ -214,7 +269,10 @@ export type Series = {
   /** The paint of its first mark. The legend repeats it. */
   readonly look?: Look.Look | undefined
   readonly name: string
-  /** A wide sample in the legend, such as the one of `Legend.ramp`. It writes its own texts. */
+  /**
+   * A wide sample in the legend, such as the one of `Legend.ramp`. It writes
+   * its own texts.
+   */
   sample?: {
     readonly draw: (x: number, middle: number, name: string) => readonly Shape[]
     /** The width of the sample, and then the one of each text beside it. */
@@ -236,36 +294,52 @@ export type Scene = {
   /** The space of the legend below the axis. */
   below: number
   /**
-   * Returns the place in `stage.positions` that a pointer means. Without it, the nearest position
-   * on the base axis answers.
+   * Returns the place in `stage.positions` that a pointer means. Without it,
+   * the nearest position on the base axis answers.
    */
   find?: (
     stage: { readonly positions: readonly number[]; readonly scene: Scene },
     x: number,
     y: number,
   ) => number
-  /** The space of the axes below the plot. Only the frame of `Axes.create` sets it. */
+  /**
+   * The space of the axes below the plot. Only the frame of `Axes.create` sets
+   * it.
+   */
   foot?: number
   frame: Axes.Frame
   /** The opacity of the box behind a text. */
   boxes?: Map<Shape, number>
   /** Space below the plot for the labels of bars that hang down. */
   hang: number
-  /** Pixels. It has the height that the chart asks for, or the frame decides. */
+  /**
+   * Pixels. It has the height that the chart asks for, or the frame decides.
+   */
   height: number
-  /** The number of rules, dots, and other marks without a value for each position. */
+  /**
+   * The number of rules, dots, and other marks without a value for each
+   * position.
+   */
   itemCount?: number
   /** The words for a chart without lines and bars, such as `with 4 items`. */
   items?: string
   /** The words for the marks in the description, with a capital. */
   kind?: string
-  /** Take the place of the motion for some of the marks. The function `Mark.moved` adds one. */
+  /**
+   * Take the place of the motion for some of the marks. The function
+   * `Mark.moved` adds one.
+   */
   drives?: ((start: unknown) => void)[]
   /** The end of each stack, by its slot, its position, and its sign. */
   readonly lasts: Map<string, Entry>
-  /** Whether the values grow to the right. The function `Axes.level` sets it. */
+  /**
+   * Whether the values grow to the right. The function `Axes.level` sets it.
+   */
   readonly isLevel?: boolean | undefined
-  /** Returns the axes in the order of their first use. The function `Axes.level` sets it. */
+  /**
+   * Returns the axes in the order of their first use. The function `Axes.level`
+   * sets it.
+   */
   readonly order?:
     | ((scene: Scene) => readonly (readonly [string, Axis.Track])[])
     | undefined
@@ -276,26 +350,39 @@ export type Scene = {
   /** The space that fixes the plot. The function `Axes.create` takes it. */
   readonly margin?: Axis.Sides | undefined
   readonly marks: readonly unknown[]
-  /** Measures the labels of the bars again, when a later mark changed their stacks. */
+  /**
+   * Measures the labels of the bars again, when a later mark changed their
+   * stacks.
+   */
   measures?: (() => void)[]
   /** The place of each series, by its color and its name. */
   readonly names: Map<string, number>
   /**
-   * Space on the card outside the axes, such as a legend on the right. `least` is the smallest
-   * height that it needs. Only the frame of `Axes.create` reads it.
+   * Space on the card outside the axes, such as a legend on the right. `least`
+   * is the smallest height that it needs. Only the frame of `Axes.create` reads
+   * it.
    */
   outside?: Axis.Sides & { readonly least?: number }
   /** The labels that leave when they would cover another text. */
   optional?: Set<Shape>
-  /** How the stack of each mark adds up, by the number of the mark. `stack` is a shared one. */
+  /**
+   * How the stack of each mark adds up, by the number of the mark. `stack` is a
+   * shared one.
+   */
   offsets?: Map<number, Stack.Offset & { readonly stack?: string | undefined }>
   /** The area of the marks. */
   plot: Rect
-  /** The frame of polar axes. It keeps its place beside a mark that brings another one. */
+  /**
+   * The frame of polar axes. It keeps its place beside a mark that brings
+   * another one.
+   */
   readonly polar?: Axes.Frame | undefined
   /** Changes what a key of the slider does. */
   press?: (event: KeyboardEvent) => void
-  /** Space past the bars for their labels. Only the frame of `Axes.create` reads it. */
+  /**
+   * Space past the bars for their labels. Only the frame of `Axes.create` reads
+   * it.
+   */
   room?: { left: number; right: number }
   /** The stops of a chart without straight axes. Its frame sets them. */
   round?: Round | undefined
@@ -314,8 +401,8 @@ export type Scene = {
   /** The axes in the order of their first use, by their name. */
   readonly tracks: Record<string, Axis.Track>
   /**
-   * Returns what a range shows of the runs. `place` gives the entries of a run their boxes, and
-   * `hasLabels` states that each entry needs one.
+   * Returns what a range shows of the runs. `place` gives the entries of a run
+   * their boxes, and `hasLabels` states that each entry needs one.
    */
   trim?: (
     source: Source,
@@ -325,9 +412,14 @@ export type Scene = {
     hasLabels: boolean,
   ) => Shown
   readonly width: number
-  /** Returns the area that shows a path with these attributes, in place of the plot. */
+  /**
+   * Returns the area that shows a path with these attributes, in place of the
+   * plot.
+   */
   window?: (style: Attributes) => Rect
-  /** Writes the gradients and the patterns of a picture. `addServer` sets it. */
+  /**
+   * Writes the gradients and the patterns of a picture. `addServer` sets it.
+   */
   writeServers?: (
     scene: Scene,
     open: (shape: Shape) => string,
@@ -340,15 +432,17 @@ export type Scene = {
 /** An axis of a drawn chart. */
 export type AxisScale = {
   /**
-   * Returns the value at a pixel: a name, a number, or milliseconds since 1970. A pixel outside the
-   * axis has the value of its end.
+   * Returns the value at a pixel: a name, a number, or milliseconds since 1970.
+   * A pixel outside the axis has the value of its end.
    */
   readonly invert: (px: number) => number | string
   /** Returns the pixel of a value, or `undefined` for an unknown name. */
   readonly px: (value: Date | number | string) => number | undefined
   /** The pixels at the two ends. */
   readonly range: readonly [from: number, to: number]
-  /** Returns the value nearest to a pixel: one of the data, or one with a label. */
+  /**
+   * Returns the value nearest to a pixel: one of the data, or one with a label.
+   */
   readonly snap: (
     px: number,
     to?: 'data' | 'ticks',
@@ -363,7 +457,10 @@ export function scaleOf(scene: Scene, name: string): AxisScale | undefined {
   if (!track) return undefined
   const { hi, labels, lo, names, range, scale } = track
   const all = [...names.keys()]
-  /** Returns the value at a place of the axis. An axis with names counts them from 0. */
+  /**
+   * Returns the value at a place of the axis. An axis with names counts them
+   * from 0.
+   */
   const valueOf = (at: number) => (scale.isBand ? all[at]! : at || 0)
   const at = (value: Date | number | string) => {
     if (scale.isBand) return names.get(`${value}`)
@@ -377,8 +474,8 @@ export function scaleOf(scene: Scene, name: string): AxisScale | undefined {
   ])
   return {
     invert(px) {
-      // Each half of the axis is closer to the pixel than the last one. This also holds for a scale
-      // that bends its values.
+      // Each half of the axis is closer to the pixel than the last one. This
+      // also holds for a scale that bends its values.
       let [low, high] = [lo, hi]
       const isUp = range[1] > range[0]
       for (let i = 0; i < 60; i++) {

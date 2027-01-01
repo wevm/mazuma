@@ -1,4 +1,5 @@
-// A small generator with a seed. The same seed gives the same numbers on every machine.
+// A small generator with a seed. The same seed gives the same numbers on every
+// machine.
 
 export type Random = {
   /** Returns a whole number from 0 up to `count`. */

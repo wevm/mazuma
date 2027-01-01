@@ -7,7 +7,10 @@ import type * as Scene from './Scene.js'
 import * as Numbers from './internal/numbers.js'
 import * as Spots from './internal/spots.js'
 
-/** Writes words at `x` and `y`, such as `Words.create({ position: 'top', x: 'month', y: 'sales' })`. */
+/**
+ * Writes words at `x` and `y`, such as
+ * `Words.create({ position: 'top', x: 'month', y: 'sales' })`.
+ */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const { at, format, isUpright = !scene.isLevel, text: own } = options
@@ -65,8 +68,8 @@ export declare namespace create {
       /** Whether `y` holds the numbers. @default true, without `Axes.level` */
       readonly isUpright?: boolean | undefined
       /**
-       * A field, a number, fixed words such as `{ value: 'Launch' }`, or a function. Without it, the
-       * words are the number of the item.
+       * A field, a number, fixed words such as `{ value: 'Launch' }`, or a
+       * function. Without it, the words are the number of the item.
        */
       readonly text?:
         | Spots.Channel
@@ -75,7 +78,10 @@ export declare namespace create {
     }
 }
 
-/** Returns the first or the last item, or the one with the largest or the smallest number. */
+/**
+ * Returns the first or the last item, or the one with the largest or the
+ * smallest number.
+ */
 function choose(
   all: readonly Scene.Entry[],
   at: 'first' | 'last' | 'max' | 'min',

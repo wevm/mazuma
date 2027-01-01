@@ -18,9 +18,15 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Omit<Lines.Options, 'curve' | 'label' | 'points'> & {
-    /** Writes the values in a panel. Without it, they have the format of their axis. */
+    /**
+     * Writes the values in a panel. Without it, they have the format of their
+     * axis.
+     */
     readonly format?: Format.Format | undefined
-    /** Whether each value has a point. Without it, a line with 24 values or fewer has them. */
+    /**
+     * Whether each value has a point. Without it, a line with 24 values or
+     * fewer has them.
+     */
     readonly points?: boolean | undefined
   }
 }

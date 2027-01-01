@@ -1,4 +1,7 @@
-/** @module Bars on polar axes: rings that grow around the circle, or slices that grow outward. */
+/**
+ * @module Bars on polar axes: rings that grow around the circle, or slices that
+ * grow outward.
+ */
 import type * as Bar from './Bar.js'
 import type * as Format from './Format.js'
 import type * as Mark from './Mark.js'
@@ -13,7 +16,10 @@ import { outerOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 import * as Wheel from './internal/wheel.js'
 
-/** Measures the words of the bars. It returns a function that writes them beside one bar. */
+/**
+ * Measures the words of the bars. It returns a function that writes them beside
+ * one bar.
+ */
 export type Label = (
   scene: Scene.Scene,
   source: Scene.Source,
@@ -47,7 +53,10 @@ export function create(options: create.Options): Mark.Mark {
       const writeLabel = options.label?.(scene, source)
       const isOuter = outerOf(scene)
 
-      /** Returns the slice of a bar between two places on the axis of the values. */
+      /**
+       * Returns the slice of a bar between two places on the axis of the
+       * values.
+       */
       const sliceOf = (
         { at, slot = 0 }: Scene.Entry,
         from: number,
@@ -101,7 +110,8 @@ export function create(options: create.Options): Mark.Mark {
         if (value && minLength > 0) slice = lengthen(slice, minLength, isRing)
         const hasGap =
           gap === undefined && (isRing ? isPart : base.slots.size > 1)
-        // An inner part of a stack has the corners of the mark alone, and not those of the theme.
+        // An inner part of a stack has the corners of the mark alone, and not
+        // those of the theme.
         const own = isPart && corners?.own === undefined ? undefined : corners
         const d = Circle.outline(scene, slice, hasGap ? stackGap : 0, own)
         const first = scene.texts.length
@@ -123,9 +133,15 @@ export declare namespace create {
     readonly background?: boolean | undefined
     /** Rounds the corners, such as `Look.corners(4)`. */
     readonly corners?: Circle.Corners | undefined
-    /** Writes the values in a panel. Without it, they have the format of their axis. */
+    /**
+     * Writes the values in a panel. Without it, they have the format of their
+     * axis.
+     */
     readonly format?: Format.Format | undefined
-    /** The distance between bars side by side: pixels for rings, and degrees for slices. */
+    /**
+     * The distance between bars side by side: pixels for rings, and degrees for
+     * slices.
+     */
     readonly gap?: number | undefined
     /** Writes the values, such as `Label.polar()`. */
     readonly label?: Label | undefined
@@ -163,7 +179,10 @@ function read(scene: Scene.Scene, options: create.Options): Scene.Source {
   return source
 }
 
-/** Divides the space of a position among its bars: pixels of a ring, or degrees of a slice. */
+/**
+ * Divides the space of a position among its bars: pixels of a ring, or degrees
+ * of a slice.
+ */
 function divide(
   scene: Scene.Scene,
   options: create.Options,

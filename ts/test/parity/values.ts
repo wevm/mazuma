@@ -1,4 +1,5 @@
-// The names, the numbers, and the options that the random charts of every part share.
+// The names, the numbers, and the options that the random charts of every part
+// share.
 
 import type { Random } from '../fuzz/random.js'
 
@@ -9,7 +10,10 @@ export type Generator = (random: Random) => Json
 
 /** What a part of the library adds to the comparison. */
 export type Part = {
-  /** The shared charts of `test/charts.json` that this part draws, with the parts before it. */
+  /**
+   * The shared charts of `test/charts.json` that this part draws, with the
+   * parts before it.
+   */
   readonly cases?: readonly string[]
   readonly make: Generator
 }
@@ -59,7 +63,9 @@ export function toNumber(random: Random, size: number, sign: number): number {
   return Number((random.below(100) < sign ? -value : value).toPrecision(15))
 }
 
-/** Returns a scale for the numbers of a chart. Most charts have a common one. */
+/**
+ * Returns a scale for the numbers of a chart. Most charts have a common one.
+ */
 export const sizeOf = (random: Random): number =>
   isRare(random, 12)
     ? random.pick([1e-7, 1e-5, 1e-3, 1e10, 1e12, 1e13, 1e15, 1e17])
@@ -83,7 +89,10 @@ export const formats = [
   '.9f',
 ]
 
-/** Returns a color. Some of them share their dark form with a color of the theme. */
+/**
+ * Returns a color. Some of them share their dark form with a color of the
+ * theme.
+ */
 export const toColor = (random: Random): Json =>
   random.pick([
     { color: '#30A46C', dark: '#3dd68c' },

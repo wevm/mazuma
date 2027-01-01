@@ -1,4 +1,5 @@
-// Compares each frame of the examples of Recharts that move with the frames of this package.
+// Compares each frame of the examples of Recharts that move with the frames of
+// this package.
 import * as Sanguine from '@wevm/sanguine'
 import { describe, expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
@@ -19,8 +20,9 @@ function check(
   where: string,
   isBetween: boolean,
 ) {
-  // Recharts makes a new curve through the rows for each frame, and Sanguine moves the old curve.
-  // The two lines have the same rows, and they lie 1.8 pixels apart between them.
+  // Recharts makes a new curve through the rows for each frame, and Sanguine
+  // moves the old curve. The two lines have the same rows, and they lie 1.8
+  // pixels apart between them.
   const rows = frame.shapes.filter(({ kind }) => kind === 'point')
   if (isBetween && rows.length > 0) {
     const [line] = Moves.found(Page.pictureIn(host))
@@ -48,12 +50,14 @@ function addHost({ width }: Sanguine.Chart.Chart): HTMLElement {
   return host
 }
 
-// One example has a test of its own, because the page scrolls, and another one moves with CSS alone.
+// One example has a test of its own, because the page scrolls, and another one
+// moves with CSS alone.
 const isKnown = (name: string) => !/Scroll|Width/.test(name)
 const names = Moves.recordings.map(({ name }) => name).filter(isKnown)
 
 describe('the recorded motions', () => {
-  // The test compares each shape in each frame. This takes long on a busy computer.
+  // The test compares each shape in each frame. This takes long on a busy
+  // computer.
   test.each(names)('%s moves as in Recharts', { timeout: 60_000 }, (name) => {
     const recording = Moves.recordings.find((own) => own.name === name)!
     const charts = Moves.toCharts(recording).map(Page.fromExample)
@@ -68,7 +72,8 @@ describe('the recorded motions', () => {
         const [{ share } = {}] = frame.shapes
         const window = host.querySelector<SVGRectElement>('clipPath>rect')
         if (share !== undefined && window) {
-          // The line of Recharts grows along its length, and the one of Sanguine along its axis.
+          // The line of Recharts grows along its length, and the one of
+          // Sanguine along its axis.
           const { width } = recording.charts[0]!.plot
           expect(window.width.baseVal.value / (width + 12)).toBeCloseTo(
             share,

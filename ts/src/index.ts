@@ -1,6 +1,6 @@
 /**
- * Small charts for the web. A chart is an object that holds its data and its parts. A bundler
- * leaves out each part that an app does not import.
+ * Small charts for the web. A chart is an object that holds its data and its
+ * parts. A bundler leaves out each part that an app does not import.
  * @module
  */
 export * as Arc from './Arc.js'

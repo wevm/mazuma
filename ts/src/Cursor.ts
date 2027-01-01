@@ -4,7 +4,9 @@ import type * as Scene from './Scene.js'
 import { sizeOf } from './internal/sizes.js'
 import * as Track from './internal/track.js'
 
-/** Draws a sign. The function `Panel.create` calls it in each frame of its way. */
+/**
+ * Draws a sign. The function `Panel.create` calls it in each frame of its way.
+ */
 export type Cursor = (at: Cursor.At) => Scene.Shape
 
 export declare namespace Cursor {

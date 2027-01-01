@@ -13,14 +13,20 @@ export function keptOf(track: Axis.Track): Axis.Track['labels'] {
   return whole ? [...labels, ...whole.labels] : labels
 }
 
-/** Returns the next power of two. Each step of labels then keeps the ones of the next step. */
+/**
+ * Returns the next power of two. Each step of labels then keeps the ones of the
+ * next step.
+ */
 export function doubled(step: number): number {
   let power = 1
   while (power < step) power *= 2
   return power
 }
 
-/** Returns the pixel of a value. A value outside the domain has a pixel outside the plot. */
+/**
+ * Returns the pixel of a value. A value outside the domain has a pixel outside
+ * the plot.
+ */
 export function px(track: Axis.Track, value: number): number {
   const {
     bend,

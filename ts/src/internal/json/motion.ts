@@ -1,4 +1,7 @@
-/** @module How a chart from a file moves on a page. The theme has the times, and no key does. */
+/**
+ * @module How a chart from a file moves on a page. The theme has the times, and
+ * no key does.
+ */
 import * as KeepColors from '../../KeepColors.js'
 import * as Morph from '../../Morph.js'
 import * as Motion from '../../Motion.js'

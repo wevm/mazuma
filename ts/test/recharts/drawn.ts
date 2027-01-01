@@ -2,7 +2,10 @@
 
 export type Point = readonly [x: number, y: number]
 
-/** A shape as a function that paints it receives it. The kind of the mark decides which keys count. */
+/**
+ * A shape as a function that paints it receives it. The kind of the mark
+ * decides which keys count.
+ */
 export type Drawn = {
   readonly d: string
   readonly end: number

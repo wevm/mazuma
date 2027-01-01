@@ -1,4 +1,5 @@
-// The examples of Recharts whose code reads the pointer, for the TypeScript package.
+// The examples of Recharts whose code reads the pointer, for the TypeScript
+// package.
 import { Events as Events_ } from '@wevm/sanguine'
 import type { Chart as Chart_ } from '@wevm/sanguine'
 import { Chart, asPart, usePlot, useScale } from '@wevm/sanguine/react'

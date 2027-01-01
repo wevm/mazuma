@@ -4,9 +4,9 @@ import type * as Theme from '../Theme.js'
 import { mix } from './paint.js'
 
 /**
- * Returns black or white, whichever is easier to read on the shapes of a series. `own` is the color
- * of one shape. It returns nothing when the shapes have more than one color, or a pale one. Words
- * then need a line around them.
+ * Returns black or white, whichever is easier to read on the shapes of a
+ * series. `own` is the color of one shape. It returns nothing when the shapes
+ * have more than one color, or a pale one. Words then need a line around them.
  */
 export function inkOf(
   scene: Scene.Scene,
@@ -25,7 +25,8 @@ export function inkOf(
     )
     const [red, green, blue] = [1, 3, 5].map((digit) => {
       const value = Number(`0x${color.slice(digit, digit + 2)}`) / 255
-      // No color comes near the limit, so the last bit of a power does not matter here.
+      // No color comes near the limit, so the last bit of a power does not
+      // matter here.
       return value > 0.04045
         ? Math.pow((value + 0.055) / 1.055, 2.4)
         : value / 12.92

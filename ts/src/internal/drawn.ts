@@ -4,7 +4,10 @@ import type * as Mark from '../Mark.js'
 import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
 
-/** A moment of a motion: whether the chart appears now, and the share of the way from 0 to 1. */
+/**
+ * A moment of a motion: whether the chart appears now, and the share of the way
+ * from 0 to 1.
+ */
 export type Moving = { readonly isEntry: boolean; readonly progress: number }
 
 /** A shape on its way. */
@@ -18,7 +21,10 @@ export type Moment = {
   readonly scene: Scene.Scene
 }
 
-/** A shape in place of the one of a mark. A motion moves the numbers of that one, and draws it. */
+/**
+ * A shape in place of the one of a mark. A motion moves the numbers of that
+ * one, and draws it.
+ */
 export type Own = Scene.Shape & {
   readonly own?: {
     readonly base: Scene.Shape
@@ -26,7 +32,10 @@ export type Own = Scene.Shape & {
   }
 }
 
-/** Changes a shape, or keeps it with `undefined`. `place` is its place in the picture, from 0. */
+/**
+ * Changes a shape, or keeps it with `undefined`. `place` is its place in the
+ * picture, from 0.
+ */
 export type Change = (
   drawn: Mark.Drawn,
   shape: Scene.Shape,
@@ -35,8 +44,9 @@ export type Change = (
 ) => Scene.Shape | undefined
 
 /**
- * Runs a function for each shape of a mark, after the mark has drawn all of them. `isOwn` states
- * that it draws another shape, and not only another paint. It then runs in each frame of a motion.
+ * Runs a function for each shape of a mark, after the mark has drawn all of
+ * them. `isOwn` states that it draws another shape, and not only another paint.
+ * It then runs in each frame of a motion.
  */
 export function each(
   mark: Mark.Mark,

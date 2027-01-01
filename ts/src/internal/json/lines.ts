@@ -25,7 +25,9 @@ const curves: Readonly<Record<string, Curve.Curve>> = {
   step_before: Curve.stepBefore,
 }
 
-/** Reads the name of a curve, or an object with the tension of a cardinal one. */
+/**
+ * Reads the name of a curve, or an object with the tension of a cardinal one.
+ */
 export function curveOf(own: Reader.Reader): Curve.Curve | undefined {
   const { curve } = own.value
   if (typeof curve !== 'object' || curve === null || Array.isArray(curve)) {

@@ -3,7 +3,9 @@ import * as Curve from '../Curve.js'
 import type * as Marker from '../Marker.js'
 import type { Point } from './path.js'
 
-/** Returns a symbol from the corners of its outline. They depend on the area. */
+/**
+ * Returns a symbol from the corners of its outline. They depend on the area.
+ */
 export function outline(
   corners: (area: number) => readonly Point[],
 ): Marker.Marker {

@@ -1,4 +1,7 @@
-/** @module Every key of a panel: the positions, the values at one position, pages, and the ends. */
+/**
+ * @module Every key of a panel: the positions, the values at one position,
+ * pages, and the ends.
+ */
 import type * as Chart from './Chart.js'
 import * as Keys from './Keys.js'
 import * as Numbers from './internal/numbers.js'
@@ -6,8 +9,8 @@ import * as Numbers from './internal/numbers.js'
 type Target = readonly [index: number, row?: number | undefined]
 
 /**
- * Takes the place of `Keys.create` for a chart with a panel. The arrows of the other direction choose one
- * value of a position, and a screen reader reads it.
+ * Takes the place of `Keys.create` for a chart with a panel. The arrows of the
+ * other direction choose one value of a position, and a screen reader reads it.
  */
 export function create(): Chart.Part {
   return (stage) => {
@@ -31,7 +34,9 @@ export function create(): Chart.Part {
   }
 }
 
-/** Returns where a key leads in a chart that shows every value at a position. */
+/**
+ * Returns where a key leads in a chart that shows every value at a position.
+ */
 function stepOf(stage: Chart.Stage, key: string): Target | undefined {
   const { active, scene, stops = [] } = stage
   const { index = -1, row } = active?.() ?? {}

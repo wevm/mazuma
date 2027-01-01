@@ -2,7 +2,10 @@
 import type * as Theme from '../Theme.js'
 import { mix } from './paint.js'
 
-/** Returns the color at a place in the palette. After the last one, it repeats in a pale tint. */
+/**
+ * Returns the color at a place in the palette. After the last one, it repeats
+ * in a pale tint.
+ */
 export function tintOf(theme: Theme.Theme, place: number): Theme.Paint {
   const { background, series: palette } = theme
   const paint = palette[place % palette.length]!

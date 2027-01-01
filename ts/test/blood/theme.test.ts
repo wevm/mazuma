@@ -11,8 +11,9 @@ import * as Themes from '../themes.js'
 // WCAG 2.2 asks for this contrast of text that is smaller than 18 points.
 const contrastMin = 4.5
 const sizeMin = 11
-// Two colors at a CIEDE2000 distance of 10 differ at a glance. The default theme keeps the system
-// colors of Apple, and its closest pair is a little nearer.
+// Two colors at a CIEDE2000 distance of 10 differ at a glance. The default
+// theme keeps the system colors of Apple, and its closest pair is a little
+// nearer.
 const distanceMin = 9
 const cardMin = 14
 
@@ -158,7 +159,8 @@ test.each(cases)(
     const { appearance, theme } = item
     const data = [{ month: 'Jan', sales: 1 }]
     const marks: Chart['marks'] = [{ type: 'bar', x: 'month', y: 'sales' }]
-    // The panel of the package shows these colors, also the ones of an own theme.
+    // The panel of the package shows these colors, also the ones of an own
+    // theme.
     const scene = place(open({ data, marks, theme }), 640)
     const read = (paint: Theme_.Paint) => paint[appearance === 'light' ? 0 : 1]
     const { background } = sizeOf(scene, 'tooltip')

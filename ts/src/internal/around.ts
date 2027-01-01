@@ -1,4 +1,7 @@
-/** @module The values of a chart with polar axes, for a reader who points at them. */
+/**
+ * @module The values of a chart with polar axes, for a reader who points at
+ * them.
+ */
 import type * as Chart from '../Chart.js'
 import type * as Format from '../Format.js'
 import type * as Scene from '../Scene.js'
@@ -7,7 +10,10 @@ import type { Point } from './path.js'
 import { placesOf } from './places.js'
 import { runLate } from './scene.js'
 
-/** Lets a reader point at every value of the nearest angle, or of the nearest radius. */
+/**
+ * Lets a reader point at every value of the nearest angle, or of the nearest
+ * radius.
+ */
 export function answer(scene: Scene.Scene): void {
   if (scene.round) return
   const { disc, sources } = scene
@@ -25,7 +31,8 @@ export function answer(scene: Scene.Scene): void {
   }
   scene.round = round
   runLate(scene, () => {
-    // The values of one position answer together, unless a reader points at each of them.
+    // The values of one position answer together, unless a reader points at
+    // each of them.
     const groups = new Map<unknown, Value[]>()
     for (const source of sources)
       for (const value of valuesOf(scene, source)) {
@@ -51,7 +58,8 @@ export function answer(scene: Scene.Scene): void {
       })
       return { at, read, x: box![0], y: box![1] }
     })
-    // The plain panel stays on the right, because a position has no place from left to right.
+    // The plain panel stays on the right, because a position has no place from
+    // left to right.
     Object.assign(scene, { find, isLevel: true, round: { ...round, stops } })
   })
 }
@@ -77,7 +85,8 @@ function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
     data = scene.data,
     every = entries,
   ] = source
-  // The labels of a stack in percent are shares, and a reader sees the values of the data.
+  // The labels of a stack in percent are shares, and a reader sees the values
+  // of the data.
   const format =
     scene.disc!.formats.get(source) ?? (share || scale.unit ? undefined : usual)
   const names = [...base.slots.keys()]

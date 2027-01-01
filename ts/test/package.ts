@@ -1,4 +1,5 @@
-// Packs the library as npm would publish it, and installs it in an application for the tests.
+// Packs the library as npm would publish it, and installs it in an application
+// for the tests.
 
 import * as childProcess from 'node:child_process'
 import * as fs from 'node:fs'
@@ -20,10 +21,16 @@ export const app = path.join(output, 'app')
 /** The folder of the installed library. */
 export const library = path.join(app, 'node_modules', name)
 
-/** Whether the public name means the source. This mode is for a quick look, and never for CI. */
+/**
+ * Whether the public name means the source. This mode is for a quick look, and
+ * never for CI.
+ */
 export const isSource = process.env['SANGUINE_SOURCE'] === '1'
 
-/** Packs a copy, because Zile changes `package.json` in its place. Returns the archive. */
+/**
+ * Packs a copy, because Zile changes `package.json` in its place. Returns the
+ * archive.
+ */
 export function pack(): string {
   const stage = path.join(output, 'package')
   fs.rmSync(stage, { force: true, recursive: true })
@@ -56,7 +63,10 @@ export function pack(): string {
   return path.join(output, file)
 }
 
-/** Installs the library as npm does. Its peers, such as React, come from this package. */
+/**
+ * Installs the library as npm does. Its peers, such as React, come from this
+ * package.
+ */
 export function install(): void {
   const archive = pack()
   fs.rmSync(app, { force: true, recursive: true })
@@ -89,10 +99,12 @@ export function packed(): Plugin {
       const entry = source.slice(name.length + 1)
       if (isSource)
         return this.resolve(path.join(folder, 'src', entry || 'index'))
-      // No application can import these modules. The tests compare a few of their results.
+      // No application can import these modules. The tests compare a few of
+      // their results.
       if (entry.startsWith('internal/'))
         return path.join(library, 'dist', `${entry}.js`)
-      // Vite starts at the root for an importer that does not exist, and this package has the name.
+      // Vite starts at the root for an importer that does not exist, and this
+      // package has the name.
       const importer = path.join(app, 'package.json')
       const found = await this.resolve(source, importer, { skipSelf: true })
       if (!found?.id.startsWith(library))

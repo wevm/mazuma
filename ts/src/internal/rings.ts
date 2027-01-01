@@ -1,14 +1,17 @@
 /**
- * Moves the slices of a ring, so that the ring never opens. The slices that keep their order move
- * to their new places. A slice that changes its order closes at its old place, and opens at its new
- * one.
+ * Moves the slices of a ring, so that the ring never opens. The slices that
+ * keep their order move to their new places. A slice that changes its order
+ * closes at its old place, and opens at its new one.
  * @module
  */
 import type { Form } from './identity.js'
 
 type Pairs = Map<Form, Form>
 
-/** Separates the slices that change their order from their old shapes, and returns them. */
+/**
+ * Separates the slices that change their order from their old shapes, and
+ * returns them.
+ */
 export function part(
   slices: readonly Form[],
   olds: readonly Form[],
@@ -23,7 +26,9 @@ export function part(
   })
 }
 
-/** Returns the angles where slices enter and leave, beside the ones that stay. */
+/**
+ * Returns the angles where slices enter and leave, beside the ones that stay.
+ */
 export function open(
   slices: readonly Form[],
   olds: readonly Form[],
@@ -31,7 +36,10 @@ export function open(
 ) {
   const sources = new Map([...pairs].map(([next, old]) => [old, next]))
   return {
-    /** A slice opens where the next slice that stays was, after all the slices that leave there. */
+    /**
+     * A slice opens where the next slice that stays was, after all the slices
+     * that leave there.
+     */
     enter(form: Form, key: 'aim' | 'now'): number {
       const own = sort(slices, markOf(form))
       const next = own
@@ -77,8 +85,8 @@ function sort(
 }
 
 /**
- * Returns the slices that keep their order and that have the largest sum of angles. It is the
- * heaviest increasing subsequence of the old places.
+ * Returns the slices that keep their order and that have the largest sum of
+ * angles. It is the heaviest increasing subsequence of the old places.
  */
 function findKept(
   next: readonly Form[],

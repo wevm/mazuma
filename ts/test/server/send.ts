@@ -1,4 +1,5 @@
-// Sends requests without a change to the path or the headers, and returns every byte of the reply.
+// Sends requests without a change to the path or the headers, and returns every
+// byte of the reply.
 
 import * as http from 'node:http'
 
@@ -16,7 +17,8 @@ export type Reply = {
   readonly status: number
 }
 
-// A connection has these headers. They do not belong to the reply of the server.
+// A connection has these headers. They do not belong to the reply of the
+// server.
 const transport = ['connection', 'date', 'keep-alive', 'transfer-encoding']
 
 /** Sends one request on its own connection. */

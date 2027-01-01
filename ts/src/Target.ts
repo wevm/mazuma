@@ -1,4 +1,7 @@
-/** @module What answers a pointer in a panel, what opens it, and which axis it follows. */
+/**
+ * @module What answers a pointer in a panel, what opens it, and which axis it
+ * follows.
+ */
 import type * as Axis from './Axis.js'
 import type * as Chart from './Chart.js'
 import type * as Mode from './Mode.js'
@@ -12,7 +15,9 @@ import * as Track from './internal/track.js'
 export type Join = {
   /** The name of the axis. */
   readonly axis: string
-  /** Returns a function that moves one value. A row without a position leaves. */
+  /**
+   * Returns a function that moves one value. A row without a position leaves.
+   */
   readonly move: (
     base: Axis.Track,
     sources: readonly Scene.Source[],
@@ -30,8 +35,9 @@ export type Trigger = (
 export type Reach = (stage: Chart.Stage, event: PointerEvent) => boolean
 
 /**
- * Moves every value to the position of its row on one base axis, such as `Target.follow('x')`. Without it,
- * marks on two axes meet when they share a pixel.
+ * Moves every value to the position of its row on one base axis, such as
+ * `Target.follow('x')`. Without it, marks on two axes meet when they share a
+ * pixel.
  */
 export function follow(axis: string): Join {
   return {
@@ -54,7 +60,8 @@ export function follow(axis: string): Join {
         const at = steps.get(rows.get(found.entry.row))
         if (at === undefined) return undefined
         const along = Track.px(base, at)
-        // Such a value has no shape at the position, so a point marks its own place.
+        // Such a value has no shape at the position, so a point marks its own
+        // place.
         const line = Math.abs(along - found.along) < 0.05 ? undefined : 0
         const read = () => ({
           ...found.read(),
@@ -75,8 +82,8 @@ export function follow(axis: string): Join {
 }
 
 /**
- * Opens the panel with a click. A second click at the same place, a click beside the chart, or the
- * key Escape closes it.
+ * Opens the panel with a click. A second click at the same place, a click
+ * beside the chart, or the key Escape closes it.
  */
 export function click(
   event: PointerEvent,
@@ -88,7 +95,10 @@ export function click(
   return next[0] === now[0] && next[1] === now[1] ? [-1] : next
 }
 
-/** Lets a dot, a slice, or another shape answer alone, and not the space beside it. */
+/**
+ * Lets a dot, a slice, or another shape answer alone, and not the space beside
+ * it.
+ */
 export function onMark(stage: Chart.Stage, event: PointerEvent): boolean {
   return shapesAt(stage, event).some((at) => ownersOf(stage.scene, at)[0])
 }

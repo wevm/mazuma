@@ -22,7 +22,10 @@ export function drive(
 ): Way {
   const { element: picture, gone, spring } = start
   const shapes = [form]
-  /** The opacity of the old shape. A function does not know that another motion faded it. */
+  /**
+   * The opacity of the old shape. A function does not know that another motion
+   * faded it.
+   */
   const faded = before?.now.at(-1) ?? 1
   let first: number | undefined
   const [from, aim, to] = [[...form.to.slice(0, -1), 0], form.to, form.to]
@@ -34,8 +37,8 @@ export function drive(
     const found = show(progress).filter(Boolean).slice(0, shapesMax)
     while (shapes.length < found.length) {
       const element = form.element!.cloneNode() as SVGElement
-      // The next motion lets a copy fade, so no other shape can have its name. The function of the
-      // app never receives it again.
+      // The next motion lets a copy fade, so no other shape can have its name.
+      // The function of the app never receives it again.
       const { own } = form.shape as Drawn.Own
       const copy: Form = {
         ...form,
@@ -111,7 +114,10 @@ export function describe(form: Form, numbers: readonly number[]): Mark.Moved {
   } as Mark.Moved.Rule
 }
 
-/** Returns the center of a point, and the largest distance of one of its numbers from there. */
+/**
+ * Returns the center of a point, and the largest distance of one of its numbers
+ * from there.
+ */
 function pointOf(form: Form, numbers: readonly number[]) {
   const { keys } = form
   const [left = 0, top = 0, width = 0, height = 0] = numbers.slice(-5)

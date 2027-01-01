@@ -7,8 +7,9 @@ import { gapOf, isMeasure, positionsOf } from './scene.js'
 export type Bend = (value: number) => number
 
 /**
- * Raises a number to a power. Products and square roots have one result in every engine, and
- * `Math.pow` does not. The digits of the exponent below the point choose the roots.
+ * Raises a number to a power. Products and square roots have one result in
+ * every engine, and `Math.pow` does not. The digits of the exponent below the
+ * point choose the roots.
  */
 export function raise(value: number, exponent: number): number {
   let result = 1
@@ -21,8 +22,9 @@ export function raise(value: number, exponent: number): number {
 }
 
 /**
- * Decides the ends of an axis from the range of its data. Bars at the ends of a base axis take
- * half of their space from the outside, and the space of one position follows the straight axis.
+ * Decides the ends of an axis from the range of its data. Bars at the ends of a
+ * base axis take half of their space from the outside, and the space of one
+ * position follows the straight axis.
  */
 export function setEnds(
   track: Axis.Track,

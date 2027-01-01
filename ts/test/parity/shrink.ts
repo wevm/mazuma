@@ -59,7 +59,8 @@ export function shrink(chart: Json, isFailing: (chart: Json) => boolean): Json {
         hasChanged ||= isGone
         if (isGone) continue
         for (const value of simplify((item as Json)[key])) {
-          // Each step must lead to a shorter text, or the search could run in a circle.
+          // Each step must lead to a shorter text, or the search could run in a
+          // circle.
           if (
             JSON.stringify(value).length >=
             JSON.stringify((item as Json)[key]).length

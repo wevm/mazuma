@@ -46,7 +46,10 @@ export function dress(board: Mode.Board): void {
   layer.style.cssText = `${over}overflow:visible;width:${width}px;height:${height}px;font-family:${theme.font}`
 }
 
-/** Writes the values. One is large, a few stand side by side, and others make a list. */
+/**
+ * Writes the values. One is large, a few stand side by side, and others make a
+ * list.
+ */
 export function write(
   board: Mode.Board,
   active: Chart.Active,

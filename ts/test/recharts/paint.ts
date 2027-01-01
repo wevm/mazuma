@@ -1,4 +1,5 @@
-// Makes charts of the TypeScript package from examples whose marks hold functions.
+// Makes charts of the TypeScript package from examples whose marks hold
+// functions.
 import { ChartFile, Mark } from '@wevm/sanguine'
 import type { Chart, Scene } from '@wevm/sanguine'
 import type { Chart as File } from '../file.js'
@@ -6,7 +7,10 @@ import type { Chart as File } from '../file.js'
 type Json = Readonly<Record<string, unknown>>
 type Styled = Parameters<typeof Mark.styled>[1]
 
-/** Reads elements from the text of an SVG. The examples write no text between two tags. */
+/**
+ * Reads elements from the text of an SVG. The examples write no text between
+ * two tags.
+ */
 export function parse(text: string): readonly Scene.Shape[] {
   const root: Scene.Shape[] = []
   const open: Scene.Shape[][] = [root]
@@ -30,7 +34,10 @@ export function parse(text: string): readonly Scene.Shape[] {
   return root
 }
 
-/** Describes a shape as the other package does. Its dots and its slices have their middle in x. */
+/**
+ * Describes a shape as the other package does. Its dots and its slices have
+ * their middle in x.
+ */
 function describe(drawn: Mark.Drawn, type: string) {
   const { center, end = 0, height, outer = 0, type: tag, width } = drawn
   const isPoint = type === 'dot' || (tag !== 'path' && !width)
@@ -83,7 +90,10 @@ function wrap(mark: Mark.Mark, { shape, style, type }: Json): Mark.Mark {
   })
 }
 
-/** Reads the marks one by one, and the axes together. A file cannot hold the functions. */
+/**
+ * Reads the marks one by one, and the axes together. A file cannot hold the
+ * functions.
+ */
 export function read(file: File): Chart.Chart {
   const marks = file.marks as unknown as readonly Json[]
   const bare = marks.map(
@@ -101,7 +111,8 @@ export function read(file: File): Chart.Chart {
       mark: wrap(own!, marks[i]!),
     }
   })
-  // Equal layers keep the order of the file, and a constant can name a category of the data.
+  // Equal layers keep the order of the file, and a constant can name a category
+  // of the data.
   const ranks = [...all].sort((a, b) => a.layer - b.layer)
   const sorted = [...all].sort((a, b) => Number(a.isFixed) - Number(b.isFixed))
   const layers = sorted.map((own) => ({

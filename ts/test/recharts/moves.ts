@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-// Shows the examples of Recharts that move, with the same data, plot, duration, and easing.
+// Shows the examples of Recharts that move, with the same data, plot, duration,
+// and easing.
 import type { Motion as Motion_ } from '@wevm/sanguine'
 import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
@@ -7,7 +8,10 @@ import type { Drawn, Moment, Moved, Point } from './drawn.js'
 import * as Outline from './outline.js'
 import * as Round from './round_charts.js'
 
-/** A shape at one moment. A bar has `rect`, a dot has `at`, and the others have an outline. */
+/**
+ * A shape at one moment. A bar has `rect`, a dot has `at`, and the others have
+ * an outline.
+ */
 export type Shape = {
   readonly at?: readonly number[]
   readonly d?: string
@@ -64,14 +68,17 @@ const files = import.meta.glob<Recording>('./motion/*.json', {
 
 export const recordings = Object.values(files)
 
-/** Returns the charts of a recording as an application writes them for Sanguine. */
+/**
+ * Returns the charts of a recording as an application writes them for Sanguine.
+ */
 export function toCharts(recording: Recording): readonly Chart[] {
   const { dress } = examples[recording.name]!
   return recording.charts.map((recorded) => {
     const isRadar = recorded.marks[0]?.kind === 'radar'
     const chart = isRadar ? toRadar(recorded) : Convert.convert(recorded)
     const marks = chart['marks'] as Marks
-    // The axis of one example counts the rows, and the example matches them by their label.
+    // The axis of one example counts the rows, and the example matches them by
+    // their label.
     for (const { data, type } of marks)
       if (type === 'bar')
         for (const [i, row] of (data as Record<string, unknown>[]).entries())
@@ -187,7 +194,10 @@ const ease = (seconds: number): Motion => ({
   update: seconds,
 })
 
-/** Scatter charts have no names, so Recharts pairs their dots in the order of the data. */
+/**
+ * Scatter charts have no names, so Recharts pairs their dots in the order of
+ * the data.
+ */
 const scatter: Motion = { ...ease(1.5), curve: 'linear', key: () => '' }
 
 /** What each example sets in its code. */
@@ -233,12 +243,16 @@ export const examples: Readonly<Record<string, Example>> = {
   },
 }
 
-/** Uses the place of the page as the time, as the example with a scrolling page does. */
+/**
+ * Uses the place of the page as the time, as the example with a scrolling page
+ * does.
+ */
 export function fromScroll(
   finish: number,
 ): NonNullable<Motion_.create.Options['clock']> {
   return (show) => {
-    // The time of Recharts starts with the first event, and not at the top of the page.
+    // The time of Recharts starts with the first event, and not at the top of
+    // the page.
     let first: number | undefined
     const scroll = () => {
       const share = Math.max(0, Math.min(window.scrollY / finish, 1))
@@ -277,7 +291,9 @@ export function drive() {
 
 type Found = { readonly opacity: number; readonly outline: Outline.Outline }
 
-/** Returns whether an outline encloses nothing, such as a bar before it grows. */
+/**
+ * Returns whether an outline encloses nothing, such as a bar before it grows.
+ */
 function isFlat(outline: Outline.Outline): boolean {
   const spans = [0, 1].map((axis) => {
     const all = outline.map((point) => point[axis]!)
@@ -286,7 +302,10 @@ function isFlat(outline: Outline.Outline): boolean {
   return Math.min(...spans) < 0.02
 }
 
-/** Leaves out the shapes that lie past the ends of the plot. The page cuts them there. */
+/**
+ * Leaves out the shapes that lie past the ends of the plot. The page cuts them
+ * there.
+ */
 export function cut(
   shapes: readonly Found[],
   { width, x }: Convert.Chart['plot'],
@@ -297,7 +316,10 @@ export function cut(
   })
 }
 
-/** Returns what a shape of a recording looks like. A shape that nobody sees counts as absent. */
+/**
+ * Returns what a shape of a recording looks like. A shape that nobody sees
+ * counts as absent.
+ */
 export const wanted = (shapes: readonly Shape[]): readonly Found[] =>
   shapes.flatMap(({ at, d, kind, opacity = 1, rect }) => {
     if (opacity < 0.02 || kind === 'point') return []
@@ -338,7 +360,10 @@ export function found(svg: Element): readonly Found[] {
     })
 }
 
-/** Pairs the shapes of two pictures. It returns the distance and the opacity that remain. */
+/**
+ * Pairs the shapes of two pictures. It returns the distance and the opacity
+ * that remain.
+ */
 export function compare(all: readonly Found[], others: readonly Found[]) {
   const free = [...others]
   const pairs = all.map(({ opacity, outline }) => {

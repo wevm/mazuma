@@ -61,7 +61,10 @@ function open(data: unknown, path: string, fields: Fields) {
   return { links, nodes }
 }
 
-/** Checks both ends of each link, and its size. Without a list of nodes, the links name them. */
+/**
+ * Checks both ends of each link, and its size. Without a list of nodes, the
+ * links name them.
+ */
 function checkLinks(
   links: readonly unknown[],
   path: string,

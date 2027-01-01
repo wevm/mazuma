@@ -11,15 +11,20 @@ import type { Point } from './internal/path.js'
 import { outerOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 
-/** Two lengths of a dash and of the space after it, or `null` for a solid line. */
+/**
+ * Two lengths of a dash and of the space after it, or `null` for a solid line.
+ */
 export type Dash = readonly [on: number, off: number] | null
 
 /**
- * Paints the shapes of a mark. `Look.create` makes one, and a theme can bring one for every mark. Each
- * mark has its default look in its own module.
+ * Paints the shapes of a mark. `Look.create` makes one, and a theme can bring
+ * one for every mark. Each mark has its default look in its own module.
  */
 export type Look = {
-  /** Returns the attributes of an area. `isStacked` states that another area lies on it. */
+  /**
+   * Returns the attributes of an area. `isStacked` states that another area
+   * lies on it.
+   */
   readonly area: (
     scene: Scene.Scene,
     series: number,
@@ -27,7 +32,10 @@ export type Look = {
   ) => Scene.Attributes
   /** Draws bars, and gives each entry its box and its shape. */
   readonly bars: (scene: Scene.Scene, source: Scene.Source) => void
-  /** Returns the color inside a shape, or inside the sample of its series in the legend. */
+  /**
+   * Returns the color inside a shape, or inside the sample of its series in the
+   * legend.
+   */
   readonly body: (
     scene: Scene.Scene,
     series: number,
@@ -46,13 +54,21 @@ export type Look = {
   ) => Scene.Attributes | undefined
   /** Whether one solid color fills the shapes of a series. */
   readonly isFlat: (scene: Scene.Scene, series: number) => boolean
-  /** Whether the author set the line around a shape. A cell has none without it. */
+  /**
+   * Whether the author set the line around a shape. A cell has none without it.
+   */
   readonly isOutlined: boolean
   /** Whether the author turned the dash of a rule off. */
   readonly isSolid: boolean
-  /** Returns a pale form of a color, or the strength that the author chose for the inside. */
+  /**
+   * Returns a pale form of a color, or the strength that the author chose for
+   * the inside.
+   */
   readonly pale: (paint: Theme.Paint, strength: number) => Theme.Paint
-  /** Returns the attributes of a line with its points, or of the edge of an area. */
+  /**
+   * Returns the attributes of a line with its points, or of the edge of an
+   * area.
+   */
   readonly line: (
     scene: Scene.Scene,
     paint: Theme.Paint,
@@ -80,8 +96,8 @@ export type Look = {
 }
 
 /**
- * Rounds the corners of each slice, as far as they fit. Without a radius in pixels, they follow the
- * bars of the theme.
+ * Rounds the corners of each slice, as far as they fit. Without a radius in
+ * pixels, they follow the bars of the theme.
  */
 export function corners(own?: number): Circle.Corners {
   return {
@@ -100,11 +116,13 @@ export function corners(own?: number): Circle.Corners {
       const onArc = Circle.polar(center, radius, angle)
       const [from, to] = isToArc ? [onEdge, onArc] : [onArc, onEdge]
       if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1e-6) return ''
-      // The circle of the corner touches the arc here, so its center lies on the same line.
+      // The circle of the corner touches the arc here, so its center lies on
+      // the same line.
       const middle = Circle.polar(center, distance, angle)
       const [start, size] = seen(middle, from)
       const [end] = seen(middle, to)
-      // A corner turns by 180 degrees or less, and the last bit of a half turn can point back.
+      // A corner turns by 180 degrees or less, and the last bit of a half turn
+      // can point back.
       const sweep = end - start
       const turns = Math.floor((sweep - sign * 90) / 360 + 0.5)
       return Circle.arc(middle, size, start, start + (sweep - turns * 360))
@@ -114,7 +132,8 @@ export function corners(own?: number): Circle.Corners {
         own ?? scene.theme.sizes?.bar?.radius ?? 0,
         (outer - inner) / 2,
       )
-      // The circle of a corner lies inside the outer arc, and outside the inner one.
+      // The circle of a corner lies inside the outer arc, and outside the inner
+      // one.
       const room = (radius * sine - half) / (isInner ? 1 - sine : 1 + sine)
       return Math.max(Math.min(most, room), 0)
     },
@@ -122,7 +141,10 @@ export function corners(own?: number): Circle.Corners {
   }
 }
 
-/** Changes how a mark looks, such as `Look.create({ opacity: 0.5 })`. Its color is `fill` of the mark. */
+/**
+ * Changes how a mark looks, such as `Look.create({ opacity: 0.5 })`. Its color
+ * is `fill` of the mark.
+ */
 export function create(options: create.Options = {}): Look {
   const { dash, fillOpacity, opacity = 1, stroke, strokeWidth } = options
   /** Returns a dash. A look without one keeps `preset`. */
@@ -229,8 +251,8 @@ export declare namespace create {
     readonly stroke?: Theme.Paint | undefined
     readonly strokeWidth?: number | undefined
     /**
-     * Fills bars and areas, such as `Texture.gradient({ stops })` or `Texture.pattern(Texture.dots)`. A line takes a
-     * gradient alone.
+     * Fills bars and areas, such as `Texture.gradient({ stops })` or
+     * `Texture.pattern(Texture.dots)`. A line takes a gradient alone.
      */
     readonly texture?: Texture.Texture | undefined
     /** The share of a position that its bars fill, from 0 to 1. */
@@ -255,7 +277,8 @@ function patternOf(
   own: number,
 ): Texture.Texture | undefined {
   const { names, series, theme } = scene
-  // The key of a color that the author fixed starts with the color, and it has no pattern.
+  // The key of a color that the author fixed starts with the color, and it has
+  // no pattern.
   if ([...names.keys()][own]!.startsWith('#')) return undefined
   return theme.sizes?.patterns?.[
     (series[own]!.hue ?? own) % theme.series.length
@@ -344,7 +367,10 @@ function fadeOut(scene: Scene.Scene, near: Theme.Paint, share: number): string {
   ])
 }
 
-/** Returns the width of a bar, the gap beside it, and half of the gap between parts of a stack. */
+/**
+ * Returns the width of a bar, the gap beside it, and half of the gap between
+ * parts of a stack.
+ */
 function divide(
   scene: Scene.Scene,
   base: Axis.Track,

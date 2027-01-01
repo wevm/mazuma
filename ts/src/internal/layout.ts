@@ -9,7 +9,8 @@ import { entriesOf } from './scene.js'
 export function place(chart: Chart.Chart, width: number): Scene.Scene {
   const { axes, marks, theme = Theme.preset } = chart
   const scene = {
-    // A theme and the function `Axes.create` can bring a frame. Without one, the first mark does.
+    // A theme and the function `Axes.create` can bring a frame. Without one,
+    // the first mark does.
     ...theme,
     ...axes,
     ...chart,

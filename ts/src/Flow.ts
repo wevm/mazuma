@@ -11,7 +11,10 @@ import * as Round from './internal/round.js'
 /** A node with its box, for the words beside it. */
 export type Box = { readonly box: Scene.Rect; readonly item: Round.Item }
 
-/** Writes the words beside the nodes. `room` is the space between two columns, or 0 for one. */
+/**
+ * Writes the words beside the nodes. `room` is the space between two columns,
+ * or 0 for one.
+ */
 export type Label = (
   scene: Scene.Scene,
   nodes: readonly Box[],
@@ -167,7 +170,9 @@ export declare namespace create {
     readonly nodeGap?: number | undefined
     /** The width of a node in pixels. @default 10 */
     readonly nodeWidth?: number | undefined
-    /** The names of the nodes. A link can then hold their places in the list. */
+    /**
+     * The names of the nodes. A link can then hold their places in the list.
+     */
     readonly nodes?: readonly string[] | undefined
     /** The field with the start of a link. @default 'source' */
     readonly source?: string | undefined
@@ -182,7 +187,10 @@ function sumOf(links: readonly Link[]) {
   return links.reduce((sum, { value }) => sum + value, 0)
 }
 
-/** Reads the nodes and their links. Without a list of nodes, the links name them. */
+/**
+ * Reads the nodes and their links. Without a list of nodes, the links name
+ * them.
+ */
 function read(
   scene: Scene.Scene,
   options: create.Options,
@@ -242,7 +250,10 @@ function read(
   return [nodes, links]
 }
 
-/** Puts each node in the column after the longest way to it, with the method of Kahn. */
+/**
+ * Puts each node in the column after the longest way to it, with the method of
+ * Kahn.
+ */
 function settleColumns(
   nodes: readonly Node[],
   links: readonly Link[],
@@ -275,9 +286,10 @@ function settleColumns(
 }
 
 /**
- * Moves the nodes to their heights, and returns the pixels of one unit. The method is the one of
- * d3-sankey: each node moves toward the weighted middle of its neighbors, from the right to the
- * left and back, and nodes that overlap then move apart.
+ * Moves the nodes to their heights, and returns the pixels of one unit. The
+ * method is the one of d3-sankey: each node moves toward the weighted middle of
+ * its neighbors, from the right to the left and back, and nodes that overlap
+ * then move apart.
  */
 function settleHeights(
   nodes: readonly Node[],
@@ -286,7 +298,8 @@ function settleHeights(
 ): number {
   const columns: Node[][] = []
   for (const node of nodes) (columns[node.column] ??= []).push(node)
-  // A crowded column has thinner gaps, and half of the height stays for the nodes.
+  // A crowded column has thinner gaps, and half of the height stays for the
+  // nodes.
   const space = columns.reduce(
     (space, { length }) =>
       length > 1 ? Math.min(space, height / 2 / (length - 1)) : space,
@@ -338,7 +351,10 @@ function attract(
     node.y += (weighted / total - (node.y + node.height / 2)) * pull
 }
 
-/** Moves the nodes of a column apart: down from the top first, and then up from the bottom. */
+/**
+ * Moves the nodes of a column apart: down from the top first, and then up from
+ * the bottom.
+ */
 function moveApart(column: readonly Node[], height: number, gap: number): void {
   const sorted = [...column].sort((a, b) => a.y - b.y)
   let next = 0
@@ -355,7 +371,10 @@ function moveApart(column: readonly Node[], height: number, gap: number): void {
   }
 }
 
-/** Stacks the links at each node in the order of their other ends, so that they do not cross. */
+/**
+ * Stacks the links at each node in the order of their other ends, so that they
+ * do not cross.
+ */
 function stackLinks(nodes: readonly Node[], unit: number): void {
   for (const { ins, outs } of nodes) {
     let at = 0

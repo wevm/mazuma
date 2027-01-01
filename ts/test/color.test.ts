@@ -1,7 +1,8 @@
 import { expect, test } from 'vite-plus/test'
 import * as Color from './color.js'
 
-// The pairs of Sharma, Wu, and Dalal find most mistakes in the formula of the distance.
+// The pairs of Sharma, Wu, and Dalal find most mistakes in the formula of the
+// distance.
 test.each([
   [[50, 2.6772, -79.7751], [50, 0, -82.7485], 2.0425],
   [[50, -1.3802, -84.2814], [50, 0, -82.7485], 1.0],

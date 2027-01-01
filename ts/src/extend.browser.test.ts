@@ -1,4 +1,5 @@
-// Each test adds a part to a chart on a page, as the parts for motion, zoom, and events do.
+// Each test adds a part to a chart on a page, as the parts for motion, zoom,
+// and events do.
 import { Bar, Chart, Scale, Tooltip } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'

@@ -26,7 +26,10 @@ export function extentOf(shape: Scene.Shape, type: Theme.Type): Extent {
   return { left, low, right: left + width, top: low - type[0] * 0.75 }
 }
 
-/** Returns the labels that can leave. After every mark, `settle` decides which of them stay. */
+/**
+ * Returns the labels that can leave. After every mark, `settle` decides which
+ * of them stay.
+ */
 export function optionalOf(scene: Scene.Scene): Set<Scene.Shape> {
   return (scene.optional ??= (runLate(scene, () => settle(scene)), new Set()))
 }
@@ -55,7 +58,9 @@ export function keepInside(scene: Scene.Scene, text: Scene.Shape): void {
   )
 }
 
-/** Returns whether two texts lie on each other, or too close beside each other. */
+/**
+ * Returns whether two texts lie on each other, or too close beside each other.
+ */
 function covers(a: Extent, b: Extent): boolean {
   return (
     a.left < b.right + 2 &&
@@ -66,8 +71,8 @@ function covers(a: Extent, b: Extent): boolean {
 }
 
 /**
- * Moves the optional labels onto the card, and leaves out each one that would cover another text.
- * Every other text stays.
+ * Moves the optional labels onto the card, and leaves out each one that would
+ * cover another text. Every other text stays.
  */
 function settle(scene: Scene.Scene): void {
   const { height, optional, texts, width } = scene

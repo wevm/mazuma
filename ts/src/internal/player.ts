@@ -23,7 +23,10 @@ export type Picture = {
   readonly scene: Scene.Scene
 }
 
-/** Reads the shapes of a picture. Its height and the window over its lines move as they do. */
+/**
+ * Reads the shapes of a picture. Its height and the window over its lines move
+ * as they do.
+ */
 export function open(
   scene: Scene.Scene,
   element: Element,
@@ -78,9 +81,9 @@ export function open(
 }
 
 /**
- * Moves one picture to the next one. It returns a function that stops the frames, and that returns
- * the picture with its present numbers and their speed. Without a shape that moves, it returns
- * nothing.
+ * Moves one picture to the next one. It returns a function that stops the
+ * frames, and that returns the picture with its present numbers and their
+ * speed. Without a shape that moves, it returns nothing.
  */
 export function play(options: play.Options): (() => Picture) | undefined {
   const {
@@ -109,14 +112,16 @@ export function play(options: play.Options): (() => Picture) | undefined {
   )
   const lines = forms.filter(Ways.isLine)
   const [form] = forms as [Identity.Form]
-  // The lines of a chart that appears show their true shape, and a growing window shows them.
+  // The lines of a chart that appears show their true shape, and a growing
+  // window shows them.
   if (!old && lines[0])
     ways.push({ aim: [0, 1], form, from: [0, 1], now: [], to: form.to })
   for (const drive of scene.drives ?? [])
     drive({ element, forms, gone, old: old && pairs, spring, ways })
   if (!ways[0]) return undefined
 
-  // Later, the ends of the base axis cut the marks that come from outside of the plot.
+  // Later, the ends of the base axis cut the marks that come from outside of
+  // the plot.
   const isMark = ({ entries, tag }: Identity.Form) =>
     entries[0] && tag !== 'text'
   const cuts = old ? [...forms, ...gone].filter(isMark) : lines
@@ -201,7 +206,10 @@ export declare namespace play {
   }
 }
 
-/** Draws an own shape again. A shape without content belongs to React, and React fills it. */
+/**
+ * Draws an own shape again. A shape without content belongs to React, and React
+ * fills it.
+ */
 function redraw(
   form: Identity.Form,
   moment: Omit<Moment, 'attributes' | 'element'>,

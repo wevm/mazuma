@@ -14,7 +14,10 @@ import { tintOf } from './internal/tint.js'
  */
 export type Legend = (scene: Scene.Scene) => ((top: number) => void) | void
 
-/** Gives each series after the last color of the palette a lighter tint of a color before it. */
+/**
+ * Gives each series after the last color of the palette a lighter tint of a
+ * color before it.
+ */
 export function tint(scene: Scene.Scene): void {
   const { series, theme } = scene
   for (const [i, own] of series.entries()) {
@@ -26,8 +29,9 @@ export function tint(scene: Scene.Scene): void {
 }
 
 /**
- * Gives each series the color of its place in a list of names. A new name takes the first place
- * that no name of the chart has. Two charts with one list then agree. `next` shows the names, as in
+ * Gives each series the color of its place in a list of names. A new name takes
+ * the first place that no name of the chart has. Two charts with one list then
+ * agree. `next` shows the names, as in
  * `legend: Legend.named(['Card', 'Bank'], Legend.create())`.
  */
 export function named(names: readonly string[], next: Legend = tint): Legend {
@@ -66,7 +70,10 @@ export function named(names: readonly string[], next: Legend = tint): Legend {
 /** The height of one row. */
 const row = 22
 
-/** Names each series. One series alone needs no legend, because the title names it. */
+/**
+ * Names each series. One series alone needs no legend, because the title names
+ * it.
+ */
 export function create(options: create.Options = {}): Legend {
   const { side: at } = options
   return (scene) => {
@@ -151,8 +158,8 @@ export function create(options: create.Options = {}): Legend {
 export declare namespace create {
   type Options = {
     /**
-     * The side of the plot. The top, the left, and the right need the frame of `Axes.create`, and they
-     * also name one series alone. @default 'bottom'
+     * The side of the plot. The top, the left, and the right need the frame of
+     * `Axes.create`, and they also name one series alone. @default 'bottom'
      */
     readonly side?: 'bottom' | 'left' | 'right' | 'top' | undefined
   }
@@ -163,8 +170,9 @@ const step = 14
 const shares = [0, 0.25, 0.5, 0.75, 1]
 
 /**
- * Names each series as `Legend.create` does. A color scale has a row of its colors between the smallest
- * and the largest number, and it stands there also as the only series.
+ * Names each series as `Legend.create` does. A color scale has a row of its
+ * colors between the smallest and the largest number, and it stands there also
+ * as the only series.
  */
 export function ramp(options?: create.Options): Legend {
   return (scene) => {

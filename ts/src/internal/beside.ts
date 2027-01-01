@@ -16,7 +16,10 @@ export type Spot = {
   readonly y: number
 }
 
-/** The side of a box: -1, 0, or 1 from left to right, and the same from top to bottom. */
+/**
+ * The side of a box: -1, 0, or 1 from left to right, and the same from top to
+ * bottom.
+ */
 export type Side = readonly [across: number, down: number]
 
 /** Returns the type of the words beside the marks. */
@@ -33,7 +36,10 @@ export function riseOf(type: Theme.Type): number {
   return size * 0.7
 }
 
-/** Returns the format for values of an axis. The pattern of shares and dates writes no value. */
+/**
+ * Returns the format for values of an axis. The pattern of shares and dates
+ * writes no value.
+ */
 export function formatOf(track: Axis.Track): Format.Format {
   const { format, scale, share } = track
   return (
@@ -66,7 +72,10 @@ export function beside(
   }
 }
 
-/** Returns a line in the color of the card around the letters. It separates them from the marks. */
+/**
+ * Returns a line in the color of the card around the letters. It separates them
+ * from the marks.
+ */
 export function haloOf(scene: Scene.Scene): Scene.Attributes {
   const {
     theme: { background, label },

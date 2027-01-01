@@ -1,4 +1,5 @@
-// Marks that an application paints: a color for each bar, and an element for each point.
+// Marks that an application paints: a color for each bar, and an element for
+// each point.
 import { Bar, Chart, Line, Shaped, Styled } from '@wevm/sanguine/react'
 import * as React from 'react'
 

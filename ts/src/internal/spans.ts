@@ -1,4 +1,7 @@
-/** @module The ranges of the axes that zoom, in the space where each axis is straight. */
+/**
+ * @module The ranges of the axes that zoom, in the space where each axis is
+ * straight.
+ */
 import type * as Scene from '../Scene.js'
 import { straighten } from './cut.js'
 import * as Numbers from './numbers.js'
@@ -54,7 +57,10 @@ export function valueAt(
   return from - pad + (to - from + pad * 2) * share
 }
 
-/** Makes ranges `factor` times shorter, and moves the value below `from` to `to`. */
+/**
+ * Makes ranges `factor` times shorter, and moves the value below `from` to
+ * `to`.
+ */
 export function scale(
   axes: readonly Scene.Zoomed[],
   start: readonly Scene.Pair[],

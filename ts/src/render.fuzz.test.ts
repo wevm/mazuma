@@ -39,7 +39,8 @@ test.for(Object.entries(parts))(
       workers: 1,
     })
     expect(failures).toEqual([])
-    // The core refuses some charts that are too small, and most of the others need a comparison.
+    // The core refuses some charts that are too small, and most of the others
+    // need a comparison.
     expect(compared).toBeGreaterThan(Search.runs / 2)
   },
 )

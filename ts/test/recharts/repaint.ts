@@ -1,5 +1,6 @@
-// Gives the converted charts the paint of their examples: colors, gradients, patterns, layers, and
-// shapes that an application draws. Each entry follows the source of the example.
+// Gives the converted charts the paint of their examples: colors, gradients,
+// patterns, layers, and shapes that an application draws. Each entry follows
+// the source of the example.
 
 import type { Chart, Mark, Row } from '../file.js'
 import type { Chart as Recorded } from './convert.js'
@@ -18,7 +19,10 @@ const paint = (mark: Mark | undefined, keys: object) =>
 const line = (mark: Mark | undefined, color: string, keys: object = {}) =>
   paint(mark, { fill: { color }, stroke_width: 1, ...keys })
 
-/** Draws the points of a line as Recharts does: white circles with a thin line around them. */
+/**
+ * Draws the points of a line as Recharts does: white circles with a thin line
+ * around them.
+ */
 const points = (
   mark: Mark | undefined,
   color: string,
@@ -99,7 +103,10 @@ const airplane =
   ' 3.84375 39.21875 14.53125 8.625 11.09375-42.40625.125.0625 30.8125-31.53125-14.875-8-35' +
   '.625 16.90625-68.28125-42.4375L217.36071 12.25 194.67321 0z'
 
-/** Draws a part of a line at full strength, and the rest pale. Recharts does this at a pointer. */
+/**
+ * Draws a part of a line at full strength, and the rest pale. Recharts does
+ * this at a pointer.
+ */
 const split = (color: string) => ({
   color,
   gradient: { angle: 0, stops: [[0], [0.5], [0.5, null, 0.3], [1, null, 0.3]] },
@@ -159,7 +166,8 @@ export const repaints: Readonly<Record<string, Repaint>> = {
       return area(mark, color, { fill: { color, gradient }, fill_opacity: 1 })
     }),
   AreaChart__AreaChartFillByValue: ([mark], { axes, height, plot }) => {
-    // The gradient of the example spans the whole picture, and not the plot alone.
+    // The gradient of the example spans the whole picture, and not the plot
+    // alone.
     const [low = 0, high = 0] = (axes.find((axis) => axis.axis === 'y')
       ?.domain ?? []) as number[]
     const unit = (high - low) / plot.height
@@ -205,7 +213,8 @@ export const repaints: Readonly<Record<string, Repaint>> = {
   },
   BarChart__Candlestick: ([bar], { data }) => [
     paint(bar, {
-      // The lengths of the bar turn a price into pixels, for the line behind it.
+      // The lengths of the bar turn a price into pixels, for the line behind
+      // it.
       shape: ({ from, height, row, to, width, x, y }: Drawn) => {
         const { close, high, low, open } = data[row] as Readonly<
           Record<string, number>

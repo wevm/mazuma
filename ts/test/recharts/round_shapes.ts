@@ -1,4 +1,5 @@
-// Pairs the shapes of a recorded round example with the shapes that Sanguine draws.
+// Pairs the shapes of a recorded round example with the shapes that Sanguine
+// draws.
 
 import * as Outline from './outline.js'
 import type { Shape } from './round_charts.js'
@@ -11,7 +12,8 @@ type Mark = {
 
 /** Shapes that show no value, or that the application of the example draws. */
 const ignored = [
-  // Recharts draws a line to each label. Sanguine draws one when a label moves away.
+  // Recharts draws a line to each label. Sanguine draws one when a label moves
+  // away.
   'pie-label-line',
   // These lines lie on the outermost ring and on the first spoke.
   'polar-angle-axis',
@@ -25,7 +27,9 @@ const ignored = [
 const isClear = (paint = 'none') =>
   paint === 'none' || /^rgba\(.*, 0\)$/.test(paint)
 
-/** Removes the copies of a mark. A mark repeats when it shows several labels. */
+/**
+ * Removes the copies of a mark. A mark repeats when it shows several labels.
+ */
 function unique(marks: readonly Mark[]): readonly Mark[] {
   const seen = new Set<string>()
   return marks.filter((mark) => {
@@ -34,7 +38,10 @@ function unique(marks: readonly Mark[]): readonly Mark[] {
   })
 }
 
-/** Returns the outline of a shape, or `undefined` for a shape that shows nothing. */
+/**
+ * Returns the outline of a shape, or `undefined` for a shape that shows
+ * nothing.
+ */
 function outlineOf(shape: Shape): Outline.Outline | undefined {
   const { circle, d, fill, line, of, rect, stroke } = shape
   if (shape.text !== undefined || (isClear(fill) && isClear(stroke)))
@@ -77,7 +84,10 @@ export function valuesOf(shapes: readonly Shape[]): readonly Shape[] {
   return shapes.filter((shape) => !isFrame(shape) && outlineOf(shape))
 }
 
-/** Returns the line from the center of a needle to its tip, or `undefined` without a needle. */
+/**
+ * Returns the line from the center of a needle to its tip, or `undefined`
+ * without a needle.
+ */
 export function recordedNeedle(
   shapes: readonly Shape[],
 ): Outline.Outline | undefined {
@@ -123,7 +133,10 @@ function distance(a: Mark, b: Mark): number {
   return Math.max(width, Outline.distance(a.outline, b.outline))
 }
 
-/** Pairs each mark with the nearest one that is still free. `missed` holds distances in pixels. */
+/**
+ * Pairs each mark with the nearest one that is still free. `missed` holds
+ * distances in pixels.
+ */
 export function match(
   wanted: readonly Mark[],
   drawn: readonly Mark[],
@@ -143,8 +156,9 @@ export function match(
 type Words = { readonly text: string; readonly x: number; readonly y: number }
 
 /**
- * Returns the labels of marks that Recharts wrote, with the point that they hang from. A label on a
- * curve has no such point. The labels of trees and the second line of a flow have other words here.
+ * Returns the labels of marks that Recharts wrote, with the point that they
+ * hang from. A label on a curve has no such point. The labels of trees and the
+ * second line of a flow have other words here.
  */
 export function recordedWords(shapes: readonly Shape[]): readonly Words[] {
   return shapes.flatMap(({ at, of, text }) => {
@@ -157,8 +171,9 @@ export function recordedWords(shapes: readonly Shape[]): readonly Words[] {
 }
 
 /**
- * Reads the labels back from an SVG. A label hangs from its middle, from its top, or from its
- * bottom. Capitals reach 0.7 of the size, so each label has three entries.
+ * Reads the labels back from an SVG. A label hangs from its middle, from its
+ * top, or from its bottom. Capitals reach 0.7 of the size, so each label has
+ * three entries.
  */
 export function readWords(svg: string): readonly Words[] {
   const texts = svg.matchAll(

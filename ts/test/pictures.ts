@@ -1,4 +1,5 @@
-// Draws an SVG with the letters of the pictures, and decodes pictures. Chromium does both.
+// Draws an SVG with the letters of the pictures, and decodes pictures. Chromium
+// does both.
 
 import { chromium } from 'playwright'
 import * as Fonts from './fonts.js'
@@ -12,8 +13,9 @@ export type Studio = {
   readonly draw: (svg: string, scale: number) => Promise<Png.Image>
 }
 
-// Hints move each letter to whole pixels, and the size of a line then depends on the machine. The
-// pictures have no hints, and no letters that depend on their neighbors.
+// Hints move each letter to whole pixels, and the size of a line then depends
+// on the machine. The pictures have no hints, and no letters that depend on
+// their neighbors.
 const options = { args: ['--disable-lcd-text', '--font-render-hinting=none'] }
 const letters = 'font-family:Test;font-variant-ligatures:no-contextual'
 const style = `${Fonts.rules()}body{margin:0}svg{display:block}svg,text{${letters}}`

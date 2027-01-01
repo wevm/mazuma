@@ -1,8 +1,8 @@
 /**
  * @module Reads the outlines, the widths, and the spacing of a font in WOFF2.
  *
- * The form of the file comes from https://www.w3.org/TR/WOFF2, and the form of its tables from
- * https://learn.microsoft.com/typography/opentype/spec.
+ * The form of the file comes from https://www.w3.org/TR/WOFF2, and the form of
+ * its tables from https://learn.microsoft.com/typography/opentype/spec.
  */
 import * as fs from 'node:fs'
 import * as zlib from 'node:zlib'
@@ -141,7 +141,9 @@ function readTables(file: Uint8Array): ReadonlyMap<string, Table> {
   )
 }
 
-/** Reads the step to the next point. Section 5.2 of the standard has the table. */
+/**
+ * Reads the step to the next point. Section 5.2 of the standard has the table.
+ */
 function readStep(flag: number, reader: Reader): readonly [number, number] {
   const code = flag & 127
   const sign = (bit: number, value: number) => (bit & 1 ? value : -value)
@@ -254,7 +256,10 @@ function readCharacters(table: Uint8Array): ReadonlyMap<number, number> {
   return found
 }
 
-/** Returns the places of the subtables of one kind, for each lookup that a feature uses. */
+/**
+ * Returns the places of the subtables of one kind, for each lookup that a
+ * feature uses.
+ */
 function findLookups(
   table: Uint8Array,
   tag: string,
@@ -328,7 +333,8 @@ function readPairs(table: Uint8Array, place: number): Kern {
   const form = reader.u16()
   const coverage = readCoverage(table, place + reader.u16())
   const [first, second] = [reader.u16(), reader.u16()]
-  // Bit 4 is the change of the width, and it comes after the two bits for a move.
+  // Bit 4 is the change of the width, and it comes after the two bits for a
+  // move.
   const before = [1, 2].filter((bit) => first & bit).length
   const size = [first, second].map(
     (bits) => bits.toString(2).replaceAll('0', '').length,

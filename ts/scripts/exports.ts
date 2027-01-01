@@ -1,5 +1,5 @@
-// Writes `exports` of `package.json` from the files of `src/`, and the list of modules in the
-// index. Run `bun run build:exports` after a new public module.
+// Writes `exports` of `package.json` from the files of `src/`, and the list of
+// modules in the index. Run `bun run build:exports` after a new public module.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -9,7 +9,10 @@ const source = path.join(folder, 'src')
 const manifest = path.join(folder, 'package.json')
 const index = path.join(source, 'index.ts')
 
-/** Returns the names of the public modules in a folder. Only they start with a capital letter. */
+/**
+ * Returns the names of the public modules in a folder. Only they start with a
+ * capital letter.
+ */
 function modulesOf(place: string): readonly string[] {
   return fs
     .readdirSync(path.join(source, place))
@@ -18,7 +21,10 @@ function modulesOf(place: string): readonly string[] {
     .sort()
 }
 
-/** Returns the entries by their path. A folder with an index is an entry with its own modules. */
+/**
+ * Returns the entries by their path. A folder with an index is an entry with
+ * its own modules.
+ */
 export function toExports(): Readonly<Record<string, unknown>> {
   const entries = fs
     .readdirSync(source)

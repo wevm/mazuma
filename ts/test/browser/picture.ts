@@ -1,6 +1,10 @@
-// Reads what a picture shows, so that two pictures with another markup compare as equal.
+// Reads what a picture shows, so that two pictures with another markup compare
+// as equal.
 
-/** A shape as the browser paints it. Numbers have two decimals, and colors have their opacity. */
+/**
+ * A shape as the browser paints it. Numbers have two decimals, and colors have
+ * their opacity.
+ */
 export type Painted = {
   readonly fill: string
   readonly name: string
@@ -26,11 +30,15 @@ const skipped = new Set([
   'xmlns',
 ])
 
-/** Returns a color with its opacity, from the attributes and the rules of the page. */
+/**
+ * Returns a color with its opacity, from the attributes and the rules of the
+ * page.
+ */
 function colorOf(element: Element, property: (typeof paints)[number]): string {
   const style = getComputedStyle(element)
   const color = property === 'stop' ? style.stopColor : style[property]
-  // A gradient or a pattern shows what it holds. Its name depends on the way to write a color.
+  // A gradient or a pattern shows what it holds. Its name depends on the way to
+  // write a color.
   const id = /url\("#(.+)"\)/.exec(color)?.[1]
   if (id !== undefined)
     return JSON.stringify(shapesOf(document.getElementById(id)!))
@@ -46,7 +54,9 @@ function colorOf(element: Element, property: (typeof paints)[number]): string {
 const round = (value: number) =>
   (Math.sign(value) * Math.round(Math.abs(value) * 100)) / 100
 
-/** Returns every shape of a picture, without the parts that a reader never sees. */
+/**
+ * Returns every shape of a picture, without the parts that a reader never sees.
+ */
 export const read = (picture: Element): readonly Painted[] => shapesOf(picture)
 
 function shapesOf(root: Element): readonly Painted[] {

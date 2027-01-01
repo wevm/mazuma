@@ -1,7 +1,12 @@
-/** @module Moves the active position with the keyboard, and speaks its values. */
+/**
+ * @module Moves the active position with the keyboard, and speaks its values.
+ */
 import type * as Chart from './Chart.js'
 
-/** Adds a slider without a look. The browser brings the keys, and a screen reader the values. */
+/**
+ * Adds a slider without a look. The browser brings the keys, and a screen
+ * reader the values.
+ */
 export function create(): Chart.Part {
   return (stage) => {
     const { root } = stage

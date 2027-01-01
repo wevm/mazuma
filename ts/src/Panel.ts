@@ -1,4 +1,7 @@
-/** @module A tooltip with the colors, the sum, and the signs of the values at a position. */
+/**
+ * @module A tooltip with the colors, the sum, and the signs of the values at a
+ * position.
+ */
 import type * as Chart from './Chart.js'
 import type * as Cursor from './Cursor.js'
 import * as Mode from './Mode.js'
@@ -12,7 +15,9 @@ import * as Stops from './internal/stops.js'
 import { colorOf, dress, sampleOf, write } from './internal/surface.js'
 import { trail } from './internal/trail.js'
 
-/** Shows the values at a position in a panel that glides from place to place. */
+/**
+ * Shows the values at a position in a panel that glides from place to place.
+ */
 export function create(options: create.Options = {}): Chart.Part {
   return (stage) => {
     const { content, cursor, mode = Mode.shared, place, trigger } = options
@@ -77,10 +82,12 @@ export function create(options: create.Options = {}): Chart.Part {
     const leave = () => stage.select!(-1)
     root.onpointermove = root.onpointerdown = follow
     root.onpointercancel = leave
-    // A finger leaves the screen, and the value stays to read it. The one of a click stays too.
+    // A finger leaves the screen, and the value stays to read it. The one of a
+    // click stays too.
     root.onpointerleave = ({ pointerType }) =>
       pointerType !== 'touch' && !trigger && leave()
-    // The window sees no element of a shadow tree, but it receives the same event.
+    // The window sees no element of a shadow tree, but it receives the same
+    // event.
     listen(stage, (event) => event === pointer || leave())
     const { destroy } = stage
     stage.destroy = () => {
@@ -97,7 +104,8 @@ export function create(options: create.Options = {}): Chart.Part {
       const isFirst = (stop: Scene.Stop) =>
         stop.read().readings.some(({ row }) => row === first)
       if (first !== undefined) stage.select!(board.stops.findIndex(isFirst))
-      // New marks move under a pointer that stays, so the nearest one can be another.
+      // New marks move under a pointer that stays, so the nearest one can be
+      // another.
       else if (pointer && index >= 0 && !trigger) follow(pointer)
       else stage.select!(board.stops[index] ? index : -1, row)
       first = undefined
@@ -109,17 +117,31 @@ export declare namespace create {
   type Options = Stops.Options & {
     /** The row that is active from the start, from 0. */
     readonly active?: number | undefined
-    /** Returns own content for the panel. Without it, the panel names each value. */
+    /**
+     * Returns own content for the panel. Without it, the panel names each
+     * value.
+     */
     readonly content?: ((active: Chart.Active) => Node | string) | undefined
-    /** The sign at the position. `false` hides it. Without it, the marks decide. */
+    /**
+     * The sign at the position. `false` hides it. Without it, the marks decide.
+     */
     readonly cursor?: Cursor.Cursor | false | undefined
-    /** `Mode.single` answers with one mark at a time, for dots and cells. @default Mode.shared */
+    /**
+     * `Mode.single` answers with one mark at a time, for dots and cells.
+     * @default Mode.shared
+     */
     readonly mode?: Mode.Mode | undefined
-    /** The top left corner of the panel in pixels. Without it, the panel follows the marks. */
+    /**
+     * The top left corner of the panel in pixels. Without it, the panel follows
+     * the marks.
+     */
     readonly place?: readonly [left: number, top: number] | undefined
     /** What answers a pointer. Without it, the whole card does. */
     readonly target?: Target.Reach | undefined
-    /** `Target.click` opens the panel with a click. Without it, the panel follows the pointer. */
+    /**
+     * `Target.click` opens the panel with a click. Without it, the panel
+     * follows the pointer.
+     */
     readonly trigger?: Target.Trigger | undefined
   }
 }
@@ -318,7 +340,8 @@ function paint(
   sign.replaceChildren(...(shape ? [make(shape)] : []))
   for (const [i, { line, ...own }] of points.entries()) {
     const shape = root.lastElementChild!.children[line!]!
-    // A point stays on its line between two values, so it never shows a false one.
+    // A point stays on its line between two values, so it never shows a false
+    // one.
     const along =
       mode.isShared && line
         ? trail(
@@ -338,7 +361,10 @@ function paint(
   }
 }
 
-/** Hides the texts below a callout, and returns them. The key number always gives way. */
+/**
+ * Hides the texts below a callout, and returns them. The key number always
+ * gives way.
+ */
 function clear(
   stage: Chart.Stage,
   left: number,

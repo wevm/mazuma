@@ -3,7 +3,10 @@ import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
 import { mix } from './paint.js'
 
-/** Returns a shade from 0 to 1. The palest one stays visible, and each of them is solid. */
+/**
+ * Returns a shade from 0 to 1. The palest one stays visible, and each of them
+ * is solid.
+ */
 export function shadeOf(
   scene: Scene.Scene,
   own: number,

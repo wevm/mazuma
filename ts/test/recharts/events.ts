@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-// Reads what the examples of Recharts did after events of a real mouse and of real fingers.
+// Reads what the examples of Recharts did after events of a real mouse and of
+// real fingers.
 
 import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
@@ -24,7 +25,10 @@ export function read(name: keyof typeof recorded) {
   }
 }
 
-/** The calls of the functions of one chart, after each action. `row` is the active one. */
+/**
+ * The calls of the functions of one chart, after each action. `row` is the
+ * active one.
+ */
 export const calls = recorded.AreaChart__AreaChartWithCustomEvents
   .steps as unknown as readonly {
   readonly at?: Place
@@ -61,7 +65,9 @@ export const labels = recorded.ComposedChart__TargetPriceChart
   readonly labels: readonly Text[]
 }[]
 
-/** The lines and the words of a crosshair, for a pointer and for two fingers. */
+/**
+ * The lines and the words of a crosshair, for a pointer and for two fingers.
+ */
 export type Cross = {
   readonly at?: Place | null
   readonly cross?: string | null

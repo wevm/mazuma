@@ -1,9 +1,13 @@
-// Turns the recorded round, nested, and flow examples into Sanguine charts with the same data,
-// plot, and ranges. Each entry follows the source of its example.
+// Turns the recorded round, nested, and flow examples into Sanguine charts with
+// the same data, plot, and ranges. Each entry follows the source of its
+// example.
 
 type Row = Readonly<Record<string, unknown>>
 
-/** A shape that Recharts drew. The kind of its element decides which key is there. */
+/**
+ * A shape that Recharts drew. The kind of its element decides which key is
+ * there.
+ */
 export type Shape = {
   readonly anchor?: string
   readonly at?: readonly [number, number]
@@ -24,7 +28,10 @@ export type Shape = {
   readonly transform?: string
 }
 
-/** What the tooltip said while a pointer was at a place, and the shape below the pointer. */
+/**
+ * What the tooltip said while a pointer was at a place, and the shape below the
+ * pointer.
+ */
 export type Hover = {
   readonly shape: number
   readonly tooltip: string
@@ -54,10 +61,15 @@ export type Recorded = {
   readonly width: number
 }
 
-/** An example with several labels on one mark can become several charts. A mark has one label. */
+/**
+ * An example with several labels on one mark can become several charts. A mark
+ * has one label.
+ */
 type Convert = (chart: Recorded) => Row | readonly Row[]
 
-/** Returns the frame of a chart. The plot has the place that Recharts gave it. */
+/**
+ * Returns the frame of a chart. The plot has the place that Recharts gave it.
+ */
 export function frame({ height, plot, width }: Recorded): Row {
   const [x, y, w, h] = plot
   return {
@@ -106,8 +118,8 @@ const centered: Convert = (chart) => ({
 })
 
 /**
- * Returns the circle of a radar chart or of a radial bar chart. Its center counts from the whole
- * chart, and its radius counts from the plot.
+ * Returns the circle of a radar chart or of a radial bar chart. Its center
+ * counts from the whole chart, and its radius counts from the plot.
  */
 export function polar(chart: Recorded, keys: Row = {}, share = 0.5): Row {
   const [x, y, width, height] = chart.plot
@@ -126,7 +138,10 @@ export function polar(chart: Recorded, keys: Row = {}, share = 0.5): Row {
   }
 }
 
-/** Returns the axes of rings around the center. The first ring of Recharts is the innermost one. */
+/**
+ * Returns the axes of rings around the center. The first ring of Recharts is
+ * the innermost one.
+ */
 const rings = (domain: readonly [number, number]): Row => ({
   axes: {
     x: { hidden: true, reverse: true },
@@ -177,8 +192,8 @@ function depthOf(node: Row): number {
 }
 
 /**
- * Returns the rings of a sunburst. Recharts leaves the outermost ring empty, and it adds 2 pixels
- * between two rings to its radius.
+ * Returns the rings of a sunburst. Recharts leaves the outermost ring empty,
+ * and it adds 2 pixels between two rings to its radius.
  */
 function sunburst(
   chart: Recorded,
@@ -249,7 +264,8 @@ const charts: Readonly<Record<string, Convert>> = {
     direction: 'up',
     label: { offset: 20, position: 'right', text: '{name}' },
   }),
-  // Recharts takes 80% of the width from the left edge, and it does not center the funnel.
+  // Recharts takes 80% of the width from the left edge, and it does not center
+  // the funnel.
   Label__LabelFunnelPositions: (chart) => ({
     ...frame({
       ...chart,
@@ -311,7 +327,8 @@ const charts: Readonly<Record<string, Convert>> = {
     label: { position: 'inside', text: '{percent}' },
   }),
   PieChart__PieChartWithNeedle: (chart) => {
-    // The example fixes its radii in pixels, and its center lies 100 pixels inside the plot.
+    // The example fixes its radii in pixels, and its center lies 100 pixels
+    // inside the plot.
     const [, , width, height] = chart.plot
     const most = Math.min(width, height) / 2
     const circle = { center: [100 / width, 100 / height], end: 0, start: 180 }

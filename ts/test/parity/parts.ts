@@ -1,5 +1,5 @@
-// Every part of the comparison by its name. A new file in `parts/` joins the search without a
-// change here.
+// Every part of the comparison by its name. A new file in `parts/` joins the
+// search without a change here.
 
 import type { Part } from './values.js'
 

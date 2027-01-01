@@ -36,7 +36,8 @@ export function place(
       foot === undefined
         ? scene.height - padding - below + label
         : y + down + foot + label
-    // A fixed margin can be too small for the brush, and the brush then stays on the card.
+    // A fixed margin can be too small for the brush, and the brush then stays
+    // on the card.
     const top = Math.max(Math.min(low, scene.height - height), 0)
     const rx = Math.min(bar?.radius ?? 0, height / 4)
     scene.zoom!.brush = [x, top, width, height]
@@ -159,7 +160,10 @@ function handlesOf(box: Scene.Rect, zoomed: Scene.Zoomed, ends: Scene.Pair) {
   }) as [number, number]
 }
 
-/** Moves the brush. A range that snaps takes the last name that each handle passed. */
+/**
+ * Moves the brush. A range that snaps takes the last name that each handle
+ * passed.
+ */
 function move(
   explorer: Explorer.Explorer,
   handles: Scene.Pair,

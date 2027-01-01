@@ -1,4 +1,7 @@
-/** @module Reads the marks that place items on two axes: cells, dots, rules, and texts. */
+/**
+ * @module Reads the marks that place items on two axes: cells, dots, rules, and
+ * texts.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import * as Scale from '../Scale.js'
@@ -26,7 +29,9 @@ export type Options = {
   readonly y2?: Channel | undefined
 }
 
-/** The same places, and a list of fields that places one item for each of them. */
+/**
+ * The same places, and a list of fields that places one item for each of them.
+ */
 export type Lists = Omit<Options, 'x' | 'y'> & {
   readonly x?: Channel | readonly string[] | undefined
   readonly y?: Channel | readonly string[] | undefined
@@ -46,16 +51,19 @@ export type Reading = readonly [
   isFixed: boolean,
 ]
 
-/** Returns the range of an axis with items. An axis with dates or with positions follows them. */
+/**
+ * Returns the range of an axis with items. An axis with dates or with positions
+ * follows them.
+ */
 const rangeOf: Axis.Ends = (scene, track) =>
   isMeasure(scene, track) && !track.scale.unit
     ? ends(scene, track)
     : dataOf(scene, track)
 
 /**
- * Reads the place of each item. A mark at a fixed place has one item. `named` holds the letters of
- * the axes that have names without another scale. `isCell` states that an item fills the space of a
- * name.
+ * Reads the place of each item. A mark at a fixed place has one item. `named`
+ * holds the letters of the axes that have names without another scale. `isCell`
+ * states that an item fills the space of a name.
  */
 export function read(
   scene: Scene.Scene,
@@ -117,7 +125,10 @@ export function read(
   return [spots, across, down, isFixed]
 }
 
-/** Reads a mark once for each step through its lists, and calls `add` with the items of a step. */
+/**
+ * Reads a mark once for each step through its lists, and calls `add` with the
+ * items of a step.
+ */
 export function readLists(
   scene: Scene.Scene,
   options: Lists,
@@ -154,8 +165,8 @@ export function pixelsOf(
 }
 
 /**
- * Returns the part of an item inside the plot, or nothing. `more` holds the pixels that the item
- * reaches past its place on each axis.
+ * Returns the part of an item inside the plot, or nothing. `more` holds the
+ * pixels that the item reaches past its place on each axis.
  */
 export function boxOf(
   scene: Scene.Scene,

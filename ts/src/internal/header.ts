@@ -5,7 +5,10 @@ import type * as Summary from '../Summary.js'
 import type * as Theme from '../Theme.js'
 import * as Text from './text.js'
 
-/** Places the texts above the plot, and leaves `below` under them. It returns the space it uses. */
+/**
+ * Places the texts above the plot, and leaves `below` under them. It returns
+ * the space it uses.
+ */
 export function placeHeader(
   scene: Scene.Scene,
   heading: Chart.Heading,

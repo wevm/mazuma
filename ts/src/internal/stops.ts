@@ -9,7 +9,10 @@ import * as Numbers from './numbers.js'
 import { placesOf } from './places.js'
 import * as Track from './track.js'
 
-/** The format of each mark with data. A mark without one has the format of its axis. */
+/**
+ * The format of each mark with data. A mark without one has the format of its
+ * axis.
+ */
 export type Formats = readonly (Format.Format | undefined)[]
 
 export type Options = {
@@ -38,19 +41,27 @@ export type Found = {
   readonly y: number
 }
 
-/** Returns whether a mark has bars. The other marks keep a list of positions. */
+/**
+ * Returns whether a mark has bars. The other marks keep a list of positions.
+ */
 export function hasBars(source: Scene.Source): boolean {
   const [, , , positions] = source
   return !positions
 }
 
-/** Returns whether bars alone hold the data. A veil then covers the bars at other positions. */
+/**
+ * Returns whether bars alone hold the data. A veil then covers the bars at
+ * other positions.
+ */
 export function isVeiled(scene: Scene.Scene): boolean {
   const { sources } = scene
   return sources.every(hasBars)
 }
 
-/** Returns the plot with the labels of its values. A veil then never cuts a label. */
+/**
+ * Returns the plot with the labels of its values. A veil then never cuts a
+ * label.
+ */
 export function veilOf(scene: Scene.Scene): Scene.Rect {
   const {
     plot: [x, y, width, height],
@@ -76,7 +87,10 @@ export function wordOf(track: Axis.Track, at: number): string {
   return scale.isBand || scale.unit ? scale.name(track, at) : format(at)
 }
 
-/** Returns whether an axis runs from top to bottom. Two marks with dots can have two directions. */
+/**
+ * Returns whether an axis runs from top to bottom. Two marks with dots can have
+ * two directions.
+ */
 export function isUpright(scene: Scene.Scene, track?: Axis.Track): boolean {
   const { tracks } = scene
   return Object.keys(tracks).some(
@@ -84,7 +98,9 @@ export function isUpright(scene: Scene.Scene, track?: Axis.Track): boolean {
   )
 }
 
-/** Returns the axis with the positions. The first mark decides, or the author. */
+/**
+ * Returns the axis with the positions. The first mark decides, or the author.
+ */
 export function baseOf(
   scene: Scene.Scene,
   options: Options,
@@ -103,7 +119,10 @@ export function list(
   )
 }
 
-/** Joins the values at one position, and sorts the positions. Two axes meet at one pixel. */
+/**
+ * Joins the values at one position, and sorts the positions. Two axes meet at
+ * one pixel.
+ */
 export function stopsOf(
   scene: Scene.Scene,
   options: Options = {},
@@ -174,7 +193,10 @@ export function stopsOf(
     })
 }
 
-/** Returns the marks with data in their order. A dot joins the scene when it is drawn. */
+/**
+ * Returns the marks with data in their order. A dot joins the scene when it is
+ * drawn.
+ */
 function sourcesOf(scene: Scene.Scene): readonly Scene.Source[] {
   const { sources } = scene
   const rankOf = (source: Scene.Source) => {
@@ -198,8 +220,8 @@ function find(
   const isLevel = isUpright(scene, base)
   const tracks = isLevel ? [values, base] : [base, values]
   const { format = Numbers.fixed, scale, share } = values
-  // The labels of a stack in percent are shares, and a reader sees the values of the data. The ones
-  // of an axis with dates are no numbers.
+  // The labels of a stack in percent are shares, and a reader sees the values
+  // of the data. The ones of an axis with dates are no numbers.
   const write = own ?? (share || scale.unit ? Numbers.fixed : format)
   const isBare = isVeiled(scene)
   const names = [...base.slots.keys()]
@@ -213,7 +235,8 @@ function find(
     const { at, box, isRange, kind, place, row, series, shape, slot, value } =
       entry
     const wordsOf = () => place!.map((at, i) => wordOf(tracks[i]!, at))
-    // A bar has the same words in both directions, and an area names its line last.
+    // A bar has the same words in both directions, and an area names its line
+    // last.
     const { first = entry.from } = entry
     const isTurned = isRange && slot !== undefined && first > entry.to
     const [from, to] = isTurned ? [entry.to, first] : [first, entry.to]
@@ -226,7 +249,8 @@ function find(
         ? Track.px(tracks[i]!, place![i]!)
         : box[i]! + box[i + 2]! / 2,
     ) as [number, number]
-    // A bar lies in the middle of its box along the names, and a dot in both directions.
+    // A bar lies in the middle of its box along the names, and a dot in both
+    // directions.
     const own = kind || isBar ? middle[isLevel ? 1 : 0] : Track.px(base, at)
     const along = kind ? own : Track.px(base, at)
     // The middle of a bar can lie past the edge that cuts it.
@@ -238,7 +262,8 @@ function find(
       box: isBox ? box : undefined,
       shape: kind || isBox ? shape : undefined,
       value: isRange ? to : value || 0,
-      // The place of an item sorts it, and an item lies in the plot apart from its last bits.
+      // The place of an item sorts it, and an item lies in the plot apart from
+      // its last bits.
       x: kind ? x : Numbers.clamp(x, left, left + across),
       y: kind ? y : Numbers.clamp(y, top, top + down),
     }

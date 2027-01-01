@@ -85,8 +85,8 @@ export function show(
 }
 
 /**
- * Shows a chart whose time stands still between two calls. `at` draws the frame at a number of
- * milliseconds after the last change.
+ * Shows a chart whose time stands still between two calls. `at` draws the frame
+ * at a number of milliseconds after the last change.
  */
 export function pause(
   chart: Chart.Chart,
@@ -114,7 +114,9 @@ export function pause(
   }
 }
 
-/** Returns the picture of a chart that never moved, at the width of an element. */
+/**
+ * Returns the picture of a chart that never moved, at the width of an element.
+ */
 export function draw(host: HTMLElement, chart: Chart.Chart): string {
   const element = document.createElement('div')
   element.style.cssText = `position:absolute;visibility:hidden;width:${host.clientWidth}px`
@@ -126,7 +128,10 @@ export function draw(host: HTMLElement, chart: Chart.Chart): string {
   return picture
 }
 
-/** Returns the marks outside of the card, and the attributes that are no numbers. */
+/**
+ * Returns the marks outside of the card, and the attributes that are no
+ * numbers.
+ */
 export function faults(host: Element): readonly string[] {
   const svg = pictureIn(host)
   const [width, height] = ['width', 'height'].map((name) =>
@@ -139,7 +144,8 @@ export function faults(host: Element): readonly string[] {
       const text = (element.cloneNode() as Element).outerHTML
       if (/NaN|Infinity|undefined|\de-/.test(text)) return [text]
       if (!/^(circle|path|rect)$/.test(element.tagName)) return []
-      // A mark past the end of its axis has an area that cuts it, and a mark can fade on its way.
+      // A mark past the end of its axis has an area that cuts it, and a mark
+      // can fade on its way.
       if (
         element.closest('[clip-path],clipPath') ||
         element.style.opacity !== ''
@@ -175,7 +181,9 @@ export function toOptions({
   }
 }
 
-/** Makes a chart of an example of Recharts. A function of a mark wraps it here. */
+/**
+ * Makes a chart of an example of Recharts. A function of a mark wraps it here.
+ */
 export function fromExample({ marks, ...file }: File): Chart.Chart {
   type Own = Record<string, unknown> & { motion?: never; shape?: unknown }
   const all = marks.map((mark) => {
@@ -197,7 +205,10 @@ export function fromExample({ marks, ...file }: File): Chart.Chart {
   return { ...all[0]!.chart, marks: all.map(({ mark }) => mark) }
 }
 
-/** Returns the marks of a picture. A style holds the opacity of a shape on its way. */
+/**
+ * Returns the marks of a picture. A style holds the opacity of a shape on its
+ * way.
+ */
 export function found(svg: Element): ReturnType<typeof Moves.found> {
   const copy = svg.cloneNode(true) as Element
   for (const element of copy.querySelectorAll<SVGElement>('[style]')) {

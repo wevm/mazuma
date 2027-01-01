@@ -122,14 +122,19 @@ export function read(own: Reader.Reader): Theme.Theme {
   })
 }
 
-/** Returns the name of a key in code. The seconds of a motion have no unit there. */
+/**
+ * Returns the name of a key in code. The seconds of a motion have no unit
+ * there.
+ */
 function camel(key: string) {
   return key
     .replace(/_s$/, '')
     .replace(/_(.)/g, (_, letter: string) => letter.toUpperCase())
 }
 
-/** Reads one radius for every corner, or one for the bars and one for the card. */
+/**
+ * Reads one radius for every corner, or one for the bars and one for the card.
+ */
 function setRadius(
   own: Reader.Reader,
   sizes: Record<string, Record<string, unknown>>,
@@ -144,7 +149,9 @@ function setRadius(
   }
 }
 
-/** Reads `#RRGGBB`, or one color for light surroundings and one for dark ones. */
+/**
+ * Reads `#RRGGBB`, or one color for light surroundings and one for dark ones.
+ */
 function colorOf(
   value: unknown,
   path: string,
@@ -192,7 +199,10 @@ function colorsOf(own: Reader.Reader): Readonly<Record<string, Theme.Paint>> {
   return Object.fromEntries(paints)
 }
 
-/** Reads the colors of the series. The ones of a chart win over the ones of its theme. */
+/**
+ * Reads the colors of the series. The ones of a chart win over the ones of its
+ * theme.
+ */
 function paletteOf(own: Reader.Reader, colors: unknown) {
   const preset = readPalette(own.value['series'], own.place('series'), false)
   return readPalette(colors, 'colors', true) ?? preset

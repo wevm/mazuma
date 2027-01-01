@@ -13,7 +13,10 @@ import type { Channel, Found, Registration } from './registry.js'
 
 type Options = Axis.Axis & Axis.Extra & Axes.create.Range
 
-/** The keys that every frame reads, and the ones that need the frame of `Axes.create`. */
+/**
+ * The keys that every frame reads, and the ones that need the frame of
+ * `Axes.create`.
+ */
 const plain = 'domain exponent format grid hidden ticks type'
 const rich =
   'every inside labels min_gap padding reverse rotate side size tick_step title zero'
@@ -21,7 +24,10 @@ const rich =
 /** The axes of a file by their names. */
 export type Opened = ReadonlyMap<string, Reader.Reader>
 
-/** Opens every axis of a file. A name that starts with `x` is level, and `y` is upright. */
+/**
+ * Opens every axis of a file. A name that starts with `x` is level, and `y` is
+ * upright.
+ */
 export function open(own: Reader.Reader): Opened {
   const { axes = {} } = own.value
   if (typeof axes !== 'object' || axes === null || Array.isArray(axes))
@@ -72,7 +78,9 @@ export function typeOf(
   return typeof scale === 'function' ? scale(axis) : scale
 }
 
-/** Picks the scale of an axis from what lies on it. Empty cells do not count. */
+/**
+ * Picks the scale of an axis from what lies on it. Empty cells do not count.
+ */
 export function detect(marks: readonly Found[], name: string): Scale.Scale {
   const isDate = (cell: unknown) =>
     typeof cell === 'string' && Dates.parse(cell) !== undefined
@@ -94,7 +102,8 @@ export function detect(marks: readonly Found[], name: string): Scale.Scale {
   )
   if (kinds.includes(Scale.band)) return Scale.band
   if (kinds.includes(Scale.time)) return Scale.time
-  // A bar on numbers names each of them, as in one bar for each year. A cell does the same.
+  // A bar on numbers names each of them, as in one bar for each year. A cell
+  // does the same.
   const isNamed = marks.some(
     ({ axis, isUpright, kind, own: { value }, x, y }) => {
       const [first] = axis.x === name ? x : axis.y === name ? y : []
@@ -195,10 +204,16 @@ export function read(
   return Object.fromEntries(known) as Options
 }
 
-/** The largest distance of a bar from the chart. SVG readers use single precision. */
+/**
+ * The largest distance of a bar from the chart. SVG readers use single
+ * precision.
+ */
 const far = 5e5
 
-/** Keeps the bars beside a fixed domain at a distance that a reader of SVG can hold. */
+/**
+ * Keeps the bars beside a fixed domain at a distance that a reader of SVG can
+ * hold.
+ */
 export function keepNear(mark: Mark.Mark): Mark.Mark {
   return (scene) => {
     const draw = mark(scene)
@@ -209,7 +224,10 @@ export function keepNear(mark: Mark.Mark): Mark.Mark {
   }
 }
 
-/** Returns whether an axis has an option that only the frame of `Axes.create` knows. */
+/**
+ * Returns whether an axis has an option that only the frame of `Axes.create`
+ * knows.
+ */
 export function isRich(options: Options): boolean {
   return (
     ['ends', 'labels', 'padding', 'reverse', 'side', 'size', 'title'] as const

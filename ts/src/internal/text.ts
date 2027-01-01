@@ -4,8 +4,8 @@ import type * as Theme from '../Theme.js'
 import { px } from './numbers.js'
 
 /**
- * Widths of San Francisco from the space to the tilde. A browser on macOS measured them at 11
- * pixels. The digits of a number have equal widths.
+ * Widths of San Francisco from the space to the tilde. A browser on macOS
+ * measured them at 11 pixels. The digits of a number have equal widths.
  */
 export const regular = /*#__PURE__*/ read(
   '7z8tdfhohopvjx8fasasdaho8fda8f8nhohohohohohohohohoho8f8fhohohoefpoiwifk2kcgqg2kwks7lf4ihfy' +
@@ -42,7 +42,10 @@ export function fit(line: string, type: Theme.Type, limit: number): string {
   return start && `${start.trim()}…`
 }
 
-/** Returns a text with its tail. A long text loses its end, and the tail stays whole. */
+/**
+ * Returns a text with its tail. A long text loses its end, and the tail stays
+ * whole.
+ */
 export function shorten(
   line: string,
   tail: string,
@@ -52,7 +55,10 @@ export function shorten(
   return fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
 }
 
-/** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
+/**
+ * Returns the lines of a text that continues below when it is too wide. A word
+ * stays whole.
+ */
 export function wrap(
   text: string,
   type: Theme.Type,
@@ -93,13 +99,19 @@ export function write(
   ])
 }
 
-/** Reads a table with two digits in base 36 for each letter from the space to the tilde. */
+/**
+ * Reads a table with two digits in base 36 for each letter from the space to
+ * the tilde.
+ */
 function read(table: string): Theme.Letters {
   return (code) =>
     parseInt(table.slice(code * 2 - 64, code * 2 - 62), 36) || 680
 }
 
-/** Returns the width of one letter. Letters outside the table are squares, or as wide as an A. */
+/**
+ * Returns the width of one letter. Letters outside the table are squares, or as
+ * wide as an A.
+ */
 function advance(letter: string, letters: Theme.Letters): number {
   const code = letter.codePointAt(0)!
   if (code < 32) return 0

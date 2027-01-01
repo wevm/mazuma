@@ -1,4 +1,5 @@
-// Turns a recorded Recharts chart into a Sanguine chart with the same data, plot, and axis ranges.
+// Turns a recorded Recharts chart into a Sanguine chart with the same data,
+// plot, and axis ranges.
 
 type Row = Readonly<Record<string, unknown>>
 type Point = { readonly x: number; readonly y: number }
@@ -42,7 +43,10 @@ export type Mark = {
   readonly props?: Readonly<Record<string, unknown>>
   readonly rects?: readonly (Placed & Rect)[]
   readonly rowOffset?: number
-  /** The lines of an error bar: the two short ones at its ends, and the long one. */
+  /**
+   * The lines of an error bar: the two short ones at its ends, and the long
+   * one.
+   */
   readonly segments?: readonly Readonly<
     Record<'x1' | 'x2' | 'y1' | 'y2', number>
   >[]
@@ -68,7 +72,9 @@ export type Chart = {
   readonly width: number
 }
 
-/** The kinds that a chart of this milestone can draw from the recorded values. */
+/**
+ * The kinds that a chart of this milestone can draw from the recorded values.
+ */
 export const kinds = [
   'area',
   'bar',
@@ -98,7 +104,10 @@ function nameOf(chart: Chart, axis: Axis): string {
   return index === 0 ? axis.axis : `${axis.axis}${index + 1}`
 }
 
-/** Returns the position of a row on an axis. Recharts counts the rows when a name repeats. */
+/**
+ * Returns the position of a row on an axis. Recharts counts the rows when a
+ * name repeats.
+ */
 function place(axis: Axis, rows: readonly Row[], index: number): unknown {
   const value = axis.dataKey === null ? index : rows[index]?.[axis.dataKey]
   if (axis.type === 'number') return value
@@ -120,7 +129,8 @@ function convertAxis(chart: Chart, axis: Axis): Row {
   const [from, to] = [Math.min(...axis.range), Math.max(...axis.range)]
   const [low, high] = [from - start, start + length - to]
   const isFlipped = axis.range[0] > axis.range[1]
-  // An upright axis of numbers grows upward, and an upright axis of names goes down.
+  // An upright axis of numbers grows upward, and an upright axis of names goes
+  // down.
   const isUsual =
     axis.axis === 'x' || axis.type === 'category' ? !isFlipped : isFlipped
   return {
@@ -144,7 +154,8 @@ function convertSeries(chart: Chart, mark: Mark, curve: unknown): Row {
     const found = items?.find((item) => item?.row === row)
     return { row, value: found?.value }
   })
-  // Recharts draws nothing for a field of names, and the line then has an axis alone.
+  // Recharts draws nothing for a field of names, and the line then has an axis
+  // alone.
   const isEmpty =
     !!mark.points?.length && mark.points.every((point) => point === null)
   const values = placed.map((item) =>
@@ -197,7 +208,10 @@ function convertSeries(chart: Chart, mark: Mark, curve: unknown): Row {
   }
 }
 
-/** Counts the bars that lie beside each other. The parts of a stack share one place. */
+/**
+ * Counts the bars that lie beside each other. The parts of a stack share one
+ * place.
+ */
 function countSlots(chart: Chart, mark: Mark): number {
   const bars = chart.marks.filter(
     (other) => other.kind === 'bar' && other.xAxisId === mark.xAxisId,
@@ -218,7 +232,8 @@ function convertBar(chart: Chart, mark: Mark, axis: Axis): Row {
       : gap / (axis.bandwidth ?? 1)
   const inner = (axis.bandwidth ?? 0) * (1 - 2 * share)
   const width = (inner - chart.barGap * (slots - 1)) / slots
-  // Recharts rounds the width of a bar to a whole pixel, and it keeps the start of the group.
+  // Recharts rounds the width of a bar to a whole pixel, and it keeps the start
+  // of the group.
   const size = Math.min(
     Math.round(width),
     mark.maxBarSize ?? Number.POSITIVE_INFINITY,
@@ -256,8 +271,8 @@ function convertScatter(chart: Chart, mark: Mark): Row {
 }
 
 /**
- * Turns an error bar into a rule between two values. Recharts keeps the distances from the value of
- * the bar or of the dot that has the error bar.
+ * Turns an error bar into a rule between two values. Recharts keeps the
+ * distances from the value of the bar or of the dot that has the error bar.
  */
 function convertError(chart: Chart, mark: Mark): Row {
   const owner = chart.marks.find(
@@ -300,7 +315,10 @@ function convertError(chart: Chart, mark: Mark): Row {
   }
 }
 
-/** Returns an option of a reference mark. Text needs an object. A plain string is a field. */
+/**
+ * Returns an option of a reference mark. Text needs an object. A plain string
+ * is a field.
+ */
 function fixed(value: unknown): unknown {
   return typeof value === 'string' ? { value } : value
 }
@@ -344,7 +362,10 @@ function convertReference(chart: Chart, mark: Mark): Row {
   }
 }
 
-/** Converts the marks that `kinds` lists. `curves` holds the curve of each line and area. */
+/**
+ * Converts the marks that `kinds` lists. `curves` holds the curve of each line
+ * and area.
+ */
 export function convert(recorded: Chart): Row {
   const used = recorded.marks.flatMap((mark) => [
     axisOf(recorded, mark, 'x'),

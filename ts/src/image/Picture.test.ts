@@ -58,7 +58,8 @@ test.for(Charts.pick(names))(
         .map((own) => Picture.toBytes(own, { appearance }))
         .map((bytes) => Png.read(Buffer.from(bytes))) as [Png.Image, Png.Image]
       expect([own.width, own.height]).toEqual([other.width, other.height])
-      // The shapes have two decimals, so the edge of a curve can have another shade.
+      // The shapes have two decimals, so the edge of a curve can have another
+      // shade.
       expect(Images.compare(own, other)).toBeLessThan(0.0001)
     }
   },

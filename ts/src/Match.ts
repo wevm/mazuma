@@ -10,20 +10,32 @@ export type Position = {
   readonly row: number
   /** The name of the position, such as a month. */
   readonly title: string
-  /** The position on the base axis. A name can be a date or a number, and it has its value. */
+  /**
+   * The position on the base axis. A name can be a date or a number, and it has
+   * its value.
+   */
   readonly value: number
 }
 
-/** One end of a range: its value, its share of the axis, and its name on an axis with names. */
+/**
+ * One end of a range: its value, its share of the axis, and its name on an axis
+ * with names.
+ */
 export type Edge = {
   readonly name?: string | undefined
   readonly share: number
   readonly value: number
 }
 
-/** Decides which position and which range of a chart belong to the ones of another chart. */
+/**
+ * Decides which position and which range of a chart belong to the ones of
+ * another chart.
+ */
 export type Match = {
-  /** Returns the value of an end, or `undefined` for an end that the axis does not know. */
+  /**
+   * Returns the value of an end, or `undefined` for an end that the axis does
+   * not know.
+   */
   readonly edge: (
     edge: Edge,
     axis: Pick<Scene.Zoomed, 'full' | 'track'>,
@@ -63,8 +75,8 @@ export const byPosition: Match = {
 }
 
 /**
- * Takes the nearest position. `most` is the largest distance, in units of the axis. A date counts
- * in milliseconds.
+ * Takes the nearest position. `most` is the largest distance, in units of the
+ * axis. A date counts in milliseconds.
  */
 export function nearest(most = Infinity): Match {
   return {

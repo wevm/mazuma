@@ -12,7 +12,10 @@ import * as Themes from '../../themes.js'
 const { count, encode, pad, small } = Messages
 
 type Case = Call & {
-  /** The kind of the reply. An image has the bytes of the command line when `svg` holds them. */
+  /**
+   * The kind of the reply. An image has the bytes of the command line when
+   * `svg` holds them.
+   */
   readonly expect: {
     readonly allow?: string
     readonly cache?: 'forever' | 'never'
@@ -23,8 +26,8 @@ type Case = Call & {
     readonly svg?: string
   }
   /**
-   * The HTTP layer of a host refuses the request before the chart server reads all of it. The
-   * status is then the same, and the text is not.
+   * The HTTP layer of a host refuses the request before the chart server reads
+   * all of it. The status is then the same, and the text is not.
    */
   readonly isRefusedEarly?: true
   readonly title: string

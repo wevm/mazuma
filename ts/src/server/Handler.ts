@@ -1,4 +1,7 @@
-/** @module Answers web requests with charts. It keeps nothing between two requests. */
+/**
+ * @module Answers web requests with charts. It keeps nothing between two
+ * requests.
+ */
 import type * as Chart from '../Chart.js'
 import * as ChartFile from '../ChartFile.js'
 import * as Broken from '../internal/json/broken.js'
@@ -19,15 +22,15 @@ export type Named =
   | {
       readonly draw: Draw
       /**
-       * Seconds that every cache can keep the image, and share it between readers. Without it, no
-       * cache keeps the image.
+       * Seconds that every cache can keep the image, and share it between
+       * readers. Without it, no cache keeps the image.
        */
       readonly maxAge?: number | undefined
     }
 
 /**
- * Draws a chart, or the text of a chart file, as the bytes of a PNG or a WebP. The function `image`
- * of `@wevm/sanguine/image` is one.
+ * Draws a chart, or the text of a chart file, as the bytes of a PNG or a WebP.
+ * The function `image` of `@wevm/sanguine/image` is one.
  */
 export type Image = (
   chart: Chart.Chart | string,
@@ -39,14 +42,17 @@ export type Handler = {
   readonly fetch: (request: Request) => Promise<Response>
 }
 const caches = {
-  /** A chart in an address never changes. One year is the most that HTTP has. */
+  /**
+   * A chart in an address never changes. One year is the most that HTTP has.
+   */
   forever: 'public, max-age=31536000, immutable',
   never: 'no-store',
 }
 
 /**
- * Makes a handler for charts. It opens no address from a request. A mistake in a request becomes a
- * reply, and a mistake in a chart of the application rejects.
+ * Makes a handler for charts. It opens no address from a request. A mistake in
+ * a request becomes a reply, and a mistake in a chart of the application
+ * rejects.
  */
 export function create(options: create.Options = {}): Handler {
   const { image } = options
@@ -104,16 +110,22 @@ export function create(options: create.Options = {}): Handler {
 
 export declare namespace create {
   type Options = {
-    /** The charts of the application. `/revenue.svg` draws the chart `revenue`. */
+    /**
+     * The charts of the application. `/revenue.svg` draws the chart `revenue`.
+     */
     readonly charts?: Readonly<Record<string, Named>> | undefined
-    /** Draws the addresses with `.png` and `.webp`. Without it, they are unknown. */
+    /**
+     * Draws the addresses with `.png` and `.webp`. Without it, they are
+     * unknown.
+     */
     readonly image?: Image | undefined
   }
 }
 
 /**
- * Returns the address of an image that holds a whole chart file. It rejects with a `FileError` for
- * a chart that the server refuses, or that does not fit in an address.
+ * Returns the address of an image that holds a whole chart file. It rejects
+ * with a `FileError` for a chart that the server refuses, or that does not fit
+ * in an address.
  */
 export async function address(
   file: object,
@@ -150,18 +162,31 @@ export async function address(
 
 export declare namespace address {
   type Options = {
-    /** The colors of a PNG or a WebP. An SVG follows the setting of its reader. @default 'light' */
+    /**
+     * The colors of a PNG or a WebP. An SVG follows the setting of its reader.
+     * @default 'light'
+     */
     readonly appearance?: 'dark' | 'light' | undefined
-    /** The address of the handler, such as `https://example.com/charts`. @default '' */
+    /**
+     * The address of the handler, such as `https://example.com/charts`.
+     * @default ''
+     */
     readonly base?: string | URL | undefined
-    /** The kind of the image. Mail, chats, and social networks show PNG. @default 'svg' */
+    /**
+     * The kind of the image. Mail, chats, and social networks show PNG.
+     * @default 'svg'
+     */
     readonly format?: Route.Format | 'svg' | undefined
     /**
-     * Whether a PNG or a WebP has the 1,200 by 630 pixels that chats and social networks show
-     * beside a link. A chart with its own `width` or `height` keeps it. @default false
+     * Whether a PNG or a WebP has the 1,200 by 630 pixels that chats and social
+     * networks show beside a link. A chart with its own `width` or `height`
+     * keeps it. @default false
      */
     readonly isPreview?: boolean | undefined
-    /** Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4. @default 2 */
+    /**
+     * Pixels of a PNG or a WebP for each pixel of the chart, from 0.5 to 4.
+     * @default 2
+     */
     readonly scale?: number | undefined
   }
 }
@@ -306,7 +331,10 @@ function drawChart(
   return image!(file ? JSON.stringify({ ...file, ...size }) : own, options)
 }
 
-/** Places a chart. A picture without space for the marks shows nothing, so it is a mistake. */
+/**
+ * Places a chart. A picture without space for the marks shows nothing, so it is
+ * a mistake.
+ */
 function arrange(chart: Chart.Chart) {
   const scene = place(chart, chart.width ?? 640)
   const [, , width, height] = scene.plot
@@ -326,8 +354,9 @@ function toResponse(
     headers: {
       ...headers,
       'content-length': `${body.length}`,
-      // No browser runs a script, loads a file, or sends a form for a reply. The style of a chart
-      // holds its dark colors, so inline styles stay possible.
+      // No browser runs a script, loads a file, or sends a form for a reply.
+      // The style of a chart holds its dark colors, so inline styles stay
+      // possible.
       'content-security-policy':
         "default-src 'none'; style-src 'unsafe-inline'; sandbox",
       'x-content-type-options': 'nosniff',
@@ -343,7 +372,10 @@ function toImage(body: Uint8Array<ArrayBuffer>, want: Want, cache: string) {
   })
 }
 
-/** Turns a refusal into a reply. No cache keeps it, because a new version can take the request. */
+/**
+ * Turns a refusal into a reply. No cache keeps it, because a new version can
+ * take the request.
+ */
 function toProblem(refusal: Refusal): Response {
   const { allow, message, path, status } = refusal
   const body = new TextEncoder().encode(JSON.stringify({ message, path }))

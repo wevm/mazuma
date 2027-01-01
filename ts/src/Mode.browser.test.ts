@@ -51,7 +51,8 @@ test.for([...Charts.names, ...Charts.spots])(
     expect(count).toBeGreaterThan(1)
     const seen = new Set<number>()
     const queue = [0]
-    // Each part is one step from another, so a walk from the first one meets all of them.
+    // Each part is one step from another, so a walk from the first one meets
+    // all of them.
     for (let at = queue.shift(); at !== undefined; at = queue.shift())
       for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
         seen.add(at)
@@ -62,7 +63,8 @@ test.for([...Charts.names, ...Charts.spots])(
         const next = active()!.index
         if (!seen.has(next) && !queue.includes(next)) queue.push(next)
       }
-    // The arrows of a grid of dots do not lead into each corner, and the keys for pages do.
+    // The arrows of a grid of dots do not lead into each corner, and the keys
+    // for pages do.
     if (name !== 'scatter') expect(seen.size).toBe(count)
   },
 )
@@ -80,7 +82,8 @@ test.for(Recordings.pointed)(
       await point(hover.x / recorded.width, hover.y / recorded.height)
       await expect.poll(() => values()[0]).toBe(expected.values[0])
       expect(values().slice(0, expected.values.length)).toEqual(expected.values)
-      // Recharts counts the rows of these examples, because their marks have no names.
+      // Recharts counts the rows of these examples, because their marks have no
+      // names.
       const title = expected.title.replace(' - ', ' → ')
       if (!/^\d$/.test(title)) expect(active()!.title).toBe(title)
     }
@@ -92,7 +95,8 @@ test.for(Recordings.pressed)(
   async (name, own) => {
     const { chart: file, recorded } = Recordings.read(name)
     const chart = open(file)
-    // The funnel of Recharts stays at its first stage, and a chart without keys has no focus here.
+    // The funnel of Recharts stays at its first stage, and a chart without keys
+    // has no focus here.
     if (name.startsWith('Funnel')) return own.skip()
     const { active } = show(chart)
     for (const { key, tooltip } of recorded.keys) {

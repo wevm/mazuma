@@ -2,8 +2,9 @@
 import type * as Scene from '../Scene.js'
 
 /**
- * Adds a paint server, such as `linearGradient`, and returns the value of a `fill` or a `stroke`
- * that uses it. Equal servers share one element, also between the charts of a page.
+ * Adds a paint server, such as `linearGradient`, and returns the value of a
+ * `fill` or a `stroke` that uses it. Equal servers share one element, also
+ * between the charts of a page.
  */
 export function addServer(scene: Scene.Scene, shape: Scene.Shape): string {
   const [name, attributes, content] = shape
@@ -28,8 +29,8 @@ function hash(text: string): string {
 }
 
 /**
- * Writes the servers of a picture. The text of a picture names each one by its own text, because
- * its colors can differ between two appearances.
+ * Writes the servers of a picture. The text of a picture names each one by its
+ * own text, because its colors can differ between two appearances.
  */
 function write(
   scene: Scene.Scene,

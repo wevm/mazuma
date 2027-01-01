@@ -11,7 +11,10 @@ const gap = 8
 /** The largest number of points that stand for a mark, in each direction. */
 const most = 48
 
-/** Returns the next stop in one direction. A near one aside is better than a far one ahead. */
+/**
+ * Returns the next stop in one direction. A near one aside is better than a far
+ * one ahead.
+ */
 export function neighbor(
   stops: readonly Scene.Stop[],
   at: number,
@@ -29,9 +32,10 @@ export function neighbor(
 }
 
 /**
- * Finds a place in the card for the panel: a side of the active marks, or else the nearest place
- * that covers none of them. Without such a place, it covers as little as possible. `isRight` tells
- * which side has more space, and `first` is the place beside the rim of a circle.
+ * Finds a place in the card for the panel: a side of the active marks, or else
+ * the nearest place that covers none of them. Without such a place, it covers
+ * as little as possible. `isRight` tells which side has more space, and `first`
+ * is the place beside the rim of a circle.
  */
 export function roomOf(
   board: Mode.Board,
@@ -64,7 +68,8 @@ export function roomOf(
     : [outer, inner, above, below]
   const right = Math.max(0, root.clientWidth - wide)
   const low = Math.max(0, root.clientHeight - high)
-  // A place that leaves the card moves back into it, and can then lie on the marks.
+  // A place that leaves the card moves back into it, and can then lie on the
+  // marks.
   const near = sides.map(([left, top]): Place => [
     Numbers.clamp(left, 0, right),
     Numbers.clamp(top, 0, low),

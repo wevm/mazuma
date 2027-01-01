@@ -7,7 +7,10 @@ import { fillOf, lookOf } from './paints.js'
 import * as Reader from './reader.js'
 import type { Context, Found } from './registry.js'
 
-/** Reads the places, the color, and the paint of a mark. A field with numbers is a color scale. */
+/**
+ * Reads the places, the color, and the paint of a mark. A field with numbers is
+ * a color scale.
+ */
 export function optionsOf(found: Found, context: Context) {
   const { axis, data, isUpright, own } = found
   const { theme } = context
@@ -41,7 +44,10 @@ export function optionsOf(found: Found, context: Context) {
   }
 }
 
-/** Returns whether a column holds numbers and nothing else. Empty cells do not count. */
+/**
+ * Returns whether a column holds numbers and nothing else. Empty cells do not
+ * count.
+ */
 function isNumeric(rows: readonly Chart.Row[], field: string): boolean {
   const cells = rows.map((row) => row[field]).filter((cell) => cell != null)
   return cells.length > 0 && cells.every((cell) => typeof cell === 'number')

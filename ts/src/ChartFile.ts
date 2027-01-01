@@ -1,4 +1,7 @@
-/** @module Reads a chart file. It knows every part, so an app that imports it has them all. */
+/**
+ * @module Reads a chart file. It knows every part, so an app that imports it
+ * has them all.
+ */
 import type * as Chart from './Chart.js'
 import * as Mark from './Mark.js'
 import * as Scale from './Scale.js'
@@ -30,7 +33,10 @@ import { zoom } from './internal/json/zoom.js'
 
 export { FileError } from './internal/json/reader.js'
 
-/** Everything that a file can name. A new part adds one line here, and one file in `internal/json/`. */
+/**
+ * Everything that a file can name. A new part adds one line here, and one file
+ * in `internal/json/`.
+ */
 const parts: readonly Registry.Registration[] = [
   area,
   bar,
@@ -58,9 +64,10 @@ const least = 40
 const most = 4096
 
 /**
- * Reads a chart file, and picks the parts that it needs. The columns of the data decide between
- * names, numbers, and dates, unless the file states the type of an axis. `options` holds the
- * functions of an application, because a file cannot hold them.
+ * Reads a chart file, and picks the parts that it needs. The columns of the
+ * data decide between names, numbers, and dates, unless the file states the
+ * type of an axis. `options` holds the functions of an application, because a
+ * file cannot hold them.
  */
 export function parse(
   file: object | string,
@@ -140,7 +147,8 @@ export function parse(
     marks: [...inOrder(found, read), ...(isMixed ? [Ways.settle] : [])],
   }
   const margin = Axes.marginOf(own)
-  // The usual frame has a line at each zero, and the zero of a time is a day in 1970.
+  // The usual frame has a line at each zero, and the zero of a time is a day in
+  // 1970.
   const hasTimes = found.some(
     ({ axis, isUpright, kind }) =>
       kind.isSeries && !!scaleOf.get(isUpright ? axis.y : axis.x)!.unit,
@@ -174,8 +182,8 @@ function open(json: unknown, more = ''): Reader.Reader {
 }
 
 /**
- * Reads marks with constants last, because a constant may name a category of the data. The marks
- * then lie above each other by their layers.
+ * Reads marks with constants last, because a constant may name a category of
+ * the data. The marks then lie above each other by their layers.
  */
 function inOrder(
   found: readonly Registry.Found[],
@@ -207,7 +215,8 @@ function inOrder(
   return [
     (scene) => {
       const draw = all(scene)
-      // The first mark of the file names the chart, and not the first one that the chart reads.
+      // The first mark of the file names the chart, and not the first one that
+      // the chart reads.
       scene.kind = Marks.kindOf(found)
       return draw
     },

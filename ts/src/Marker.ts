@@ -1,4 +1,7 @@
-/** @module The shapes of dots. Each one has the area of a circle with the same diameter. */
+/**
+ * @module The shapes of dots. Each one has the area of a circle with the same
+ * diameter.
+ */
 import type * as Scene from './Scene.js'
 import { outline } from './internal/outline.js'
 import type { Point } from './internal/path.js'

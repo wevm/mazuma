@@ -1,4 +1,7 @@
-/** @module The colors, the fonts, and the sizes of a chart. The colors follow Apple's Human Interface Guidelines. */
+/**
+ * @module The colors, the fonts, and the sizes of a chart. The colors follow
+ * Apple's Human Interface Guidelines.
+ */
 import type * as Axes from './Axes.js'
 import type * as Chart from './Chart.js'
 import * as Look from './Look.js'
@@ -9,8 +12,8 @@ import { solve } from './internal/paint.js'
 import * as Text from './internal/text.js'
 
 /**
- * A color on light and on dark pages, as `#rrggbb`. A pale color has two more digits for a page,
- * and the same opacities as numbers for a picture.
+ * A color on light and on dark pages, as `#rrggbb`. A pale color has two more
+ * digits for a page, and the same opacities as numbers for a picture.
  */
 export type Paint = readonly [
   light: string,
@@ -22,7 +25,10 @@ export type Paint = readonly [
 /** Returns the width of a letter in thousandths of the size of its text. */
 export type Letters = (code: number) => number
 
-/** A kind of text: its size, the height of its line, and what differs from regular text. */
+/**
+ * A kind of text: its size, the height of its line, and what differs from
+ * regular text.
+ */
 export type Type = readonly [
   size: number,
   line: number,
@@ -55,7 +61,10 @@ export type Sizes = {
     readonly size?: number
   }
   readonly grid?: { readonly dash?: Look.Dash; readonly width?: number }
-  /** What a tooltip does to the marks: two shares from 0 to 1, and the width of its line. */
+  /**
+   * What a tooltip does to the marks: two shares from 0 to 1, and the width of
+   * its line.
+   */
   readonly hover?: {
     readonly dim?: number
     readonly line?: number
@@ -104,8 +113,8 @@ export type Sizes = {
 }
 
 /**
- * What every part of a chart reads. The sizes have their home in the part that uses them, and the
- * function `Theme.create` replaces them.
+ * What every part of a chart reads. The sizes have their home in the part that
+ * uses them, and the function `Theme.create` replaces them.
  */
 export type Theme = {
   readonly background: Paint
@@ -124,7 +133,10 @@ export type Theme = {
   ) => Chart.Heading
   /** The strongest text. */
   readonly label: Paint
-  /** The fonts of the numbers in a tooltip. Without them, it has the ones of its text. */
+  /**
+   * The fonts of the numbers in a tooltip. Without them, it has the ones of its
+   * text.
+   */
   readonly numbers?: string | undefined
   /** Paints the marks without a paint of their own. */
   readonly look?: Look.Look
@@ -136,7 +148,8 @@ export type Theme = {
 }
 
 /**
- * The palette omits indigo and purple. A reader with color blindness cannot tell them from blue.
+ * The palette omits indigo and purple. A reader with color blindness cannot
+ * tell them from blue.
  */
 export const preset: Theme = {
   background: ['#ffffff', '#1c1c1e'],
@@ -235,12 +248,20 @@ export function create(options: create.Options): Theme {
 }
 
 export declare namespace create {
-  /** A color as `[light, dark]`, with optional opacities from 0 to 1 after them. */
+  /**
+   * A color as `[light, dark]`, with optional opacities from 0 to 1 after them.
+   */
   type Color = Paint | string
   type Font = {
-    /** The first font that a reader has wins. `system` is the font of the platform. */
+    /**
+     * The first font that a reader has wins. `system` is the font of the
+     * platform.
+     */
     readonly families: readonly string[]
-    /** The width of each letter as a share of its size, for a font with letters of one width. */
+    /**
+     * The width of each letter as a share of its size, for a font with letters
+     * of one width.
+     */
     readonly letter?: number | undefined
     /** How the widths of the letters differ from the system font. @default 1 */
     readonly stretch?: number | undefined
@@ -287,7 +308,8 @@ function familiesOf(font: create.Font = { families: ['system'] }): string {
   const { families } = font
   const names = families.map((family) => {
     if (family === 'system') return preset.font
-    // CSS accepts a name without quotes when it is one word that starts with a letter.
+    // CSS accepts a name without quotes when it is one word that starts with a
+    // letter.
     return /^[A-Za-z][^ ]*$|^-apple-system$/.test(family)
       ? family
       : `'${family}'`

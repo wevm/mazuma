@@ -32,7 +32,10 @@ const toSales = (...sales: readonly number[]): readonly Sale[] =>
     sales: value,
   }))
 
-/** Returns bars on an axis that keeps its ends, so 100 is the height of the plot. */
+/**
+ * Returns bars on an axis that keeps its ends, so 100 is the height of the
+ * plot.
+ */
 const toBars = (data: readonly Sale[]): Chart.Chart => ({
   axes: { y: { domain: [0, 100] } },
   data,
@@ -65,7 +68,8 @@ describe('the marks of a new chart', () => {
       frames.some(({ value: [own] }) => own! > 1 && own! < small - 1),
     ).toBe(true)
     for (const [i, { value }] of frames.entries()) {
-      // Both bars have the same share of their way, and none of them passes its goal.
+      // Both bars have the same share of their way, and none of them passes its
+      // goal.
       expect(value[1]!).toBeCloseTo(value[0]! * 2, 0)
       expect(value[0]!).toBeLessThanOrEqual(small + 0.01)
       expect(value[0]!).toBeGreaterThanOrEqual(
@@ -213,7 +217,8 @@ describe('new data', () => {
     at(1e4)
     const before = boxes(host)
     update(toBars([...rows].sort((a, b) => a.sales - b.sales)))
-    // The picture has its new order at once, so the second bar of it is the one of March.
+    // The picture has its new order at once, so the second bar of it is the one
+    // of March.
     const order = [0, 2, 1]
     const ways: number[] = []
     for (let time = 0; time < 500; time += 50) {
@@ -516,7 +521,8 @@ describe('the parts beside a motion', () => {
         .map((cell) => cell.getBBox().x)
     const before = lefts()
     update(make(['Mon', 'Tue', 'Wed']))
-    // The cells of Monday come from the left, and the others start where they were.
+    // The cells of Monday come from the left, and the others start where they
+    // were.
     const [first, , ...others] = lefts()
     expect(first).toBeLessThan(before[0]!)
     for (const [i, x] of others.entries()) expect(x).toBeCloseTo(before[i]!, 1)
@@ -544,7 +550,8 @@ describe('new data in the middle of a motion', () => {
     const speeds = values.slice(1).map((value, i) => value - values[i]!)
     // The bar still goes up, so it goes on for a moment before it turns.
     expect(speeds[turn]!).toBeGreaterThan(0)
-    // The spring pushes with the square of its rate at most. A jump would need a larger push.
+    // The spring pushes with the square of its rate at most. A jump would need
+    // a larger push.
     const push = low * 8 * ((2 * Math.PI * length) / 1000) ** 2
     for (const [i, speed] of speeds.entries())
       expect(Math.abs(speed - (speeds[i - 1] ?? 0))).toBeLessThan(push + 0.03)
@@ -570,7 +577,8 @@ describe('new data in the middle of a motion', () => {
     at(1e4 + 150)
     expect(find().y).toBeLessThan(y - 20)
     update(make(50, 50, 50, 50), 200)
-    // Each goal is a level line, so a step between the old end and the new row has a height.
+    // Each goal is a level line, so a step between the old end and the new row
+    // has a height.
     for (let time = 0; time < 1400; time += 50) {
       at(time)
       expect(find().height).toBeLessThan(0.05)
@@ -808,11 +816,12 @@ describe('random changes of the data', () => {
 describe('random charts', () => {
   const runs = Number(import.meta.env['VITE_RUNS'] ?? 10)
 
-  // The generators of the comparison with the core know every option of each part.
+  // The generators of the comparison with the core know every option of each
+  // part.
   const found = Number(import.meta.env['VITE_SEED'] ?? 1)
   const cases = Object.keys(parts).map((part) => [part, found, runs] as const)
-  // The first seed found a chart that turned to the side in the middle of a motion, and the second
-  // one found dates that lie many years apart.
+  // The first seed found a chart that turned to the side in the middle of a
+  // motion, and the second one found dates that lie many years apart.
   const kept = [
     ['stacks', 77, 271],
     ['areas', 78, 450],
@@ -871,7 +880,10 @@ function open(file: Json): Chart.Chart | undefined {
   }
 }
 
-/** Returns another chart, or the same one with its rows in another order, fewer rows, or values. */
+/**
+ * Returns another chart, or the same one with its rows in another order, fewer
+ * rows, or values.
+ */
 function change(
   random: Random.Random,
   file: Json,

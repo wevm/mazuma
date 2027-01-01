@@ -145,7 +145,10 @@ function nameRim(
   }
 }
 
-/** Writes the values of the rings along one spoke. `room` is the degrees between two bars there. */
+/**
+ * Writes the values of the rings along one spoke. `room` is the degrees between
+ * two bars there.
+ */
 function nameRadius(
   scene: Scene.Scene,
   wheel: Wheel.Wheel,
@@ -167,7 +170,10 @@ function nameRadius(
   }
 }
 
-/** Writes the name of each ring in front of its first end. A closed circle has no space there. */
+/**
+ * Writes the name of each ring in front of its first end. A closed circle has
+ * no space there.
+ */
 function nameRings(scene: Scene.Scene, wheel: Wheel.Wheel): void {
   const { center, end, radius, start } = wheel
   if (360 - Math.abs(end - start) < 40) return

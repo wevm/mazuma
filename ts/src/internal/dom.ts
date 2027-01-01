@@ -1,7 +1,10 @@
 /** @module Draws a scene as elements of a page. */
 import type * as Scene from '../Scene.js'
 
-/** Makes an element. An attribute of zero has its default value, so it stays out. */
+/**
+ * Makes an element. An attribute of zero has its default value, so it stays
+ * out.
+ */
 export function make(shape: Scene.Shape): SVGElement {
   const [name, attributes, content = ''] = shape
   const element = document.createElementNS('http://www.w3.org/2000/svg', name)
@@ -20,8 +23,9 @@ export function make(shape: Scene.Shape): SVGElement {
 }
 
 /**
- * Draws the same picture as `Chart.toSvg`. Its colors follow the property `color-scheme` of the page.
- * The children of the result are a title, and then the shapes in their order.
+ * Draws the same picture as `Chart.toSvg`. Its colors follow the property
+ * `color-scheme` of the page. The children of the result are a title, and then
+ * the shapes in their order.
  */
 export function draw(scene: Scene.Scene): SVGElement {
   const { height, shapes, theme, title, width } = scene

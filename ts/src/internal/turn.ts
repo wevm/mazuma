@@ -1,4 +1,7 @@
-/** @module Moves the slices, the loops, the trees, the funnels, and the flows of a chart. */
+/**
+ * @module Moves the slices, the loops, the trees, the funnels, and the flows of
+ * a chart.
+ */
 import type * as Morph from '../Morph.js'
 import type * as Scene from '../Scene.js'
 import type { Slice } from './circle.js'
@@ -10,14 +13,18 @@ import * as Numbers from './numbers.js'
 import * as Rings from './rings.js'
 import type { Way } from './ways.js'
 
-/** Reads the shapes of a round chart. The card and the words beside the plot stand still. */
+/**
+ * Reads the shapes of a round chart. The card and the words beside the plot
+ * stand still.
+ */
 export function open(
   scene: Scene.Scene,
   picture?: Element,
   key?: Key,
 ): readonly Form[] {
   const { disc, shapes, sources } = scene
-  // The values of polar axes know their shapes, and the shape of another mark knows its value.
+  // The values of polar axes know their shapes, and the shape of another mark
+  // knows its value.
   for (const entry of disc!.wheel
     ? sources.flatMap(([, , entries]) => entries)
     : [])
@@ -32,7 +39,8 @@ export function open(
     const isTick =
       tag === 'line' || tag === 'path' || `${style}`.includes('tabular')
     const element = picture?.children[i + 1] as SVGElement
-    // The card has the height of the picture, and the words beside the plot stand still.
+    // The card has the height of the picture, and the words beside the plot
+    // stand still.
     if (!i)
       return [read('round card', shape as Scene.Shape, 'other', [], element)]
     if (!entry && !isTick) return []
@@ -230,7 +238,10 @@ function toTurned(form: Form, slice: Slice): Form {
   }
 }
 
-/** Gives the link of a flow its width as a number, because the width is its amount. */
+/**
+ * Gives the link of a flow its width as a number, because the width is its
+ * amount.
+ */
 function toLink(form: Form, width: number): Form {
   const words = wordsOf(form)
   const to = [...form.to.slice(0, words.length - 1), width, 1]
@@ -246,7 +257,10 @@ function toLink(form: Form, width: number): Form {
   }
 }
 
-/** Returns the name of a value. The mark, the name of its part, or the field `key` tells it. */
+/**
+ * Returns the name of a value. The mark, the name of its part, or the field
+ * `key` tells it.
+ */
 function nameOf(entry: Scene.Entry, key: Key | undefined): string {
   const { field, id, index, mark, row } = entry
   if (id) return id.join(' ')
@@ -259,12 +273,16 @@ function nameOf(entry: Scene.Entry, key: Key | undefined): string {
   return `${mark} ${own ?? field}`
 }
 
-/** Returns the numbers of a loop as corners with names, one list for each part of its path. */
+/**
+ * Returns the numbers of a loop as corners with names, one list for each part
+ * of its path.
+ */
 function cornersOf(
   form: Form,
   numbers: readonly number[],
 ): readonly Loops.Corners[] {
-  // Two loops of one area show the same rows, and a loop on its way has more corners than rows.
+  // Two loops of one area show the same rows, and a loop on its way has more
+  // corners than rows.
   const names = form.names ?? form.entries.map(({ id }) => id![1])
   const count = wordsOf(form).length - 1
   const points = Array.from({ length: count / 2 }, (_, i) =>
@@ -288,7 +306,8 @@ function joinLoops(form: Form, old: Form): Joined | undefined {
   if (starts.length !== ends.length) return undefined
   const [olds, news] = [starts, ends].map(([own]) => own!.map(([name]) => name))
   const names = Loops.join(olds!, news!)
-  // The first loop of an area is its edge, and the points of the tooltip lie on it.
+  // The first loop of an area is its edge, and the points of the tooltip lie on
+  // it.
   const lay = (loops: readonly Loops.Corners[], shade: number) => {
     const places = loops.map((loop) => Loops.spread(names, loop))
     const boxes = form.entries.flatMap(({ id }) => [
@@ -311,7 +330,10 @@ function joinLoops(form: Form, old: Form): Joined | undefined {
   }
 }
 
-/** Returns where the shapes of a chart are before they enter, and after they leave. */
+/**
+ * Returns where the shapes of a chart are before they enter, and after they
+ * leave.
+ */
 function placesOf(
   scene: Scene.Scene,
   forms: readonly Form[],
@@ -325,7 +347,8 @@ function placesOf(
   const closeSlice = (form: Form, isLeaving: boolean, key: 'aim' | 'now') => {
     const numbers = [...form.now]
     const all = isLeaving ? olds.filter(sliceOf) : slices
-    // The bars of a rose grow from its middle, and the ones of rings along their angle.
+    // The bars of a rose grow from its middle, and the ones of rings along
+    // their angle.
     if (
       isPolar &&
       round!.aim !== 'radius' &&
@@ -374,7 +397,10 @@ function placesOf(
   }
 }
 
-/** Returns a number of a loop or of its point in the middle of the circle. A box has no size. */
+/**
+ * Returns a number of a loop or of its point in the middle of the circle. A box
+ * has no size.
+ */
 function placeIn(form: Form, i: number, center: readonly number[]): number {
   const { keys, tag, text } = form
   const count = text.split(/-?[\d.]+/).length - 1

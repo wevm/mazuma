@@ -65,8 +65,9 @@ export function placeOf(own: Reader.Reader): Label.place.Options | undefined {
 }
 
 /**
- * Reads the words of a template, or nothing for an empty one. The first label reports a mistake,
- * because only a label needs the columns of `rows`. `path` is the place of the template.
+ * Reads the words of a template, or nothing for an empty one. The first label
+ * reports a mistake, because only a label needs the columns of `rows`. `path`
+ * is the place of the template.
  */
 export function wordsOf(
   own: Reader.Reader,
@@ -78,7 +79,8 @@ export function wordsOf(
   if (!text) return undefined
   let write: ((words: Label.Words) => string) | undefined
   return (words) => {
-    // A wrong pattern of the mark is a mistake, also when no word of the template needs it.
+    // A wrong pattern of the mark is a mistake, also when no word of the
+    // template needs it.
     if (!write) words.format(0)
     return (write ??= fill(text, rows, path))(words)
   }
@@ -88,8 +90,8 @@ export function wordsOf(
 const known = ['category', 'name', 'percent', 'value']
 
 /**
- * Reads the pattern for the numbers of a mark. The first number reports a wrong one, because a
- * chart that writes no number of the mark does not need it.
+ * Reads the pattern for the numbers of a mark. The first number reports a wrong
+ * one, because a chart that writes no number of the mark does not need it.
  */
 export function formatOf(own: Reader.Reader): Format.Format | undefined {
   const pattern = Reader.text(own, 'format')
@@ -98,7 +100,10 @@ export function formatOf(own: Reader.Reader): Format.Format | undefined {
   return (...input) => (format ??= parse(own, pattern))(...input)
 }
 
-/** Reads `true`, a template, or an object. It returns nothing for a mark without a label. */
+/**
+ * Reads `true`, a template, or an object. It returns nothing for a mark without
+ * a label.
+ */
 export function optionsOf(
   own: Reader.Reader,
   rows: readonly Chart.Row[],

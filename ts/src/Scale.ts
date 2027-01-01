@@ -1,4 +1,7 @@
-/** @module How an axis reads its values, and how a number becomes a color or a size. */
+/**
+ * @module How an axis reads its values, and how a number becomes a color or a
+ * size.
+ */
 import type * as Axis from './Axis.js'
 import type * as Chart from './Chart.js'
 import type * as Scene from './Scene.js'
@@ -21,7 +24,10 @@ import { gapOf, isMeasure, positionsOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 import * as Values from './internal/values.js'
 
-/** The colors of the items of a mark, from the smallest number to the largest one. */
+/**
+ * The colors of the items of a mark, from the smallest number to the largest
+ * one.
+ */
 export type Shades = {
   readonly ends: readonly [least: number, most: number]
   /** The field with the numbers. It names the series. */
@@ -40,8 +46,8 @@ export type Shades = {
 export type Color = (rows: readonly Chart.Row[]) => Shades
 
 /**
- * Finds the diameter of each dot in pixels, such as `Scale.size('votes')`. It also names the number
- * behind the diameter for a tooltip.
+ * Finds the diameter of each dot in pixels, such as `Scale.size('votes')`. It
+ * also names the number behind the diameter for a tooltip.
  */
 export type Size = (
   items: readonly Scene.Entry[],
@@ -51,7 +57,9 @@ export type Size = (
 export type Scale = {
   /** Decides the ends of the axis, and its labels. */
   readonly fit: (track: Axis.Track, scene: Scene.Scene) => void
-  /** Whether the axis names its positions. Names read down, and numbers grow up. */
+  /**
+   * Whether the axis names its positions. Names read down, and numbers grow up.
+   */
   readonly isBand?: boolean
   /** The length of an axis without data. @default 1 */
   readonly unit?: number
@@ -69,8 +77,9 @@ export type Scale = {
 }
 
 /**
- * Colors cells and dots by the numbers of a field. The smallest number is almost as pale as the
- * card, and the largest one has the whole color of the series. A row without a number is gray.
+ * Colors cells and dots by the numbers of a field. The smallest number is
+ * almost as pale as the card, and the largest one has the whole color of the
+ * series. A row without a number is gray.
  */
 export function color(field: string): Color {
   return (rows) => {
@@ -101,7 +110,8 @@ export function color(field: string): Color {
 export const band: Scale = {
   fit(track) {
     track.labels = [...track.names]
-    // Lines start at the edge of the plot. Every other mark needs space around its name.
+    // Lines start at the edge of the plot. Every other mark needs space around
+    // its name.
     const half = track.pad && track.labels[1] ? 0 : 0.5
     track.lo = -half
     track.hi = Math.max(track.labels.length - 1, 0) + half
@@ -112,7 +122,10 @@ export const band: Scale = {
   read: (track, cell) => Track.place(track.names, Numbers.text(cell)),
 }
 
-/** Places numbers by their distance. The ends take round values only on an axis that measures. */
+/**
+ * Places numbers by their distance. The ends take round values only on an axis
+ * that measures.
+ */
 export const linear: Scale = {
   fit(track, scene) {
     if (isMeasure(scene, track)) {
@@ -154,8 +167,9 @@ const straighten: Bend = (value) =>
   value < 0 ? 1 / raise(10, -value) : raise(10, value)
 
 /**
- * Places numbers by their ratio, so each power of ten takes the same space. It holds numbers above
- * zero alone, and bars and areas that start at zero have no place on it.
+ * Places numbers by their ratio, so each power of ten takes the same space. It
+ * holds numbers above zero alone, and bars and areas that start at zero have no
+ * place on it.
  */
 export const log: Scale = {
   fit(track, scene) {
@@ -163,7 +177,8 @@ export const log: Scale = {
     const count = ticks ?? 4
     let [least, most] = dataOf(scene, track)
     if (least > most) track.points = [least, most] = [1, 2]
-    // An own range changes the domain, and its other results are for a straight axis.
+    // An own range changes the domain, and its other results are for a straight
+    // axis.
     track.ends?.(scene, track)
     track.ticks = ticks
     const start = track.domain?.[0] ?? least
@@ -182,7 +197,8 @@ export const log: Scale = {
     ])
 
     const { hi, lo } = track
-    // No value lies in the domain. An axis far from all of them leaves the plot empty.
+    // No value lies in the domain. An axis far from all of them leaves the plot
+    // empty.
     if (!(lo < hi))
       return void Object.assign(track, { hi: 2e30, labels: [], lo: 1e30 })
     const [first, last] = decadesOf(lo, hi)
@@ -209,8 +225,8 @@ export const log: Scale = {
 }
 
 /**
- * Places numbers by the distance of their powers. An exponent below 1 gives small values more
- * space. `exponent` goes from 0.01 to 10.
+ * Places numbers by the distance of their powers. An exponent below 1 gives
+ * small values more space. `exponent` goes from 0.01 to 10.
  */
 export function power(exponent = 0.5): Scale {
   const to =
@@ -233,12 +249,13 @@ export function power(exponent = 0.5): Scale {
 }
 
 /**
- * Places dates such as `2026-12-30` by their distance, and also a `Date`. A number counts
- * milliseconds since 1970.
+ * Places dates such as `2026-12-30` by their distance, and also a `Date`. A
+ * number counts milliseconds since 1970.
  */
 export const time: Scale = {
   fit(track, scene) {
-    // Lines ask for the zero of numbers, and the zero of a time is a day in 1970.
+    // Lines ask for the zero of numbers, and the zero of a time is a day in
+    // 1970.
     const read = track.ends === ends ? dataOf : (track.ends ?? dataOf)
     let [lo, hi] = read(scene, track)
     // An own range can set the domain, so it comes first.
@@ -252,7 +269,8 @@ export const time: Scale = {
     const half = hasBars ? band / 2 : lo === hi ? Dates.day / 2 : 0
     lo = track.lo = domain?.[0] ?? lo - half
     hi = track.hi = domain?.[1] ?? hi + half
-    // Labels between two values of the data would name times that the chart does not show.
+    // Labels between two values of the data would name times that the chart
+    // does not show.
     let times = Dates.ticks(lo, hi, ticks, band)
     if (!times.length) times = Dates.ticks(lo, hi, ticks, 0)
     track.labels = datesOf(track, times)
@@ -268,9 +286,10 @@ export const time: Scale = {
 }
 
 /**
- * Finds the size of each dot from the numbers of a field. `range` holds the diameters of the
- * smallest and of the largest number in pixels. The area grows with the number, because readers
- * compare areas. A row without a number counts as 0.
+ * Finds the size of each dot from the numbers of a field. `range` holds the
+ * diameters of the smallest and of the largest number in pixels. The area grows
+ * with the number, because readers compare areas. A row without a number counts
+ * as 0.
  */
 export function size(
   field: string,
@@ -311,9 +330,10 @@ function readNumber(_: Axis.Track, cell: unknown): number | undefined {
 }
 
 /**
- * Returns the logarithm to the base 10. Engines disagree about the last digit of `Math.log10`, so
- * this function uses sums, products, and quotients alone. It has the steps of the core: the series
- * of the area tangent for a number near 1, and the logarithm of 2 for each time that it doubles.
+ * Returns the logarithm to the base 10. Engines disagree about the last digit
+ * of `Math.log10`, so this function uses sums, products, and quotients alone.
+ * It has the steps of the core: the series of the area tangent for a number
+ * near 1, and the logarithm of 2 for each time that it doubles.
  */
 function log10(value: number): number {
   let twos = 0
@@ -326,7 +346,8 @@ function log10(value: number): number {
   const pair = (odd: number) => 1 / odd + z * (1 / (odd + 2))
   const far = pair(11) + z * z * pair(15) + z * z * (z * z) * pair(19)
   const series = pair(3) + z * z * pair(7) + z * z * (z * z) * far
-  // The first digits lose nothing in a product, and the rest follows on its own.
+  // The first digits lose nothing in a product, and the rest follows on its
+  // own.
   view.setFloat64(0, over - half)
   view.setInt32(4, 0)
   const high = view.getFloat64(0)

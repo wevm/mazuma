@@ -1,4 +1,7 @@
-/** @module The names in the legend that respond to a pointer, a finger, and the keys. */
+/**
+ * @module The names in the legend that respond to a pointer, a finger, and the
+ * keys.
+ */
 import type * as Chart from './Chart.js'
 import type * as Scene from './Scene.js'
 import { ownersOf } from './internal/owner.js'
@@ -8,11 +11,17 @@ export type Named = {
   /** The place of the series in the legend. */
   readonly index: number
   readonly name: string
-  /** A key that moves the focus to a name also enters it. Enter and Space click it. */
+  /**
+   * A key that moves the focus to a name also enters it. Enter and Space click
+   * it.
+   */
   readonly type: 'click' | 'enter' | 'leave'
 }
 
-/** Lets a reader choose a series in the legend. The chart needs a legend with names. */
+/**
+ * Lets a reader choose a series in the legend. The chart needs a legend with
+ * names.
+ */
 export function create(options: create.Options = {}): Chart.Part {
   const { focus = true, run } = options
   return (stage) => {
@@ -23,7 +32,10 @@ export function create(options: create.Options = {}): Chart.Part {
     bar.style.cssText = 'position:absolute;inset:0;pointer-events:none'
     root.prepend(bar)
     const buttons = bar.children as HTMLCollectionOf<HTMLButtonElement>
-    /** The series that a pointer or the focus is at, and the one that a click keeps. */
+    /**
+     * The series that a pointer or the focus is at, and the one that a click
+     * keeps.
+     */
     let [entered, held] = [-1, -1]
 
     const show = () => {
@@ -88,7 +100,9 @@ export function create(options: create.Options = {}): Chart.Part {
 
 export declare namespace create {
   type Options = {
-    /** Whether the other series become pale. A click keeps a name. @default true */
+    /**
+     * Whether the other series become pale. A click keeps a name. @default true
+     */
     readonly focus?: boolean | undefined
     /** Runs when a reader points at a name, leaves it, or clicks it. */
     readonly run?: ((named: Named, event: Event) => void) | undefined
@@ -133,7 +147,8 @@ function place(bar: HTMLElement, scene: Scene.Scene): void {
   const { named = [], series } = scene
   const buttons = bar.children as HTMLCollectionOf<HTMLButtonElement>
   while (buttons.length > named.length) bar.lastElementChild!.remove()
-  // One stop of the Tab key leads to the names, and the arrows move between them.
+  // One stop of the Tab key leads to the names, and the arrows move between
+  // them.
   const active = Math.max(
     [...buttons].findIndex((button) => button.matches(':focus')),
     0,

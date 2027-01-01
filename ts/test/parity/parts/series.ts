@@ -1,4 +1,5 @@
-// Marks with rows of their own, with equal names, and with layers between two others.
+// Marks with rows of their own, with equal names, and with layers between two
+// others.
 
 import {
   type Generator,
@@ -17,7 +18,10 @@ export const make: Generator = (random) => {
   const kinds = [...new Set(data.map((row) => row['kind']))].filter(
     (kind) => kind !== undefined,
   )
-  /** Returns a part of the rows. Each mark needs one row or more to know what its fields hold. */
+  /**
+   * Returns a part of the rows. Each mark needs one row or more to know what
+   * its fields hold.
+   */
   const toRows = () => {
     const rows = data.filter(() => !isRare(random, 3))
     const isKnown = rows.some(

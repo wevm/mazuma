@@ -61,7 +61,9 @@ export function make(random: Random): Input {
   }
 }
 
-/** Runs the command. The signal is `SIGKILL` when it does not answer in time. */
+/**
+ * Runs the command. The signal is `SIGKILL` when it does not answer in time.
+ */
 export function run(input: Input, timeout: number): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const child = childProcess.spawn(

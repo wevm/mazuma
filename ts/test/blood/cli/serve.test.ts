@@ -88,7 +88,8 @@ test('one connection takes many requests', async () => {
 })
 
 describe.concurrent('the server does not wait for ever', () => {
-  // The server allows 10 seconds for a request and 5 seconds for the next part of a body.
+  // The server allows 10 seconds for a request and 5 seconds for the next part
+  // of a body.
   test('a slow client loses its connection', async () => {
     const [silent, stalled, slow] = await Promise.all(
       [0, 1, 2].map(() => Client.open(address)),
@@ -110,7 +111,8 @@ describe.concurrent('the server does not wait for ever', () => {
   })
 
   test('a client that does not read its reply loses its connection', async () => {
-    // A client that never reads its reply fills the buffers of the system first.
+    // A client that never reads its reply fills the buffers of the system
+    // first.
     const rows = Array.from({ length: 5_000 }, (_, i) => ({
       day: i,
       visits: i % 97,

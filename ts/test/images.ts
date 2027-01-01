@@ -12,15 +12,16 @@ declare module 'vite-plus/test' {
     T = unknown,
   > {
     /**
-     * Compares a picture with `<module>.images/<name>.png` beside the test. `-u` replaces the
-     * approved picture. Look at each new one first. A failure leaves the new one in
-     * `test/dist/images`.
+     * Compares a picture with `<module>.images/<name>.png` beside the test.
+     * `-u` replaces the approved picture. Look at each new one first. A failure
+     * leaves the new one in `test/dist/images`.
      */
     toMatchImage: (name: string) => R
   }
 }
 
-// A pixel differs when one channel moves by more than this. Smaller moves come from antialiasing.
+// A pixel differs when one channel moves by more than this. Smaller moves come
+// from antialiasing.
 const channelLimit = 32
 // The largest share of pixels that can differ.
 const shareLimit = 0.0005
@@ -82,9 +83,15 @@ export function toMatchImage(this: State, image: Uint8Array, name: string) {
 
 /** The limits for the paint of two programs that draw the same marks. */
 export type Paint = {
-  /** A channel can move by this much. Antialiasing rounds in another way for each path. */
+  /**
+   * A channel can move by this much. Antialiasing rounds in another way for
+   * each path.
+   */
   readonly channelLimit: number
-  /** Each pixel needs its color within this distance in the other picture, in pixels. */
+  /**
+   * Each pixel needs its color within this distance in the other picture, in
+   * pixels.
+   */
   readonly reach: number
 }
 
@@ -114,7 +121,10 @@ function isNear(
   )
 }
 
-/** Returns the share of the painted pixels without a partner, in both directions. */
+/**
+ * Returns the share of the painted pixels without a partner, in both
+ * directions.
+ */
 export function comparePaint(a: Png.Image, b: Png.Image, paint: Paint): number {
   // A picture of 184.7 pixels can have 185 or 186 rows.
   if (a.width !== b.width || Math.abs(a.height - b.height) > 1) return 1

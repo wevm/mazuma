@@ -15,16 +15,17 @@ export type Push = (
 ) => void
 
 /**
- * Returns a function that adds the key number of a chart, and returns its caption. A chart without
- * a value has no key number.
+ * Returns a function that adds the key number of a chart, and returns its
+ * caption. A chart without a value has no key number.
  */
 export type Summary = (
   scene: Scene.Scene,
 ) => ((push: Push) => string) | undefined
 
 /**
- * Places the key number in the hole of the first pie, such as `Summary.centered(Summary.total)`. A pie with a hole
- * below half of its radius keeps the number above the plot.
+ * Places the key number in the hole of the first pie, such as
+ * `Summary.centered(Summary.total)`. A pie with a hole below half of its radius
+ * keeps the number above the plot.
  */
 export function centered(summary: Summary): Summary {
   return (scene) => {

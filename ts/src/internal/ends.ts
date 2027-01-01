@@ -4,7 +4,10 @@ import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
 import { positionsOf } from './scene.js'
 
-/** Returns the smallest and the largest number. A list can be too long for `Math.min`. */
+/**
+ * Returns the smallest and the largest number. A list can be too long for
+ * `Math.min`.
+ */
 export function rangeOf(
   numbers: Iterable<number>,
 ): readonly [least: number, most: number] {
@@ -14,7 +17,10 @@ export function rangeOf(
   return [least, most]
 }
 
-/** Returns a range that has a length. Doubles cannot tell the ticks of a tiny one apart. */
+/**
+ * Returns a range that has a length. Doubles cannot tell the ticks of a tiny
+ * one apart.
+ */
 export function widen(
   range: readonly [number, number],
 ): readonly [lo: number, hi: number] {
@@ -60,8 +66,8 @@ export function free(track: Axis.Track, mark: number): unknown {
 }
 
 /**
- * Returns the range of an axis that measures, with zero when the marks need it. `hasZero` decides
- * in their place.
+ * Returns the range of an axis that measures, with zero when the marks need it.
+ * `hasZero` decides in their place.
  */
 export function ends(
   scene: Scene.Scene,
@@ -75,7 +81,8 @@ export function ends(
   if (isLevel(scene, track) && !isMeasured) track.ticks ??= stepsOf(scene.width)
   let [lo, hi] = dataOf(scene, track)
   if (track.share) return track.share(lo, hi)
-  // Zero costs little space when the values reach far past it, and it makes sizes comparable.
+  // Zero costs little space when the values reach far past it, and it makes
+  // sizes comparable.
   const isNear = (lo > 0 && lo <= hi * 0.4) || (hi < 0 && hi >= lo * 0.4)
   if (hasZero ?? (isMeasured || isNear))
     [lo, hi] = [Math.min(lo, 0), Math.max(hi, 0)]

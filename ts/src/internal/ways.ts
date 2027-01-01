@@ -1,4 +1,7 @@
-/** @module Finds the way of each shape: from an old place, or from where it enters or leaves. */
+/**
+ * @module Finds the way of each shape: from an old place, or from where it
+ * enters or leaves.
+ */
 import type * as Morph from '../Morph.js'
 import type * as Scene from '../Scene.js'
 import * as Ghost from './ghost.js'
@@ -14,7 +17,10 @@ export type Way = Progress.Way & {
   readonly form: Form
 }
 
-/** The start of a motion. A mark with its own function changes the ways of its shapes. */
+/**
+ * The start of a motion. A mark with its own function changes the ways of its
+ * shapes.
+ */
 export type Start = {
   /** The picture. */
   readonly element: Element
@@ -46,7 +52,9 @@ export type Found = {
   readonly ways: Way[]
 }
 
-/** The largest distance between a label and its place on the axis, in pixels. */
+/**
+ * The largest distance between a label and its place on the axis, in pixels.
+ */
 const near = 12
 
 /** Returns the ways of all shapes, and the old shapes without a new one. */
@@ -79,7 +87,8 @@ export function find(
   }
   for (const form of forms) {
     const { entries, kind, name, tag, to } = form
-    // An axis can write one word twice, and a gridline has no name. Their places count.
+    // An axis can write one word twice, and a gridline has no name. Their
+    // places count.
     const place = (enter.ghosts.get(name) ?? form).to
     const isTwin = (own: Form) =>
       own.kind === kind &&
@@ -98,13 +107,15 @@ export function find(
       old &&
       !hasRows &&
       morph?.join(form, old, enter, leave!)
-    // Rows in another order would tangle a line, so it moves from place to place.
+    // Rows in another order would tangle a line, so it moves from place to
+    // place.
     const isPlain = old && isLike(form, old)
     if (old && (joined || isPlain || kind !== 'line')) {
       free.delete(old.name)
       pairs.set(form, old)
     }
-    // The lines of a chart that appears show their true shape, and a growing window shows them.
+    // The lines of a chart that appears show their true shape, and a growing
+    // window shows them.
     else if (kind === 'other' || (!last && (kind === 'tick' || isLine(form))))
       continue
     const from = isPlain ? old.now : outside(form, enter)
@@ -165,7 +176,8 @@ function outside(form: Form, side: Side): readonly number[] {
     ]
   }
   const ghost = ghosts.get(name)
-  // Two sets of labels on one axis take turns, because they can lie on each other.
+  // Two sets of labels on one axis take turns, because they can lie on each
+  // other.
   const shade =
     kind === 'bar' && tag === 'path'
       ? 1

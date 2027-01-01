@@ -252,7 +252,8 @@ test('a panel follows one axis, and a line on another axis keeps its points', as
   const [sold, price] = chart.active()!.items
   expect([sold!.text, price!.text]).toEqual(['25', '6'])
   expect(price!.x).toBeLessThan(sold!.x - 50)
-  // The point of the second line lies on its own value, and not below the cursor.
+  // The point of the second line lies on its own value, and not below the
+  // cursor.
   const points = [
     ...document.querySelectorAll('main>div>svg:first-of-type>g:last-child>*'),
   ]

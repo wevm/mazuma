@@ -1,17 +1,23 @@
-/** @module Shapes with names and numbers, so that two drawings of a chart can pair them. */
+/**
+ * @module Shapes with names and numbers, so that two drawings of a chart can
+ * pair them.
+ */
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import type { Own } from './drawn.js'
 import * as Numbers from './numbers.js'
 import { entriesOf } from './scene.js'
 
-/** The field that names a row, or a function that does from the row and its place in the data. */
+/**
+ * The field that names a row, or a function that does from the row and its
+ * place in the data.
+ */
 export type Key = string | ((row: Chart.Row, index: number) => number | string)
 
 /**
- * Names each value. Without `key`, the position on the base axis names a row. A cell between names
- * also has the one of the other axis. A dot of a scatter chart has no name, and its values stand
- * for it.
+ * Names each value. Without `key`, the position on the base axis names a row. A
+ * cell between names also has the one of the other axis. A dot of a scatter
+ * chart has no name, and its values stand for it.
  */
 export function name(scene: Scene.Scene, key?: Key): void {
   const { data: rows, series, shapes, sources } = scene
@@ -48,8 +54,9 @@ export function name(scene: Scene.Scene, key?: Key): void {
 }
 
 /**
- * What a shape shows. A line, a bar, and a point show values, and a label writes one. A tick is a
- * gridline or a label of an axis. The other shapes are the card and the words beside the plot.
+ * What a shape shows. A line, a bar, and a point show values, and a label
+ * writes one. A tick is a gridline or a label of an axis. The other shapes are
+ * the card and the words beside the plot.
  */
 export type Kind =
   | 'bar'
@@ -60,7 +67,10 @@ export type Kind =
   | 'rule'
   | 'tick'
 
-/** A shape as numbers: the ones of its attributes, the boxes of its values, and its opacity. */
+/**
+ * A shape as numbers: the ones of its attributes, the boxes of its values, and
+ * its opacity.
+ */
 export type Form = {
   /** Where the numbers would come to rest by their speed. */
   aim: readonly number[]
@@ -84,7 +94,10 @@ export type Form = {
   text: string
   /** The numbers without a motion. */
   readonly to: readonly number[]
-  /** Writes the numbers to the page, when they are no attributes, such as the angles of a slice. */
+  /**
+   * Writes the numbers to the page, when they are no attributes, such as the
+   * angles of a slice.
+   */
   readonly write?:
     | ((element: Element, now: readonly number[]) => void)
     | undefined
@@ -139,7 +152,9 @@ export function isLike(a: Form, b?: Form): b is Form {
   return a.now.length === b?.now.length && `${wordsOf(a)}` === `${wordsOf(b)}`
 }
 
-/** Writes the numbers of a shape to the page, and gives its values their boxes. */
+/**
+ * Writes the numbers of a shape to the page, and gives its values their boxes.
+ */
 export function put(form: Form, now: readonly number[]): void {
   const { element, entries, keys, text, write } = form
   if (write) return write(element!, now)
@@ -150,7 +165,10 @@ export function put(form: Form, now: readonly number[]): void {
     entry.box = now.slice(i, (i += 4)) as unknown as Scene.Rect
 }
 
-/** Reads the shapes of a scene. Two drawings name the same thing alike, also when it moved. */
+/**
+ * Reads the shapes of a scene. Two drawings name the same thing alike, also
+ * when it moved.
+ */
 export function open(scene: Scene.Scene, picture?: Element): readonly Form[] {
   const {
     shapes,

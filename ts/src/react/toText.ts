@@ -1,10 +1,12 @@
 /**
- * Writes React elements as SVG for a server. React has no renderer that works inside another one.
+ * Writes React elements as SVG for a server. React has no renderer that works
+ * inside another one.
  * @module
  */
 import type * as React from 'react'
 
-// These names keep their capitals in SVG. The others have hyphens, such as `stroke-width`.
+// These names keep their capitals in SVG. The others have hyphens, such as
+// `stroke-width`.
 const kept = new Set(
   [
     'clipPathUnits gradientTransform gradientUnits lengthAdjust markerHeight markerUnits',
@@ -49,9 +51,13 @@ function writeProps(props: Props): string {
   return parts.join('')
 }
 
-/** Returns what a component renders. It runs inside the render of the chart, so hooks work. */
+/**
+ * Returns what a component renders. It runs inside the render of the chart, so
+ * hooks work.
+ */
 function open(type: unknown, props: Props): React.ReactNode {
-  // `memo` holds a component, and `forwardRef` holds a function with a second argument.
+  // `memo` holds a component, and `forwardRef` holds a function with a second
+  // argument.
   let inner = type as { readonly render?: unknown; readonly type?: unknown }
   while (typeof inner === 'object' && inner.type)
     inner = inner.type as typeof inner
@@ -65,7 +71,8 @@ function open(type: unknown, props: Props): React.ReactNode {
 /** Writes a node and everything inside it. */
 export function toText(node: React.ReactNode): string {
   const parts: string[] = []
-  // The next node is the last one. A function in the list writes text without an escape.
+  // The next node is the last one. A function in the list writes text without
+  // an escape.
   const rest: (React.ReactNode | (() => string))[] = [node]
   while (rest.length > 0) {
     const next = rest.pop()

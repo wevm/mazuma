@@ -24,7 +24,8 @@ export function create(options: create.Options): Mark.Mark {
         stack?.place(entry, sources.length) ??
         `${sources.length} ${entry.field}`
       entry.slot = Track.place(base.slots, place)
-      // Values above zero grow up from the last one, and values below zero grow down.
+      // Values above zero grow up from the last one, and values below zero grow
+      // down.
       const key = `${place} ${entry.at} ${entry.value < 0}`
       if (!entry.isRange) {
         entry.from = lasts.get(key)?.to ?? 0
@@ -50,14 +51,18 @@ export declare namespace create {
     /** Writes the values, such as `Label.create()`. */
     readonly label?: Label.Label | undefined
     /**
-     * How the parts of one position add up, such as `Stack.together`. Without it, the values of `fill`
-     * stack, and the fields of a list stand beside each other.
+     * How the parts of one position add up, such as `Stack.together`. Without
+     * it, the values of `fill` stack, and the fields of a list stand beside
+     * each other.
      */
     readonly stack?: Stack.Stack | undefined
   }
 }
 
-/** Draws the bars with the look of the default theme. `look.bars` does the same with options. */
+/**
+ * Draws the bars with the look of the default theme. `look.bars` does the same
+ * with options.
+ */
 function draw(scene: Scene.Scene, source: Scene.Source): void {
   const [base, values, entries] = source
   const { isLevel, series, shapes } = scene
@@ -73,7 +78,8 @@ function draw(scene: Scene.Scene, source: Scene.Source): void {
     const near = Track.px(base, entry.at) + start + entry.slot! * base.step
     const end = px(entry.to)
     let root = px(entry.from)
-    // The gap between two parts of a stack comes from the part that lies further out.
+    // The gap between two parts of a stack comes from the part that lies
+    // further out.
     if (entry.from && !entry.isRange)
       root += Numbers.clamp((end - root) / 2, -1.5, 1.5)
     const low = Math.min(root, end)

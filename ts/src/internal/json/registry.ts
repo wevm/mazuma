@@ -40,7 +40,9 @@ export type Context = {
 export type Options = Events.create.Options & {
   /** How the marks move. `false` turns the motion off. */
   readonly motion?: Motion.create.Options | false | undefined
-  /** Runs when a reader points at a name in the legend, leaves it, or clicks it. */
+  /**
+   * Runs when a reader points at a name in the legend, leaves it, or clicks it.
+   */
   readonly onLegend?: Names.create.Options['run']
   /** Receives the start and the end of each motion. */
   readonly onMotion?: Motion.create.Options['onMotion']
@@ -50,11 +52,20 @@ export type Options = Events.create.Options & {
 
 /** One kind of mark. */
 export type Kind = {
-  /** Whether a mark without a range names each number of its fields, as a heatmap does. */
+  /**
+   * Whether a mark without a range names each number of its fields, as a
+   * heatmap does.
+   */
   readonly isGrid?: boolean
-  /** Whether a mark with numbers on its base axis names each of them, as in one bar for a year. */
+  /**
+   * Whether a mark with numbers on its base axis names each of them, as in one
+   * bar for a year.
+   */
   readonly isNamed?: boolean
-  /** Whether the mark has one value at each position, as areas, bars, and lines do. */
+  /**
+   * Whether the mark has one value at each position, as areas, bars, and lines
+   * do.
+   */
   readonly isSeries?: boolean
   /** The keys of the mark, beside the ones of every mark. */
   readonly keys: string
@@ -62,8 +73,8 @@ export type Kind = {
 }
 
 /**
- * What one module adds. `chart` reads keys of the chart. It returns what they change, after the
- * marks and the axes are known.
+ * What one module adds. `chart` reads keys of the chart. It returns what they
+ * change, after the marks and the axes are known.
  */
 export type Registration = {
   /** Whether its options need the frame of `Axes.create`. */
@@ -81,7 +92,9 @@ export type Registration = {
     readonly claims: (file: Json | null) => boolean
     /** The keys of such a file, beside the ones of every chart. */
     readonly keys?: string
-    /** Returns the marks. `finish` changes what the other keys of the file made. */
+    /**
+     * Returns the marks. `finish` changes what the other keys of the file made.
+     */
     readonly read: (
       own: Reader,
       theme: Theme.Theme,
@@ -92,7 +105,10 @@ export type Registration = {
     }
   }
   readonly marks?: Readonly<Record<string, Kind>>
-  /** The scales by the name of their type. A scale with options reads them from its axis. */
+  /**
+   * The scales by the name of their type. A scale with options reads them from
+   * its axis.
+   */
   readonly scales?: Readonly<
     Record<string, Scale.Scale | ((own: Reader) => Scale.Scale)>
   >

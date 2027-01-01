@@ -16,7 +16,8 @@ export const common =
 export const shaped = `${common} dash ends fill_opacity opacity stroke stroke_width`
 
 /**
- * Opens a mark, and finds its axes and its direction. `typeOf` returns a scale that the file fixes.
+ * Opens a mark, and finds its axes and its direction. `typeOf` returns a scale
+ * that the file fixes.
  */
 export function open(
   data: () => readonly Chart.Row[],
@@ -40,7 +41,8 @@ export function open(
   const { value } = own
   const axis = axisOf(own)
   const [x, y] = [channelsOf(own, 'x'), channelsOf(own, 'y')]
-  // Every mark knows these keys, also one that ignores them, and no mistake passes unseen.
+  // Every mark knows these keys, also one that ignores them, and no mistake
+  // passes unseen.
   for (const key of ['format', 'name', 'group']) Reader.text(own, key)
   Stacks.offsetOf(own)
   const { fill } = value
@@ -55,7 +57,8 @@ export function open(
     ['x', x],
     ['y', y],
   ] as const
-  // The search for the kind of an axis names the mark, and the mark itself then names the key.
+  // The search for the kind of an axis names the mark, and the mark itself then
+  // names the key.
   for (const [way, fields] of all)
     if (!typeOf(axis[way]))
       for (const field of fields) Rows.find(rows, field, path)
@@ -64,7 +67,8 @@ export function open(
     for (const field of fields)
       Rows.find(rows, field, isExact ? own.place(way) : path)
   }
-  // Rules and words take no field in place of a color, and the check of the mark says so.
+  // Rules and words take no field in place of a color, and the check of the
+  // mark says so.
   const keys = [
     ...(type === 'rule' || type === 'text' ? [] : ['fill', 'group']),
     ...(type === 'dot' ? ['size'] : []),
@@ -119,7 +123,10 @@ export function checkBars(marks: readonly Found[]): void {
     )
 }
 
-/** Returns the words for a chart with several marks. The first mark names it, or the bars do. */
+/**
+ * Returns the words for a chart with several marks. The first mark names it, or
+ * the bars do.
+ */
 export function kindOf(marks: readonly Found[]): string {
   const names = marks.map(({ own }) => own.value['type'] as string)
   const [first = ''] = names.includes('bar') ? ['bar'] : names

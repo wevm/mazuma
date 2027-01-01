@@ -1,4 +1,7 @@
-/** @module The usual frame: a level base axis below the plot, and the values on the right. */
+/**
+ * @module The usual frame: a level base axis below the plot, and the values on
+ * the right.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
@@ -8,7 +11,10 @@ import * as Numbers from './numbers.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
 
-/** The space between the card and its content, and between the plot and its labels. */
+/**
+ * The space between the card and its content, and between the plot and its
+ * labels.
+ */
 const pad = 20
 const gap = 8
 
@@ -126,7 +132,8 @@ function writeNames(scene: Scene.Scene, track: Axis.Track): void {
     scale: { isBand },
   } = track
   const band = Track.bandOf(track)
-  // A short list names things, and each name matters. A long list is usually a sequence.
+  // A short list names things, and each name matters. A long list is usually a
+  // sequence.
   const isShort = isBand && !labels[12]
   const needed =
     widthsOf(track).reduce((most, width) => Math.max(most, width), 0) + 4

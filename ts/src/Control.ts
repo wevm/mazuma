@@ -10,17 +10,23 @@ import * as Spans from './internal/spans.js'
 import * as Track from './internal/track.js'
 
 /**
- * Changes the range in one way, such as `Control.wheel`. It returns a function that runs after each
- * drawing.
+ * Changes the range in one way, such as `Control.wheel`. It returns a function
+ * that runs after each drawing.
  */
 export type Control = (explorer: Explorer.Explorer) => (() => void) | void
 
 export type Brush = Placer & {
-  /** Moves the range with the handles, with the part between them, and with keys. */
+  /**
+   * Moves the range with the handles, with the part between them, and with
+   * keys.
+   */
   readonly hold: Control
 }
 
-/** Shows the whole axis, as in `Axes.zoom({ brush: Control.brush })`. The part `Explore.create` lets a reader move it. */
+/**
+ * Shows the whole axis, as in `Axes.zoom({ brush: Control.brush })`. The part
+ * `Explore.create` lets a reader move it.
+ */
 export const brush: Brush = { hold, place }
 
 /** A drag starts after this distance in pixels. A click has a shorter one. */
@@ -34,7 +40,10 @@ export const drag: Control = /*#__PURE__*/ drags(false)
 /** Moves the range with a drag. With Shift, the drag enlarges its area. */
 export const pan: Control = /*#__PURE__*/ drags(true)
 
-/** Two fingers at the start: their distance, the point between them, and the ranges. */
+/**
+ * Two fingers at the start: their distance, the point between them, and the
+ * ranges.
+ */
 type Start = {
   readonly distance: number
   readonly goal: readonly Scene.Pair[]
@@ -48,7 +57,10 @@ type Squeeze = Event & {
   readonly scale: number
 }
 
-/** Keeps the values below two fingers in their place. One finger scrolls the page. */
+/**
+ * Keeps the values below two fingers in their place. One finger scrolls the
+ * page.
+ */
 export function pinch(explorer: Explorer.Explorer): (() => void) | void {
   let start: Start | undefined
   const end = () => {
@@ -110,7 +122,8 @@ export function resetButton(words = 'Reset'): Control {
     button.type = 'button'
     button.textContent = words
     button.onclick = () => {
-      // The button leaves, and the keys stay in the chart. The slider shows a value with its focus.
+      // The button leaves, and the keys stay in the chart. The slider shows a
+      // value with its focus.
       stage.root.querySelector('input')?.focus({ preventScroll: true })
       stage.select?.(-1)
       Explorer.reset(explorer)
@@ -124,7 +137,8 @@ export function resetButton(words = 'Reset'): Control {
       } = stage.scene
       const { background, font, label, quiet } = theme
       const pale = Explorer.colorOf(fade(quiet, 0.12))
-      // The button lies beside the title, or in the corner of the plot when nothing is above it.
+      // The button lies beside the title, or in the corner of the plot when
+      // nothing is above it.
       const [low, right] =
         top < 52 ? [top + 8, width - left - across + 8] : [17, 20]
       button.style.cssText =
@@ -151,8 +165,9 @@ const ways: Readonly<Record<string, Spans.Point>> = {
 }
 
 /**
- * Enlarges the range around the active value with `+`, and makes it longer with `-`. An arrow
- * with Shift moves it, and `0` shows all the data. It needs the part `Keys.create`.
+ * Enlarges the range around the active value with `+`, and makes it longer with
+ * `-`. An arrow with Shift moves it, and `0` shows all the data. It needs the
+ * part `Keys.create`.
  */
 export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
   const { stage } = explorer
@@ -174,7 +189,8 @@ export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
         : 0
     if (key === '0') Explorer.reset(explorer)
     else if (size) {
-      // The active value stays in its place, and without one the middle of the plot does.
+      // The active value stays in its place, and without one the middle of the
+      // plot does.
       const middle: [number, number] = [x + across / 2, y + down / 2]
       const { active } = explorer
       if (active !== undefined)
@@ -203,8 +219,9 @@ export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
 const pause = 200
 
 /**
- * Enlarges the value below the pointer with Control or Command, and with a pinch on a trackpad. A
- * wheel to the side, or with Shift, moves the range. A plain wheel scrolls the page.
+ * Enlarges the value below the pointer with Control or Command, and with a
+ * pinch on a trackpad. A wheel to the side, or with Shift, moves the range. A
+ * plain wheel scrolls the page.
  */
 export function wheel(explorer: Explorer.Explorer): (() => void) | void {
   /** The time of the last event that moved the range. */
@@ -223,7 +240,8 @@ export function wheel(explorer: Explorer.Explorer): (() => void) | void {
       (!isZoom && (!isAside || Explorer.isWhole(explorer)))
     )
       return
-    // A pinch sends small steps, and they add up to its exact scale. A mouse sends large ones.
+    // A pinch sends small steps, and they add up to its exact scale. A mouse
+    // sends large ones.
     const factor = isZoom ? Math.exp(Numbers.clamp(-dy / 100, -0.25, 0.25)) : 1
     const at: Spans.Point = isZoom
       ? Explorer.pointOf(explorer, event)
@@ -236,7 +254,8 @@ export function wheel(explorer: Explorer.Explorer): (() => void) | void {
       isZoom ? at : [0, 0],
     )
     const isMoved = isZoom || !Explorer.isGoal(explorer, next)
-    // The rest of a movement that reached the end does not go to the page, or to the history.
+    // The rest of a movement that reached the end does not go to the page, or
+    // to the history.
     if (!isMoved && timeStamp - last > pause) return
     last = timeStamp
     event.preventDefault()
@@ -245,7 +264,10 @@ export function wheel(explorer: Explorer.Explorer): (() => void) | void {
   })
 }
 
-/** Returns the selected area, and its ranges. An axis that does not zoom keeps its whole side. */
+/**
+ * Returns the selected area, and its ranges. An axis that does not zoom keeps
+ * its whole side.
+ */
 function select(
   explorer: Explorer.Explorer,
   from: Point,
@@ -329,7 +351,8 @@ function drags(isPan: boolean): Control {
     let isDragged = false
     Explorer.on(explorer, 'pointerdown', (event) => {
       isDragged = false
-      // One finger reads the values and scrolls the page. Two fingers move the range.
+      // One finger reads the values and scrolls the page. Two fingers move the
+      // range.
       if (event.button || event.pointerType === 'touch' || !explorer.axes[0])
         return
       const at = Explorer.pointOf(explorer, event)

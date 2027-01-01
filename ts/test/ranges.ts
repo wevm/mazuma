@@ -1,5 +1,5 @@
-// Measures the frames of a zoom in Chromium. Run `bun test/ranges.ts`. The gesture drags the window of
-// the brush across a line, one step for each frame.
+// Measures the frames of a zoom in Chromium. Run `bun test/ranges.ts`. The
+// gesture drags the window of the brush across a line, one step for each frame.
 
 import * as os from 'node:os'
 import { chromium, type Page } from 'playwright'
@@ -31,7 +31,10 @@ window.requestAnimationFrame = (run) => requestAnimationFrame((now) => {
 })
 window.isReady = true`
 
-/** Returns a page with one line of `count` points. `share` is the visible part of them. */
+/**
+ * Returns a page with one line of `count` points. `share` is the visible part
+ * of them.
+ */
 async function toPage(
   axis: string,
   count: number,
@@ -61,7 +64,10 @@ const quantile = (values: readonly number[], at: number) =>
 
 type Host = { times: number[] }
 
-/** Drags the window, and returns the time of the first frame and of the others in milliseconds. */
+/**
+ * Drags the window, and returns the time of the first frame and of the others
+ * in milliseconds.
+ */
 async function measure(
   page: Page,
 ): Promise<readonly [first: number, times: readonly number[]]> {

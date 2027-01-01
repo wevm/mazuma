@@ -1,4 +1,5 @@
-// The options of a tooltip on a chart of another part. The picture ignores them.
+// The options of a tooltip on a chart of another part. The picture ignores
+// them.
 
 import { type Generator, isRare, type Json, type Part } from '../values.js'
 import { make as makeAreas } from './areas.js'

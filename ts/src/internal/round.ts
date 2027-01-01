@@ -1,4 +1,7 @@
-/** @module What the marks without straight axes share: a frame, their parts, and their words. */
+/**
+ * @module What the marks without straight axes share: a frame, their parts, and
+ * their words.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Drill from '../Drill.js'
@@ -60,18 +63,27 @@ export type Disc = {
   drill?: Drill.Drill
   /** The first slice of the first pie. */
   first?: Slice | undefined
-  /** The formats of the marks on polar axes. A mark without one has the format of its axis. */
+  /**
+   * The formats of the marks on polar axes. A mark without one has the format
+   * of its axis.
+   */
   readonly formats: Map<Scene.Source, Format.Format>
   groups: readonly Group[]
   /** The height of each mark, for the width of the plot. */
   heights: ((width: number) => number)[]
   /** Whether the last item meets the first one. */
   isChain?: boolean
-  /** Whether the other shapes stay as they are while one is active, as in a treemap. */
+  /**
+   * Whether the other shapes stay as they are while one is active, as in a
+   * treemap.
+   */
   isPlain?: boolean
   /** Whether the first pie has a hole with space for the key number. */
   isOpen?: boolean
-  /** Whether a reader points at one value, and not at each one of an angle or of a radius. */
+  /**
+   * Whether a reader points at one value, and not at each one of an angle or of
+   * a radius.
+   */
   isSingle?: boolean | undefined
   /** Whether a pie has no labels, so that a legend names its slices. */
   isUnnamed?: boolean
@@ -97,7 +109,9 @@ export type Options = {
   readonly fill?: Theme.Paint | string | undefined
   /** Writes the values, such as `Format.number('$,')`. */
   readonly format?: Format.Format | undefined
-  /** The paint apart from the color, such as `Look.create({ opacity: 0.5 })`. */
+  /**
+   * The paint apart from the color, such as `Look.create({ opacity: 0.5 })`.
+   */
   readonly look?: Look.Look | undefined
   /** The word for the values, and for a series without a field. */
   readonly name?: string | undefined
@@ -111,7 +125,10 @@ export type Rows = Options & {
   readonly value: string
 }
 
-/** Returns what the round marks of a chart share. The first mark brings the frame. */
+/**
+ * Returns what the round marks of a chart share. The first mark brings the
+ * frame.
+ */
 export function open(scene: Scene.Scene): Disc {
   const disc = scene.disc ?? {
     formats: new Map(),
@@ -197,8 +214,9 @@ export function seriesOf(
 }
 
 /**
- * Reads one part for each row. A field in `fill` colors them. Without a `fill`, `isSplit` gives
- * each name a color of its own. `shareOf` returns the share of a row.
+ * Reads one part for each row. A field in `fill` colors them. Without a `fill`,
+ * `isSplit` gives each name a color of its own. `shareOf` returns the share of
+ * a row.
  */
 export function partsOf(
   scene: Scene.Scene,
@@ -230,8 +248,8 @@ export function numberOf(cells: Chart.Row, field: string): number {
 }
 
 /**
- * Names the chart after its first mark with parts, and lets the key number count them. A flow has
- * no sum, because its amounts pass several nodes.
+ * Names the chart after its first mark with parts, and lets the key number
+ * count them. A flow has no sum, because its amounts pass several nodes.
  */
 export function describe(
   scene: Scene.Scene,
@@ -277,7 +295,10 @@ export function gridPen(scene: Scene.Scene): Scene.Attributes {
   }
 }
 
-/** Returns a shape in the color of a series, or nothing for a shape without an outline. */
+/**
+ * Returns a shape in the color of a series, or nothing for a shape without an
+ * outline.
+ */
 export function paint(
   scene: Scene.Scene,
   options: Options,
@@ -292,8 +313,9 @@ export function paint(
 }
 
 /**
- * Adds the shape of an item with the value behind it, and returns the item with its place. `mark`
- * counts the marks from 1. `more` holds the box or the slice of the shape.
+ * Adds the shape of an item with the value behind it, and returns the item with
+ * its place. `mark` counts the marks from 1. `more` holds the box or the slice
+ * of the shape.
  */
 export function show(
   scene: Scene.Scene,
@@ -394,7 +416,9 @@ export function heightOf(lines: readonly Line[]): number {
   return lines.reduce((sum, { type: [, line] }) => sum + line, 0)
 }
 
-/** Adds lines of text around a middle height. `style` paints words on a mark. */
+/**
+ * Adds lines of text around a middle height. `style` paints words on a mark.
+ */
 export function writeLines(
   scene: Scene.Scene,
   lines: readonly Line[],
@@ -493,11 +517,15 @@ function answer(scene: Scene.Scene): void {
     rings: isChain && rings[1] ? rings : undefined,
     stops,
   }
-  // The plain panel then stays on the right, because an item has no place on an axis.
+  // The plain panel then stays on the right, because an item has no place on an
+  // axis.
   Object.assign(scene, { find, isLevel: true })
 }
 
-/** Returns the item below a pointer, or the nearest one. The last shape lies on top. */
+/**
+ * Returns the item below a pointer, or the nearest one. The last shape lies on
+ * top.
+ */
 function find(stage: Chart.Stage, x: number, y: number): number {
   const { root, scene } = stage
   const picture = root.lastChild as SVGSVGElement

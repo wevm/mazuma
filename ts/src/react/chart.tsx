@@ -34,7 +34,10 @@ function open(props: Chart.Props, last: Drawing | null): Drawing {
   }
 }
 
-/** Draws a chart in a `div`, and follows its width. The marks lie in the order of the children. */
+/**
+ * Draws a chart in a `div`, and follows its width. The marks lie in the order
+ * of the children.
+ */
 export function Chart(props: Chart.Props): React.ReactElement {
   const { className, id, style } = props
   const host = React.useRef<HTMLDivElement>(null)
@@ -47,7 +50,8 @@ export function Chart(props: Chart.Props): React.ReactElement {
 
   useDrawing(() => {
     const { chart, parts } = last.current!
-    // The picture on the page can show an older chart. The next effect then draws the new one.
+    // The picture on the page can show an older chart. The next effect then
+    // draws the new one.
     shown.current ??= chart
     const own = parts.map(({ make }, i) =>
       make(live(() => last.current!.parts[i]?.props ?? {}) as never),
@@ -89,9 +93,15 @@ export function Chart(props: Chart.Props): React.ReactElement {
 
 export declare namespace Chart {
   type Props = Partial<Chart_.Chart> & {
-    /** A whole chart. The other props replace its options, and the children add to it. */
+    /**
+     * A whole chart. The other props replace its options, and the children add
+     * to it.
+     */
     readonly chart?: Chart_.Chart | undefined
-    /** Marks, parts such as `<Tooltip>`, and elements that lie on top of the chart. */
+    /**
+     * Marks, parts such as `<Tooltip>`, and elements that lie on top of the
+     * chart.
+     */
     readonly children?: React.ReactNode
     readonly className?: string | undefined
     readonly id?: string | undefined
@@ -99,7 +109,9 @@ export declare namespace Chart {
   }
 }
 
-/** Tells the elements on top about each drawing, and about the active position. */
+/**
+ * Tells the elements on top about each drawing, and about the active position.
+ */
 function follow(
   stage: Chart_.Stage,
   show: React.RefObject<((state: State) => void) | undefined>,
@@ -117,7 +129,8 @@ function follow(
   stage.follow = (seconds) => {
     if (follow) follow(seconds)
     else if (index >= 0) select?.(index)
-    // The first step runs inside of an effect. The others end before the browser paints.
+    // The first step runs inside of an effect. The others end before the
+    // browser paints.
     queueMicrotask(() => Dom.flushSync(tell))
   }
   return tell

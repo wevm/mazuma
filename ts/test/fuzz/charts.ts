@@ -437,9 +437,12 @@ export function containers(value: Json) {
   return found
 }
 
-/** Changes one place of a value. `donor` is another chart that lends its parts. */
+/**
+ * Changes one place of a value. `donor` is another chart that lends its parts.
+ */
 export function mutate(random: Random, chart: Json, donor: Json): void {
-  // Rows hold most of the places, so half of the changes go to the options instead.
+  // Rows hold most of the places, so half of the changes go to the options
+  // instead.
   const all = containers(chart)
   const options = all.filter(
     (item) => !Array.isArray(item) && !isRow(chart, item),

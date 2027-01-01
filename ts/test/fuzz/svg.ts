@@ -1,6 +1,9 @@
 // Checks a drawing without a renderer.
 
-/** Returns what is wrong with an SVG, or null. It checks its elements, names, and numbers. */
+/**
+ * Returns what is wrong with an SVG, or null. It checks its elements, names,
+ * and numbers.
+ */
 export function check(svg: string): string | null {
   if (!svg.startsWith('<svg') || !svg.endsWith('</svg>\n'))
     return 'the answer is not one SVG'
@@ -34,13 +37,15 @@ export function check(svg: string): string | null {
     const numbers = attributes.replace(colors, '')
     if (/nan|inf|undefined|\de\+?\d{2}/i.test(numbers))
       return `bad number: ${whole.slice(0, 160)}`
-    // A renderer keeps coordinates in single precision, and loses pixels past about a million.
+    // A renderer keeps coordinates in single precision, and loses pixels past
+    // about a million.
     const largest = Math.max(0, ...(numbers.match(/\d+/g) ?? []).map(Number))
     if (largest > 1_000_000) return `far away: ${whole.slice(0, 160)}`
     if (close && open.pop() !== name) return `${name} closes another element`
     if (!close && !empty) open.push(name)
   }
-  // A drawing opens no address, and each paint that it names is in the drawing itself.
+  // A drawing opens no address, and each paint that it names is in the drawing
+  // itself.
   const ids = new Set(
     [...svg.matchAll(/ id="([^"]*)"/g)].map((found) => found[1]),
   )
@@ -48,8 +53,8 @@ export function check(svg: string): string | null {
     if (!ids.has(id)) return `${paint} names no part of the drawing`
   if (svg.slice(end).trim() !== '' || open.length > 0)
     return 'an element stays open'
-  // XML 1.0 forbids control characters.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: The check looks for them.
+  // XML 1.0 forbids control characters. biome-ignore
+  // lint/suspicious/noControlCharactersInRegex: The check looks for them.
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(svg))
     return 'a control character'
   return null

@@ -1,4 +1,5 @@
-// Labels on bars, lines, areas, and rules: their words, their place, and their paint.
+// Labels on bars, lines, areas, and rules: their words, their place, and their
+// paint.
 
 import type { Random } from '../../fuzz/random.js'
 import {
@@ -56,7 +57,10 @@ export function toPlace(random: Random): Json {
   }
 }
 
-/** Returns a template with the names that each label knows, and with columns of the data. */
+/**
+ * Returns a template with the names that each label knows, and with columns of
+ * the data.
+ */
 export function toTemplate(random: Random, fields: readonly string[]): string {
   const names = ['value', 'name', 'category', 'percent', ...fields]
   const part = () => {

@@ -1,4 +1,7 @@
-/** @module Signs at the active position. Bars show it by themselves, and lines need a rule. */
+/**
+ * @module Signs at the active position. Bars show it by themselves, and lines
+ * need a rule.
+ */
 import type * as Chart from './Chart.js'
 import * as Marker from './Marker.js'
 import type * as Scene from './Scene.js'
@@ -6,7 +9,10 @@ import { make } from './internal/dom.js'
 import { entriesOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 
-/** Marks the active position with a line and with the points of the lines. It needs a tooltip. */
+/**
+ * Marks the active position with a line and with the points of the lines. It
+ * needs a tooltip.
+ */
 export function create(): Chart.Part {
   return (stage) => {
     const { select } = stage

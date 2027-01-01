@@ -1,4 +1,5 @@
-// Checks many random inputs. The seed and the number of a run give the same input again.
+// Checks many random inputs. The seed and the number of a run give the same
+// input again.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'

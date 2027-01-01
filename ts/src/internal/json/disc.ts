@@ -27,7 +27,10 @@ export type Kind = {
   readonly read: (own: Reader.Reader, context: Context) => Mark.Mark
 }
 
-/** Refuses a gradient over the values of an axis. Only a straight axis has places for them. */
+/**
+ * Refuses a gradient over the values of an axis. Only a straight axis has
+ * places for them.
+ */
 export function refuseValues(reader: Reader.Reader): void {
   const { place, value } = reader
   const { gradient } = (value['fill'] ?? {}) as {
@@ -65,8 +68,8 @@ export function commonOf(own: Reader.Reader, context: Context) {
 }
 
 /**
- * Returns the rows of a mark, and the field with their names. `parts` are the keys with a size for
- * each row, and a part of a whole is never below zero.
+ * Returns the rows of a mark, and the field with their names. `parts` are the
+ * keys with a size for each row, and a part of a whole is never below zero.
  */
 export function rowsOf(
   own: Reader.Reader,
@@ -149,7 +152,10 @@ export function circleOf(own: Reader.Reader) {
   }
 }
 
-/** Refuses a hole as large as its circle. The rim is the whole radius without a number. */
+/**
+ * Refuses a hole as large as its circle. The rim is the whole radius without a
+ * number.
+ */
 export function checkRim(reader: Reader.Reader, circle: Circle): void {
   const { place } = reader
   const { inner = 0, outer = 1 } = circle
@@ -182,8 +188,9 @@ const places = [
 ] as const
 
 /**
- * Reads the words of a round mark, or nothing for a mark without them. A tree and a flow have no
- * `rows` for a template. `hasSpots` permits a place in pixels.
+ * Reads the words of a round mark, or nothing for a mark without them. A tree
+ * and a flow have no `rows` for a template. `hasSpots` permits a place in
+ * pixels.
  */
 export function labelOf(
   own: Reader.Reader,

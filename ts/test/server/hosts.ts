@@ -1,4 +1,5 @@
-// Starts the server in each host: the built command, and the handler in three runtimes.
+// Starts the server in each host: the built command, and the handler in three
+// runtimes.
 
 import * as childProcess from 'node:child_process'
 import * as fs from 'node:fs'
@@ -40,7 +41,8 @@ async function start(
     if (child.exitCode === null && child.pid)
       process.kill(-child.pid, 'SIGTERM')
   }
-  // A failed test or an interrupt ends this process early, and no server may outlive it.
+  // A failed test or an interrupt ends this process early, and no server may
+  // outlive it.
   const end = () => {
     kill()
     process.exit(1)
@@ -90,7 +92,10 @@ function copy(name: string): void {
   fs.copyFileSync(path.join(apps, name), path.join(folder, name))
 }
 
-/** Starts the real runtime of Cloudflare Workers on this computer. It deploys nothing. */
+/**
+ * Starts the real runtime of Cloudflare Workers on this computer. It deploys
+ * nothing.
+ */
 export function startWorker(): Promise<Host> {
   copy('worker.ts')
   const config = {
@@ -115,7 +120,8 @@ export function startWorker(): Promise<Host> {
 }
 
 export function startNode(): Promise<Host> {
-  // The oldest version of Node that the package accepts does not read TypeScript.
+  // The oldest version of Node that the package accepts does not read
+  // TypeScript.
   const code = stripTypeScriptTypes(
     fs.readFileSync(path.join(apps, 'node.ts'), 'utf8'),
   )
@@ -129,7 +135,9 @@ export function startBun(): Promise<Host> {
   return start('bun', ['bun', 'bun.ts'])
 }
 
-/** The milliseconds that all of the hosts can take to start on a busy machine. */
+/**
+ * The milliseconds that all of the hosts can take to start on a busy machine.
+ */
 export const timeout = 60_000
 
 /** Starts the command line first, and then the handler in each runtime. */

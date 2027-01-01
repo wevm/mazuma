@@ -31,12 +31,15 @@ export const pressed = [
   'RadialBarChart__WindRoseChart',
 ]
 
-/** Returns the first chart of an example with a tooltip, beside its recording. */
+/**
+ * Returns the first chart of an example with a tooltip, beside its recording.
+ */
 export function read(name: string) {
   const recorded = recordings.find((recording) => recording.name === name)
     ?.charts[0]
   if (!recorded) throw new Error(`No recording has the name ${name}.`)
-  // The funnel of Recharts stays at its first stage, and the arrow keys do nothing.
+  // The funnel of Recharts stays at its first stage, and the arrow keys do
+  // nothing.
   const tooltip =
     name === 'FunnelChart__FunnelChartExample' ? { keys: false } : true
   const chart = {
@@ -46,7 +49,10 @@ export function read(name: string) {
   return { chart, recorded }
 }
 
-/** Reads the title and the numbers of a tooltip, or `undefined` for a text without a number. */
+/**
+ * Reads the title and the numbers of a tooltip, or `undefined` for a text
+ * without a number.
+ */
 export function parse(tooltip: string) {
   const [head = '', ...lines] = tooltip.split(/\n+/)
   const parts = [...(lines.length > 0 ? lines : [head])].map((line) =>

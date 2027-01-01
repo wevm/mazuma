@@ -71,7 +71,8 @@ export function loops(
             const isPoint = lows.every(
               ([x, y]) => x === lows[0]![0] && y === lows[0]![1],
             )
-            // The base of a loop turns the other way, so that the middle stays open.
+            // The base of a loop turns the other way, so that the middle stays
+            // open.
             const back = Curve.straight(lows)
             if (end)
               return `${Curve.straight(run)}Z${isPoint ? '' : `${back}Z`}`
@@ -85,7 +86,8 @@ export function loops(
         }
         if (hasEdge) {
           const d = tops.map((run) => Curve.straight(run) + end).join('')
-          // The edge of an area has one color, and a gradient crosses the box of a line.
+          // The edge of an area has one color, and a gradient crosses the box
+          // of a line.
           const box = isArea ? undefined : tops.flat()
           add(d, Lines.penOf(scene, options, series, box))
         }

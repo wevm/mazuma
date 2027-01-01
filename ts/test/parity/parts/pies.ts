@@ -139,7 +139,10 @@ export function toLabel(
   ])
 }
 
-/** Returns a gradient or a tile. No axis has values for the colors of a gradient. */
+/**
+ * Returns a gradient or a tile. No axis has values for the colors of a
+ * gradient.
+ */
 export const toTexture = (random: Random): Json =>
   toAny(random, 1, ['mark', 'plot'])
 

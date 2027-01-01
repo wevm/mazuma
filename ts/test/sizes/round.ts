@@ -1,6 +1,9 @@
 import { bundleOf, type Case } from '../sizes.js'
 
-/** The modules of every chart without straight axes, with a tooltip and with keys. */
+/**
+ * The modules of every chart without straight axes, with a tooltip and with
+ * keys.
+ */
 const shared = [
   '-internal/upright',
   '-Bar',

@@ -1,4 +1,7 @@
-/** @module Reads the marks that have one value at each position: areas, bars, and lines. */
+/**
+ * @module Reads the marks that have one value at each position: areas, bars,
+ * and lines.
+ */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Field_ from '../Field.js'
@@ -19,11 +22,19 @@ export type Options = {
   readonly data?: readonly Chart.Row[] | undefined
   /** A field that makes one series of each of its values, or a color. */
   readonly fill?: string | Theme.Paint | undefined
-  /** The paint apart from the color, such as `Look.create({ opacity: 0.5 })`. */
+  /**
+   * The paint apart from the color, such as `Look.create({ opacity: 0.5 })`.
+   */
   readonly look?: Look.Look | undefined
-  /** The name of the series of one field. Without it, the field names the series. */
+  /**
+   * The name of the series of one field. Without it, the field names the
+   * series.
+   */
   readonly name?: string | undefined
-  /** A field. The axis with numbers also takes a list, and each field becomes a series. */
+  /**
+   * A field. The axis with numbers also takes a list, and each field becomes a
+   * series.
+   */
   readonly x: Field | readonly Field[]
   readonly y: Field | readonly Field[]
 }
@@ -33,7 +44,10 @@ type Way = 'x' | 'y'
 /** A field, or two fields with the ends of each value. */
 export type Field = string | Field_.Range
 
-/** Returns an axis by its name. The first mark on an axis decides how it reads its values. */
+/**
+ * Returns an axis by its name. The first mark on an axis decides how it reads
+ * its values.
+ */
 export function trackOf(
   scene: Scene.Scene,
   name: string,
@@ -52,8 +66,9 @@ export function trackOf(
 }
 
 /**
- * Finds the two axes of a mark, and reads its values. `scale` is the one of the base axis, when the
- * chart has no other. Only a mark with gaps keeps the entries without a value.
+ * Finds the two axes of a mark, and reads its values. `scale` is the one of the
+ * base axis, when the chart has no other. Only a mark with gaps keeps the
+ * entries without a value.
  */
 export function read(
   scene: Scene.Scene,
@@ -88,8 +103,8 @@ export function read(
       if (at === undefined || !(hasGaps || Number.isFinite(ends.value)))
         continue
       const name = isField ? Numbers.text(row[fill]) : (own ?? `${field}`)
-      // Marks with the same color share a series. A name in the data differs from one of a field.
-      // Rows of its own keep a mark without a name apart.
+      // Marks with the same color share a series. A name in the data differs
+      // from one of a field. Rows of its own keep a mark without a name apart.
       const place = Track.place(
         names,
         `${isField || fill}${name}` +

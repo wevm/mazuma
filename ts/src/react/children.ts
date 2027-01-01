@@ -5,7 +5,9 @@ import type * as Mark from '../Mark.js'
 
 type Props = { readonly [key: string]: unknown }
 
-/** A component that stands for a part of a chart. It draws nothing by itself. */
+/**
+ * A component that stands for a part of a chart. It draws nothing by itself.
+ */
 export type Stand<props> = ((props: props) => null) & {
   /** Draws elements that the part needs on top of the chart. */
   readonly layer?: React.ComponentType | undefined
@@ -26,7 +28,9 @@ export type Children = {
   readonly parts: readonly Found[]
 }
 
-/** Makes a component from the function of a mark, such as `asMark(Bar.create)`. */
+/**
+ * Makes a component from the function of a mark, such as `asMark(Bar.create)`.
+ */
 export function asMark<props>(
   mark: (props: props) => Mark.Mark,
   layer?: React.ComponentType,
@@ -34,14 +38,19 @@ export function asMark<props>(
   return Object.assign(() => null, { layer, mark })
 }
 
-/** Makes a component from the function of a part, such as `asPart(Tooltip.create)`. */
+/**
+ * Makes a component from the function of a part, such as
+ * `asPart(Tooltip.create)`.
+ */
 export function asPart<props>(
   part: (props: props) => Chart.Part,
 ): Stand<props> {
   return Object.assign(() => null, { part })
 }
 
-/** Sorts children into marks, parts, and elements on top. It opens fragments. */
+/**
+ * Sorts children into marks, parts, and elements on top. It opens fragments.
+ */
 export function read(children: React.ReactNode): Children {
   const layers: React.ReactNode[] = []
   const marks: React.ReactElement<Props>[] = []
@@ -78,8 +87,9 @@ function isPlain(value: unknown): value is Props {
 }
 
 /**
- * Returns whether two values are alike. An app writes new elements and new lists in each render.
- * Two functions are alike when they are one, or always with `isLive`.
+ * Returns whether two values are alike. An app writes new elements and new
+ * lists in each render. Two functions are alike when they are one, or always
+ * with `isLive`.
  */
 export function isSame(a: unknown, b: unknown, isLive = false): boolean {
   const pairs: [unknown, unknown][] = [[a, b]]
@@ -103,7 +113,10 @@ export function isSame(a: unknown, b: unknown, isLive = false): boolean {
   return true
 }
 
-/** Returns whether two lists hold the same parts. The functions in their options can be new. */
+/**
+ * Returns whether two lists hold the same parts. The functions in their options
+ * can be new.
+ */
 export function areSame(a: readonly Found[], b: readonly Found[]): boolean {
   return (
     a.length === b.length &&
@@ -115,8 +128,8 @@ export function areSame(a: readonly Found[], b: readonly Found[]): boolean {
 }
 
 /**
- * Returns a value whose functions call the ones of the last render. A part starts once, and an app
- * writes new functions in each render.
+ * Returns a value whose functions call the ones of the last render. A part
+ * starts once, and an app writes new functions in each render.
  */
 export function live(get: () => unknown): unknown {
   const value = get()

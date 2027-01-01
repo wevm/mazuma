@@ -42,7 +42,9 @@ export function fade(paint: Theme.Paint, opacity: number): Theme.Paint {
   return solve(paint, opacity, Math.min(opacity * 1.4, 1))
 }
 
-/** Moves the outline of a shape inward, so that its line stays inside the shape. */
+/**
+ * Moves the outline of a shape inward, so that its line stays inside the shape.
+ */
 export function inset(box: Scene.Rect, wide = 0): Scene.Rect {
   const [x, y, width, height] = box
   const half = Math.min(wide, width, height) / 2

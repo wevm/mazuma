@@ -1,4 +1,7 @@
-/** @module Turns the loop of a radar into another one, when rows arrive or leave. */
+/**
+ * @module Turns the loop of a radar into another one, when rows arrive or
+ * leave.
+ */
 
 /** The corners of a loop by their names, in the order around the circle. */
 export type Corners = readonly (readonly [
@@ -7,8 +10,8 @@ export type Corners = readonly (readonly [
 ])[]
 
 /**
- * Returns the place of each name on a loop. A corner that the loop lacks lies on the side between
- * its neighbors.
+ * Returns the place of each name on a loop. A corner that the loop lacks lies
+ * on the side between its neighbors.
  */
 export function spread(
   all: readonly string[],
@@ -34,7 +37,10 @@ export function spread(
   })
 }
 
-/** Returns the names of both loops. A name that left keeps its place after the name before it. */
+/**
+ * Returns the names of both loops. A name that left keeps its place after the
+ * name before it.
+ */
 export function join(
   olds: readonly string[],
   news: readonly string[],

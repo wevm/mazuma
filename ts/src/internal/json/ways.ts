@@ -16,7 +16,8 @@ export function read(found: Found, context: Context): Mark.Mark {
   const isTurned = isUpright === context.isLevel
   if (!kind.isSeries || (isUpright && !isTurned)) return mark
   return (scene) => {
-    // The axes have the order of their first use, and the level axis of a mark is the first one.
+    // The axes have the order of their first use, and the level axis of a mark
+    // is the first one.
     for (const name of [axis.x, axis.y])
       Entries.trackOf(scene, name, Scale.band)
     if (!isTurned) return mark(scene)
@@ -44,8 +45,9 @@ export function areMixed(marks: readonly Found[], isLevel: boolean): boolean {
 }
 
 /**
- * Prepares the axes that measure the values of one mark, and hold the positions of another one. A
- * line needs space at the ends of its positions, and such an axis has none.
+ * Prepares the axes that measure the values of one mark, and hold the positions
+ * of another one. A line needs space at the ends of its positions, and such an
+ * axis has none.
  */
 export function settle(scene: Scene.Scene): () => void {
   const { sources } = scene
@@ -56,7 +58,8 @@ export function settle(scene: Scene.Scene): () => void {
     if (isShared && (scale.origin ?? scale) === Scale.linear)
       Object.assign(track, { scale: withYears(scale) })
   }
-  // The first mark that a reader meets decides the direction in which a tooltip moves.
+  // The first mark that a reader meets decides the direction in which a tooltip
+  // moves.
   runLate(scene, () => {
     Object.assign(scene, { isLevel: isUpright(scene, baseOf(scene, {})) })
   })

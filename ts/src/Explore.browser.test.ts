@@ -1,4 +1,5 @@
-// The gestures, the keys, and the brush have the results that they have in the core.
+// The gestures, the keys, and the brush have the results that they have in the
+// core.
 import {
   Area,
   Axes,
@@ -63,7 +64,8 @@ test('a wheel with Control keeps the value below the pointer in its place', asyn
   for (let count = 0; count < 4; count++)
     Pointer.wheel(shown.root, [420, 150], { ctrlKey: true, deltaY: -20 })
   const { x } = await Range.rest(shown)
-  // A pinch on a trackpad sends its scale as an exponent, so 80 pixels are a factor of e^0.8.
+  // A pinch on a trackpad sends its scale as an exponent, so 80 pixels are a
+  // factor of e^0.8.
   expect((all[1] - all[0]) / (x![1] - x![0])).toBeCloseTo(Math.exp(0.8), 3)
   expect(Math.abs(Range.valueAt(shown, 420) - before)).toBeLessThan(day * 0.05)
 
@@ -498,7 +500,8 @@ test('a mark that adds its values while it draws adds them once in each frame', 
     await Reader.nextFrame()
     await Reader.nextFrame()
     expect(shown.stage.scene.sources).toHaveLength(2)
-    // A part that compares two drawings sees the rows and the marks of the application.
+    // A part that compares two drawings sees the rows and the marks of the
+    // application.
     expect(shown.stage.scene.data).toBe(data)
     expect(shown.stage.scene.marks).toContain(late)
   }

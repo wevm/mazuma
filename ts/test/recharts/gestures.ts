@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-// Shows the five examples of Recharts that a reader explores, and repeats the recorded gestures.
+// Shows the five examples of Recharts that a reader explores, and repeats the
+// recorded gestures.
 
 import { userEvent } from 'vite-plus/test/browser'
 import * as Pointer from '../browser/pointer.js'
@@ -24,7 +25,9 @@ export type Zoomed = {
 /** A chart after a gesture. */
 export type State = {
   readonly domains: readonly (readonly [number, number])[]
-  /** The shapes of each mark: a row with its point, or a row with its rectangle. */
+  /**
+   * The shapes of each mark: a row with its point, or a row with its rectangle.
+   */
   readonly marks: readonly {
     readonly key: string
     readonly shapes: readonly (readonly number[])[]
@@ -41,7 +44,9 @@ type Gesture =
       readonly chart: number
       readonly from: Point
       readonly kind: 'drag'
-      /** The part of the brush below the pointer. A drag in the plot has none. */
+      /**
+       * The part of the brush below the pointer. A drag in the plot has none.
+       */
       readonly part?: string
       readonly to: Point
     }
@@ -81,8 +86,9 @@ export function read(name: string): Recording {
 }
 
 /**
- * Returns the end of an axis from zero, as Recharts rounds it: four steps, and each of them is a
- * multiple of a twentieth of a power of ten. Sanguine rounds to 1, 2, 2.5, and 5 by itself.
+ * Returns the end of an axis from zero, as Recharts rounds it: four steps, and
+ * each of them is a multiple of a twentieth of a power of ten. Sanguine rounds
+ * to 1, 2, 2.5, and 5 by itself.
  */
 function roundUp(most: number): number {
   const rough = most / 4
@@ -91,7 +97,9 @@ function roundUp(most: number): number {
   return Math.ceil(rough / unit) * unit * 4
 }
 
-/** Returns the same end with steps of 1, 2, or 5, for a chart with `snap125`. */
+/**
+ * Returns the same end with steps of 1, 2, or 5, for a chart with `snap125`.
+ */
 function snapUp(most: number): number {
   const unit = 10 ** Math.floor(Math.log10(most / 4))
   return (
@@ -105,7 +113,10 @@ const valuesOf = (rows: readonly Row[], key: string) =>
 /** What an example adds to its rows and its plot. */
 type Example = {
   readonly marks: Chart['marks']
-  /** Returns the axes for the visible rows. An application of Recharts computes some of them. */
+  /**
+   * Returns the axes for the visible rows. An application of Recharts computes
+   * some of them.
+   */
   readonly toAxes: (
     rows: readonly Row[],
     isZoomed: boolean,
@@ -145,7 +156,10 @@ const toDays = (name: string): Example => ({
   toAxes: () => ({ x: { ...plain, type: 'category' }, y: plain }),
 })
 
-/** The domains of the example. Its code cuts the decimals of the largest and the smallest value. */
+/**
+ * The domains of the example. Its code cuts the decimals of the largest and the
+ * smallest value.
+ */
 function toDomain(rows: readonly Row[], key: string, offset: number) {
   const values = valuesOf(rows, key)
   const [least, most] = [Math.min(...values), Math.max(...values)].map(
@@ -213,7 +227,10 @@ const examples: Readonly<Record<string, readonly Example[]>> = {
   ],
 }
 
-/** What shows the charts. The selectors name its parts inside the element of a chart. */
+/**
+ * What shows the charts. The selectors name its parts inside the element of a
+ * chart.
+ */
 export type Host<chart> = {
   readonly grip: string
   readonly mount: (
@@ -229,11 +246,16 @@ export type Host<chart> = {
 
 export type Page<chart> = {
   readonly charts: readonly chart[]
-  /** Repeats one gesture. `next` holds the plots of Recharts after it, for the same labels. */
+  /**
+   * Repeats one gesture. `next` holds the plots of Recharts after it, for the
+   * same labels.
+   */
   readonly run: (gesture: Gesture, next: readonly State[]) => Promise<void>
 }
 
-/** Shows an example, and does what its application does when the range changes. */
+/**
+ * Shows an example, and does what its application does when the range changes.
+ */
 export function show<chart>(name: string, host: Host<chart>): Page<chart> {
   const { charts: recorded, steps } = read(name)
   let plots = steps[0]!.charts.map(({ plot }) => plot)

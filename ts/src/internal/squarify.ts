@@ -2,9 +2,10 @@
 import type * as Scene from '../Scene.js'
 
 /**
- * Divides a rectangle among sizes, in their order. Each row takes sizes as long as its worst ratio
- * of sides does not grow. See Bruls, Huizing, and van Wijk, "Squarified Treemaps", 2000. The edges
- * lie on whole pixels from the corner, so that they stay sharp.
+ * Divides a rectangle among sizes, in their order. Each row takes sizes as long
+ * as its worst ratio of sides does not grow. See Bruls, Huizing, and van Wijk,
+ * "Squarified Treemaps", 2000. The edges lie on whole pixels from the corner,
+ * so that they stay sharp.
  */
 export function squarify(
   sizes: readonly number[],
@@ -16,7 +17,8 @@ export function squarify(
   let [x, y, width, height] = area
   let unit = (width * height) / total
   for (let first = 0; first < sizes.length;) {
-    // Whole pixels take a little from the later rows. The sizes left over then share the rest.
+    // Whole pixels take a little from the later rows. The sizes left over then
+    // share the rest.
     const left = total > 0 ? (width * height) / total : unit
     if (Math.abs(left / unit - 1) > 0.05) unit = left
     const side = Math.min(width, height)

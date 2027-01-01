@@ -131,7 +131,10 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Tree.Options & {
-    /** The width of a node for each pixel of its height that the layout aims for. @default 1.5 */
+    /**
+     * The width of a node for each pixel of its height that the layout aims
+     * for. @default 1.5
+     */
     readonly aspect?: number | undefined
     /** `false` hides the names of the branches. @default true */
     readonly header?: boolean | undefined

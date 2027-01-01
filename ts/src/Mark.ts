@@ -1,4 +1,7 @@
-/** @module A layer of a chart, and what changes its order, its paint, its shapes, or its motion. */
+/**
+ * @module A layer of a chart, and what changes its order, its paint, its
+ * shapes, or its motion.
+ */
 import type * as Chart from './Chart.js'
 import type * as Scene from './Scene.js'
 import type * as Theme from './Theme.js'
@@ -12,14 +15,16 @@ import { veil } from './internal/paint.js'
 import type { Start } from './internal/ways.js'
 
 /**
- * A layer of a chart. `Bar.create` and `Line.create` make one. It reads the rows, and tells the axes what it
- * needs. It returns a function that adds the shapes, after the axes have their pixels.
+ * A layer of a chart. `Bar.create` and `Line.create` make one. It reads the
+ * rows, and tells the axes what it needs. It returns a function that adds the
+ * shapes, after the axes have their pixels.
  */
 export type Mark = (scene: Scene.Scene) => () => void
 
 /**
- * Draws marks in the order of their layers, and reads them in the order of the list. The first mark
- * then keeps the first color, also when it lies above the others.
+ * Draws marks in the order of their layers, and reads them in the order of the
+ * list. The first mark then keeps the first color, also when it lies above the
+ * others.
  */
 export function layered(...layers: readonly layered.Layer[]): Mark {
   return (scene) => {
@@ -42,13 +47,19 @@ export declare namespace layered {
   }
 }
 
-/** A shape in the picture: its geometry in pixels, its colors, and what it shows. */
+/**
+ * A shape in the picture: its geometry in pixels, its colors, and what it
+ * shows.
+ */
 export type Drawn = Partial<Slice> & {
   /** The color of its inside, or of its line. */
   readonly colors: Theme.Paint | undefined
   /** The outline of a path. */
   readonly d: string | undefined
-  /** The row of the data. The line of a series has many rows, so it has none here. */
+  /**
+   * The row of the data. The line of a series has many rows, so it has none
+   * here.
+   */
   readonly datum: Chart.Row | undefined
   /** The two ends of its value on the axis, after stacking. */
   readonly from: number | undefined
@@ -95,7 +106,10 @@ export declare namespace Moved {
     readonly x: number
     readonly y: number
   }
-  /** A line or an area. The points are the ones of its path, with those that bend its curves. */
+  /**
+   * A line or an area. The points are the ones of its path, with those that
+   * bend its curves.
+   */
   type Line = Opacity & {
     readonly points: readonly (readonly [x: number, y: number])[]
   }
@@ -105,7 +119,10 @@ export declare namespace Moved {
     readonly y1: number
     readonly y2: number
   }
-  /** A slice of a pie, or a bar around a circle. The angles are degrees, and the center is x, y. */
+  /**
+   * A slice of a pie, or a bar around a circle. The angles are degrees, and the
+   * center is x, y.
+   */
   type Slice = Opacity & {
     readonly end: number
     readonly inner: number
@@ -137,9 +154,10 @@ export type Moment<shape extends Moved = Moved.Bar> = {
 }
 
 /**
- * Moves the shapes of a mark with a function. It runs for each shape in each frame, and it returns
- * the shape at this moment. A list of shapes draws each of them, up to eight. `undefined` at the
- * start keeps the motion of the chart. The labels of the mark keep it too.
+ * Moves the shapes of a mark with a function. It runs for each shape in each
+ * frame, and it returns the shape at this moment. A list of shapes draws each
+ * of them, up to eight. `undefined` at the start keeps the motion of the chart.
+ * The labels of the mark keep it too.
  */
 export function moved<shape extends Moved = Moved.Bar>(
   mark: Mark,
@@ -179,7 +197,8 @@ export function moved<shape extends Moved = Moved.Bar>(
             to: isGone ? undefined : (describe(form, form.to) as shape),
           }
           if (!move({ ...moment, progress: 0 })) continue
-          // Without the function, a line can have more points on its way than at its goal.
+          // Without the function, a line can have more points on its way than
+          // at its goal.
           if (form.kind === 'line' && !isGone)
             form.text = form.element!.getAttribute('d')!
           const at = ways.findIndex((way) => way.form === form)
@@ -196,9 +215,10 @@ export function moved<shape extends Moved = Moved.Bar>(
 
 /**
  * Draws the result of a function in place of each shape of a mark, such as
- * `Mark.shaped(Bar.create(…), ({ x, y }) => ['circle', { cx: x, cy: y, r: 4 }])`. A shape without a result
- * stays. The library writes every text in a safe form. During a motion, the function runs for each
- * frame, and `motion` has the share of the way.
+ * `Mark.shaped(Bar.create(…), ({ x, y }) => ['circle', { cx: x, cy: y, r: 4 }])`.
+ * A shape without a result stays. The library writes every text in a safe form.
+ * During a motion, the function runs for each frame, and `motion` has the share
+ * of the way.
  */
 export function shaped(
   mark: Mark,
@@ -223,8 +243,8 @@ type Color = Theme.Paint | string
 
 /**
  * Paints each shape of a mark with the result of a function, such as
- * `Mark.styled(Bar.create({ x: 'month', y: 'profit' }), ({ value }) => value! < 0 ? { fill: 'red' } : {})`. A
- * shape without a result keeps its paint.
+ * `Mark.styled(Bar.create({ x: 'month', y: 'profit' }), ({ value }) => value! < 0 ? { fill: 'red' } : {})`.
+ * A shape without a result keeps its paint.
  */
 export function styled(
   mark: Mark,
@@ -241,7 +261,8 @@ export function styled(
     } = by(drawn) ?? {}
     const [name, own, content] = shape
     const attributes = { ...own }
-    // The opacity is a part of the color, because a tooltip changes the one of the element.
+    // The opacity is a part of the color, because a tooltip changes the one of
+    // the element.
     const paint = (key: string, share: number, color = own[key]) => {
       if (typeof color === 'object') attributes[key] = veil(color, share)
       else if (color !== undefined) {

@@ -76,7 +76,10 @@ export const polar: Registration = {
   },
 }
 
-/** Returns the options that lines and areas share. Two points have a straight line between them. */
+/**
+ * Returns the options that lines and areas share. Two points have a straight
+ * line between them.
+ */
 function loopOf(found: Found, context: Context) {
   const { own } = found
   Lines.curveOf(own)
@@ -200,7 +203,8 @@ function read(
   refuseZoom(own)
   const found = all.filter((mark): mark is Found => 'kind' in mark)
   Axes.check(opened, found)
-  // Words in the middle count for both axes, and they alone draw a chart without marks.
+  // Words in the middle count for both axes, and they alone draw a chart
+  // without marks.
   const hasWords = found.length < all.length
   const names = new Set([
     ...found.flatMap(({ axis }) => [axis.x, axis.y]),
