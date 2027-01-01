@@ -31,14 +31,15 @@ function build(name: string, output: string, options: readonly string[]): void {
  * browser.
  */
 function buildLibrary(name: string, output: string): void {
-  // Without `--strip-blame`, each check that can stop the core carries its
+  // Without `--trap brief`, each check that can stop the core carries its
   // place in the source.
   const options = [
     '--opt',
     'z',
     '--lto',
     'full',
-    '--strip-blame',
+    '--trap',
+    'brief',
     '--emit',
     'cdylib',
   ]

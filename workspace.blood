@@ -4,7 +4,7 @@ Workspace {
         "src", "src/abi", "src/cli", "src/host", "src/image", "src/image/abi", "src/server",
         "src/testing",
     ]
-    toolchain: "0.0.29"
+    toolchain: "0.0.30"
     grants: [
         Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
         Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
