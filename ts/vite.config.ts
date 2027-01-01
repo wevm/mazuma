@@ -155,7 +155,11 @@ export default defineConfig({
       }),
       inNode({
         exclude: [...browser, ...server],
-        include: ['src/**/*.test.{ts,tsx}', 'test/package.test.ts'],
+        include: [
+          'src/**/*.test.{ts,tsx}',
+          'test/package.test.ts',
+          'test/samples.test.ts',
+        ],
         name: 'typescript',
         sequence: { groupOrder: 3 },
       }),
