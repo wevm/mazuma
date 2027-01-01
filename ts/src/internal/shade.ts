@@ -4,23 +4,20 @@ import type * as Theme from '../Theme.js'
 import { mix } from './paint.js'
 
 /**
- * Returns a shade from 0 to 1. The palest one stays visible, and each of them
- * is solid.
+ * Returns a shade of a series, from 0 to 1. The palest one stays visible, and
+ * each of them is solid.
  */
 export function shadeOf(
   scene: Scene.Scene,
-  own: number,
+  series: number,
   shade: number,
 ): Theme.Paint {
   const {
-    series,
-    theme: { background },
+    theme: { background, label },
   } = scene
-  return [0, 1].map((at) =>
-    mix(
-      background[at] as string,
-      series[own]!.fill[at] as string,
-      0.12 + shade * 0.88,
-    ),
-  ) as unknown as Theme.Paint
+  const { fill = label } = scene.series[series] ?? {}
+  const [day, night] = background
+  const [light, dark] = fill
+  const share = 0.12 + shade * 0.88
+  return [mix(day, light, share), mix(night, dark, share)]
 }

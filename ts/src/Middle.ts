@@ -12,14 +12,13 @@ import * as Text from './internal/text.js'
 export function create(text: string, options: create.Options = {}): Mark.Mark {
   const { dx = 0, dy = 0, fill } = options
   return (scene) => {
-    Round.open(scene)
+    const disc = Round.open(scene)
     return () => {
       const {
-        disc,
         theme: { quiet, sizes },
       } = scene
       const type = sizes?.legend ?? [13, 18]
-      const [[x, y]] = Circle.fit(disc!.circle ?? {}, Round.areaOf(scene))
+      const [[x, y]] = Circle.fit(disc.circle ?? {}, Round.areaOf(scene))
       const style = { 'text-anchor': 'middle', fill: fill ?? quiet }
       Text.write(scene, text, x + dx, y + dy + type[0] * 0.35, type, style)
     }

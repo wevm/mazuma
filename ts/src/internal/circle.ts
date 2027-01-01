@@ -56,16 +56,10 @@ export function endsOf(circle: Circle): readonly [number, number] {
  * millionth of a pixel.
  */
 export function turnOf(angle: number): Point {
-  if (angle === last) return turn
-  last = angle
   const wave = (value: number) => Math.round(value * 2 ** 36) / 2 ** 36
   const at = (angle * Math.PI) / 180
-  return (turn = [wave(Math.cos(at)), wave(Math.sin(at))])
+  return [wave(Math.cos(at)), wave(Math.sin(at))]
 }
-
-// An arc asks for each of its angles several times in a row.
-let last = 0
-let turn: Point = [1, 0]
 
 /** Returns the point at an angle and a distance from a center. */
 export function polar(point: Point, radius: number, angle: number): Point {

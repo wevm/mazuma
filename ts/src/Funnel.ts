@@ -38,25 +38,16 @@ export type Label = (
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
-    const {
-      data = scene.data,
-      gap,
-      isPointed,
-      isRising,
-      label,
-      value,
-      width = 1,
-    } = options
-    const { format, name = value } = options
+    const { data = scene.data, format, label, value } = options
+    const { name = value } = options
     const disc = Round.open(scene)
-    const count = data.length
+    const mark = disc.heights.length
     const [first = {}] = data
     const whole = Round.numberOf(first, value)
     const shareOf = (cells: Chart.Row) =>
       whole > 0 ? Round.numberOf(cells, value) / whole : 0
-    const mark = disc.heights.length
     const parts = Round.partsOf(scene, options, false, mark, shareOf)
-    disc.heights.push(() => Math.max(count, 1) * 52)
+    disc.heights.push(() => Math.max(data.length, 1) * 52)
     disc.isChain = true
     Round.describe(scene, 'Funnel chart', parts, options)
     const words = label?.(scene, parts, options)
@@ -66,51 +57,34 @@ export function create(options: create.Options): Mark.Mark {
         plot: [left, top, across, down],
         theme: { sizes },
       } = scene
-      const most = parts.reduce((most, part) => Math.max(most, part.value), 0)
       const side = words?.wide
         ? Math.min(words.wide + funnelSpace, across / 2)
         : 0
-      const middle = left + (across - side) / 2
-      const row = down / count
-      const apart = Math.min(gap ?? sizes?.bar?.stackGap ?? 1.5, row / 2)
-      const widthOf = (value: number) =>
-        most > 0 ? (value / most) * ((across - side) * width) : 0
-      const items = parts.map((part, i) => {
-        const next = parts[i + 1]
-        const wide = widthOf(part.value)
-        const thin = widthOf(next?.value ?? (isPointed ? 0 : part.value))
-        // The edge keeps its slope, so the gap does not bend the funnel.
-        const cut = next ? apart : 0
-        const end = thin + ((wide - thin) * cut) / row
-        const y =
-          top + row * (isRising ? count - 1 - i : i) + (isRising ? cut : 0)
-        const height = row - cut
-        const [upper, lower] = isRising ? [end, wide] : [wide, end]
+      const area: Scene.Rect = [left, top, across - side, down]
+      const gap = options.gap ?? sizes?.bar?.stackGap ?? 1.5
+      const items = divide(parts, options, area, gap).map(([part, outline]) => {
+        const { height, lower, middle, upper, y } = outline
         const corners: readonly Point[] = [
           [middle - upper / 2, y],
           [middle + upper / 2, y],
           [middle + lower / 2, y + height],
           [middle - lower / 2, y + height],
         ]
-        const d = `${Curve.straight(corners)}Z`
-        const box: Scene.Rect = [
-          middle - Math.max(upper, lower) / 2,
-          y,
-          Math.max(upper, lower),
-          height,
-        ]
+        const wide = Math.max(upper, lower)
         const item = Round.show(
           scene,
           mark,
           { ...part, at: [middle, y + height / 2] },
-          Round.paint(scene, options, part.series, d),
-          { box },
+          Round.paint(
+            scene,
+            options,
+            part.series,
+            `${Curve.straight(corners)}Z`,
+          ),
+          { box: [middle - wide / 2, y, wide, height] },
         )
         const from = scene.texts.length
-        words?.write(
-          { height, item, lower, middle, upper, y },
-          Math.max(side - funnelSpace, 0),
-        )
+        words?.write({ ...outline, item }, Math.max(side - funnelSpace, 0))
         Round.claim(scene, item, from)
         return item
       })
@@ -132,4 +106,38 @@ export declare namespace create {
     /** The share of the plot that the widest stage fills. @default 1 */
     readonly width?: number | undefined
   }
+}
+
+/**
+ * Divides an area among the parts, from the top to the bottom. Each stage is as
+ * wide as its value, and it ends at the width of the next one.
+ */
+function divide(
+  parts: readonly Round.Part[],
+  options: create.Options,
+  area: Scene.Rect,
+  gap: number,
+): readonly (readonly [part: Round.Part, outline: Omit<Stage, 'item'>])[] {
+  const { isPointed, isRising, width = 1 } = options
+  const [left, top, across, down] = area
+  const { length: count } = parts
+  const most = parts.reduce((most, { value }) => Math.max(most, value), 0)
+  const middle = left + across / 2
+  const row = down / count
+  const apart = Math.min(gap, row / 2)
+  const widthOf = (value: number) =>
+    most > 0 ? (value / most) * (across * width) : 0
+  return parts.map((part, i) => {
+    const next = parts[i + 1]
+    const wide = widthOf(part.value)
+    const thin = widthOf(next?.value ?? (isPointed ? 0 : part.value))
+    // The edge keeps its slope, so the gap does not bend the funnel.
+    const cut = next ? apart : 0
+    const end = thin + ((wide - thin) * cut) / row
+    const height = row - cut
+    const outline = isRising
+      ? { lower: wide, upper: end, y: top + row * (count - 1 - i) + cut }
+      : { lower: end, upper: wide, y: top + row * i }
+    return [part, { ...outline, height, middle }]
+  })
 }

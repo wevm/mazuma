@@ -17,7 +17,7 @@ import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import type { Point } from './path.js'
 import { placesOf } from './places.js'
-import { runLate } from './scene.js'
+import { entriesOf, runLate } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
 import type { Wheel } from './wheel.js'
@@ -130,20 +130,20 @@ export type Rows = Options & {
  * frame.
  */
 export function open(scene: Scene.Scene): Disc {
-  const disc = scene.disc ?? {
+  scene.frame = scene.polar ?? frame
+  scene.kind ??= 'Chart'
+  return (scene.disc ??= {
     formats: new Map(),
     groups: [],
     heights: [() => 80],
     lines: [],
-  }
-  scene.kind ??= 'Chart'
-  return Object.assign(scene, { disc, frame: scene.polar ?? frame }).disc
+  })
 }
 
 /** Finds the space for the marks below the header and beside the legend. */
 export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
-  const { disc, margin, sources, theme, width } = scene
-  const { heights, lines, whole } = disc!
+  const { margin, sources, theme, width } = scene
+  const { heights, lines, whole } = open(scene)
   const sizes = sizesOf(scene)
   const { caption, header, padding: pad, title } = sizes
   if (whole) sources.push(whole)
@@ -151,7 +151,7 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
   const words = theme.inCase?.(plain, sizes) ?? plain
   const top = placeHeader(scene, words, pad, header, title, caption)
   const legend = heading.legend?.(scene)
-  const { least = 0, left, right, top: above } = { ...none, ...scene.outside }
+  const { least = 0, left = 0, right = 0, top: above = 0 } = scene.outside ?? {}
   const [x, y, low] = [pad + left, top + above, pad + scene.below]
   const across = width - x - (pad + right)
   const natural = y + low + Math.max(...heights.map((height) => height(across)))
@@ -182,8 +182,6 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
   }
 }
 
-const none = { left: 0, right: 0, top: 0 }
-
 /** Returns the place of a series, and adds it when it is new. */
 export function seriesOf(
   scene: Scene.Scene,
@@ -195,7 +193,7 @@ export function seriesOf(
   const {
     names,
     series,
-    theme: { series: palette },
+    theme: { label, series: palette },
   } = scene
   const { data, fill, look, name: own } = options
   const color = typeof fill === 'object' ? fill : undefined
@@ -206,7 +204,7 @@ export function seriesOf(
     isField ? ` ${name}` : `${color ?? ''}\n${owner}\n${name}`,
   )
   series[place] ??= {
-    fill: color ?? palette[place % palette.length]!,
+    fill: color ?? palette[place % palette.length] ?? label,
     look,
     name,
   }
@@ -269,17 +267,17 @@ export function describe(
   if (isFirst)
     scene.items = `with ${parts.length} parts, the largest is ${name} with ${format(value)}`
   if (hasSum)
-    scene.disc!.whole ??= [
+    open(scene).whole ??= [
       baseOf(parts),
       { format } as Axis.Track,
-      parts.map(entryOf),
+      parts.map(({ value }, at) => ({ at, value }) as Scene.Entry),
     ]
 }
 
 /** Returns the plot without the space of the labels around a circle. */
 export function areaOf(scene: Scene.Scene): Scene.Rect {
   const { disc, plot } = scene
-  return disc!.area?.(plot) ?? plot
+  return disc?.area?.(plot) ?? plot
 }
 
 /** Returns the attributes of a line of the grid. */
@@ -308,7 +306,7 @@ export function paint(
   const { look = scene.look } = options
   if (!d) return undefined
   const pen = look?.edge(scene, series)
-  const fill = look?.body(scene, series) ?? scene.series[series]!.fill
+  const fill = look?.body(scene, series) ?? scene.series[series]?.fill
   return ['path', { d, ...pen, fill }]
 }
 
@@ -358,7 +356,7 @@ export function show(
 export function claim(scene: Scene.Scene, item: Item, from: number): void {
   const { shapes, texts } = scene
   const { shape } = item
-  const entries = shape && shapes[shape - 1]![4]
+  const entries = shape && shapes[shape - 1]?.[4]
   if (entries) for (const text of texts.slice(from)) text[4] = entries
 }
 
@@ -375,6 +373,26 @@ export type Line = {
   readonly type: Theme.Type
 }
 
+/** Returns the words that the function of a label writes for a part. */
+export function wordsOf(
+  scene: Scene.Scene,
+  part: Part,
+  options: Options,
+  write: (words: Label.Words) => string,
+): string {
+  const { cells = {}, name, share, value } = part
+  return write({
+    category: name,
+    entry: { share } as Scene.Entry,
+    format: options.format ?? formatOf({ scale: {} } as Axis.Track),
+    name,
+    places: placesOf(value),
+    row: cells,
+    scene,
+    value,
+  })
+}
+
 /** Returns the words of a label, or a number above the name of its part. */
 export function linesOf(
   scene: Scene.Scene,
@@ -383,28 +401,14 @@ export function linesOf(
   options: Options,
   write: ((words: Label.Words) => string) | undefined,
 ): readonly Line[] {
-  const { cells = {}, name, share, value } = part
+  const { name } = part
   const type = typeOf(scene)
-  if (write) {
-    const entry = { share } as Scene.Entry
-    const format = options.format ?? formatOf({ scale: {} } as Axis.Track)
-    const places = placesOf(value)
-    const words = {
-      category: name,
-      entry,
-      format,
-      name,
-      places,
-      row: cells,
-      scene,
-      value,
-    }
-    return [{ text: write(words), type }]
-  }
+  if (write) return [{ text: wordsOf(scene, part, options, write), type }]
   const below = { isQuiet: true, text: name, type: sizesOf(scene).axis }
   return [{ text: number, type }, ...(name ? [below] : [])]
 }
 
+/** Returns the width of the widest line. */
 export function widthOf(lines: readonly Line[]): number {
   return lines.reduce(
     (most, { text, type }) => Math.max(most, Text.width(text, type)),
@@ -412,12 +416,14 @@ export function widthOf(lines: readonly Line[]): number {
   )
 }
 
+/** Returns the height of all lines. */
 export function heightOf(lines: readonly Line[]): number {
   return lines.reduce((sum, { type: [, line] }) => sum + line, 0)
 }
 
 /**
- * Adds lines of text around a middle height. `style` paints words on a mark.
+ * Adds lines of text around a middle height, and returns their shapes. `style`
+ * paints words on a mark.
  */
 export function writeLines(
   scene: Scene.Scene,
@@ -427,7 +433,7 @@ export function writeLines(
   anchor: string | undefined,
   style?: Scene.Attributes,
   item?: Item,
-): void {
+): readonly Scene.Shape[] {
   const from = scene.texts.length
   let y = middle - heightOf(lines) / 2
   for (const { isQuiet, text, type } of lines) {
@@ -446,68 +452,50 @@ export function writeLines(
     y += line
   }
   if (item) claim(scene, item, from)
+  return scene.texts.slice(from)
 }
 
 /** Lets a reader point at the items of every mark. */
 function answer(scene: Scene.Scene): void {
-  const { disc, series, sources, theme } = scene
-  const { center = [0, 0, 0], groups, isChain, isPlain, lines } = disc!
+  const { series, sources, theme } = scene
+  const { center = [0, 0, 0], groups, isChain, isPlain, lines } = open(scene)
   const base = baseOf(groups.flatMap(({ items }) => items))
   const stops: Scene.Stop[] = []
   /** Adds the stops of a mark, and returns its values for the plain tooltip. */
-  const add = ({
-    format = Numbers.plain,
-    hasShare,
-    items,
-    name,
-  }: Group): Scene.Source => {
+  const add = (group: Group): Scene.Source => {
+    const { format = Numbers.plain, hasShare, items, name } = group
     const own = series.push({ fill: theme.label, name }) - 1
     const entries = items.map((item): Scene.Entry => {
-      const {
-        at: [x, y],
-        name: title,
-        row,
-        series,
-        share,
-        value,
-      } = item
+      const { name: title, row, series, share, value } = item
+      const [x, y] = item.at
+      const at = stops.length
+      // The lines of the chart come before the shapes of the marks.
       const shape = item.shape && item.shape + lines.length
       const place = { row, series, x, y }
-      const read = () => ({
-        readings: [
-          { ...place, name, shape, text: format(value), value },
-          ...(hasShare
-            ? [
-                {
-                  ...place,
-                  name: 'Share',
-                  text: percentOf(share),
-                  value: share,
-                },
-              ]
-            : []),
-        ],
-        title,
-      })
-      const at = stops.push({ at: stops.length, read, x, y }) - 1
-      const entry = {
+      const read = () => {
+        const all = { ...place, name, shape, text: format(value), value }
+        const text = percentOf(share)
+        const part = { ...place, name: 'Share', text, value: share }
+        return { readings: hasShare ? [all, part] : [all], title }
+      }
+      stops.push({ at, read, x, y })
+      return {
         at,
-        box: [x, y, 0, 0] as const,
+        box: [x, y, 0, 0],
         field: name,
         from: 0,
         row: {},
         series: own,
+        shape,
+        to: value,
+        value,
       }
-      return { ...entry, ...(shape && { shape }), to: value, value }
     })
     return [base, { format } as Axis.Track, entries]
   }
   // A chart without a value still has a source.
-  sources.splice(
-    0,
-    sources.length,
-    ...[...groups, { items: [], name: '' }].map(add),
-  )
+  const all = [...groups, { items: [], name: '' }]
+  sources.splice(0, sources.length, ...all.map(add))
   const rings = groups.map(({ items }) => items.length).filter(Boolean)
   scene.round = {
     aim: 'shape',
@@ -530,17 +518,22 @@ function find(stage: Chart.Stage, x: number, y: number): number {
   const { root, scene } = stage
   const picture = root.lastChild as SVGSVGElement
   const point = Object.assign(picture.createSVGPoint(), { x, y })
-  const all = scene.sources.flatMap(([, , entries]) => entries)
-  for (let i = all.length; i--;) {
-    const shape = picture.children[all[i]!.shape ?? 0] as SVGGeometryElement
-    if (!all[i]!.shape) continue
-    const isLine = shape.getAttribute('fill') === 'none'
-    if (isLine ? shape.isPointInStroke(point) : shape.isPointInFill(point))
-      return i
-  }
-  const far = ({ box }: Scene.Entry) => Math.hypot(box![0] - x, box![1] - y)
-  return all.reduce(
-    (near, entry, i) => (far(entry) < far(all[near]!) ? i : near),
+  const all = entriesOf(scene)
+  const below = all.findLastIndex(({ shape }) => {
+    if (!shape) return false
+    const element = picture.children[shape] as SVGGeometryElement
+    const isLine = element.getAttribute('fill') === 'none'
+    return isLine
+      ? element.isPointInStroke(point)
+      : element.isPointInFill(point)
+  })
+  if (below >= 0) return below
+  // Each item has a box, and its middle counts.
+  const distances = all.map(({ box: [left, top] = [0, 0, 0, 0] }) =>
+    Math.hypot(left - x, top - y),
+  )
+  return distances.reduce(
+    (near, far, i) => (far < (distances[near] ?? Infinity) ? i : near),
     0,
   )
 }
@@ -548,11 +541,6 @@ function find(stage: Chart.Stage, x: number, y: number): number {
 /** Returns an axis that names items by their place. */
 function baseOf(items: readonly { readonly name: string }[]) {
   return {
-    scale: { name: (_: unknown, at: number) => items[at]!.name },
+    scale: { name: (_: unknown, at: number) => items[at]?.name ?? '' },
   } as Axis.Track
-}
-
-function entryOf(item: { readonly value: number }, at: number) {
-  const { value } = item
-  return { at, value } as Scene.Entry
 }

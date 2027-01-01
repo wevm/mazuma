@@ -22,6 +22,7 @@ export type Label = (
   room: number,
   options: create.Options,
 ) => void
+
 /** A node on its way to a place. */
 type Node = {
   column: number
@@ -31,18 +32,24 @@ type Node = {
   readonly outs: Link[]
   readonly series: number
   value: number
+  /** Its left edge. */
+  x: number
   y: number
 }
 
+/** A link on its way to a place. */
 type Link = {
   readonly cells: Chart.Row
-  /** The distances from the tops of its nodes. */
+  /** The distance from the top of its last node. */
   end: number
   readonly from: Node
   readonly row: number
+  /** The distance from the top of its first node. */
   start: number
   readonly to: Node
   readonly value: number
+  /** The pixels across the link. */
+  width: number
 }
 
 /** Draws one link for each row, and the nodes above the links. */
@@ -55,101 +62,25 @@ export function create(options: create.Options): Mark.Mark {
     settleColumns(nodes, links, options.isJustified ?? true)
     Round.describe(scene, 'Flow chart', nodes, options, false)
     return () => {
-      const {
-        curve = 0.5,
-        format,
-        label,
-        look = scene.look,
-        name = 'Value',
-      } = options
+      const { format, label, name = 'Value' } = options
       const { nodeGap = 16, nodeWidth = 10 } = options
       const {
         plot: [left, top, across, down],
-        theme,
       } = scene
       const unit = settleHeights(nodes, down, nodeGap)
+      stackLinks(nodes, unit)
       const last = nodes.reduce((most, { column }) => Math.max(most, column), 0)
       const wide = Math.min(nodeWidth, across / (last + 1) / 2)
       const step = last ? (across - wide) / last : 0
-      stackLinks(nodes, unit)
-      const items = links.flatMap(
-        ({ cells, end, from, row, start, to, value }): Round.Item[] => {
-          if (value <= 0) return []
-          const width = value * unit
-          const { fill: color } = scene.series[from.series]!
-          const a: Point = [
-            left + from.column * step + wide,
-            top + from.y + start + width / 2,
-          ]
-          const b: Point = [
-            left + to.column * step,
-            top + to.y + end + width / 2,
-          ]
-          const bend = (b[0] - a[0]) * curve
-          const path = [
-            Circle.write('M', a),
-            Circle.write('C', [a[0] + bend, a[1]], [b[0] - bend, b[1]], b),
-          ]
-          const item: Round.Item = {
-            at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-            cells,
-            name: `${from.name} → ${to.name}`,
-            row,
-            series: from.series,
-            share: value / from.value,
-            value,
-          }
-          const box: Scene.Rect = [
-            a[0],
-            Math.min(a[1], b[1]) - width / 2,
-            b[0] - a[0],
-            Math.abs(b[1] - a[1]) + width,
-          ]
-          // A link is pale, so that links that cross stay visible.
-          const stroke = look?.pale(color, 0.3) ?? fade(color, 0.3)
-          return [
-            Round.show(
-              scene,
-              mark,
-              item,
-              [
-                'path',
-                {
-                  d: path.join(''),
-                  'stroke-width': width,
-                  stroke,
-                  fill: 'none',
-                  'stroke-linejoin': 'round',
-                },
-              ],
-              { box },
-            ),
-          ]
-        },
-      )
-      const boxes = nodes.map(
-        ({ column, height, name, series, value, y }, row): Box => {
-          const box: Scene.Rect = [left + column * step, top + y, wide, height]
-          const pen = look?.edge(scene, series)
-          const [x, high, width, tall] = inset(
-            box,
-            pen?.['stroke-width'] as number | undefined,
-          )
-          const rx = Math.min(
-            theme.sizes?.bar?.radius ?? 0,
-            Math.min(wide, height) / 2,
-          )
-          const fill = look?.body(scene, series) ?? scene.series[series]!.fill
-          const at: Point = [box[0] + wide / 2, box[1] + height / 2]
-          const item = Round.show(
-            scene,
-            mark,
-            { at, name, row, series, share: 0, value },
-            ['rect', { x, y: high, width, height: tall, rx, ...pen, fill }],
-            { box },
-          )
-          return { box, item }
-        },
+      for (const node of nodes) {
+        node.x = left + node.column * step
+        node.y += top
+      }
+      const items = links
+        .filter(({ value }) => value > 0)
+        .map((link) => drawLink(scene, options, mark, link, wide))
+      const boxes = nodes.map((node, row) =>
+        drawNode(scene, options, mark, node, row, wide),
       )
       const all = [...items, ...boxes.map(({ item }) => item)]
       disc.groups = [...disc.groups, { format, items: all, name }]
@@ -183,6 +114,96 @@ export declare namespace create {
   }
 }
 
+/** Draws a link as a wide line between its two nodes. */
+function drawLink(
+  scene: Scene.Scene,
+  options: create.Options,
+  mark: number,
+  link: Link,
+  wide: number,
+): Round.Item {
+  const { cells, end, from, row, start, to, value, width } = link
+  const { curve = 0.5, look = scene.look } = options
+  const { series } = from
+  const x1 = from.x + wide
+  const y1 = from.y + start + width / 2
+  const x2 = to.x
+  const y2 = to.y + end + width / 2
+  const bend = (x2 - x1) * curve
+  const d =
+    Circle.write('M', [x1, y1]) +
+    Circle.write('C', [x1 + bend, y1], [x2 - bend, y2], [x2, y2])
+  const { fill = scene.theme.label } = scene.series[series] ?? {}
+  // A link is pale, so that links that cross stay visible.
+  const stroke = look?.pale(fill, 0.3) ?? fade(fill, 0.3)
+  const item: Round.Item = {
+    at: [(x1 + x2) / 2, (y1 + y2) / 2],
+    cells,
+    name: `${from.name} → ${to.name}`,
+    row,
+    series,
+    share: value / from.value,
+    value,
+  }
+  return Round.show(
+    scene,
+    mark,
+    item,
+    [
+      'path',
+      {
+        d,
+        'stroke-width': width,
+        stroke,
+        fill: 'none',
+        'stroke-linejoin': 'round',
+      },
+    ],
+    {
+      box: [
+        x1,
+        Math.min(y1, y2) - width / 2,
+        x2 - x1,
+        Math.abs(y2 - y1) + width,
+      ],
+    },
+  )
+}
+
+/** Draws a node as a rectangle, and returns its box for the words. */
+function drawNode(
+  scene: Scene.Scene,
+  options: create.Options,
+  mark: number,
+  node: Node,
+  row: number,
+  wide: number,
+): Box {
+  const { look = scene.look } = options
+  const { name, series, value } = node
+  const box: Scene.Rect = [node.x, node.y, wide, node.height]
+  const at: Point = [node.x + wide / 2, node.y + node.height / 2]
+  const pen = look?.edge(scene, series)
+  const [x, y, width, height] = inset(
+    box,
+    pen?.['stroke-width'] as number | undefined,
+  )
+  const rx = Math.min(
+    scene.theme.sizes?.bar?.radius ?? 0,
+    Math.min(wide, node.height) / 2,
+  )
+  const fill = look?.body(scene, series) ?? scene.series[series]?.fill
+  const item = Round.show(
+    scene,
+    mark,
+    { at, name, row, series, share: 0, value },
+    ['rect', { x, y, width, height, rx, ...pen, fill }],
+    { box },
+  )
+  return { box, item }
+}
+
+/** Returns the sum of the amounts. */
 function sumOf(links: readonly Link[]) {
   return links.reduce((sum, { value }) => sum + value, 0)
 }
@@ -221,6 +242,7 @@ function read(
       outs: [],
       series,
       value: 0,
+      x: 0,
       y: 0,
     }
     if (!known.has(own)) known.set(own, node)
@@ -242,6 +264,7 @@ function read(
       start: 0,
       to,
       value: Round.numberOf(cells, field),
+      width: 0,
     }
     from.outs.push(link)
     to.ins.push(link)
@@ -268,17 +291,20 @@ function settleColumns(
     last = Math.max(last, node.column)
     for (const { to } of node.outs) {
       to.column = Math.max(to.column, node.column + 1)
-      waits.set(to, waits.get(to)! - 1)
-      if (!waits.get(to)) queue.push(to)
+      const left = (waits.get(to) ?? 0) - 1
+      waits.set(to, left)
+      if (!left) queue.push(to)
     }
   }
-  // A node after a loop waits too. The way back from it ends inside the loop.
+  // Each node that still waits has another one before it.
   const before = new Map<Node, Node>()
   let stuck: Node | undefined
   for (const { from, to } of links)
     if (waits.get(from)) before.set(to, (stuck = from))
   if (stuck) {
-    for (const {} of nodes) stuck = before.get(stuck)!
+    // A node after a loop waits too. The way back from it ends inside the loop.
+    for (let step = 0; step < nodes.length; step++)
+      stuck = before.get(stuck) ?? stuck
     throw new CycleError({ node: stuck.name })
   }
   if (isJustified)
@@ -380,7 +406,8 @@ function stackLinks(nodes: readonly Node[], unit: number): void {
     let at = 0
     for (const link of [...outs].sort((a, b) => a.to.y - b.to.y)) {
       link.start = at
-      at += link.value * unit
+      link.width = link.value * unit
+      at += link.width
     }
     at = 0
     for (const link of [...ins].sort((a, b) => a.from.y - b.from.y)) {

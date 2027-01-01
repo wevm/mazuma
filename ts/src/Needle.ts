@@ -8,50 +8,39 @@ import * as Round from './internal/round.js'
 /** Points from the center of a circle at a value. */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
-    const { heights } = Round.open(scene)
-    const mark = heights.length
-    heights.push((width) => Math.min(width, 300) * Circle.flatness(options))
+    const disc = Round.open(scene)
+    const mark = disc.heights.length
+    disc.heights.push(
+      (width) => Math.min(width, 300) * Circle.flatness(options),
+    )
     return () => {
-      const { disc, plot, theme } = scene
+      const { theme } = scene
       const {
-        domain: [low, high] = [0, disc!.total ?? 0],
-        fill,
+        domain: [low, high] = [0, disc.total ?? 0],
+        fill = theme.label,
         outer = 0.8,
         value,
       } = options
-      const [center, reach] = Circle.fit(
-        options,
-        options.center ? plot : Round.areaOf(scene),
-      )
+      const area = options.center ? scene.plot : Round.areaOf(scene)
+      const [center, reach] = Circle.fit(options, area)
       const [start, end] = Circle.endsOf(options)
       const share = Numbers.clamp((value - low) / (high - low), 0, 1)
       const angle = start + (end - start) * share
-      const size = Math.min(5, outer * reach)
-      // The needle is a drop from its center to its tip. A chart without a
-      // scale has none.
+      const tip = outer * reach
+      const size = Math.min(5, tip)
+      // A chart without a scale has no needle.
       if (!(high > low) || size <= 0) return
+      // The needle is a drop from its center to its tip.
       const d = [
         Circle.write('M', Circle.polar(center, size, angle + 90)),
         Circle.arc(center, size, angle + 90, angle + 270),
-        Circle.write('L', Circle.polar(center, outer * reach, angle)),
+        Circle.write('L', Circle.polar(center, tip, angle)),
         'Z',
       ].join('')
       const pen = { 'stroke-width': 2, stroke: theme.background }
       const item = { at: center, name: '', row: 0, series: -1, share, value }
-      const slice = {
-        center,
-        end: angle,
-        inner: 0,
-        outer: outer * reach,
-        start: angle,
-      }
-      Round.show(
-        scene,
-        mark,
-        item,
-        ['path', { d, ...pen, fill: fill ?? theme.label }],
-        { slice },
-      )
+      const slice = { center, end: angle, inner: 0, outer: tip, start: angle }
+      Round.show(scene, mark, item, ['path', { d, ...pen, fill }], { slice })
     }
   }
 }

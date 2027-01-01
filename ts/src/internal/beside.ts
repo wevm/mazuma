@@ -65,11 +65,25 @@ export function beside(
   // The letters stand on their place, so a text below the edge starts lower.
   const drop = dy ? Number(dy > 0) : 0.5
   return {
-    anchor: dx ? (dx > 0 ? 'start' : 'end') : 'middle',
+    anchor: anchorOf(dx),
     isInside: isInside || (!dx && !dy),
     x: x + (wide * (across + 1)) / 2 + dx,
     y: y + (high * (down + 1)) / 2 + dy + riseOf(type) * drop,
   }
+}
+
+/** Returns the part of a text that lies at its place, from its direction. */
+function anchorOf(dx: number): Spot['anchor'] {
+  if (!dx) return 'middle'
+  return dx > 0 ? 'start' : 'end'
+}
+
+/** Returns the paint of words in an ink, or with a line around the letters. */
+export function styleOf(
+  scene: Scene.Scene,
+  ink: Theme.Paint | undefined,
+): Scene.Attributes {
+  return ink ? { fill: ink } : haloOf(scene)
 }
 
 /**
@@ -99,5 +113,6 @@ export function add(
   const { anchor, x, y } = spot
   const own = anchor === 'start' ? undefined : anchor
   Text.write(scene, text, x, y, typeOf(scene), { 'text-anchor': own, ...style })
+  // The line above adds it.
   return scene.texts.at(-1)!
 }
