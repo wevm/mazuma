@@ -1,6 +1,6 @@
 # Mazuma in TypeScript
 
-Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,115 bytes to an app, with gzip at level 9.
+Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,119 bytes to an app, with gzip at level 9.
 
 > [!NOTE]
 > npm does not have this package yet.
@@ -111,7 +111,7 @@ Chart.hydrate(document.querySelector<HTMLElement>('#orders')!, {
 ```
 
 - `width` is the width of the element. When the element has another one, the browser draws the chart once more before it shows the page again.
-- `Chart.hydrate` takes the place of `Chart.mount`, and it adds 234 bytes. It also draws in an empty element.
+- `Chart.hydrate` takes the place of `Chart.mount`, and it adds 230 bytes. It also draws in an empty element.
 - `update` keeps the picture when nothing in it changes.
 
 ## React
@@ -139,7 +139,7 @@ export function Revenue() {
 }
 ```
 
-A server draws the chart into its HTML, and the browser takes it over as `Chart.hydrate` does. This chart adds 7,002 bytes to an app with React.
+A server draws the chart into its HTML, and the browser takes it over as `Chart.hydrate` does. This chart adds 7,006 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `ChartFile.parse`.
 - The components of the marks start with a capital letter, such as `<Bar>`, `<Arc>`, and `<PolarLine>`. `<Words>` writes words at the places of the data, and `<Middle>` takes its words as `text`.
@@ -156,12 +156,12 @@ Other children lie on top of the chart. These hooks work in them, also on a serv
 
 | Hook | Result | Bytes |
 |---|---|---|
-| `useActive()` | The position that the reader points at, with its values, or `undefined` | 388 |
-| `useChart()` | The `scene` with everything that the chart draws, and the `stage` that moves it | 113 |
-| `usePlot()` | The area of the marks in pixels | 153 |
-| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 466 |
-| `useSeries()` | The name and the color of each series, for an own legend | 162 |
-| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 152 |
+| `useActive()` | The position that the reader points at, with its values, or `undefined` | 378 |
+| `useChart()` | The `scene` with everything that the chart draws, and the `stage` that moves it | 111 |
+| `usePlot()` | The area of the marks in pixels | 144 |
+| `useScale('x')` | An axis. `px` turns a value into pixels, and `invert` does the opposite. `snap` returns the nearest value of the data, or the nearest label with `'ticks'` | 458 |
+| `useSeries()` | The name and the color of each series, for an own legend | 151 |
+| `useZoom()` | The visible range, and a function that moves it, for a chart with a part that zooms | 142 |
 
 ```tsx
 // Write the active month in the corner of the chart.
@@ -227,7 +227,7 @@ const chart = {
 fs.writeFileSync('revenue.png', Picture.toBytes(chart))
 ```
 
-The core in Blood paints the pixels and the letters. Its file has 287 kB with gzip, and only an app that imports `/image` can load it. A browser waits for `Picture.load()` first.
+The core in Blood paints the pixels and the letters. Its file has 290 kB with gzip, and only an app that imports `/image` can load it. A browser waits for `Picture.load()` first.
 
 | Option | Purpose |
 |---|---|
@@ -266,7 +266,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 
 ## Places
 
-`Chart.layout(chart)` returns the shapes, the axes, and the values without a drawing. `Scene.scaleOf(scene, 'y')` turns a value into a pixel, and back. It adds 348 bytes.
+`Chart.layout(chart)` returns the shapes, the axes, and the values without a drawing. `Scene.scaleOf(scene, 'y')` turns a value into a pixel, and back. It adds 346 bytes.
 
 ## Motion
 
@@ -524,77 +524,77 @@ The last column holds the bytes that a part adds to a bar chart with a tooltip a
 | Part | Place | Purpose | Bytes |
 |---|---|---|---|
 | `Marks.bar` | `marks` | One bar for each value. `fill` stacks the series of a field, and a list of fields places them beside each other | |
-| `Marks.line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 2,020 |
-| `Marks.area` | `marks` | The space below a line, a stack, or the space between two fields | 3,417 |
-| `Marks.dot` | `marks` | A dot for each row, as in a scatter chart. `marker` takes `Marker.circle`, `Marker.diamond`, `Marker.plus`, `Marker.square`, `Marker.star`, `Marker.triangle`, or `Marker.wye` | 2,140 |
-| `Marks.cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,842 |
-| `Marks.rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,620 |
-| `Marks.layered(…)` | `marks` | Another order from the back to the front | 72 |
-| `Field.range('low', 'high')` | `x` or `y` of a mark | Values with two ends: numbers, or dates on an axis with the scale `Scale.time`. An end can be a number, or a fixed date such as `{ value: '2026-12-30' }` | 574 |
-| `Fill.scale('calls')` | `fill` of a cell or of a dot | A color that becomes stronger with a number. A row without a number is gray | 205 after `Marks.dot` |
-| `Size.scale('votes')` | `size` of a dot | An area that grows with a number | 120 after `Marks.dot` |
-| `Stack.together`, `Stack.apart`, `Stack.create(…)` | `stack` of a mark | Which values add up. `offset` takes `Offset.sign`, `Offset.zero`, `Offset.percent`, `Offset.center`, or `Offset.wiggle` | 1,364 |
-| `Marks.words` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,194 |
+| `Marks.line` | `marks` | A line for each series. A missing value breaks it, and `connect` joins it | 2,021 |
+| `Marks.area` | `marks` | The space below a line, a stack, or the space between two fields | 3,414 |
+| `Marks.dot` | `marks` | A dot for each row, as in a scatter chart. `marker` takes `Marker.circle`, `Marker.diamond`, `Marker.plus`, `Marker.square`, `Marker.star`, `Marker.triangle`, or `Marker.wye` | 2,148 |
+| `Marks.cell` | `marks` | A cell for each row, as in a heatmap, or an area between two places | 2,848 |
+| `Marks.rule` | `marks` | A line across the plot, or a segment between two values, as in an error bar | 1,617 |
+| `Marks.layered(…)` | `marks` | Another order from the back to the front | 68 |
+| `Field.range('low', 'high')` | `x` or `y` of a mark | Values with two ends: numbers, or dates on an axis with the scale `Scale.time`. An end can be a number, or a fixed date such as `{ value: '2026-12-30' }` | 576 |
+| `Fill.scale('calls')` | `fill` of a cell or of a dot | A color that becomes stronger with a number. A row without a number is gray | 204 after `Marks.dot` |
+| `Size.scale('votes')` | `size` of a dot | An area that grows with a number | 123 after `Marks.dot` |
+| `Stack.together`, `Stack.apart`, `Stack.create(…)` | `stack` of a mark | Which values add up. `offset` takes `Offset.sign`, `Offset.zero`, `Offset.percent`, `Offset.center`, or `Offset.wiggle` | 1,359 |
+| `Marks.words` | `marks` | Words at the places of the data. `at` picks the first, the last, the largest, or the smallest item | 4,186 |
 | `Look.create(…)` | `look` of a mark | Opacity, corners, widths, dashes, and the line around a shape | 2,464 |
-| `Texture.pattern(Texture.dots)` | `texture` of a look | A pattern. The others are `Texture.checkers`, `Texture.cross`, `Texture.diagonal`, `Texture.grid`, `Texture.stripes`, and `Texture.waves` | 160 after `Look.create` |
+| `Texture.pattern(Texture.dots)` | `texture` of a look | A pattern. The others are `Texture.checkers`, `Texture.cross`, `Texture.diagonal`, `Texture.grid`, `Texture.stripes`, and `Texture.waves` | 158 after `Look.create` |
 | `Texture.gradient(…)` | `texture` of a look | Colors that change at any angle over the mark or the plot, or along the values of an axis | 517 after `Look.create` |
-| `Label.create(…)` | `label` of each mark, except a rule | The values beside the marks, or other words from a function | 1,799 |
-| `Label.place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 973 after `Label.create` |
-| `Label.template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 786 after `Label.create` |
-| `Label.note('Goal')` | `label` of a rule | Words beside the rule | 770 after `Marks.rule` |
-| `Curve.straight`, `Curve.step`, `Curve.stepAfter`, `Curve.stepBefore` | `curve` of a line | The way from point to point | 136 after `Marks.line` |
-| `Curve.cardinal()`, `Curve.natural` | `curve` of a line | Smooth lines through the points. They can pass a peak of the data | 116, 298 after `Marks.line` |
-| `Curve.basis`, `Curve.basisClosed`, `Curve.basisOpen` | `curve` of a line | Smooth lines near the points. The closed one returns to its start | 238 after `Marks.line` |
-| `Curve.bumpX`, `Curve.bumpY` | `curve` of a line | Lines that leave each point level, or straight up | 121 after `Marks.line` |
-| `Curve.straightClosed` | `curve` of a line | Straight lines that return to their start | 36 after `Marks.line` |
-| `Axes.create(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,523 |
-| `Axes.level(…)` | `axes` | The same, with values that grow to the right | 2,642 |
-| `Axis.title('Revenue')` | `title` of an axis | Words beside an axis | 459 after `Axes.create` |
-| `Axis.labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 2,035 after `Axes.create` |
-| `Ends.free`, `Ends.fromZero`, `Ends.stretch(…)` | `ends` of an axis | Another range | 447 after `Axes.create` |
-| `Axes.zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,931 |
-| `Axes.brush` | `brush` of `Axes.zoom` | The whole level axis below the plot, with two handles | 1,801 after `Parts.explore` |
+| `Label.create(…)` | `label` of each mark, except a rule | The values beside the marks, or other words from a function | 1,801 |
+| `Label.place(…)` | `place` of a label or of a note | Any side, pixels, an angle, a box behind the words, a color, and new lines | 971 after `Label.create` |
+| `Label.template('{name}: {value}')` | `text` of a label, or the words of a note | Words from a pattern with values and columns | 790 after `Label.create` |
+| `Label.note('Goal')` | `label` of a rule | Words beside the rule | 771 after `Marks.rule` |
+| `Curve.straight`, `Curve.step`, `Curve.stepAfter`, `Curve.stepBefore` | `curve` of a line | The way from point to point | 135 after `Marks.line` |
+| `Curve.cardinal()`, `Curve.natural` | `curve` of a line | Smooth lines through the points. They can pass a peak of the data | 117, 294 after `Marks.line` |
+| `Curve.basis`, `Curve.basisClosed`, `Curve.basisOpen` | `curve` of a line | Smooth lines near the points. The closed one returns to its start | 237 after `Marks.line` |
+| `Curve.bumpX`, `Curve.bumpY` | `curve` of a line | Lines that leave each point level, or straight up | 118 after `Marks.line` |
+| `Curve.straightClosed` | `curve` of a line | Straight lines that return to their start | 33 after `Marks.line` |
+| `Axes.create(…)` | `axes` | Titles, sides, more than two axes, space, and another direction of the values | 2,601 |
+| `Axes.level(…)` | `axes` | The same, with values that grow to the right | 2,719 |
+| `Axis.title('Revenue')` | `title` of an axis | Words beside an axis | 460 after `Axes.create` |
+| `Axis.labels(…)` | `labels` of an axis | Labels at an angle, on new lines, or at other values | 2,030 after `Axes.create` |
+| `Ends.free`, `Ends.fromZero`, `Ends.stretch(…)` | `ends` of an axis | Another range | 445 after `Axes.create` |
+| `Axes.zoom(…)` | `axes` | A range of an axis. The other axes fit the visible rows | 2,933 |
+| `Axes.brush` | `brush` of `Axes.zoom` | The whole level axis below the plot, with two handles | 1,797 after `Parts.explore` |
 | `Scale.band` | `scale` of an axis | Names in the order of the data. The base axis has it without a choice | |
-| `Scale.linear` | `scale` of an axis | Numbers by their distance | 753 |
-| `Scale.log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `Field.range('low', 'high')` | 1,331 |
-| `Scale.power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,050 |
-| `Scale.time` | `scale` of an axis | Dates by their distance | 1,471 |
-| `Format.number('$,.2f')` | `format` of an axis | Patterns for numbers | 385 |
-| `Format.date('%b %d')` | `format` of an axis | Patterns for dates | 513 |
-| `Summary.average`, `Summary.last`, `Summary.total` | `summary` | The key number above the plot | 385 |
-| `Legend.create()` | `legend` | The names of the series, and colors past the fifth one | 983 |
-| `Legend.ramp()` | `legend` | The same names, and the colors of a color scale between two numbers | 255 after `Legend.create` |
-| `Legend.named(['Card'])` | `legend` | Colors that stay with their names | 433 after `Legend.create` |
-| `Legend.tint` | `legend` | The colors past the fifth series, without names | 215 |
-| `Theme.create(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `Axes.create` and of `Look.create` | 5,660 |
-| `Parts.tooltip()` | `parts` | The values at the pointer or below a finger | 607 |
-| `Parts.keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 141 |
-| `Marks.styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 830 |
-| `Marks.shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 619 |
+| `Scale.linear` | `scale` of an axis | Numbers by their distance | 751 |
+| `Scale.log` | `scale` of an axis | Numbers above zero by their ratio. Bars and areas need two ends, such as `Field.range('low', 'high')` | 1,330 |
+| `Scale.power(0.5)` | `scale` of an axis | Numbers by their square root, or by another power | 1,045 |
+| `Scale.time` | `scale` of an axis | Dates by their distance | 1,472 |
+| `Format.number('$,.2f')` | `format` of an axis | Patterns for numbers | 387 |
+| `Format.date('%b %d')` | `format` of an axis | Patterns for dates | 515 |
+| `Summary.average`, `Summary.last`, `Summary.total` | `summary` | The key number above the plot | 389 |
+| `Legend.create()` | `legend` | The names of the series, and colors past the fifth one | 982 |
+| `Legend.ramp()` | `legend` | The same names, and the colors of a color scale between two numbers | 263 after `Legend.create` |
+| `Legend.named(['Card'])` | `legend` | Colors that stay with their names | 437 after `Legend.create` |
+| `Legend.tint` | `legend` | The colors past the fifth series, without names | 214 |
+| `Theme.create(…)` | `theme` | Own colors, fonts, sizes, and patterns. It brings the code of `Axes.create` and of `Look.create` | 5,729 |
+| `Parts.tooltip()` | `parts` | The values at the pointer or below a finger | 613 |
+| `Parts.keys()` | `parts` | The arrow keys, and the values for a screen reader. It needs a tooltip | 136 |
+| `Marks.styled(mark, paint)` | `marks` | The paint of single shapes, from a function | 836 |
+| `Marks.shaped(mark, draw)` | `marks` | Own shapes in place of the ones of a mark | 616 |
 | `Parts.ruleCursor()` | `parts` | A rule and points at the active position. It needs a tooltip | 306 |
-| `Parts.arrows()` | `parts` | Every key of a panel, in place of `Parts.keys()` | 373 after `Parts.panel` |
-| `Parts.events(…)` | `parts` | Functions for a hover, a click, and each event of the DOM. It also moves the active position | 751 |
-| `Parts.linked('sales')` | `parts` | One position for every chart of a group. `match` takes `Match.byRow`, `Match.byPosition`, or `Match.nearest()` | 857 |
-| `Parts.names(…)` | `parts` | Names in the legend that respond | 987 |
-| `Parts.panel(…)` | `parts` | A tooltip with colors, sums, and signs, in place of `Parts.tooltip()` | 5,815 |
-| `Mode.around`, `Mode.single` | `mode` of a panel | Another way to answer a pointer: for charts without straight axes, and for dots and cells | 1,783 and 1,212 after `Parts.panel` |
-| `Cursor.band`, `Cursor.cross`, `Cursor.line` | `cursor` of a panel | Another sign at the position | 21 |
+| `Parts.arrows()` | `parts` | Every key of a panel, in place of `Parts.keys()` | 366 after `Parts.panel` |
+| `Parts.events(…)` | `parts` | Functions for a hover, a click, and each event of the DOM. It also moves the active position | 755 |
+| `Parts.linked('sales')` | `parts` | One position for every chart of a group. `match` takes `Match.byRow`, `Match.byPosition`, or `Match.nearest()` | 856 |
+| `Parts.names(…)` | `parts` | Names in the legend that respond | 989 |
+| `Parts.panel(…)` | `parts` | A tooltip with colors, sums, and signs, in place of `Parts.tooltip()` | 5,805 |
+| `Mode.around`, `Mode.single` | `mode` of a panel | Another way to answer a pointer: for charts without straight axes, and for dots and cells | 1,780 and 1,208 after `Parts.panel` |
+| `Cursor.band`, `Cursor.cross`, `Cursor.line` | `cursor` of a panel | Another sign at the position | 22 |
 | `Order.byName`, `Order.byValue` | `order` of a panel | The order of the values | 29 |
-| `Trigger.click` | `trigger` of a panel | A click opens the panel | 44 |
-| `Join.follow('x')` | `join` of a panel | The axis with the positions, for marks on two base axes | 184 |
-| `Target.inPlot`, `Target.onMark` | `target` of a panel | What answers a pointer | 46 and 157 |
-| `Parts.explore([…])` | `parts` | Lets an app and the controls move the range of `Axes.zoom` | 2,808 after `Axes.zoom` |
-| `Controls.drag`, `Controls.pan` | `Parts.explore` | A drag that enlarges its area, or moves the range | 1,159 after `Parts.explore` |
-| `Controls.pinch` | `Parts.explore` | Two fingers | 600 after `Parts.explore` |
-| `Controls.resetButton()` | `Parts.explore` | A button that shows all the data | 517 after `Parts.explore` |
-| `Controls.shortcuts` | `Parts.explore` | Keys that change the range | 659 after `Parts.explore` |
+| `Trigger.click` | `trigger` of a panel | A click opens the panel | 42 |
+| `Join.follow('x')` | `join` of a panel | The axis with the positions, for marks on two base axes | 183 |
+| `Target.inPlot`, `Target.onMark` | `target` of a panel | What answers a pointer | 48 and 157 |
+| `Parts.explore([…])` | `parts` | Lets an app and the controls move the range of `Axes.zoom` | 2,813 after `Axes.zoom` |
+| `Controls.drag`, `Controls.pan` | `Parts.explore` | A drag that enlarges its area, or moves the range | 1,155 after `Parts.explore` |
+| `Controls.pinch` | `Parts.explore` | Two fingers | 598 after `Parts.explore` |
+| `Controls.resetButton()` | `Parts.explore` | A button that shows all the data | 516 after `Parts.explore` |
+| `Controls.shortcuts` | `Parts.explore` | Keys that change the range | 656 after `Parts.explore` |
 | `Controls.wheel` | `Parts.explore` | A wheel and a trackpad | 488 after `Parts.explore` |
-| `Parts.motion()` | `parts` | The marks enter, move, and leave | 4,253 |
-| `Morph.lines` | `morph` of `Parts.motion` | Lines whose rows arrive or leave | 1,874 after `Parts.motion` |
-| `Morph.round` | `morph` of `Parts.motion` | A chart without straight axes: its slices, loops, trees, funnels, and flows | 2,788 after `Parts.motion` |
-| `Ease.ease`, `Ease.bezier(…)` | `ease` of `Parts.motion` | A curve of CSS in place of the spring | 113 after `Parts.motion` |
-| `Marks.moved(…)` | `marks` | A function that moves one mark | 1,383 after `Parts.motion` |
-| `Parts.keepColors()` | `parts` | Colors that stay with their names | 781 |
+| `Parts.motion()` | `parts` | The marks enter, move, and leave | 4,255 |
+| `Morph.lines` | `morph` of `Parts.motion` | Lines whose rows arrive or leave | 1,870 after `Parts.motion` |
+| `Morph.round` | `morph` of `Parts.motion` | A chart without straight axes: its slices, loops, trees, funnels, and flows | 2,793 after `Parts.motion` |
+| `Ease.ease`, `Ease.bezier(…)` | `ease` of `Parts.motion` | A curve of CSS in place of the spring | 110 after `Parts.motion` |
+| `Marks.moved(…)` | `marks` | A function that moves one mark | 1,379 after `Parts.motion` |
+| `Parts.keepColors()` | `parts` | Colors that stay with their names | 782 |
 
 `format` also takes a function, such as `(value) => `${value} km``. The legend at the top, on the left, or on the right needs `Axes.create()`.
 
@@ -788,27 +788,27 @@ The last column holds the bytes of a whole chart with the mark, a tooltip, and k
 
 | Part | Place | Purpose | Bytes |
 |---|---|---|---|
-| `Marks.arc` | `marks` | A pie, a ring, or a gauge | 6,593 |
-| `Label.arc()` | `label` of an arc | Words around the circle, with lines to their slices | 2,079 |
-| `Label.arcInside()` | `label` of an arc | Words inside the slices | 1,337 |
-| `Look.corners(4)` | `corners` of an arc or of polar bars | Round corners. Without a number, they follow the theme | 263 |
-| `Summary.centered(Summary.total)` | `summary` | The key number in the hole of a ring | 469 |
-| `Legend.unlabeled(Legend.create())` | `legend` | A legend for a pie without words | 970 |
-| `Marks.needle` | `marks` | A pointer to one value of a gauge | 259 |
-| `Marks.middle('65%')` | `marks` | Words in the middle of a circle | 121 |
-| `Marks.funnel` | `marks` | The stages of a process | 5,416 |
-| `Label.funnel()` | `label` of a funnel | Words in a column beside the stages | 980 |
-| `Label.funnelInside()` | `label` of a funnel | Words on the stages, or at a side of them | 1,312 |
-| `Marks.treemap` | `marks` | Nested data as rectangles | 6,804 |
-| `Label.treemap()` | `label` of a treemap | The name and the value of each node | 579 |
-| `Parts.drill()` | `drill` of a tree, and `parts` | Branches that open | 591 |
-| `Marks.sunburst` | `marks` | Nested data as rings | 7,022 |
-| `Label.sunburst()` | `label` of a sunburst | The name of each node | 1,078 |
-| `Marks.flow` | `marks` | Amounts between nodes, as in a Sankey diagram | 6,462 |
-| `Label.flow()` | `label` of a flow | The name and the amount of each node | 1,308 |
-| `Marks.polarLine`, `Marks.polarArea` | `marks` with `axes: Axes.polar()` | A radar | 10,310 |
-| `Marks.polarBar` | `marks` with `axes: Axes.polar()` | A rose, or rings | 10,207 |
-| `Label.polar()` | `label` of polar bars | The values beside the bars, or inside them | 1,172 |
+| `Marks.arc` | `marks` | A pie, a ring, or a gauge | 6,600 |
+| `Label.arc()` | `label` of an arc | Words around the circle, with lines to their slices | 2,080 |
+| `Label.arcInside()` | `label` of an arc | Words inside the slices | 1,343 |
+| `Look.corners(4)` | `corners` of an arc or of polar bars | Round corners. Without a number, they follow the theme | 264 |
+| `Summary.centered(Summary.total)` | `summary` | The key number in the hole of a ring | 543 |
+| `Legend.unlabeled(Legend.create())` | `legend` | A legend for a pie without words | 972 |
+| `Marks.needle` | `marks` | A pointer to one value of a gauge | 261 |
+| `Marks.middle('65%')` | `marks` | Words in the middle of a circle | 123 |
+| `Marks.funnel` | `marks` | The stages of a process | 5,426 |
+| `Label.funnel()` | `label` of a funnel | Words in a column beside the stages | 984 |
+| `Label.funnelInside()` | `label` of a funnel | Words on the stages, or at a side of them | 1,309 |
+| `Marks.treemap` | `marks` | Nested data as rectangles | 6,812 |
+| `Label.treemap()` | `label` of a treemap | The name and the value of each node | 578 |
+| `Parts.drill()` | `drill` of a tree, and `parts` | Branches that open | 593 |
+| `Marks.sunburst` | `marks` | Nested data as rings | 7,031 |
+| `Label.sunburst()` | `label` of a sunburst | The name of each node | 1,082 |
+| `Marks.flow` | `marks` | Amounts between nodes, as in a Sankey diagram | 6,471 |
+| `Label.flow()` | `label` of a flow | The name and the amount of each node | 1,304 |
+| `Marks.polarLine`, `Marks.polarArea` | `marks` with `axes: Axes.polar()` | A radar | 10,309 |
+| `Marks.polarBar` | `marks` with `axes: Axes.polar()` | A rose, or rings | 10,200 |
+| `Label.polar()` | `label` of polar bars | The values beside the bars, or inside them | 1,173 |
 
 ## Chart Files
 
@@ -823,7 +823,7 @@ Chart.mount(
 )
 ```
 
-`ChartFile.parse` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 94,083 bytes. A mistake throws a `ChartFile.FileError` with its place, such as `marks[0].fill`, and with the words of the command line. A chart with several mistakes reports one of them, and the command line can report another one first.
+`ChartFile.parse` reads the [chart format](../docs/chart.md). It finds dates, numbers, and names in the data, and it picks the parts. It imports every part, so a page with it loads 94,269 bytes. A mistake throws a `ChartFile.FileError` with its place, such as `marks[0].fill`, and with the words of the command line. A chart with several mistakes reports one of them, and the command line can report another one first.
 
 A file holds no functions, so the second argument takes the ones of an app: `on`, `onClick`, `onHover`, `onLegend`, `onMotion`, and `onZoom`. `motion` takes the options of [`motion`](#motion), and `false` lets the marks jump.
 
