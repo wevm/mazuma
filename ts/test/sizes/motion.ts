@@ -31,7 +31,7 @@ export const cases: readonly Case[] = [
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 13_570,
+    budget: 13_580,
     code: bundleOf({
       marks: ["Marks.arc({ names: 'month', value: 'revenue' })"],
       parts: [

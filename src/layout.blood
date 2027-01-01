@@ -556,8 +556,10 @@ priv fn describe(chart: mazuma.chart.Chart, plan: Plan) -> str fails { mazuma.Er
         let .Some(value) = entry.value else { continue }
         least = std.f64.min(least, value)
         most = std.f64.max(most, value)
-        if ends is .None { ends = .Some((entry.mark, entry.base, entry.base)) }
-        else if ends is .Some(found) { ends = .Some((found.0, found.1, entry.base)) }
+        let .Some(found) = ends else { ends = .Some((entry.mark, entry.base, entry.base)); continue }
+        // A second base axis has other positions.
+        if base_track(plan.places[entry.mark]) != base_track(plan.places[found.0]) { continue }
+        ends = .Some((found.0, found.1, entry.base))
     }
     let .Some(range) = ends else {
         if plan.spots.is_empty() { return mazuma.text.fill("{} without data", subject) }

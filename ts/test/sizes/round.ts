@@ -88,7 +88,7 @@ export const cases: readonly Case[] = [
     name: 'a pie with round corners, a tooltip, and keys',
   },
   {
-    budget: 7_950,
+    budget: 7_960,
     code: bundleOf({
       marks: [`Marks.arc({ label: Label.arcInside(), ${pie} })`],
     }),
@@ -191,7 +191,7 @@ export const cases: readonly Case[] = [
     name: 'a sunburst with a tooltip and with keys',
   },
   {
-    budget: 8_120,
+    budget: 8_130,
     code: bundleOf({
       marks: [`Marks.sunburst({ ${tree}, label: Label.sunburst() })`],
     }),
@@ -263,7 +263,7 @@ export const cases: readonly Case[] = [
     name: 'a radar with a tooltip and with keys',
   },
   {
-    budget: 10_230,
+    budget: 10_220,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
       marks: ["Marks.polarBar({ x: 'month', y: 'revenue' })"],

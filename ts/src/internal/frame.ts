@@ -6,10 +6,11 @@ import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
+import { describe } from './describe.js'
 import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import { inset } from './paint.js'
-import { isMeasure } from './scene.js'
+import { entriesOf, isMeasure } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
 
@@ -50,6 +51,7 @@ type Part = {
  * draws the axes.
  */
 export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
+  nameFirst(scene, heading)
   if (scene.measures) {
     scene.hang = 0
     delete scene.room
@@ -96,6 +98,22 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
       title?.draw()
     }
   }
+}
+
+/**
+ * Names the positions of the first base axis alone in the description. A second
+ * one has other positions.
+ */
+function nameFirst(scene: Scene.Scene, heading: Chart.Heading): void {
+  const { sources } = scene
+  const [main] = sources.find(([, , entries]) => entries[0]) ?? []
+  const own = sources.filter(([base]) => base === main)
+  if (!main || !sources[own.length]) return
+  const { title = '' } = heading
+  scene.title = describe(
+    { ...scene, title },
+    entriesOf({ ...scene, sources: own }),
+  )
 }
 
 /** Changes the letters of the header, when the theme asks for it. */

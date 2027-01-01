@@ -26,13 +26,13 @@ export const cases: readonly Case[] = [
     name: 'bars with a panel and with keys',
   },
   {
-    budget: 11_320,
+    budget: 11_310,
     code: bundleOf({ parts: ['Parts.panel()', 'Parts.arrows()'] }),
     modules: [...modules, 'Arrows'],
     name: 'bars with a panel and with every key',
   },
   {
-    budget: 12_170,
+    budget: 12_150,
     code: bundleOf({
       parts: ['Parts.panel({ mode: Mode.single })', 'Parts.keys()'],
     }),
@@ -40,7 +40,7 @@ export const cases: readonly Case[] = [
     name: 'bars with a panel for one mark at a time',
   },
   {
-    budget: 12_740,
+    budget: 12_720,
     code: bundleOf({
       parts: ['Parts.panel({ mode: Mode.around })', 'Parts.keys()'],
     }),
@@ -54,7 +54,7 @@ export const cases: readonly Case[] = [
     name: 'bars with a panel and with events',
   },
   {
-    budget: 11_840,
+    budget: 11_830,
     code: bundleOf({ parts: [...parts, 'Parts.names()'] }),
     modules: [...modules, 'internal/owner', 'Names'],
     name: 'bars with a panel and with names that respond',

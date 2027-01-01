@@ -15,7 +15,7 @@ export const cases: readonly Case[] = [
     name: 'bars with dots, a tooltip, and keys',
   },
   {
-    budget: 9_290,
+    budget: 9_380,
     code: bundleOf({
       chart: 'axes: Axes.create({ x: { scale: Scale.linear } }),',
       marks: ["Marks.dot({ x: 'orders', y: 'revenue' })"],

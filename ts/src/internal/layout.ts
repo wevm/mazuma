@@ -3,8 +3,7 @@ import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import * as Theme from '../Theme.js'
 import { drawCard } from './card.js'
-import * as Numbers from './numbers.js'
-import { entriesOf } from './scene.js'
+import { describe } from './describe.js'
 
 /** Places every part of a chart. */
 export function place(chart: Chart.Chart, width: number): Scene.Scene {
@@ -38,23 +37,4 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
   scene.settle?.()
   scene.shapes.push(...scene.texts)
   return scene
-}
-
-/** Returns one sentence that says what the chart holds. */
-function describe(scene: Scene.Scene): string {
-  const { kind = 'Chart', series, sources, title } = scene
-  const subject = title ? title + ', ' + kind.toLowerCase() : kind
-  const source = sources.find(([, , entries]) => entries[0])
-  if (!source) return `${subject} ${scene.items ?? 'without data'}`
-  const [base, { format = Numbers.plain }] = source
-  const all = entriesOf(scene)
-  const values = all.map((entry) => entry.value)
-  return (
-    `${subject} with ${series.length} series, ` +
-    // The source has an entry, so the list has a first and a last one.
-    `${base.scale.name(base, all[0]!.at)} to ` +
-    `${base.scale.name(base, all.at(-1)!.at)}, ` +
-    `values from ${format(values.reduce((a, b) => Math.min(a, b)))} ` +
-    `to ${format(values.reduce((a, b) => Math.max(a, b)))}`
-  )
 }

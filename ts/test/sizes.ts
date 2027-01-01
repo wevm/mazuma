@@ -20,6 +20,7 @@ export const base = [
   'Scale',
   'Theme',
   'internal/card',
+  'internal/describe',
   'internal/dom',
   'internal/entries',
   'internal/header',
