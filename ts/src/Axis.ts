@@ -244,6 +244,7 @@ export function title(text: string, options: title.Options = {}): Title {
   const title: Title = (scene, seat) => {
     const { axis: type } = sizesOf(scene)
     const [size, line, , , toCase] = type as Theme.Type
+    const words = toCase?.(text) ?? text
     const { isLevel, side } = seat
     const isBeside = isLevel || isTurned
     return {
@@ -254,7 +255,7 @@ export function title(text: string, options: title.Options = {}): Title {
         const far = seat.offset + seat.space
         const isLeft = side === 'left'
         const place = (left: number, low: number, anchor?: string) =>
-          writeInside(scene, toCase?.(text) ?? text, left, low, type, {
+          writeInside(scene, words, left, low, type, {
             'text-anchor': anchor,
             fill: scene.theme.quiet,
           })
@@ -269,18 +270,12 @@ export function title(text: string, options: title.Options = {}): Title {
             isLeft ? undefined : 'end',
           )
         const left = isLeft ? x - far + size * 0.8 : x + across + far
-        return Text.write(
-          scene,
-          toCase?.(text) ?? text,
-          left,
-          y + down / 2,
-          type,
-          {
-            'text-anchor': 'middle',
-            transform: Text.turn(-90, left, y + down / 2),
-            fill: scene.theme.quiet,
-          },
-        )
+        const middle = y + down / 2
+        return Text.write(scene, words, left, middle, type, {
+          'text-anchor': 'middle',
+          transform: Text.turn(-90, left, middle),
+          fill: scene.theme.quiet,
+        })
       },
       space: isBeside ? line + 4 : 0,
       top: isBeside ? 0 : line + 4,

@@ -429,23 +429,21 @@ export function size(
   }
 }
 
-// Every scale for numbers reads its values and writes them in the same way.
+/** Writes the labels of numbers, for every scale that places numbers. */
 function labelsOf(
   track: Axis.Track,
   values: readonly number[],
 ): Axis.Track['labels'] {
-  const isYears = track.isYears && !track.format
-  const write = (value: number) =>
-    isYears
-      ? Numbers.text(value)
-      : (track.format ?? Numbers.plain)(value, placesOf(value), true)
-  return values.map((value) => [write(value), value])
+  const { format = track.isYears ? Numbers.text : Numbers.plain } = track
+  return values.map((value) => [format(value, placesOf(value), true), value])
 }
 
+/** Names a position by its number. */
 function nameOf(_: Axis.Track, at: number): string {
   return Numbers.text(at)
 }
 
+/** Reads a cell with a number. Another cell has no position. */
 function readNumber(_: Axis.Track, cell: unknown): number | undefined {
   return Number.isFinite(cell) ? (cell as number) : undefined
 }
@@ -482,6 +480,7 @@ function log10(value: number): number {
   return rest + (whole - sum + part) + sum
 }
 
+/** Returns the powers of ten around a range. */
 function decadesOf(lo: number, hi: number) {
   return [Math.floor(log10(lo) + 1e-9), Math.ceil(log10(hi) - 1e-9)] as const
 }

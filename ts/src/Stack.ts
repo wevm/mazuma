@@ -275,10 +275,6 @@ export declare namespace create {
   }
 }
 
-/** Writes the share of a tick. */
-const percentOf: Format.Format = (value, places = 0) =>
-  Numbers.fixed(value * 100, Math.max(places - 2, 0), '%')
-
 /**
  * Adds up the values of every field of a list.
  *
@@ -425,6 +421,10 @@ function restack(scene: Scene.Scene): void {
       }
   }
 }
+
+/** Writes the share of a tick. */
+const percentOf: Format.Format = (value, places = 0) =>
+  Numbers.fixed(value * 100, Math.max(places - 2, 0), '%')
 
 /** Remembers the offset of a mark, and stacks the chart with it. */
 function settle(

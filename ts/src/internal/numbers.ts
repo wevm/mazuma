@@ -61,6 +61,7 @@ export function plain(
   places?: number,
   isTick?: boolean,
 ): string {
+  // An axis always gives the decimals of its step.
   return isTick
     ? compact(value, places!)
     : write(value, Math.abs(value) < 1 ? 6 : 2)

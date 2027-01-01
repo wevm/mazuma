@@ -172,6 +172,7 @@ export function polar(
       angle === 'x' ? 'Radar chart' : 'Radial bar chart',
     )
     const drawCard = Round.frame(scene, heading)
+    // The marks around a circle have these two axes alone.
     const { x, y } = scene.tracks as Record<'x' | 'y', Axis.Track>
     const [around, along] = angle === 'x' ? [x, y] : [y, x]
     for (const [name, track] of [

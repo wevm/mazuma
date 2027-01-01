@@ -3,6 +3,7 @@
  * `dom.ts` would make.
  */
 import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import * as Numbers from './numbers.js'
 import { escape } from './svg.js'
 
@@ -32,13 +33,19 @@ function element(shape: Scene.Shape, fill?: Fill): string {
   let text = `<${name}`
   for (const key in attributes) {
     const value = attributes[key]
-    if (!value) continue
-    const own = typeof value === 'number' ? Numbers.px(value) : value
-    text += ` ${key}="${typeof own === 'object' ? `light-dark(${own.slice(0, 2)})` : escape(own)}"`
+    if (value) text += ` ${key}="${textOf(value)}"`
   }
   const inside =
     typeof content === 'object'
       ? content.map((own) => element(own, fill)).join('')
       : escape(content)
   return `${text}>${fill?.(shape) ?? inside}</${name}>`
+}
+
+/** Writes the value of an attribute. */
+function textOf(value: Theme.Paint | number | string): string {
+  if (typeof value === 'number') return Numbers.px(value)
+  return typeof value === 'object'
+    ? `light-dark(${value.slice(0, 2)})`
+    : escape(value)
 }
