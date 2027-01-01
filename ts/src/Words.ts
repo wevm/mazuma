@@ -83,11 +83,8 @@ function choose(
   if (at === 'first') return all.slice(0, 1)
   if (at === 'last') return all.slice(-1)
   const way = at === 'max' ? 1 : -1
-  const best = all
+  return all
     .filter(({ value }) => Number.isFinite(value))
-    .reduce<Scene.Entry | undefined>(
-      (best, own) => (best && (own.value - best.value) * way <= 0 ? best : own),
-      undefined,
-    )
-  return best ? [best] : []
+    .sort((a, b) => (b.value - a.value) * way)
+    .slice(0, 1)
 }

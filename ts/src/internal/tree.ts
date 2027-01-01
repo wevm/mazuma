@@ -53,8 +53,11 @@ export type Options = Omit<Round.Options, 'data'> & {
   readonly value?: string | undefined
 }
 
+/** An object without a node, with its place below its parent. */
+type Waiting = readonly [cells: Json, parent: Node | undefined, place: number]
+
 /** The height of the names of the open branches. */
-export const trail = 24
+const trail = 24
 
 /** The largest number of branches with a color of their own. */
 const branchesMax = 256
@@ -66,45 +69,30 @@ export function read(
   kind: string,
   isOpen: boolean,
 ): readonly Node[] {
-  const {
-    data,
-    fill,
-    name: own = '',
-    names = 'name',
-    value = 'value',
-  } = options
-  const disc = Round.open(scene)
-  const mark = disc.heights.length
-  const root = Array.isArray(data)
-    ? { children: data as readonly Json[] }
-    : (data as Json)
-  const first = (root['children'] ?? []) as readonly Json[]
+  const { data, fill, name: own = '', names = 'name' } = options
+  const { value = 'value' } = options
+  const mark = Round.open(scene).heights.length
+  const shared = { ...options, data: undefined }
+  const top: Json = Array.isArray(data) ? { children: data } : (data as Json)
+  const first = childrenOf(top)
   // The palette repeats after a few colors, so colors cannot tell many branches
   // apart.
-  const isFlat =
-    first.length > branchesMax ||
-    !first.some(
-      ({ children }) => (children as readonly Json[] | undefined)?.[0],
-    )
-  const isSplit = typeof fill === 'string' || (!fill && !isFlat)
-  const shared = { ...options, data: undefined }
+  const hasBranches =
+    first.length <= branchesMax && first.some((cell) => childrenOf(cell)[0])
+  const isSplit = typeof fill === 'string' || (!fill && hasBranches)
   const nodes: Node[] = []
-  const waiting: (readonly [
-    cell: Json,
-    parent: Node | undefined,
-    place: number,
-  ])[] = [[root, undefined, 0]]
+  const waiting: Waiting[] = [[top, undefined, 0]]
   for (let next; (next = waiting.pop());) {
-    const [cell, parent, place] = next
-    const name = Numbers.text(cell[names])
+    const [cells, parent, place] = next
+    const name = Numbers.text(cells[names])
     const group =
-      (typeof fill === 'string' && parent && Numbers.text(cell[fill])) ||
+      (typeof fill === 'string' && parent && Numbers.text(cells[fill])) ||
       (parent?.group ?? '')
-    const word = isSplit ? (fill ? group : name) : own
+    const branch = fill ? group : name
     // Every branch of the root has a color, and its nodes share it.
     const isPlain = !parent || (!fill && parent.parent)
     const node: Node = {
-      cells: cell as Chart.Row,
+      cells: cells as Chart.Row,
       children: [],
       depth: parent ? parent.depth + 1 : 0,
       group,
@@ -114,35 +102,59 @@ export function read(
       row: nodes.length,
       series: isPlain
         ? (parent?.series ?? 0)
-        : Round.seriesOf(scene, shared, word, isSplit, mark),
-      value: Number(cell[value] ?? 0),
+        : Round.seriesOf(scene, shared, isSplit ? branch : own, isSplit, mark),
+      value: Number(cells[value] ?? 0),
     }
     parent?.children.push(node)
     nodes.push(node)
-    const below = ((cell['children'] ?? []) as readonly Json[]).map(
-      (child, i) => [child, node, i] as const,
-    )
+    const below = childrenOf(cells).map((child, i) => [child, node, i] as const)
     waiting.push(...below.reverse())
   }
-  // A treemap has no space for a value that its children lack. A sunburst shows
-  // it as a gap.
+  addUp(nodes, isOpen)
+  const [root] = nodes
+  Round.describe(scene, kind, root?.children ?? [], shared)
+  return nodes
+}
+
+/** Returns the objects inside another one. */
+function childrenOf(cells: Json): readonly Json[] {
+  return (cells['children'] ?? []) as readonly Json[]
+}
+
+/**
+ * Gives each branch the sum of its children. A treemap has no space for a value
+ * that they lack. A sunburst is open, and it shows this value as a gap.
+ */
+function addUp(nodes: readonly Node[], isOpen: boolean): void {
   for (const node of [...nodes].reverse()) {
     if (!node.children[0]) continue
     const sum = node.children.reduceRight((sum, child) => sum + child.value, 0)
     node.value = isOpen ? Math.max(node.value, sum) : sum
   }
-  const parts = nodes[0]!.children
-  Round.describe(scene, kind, parts, shared)
-  return nodes
 }
 
 /** Returns the node that fills the plot. */
 export function openOf(nodes: readonly Node[], options: Options): Node {
-  const [root] = nodes
-  const { drill, root: way = [] } = options
-  let node = root!
-  for (const place of drill?.root ?? way) node = node.children[place] ?? node
+  const { drill, root = [] } = options
+  // The first node is the root, and every tree has one.
+  let node = nodes[0]!
+  for (const place of drill?.root ?? root) node = node.children[place] ?? node
   return node
+}
+
+/**
+ * Writes the names above the open node, and returns the space below them. A
+ * mark without `drill` keeps the whole space.
+ */
+export function drawTrail(
+  scene: Scene.Scene,
+  drill: Drill.Drill | undefined,
+  open: Node,
+  area: Scene.Rect,
+): Scene.Rect {
+  if (!drill) return area
+  drill.draw(scene, open)
+  return [area[0], area[1] + trail, area[2], Math.max(area[3] - trail, 1)]
 }
 
 /** Returns a node and every node below it, in the order of the data. */

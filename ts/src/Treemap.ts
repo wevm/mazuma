@@ -16,114 +16,57 @@ export type Label = (
   box: Scene.Rect,
   options: create.Options,
 ) => void
+
 /** The height of the name above a branch. */
 const header = 20
+
+/**
+ * A node with its rectangle. The children of an open branch cover it, and its
+ * name can stand above them.
+ */
+type Tile = readonly [
+  node: Tree.Node,
+  box: Scene.Rect,
+  isOpen: boolean,
+  isNamed: boolean,
+]
 
 /** Draws every node inside the rectangle of the node above it. */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const nodes = Tree.read(scene, options, 'Treemap', false)
-    const disc = scene.disc!
+    const disc = Round.open(scene)
     const mark = disc.heights.length
     disc.heights.push((width) => width * 0.6)
     disc.isPlain = true
     return () => {
-      const {
-        aspect = 1.5,
-        depth = Infinity,
-        drill,
-        format,
-        gap,
-        label,
-      } = options
-      const {
-        header: hasHeader = true,
-        look = scene.look,
-        name = 'Value',
-        padding = 0,
-      } = options
-      const { bar, cell } = scene.theme.sizes ?? {}
+      const { drill, format, label, name = 'Value' } = options
       const open = Tree.openOf(nodes, options)
-      let area = scene.plot
-      if (drill) {
-        drill.draw(scene, open)
-        area = [area[0], area[1] + Tree.trail, area[2], area[3] - Tree.trail]
-      }
-      const boxes = new Map<Tree.Node, Scene.Rect>()
-      if (area[3] >= 16 && open.value > 0) boxes.set(open, area)
-      const shown: Tree.Node[] = []
-      const items: Round.Item[] = []
-      for (const node of Tree.below(nodes, open)) {
-        const box = boxes.get(node)
-        const level = node.depth - open.depth
-        if (!box || box[2] <= 0 || box[3] <= 0) continue
-        const isOpen = node.children[0] !== undefined && level < depth
-        let [x, y, width, height] = box
-        if (level) {
-          const part = Tree.partOf(node, open)
-          const rx = Math.min(bar?.radius ?? 0, Math.min(width, height) / 2)
-          const pen = isOpen ? undefined : look?.edge(scene, node.series)
-          const [left, top, wide, high] = inset(
-            box,
-            pen?.['stroke-width'] as number | undefined,
-          )
-          // A branch is a pale area behind its children.
-          const shade = shadeOf(scene, node.series, 0)
-          const fill = isOpen
-            ? (look?.pale(shade, 1) ?? shade)
-            : (look?.body(scene, node.series) ??
-              scene.series[node.series]!.fill)
-          const item = { ...part, at: [x + width / 2, y + height / 2] as const }
-          shown.push(node)
-          const own = Round.show(
-            scene,
-            mark,
-            item,
-            [
-              'rect',
-              { x: left, y: top, width: wide, height: high, rx, ...pen, fill },
-            ],
-            { box },
-          )
-          items.push(own)
-          const from = scene.texts.length
-          if (!isOpen) label?.(scene, part, box, options)
-          else if (
-            hasHeader &&
-            level < 2 &&
-            height > header * 2.5 &&
-            width > 48
-          ) {
-            const type = typeOf(scene)
-            const words = Text.fit(node.name, type, width - 8)
-            const base = y + header / 2 + type[0] * 0.35 - 1
-            if (words)
-              Text.write(scene, words, x + 1, base, type, haloOf(scene))
-            y += header
-            height -= header
-          }
-          Round.claim(scene, own, from)
-          const side = Math.min(padding, Math.min(width, height) / 2)
-          ;[x, y, width, height] = [
-            x + side,
-            y + side,
-            width - side * 2,
-            height - side * 2,
-          ]
+      const area = Tree.drawTrail(scene, drill, open, scene.plot)
+      const tiles = divide(scene, nodes, open, options, area)
+      const items = tiles.map((tile) => {
+        const [node, box, isOpen, isNamed] = tile
+        const [x, y, width, height] = box
+        const part = Tree.partOf(node, open)
+        const item = Round.show(
+          scene,
+          mark,
+          { ...part, at: [x + width / 2, y + height / 2] },
+          paint(scene, options, tile),
+          { box },
+        )
+        const from = scene.texts.length
+        if (isNamed) {
+          const type = typeOf(scene)
+          const words = Text.fit(node.name, type, width - 8)
+          const base = y + header / 2 + type[0] * 0.35 - 1
+          if (words) Text.write(scene, words, x + 1, base, type, haloOf(scene))
         }
-        if (!isOpen) continue
-        const below = Tree.ordered(node, options)
-        const inside: Scene.Rect = [x, y, width, height]
-        // A wider space separates the branches of the root.
-        const space = gap ?? (cell?.gap ?? 2) * (level || !hasHeader ? 1 : 2)
-        for (const [i, own] of squarify(
-          below.map(({ value }) => value),
-          inside,
-          aspect,
-        ).entries())
-          boxes.set(below[i]!, apart(own, inside, space / 2))
-      }
-      if (drill) drill.nodes = shown
+        if (!isOpen) label?.(scene, part, box, options)
+        Round.claim(scene, item, from)
+        return item
+      })
+      if (drill) drill.nodes = tiles.map(([node]) => node)
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
     }
   }
@@ -142,6 +85,75 @@ export declare namespace create {
     /** Writes the nodes, such as `Label.treemap()`. */
     readonly label?: Label | undefined
   }
+}
+
+/** Divides an area among the nodes below the open one. */
+function divide(
+  scene: Scene.Scene,
+  nodes: readonly Tree.Node[],
+  open: Tree.Node,
+  options: create.Options,
+  area: Scene.Rect,
+): readonly Tile[] {
+  const { aspect = 1.5, depth = Infinity, gap, padding = 0 } = options
+  const { header: hasHeader = true } = options
+  const boxes = new Map<Tree.Node, Scene.Rect>()
+  if (area[3] >= 16 && open.value > 0) boxes.set(open, area)
+  const tiles: Tile[] = []
+  for (const node of Tree.below(nodes, open)) {
+    const box = boxes.get(node)
+    if (!box || box[2] <= 0 || box[3] <= 0) continue
+    const level = node.depth - open.depth
+    const isOpen = !!node.children[0] && level < depth
+    let [x, y, width, height] = box
+    if (level) {
+      const isNamed =
+        isOpen && hasHeader && level < 2 && height > header * 2.5 && width > 48
+      tiles.push([node, box, isOpen, isNamed])
+      if (isNamed) [y, height] = [y + header, height - header]
+      const side = Math.min(padding, Math.min(width, height) / 2)
+      ;[x, y, width, height] = [
+        x + side,
+        y + side,
+        width - side * 2,
+        height - side * 2,
+      ]
+    }
+    if (!isOpen) continue
+    const inside: Scene.Rect = [x, y, width, height]
+    const below = Tree.ordered(node, options)
+    // A wider space separates the branches of the root.
+    const wide = level || !hasHeader ? 1 : 2
+    const space = gap ?? (scene.theme.sizes?.cell?.gap ?? 2) * wide
+    for (const [child, own] of squarify(below, inside, aspect))
+      boxes.set(child, apart(own, inside, space / 2))
+  }
+  return tiles
+}
+
+/** Returns the rectangle of a node. */
+function paint(
+  scene: Scene.Scene,
+  options: create.Options,
+  tile: Tile,
+): Scene.Shape {
+  const [{ series }, box, isOpen] = tile
+  const { look = scene.look } = options
+  const rx = Math.min(
+    scene.theme.sizes?.bar?.radius ?? 0,
+    Math.min(box[2], box[3]) / 2,
+  )
+  const pen = isOpen ? undefined : look?.edge(scene, series)
+  const [x, y, width, height] = inset(
+    box,
+    pen?.['stroke-width'] as number | undefined,
+  )
+  // A branch is a pale area behind its children.
+  const shade = shadeOf(scene, series, 0)
+  const fill = isOpen
+    ? (look?.pale(shade, 1) ?? shade)
+    : (look?.body(scene, series) ?? scene.series[series]?.fill)
+  return ['rect', { x, y, width, height, rx, ...pen, fill }]
 }
 
 /** Takes half of the gap from each side that touches another node. */

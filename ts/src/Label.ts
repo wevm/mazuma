@@ -518,8 +518,14 @@ export function polar(options: polar.Options = {}): PolarBar.Label {
       }[within ?? 'past']
       // The words lie on the tangent, and they never stand on their heads.
       const lean = Circle.upright(90 - angle)
-      const point = Circle.polar(center, far, angle)
-      writeTurned(scene, words, point, lean, options, style)
+      writeTurned(
+        scene,
+        words,
+        Circle.polar(center, far, angle),
+        lean,
+        options,
+        style,
+      )
     }
   }
 }

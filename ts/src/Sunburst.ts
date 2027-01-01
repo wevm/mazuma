@@ -3,6 +3,7 @@ import type * as Mark from './Mark.js'
 import type * as Scene from './Scene.js'
 import type * as Theme from './Theme.js'
 import * as Circle from './internal/circle.js'
+import type { Point } from './internal/path.js'
 import * as Round from './internal/round.js'
 import { shadeOf } from './internal/shade.js'
 import * as Tree from './internal/tree.js'
@@ -16,88 +17,47 @@ export type Label = (
   options: create.Options,
 ) => void
 
+/** A node with its slice. A level of 1 is the first ring. */
+type Piece = readonly [node: Tree.Node, slice: Circle.Slice, level: number]
+
 /** Draws one ring for each level. A node lies in the angle of its parent. */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
     const nodes = Tree.read(scene, options, 'Sunburst chart', true)
-    const disc = scene.disc!
+    const disc = Round.open(scene)
     const mark = disc.heights.length
     disc.heights.push((width) => Math.min(width, 300) * 1.2)
     disc.circle ??= options
     return () => {
       const {
-        depth = Infinity,
         drill,
         format,
         label,
         look = scene.look,
+        name = 'Value',
       } = options
-      const { inner = 0.25, name = 'Value', outer = 1 } = options
-      const { gap = scene.theme.sizes?.cell?.gap ?? 2, padding = gap } = options
+      const { gap = scene.theme.sizes?.cell?.gap ?? 2, outer = 1 } = options
       const open = Tree.openOf(nodes, options)
-      let area = Round.areaOf(scene)
-      if (drill) {
-        drill.draw(scene, open)
-        const [x, y, width, height] = area
-        area = [x, y + Tree.trail, width, Math.max(height - Tree.trail, 1)]
-      }
+      const area = Tree.drawTrail(scene, drill, open, Round.areaOf(scene))
       const [center, reach] = Circle.fit(options, area)
-      const [near, far] = [inner * reach, outer * reach]
-      const below = Tree.below(nodes, open)
-      const levels = below.reduce(
-        (most, node) => Math.max(most, node.depth - open.depth),
-        1,
-      )
-      const rings = Math.min(levels, depth)
-      const between = Math.min(padding, (far - near) / rings / 2)
-      const thick = (far - near - between * (rings - 1)) / rings
-      const [start, end] = Circle.endsOf(options)
-      disc.center = [...center, far]
-      const starts = new Map([[open, start]])
-      const shown: Tree.Node[] = []
-      const items: Round.Item[] = []
-      for (const node of open.value > 0 ? below : []) {
-        const from = starts.get(node)
-        const level = node.depth - open.depth
-        // A node without a size has no place, and neither has a node below it.
-        if (from === undefined || level > rings) continue
-        let next = from
-        for (const child of Tree.ordered(node, options)) {
-          starts.set(child, next)
-          next += ((end - start) * child.value) / open.value
-        }
-        if (!level) continue
+      disc.center = [...center, outer * reach]
+      const pieces = divide(nodes, open, options, center, reach, gap)
+      const items = pieces.map(([node, slice, level]) => {
         const part = Tree.partOf(node, open)
-        const ring = near + (thick + between) * (level - 1)
-        const slice = {
-          center,
-          end: from + (end - start) * part.share,
-          inner: ring,
-          outer: ring + thick,
-          start: from,
-        }
+        const { series } = part
         // The rings become paler, so that a node and its children stay apart.
-        const shade = shadeOf(
-          scene,
-          node.series,
-          Math.max(1 - 0.22 * (level - 1), 0.3),
-        )
+        const strength = Math.max(1 - 0.22 * (level - 1), 0.3)
+        const shade = shadeOf(scene, series, strength)
         const d = Circle.outline(scene, slice, gap)
         const item = { ...part, at: Circle.heartOf(slice) }
-        shown.push(node)
-        const own = Round.show(
-          scene,
-          mark,
-          item,
-          paint(scene, look, node.series, shade, d),
-          { slice },
-        )
-        items.push(own)
-        const first = scene.texts.length
+        const shape = paint(scene, look, series, shade, d)
+        const shown = Round.show(scene, mark, item, shape, { slice })
+        const from = scene.texts.length
         label?.(scene, part, slice, shade, options)
-        Round.claim(scene, own, first)
-      }
-      if (drill) drill.nodes = shown
+        Round.claim(scene, shown, from)
+        return shown
+      })
+      if (drill) drill.nodes = pieces.map(([node]) => node)
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
     }
   }
@@ -112,6 +72,55 @@ export declare namespace create {
 }
 
 /**
+ * Divides the rings among the nodes below the open one. `reach` is the radius
+ * that the shares of the circle count from.
+ */
+function divide(
+  nodes: readonly Tree.Node[],
+  open: Tree.Node,
+  options: create.Options,
+  center: Point,
+  reach: number,
+  gap: number,
+): readonly Piece[] {
+  const { depth = Infinity, inner = 0.25, outer = 1, padding = gap } = options
+  const [near, far] = [inner * reach, outer * reach]
+  const [start, end] = Circle.endsOf(options)
+  const below = Tree.below(nodes, open)
+  const levels = below.reduce(
+    (most, node) => Math.max(most, node.depth - open.depth),
+    1,
+  )
+  const rings = Math.min(levels, depth)
+  const between = Math.min(padding, (far - near) / rings / 2)
+  const thick = (far - near - between * (rings - 1)) / rings
+  const starts = new Map([[open, start]])
+  const pieces: Piece[] = []
+  for (const node of open.value > 0 ? below : []) {
+    const from = starts.get(node)
+    const level = node.depth - open.depth
+    // A node without a size has no place, and neither has a node below it.
+    if (from === undefined || level > rings) continue
+    let next = from
+    for (const child of Tree.ordered(node, options)) {
+      starts.set(child, next)
+      next += ((end - start) * child.value) / open.value
+    }
+    if (!level) continue
+    const low = near + (thick + between) * (level - 1)
+    const slice = {
+      center,
+      end: from + (end - start) * (node.value / open.value),
+      inner: low,
+      outer: low + thick,
+      start: from,
+    }
+    pieces.push([node, slice, level])
+  }
+  return pieces
+}
+
+/**
  * Returns a slice in a shade of its series. A texture keeps its form in every
  * shade.
  */
@@ -122,8 +131,8 @@ function paint(
   shade: Theme.Paint,
   d: string,
 ): Scene.Shape | undefined {
-  if (!d) return undefined
-  const own = scene.series[series]!
+  const own = scene.series[series]
+  if (!d || !own) return undefined
   const pen = look?.edge(scene, series)
   scene.series[series] = { ...own, fill: shade }
   const texture = look?.body(scene, series)

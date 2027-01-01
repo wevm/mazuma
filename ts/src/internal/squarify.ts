@@ -2,21 +2,21 @@
 import type * as Scene from '../Scene.js'
 
 /**
- * Divides a rectangle among sizes, in their order. Each row takes sizes as long
- * as its worst ratio of sides does not grow. See Bruls, Huizing, and van Wijk,
- * "Squarified Treemaps", 2000. The edges lie on whole pixels from the corner,
- * so that they stay sharp.
+ * Divides a rectangle among items by their values, in their order. Each row
+ * takes items as long as its worst ratio of sides does not grow. See Bruls,
+ * Huizing, and van Wijk, "Squarified Treemaps", 2000. The edges lie on whole
+ * pixels from the corner, so that they stay sharp.
  */
-export function squarify(
-  sizes: readonly number[],
+export function squarify<const item extends { readonly value: number }>(
+  items: readonly item[],
   area: Scene.Rect,
   aspect: number,
-): readonly Scene.Rect[] {
-  const boxes: Scene.Rect[] = []
-  let total = sizes.reduce((sum, size) => sum + size, 0)
+): readonly (readonly [item: item, box: Scene.Rect])[] {
+  const boxes: (readonly [item, Scene.Rect])[] = []
+  let total = items.reduce((sum, { value }) => sum + value, 0)
   let [x, y, width, height] = area
   let unit = (width * height) / total
-  for (let first = 0; first < sizes.length;) {
+  for (let first = 0; first < items.length;) {
     // Whole pixels take a little from the later rows. The sizes left over then
     // share the rest.
     const left = total > 0 ? (width * height) / total : unit
@@ -24,8 +24,9 @@ export function squarify(
     const side = Math.min(width, height)
     const square = side * side * aspect
     let [sum, least, most, best, end] = [0, Infinity, 0, Infinity, first]
-    for (; end < sizes.length; end++) {
-      const size = sizes[end]! * unit
+    for (; end < items.length; end++) {
+      // The condition of the loop keeps the place inside the list.
+      const size = items[end]!.value * unit
       const next = sum + size
       const [low, high] = [Math.min(least, size), Math.max(most, size)]
       const score =
@@ -42,17 +43,20 @@ export function squarify(
     // The row lies along the shorter side.
     const isLevel = width <= height
     const other = Math.max(width, height)
-    const row = side > 0 ? Math.round(sum / side) : 0
-    const deep = end === sizes.length || row > other ? other : row
+    const thick = side > 0 ? Math.round(sum / side) : 0
+    const deep = end === items.length || thick > other ? other : thick
+    const row = items.slice(first, end)
     let at = 0
-    for (let i = first; i < end; i++) {
-      total -= sizes[i]!
+    for (const [i, item] of row.entries()) {
+      const { value } = item
+      total -= value
       const own =
-        deep > 0
-          ? Math.min(Math.round((sizes[i]! * unit) / deep), side - at)
-          : 0
-      const long = i + 1 === end ? side - at : own
-      boxes.push(isLevel ? [x + at, y, long, deep] : [x, y + at, deep, long])
+        deep > 0 ? Math.min(Math.round((value * unit) / deep), side - at) : 0
+      const long = i + 1 === row.length ? side - at : own
+      boxes.push([
+        item,
+        isLevel ? [x + at, y, long, deep] : [x, y + at, deep, long],
+      ])
       at += long
     }
     if (isLevel) [y, height] = [y + deep, height - deep]
