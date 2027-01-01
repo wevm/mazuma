@@ -239,15 +239,10 @@ export const around: Mode = {
  * ```
  */
 export const shared: Mode = {
-  aim(
-    {
-      stage: {
-        scene: { isLevel },
-      },
-      stops,
-    },
-    [x, y],
-  ) {
+  aim({ stage, stops }, [x, y]) {
+    const { find, isLevel, round } = stage.scene
+    // A chart without straight axes finds its own positions.
+    if (round) return [find?.(stage, x, y) ?? -1]
     const at = nearest(stops, (stop) =>
       Math.abs(isLevel ? stop.y - y : stop.x - x),
     )
@@ -317,6 +312,7 @@ export const shared: Mode = {
 export const single: Mode = {
   aim(board, [x, y], event) {
     const { stage, stops } = board
+    if (stage.scene.round) return shared.aim(board, [x, y], event)
     // When marks lie on each other, a reader sees the one on top.
     const top = shapesAt(stage, event).find((at) =>
       stops.some(({ shape }) => shape === at),
@@ -350,6 +346,7 @@ export const single: Mode = {
     ]
   },
   stops(scene, { formats }) {
+    if (scene.round) return shared.stops(scene, {})
     const isLevel = Stops.isUpright(scene, Stops.baseOf(scene, {}))
     return Stops.list(scene, formats)
       .map((found) => {
@@ -466,8 +463,8 @@ function signOf(
   scene: Scene.Scene,
   stops: readonly Scene.Stop[],
 ): Cursor.Cursor | undefined {
-  const { isLevel, sources } = scene
-  const hasLines = !Stops.isVeiled(scene)
+  const { isLevel, round, sources } = scene
+  const hasLines = !round && !Stops.isVeiled(scene)
   if (hasLines && sources.some(Stops.hasBars)) return Cursor.band
   // Bars show their position alone, but a single value above the plot needs a
   // line to its bar.

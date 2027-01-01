@@ -145,8 +145,9 @@ export declare namespace create {
     readonly cursor?: Cursor.Cursor | false | undefined
     /**
      * How the panel finds a position. `Mode.single` answers with one mark at a
-     * time, for dots and cells. `Mode.around` reads a chart without straight
-     * axes.
+     * time, for dots and cells. `Mode.around` is the one for a chart without
+     * straight axes: another mode shows the same values there, and its panel
+     * can cover the active mark and its label.
      * @default Mode.shared
      */
     readonly mode?: Mode.Mode | undefined

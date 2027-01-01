@@ -8,6 +8,7 @@ import {
   Events,
   Format,
   Line,
+  Mode,
   Order,
   Panel,
   RuleCursor,
@@ -16,9 +17,11 @@ import {
 } from '@wevm/sanguine'
 import { describe, expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
+import * as Charts from '../test/browser/charts.js'
 import * as Pointer from '../test/browser/pointer.js'
 import * as Reader from '../test/browser/reader.js'
 import * as Examples from '../test/examples.js'
+import { open } from '../test/file.js'
 
 /** Shows a chart, and returns the part that reads it. */
 function show(
@@ -336,6 +339,46 @@ test('new data without the chosen value shows every value at its position', () =
   })
   expect(words()).toBe('Tue\n48')
   expect(chart.active()).toMatchObject({ index: 1, row: undefined })
+})
+
+test.for(Charts.names)(
+  'a panel for straight axes shows the values of a %s too',
+  async (name) => {
+    const chart = open(Charts.read(name))
+    const around = show(chart, { mode: Mode.around })
+    const count = Number(Reader.find<HTMLInputElement>('main input').max) + 1
+    const values = Array.from({ length: count }, (_, at) => {
+      around.select(at)
+      return around.active()
+    })
+    expect(values.every(Boolean)).toBe(true)
+    around.destroy()
+    around.host.remove()
+    for (const mode of [undefined, Mode.single]) {
+      const own = show(chart, { mode })
+      for (const [at, value] of values.entries()) {
+        own.select(at)
+        expect(own.active()).toEqual(value)
+      }
+      // The pointer and the keys find a position without an error.
+      await commands.point(root, 0.5, 0.7)
+      await expect.poll(own.active).toBeDefined()
+      Reader.find<HTMLInputElement>('main input').focus()
+      await userEvent.keyboard('{ArrowRight}{ArrowDown}{End}')
+      expect(own.active()?.index).toBe(count - 1)
+      own.update(chart)
+      own.destroy()
+      own.host.remove()
+    }
+  },
+)
+
+test('a panel for straight axes finds the slice below a pointer', async () => {
+  const chart = show(open(Examples.fees))
+  await commands.point(root, 0.7, 0.6)
+  await expect.poll(() => chart.active()?.title).toBe('Card')
+  // No value of the slice is active alone.
+  expect(chart.active()?.row).toBeUndefined()
 })
 
 test('a rule beside a panel keeps the value that a reader chose', () => {

@@ -151,8 +151,11 @@ export function stopsOf(
   const {
     isLevel,
     plot: [left, top, across, down],
+    round,
     series,
   } = scene
+  // A chart without straight axes lists its own positions.
+  if (round) return round.stops
   const sources = sourcesOf(scene)
   const main = baseOf(scene, options)
   const source = sources.find(([base]) => base === main)
