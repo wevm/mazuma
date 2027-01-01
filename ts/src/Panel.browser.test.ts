@@ -14,6 +14,7 @@ import {
   RuleCursor,
   Scale,
   Target,
+  Tooltip,
 } from '@wevm/sanguine'
 import { describe, expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
@@ -379,6 +380,20 @@ test('a panel for straight axes finds the slice below a pointer', async () => {
   await expect.poll(() => chart.active()?.title).toBe('Card')
   // No value of the slice is active alone.
   expect(chart.active()?.row).toBeUndefined()
+})
+
+test.for(Charts.names)('a rule leaves the picture of a %s alone', (name) => {
+  const host = Reader.addElement()
+  const reader = Events.create()
+  const view = Chart.mount(host, {
+    ...open(Charts.read(name)),
+    parts: [Tooltip.create(), RuleCursor.create(), reader],
+  })
+  Reader.onClose(view.destroy)
+  const count = host.querySelector('svg')!.childElementCount
+  reader.select(0)
+  expect(host.querySelector<HTMLElement>('div>div')!.style.opacity).toBe('1')
+  expect(host.querySelector('svg')!.childElementCount).toBe(count)
 })
 
 test('a rule beside a panel keeps the value that a reader chose', () => {

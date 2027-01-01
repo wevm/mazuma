@@ -47,12 +47,14 @@ function draw(stage: Chart.Stage, index: number): Element | undefined {
   const {
     isLevel,
     plot: [left, top, across, down],
+    round,
     series,
     sources: [source],
     theme,
   } = scene
   const position = positions[index]
-  if (!source || position === undefined) return undefined
+  // A chart without straight axes has no line through its plot.
+  if (!source || round || position === undefined) return undefined
   const at = Track.px(source[0], position)
   const ends = isLevel
     ? { x1: left, y1: at, x2: left + across, y2: at }
