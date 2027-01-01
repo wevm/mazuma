@@ -75,6 +75,14 @@ test('a chart with functions becomes a picture', () => {
   expect(Images.compare(a!, b!)).toBeGreaterThan(0.001)
 })
 
+test('an empty group of an app leaves its place in the picture empty', () => {
+  const chart = { data, height: 100, width: 200 }
+  const [group, none] = [['g', {}] as Scene.Shape, []].map((shape) =>
+    Picture.toBytes({ ...chart, marks: [Mark.shaped(marks[0]!, () => shape)] }),
+  )
+  expect(group).toEqual(none)
+})
+
 test('the own shapes of an app are a part of the picture', () => {
   const chart = { data, height: 100, width: 200 }
   const box = ({

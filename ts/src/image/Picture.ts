@@ -95,7 +95,8 @@ function write(scene: Scene.Scene): string {
   // The library knows no group, and a group of this package has no attributes.
   const bare = (shape: Scene.Shape): readonly Scene.Shape[] => {
     const [name, attributes, content] = shape
-    if (typeof content !== 'object') return [[name, attributes, content]]
+    if (typeof content !== 'object')
+      return name === 'g' ? [] : [[name, attributes, content]]
     const inside = content.flatMap(bare)
     return name === 'g' ? inside : [[name, attributes, inside]]
   }
