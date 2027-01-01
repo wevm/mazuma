@@ -36,9 +36,10 @@ export function name(scene: Scene.Scene, key?: Key): void {
       const own =
         typeof key === 'function' ? key(row, data.indexOf(row)) : row[key!]
       const { isBand, name: nameOf } = values.scale
-      const other = isBand
-        ? ` ${nameOf(values, spot![0] === at ? spot![1] : spot![0])}`
-        : ''
+      const other =
+        isBand && spot
+          ? ` ${nameOf(values, spot[0] === at ? spot[1] : spot[0])}`
+          : ''
       const name =
         kind === 'dot' ? JSON.stringify(row) : base.scale.name(base, at) + other
       // A line and bars can show one field.

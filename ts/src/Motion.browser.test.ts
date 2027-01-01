@@ -1,6 +1,7 @@
 import {
   Axes,
   Bar,
+  Cell,
   Chart,
   ChartFile,
   KeepColors,
@@ -527,6 +528,23 @@ describe('the parts beside a motion', () => {
     expect(first).toBeLessThan(before[0]!)
     for (const [i, x] of others.entries()) expect(x).toBeCloseTo(before[i]!, 1)
   })
+})
+
+test('a line over a heatmap moves with its cells', () => {
+  const make = (...peaks: readonly number[]): Chart.Chart => ({
+    data: peaks.flatMap((peak, i) => [
+      { count: i, day: `Day ${i}`, hour: '9 h', peak },
+      { count: i + 1, day: `Day ${i}`, hour: '10 h', peak: null },
+    ]),
+    marks: [
+      Cell.create({ fill: 'count', x: 'day', y: 'hour' }),
+      Line.create({ x: 'day', y: 'peak' }),
+    ],
+  })
+  const { at, host, update } = Page.pause(make(0, 1), { morph: Morph.lines })
+  update(make(1, 0, 1))
+  at(1e4)
+  expect(Page.pictureIn(host).outerHTML).toBe(Page.draw(host, make(1, 0, 1)))
 })
 
 describe('new data in the middle of a motion', () => {
