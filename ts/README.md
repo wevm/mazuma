@@ -5,7 +5,7 @@ Draws charts with straight axes and charts without them, on a server and in a br
 > [!NOTE]
 > npm does not have this package yet.
 
-Each module of the package is a namespace with the functions and the types of one concept. `Bar.create` makes a mark, `Tooltip.create` makes a part, and `Bar.create.Options` is the type of the options. A bundler leaves out the parts that an app does not import, because no module has a side effect.
+Each module of the package is a namespace with the functions and the types of one concept. `Bar.create` makes a mark, `Tooltip.create` makes a part, and `Bar.create.Options` describes its options. A bundler leaves out the parts that an app does not import, because no module has a side effect.
 
 > [!TIP]
 > esbuild 0.28 keeps every function of a module that comes through the index. Import from the path of the module there: `import * as Bar from '@wevm/sanguine/Bar'`. Vite and Rolldown need no such path.
@@ -142,7 +142,10 @@ export function Revenue() {
 A server draws the chart into its HTML, and the browser takes it over as `Chart.hydrate` does. This chart adds 6,976 bytes to an app with React.
 
 - The props are the options of a chart. `chart` takes a whole one, such as the result of `ChartFile.parse`.
-- The marks have the names of their modules, such as `<Bar>`, `<Arc>`, and `<PolarLine>`. `<Words>` writes words at the places of the data, and `<Middle>` takes its words as `text`. The parts are `Arrows`, `Drill`, `Events`, `Explore`, `KeepColors`, `Keys`, `Linked`, `Motion`, `Names`, `Panel`, `RuleCursor`, and `Tooltip`. Their props are the options of `create` in the module with the same name. `Explore` also takes the controls, as in `controls={[Control.drag, Control.pinch]}`, and `Linked` the `group`. React keeps the name `key` for itself, so `Motion` takes `rowKey`. `Drill` takes the object of `Drill.create()` as `by`.
+- The marks have the names of their modules, such as `<Bar>`, `<Arc>`, and `<PolarLine>`. `<Words>` writes words at the places of the data, and `<Middle>` takes its words as `text`.
+- The parts are `Arrows`, `Drill`, `Events`, `Explore`, `KeepColors`, `Keys`, `Linked`, `Motion`, `Names`, `Panel`, `RuleCursor`, and `Tooltip`.
+- The props of both are the options of `create` in the module with the same name. `Explore` also takes the controls, as in `controls={[Control.drag, Control.pinch]}`, and `Linked` the `group`.
+- React keeps the name `key` for itself, so `Motion` takes `rowKey`. `Drill` takes the object of `Drill.create()` as `by`.
 - `asMark(candle)` and `asPart(crosshair)` make components from the functions of an app.
 - A render without a change draws nothing. Data and options can stand inline.
 - A chart holds functions, and React Server Components cannot send them. A file with a chart then starts with `'use client'`.

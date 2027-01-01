@@ -214,11 +214,26 @@ export function moved<shape extends Moved = Moved.Bar>(
 }
 
 /**
- * Draws the result of a function in place of each shape of a mark, such as
- * `Mark.shaped(Bar.create(…), ({ x, y }) => ['circle', { cx: x, cy: y, r: 4 }])`.
- * A shape without a result stays. The library writes every text in a safe form.
- * During a motion, the function runs for each frame, and `motion` has the share
- * of the way.
+ * Draws the result of a function in place of each shape of a mark. A shape
+ * without a result stays. The library writes every text in a safe form. During
+ * a motion, the function runs for each frame, and `motion` has the share of the
+ * way.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Mark } from '@wevm/sanguine'
+ *
+ * // A circle at the corner of each bar.
+ * const bars = Bar.create({ x: 'month', y: 'revenue' })
+ * const dots = Mark.shaped(bars, ({ x, y }) => [
+ *   'circle',
+ *   { cx: x, cy: y, r: 4 },
+ * ])
+ * ```
+ *
+ * @param mark - The mark whose shapes change.
+ * @param by - Returns a shape, or `undefined` to keep the one of the mark.
+ * @returns A mark for `marks` of a chart.
  */
 export function shaped(
   mark: Mark,
@@ -242,9 +257,23 @@ export function shaped(
 type Color = Theme.Paint | string
 
 /**
- * Paints each shape of a mark with the result of a function, such as
- * `Mark.styled(Bar.create({ x: 'month', y: 'profit' }), ({ value }) => value! < 0 ? { fill: 'red' } : {})`.
- * A shape without a result keeps its paint.
+ * Paints each shape of a mark with the result of a function. A property that
+ * the function leaves out keeps the paint of the mark.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Mark } from '@wevm/sanguine'
+ *
+ * // Each loss is red.
+ * const bars = Bar.create({ x: 'month', y: 'profit' })
+ * const marks = [
+ *   Mark.styled(bars, ({ value = 0 }) => (value < 0 ? { fill: 'red' } : {})),
+ * ]
+ * ```
+ *
+ * @param mark - The mark whose shapes change.
+ * @param by - Returns the paint of a shape, or `undefined` to keep it.
+ * @returns A mark for `marks` of a chart.
  */
 export function styled(
   mark: Mark,
