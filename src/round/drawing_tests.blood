@@ -1,15 +1,15 @@
-namespace sanguine.round
+namespace mazuma.round
 
 test "random charts become well-formed SVG and draw the same bytes twice" {
-    for kind in sanguine.testing.round.KINDS {
+    for kind in mazuma.testing.round.KINDS {
         for seed in 0..60 {
             let random = std.rand.seeded(seed)
-            let case = sanguine.testing.round.random_case(kind, mut random)
-            let theme = sanguine.testing.random_theme(mut random)?
-            let chart = sanguine.testing.round.read(case.text)?
+            let case = mazuma.testing.round.random_case(kind, mut random)
+            let theme = mazuma.testing.random_theme(mut random)?
+            let chart = mazuma.testing.round.read(case.text)?
             let .Ok(svg) = try draw(chart, theme, .Auto) else { continue }
             assert std.bytes.cmp(svg, draw(chart, theme, .Auto)?) == .Equal
-            std.r#test.assert_eq("seed ${seed}", sanguine.testing.count_roots(svg)?, 1)
+            std.r#test.assert_eq("seed ${seed}", mazuma.testing.count_roots(svg)?, 1)
         }
     }
 }
@@ -17,16 +17,16 @@ test "random charts become well-formed SVG and draw the same bytes twice" {
 test "each kind takes time in proportion to its data" {
     let sunburst = "{\"type\":\"tree\",\"layout\":\"sunburst\"}"
     let flow = "{\"type\":\"flow\",\"source\":\"s\",\"target\":\"t\",\"value\":\"v\"}"
-    let marks: [(sanguine.testing.round.Kind, str); 4] = [
+    let marks: [(mazuma.testing.round.Kind, str); 4] = [
         (.Funnel, "{\"type\":\"funnel\",\"value\":\"v\",\"names\":\"n\"}"),
         (.Treemap, "{\"type\":\"tree\"}"), (.Sunburst, sunburst), (.Flow, flow),
     ]
     // A pie holds 256 slices or fewer, so its time has a bound.
     for mark in marks {
-        let few = sanguine.testing.round.random_rows(600, mark.0)
-        let many = sanguine.testing.round.random_rows(9_600, mark.0)
-        let small = sanguine.testing.round.time_of(few, mark.1)?
-        let large = sanguine.testing.round.time_of(many, mark.1)?
+        let few = mazuma.testing.round.random_rows(600, mark.0)
+        let many = mazuma.testing.round.random_rows(9_600, mark.0)
+        let small = mazuma.testing.round.time_of(few, mark.1)?
+        let large = mazuma.testing.round.time_of(many, mark.1)?
         // Linear work takes 16 times as long, and a repeated scan takes 256 times as long.
         if large > small * 64 {
             std.r#test.fail_msg("${mark.1}: ${small} ns grew to ${large} ns")

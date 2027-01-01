@@ -1,5 +1,5 @@
 /// Collects the values that a reader can point at.
-namespace sanguine.round
+namespace mazuma.round
 
 /// Returns the word for the value of a mark.
 priv fn measure_of(chart: Chart, m: u64) -> str {
@@ -13,13 +13,13 @@ priv fn measure_of(chart: Chart, m: u64) -> str {
 
 priv fn make_probe(
     chart: Chart, stock: Stock, mut scene: Scene,
-) -> sanguine.scene.Probe fails { sanguine.Error } {
+) -> mazuma.scene.Probe fails { mazuma.Error } {
     let plot = scene.base.plot
-    let veil: Option<sanguine.scene.Rect> = .Some(.{
+    let veil: Option<mazuma.scene.Rect> = .Some(.{
         x: plot.x - 1.0, y: plot.y - 1.0, width: plot.width + 2.0, height: plot.height + 2.0,
     })
     let is_shared = chart.polar.is_some() && !(chart.base.tooltip.reach is .Mark)
-    let stops: Vec<sanguine.scene.Stop> = []
+    let stops: Vec<mazuma.scene.Stop> = []
     let has_bars = false
     for mark in chart.base.marks { if mark.kind is .Bar(_) { has_bars = true } }
     if chart.polar is .Some(polar) {
@@ -35,20 +35,20 @@ priv fn make_probe(
     }
     let cursor = chart.base.tooltip.cursor
     if cursor is .Auto { cursor = if scene.aim is .Angle && !has_bars { .Rule } else { .Hidden } }
-    sanguine.scene.Probe { is_level: true, is_shared, cursor, band: 0.0, veil, stops }
+    mazuma.scene.Probe { is_level: true, is_shared, cursor, band: 0.0, veil, stops }
 }
 
 priv fn is_angle_base(stock: Stock, polar: Polar) -> bool {
     assert stock.plan.places.len() > 0
-    let base = sanguine.layout.base_track(stock.plan.places[0])
+    let base = mazuma.layout.base_track(stock.plan.places[0])
     stock.plan.tracks[base].is_level == polar.is_x_angle
 }
 
 /// Makes a stop for each item with a value.
 priv fn shape_stops(
     chart: Chart, mut scene: Scene,
-) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
-    let stops: Vec<sanguine.scene.Stop> = []
+) -> Vec<mazuma.scene.Stop> fails { mazuma.Error } {
+    let stops: Vec<mazuma.scene.Stop> = []
     let branches: Vec<Vec<u64>> = []
     let shape: u64 = 0
     for i in 0..scene.items.len() {
@@ -62,12 +62,12 @@ priv fn shape_stops(
         let .Some(fact) = item.fact() else { continue }
         // A branch lies behind its children. Its name above them is all that a pointer meets.
         let at = item.heart()
-        let reading = sanguine.scene.Reading {
+        let reading = mazuma.scene.Reading {
             mark: fact.mark, series: .Some(fact.series), row: fact.row,
             name: .Some(measure_of(chart, fact.mark)), value: fact.value,
             text: format_of(chart, fact.mark)?.text(fact.value), at, item: .Some(i),
         }
-        let readings: Vec<sanguine.scene.Reading> = [reading]
+        let readings: Vec<mazuma.scene.Reading> = [reading]
         if !(item is .Band(_)) && !(chart.marks[fact.mark].shape is .Flow(_)) {
             readings.push(.{
                 mark: fact.mark, series: .Some(fact.series), row: fact.row, name: .Some("Share"),
@@ -98,9 +98,9 @@ priv fn has_rings(chart: Chart) -> bool {
 /// Puts the stops of the last pie first, and counts the stops of each one. The keys start at the
 /// last ring, because it lies outside and has the most detail.
 priv fn turn_rings(
-    stops: [sanguine.scene.Stop], mut scene: Scene,
-) -> Vec<sanguine.scene.Stop> {
-    let turned: Vec<sanguine.scene.Stop> = []
+    stops: [mazuma.scene.Stop], mut scene: Scene,
+) -> Vec<mazuma.scene.Stop> {
+    let turned: Vec<mazuma.scene.Stop> = []
     let end = stops.len
     for i in 0..stops.len {
         let first = stops.len - 1 - i
@@ -118,25 +118,25 @@ priv fn turn_rings(
 /// Makes a stop for each position around the circle or along the radius.
 priv fn polar_stops(
     chart: Chart, stock: Stock, is_shared: bool, scene: Scene,
-) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+) -> Vec<mazuma.scene.Stop> fails { mazuma.Error } {
     let plan = stock.plan
-    let stops: Vec<sanguine.scene.Stop> = []
-    let index = sanguine.names.Index.new()
+    let stops: Vec<mazuma.scene.Stop> = []
+    let index = mazuma.names.Index.new()
     let sums: Vec<f64> = []
     let stacks: Vec<Option<u64>> = []
     let shapes = item_places(plan, scene)
-    let places_of = Vec.filled<Option<sanguine.curve.Point>>(plan.entries.len(), .None)
+    let places_of = Vec.filled<Option<mazuma.curve.Point>>(plan.entries.len(), .None)
     for vertex in scene.vertices { places_of[vertex.entry] = .Some(vertex.at) }
     // A label of a stack writes its sum, and a tooltip writes each value with its own digits.
     let digits = [
-        sanguine.layout.count_places(plan, m, true) for m in 0..plan.entry_spans.len()
+        mazuma.layout.count_places(plan, m, true) for m in 0..plan.entry_spans.len()
     ]
     for i in 0..plan.entries.len() {
         let entry = plan.entries[i]
         let .Some(value) = entry.value else { continue }
         let .Some(item) = shapes[i] else { continue }
-        let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
-        let format = sanguine.layout.read_format(chart.base, plan, entry.mark)?
+        let base = plan.tracks[mazuma.layout.base_track(plan.places[entry.mark])]
+        let format = mazuma.layout.read_format(chart.base, plan, entry.mark)?
         let places = digits[entry.mark]
         let at = match scene.items[item] {
             .Plain(.Dot(dot)) => dot.center,
@@ -144,21 +144,21 @@ priv fn polar_stops(
         }
         let text = format.label(value, places)
         if entry.is_range {
-            text = sanguine.text.fill(
+            text = mazuma.text.fill(
                 "{} to {}", format.label(entry.from, places), format.label(entry.to, places),
             )
         }
         let key = if is_shared {
-            sanguine.text.count(entry.key)
+            mazuma.text.count(entry.key)
         } else {
-            sanguine.text.count(i)
+            mazuma.text.count(i)
         }
         let place = index.place(key)
         // The two ends of a range are no parts of a sum.
         let is_part = entry.is_stacked && !entry.is_range
         let stack: Option<u64> = if is_part { .Some(entry.stack) } else { .None }
         if place == stops.len() {
-            let title = sanguine.layout.position_name(base, entry.base)
+            let title = mazuma.layout.position_name(base, entry.base)
             stops.push(.{ at, title, readings: [] })
             sums.push(0.0)
             stacks.push(stack)
@@ -173,7 +173,7 @@ priv fn polar_stops(
     for place in 0..stops.len() {
         if stacks[place].is_none() || stops[place].readings.len() < 2 { continue }
         let mark = stops[place].readings[0].mark
-        let format = sanguine.layout.read_format(chart.base, plan, mark)?
+        let format = mazuma.layout.read_format(chart.base, plan, mark)?
         stops[place].total = .Some(format.text(sums[place]))
     }
     stops
@@ -181,19 +181,19 @@ priv fn polar_stops(
 
 /// Returns one name for a mark, a series, and a row.
 priv fn name_dot(mark: u64, series: u64, row: u64) -> str {
-    let owner = sanguine.text.fill(
-        "{} {}", sanguine.text.count(mark), sanguine.text.count(series),
+    let owner = mazuma.text.fill(
+        "{} {}", mazuma.text.count(mark), mazuma.text.count(series),
     )
-    sanguine.text.fill("{} {}", owner, sanguine.text.count(row))
+    mazuma.text.fill("{} {}", owner, mazuma.text.count(row))
 }
 
 /// Returns the item of each value: its bar, or the dot of its line.
-priv fn item_places(plan: sanguine.layout.Plan, scene: Scene) -> Vec<Option<u64>> {
+priv fn item_places(plan: mazuma.layout.Plan, scene: Scene) -> Vec<Option<u64>> {
     let found = Vec.filled<Option<u64>>(plan.entries.len(), .None)
     let next = [span.0 for span in plan.entry_spans]
     let paths = Vec.filled<Option<u64>>(plan.series.len() * plan.entry_spans.len(), .None)
     let width = plan.series.len()
-    let dots = sanguine.names.Index.new()
+    let dots = mazuma.names.Index.new()
     let dot_items: Vec<u64> = []
     for i in 0..scene.items.len() {
         match scene.items[i] {

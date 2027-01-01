@@ -1,7 +1,7 @@
 /// The scene as JSON, for a program that paints its own chart.
-namespace sanguine.host
+namespace mazuma.host
 
-pub fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
+pub fn write_scene(scene: mazuma.scene.Scene) -> std.bytes.Bytes {
     let w = Writer.new()
     open_scene(mut w, scene)
     for item in scene.items { write_item(mut w, item) }
@@ -10,7 +10,7 @@ pub fn write_scene(scene: sanguine.scene.Scene) -> std.bytes.Bytes {
 }
 
 /// Writes what comes before the items, and opens their list.
-pub fn open_scene(mut w: Writer, scene: sanguine.scene.Scene) {
+pub fn open_scene(mut w: Writer, scene: mazuma.scene.Scene) {
     assert scene.width > 0.0
     w.open('{')
     w.word("description", scene.description)
@@ -41,7 +41,7 @@ pub fn open_scene(mut w: Writer, scene: sanguine.scene.Scene) {
 }
 
 /// Closes the list of the items, and writes what comes after it.
-pub fn close_scene(mut w: Writer, scene: sanguine.scene.Scene) {
+pub fn close_scene(mut w: Writer, scene: mazuma.scene.Scene) {
     w.close(']')
     w.key("swatches")
     w.open('[')
@@ -62,7 +62,7 @@ pub fn close_scene(mut w: Writer, scene: sanguine.scene.Scene) {
 }
 
 /// Writes how each axis turns a value into a pixel.
-priv fn write_axes(mut w: Writer, axes: [sanguine.scene.Axis]) {
+priv fn write_axes(mut w: Writer, axes: [mazuma.scene.Axis]) {
     w.open('[')
     for axis in axes {
         w.open('{')
@@ -98,7 +98,7 @@ priv fn write_values(mut w: Writer, values: [f64]) {
     w.close(']')
 }
 
-pub fn write_rect(mut w: Writer, rect: sanguine.scene.Rect) {
+pub fn write_rect(mut w: Writer, rect: mazuma.scene.Rect) {
     w.pair("x", rect.x)
     w.pair("y", rect.y)
     w.pair("width", rect.width)
@@ -110,7 +110,7 @@ pub fn write_shade(mut w: Writer, shade: Option<f64>) {
 }
 
 /// Writes a color that the author fixed, or a place in the palette.
-priv fn write_fill(mut w: Writer, fill: Option<sanguine.chart.Fill>) {
+priv fn write_fill(mut w: Writer, fill: Option<mazuma.chart.Fill>) {
     let .Some(found) = fill else { return }
     match found {
         .Auto | .Field(_) => {}
@@ -119,7 +119,7 @@ priv fn write_fill(mut w: Writer, fill: Option<sanguine.chart.Fill>) {
     }
 }
 
-priv fn write_line(mut w: Writer, line: sanguine.scene.Line) {
+priv fn write_line(mut w: Writer, line: mazuma.scene.Line) {
     w.open('{')
     w.word("type", "line")
     w.word("part", part_name(line.part))
@@ -137,7 +137,7 @@ priv fn write_owner(mut w: Writer, kind: str, mark: u64, series: Option<u64>) {
     if series is .Some(index) { w.pair("series", index.to_f64()) }
 }
 
-pub fn write_item(mut w: Writer, item: sanguine.scene.Item) {
+pub fn write_item(mut w: Writer, item: mazuma.scene.Item) {
     if item is .Line(line) { return write_line(mut w, line) }
     w.open('{')
     match item {
@@ -177,7 +177,7 @@ pub fn write_item(mut w: Writer, item: sanguine.scene.Item) {
                 .Solid => "solid",
             })
             let out = std.bytes.Bytes.new()
-            sanguine.svg.push_segments(mut out, path.segments)
+            mazuma.svg.push_segments(mut out, path.segments)
             w.word("d", out.to_str() ?? "")
         }
         .Line(_) => {}
@@ -185,7 +185,7 @@ pub fn write_item(mut w: Writer, item: sanguine.scene.Item) {
     w.close('}')
 }
 
-priv fn write_text(mut w: Writer, text: sanguine.scene.Text) {
+priv fn write_text(mut w: Writer, text: mazuma.scene.Text) {
     w.open('{')
     w.word("part", part_name(text.part))
     w.word("text", text.text)
@@ -201,7 +201,7 @@ priv fn write_text(mut w: Writer, text: sanguine.scene.Text) {
     w.close('}')
 }
 
-priv fn end_name(end: sanguine.scene.End) -> str {
+priv fn end_name(end: mazuma.scene.End) -> str {
     match end {
         .Closed => "closed",
         .Top => "top",
@@ -213,7 +213,7 @@ priv fn end_name(end: sanguine.scene.End) -> str {
     }
 }
 
-priv fn sample_name(sample: sanguine.scene.Sample) -> str {
+priv fn sample_name(sample: mazuma.scene.Sample) -> str {
     match sample {
         .Box => "box",
         .Dot(symbol) => symbol_name(symbol),
@@ -222,7 +222,7 @@ priv fn sample_name(sample: sanguine.scene.Sample) -> str {
     }
 }
 
-priv fn symbol_name(symbol: sanguine.chart.Symbol) -> str {
+priv fn symbol_name(symbol: mazuma.chart.Symbol) -> str {
     match symbol {
         .Circle => "circle",
         .Cross => "cross",
@@ -234,7 +234,7 @@ priv fn symbol_name(symbol: sanguine.chart.Symbol) -> str {
     }
 }
 
-priv fn part_name(part: sanguine.scene.Part) -> str {
+priv fn part_name(part: mazuma.scene.Part) -> str {
     match part {
         .AxisLabel => "axis_label",
         .AxisTitle => "axis_title",

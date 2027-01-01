@@ -1,5 +1,5 @@
 /// Draws the shapes of a theme as pixels.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The colors of a picture. A picture cannot follow the setting of its reader.
 @derive(Copy, Eq)
@@ -23,8 +23,8 @@ pub enum Texts { Draw, Leave }
 
 /// Draws the shapes with `scale` pixels for each pixel of the drawing.
 pub fn paint(
-    drawing: sanguine.theme.Drawing, scale: f64, appearance: Appearance, texts: Texts,
-) -> Canvas fails { sanguine.Error } {
+    drawing: mazuma.theme.Drawing, scale: f64, appearance: Appearance, texts: Texts,
+) -> Canvas fails { mazuma.Error } {
     assert scale > 0.0
     let width = side_of(drawing.width, scale)
     let height = side_of(drawing.height, scale)
@@ -52,7 +52,7 @@ pub fn side_of(length: f64, scale: f64) -> u64 {
 }
 
 priv fn Painter.draw(
-    mut p: Painter, drawing: sanguine.theme.Drawing, shape: sanguine.theme.Shape, is_card: bool,
+    mut p: Painter, drawing: mazuma.theme.Drawing, shape: mazuma.theme.Shape, is_card: bool,
 ) {
     match shape {
         .Box { rect, radius, paint, pen, turn } => {
@@ -89,7 +89,7 @@ priv fn Painter.draw(
         }
         .Path { segments, paint, pen, clip } => {
             let outline = trace(segments, p.scale)
-            let area: Option<sanguine.scene.Rect> = .None
+            let area: Option<mazuma.scene.Rect> = .None
             if clip is .Some(rect) { area = .Some(p.scale.rect(rect)) }
             if paint is .Some(inside) { p.draw_area(drawing, outline, inside, area) }
             let .Some(line) = pen else { return }
@@ -104,7 +104,7 @@ priv fn Painter.draw(
 
 /// Returns the corners of a bar. Only its free end has round ones, as in the SVG.
 priv fn corners_of(
-    rect: sanguine.scene.Rect, end: sanguine.scene.End, radius: f64,
+    rect: mazuma.scene.Rect, end: mazuma.scene.End, radius: f64,
 ) -> Corners {
     assert radius >= 0.0
     let is_level = end is .Left | .Right | .Horizontal
@@ -120,7 +120,7 @@ priv fn corners_of(
 }
 
 priv fn Painter.stroke_of(
-    p: Painter, pen: sanguine.theme.Pen, join: Join, is_round: bool,
+    p: Painter, pen: mazuma.theme.Pen, join: Join, is_round: bool,
 ) -> Stroke {
     let k = p.scale.factor
     let dash: Option<(f64, f64)> = .None
@@ -129,7 +129,7 @@ priv fn Painter.stroke_of(
 }
 
 /// Fills the whole picture.
-priv fn Painter.fill_all(mut p: Painter, paint: sanguine.theme.Fill) {
+priv fn Painter.fill_all(mut p: Painter, paint: mazuma.theme.Fill) {
     let .Flat(color) = paint else { return }
     let ink = ink_of(color, p.is_dark)
     let width = p.canvas.width
@@ -139,8 +139,8 @@ priv fn Painter.fill_all(mut p: Painter, paint: sanguine.theme.Fill) {
 
 /// Draws the inside of a shape, and then the line around it.
 priv fn Painter.draw_solid(
-    mut p: Painter, drawing: sanguine.theme.Drawing, outline: Outline,
-    paint: sanguine.theme.Fill, pen: Option<sanguine.theme.Pen>,
+    mut p: Painter, drawing: mazuma.theme.Drawing, outline: Outline,
+    paint: mazuma.theme.Fill, pen: Option<mazuma.theme.Pen>,
 ) {
     p.draw_area(drawing, outline, paint, .None)
     let .Some(line) = pen else { return }
@@ -148,8 +148,8 @@ priv fn Painter.draw_solid(
 }
 
 priv fn Painter.draw_area(
-    mut p: Painter, drawing: sanguine.theme.Drawing, outline: Outline,
-    paint: sanguine.theme.Fill, clip: Option<sanguine.scene.Rect>,
+    mut p: Painter, drawing: mazuma.theme.Drawing, outline: Outline,
+    paint: mazuma.theme.Fill, clip: Option<mazuma.scene.Rect>,
 ) {
     let .Some(shade) = p.shade_of(drawing, paint, outline) else { return }
     p.raster.fill(outline)
@@ -157,8 +157,8 @@ priv fn Painter.draw_area(
 }
 
 priv fn Painter.draw_line(
-    mut p: Painter, drawing: sanguine.theme.Drawing, outline: Outline,
-    paint: sanguine.theme.Fill, stroke: Stroke, clip: Option<sanguine.scene.Rect>,
+    mut p: Painter, drawing: mazuma.theme.Drawing, outline: Outline,
+    paint: mazuma.theme.Fill, stroke: Stroke, clip: Option<mazuma.scene.Rect>,
 ) {
     let .Some(shade) = p.shade_of(drawing, paint, outline) else { return }
     p.raster.stroke(outline, stroke)
@@ -167,7 +167,7 @@ priv fn Painter.draw_line(
 
 /// Returns the colors of a shape. A gradient on a shape without an area has none.
 priv fn Painter.shade_of(
-    p: Painter, drawing: sanguine.theme.Drawing, paint: sanguine.theme.Fill, outline: Outline,
+    p: Painter, drawing: mazuma.theme.Drawing, paint: mazuma.theme.Fill, outline: Outline,
 ) -> Option<Shade> {
     match paint {
         .Flat(color) => .Some(.Flat(ink_of(color, p.is_dark))),
@@ -178,7 +178,7 @@ priv fn Painter.shade_of(
             }
             .Gradient { stops, from, to, is_fixed } => {
                 let k = p.scale.factor
-                let frame = sanguine.scene.Rect { x: 0.0, y: 0.0, width: k, height: k }
+                let frame = mazuma.scene.Rect { x: 0.0, y: 0.0, width: k, height: k }
                 if !is_fixed { frame = outline.bounds() }
                 let inks = [(stop.0, ink_of(stop.1, p.is_dark)) for stop in stops]
                 let .Some(ramp) = make_ramp(inks, from, to, frame) else { return .None }
@@ -190,8 +190,8 @@ priv fn Painter.shade_of(
 
 /// Places a gradient. `from` and `to` are shares of the frame.
 priv fn make_ramp(
-    move stops: Vec<(f64, Ink)>, from: sanguine.curve.Point, to: sanguine.curve.Point,
-    frame: sanguine.scene.Rect,
+    move stops: Vec<(f64, Ink)>, from: mazuma.curve.Point, to: mazuma.curve.Point,
+    frame: mazuma.scene.Rect,
 ) -> Option<Ramp> {
     assert !stops.is_empty()
     if frame.width <= 0.0 || frame.height <= 0.0 { return .None }
@@ -208,7 +208,7 @@ priv fn make_ramp(
 }
 
 /// Lays a shade over the shape in the raster.
-priv fn Painter.cover(mut p: Painter, shade: Shade, clip: Option<sanguine.scene.Rect>) {
+priv fn Painter.cover(mut p: Painter, shade: Shade, clip: Option<mazuma.scene.Rect>) {
     let rows = p.raster.rows()
     assert rows.1 <= p.canvas.height
     for y in rows.0..rows.1 {
@@ -221,7 +221,7 @@ priv fn Painter.cover(mut p: Painter, shade: Shade, clip: Option<sanguine.scene.
 
 /// Removes the part of a row outside a rectangle, and returns the rest.
 priv fn cut(
-    mut cover: Vec<u8>, y: u64, span: (u64, u64), rect: sanguine.scene.Rect,
+    mut cover: Vec<u8>, y: u64, span: (u64, u64), rect: mazuma.scene.Rect,
 ) -> (u64, u64) {
     let height = overlap(y.to_f64(), rect.y, rect.y + rect.height)
     if height <= 0.0 { return (0, 0) }
@@ -246,8 +246,8 @@ priv fn overlap(at: f64, from: f64, to: f64) -> f64 {
 priv const HALO: f64 = 3.0
 
 priv fn Painter.draw_text(
-    mut p: Painter, text: sanguine.scene.Text, style: sanguine.theme.Type,
-    paint: sanguine.theme.Paint, halo: Option<sanguine.theme.Paint>,
+    mut p: Painter, text: mazuma.scene.Text, style: mazuma.theme.Type,
+    paint: mazuma.theme.Paint, halo: Option<mazuma.theme.Paint>,
 ) {
     let k = p.scale.factor
     let face = Face {

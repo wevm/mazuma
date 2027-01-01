@@ -79,7 +79,7 @@
 - **Keep every layout pass near-linear in time.** Replace a repeated scan with a sorted span or an index. A scan inside a loop over data is a defect.
 - **Test that hot paths allocate nothing.** Put `@budget` on a test wrapper. A budget on the hot function itself stops inlining.
 - **Watch what each feature adds to WebAssembly.** A float inside string interpolation pulls in tables that cost kilobytes. Compare the module size before and after a change.
-- **Pass each literal text as a slice.** A `str` argument takes 36 bytes of WebAssembly at each call, and a `[u8]` argument takes 8. `sanguine.text.fill` replaces a text with values in it, because the compiler writes 300 bytes for one.
+- **Pass each literal text as a slice.** A `str` argument takes 36 bytes of WebAssembly at each call, and a `[u8]` argument takes 8. `mazuma.text.fill` replaces a text with values in it, because the compiler writes 300 bytes for one.
 - **Let the compiler compute each fixed value.** A `const` can call a function. The module then holds the result, and no code for it.
 
 ## Host Boundary
@@ -179,7 +179,7 @@
 - **All TypeScript and JavaScript lives in `ts/`.** The package, its tests, the tests of the command line, and every script are there. The root has no `package.json`, no lock file, and no `node_modules`. The metrics in `.agents/uphill/packs/` are the exception, because Uphill runs them, and they need no package.
 - **A public module is one namespace.** It holds the functions, types, constants, and errors of one concept. It has no default export.
 - **The index only names the modules.** Each line is `export * as Bar from './Bar.js'`. A flat `export *` mixes the names of two concepts.
-- **Each public module has a subpath.** `@wevm/sanguine/Bar` and `Bar` from the index are the same module. A script writes `exports` in `package.json` from the files.
+- **Each public module has a subpath.** `mazuma/Bar` and `Bar` from the index are the same module. A script writes `exports` in `package.json` from the files.
 - **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import public modules as namespaces, such as `import * as Scale`. A file of `internal/` can give single names.
 - **Read a module from the top.** Public functions come first, private functions follow, and errors come last. A constant stands above its first use.
 
@@ -188,7 +188,7 @@
 - **Each thing has its own binding.** An object with every default is one value, and a bundler keeps all of it. Export single constants and functions instead.
 - **Mark calls at module scope pure.** Write `/*#__PURE__*/` before each call that makes a constant. Use no static class field, because it stays in every bundle.
 - **An option takes values, not flags.** `curve: Curve.step` brings its own code. `curve: 'step'` would bring the code of every curve.
-- **Some bundlers keep a whole namespace.** esbuild 0.28 keeps every function of a module that comes through the index. It drops the unused ones after `import * as Bar from '@wevm/sanguine/Bar'`.
+- **Some bundlers keep a whole namespace.** esbuild 0.28 keeps every function of a module that comes through the index. It drops the unused ones after `import * as Bar from 'mazuma/Bar'`.
 - **Measure each change to shared code.** A chart with bars, a tooltip, and keys has 5,120 bytes at most. Never shorten a public name to save bytes.
 
 ### Errors
@@ -235,7 +235,7 @@
 - **One command runs every TypeScript test.** `bun run test` in `ts/` packs the package and runs all tests. `bun run test draw` runs the files with that word in their path. `bun run test draw -u` approves new images. Run `bun run build:blood` first after a change in Blood. `blood test` runs the tests in Blood.
 - **Interaction tests run inside the browser.** A `.browser.test.tsx` file runs in Chromium, Firefox, and WebKit. A `.test.ts` file runs in Node. It opens a whole page through `ts/test/browsers.ts` to check the network or HTML from a server.
 - **Tests enter through a public door.** Use a public API, the command line, or a host. A test that calls a private function is a unit test.
-- **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. In a test, `@wevm/sanguine` is the packed library. `SANGUINE_SOURCE=1 bun run test` reads the source for a quick look, and CI refuses it.
+- **End-to-end tests run the shipped artifact.** Run the built binary, the packed library in a real browser, or a view on a simulator. In a test, `mazuma` is the packed library. `MAZUMA_SOURCE=1 bun run test` reads the source for a quick look, and CI refuses it.
 - **Integration tests connect every real module.** Send realistic input through the full path. Assert the result that a caller observes.
 - **Simulation tests explore inputs from a seed.** Generate many charts, and check the invariants of each. A failure prints the seed that replays it.
 - **CI checks the same random inputs.** Each test states its count and uses the seed 1, on every machine. A pass before a push is then a pass in CI.
@@ -276,7 +276,7 @@
 
 - **Update documents together with the code.** Change the README, contracts, and examples in the same commit as the behavior. Check each fact against the code.
 - **Public exports document their full contract.** State the purpose, defaults, errors, and side effects. Leave the internal wiring to comments beside it.
-- **Define each term before its use.** Explain it once, and link to it later. Assume knowledge of charts and of the host language, but not of Sanguine.
+- **Define each term before its use.** Explain it once, and link to it later. Assume knowledge of charts and of the host language, but not of Mazuma.
 - **Pick the form that fits content.** Use bullets for lists, tables for comparisons, and numbered lists for steps. Use a diagram for a flow, with 12 nodes at most.
 - **Headings are short and use Title Case.** Limit each to three words that name a topic. Do not write a question or a claim as a heading.
 - **The README covers only the basics.** It shows what the project is, one example for each host, and how to install it. Longer guides live in the manual.
@@ -309,22 +309,22 @@
 
 ## Layout
 
-- **The headless core lives in `src/`.** It is the `sanguine` package. It has no host access.
-- **Charts without straight axes live in `src/round/`.** The namespace `sanguine.round` is a part of the core. It lays out circles, funnels, trees, and flows, and it uses the axes, labels, and paint of the core.
-- **The command line lives in `src/cli/`.** It is the `sanguine.cli` package. It reads input, calls the core, and writes output. Commands use `incur`. `testing.blood` replaces its host services in a test, and no build contains this file.
-- **The default theme lives in `src/preset.blood`.** `src/theme_file.blood` reads an own theme from JSON. The `sanguine.theme` namespace holds both, and it paints with them.
+- **The headless core lives in `src/`.** It is the `mazuma` package. It has no host access.
+- **Charts without straight axes live in `src/round/`.** The namespace `mazuma.round` is a part of the core. It lays out circles, funnels, trees, and flows, and it uses the axes, labels, and paint of the core.
+- **The command line lives in `src/cli/`.** It is the `mazuma.cli` package. It reads input, calls the core, and writes output. Commands use `incur`. `testing.blood` replaces its host services in a test, and no build contains this file.
+- **The default theme lives in `src/preset.blood`.** `src/theme_file.blood` reads an own theme from JSON. The `mazuma.theme` namespace holds both, and it paints with them.
 - **The theme rules have a test of their own.** `ts/test/blood/theme.test.ts` draws the default theme and `ts/test/theme.json` in light and dark. It checks contrast, color blindness, and the size of the text. Only the tests have the second theme.
 - **The approved images lie beside their tests.** `ts/test/blood/cli/draw.images/` holds the charts of the command line, `ts/src/panel.look.images/` the tooltips, and `ts/src/recharts.paint.images/` the examples of Recharts. `ts/test/charts.json` lists the shared charts. Look at each new image before `-u` replaces an old one.
 - **The tools for tests live in `ts/test/`.** `browsers.ts` opens whole pages, and `browser/` serves the tests inside a page. `package.ts` packs and installs the package. `fuzz/`, `server/`, and `recharts/` hold generators, hosts, and recordings. `dist/` holds what a run makes, and no commit has it.
-- **The tools for tests in Blood live in `src/testing/`.** It is the package `sanguine.testing`. Only `test_deps` name it, so no build contains it.
+- **The tools for tests in Blood live in `src/testing/`.** It is the package `mazuma.testing`. Only `test_deps` name it, so no build contains it.
 - **Each test project has one CI job.** `ts/vite.config.ts` puts each file into `core`, `server`, `typescript`, or `typescript-browser`. The first two hold `ts/test/blood/`, and `server` also holds `ts/src/server/hosts.test.ts`. The job Browsers runs the last one.
-- **The oracle lives in `src/abi/`.** It is the core as one WebAssembly library with one function, and only the tests load it. It returns a picture, the scene, or what a tooltip shows. `src/host/` is the package `sanguine.host`: it writes the JSON, the mistakes, and the buffers of the two WebAssembly libraries.
-- **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers, and `src/cli/serve.blood` is its host. `ts/src/server/Handler.ts` has the same rules for a web application.
-- **The pixels live in `src/image/`.** It is the `sanguine.image` package. It paints the scene of a chart, and it writes PNG and WebP files. The command line, the server, and `src/image/abi/` hold it, and the core does not. `shapes.blood` reads the shapes of a host that places its charts itself. `ts/scripts/generate_font.ts` copies the letters of Inter into `letters.blood`. `ts/test/blood/image/picture.test.ts` compares each shared chart with the drawing of Chromium.
+- **The oracle lives in `src/abi/`.** It is the core as one WebAssembly library with one function, and only the tests load it. It returns a picture, the scene, or what a tooltip shows. `src/host/` is the package `mazuma.host`: it writes the JSON, the mistakes, and the buffers of the two WebAssembly libraries.
+- **The chart server lives in `src/server/`.** It is the `mazuma.server` package. It owns the addresses, limits, and headers, and `src/cli/serve.blood` is its host. `ts/src/server/Handler.ts` has the same rules for a web application.
+- **The pixels live in `src/image/`.** It is the `mazuma.image` package. It paints the scene of a chart, and it writes PNG and WebP files. The command line, the server, and `src/image/abi/` hold it, and the core does not. `shapes.blood` reads the shapes of a host that places its charts itself. `ts/scripts/generate_font.ts` copies the letters of Inter into `letters.blood`. `ts/test/blood/image/picture.test.ts` compares each shared chart with the drawing of Chromium.
 - **The preview in a terminal lives in `src/cli/preview.blood`.** It finds what the terminal can show. `src/image/blocks.blood` draws the chart with letters and blocks for the other terminals.
 - **The npm package lives in `ts/`.** It draws charts in TypeScript, without WebAssembly. Each part of a chart is a value that an app imports, and no module knows every part except `ChartFile.ts`. [Its guide](ts/AGENTS.md) states how to add a part. `ts/test/sizes/` holds a size budget and the list of modules for each kind of chart.
 - **Zile builds the npm package.** `ts/package.json` names the source of each entry, and Zile writes the compiled files and the fields for npm. The keys above `[!start-pkg]` never reach npm. `bun run build` changes `package.json` in its place, so do not commit this change.
-- **Two WebAssembly libraries come from Blood.** `bun run build:blood` in `ts/` builds the command line, the oracle, and `ts/src/image.wasm`. The last one holds the pixels and the letters, and only `@wevm/sanguine/image` loads it.
+- **Two WebAssembly libraries come from Blood.** `bun run build:blood` in `ts/` builds the command line, the oracle, and `ts/src/image.wasm`. The last one holds the pixels and the letters, and only `mazuma/image` loads it.
 - **The core is the oracle for `ts/`.** `ts/src/render.fuzz.test.ts` compares the SVG of both byte by byte. `ts/test/oracle.ts` calls the core. `ts/test/parity/` holds the comparison and the search for a smaller chart. Each file in `ts/test/parity/parts/` makes the random charts of one part. When the two differ, the wrong one changes, and the commit holds a test.
 - **Numbers in `ts/` are equal in every engine.** The code uses `+`, `-`, `*`, `/`, `Math.sqrt`, and rounding in the order of the core. Powers of ten come from the parser of numbers. `**`, `Math.log10`, and `toLocaleString` differ between engines.
 - **The npm package proves its own contents.** `ts/test/package.test.ts` checks the packed files, their types, and the size budgets.

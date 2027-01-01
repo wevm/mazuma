@@ -22,8 +22,8 @@ export { LibraryError, load } from '../internal/library.js'
  * @example
  * ```ts
  * import * as fs from 'node:fs'
- * import { Bar } from '@wevm/sanguine'
- * import { Picture } from '@wevm/sanguine/image'
+ * import { Bar } from 'mazuma'
+ * import { Picture } from 'mazuma/image'
  *
  * const bytes = Picture.toBytes({
  *   data: [
@@ -53,9 +53,9 @@ export function toBytes(
   ]
   const { bytes, isMistake } =
     typeof chart === 'string'
-      ? Library.call('sanguine_image', chart, [...numbers, 0], module)
+      ? Library.call('mazuma_image', chart, [...numbers, 0], module)
       : Library.call(
-          'sanguine_paint',
+          'mazuma_paint',
           write(place(chart, chart.width ?? 640)),
           numbers,
           module,

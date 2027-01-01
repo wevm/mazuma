@@ -1,5 +1,5 @@
 /// Writes JSON. The text can stand inside an HTML element.
-namespace sanguine.host
+namespace mazuma.host
 
 pub struct Writer {
     priv out: std.bytes.Bytes
@@ -27,15 +27,15 @@ pub fn Writer.key(mut w: Writer, name: [u8]) {
     assert name.len > 0
     w.separate()
     w.out.push_byte('"')
-    sanguine.svg.put(mut w.out, name)
-    sanguine.svg.put(mut w.out, "\":")
+    mazuma.svg.put(mut w.out, name)
+    mazuma.svg.put(mut w.out, "\":")
     w.is_next = false
 }
 
 /// Writes a value of the data with all of its digits.
 pub fn Writer.value(mut w: Writer, value: f64) {
     w.separate()
-    sanguine.number.push_value(mut w.out, value)
+    mazuma.number.push_value(mut w.out, value)
 }
 
 /// Writes a value that is JSON already.
@@ -48,7 +48,7 @@ pub fn Writer.json(mut w: Writer, text: str) {
 /// Writes a pixel.
 pub fn Writer.px(mut w: Writer, value: f64) {
     w.separate()
-    sanguine.number.push_px(mut w.out, value)
+    mazuma.number.push_px(mut w.out, value)
 }
 
 /// Writes one number under a key.
@@ -68,12 +68,12 @@ pub fn Writer.text(mut w: Writer, text: str) {
     w.out.push_byte('"')
     for scalar in text.chars() {
         match scalar {
-            '"' => { sanguine.svg.put(mut w.out, "\\\"") }
-            '\\' => { sanguine.svg.put(mut w.out, "\\\\") }
+            '"' => { mazuma.svg.put(mut w.out, "\\\"") }
+            '\\' => { mazuma.svg.put(mut w.out, "\\\\") }
             _ => {
                 // An HTML element would end at its closing tag, even inside a string.
                 if scalar < 32 || scalar == '<' {
-                    sanguine.svg.put(mut w.out, "\\u")
+                    mazuma.svg.put(mut w.out, "\\u")
                     w.out.push_hex(scalar.to_u64(), 4, .Upper)
                 } else { let _ = w.out.push_scalar(scalar) }
             }

@@ -1,4 +1,4 @@
-import { ChartFile } from '@wevm/sanguine'
+import { ChartFile } from 'mazuma'
 import type * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'

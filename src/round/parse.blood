@@ -1,4 +1,4 @@
-namespace sanguine.round
+namespace mazuma.round
 
 /// The keys that each mark of this library accepts, beside its paint.
 priv const COMMON: str = "data fill format label layer name names type"
@@ -11,49 +11,49 @@ priv const ANGLE_MAX: f64 = 720.0
 priv const PX_MAX: f64 = 4096.0
 
 /// Reads a chart from a JSON value.
-pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
-    let keys = sanguine.text.fill("{} coordinates", sanguine.chart.KEYS)
-    let r = sanguine.reader.Reader.open(value, "", keys)?
+pub fn Chart.from_json(value: std.json.Value) -> Chart fails { mazuma.Error } {
+    let keys = mazuma.text.fill("{} coordinates", mazuma.chart.KEYS)
+    let r = mazuma.reader.Reader.open(value, "", keys)?
     let polar = read_polar(r)?
-    let items = sanguine.chart.read_mark_list(r)?
-    let textures: Vec<sanguine.paint.Texture> = []
+    let items = mazuma.chart.read_mark_list(r)?
+    let textures: Vec<mazuma.paint.Texture> = []
     let marks: Vec<Mark> = []
-    let bases: Vec<sanguine.chart.Mark> = []
+    let bases: Vec<mazuma.chart.Mark> = []
     for i in 0..items.len() {
-        let path = sanguine.chart.path_of(i)
+        let path = mazuma.chart.path_of(i)
         let read = if polar.is_some() { read_polar_mark(items[i], path, mut textures)? }
             else { read_mark(r, items[i], path, mut textures)? }
         refuse_values(textures, path)?
         bases.push(read.0)
         marks.push(read.1)
     }
-    let data = sanguine.table.Table.new([])?
+    let data = mazuma.table.Table.new([])?
     if needs_rows(marks, bases) {
         let .Some(rows) = r.json("data") else { fail r.refuse("data", "a chart needs data") }
-        data = sanguine.table.Table.from_json(rows)?
+        data = mazuma.table.Table.from_json(rows)?
     }
     if r.json("zoom").is_some() {
         fail r.refuse("zoom", "a chart without straight axes has no zoom")
     }
-    let base = sanguine.chart.Chart.frame(r, data, bases, textures)?
+    let base = mazuma.chart.Chart.frame(r, data, bases, textures)?
     assert base.marks.len() == marks.len()
     Chart { base, marks, polar }
 }
 
 /// Refuses a gradient over the values of an axis. Only a straight axis has places for them.
 priv fn refuse_values(
-    textures: [sanguine.paint.Texture], path: str,
-) -> () fails { sanguine.Error } {
+    textures: [mazuma.paint.Texture], path: str,
+) -> () fails { mazuma.Error } {
     for texture in textures {
         if texture is .Gradient(gradient) && gradient.space is .Data {
-            let place = sanguine.reader.join(path, "fill.gradient.space")
-            fail sanguine.reader.refuse(place, "a gradient over the data needs straight axes")
+            let place = mazuma.reader.join(path, "fill.gradient.space")
+            fail mazuma.reader.refuse(place, "a gradient over the data needs straight axes")
         }
     }
 }
 
 /// Returns whether a mark reads the rows of the chart. A tree and a flow read the data themselves.
-priv fn needs_rows(marks: [Mark], bases: [sanguine.chart.Mark]) -> bool {
+priv fn needs_rows(marks: [Mark], bases: [mazuma.chart.Mark]) -> bool {
     assert marks.len == bases.len
     for m in 0..marks.len {
         let is_reader = marks[m].shape is .Arc(_) | .Funnel(_) | .Plain
@@ -62,10 +62,10 @@ priv fn needs_rows(marks: [Mark], bases: [sanguine.chart.Mark]) -> bool {
     false
 }
 
-priv fn read_polar(r: sanguine.reader.Reader) -> Option<Polar> fails { sanguine.Error } {
+priv fn read_polar(r: mazuma.reader.Reader) -> Option<Polar> fails { mazuma.Error } {
     let .Some(value) = r.json("coordinates") else { return .None }
-    let keys = sanguine.text.fill("{} angle label_angle type", CIRCLE)
-    let own = sanguine.reader.Reader.open(value, "coordinates", keys)?
+    let keys = mazuma.text.fill("{} angle label_angle type", CIRCLE)
+    let own = mazuma.reader.Reader.open(value, "coordinates", keys)?
     if own.text("type")? != Option.Some("polar") { fail own.refuse("type", "expected polar") }
     let is_x_angle = own.choice("angle", "x y")? != Option.Some(1)
     let circle = read_circle(own)?
@@ -78,7 +78,7 @@ priv fn read_polar(r: sanguine.reader.Reader) -> Option<Polar> fails { sanguine.
 }
 
 /// Reads the part of the circle that a mark fills.
-priv fn read_circle(r: sanguine.reader.Reader) -> Circle fails { sanguine.Error } {
+priv fn read_circle(r: mazuma.reader.Reader) -> Circle fails { mazuma.Error } {
     let circle = Circle {}
     if r.number("start", -ANGLE_MAX, ANGLE_MAX)? is .Some(start) {
         circle.start = start
@@ -96,7 +96,7 @@ priv fn read_circle(r: sanguine.reader.Reader) -> Circle fails { sanguine.Error 
         fail r.refuse("inner", "the inner radius is smaller than the outer one")
     }
     if r.list("center")? is .Some(items) {
-        let center = sanguine.chart.read_pair(items, r.place("center"))?
+        let center = mazuma.chart.read_pair(items, r.place("center"))?
         circle.center = .Some(center)
         for share in [center.0, center.1] {
             if !(share >= -1.0 && share <= 2.0) {
@@ -108,7 +108,7 @@ priv fn read_circle(r: sanguine.reader.Reader) -> Circle fails { sanguine.Error 
 }
 
 /// Refuses a hole as large as its circle. The rim is the whole radius without a number.
-priv fn check_rim(r: sanguine.reader.Reader, circle: Circle) fails { sanguine.Error } {
+priv fn check_rim(r: mazuma.reader.Reader, circle: Circle) fails { mazuma.Error } {
     if circle.inner >= (circle.outer ?? 1.0) {
         fail r.refuse("inner", "the inner radius is smaller than the outer one")
     }
@@ -116,32 +116,32 @@ priv fn check_rim(r: sanguine.reader.Reader, circle: Circle) fails { sanguine.Er
 
 /// Reads a mark of the core that lies on polar axes.
 priv fn read_polar_mark(
-    value: std.json.Value, path: str, mut textures: Vec<sanguine.paint.Texture>,
-) -> (sanguine.chart.Mark, Mark) fails { sanguine.Error } {
+    value: std.json.Value, path: str, mut textures: Vec<mazuma.paint.Texture>,
+) -> (mazuma.chart.Mark, Mark) fails { mazuma.Error } {
     let kind = kind_of(value)
     if kind == "text" { return read_words(value, path)? }
-    if !sanguine.reader.holds("area bar line", kind) {
+    if !mazuma.reader.holds("area bar line", kind) {
         let reason = "'{}' has no polar form, use area, bar, line, or text"
-        fail sanguine.reader.refuse_about(sanguine.reader.join(path, "type"), reason, kind)
+        fail mazuma.reader.refuse_about(mazuma.reader.join(path, "type"), reason, kind)
     }
     let .Object { keys, values } = value else {
-        fail sanguine.reader.refuse(path, "expected an object")
+        fail mazuma.reader.refuse(path, "expected an object")
     }
     // The places of a label on a ring differ from those on a straight bar.
     let plain = std.json.object()
     let words = Words.Auto
     for i in 0..keys.len() {
         if keys[i] == "label" {
-            words = read_label(values[i], sanguine.reader.join(path, "label"), false)?
+            words = read_label(values[i], mazuma.reader.join(path, "label"), false)?
             continue
         }
         plain.push(keys[i], values[i])
     }
-    let base = sanguine.chart.read_mark(plain.finish(), path, mut textures)?
+    let base = mazuma.chart.read_mark(plain.finish(), path, mut textures)?
     if base.kind is .Area(line) | .Line(line) {
         if line.curve is .Some(curve) && !(curve is .Linear) {
             let reason = "polar axes join points with straight lines"
-            fail sanguine.reader.refuse(sanguine.reader.join(path, "curve"), reason)
+            fail mazuma.reader.refuse(mazuma.reader.join(path, "curve"), reason)
         }
     }
     (base, Mark { shape: .Plain, words })
@@ -154,12 +154,12 @@ priv fn kind_of(value: std.json.Value) -> str {
 /// Reads words for the middle of the circle.
 priv fn read_words(
     value: std.json.Value, path: str,
-) -> (sanguine.chart.Mark, Mark) fails { sanguine.Error } {
-    let r = sanguine.reader.Reader.open(value, path, "dx dy fill layer text type")?
-    let base = sanguine.chart.Mark.new(.Cell)
-    base.fill = sanguine.chart.read_fill(r)?
+) -> (mazuma.chart.Mark, Mark) fails { mazuma.Error } {
+    let r = mazuma.reader.Reader.open(value, path, "dx dy fill layer text type")?
+    let base = mazuma.chart.Mark.new(.Cell)
+    base.fill = mazuma.chart.read_fill(r)?
     base.layer = r.number("layer", -1e6, 1e6)? ?? 0.0
-    let .Some(.Text(words)) = sanguine.chart.read_channel(r, "text")? else {
+    let .Some(.Text(words)) = mazuma.chart.read_channel(r, "text")? else {
         fail r.refuse("text", "a text in a circle is fixed, as in {\"value\": \"…\"}")
     }
     let label = Label {
@@ -179,28 +179,28 @@ priv fn own_keys(kind: str) -> Option<str> {
         _ => { return .None }
     }
     let is_circle = kind == "arc" || kind == "needle" || kind == "tree"
-    if is_circle { own = sanguine.text.fill("{} {}", own, CIRCLE) }
+    if is_circle { own = mazuma.text.fill("{} {}", own, CIRCLE) }
     .Some(
-        sanguine.text.fill("{} {}", sanguine.text.fill("{} {}", own, COMMON), sanguine.paint.KEYS),
+        mazuma.text.fill("{} {}", mazuma.text.fill("{} {}", own, COMMON), mazuma.paint.KEYS),
     )
 }
 
 priv fn read_mark(
-    chart: sanguine.reader.Reader, value: std.json.Value, path: str,
-    mut textures: Vec<sanguine.paint.Texture>,
-) -> (sanguine.chart.Mark, Mark) fails { sanguine.Error } {
+    chart: mazuma.reader.Reader, value: std.json.Value, path: str,
+    mut textures: Vec<mazuma.paint.Texture>,
+) -> (mazuma.chart.Mark, Mark) fails { mazuma.Error } {
     let kind = kind_of(value)
     if kind == "text" { return read_words(value, path)? }
     let .Some(keys) = own_keys(kind) else {
         let list = "arc, flow, funnel, needle, text, or tree"
         let reason = "'{}' does not fit beside round marks, use {}"
-        fail sanguine.reader.refuse_both(sanguine.reader.join(path, "type"), reason, kind, list)
+        fail mazuma.reader.refuse_both(mazuma.reader.join(path, "type"), reason, kind, list)
     }
-    sanguine.chart.refuse_code(value, path)?
-    let r = sanguine.reader.Reader.open(value, path, keys)?
-    let base = sanguine.chart.Mark.new(.Cell)
-    base.fill = sanguine.chart.read_fill(r)?
-    base.look = sanguine.paint.Look.read(r, mut textures)?
+    mazuma.chart.refuse_code(value, path)?
+    let r = mazuma.reader.Reader.open(value, path, keys)?
+    let base = mazuma.chart.Mark.new(.Cell)
+    base.fill = mazuma.chart.read_fill(r)?
+    base.look = mazuma.paint.Look.read(r, mut textures)?
     base.layer = r.number("layer", -1e6, 1e6)? ?? 0.0
     base.name = r.text("name")?
     base.format = r.text("format")?
@@ -214,7 +214,7 @@ priv fn read_mark(
         _ => Shape.Tree(read_tree(chart, r, base.fill)?),
     }
     if shape is .Arc(_) | .Funnel(_) && r.json("data") is .Some(rows) {
-        base.data = .Some(sanguine.table.Table.from_json(rows)?)
+        base.data = .Some(mazuma.table.Table.from_json(rows)?)
     }
     let words = Words.Auto
     if r.json("label") is .Some(label) {
@@ -226,16 +226,16 @@ priv fn read_mark(
 /// Reads the labels of a mark. `has_spots` permits a place in pixels.
 priv fn read_label(
     value: std.json.Value, path: str, has_spots: bool,
-) -> Words fails { sanguine.Error } {
+) -> Words fails { mazuma.Error } {
     match value {
         .Bool { value: is_shown } => if is_shown { .Shown(Label {}) } else { .Hidden },
         .Str { value: text } => {
-            sanguine.reader.check_length(path, "", text)?
+            mazuma.reader.check_length(path, "", text)?
             .Shown(Label { text: text.clone() })
         }
         _ => {
-            let r = sanguine.reader.Reader.open(value, path, "anchor dx dy offset position text")?
-            let spot = sanguine.chart.read_spot(r)?
+            let r = mazuma.reader.Reader.open(value, path, "anchor dx dy offset position text")?
+            let spot = mazuma.chart.read_spot(r)?
             if spot.is_some() && !has_spots {
                 fail r.refuse("position", "only a funnel takes a place in pixels")
             }
@@ -250,7 +250,7 @@ priv fn read_label(
     }
 }
 
-priv fn read_place(r: sanguine.reader.Reader) -> Place fails { sanguine.Error } {
+priv fn read_place(r: mazuma.reader.Reader) -> Place fails { mazuma.Error } {
     let .Some(name) = r.text("position")? else { return .Auto }
     match name {
         "center" => .Center,
@@ -260,7 +260,7 @@ priv fn read_place(r: sanguine.reader.Reader) -> Place fails { sanguine.Error } 
         "inside_start" => .InsideStart,
         "outside" => .Outside,
         _ => {
-            let .Some(position) = sanguine.chart.Position.from_name(name) else {
+            let .Some(position) = mazuma.chart.Position.from_name(name) else {
                 fail r.refuse("position", "expected a place such as outside, inside, or center")
             }
             .Box(position)
@@ -269,12 +269,12 @@ priv fn read_place(r: sanguine.reader.Reader) -> Place fails { sanguine.Error } 
 }
 
 /// Returns the name of a field that a mark cannot do without.
-priv fn read_field(r: sanguine.reader.Reader, key: str) -> str fails { sanguine.Error } {
+priv fn read_field(r: mazuma.reader.Reader, key: str) -> str fails { mazuma.Error } {
     let .Some(name) = r.text(key)? else { fail r.refuse(key, "expected the name of a field") }
     name
 }
 
-priv fn read_arc(r: sanguine.reader.Reader) -> Arc fails { sanguine.Error } {
+priv fn read_arc(r: mazuma.reader.Reader) -> Arc fails { mazuma.Error } {
     let outer: Option<str> = .None
     match r.json("outer") {
         .None | .Some(.Number { .. }) => {}
@@ -290,14 +290,14 @@ priv fn read_arc(r: sanguine.reader.Reader) -> Arc fails { sanguine.Error } {
     }
 }
 
-priv fn read_needle(r: sanguine.reader.Reader) -> Needle fails { sanguine.Error } {
-    let most = sanguine.table.NUMBER_MAX
+priv fn read_needle(r: mazuma.reader.Reader) -> Needle fails { mazuma.Error } {
+    let most = mazuma.table.NUMBER_MAX
     let .Some(value) = r.number("value", -most, most)? else {
         fail r.refuse("value", "a needle needs a number")
     }
     let domain: Option<(f64, f64)> = .None
     if r.list("domain")? is .Some(items) {
-        let ends = sanguine.chart.read_pair(items, r.place("domain"))?
+        let ends = mazuma.chart.read_pair(items, r.place("domain"))?
         if !(ends.0 < ends.1 && ends.0 >= -most && ends.1 <= most) {
             fail r.refuse("domain", "expected two numbers, the smaller one first")
         }
@@ -306,7 +306,7 @@ priv fn read_needle(r: sanguine.reader.Reader) -> Needle fails { sanguine.Error 
     Needle { circle: read_circle(r)?, value, domain }
 }
 
-priv fn read_funnel(r: sanguine.reader.Reader) -> Funnel fails { sanguine.Error } {
+priv fn read_funnel(r: mazuma.reader.Reader) -> Funnel fails { mazuma.Error } {
     Funnel {
         value: read_field(r, "value")?,
         is_pointed: r.choice("end", "flat point")? == Option.Some(1),

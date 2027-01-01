@@ -22,7 +22,7 @@ export type Reader = {
  *
  * @example
  * ```ts
- * import { ChartFile } from '@wevm/sanguine'
+ * import { ChartFile } from 'mazuma'
  *
  * try {
  *   ChartFile.parse({

@@ -1,7 +1,7 @@
 // Each test adds something from outside, with the types that the parts of the
 // library use.
-import { Bar, Chart, Line } from '@wevm/sanguine'
-import type { Axes, Label, Mark, Scale, Scene } from '@wevm/sanguine'
+import { Bar, Chart, Line } from 'mazuma'
+import type { Axes, Label, Mark, Scale, Scene } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { render as draw } from '../test/oracle.js'
 

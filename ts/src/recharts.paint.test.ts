@@ -2,7 +2,7 @@
 // recordings.
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { Chart } from '@wevm/sanguine'
+import { Chart } from 'mazuma'
 import { describe, expect } from 'vite-plus/test'
 import * as Browsers from '../test/browsers.js'
 import type { Chart as File } from '../test/file.js'

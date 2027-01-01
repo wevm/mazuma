@@ -1,6 +1,6 @@
 /// Random round, nested, and flow charts from a seed. A chart keeps the facts that its checks
 /// count from.
-namespace sanguine.testing.round
+namespace mazuma.testing.round
 
 /// The kinds of charts without straight axes.
 @derive(Copy, Eq)
@@ -173,18 +173,18 @@ pub fn random_rows(count: u64, kind: Kind) -> str {
 }
 
 /// Reads a chart file.
-pub fn read(text: str) -> sanguine.round.Chart fails { sanguine.Error } {
-    sanguine.round.Chart.from_json(sanguine.reader.parse(text)?)?
+pub fn read(text: str) -> mazuma.round.Chart fails { mazuma.Error } {
+    mazuma.round.Chart.from_json(mazuma.reader.parse(text)?)?
 }
 
 /// Returns a chart with one mark.
-pub fn chart_of(data: str, mark: str) -> sanguine.round.Chart fails { sanguine.Error } {
+pub fn chart_of(data: str, mark: str) -> mazuma.round.Chart fails { mazuma.Error } {
     read("{\"data\":${data},\"marks\":[${mark}]}")?
 }
 
 /// Lays out a chart with one mark.
-pub fn arrange(data: str, mark: str) -> sanguine.round.Scene fails { sanguine.Error } {
-    sanguine.round.arrange(chart_of(data, mark)?, sanguine.theme.Theme.preset())?
+pub fn arrange(data: str, mark: str) -> mazuma.round.Scene fails { mazuma.Error } {
+    mazuma.round.arrange(chart_of(data, mark)?, mazuma.theme.Theme.preset())?
 }
 
 /// Returns the message for a chart that the core refuses, or no text for a valid one.
@@ -193,12 +193,12 @@ pub fn refusal(data: str, mark: str) -> str {
 }
 
 /// Returns the time of one drawing in nanoseconds. The fastest of three runs has the least noise.
-pub fn time_of(data: str, mark: str) -> u64 fails { sanguine.Error } {
+pub fn time_of(data: str, mark: str) -> u64 fails { mazuma.Error } {
     let chart = chart_of(data, mark)?
     let least = std.u64.MAX
     for _ in 0..3 {
         let start = std.perf.now_ns()
-        assert !sanguine.round.draw(chart, sanguine.theme.Theme.preset(), .Auto)?.is_empty()
+        assert !mazuma.round.draw(chart, mazuma.theme.Theme.preset(), .Auto)?.is_empty()
         least = std.num.min(least, std.perf.now_ns() - start)
     }
     least

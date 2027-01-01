@@ -8,7 +8,7 @@ import {
   Line,
   Scale,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import type { Random } from '../fuzz/random.js'
 import * as Pointer from './pointer.js'
 import * as Reader from './reader.js'

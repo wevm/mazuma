@@ -1,4 +1,4 @@
-// Turns the recorded round, nested, and flow examples into Sanguine charts with
+// Turns the recorded round, nested, and flow examples into Mazuma charts with
 // the same data, plot, and ranges. Each entry follows the source of its
 // example.
 

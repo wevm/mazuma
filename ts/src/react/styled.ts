@@ -17,7 +17,7 @@ export declare namespace Styled {
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Styled } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Styled } from 'mazuma/react'
  *
  * export function Profit() {
  *   return (

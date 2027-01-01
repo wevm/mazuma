@@ -1,5 +1,5 @@
 /// Prefix codes: a frequent symbol has a short word.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The unit of a price. A word can cost a part of a bit in an estimate.
 pub const BIT: u32 = 64

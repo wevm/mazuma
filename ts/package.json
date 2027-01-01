@@ -30,7 +30,7 @@
     "zile": "0.0.31"
   },
   "[!start-pkg]": "",
-  "name": "@wevm/sanguine",
+  "name": "mazuma",
   "description": "Tiny chart engine for the web.",
   "type": "module",
   "version": "0.0.0",
@@ -39,7 +39,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wevm/sanguine.git",
+    "url": "git+https://github.com/wevm/mazuma.git",
     "directory": "ts"
   },
   "files": [

@@ -12,7 +12,7 @@ import type { Explorer } from './internal/explorer.js'
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
  *
  * const chart = Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),

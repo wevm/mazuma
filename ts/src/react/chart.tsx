@@ -24,8 +24,8 @@ type Drawing = Children & {
  *
  * @example
  * ```tsx
- * import { Format } from '@wevm/sanguine'
- * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine/react'
+ * import { Format } from 'mazuma'
+ * import { Bar, Chart, Keys, Tooltip } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (

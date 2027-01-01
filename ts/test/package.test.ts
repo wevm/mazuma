@@ -85,7 +85,7 @@ test('Vite keeps the limit through the index too', async () => {
   const code = Sizes.bundleOf().replace(/^import \* as (\w+).*$/gm, '$1,')
   const names = code.split('const marks')[0]!
   const { code: bundled } = await Bundle.bundle({
-    code: `import { ${names} } from '@wevm/sanguine'\n${code.slice(names.length)}`,
+    code: `import { ${names} } from 'mazuma'\n${code.slice(names.length)}`,
     name: 'index',
   })
   expect(Bytes.sizeOf(bundled)).toBeLessThanOrEqual(Bytes.limit)
@@ -102,13 +102,13 @@ test('a picture as text has no code for a page', () => {
 })
 
 test('an import without a use adds no code', () => {
-  const { code } = Bytes.measure("import * as Sanguine from '@wevm/sanguine'")
+  const { code } = Bytes.measure("import * as Mazuma from 'mazuma'")
   expect(code).toBe('')
 })
 
 test('the component for React adds no picture of the server to a browser', () => {
-  const chart = `import * as Bar from '@wevm/sanguine/Bar'
-    import { Chart } from '@wevm/sanguine/react'
+  const chart = `import * as Bar from 'mazuma/Bar'
+    import { Chart } from 'mazuma/react'
     globalThis.app = [Chart, Bar.create]`
   const { gzip, modules } = Bytes.measure(chart, [
     'react',

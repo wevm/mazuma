@@ -9,7 +9,7 @@ import * as Legend from './Legend.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, KeepColors } from '@wevm/sanguine'
+ * import { Bar, Chart, KeepColors } from 'mazuma'
  *
  * const marks = [Bar.create({ fill: 'method', x: 'month', y: 'revenue' })]
  * const chart = Chart.mount(document.body, {

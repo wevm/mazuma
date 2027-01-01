@@ -1,17 +1,17 @@
-namespace sanguine.cli
+namespace mazuma.cli
 
 test "data on standard input becomes an SVG on standard output" {
-    let served = serve(["draw", "--title", "Sales", "--number", "$$"], sanguine.testing.SALES)?
+    let served = serve(["draw", "--title", "Sales", "--number", "$$"], mazuma.testing.SALES)?
     assert served.exit == 0
     assert served.out.starts_with("<svg")
     // Two number columns, three months, and one bar for each.
-    std.r#test.assert_eq("bars", sanguine.testing.count(served.out, "<path"), 6)
-    std.r#test.assert_eq("title", sanguine.testing.count(served.out, ">Sales</text>"), 1)
-    std.r#test.assert_eq("largest value", sanguine.testing.count(served.out, ">$$60K</text>"), 1)
+    std.r#test.assert_eq("bars", mazuma.testing.count(served.out, "<path"), 6)
+    std.r#test.assert_eq("title", mazuma.testing.count(served.out, ">Sales</text>"), 1)
+    std.r#test.assert_eq("largest value", mazuma.testing.count(served.out, ">$$60K</text>"), 1)
 }
 
 test "the out option writes the SVG to a file and reports its path" {
-    let served = serve(["draw", "--out", "chart.svg", "--json"], sanguine.testing.SALES)?
+    let served = serve(["draw", "--out", "chart.svg", "--json"], mazuma.testing.SALES)?
     assert served.exit == 0
     assert served.file.ends_with("</svg>\n")
     assert served.out.contains("\"out\": \"chart.svg\"")
@@ -52,13 +52,13 @@ test "a chart file describes its own marks" {
 }
 
 test "each option for a mark draws its columns with that mark" {
-    let served = serve(["draw", "--bar", "revenue", "--line", "cost"], sanguine.testing.SALES)?
+    let served = serve(["draw", "--bar", "revenue", "--line", "cost"], mazuma.testing.SALES)?
     assert served.exit == 0
-    std.r#test.assert_eq("lines", sanguine.testing.count(served.out, "fill=\"none\""), 1)
-    let dots = serve(["draw", "--x", "revenue", "--dot", "cost"], sanguine.testing.SALES)?
+    std.r#test.assert_eq("lines", mazuma.testing.count(served.out, "fill=\"none\""), 1)
+    let dots = serve(["draw", "--x", "revenue", "--dot", "cost"], mazuma.testing.SALES)?
     assert dots.exit == 0
     // Three dots, and none in a legend, because one series needs no legend.
-    std.r#test.assert_eq("dots", sanguine.testing.count(dots.out, "<circle"), 3)
+    std.r#test.assert_eq("dots", mazuma.testing.count(dots.out, "<circle"), 3)
 }
 
 test "a log axis has powers of ten, and refuses zero" {
@@ -126,9 +126,9 @@ test "bars on a log axis lie on the card, and none of them covers the next one" 
         assert bars.exit == 0
         let last = 0.0
         for path in bars.out.split("<path d=\"M")[1..] {
-            let left = sanguine.number.parse(path.split(" ")[0]) ?? -1.0
+            let left = mazuma.number.parse(path.split(" ")[0]) ?? -1.0
             assert left >= last
-            last = sanguine.number.parse(path.split("L")[1].split(" ")[0]) ?? 0.0
+            last = mazuma.number.parse(path.split("L")[1].split(" ")[0]) ?? 0.0
             assert last > left
         }
         assert last > 0.0
@@ -149,35 +149,35 @@ test "an exponent that is too large for the numbers is a mistake, and no trap" {
 
 test "two charts on one page keep their own dark colors" {
     // The drawings share one page, so the name of a class must mean one color.
-    let bars = serve(["draw"], sanguine.testing.SALES)?
-    let line = serve(["draw", "--line", "cost"], sanguine.testing.SALES)?
+    let bars = serve(["draw"], mazuma.testing.SALES)?
+    let line = serve(["draw", "--line", "cost"], mazuma.testing.SALES)?
     let shared: u64 = 0
-    for rule in line.out.split(" .sg-")[1..] {
+    for rule in line.out.split(" .mz-")[1..] {
         let name = rule.split(" ")[0].clone()
-        if !bars.out.contains(".sg-${name} {") { continue }
+        if !bars.out.contains(".mz-${name} {") { continue }
         shared += 1
-        assert bars.out.contains(".sg-${rule.split("}")[0]}}")
+        assert bars.out.contains(".mz-${rule.split("}")[0]}}")
     }
     assert shared > 0
 }
 
 test "corners are square, and the radius option rounds them" {
-    let square = serve(["draw"], sanguine.testing.SALES)?
+    let square = serve(["draw"], mazuma.testing.SALES)?
     assert !square.out.contains("A6 6")
-    let round = serve(["draw", "--radius", "6"], sanguine.testing.SALES)?
+    let round = serve(["draw", "--radius", "6"], mazuma.testing.SALES)?
     assert round.out.contains("A6 6")
     assert round.out.contains("rx=\"6\"")
 }
 
 test "a theme file changes the look, and an empty one changes nothing" {
-    let plain = serve(["draw"], sanguine.testing.SALES)?
-    let empty = serve(["draw", "--theme", "theme.json"], sanguine.testing.SALES, "{}")?
+    let plain = serve(["draw"], mazuma.testing.SALES)?
+    let empty = serve(["draw", "--theme", "theme.json"], mazuma.testing.SALES, "{}")?
     assert empty.exit == 0
     assert empty.out == plain.out
     let title = "\"fonts\":{\"title\":{\"families\":[\"Avenir Next\"]}}"
     let theme = "{\"colors\":{\"background\":\"#FBF9F4\"},${title}}"
     let argv: Vec<str> = ["draw", "--title", "Sales", "--theme", "theme.json"]
-    let own = serve(argv, sanguine.testing.SALES, theme)?
+    let own = serve(argv, mazuma.testing.SALES, theme)?
     assert own.exit == 0
     assert own.out.contains("fill=\"#FBF9F4\"")
     assert own.out.contains("'Avenir Next'")
@@ -197,10 +197,10 @@ test "a theme draws the same bytes from its file and from a chart" {
 }
 
 test "a theme has no name to choose it by" {
-    let option = serve(["draw", "--theme", "neon"], sanguine.testing.SALES)?
+    let option = serve(["draw", "--theme", "neon"], mazuma.testing.SALES)?
     assert option.exit == 1
     assert option.out.contains("--theme cannot read a file at 'neon'")
-    let chart = serve(["draw"], sanguine.testing.with_bar("", "\"theme\":\"neon\","))?
+    let chart = serve(["draw"], mazuma.testing.with_bar("", "\"theme\":\"neon\","))?
     assert chart.exit == 1
     assert chart.out.contains("theme: expected an object")
 }
@@ -221,7 +221,7 @@ test "a mistake in a theme names its place" {
         ("{\"motion\":{\"key_s\":60}}", "theme.motion.key_s: expected a number from 0 to 2"),
     ]
     for case in cases {
-        let served = serve(["draw"], sanguine.testing.with_bar("", "\"theme\":${case.0},"))?
+        let served = serve(["draw"], mazuma.testing.with_bar("", "\"theme\":${case.0},"))?
         assert served.exit == 1
         if !served.out.contains(case.1) { std.r#test.fail_msg("${case.1}: ${served.out}") }
     }
@@ -240,7 +240,7 @@ test "a theme cannot add an address or a rule to a drawing" {
         "{\"colors\":{\"series\":[{${two},\"pattern\":{\"path\":\"${tile}\"}}]}}",
     ]
     for theme in cases {
-        let served = serve(["draw", "--theme", "theme.json"], sanguine.testing.SALES, theme)?
+        let served = serve(["draw", "--theme", "theme.json"], mazuma.testing.SALES, theme)?
         assert served.exit == 1
         assert !served.out.contains("<svg")
     }
@@ -252,20 +252,20 @@ test "two colors with one light form share one definition on a light page" {
         {"type":"bar","x":"k","y":"v","fill":{"color":"#0088FF","dark":"#222222","pattern":"dots"}}
     ]}"##
     let light = serve(["draw", "--appearance", "light"], chart)?
-    std.r#test.assert_eq("light", sanguine.testing.count(light.out, "<pattern"), 1)
-    std.r#test.assert_eq("both", sanguine.testing.count(serve(["draw"], chart)?.out, "<pattern"), 2)
+    std.r#test.assert_eq("light", mazuma.testing.count(light.out, "<pattern"), 1)
+    std.r#test.assert_eq("both", mazuma.testing.count(serve(["draw"], chart)?.out, "<pattern"), 2)
 }
 
 test "a gradient and a pattern become one definition for all bars" {
     let blend = "\"gradient\":{\"angle\":45,\"stops\":[[0,\"#0088FF\"],[1,\"background\",0.5]]}"
-    let bars = serve(["draw"], sanguine.testing.with_bar(",\"fill\":{${blend}}", ""))?
+    let bars = serve(["draw"], mazuma.testing.with_bar(",\"fill\":{${blend}}", ""))?
     assert bars.exit == 0
-    std.r#test.assert_eq("gradients", sanguine.testing.count(bars.out, "<linearGradient"), 1)
-    std.r#test.assert_eq("uses", sanguine.testing.count(bars.out, "fill=\"url(#sg-"), 2)
-    let dots = serve(["draw"], sanguine.testing.with_bar(",\"fill\":{\"pattern\":\"dots\"}", ""))?
+    std.r#test.assert_eq("gradients", mazuma.testing.count(bars.out, "<linearGradient"), 1)
+    std.r#test.assert_eq("uses", mazuma.testing.count(bars.out, "fill=\"url(#mz-"), 2)
+    let dots = serve(["draw"], mazuma.testing.with_bar(",\"fill\":{\"pattern\":\"dots\"}", ""))?
     assert dots.exit == 0
-    std.r#test.assert_eq("patterns", sanguine.testing.count(dots.out, "<pattern"), 1)
-    std.r#test.assert_eq("uses", sanguine.testing.count(dots.out, "fill=\"url(#sg-"), 2)
+    std.r#test.assert_eq("patterns", mazuma.testing.count(dots.out, "<pattern"), 1)
+    std.r#test.assert_eq("uses", mazuma.testing.count(dots.out, "fill=\"url(#mz-"), 2)
 }
 
 test "a mistake in the paint of a mark names its place" {
@@ -282,7 +282,7 @@ test "a mistake in the paint of a mark names its place" {
         ("\"ends\":\"square\"", "marks[0].ends:"),
     ]
     for case in cases {
-        let served = serve(["draw"], sanguine.testing.with_bar(",${case.0}", ""))?
+        let served = serve(["draw"], mazuma.testing.with_bar(",${case.0}", ""))?
         assert served.exit == 1
         if !served.out.contains(case.1) { std.r#test.fail_msg("${case.1}: ${served.out}") }
     }
@@ -290,7 +290,7 @@ test "a mistake in the paint of a mark names its place" {
 
 test "code for a mark works in TypeScript only" {
     for key in ["shape", "style"] {
-        let served = serve(["draw"], sanguine.testing.with_bar(",\"${key}\":\"fill: red\"", ""))?
+        let served = serve(["draw"], mazuma.testing.with_bar(",\"${key}\":\"fill: red\"", ""))?
         assert served.exit == 1
         let reason = "holds code. Only render, mount, and React take it"
         assert served.out.contains("marks[0].${key}: ${key} ${reason}")
@@ -382,7 +382,7 @@ test "a rounding error of a curve is zero, and a tiny number keeps its sign as a
 test "two numbers on a category axis never share a name" {
     let bars = serve(["draw"], "k,v\n0.001,4\n0.0012,5\n1.255,2\n1.25e-7,3\n12345.678,1\n")?
     assert bars.exit == 0
-    std.r#test.assert_eq("bars", sanguine.testing.count(bars.out, "<path"), 5)
+    std.r#test.assert_eq("bars", mazuma.testing.count(bars.out, "<path"), 5)
     for name in ["0.001", "0.0012", "1.255", "1.25e-7", "12345.678"] {
         assert bars.out.contains(">${name}</text>")
     }
@@ -450,8 +450,8 @@ test "a pattern has its dark color on a dark page" {
     let bar = "{\"type\":\"bar\",\"x\":\"k\",\"y\":\"v\",\"fill\":${fill}}"
     let bars = serve(["draw"], "{${options},\"marks\":[${bar}]}")?
     assert bars.exit == 0
-    assert bars.out.contains(".sg-fill-ABCDEF-1000 { fill: #ABCDEF; fill-opacity: 1 }")
-    assert bars.out.contains(".sg-fill-ABCDEF-160 { fill: #ABCDEF; fill-opacity: 0.16 }")
+    assert bars.out.contains(".mz-fill-ABCDEF-1000 { fill: #ABCDEF; fill-opacity: 1 }")
+    assert bars.out.contains(".mz-fill-ABCDEF-160 { fill: #ABCDEF; fill-opacity: 0.16 }")
 }
 
 test "a chart without values has no key number" {
@@ -512,7 +512,7 @@ test "two colors with the same dark form share one rule" {
     let bar = r##"{"type":"bar","x":"k","y":"v","fill":{"color":"#FFFFFF"}}"##
     let bars = serve(["draw"], "{${options},\"marks\":[${bar}]}")?
     assert bars.exit == 0
-    assert std.text.split(bars.out, ".sg-fill-FFFFFF-1000 {").len() == 2
+    assert std.text.split(bars.out, ".mz-fill-FFFFFF-1000 {").len() == 2
 }
 
 test "two opacities that round to one number share one rule" {
@@ -521,7 +521,7 @@ test "two opacities that round to one number share one rule" {
     let faint = r#"{"type":"line","x":"k","y":"v","opacity":1.5e-7}"#
     let lines = serve(["draw"], "{${data},\"marks\":[${line},${faint}]}")?
     assert lines.exit == 0
-    assert std.text.split(lines.out, ".sg-fill-0091FF-0 {").len() == 2
+    assert std.text.split(lines.out, ".mz-fill-0091FF-0 {").len() == 2
 }
 
 test "a number without space on a level axis does not hide the next one" {
@@ -625,9 +625,9 @@ test "a cell behind bars marks a name and leaves the values their axis" {
     let bar = r#"{"type":"bar","x":"k","y":"v"}"#
     let bars = serve(["draw"], "{${data},\"marks\":[${cell},${bar}]}")?
     assert bars.exit == 0
-    std.r#test.assert_eq("bars", sanguine.testing.count(bars.out, "<path"), 2)
+    std.r#test.assert_eq("bars", mazuma.testing.count(bars.out, "<path"), 2)
     // The card is one rectangle, and the cell is the other one.
-    std.r#test.assert_eq("cells", sanguine.testing.count(bars.out, "<rect"), 2)
+    std.r#test.assert_eq("cells", mazuma.testing.count(bars.out, "<rect"), 2)
 }
 
 test "a missing number has no color of the scale" {
@@ -637,12 +637,12 @@ test "a missing number has no color of the scale" {
         let drawn = serve(["draw"], "{${data},\"legend\":false,\"marks\":[${mark}]}")?
         assert drawn.exit == 0
         // Only the largest number has the full color.
-        std.r#test.assert_eq(kind, sanguine.testing.count(drawn.out, "fill=\"#0088FF\""), 1)
+        std.r#test.assert_eq(kind, mazuma.testing.count(drawn.out, "fill=\"#0088FF\""), 1)
     }
 }
 
 test "a wrong column fails and names the columns of the data" {
-    let served = serve(["draw", "--bar", "profit"], sanguine.testing.SALES)?
+    let served = serve(["draw", "--bar", "profit"], mazuma.testing.SALES)?
     assert served.exit == 1
     assert served.out.contains("no column 'profit', the data has: month, revenue, cost")
 }
@@ -667,7 +667,7 @@ test "an agent finds the draw command over MCP, and must name a file" {
     let list = "{${version},\"id\":1,\"method\":\"tools/list\"}"
     let params = "{\"name\":\"draw\",\"arguments\":{}}"
     let call = "{${version},\"id\":2,\"method\":\"tools/call\",\"params\":${params}}"
-    let served = serve(["--mcp"], "${sanguine.testing.open_session()}${list}\n${call}\n")?
+    let served = serve(["--mcp"], "${mazuma.testing.open_session()}${list}\n${call}\n")?
     assert served.out.contains("\"name\":\"draw\"")
     // A server would never return, so an agent cannot start one.
     assert !served.out.contains("\"name\":\"serve\"")
@@ -689,7 +689,7 @@ test "a cell at a date or at a year fills the space of its position" {
         assert cells.exit == 0
         // Each axis gives the cells the width that they have on an axis with names.
         let width = r#"width="193.29" height="78""#
-        std.r#test.assert_eq(own[0], sanguine.testing.count(cells.out, width), 3)
+        std.r#test.assert_eq(own[0], mazuma.testing.count(cells.out, width), 3)
     }
 }
 

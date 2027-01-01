@@ -1,5 +1,5 @@
 /// Patterns: one tile as pixels, and the outline of its SVG path.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The most numbers of one path. A pattern is small, and its path comes from the author.
 priv const NUMBERS_MAX: u64 = 20_000
@@ -26,7 +26,7 @@ priv fn Scan.number(mut s: Scan, path: str) -> f64 {
         if byte == '.' && !has_point { has_point = true } else if byte < '0' || byte > '9' { break }
         s.at += 1
     }
-    let .Some(value) = sanguine.number.parse(path[start..s.at]) else {
+    let .Some(value) = mazuma.number.parse(path[start..s.at]) else {
         s.is_valid = false
         return 0.0
     }
@@ -48,24 +48,24 @@ priv fn Scan.flag(mut s: Scan, path: str) -> bool {
 @derive(Copy)
 priv struct Pencil {
     /// The start of the contour.
-    first: sanguine.curve.Point
-    at: sanguine.curve.Point
+    first: mazuma.curve.Point
+    at: mazuma.curve.Point
     /// The last control point, for a command that mirrors it.
-    control: sanguine.curve.Point
+    control: mazuma.curve.Point
     /// The command that wrote the control point: `c`, `q`, or another one.
     kind: u8
 }
 
 /// Returns a path in the syntax of SVG as steps without curves. Its lines are close enough for a
 /// picture with this scale.
-pub fn read_path(path: str, scale: f64) -> Vec<sanguine.curve.Segment> {
+pub fn read_path(path: str, scale: f64) -> Vec<mazuma.curve.Segment> {
     assert scale > 0.0
     let outline = trace_path(path, Scale { factor: scale }, path.len())
-    let segments: Vec<sanguine.curve.Segment> = []
+    let segments: Vec<mazuma.curve.Segment> = []
     for contour in outline.contours {
         for i in contour.first..contour.end {
             let point = outline.points[i]
-            let to = sanguine.curve.Point { x: point.x / scale, y: point.y / scale }
+            let to = mazuma.curve.Point { x: point.x / scale, y: point.y / scale }
             segments.push(if i == contour.first { .Move(to) } else { .Line(to) })
         }
         if contour.is_closed { segments.push(.Close) }
@@ -76,7 +76,7 @@ pub fn read_path(path: str, scale: f64) -> Vec<sanguine.curve.Segment> {
 /// Returns the outline of a path. As in a browser, a mistake ends it, and the part before stays.
 /// `most` is the largest number of commands.
 priv fn trace_path(path: str, scale: Scale, most: u64) -> Outline {
-    let origin = sanguine.curve.Point { x: 0.0, y: 0.0 }
+    let origin = mazuma.curve.Point { x: 0.0, y: 0.0 }
     let pencil = Pencil { first: origin, at: origin, control: origin, kind: 'm' }
     let scan = Scan { at: 0, is_valid: true }
     let outline = Outline {}
@@ -101,7 +101,7 @@ priv fn push_command(
     path: str, command: u8, scale: Scale, mut scan: Scan, mut pencil: Pencil, mut outline: Outline,
 ) -> bool {
     let kind = command | 32
-    let base = if command == kind { pencil.at } else { sanguine.curve.Point { x: 0.0, y: 0.0 } }
+    let base = if command == kind { pencil.at } else { mazuma.curve.Point { x: 0.0, y: 0.0 } }
     if kind == 'z' {
         outline.close()
         pencil.at = pencil.first
@@ -113,7 +113,7 @@ priv fn push_command(
     let to = pencil.at
     let a = pencil.at
     let b = pencil.at
-    let mirror = sanguine.curve.Point {
+    let mirror = mazuma.curve.Point {
         x: pencil.at.x * 2.0 - pencil.control.x, y: pencil.at.y * 2.0 - pencil.control.y,
     }
     if kind == 's' && pencil.kind == 'c' || kind == 't' && pencil.kind == 'q' { a = mirror }
@@ -143,15 +143,15 @@ priv fn push_command(
 }
 
 priv fn Scan.point(
-    mut s: Scan, path: str, base: sanguine.curve.Point,
-) -> sanguine.curve.Point {
+    mut s: Scan, path: str, base: mazuma.curve.Point,
+) -> mazuma.curve.Point {
     let x = base.x + s.number(path)
     .{ x, y: base.y + s.number(path) }
 }
 
 /// Adds an arc between two points. See appendix B.2.4 of SVG 2 for the center.
 priv fn push_arc(
-    path: str, base: sanguine.curve.Point, scale: Scale, mut scan: Scan, mut pencil: Pencil,
+    path: str, base: mazuma.curve.Point, scale: Scale, mut scan: Scan, mut pencil: Pencil,
     mut outline: Outline,
 ) -> bool {
     let rx = scan.number(path).abs()
@@ -184,12 +184,12 @@ priv fn push_arc(
     let sweep = std.f64.atan2((-y - cy) / ry, (-x - cx) / rx) - start
     if is_clockwise && sweep < 0.0 { sweep += std.f64.TAU }
     if !is_clockwise && sweep > 0.0 { sweep -= std.f64.TAU }
-    let middle = sanguine.curve.Point {
+    let middle = mazuma.curve.Point {
         x: cos * cx - sin * cy + (from.x + to.x) / 2.0,
         y: sin * cx + cos * cy + (from.y + to.y) / 2.0,
     }
     let part = Outline {}
-    let zero = sanguine.curve.Point { x: 0.0, y: 0.0 }
+    let zero = mazuma.curve.Point { x: 0.0, y: 0.0 }
     part.move_to(zero)
     let k = scale.factor
     part.arc(zero, .{ x: rx * k, y: ry * k }, start, sweep)
@@ -205,7 +205,7 @@ priv fn push_arc(
 
 /// Draws one tile. Its sides are whole pixels, so the tiles meet without a seam.
 pub fn draw_tile(
-    pattern: sanguine.paint.Pattern, ink: Ink, ground: Ink, scale: Scale,
+    pattern: mazuma.paint.Pattern, ink: Ink, ground: Ink, scale: Scale,
 ) -> Canvas {
     assert pattern.size > 0.0
     let side = std.f64.max((pattern.size * scale.factor).round(), 1.0)

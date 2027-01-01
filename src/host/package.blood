@@ -1,6 +1,6 @@
 /// What a WebAssembly library gives to its host: a picture, or facts about a chart as JSON.
 Package {
-    name: "sanguine.host"
+    name: "mazuma.host"
     caps: []
-    deps: [Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }]
+    deps: [Dep { name: "mazuma", source: .Path { path: "../" }, caps: [] }]
 }

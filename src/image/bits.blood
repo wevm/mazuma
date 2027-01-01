@@ -1,5 +1,5 @@
 /// Bits in the order of DEFLATE and WebP: the lowest bit of a byte comes first.
-namespace sanguine.image
+namespace mazuma.image
 
 pub struct Bits { priv bytes: std.bytes.Bytes, priv word: u64 = 0, priv count: u64 = 0 }
 

@@ -16,7 +16,7 @@ function toPage(name: string) {
     bundle: true,
     format: 'esm',
     stdin: {
-      contents: `import { Chart, ChartFile } from '@wevm/sanguine'
+      contents: `import { Chart, ChartFile } from 'mazuma'
         Chart.mount(document.querySelector('main'), ChartFile.parse(${JSON.stringify(chart)}))`,
       resolveDir: app,
     },

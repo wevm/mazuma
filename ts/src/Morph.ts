@@ -47,7 +47,7 @@ export type Round = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Morph, Motion } from '@wevm/sanguine'
+ * import { Chart, Line, Morph, Motion } from 'mazuma'
  *
  * const marks = [Line.create({ x: 'month', y: 'visits' })]
  * const data = [
@@ -70,7 +70,7 @@ export const lines: Lines = { join, ride }
  *
  * @example
  * ```ts
- * import { Arc, Chart, Morph, Motion } from '@wevm/sanguine'
+ * import { Arc, Chart, Morph, Motion } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

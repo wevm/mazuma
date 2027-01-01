@@ -18,7 +18,7 @@ import * as Track from './internal/track.js'
  *
  * @example
  * ```ts
- * import { Cell, Chart, Scale } from '@wevm/sanguine'
+ * import { Cell, Chart, Scale } from 'mazuma'
  *
  * const data = [
  *   { calls: 12, day: 'Mon', hour: '9 AM' },

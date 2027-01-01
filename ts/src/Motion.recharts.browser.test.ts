@@ -1,6 +1,6 @@
 // Compares each frame of the examples of Recharts that move with the frames of
 // this package.
-import * as Sanguine from '@wevm/sanguine'
+import * as Mazuma from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
 import * as Reader from '../test/browser/reader.js'
@@ -20,7 +20,7 @@ function check(
   where: string,
   isBetween: boolean,
 ) {
-  // Recharts makes a new curve through the rows for each frame, and Sanguine
+  // Recharts makes a new curve through the rows for each frame, and Mazuma
   // moves the old curve. The two lines have the same rows, and they lie 1.8
   // pixels apart between them.
   const rows = frame.shapes.filter(({ kind }) => kind === 'point')
@@ -44,7 +44,7 @@ function check(
 }
 
 /** Adds an element with the width of a chart. */
-function addHost({ width }: Sanguine.Chart.Chart): HTMLElement {
+function addHost({ width }: Mazuma.Chart.Chart): HTMLElement {
   const host = Reader.addElement()
   host.style.width = `${width}px`
   return host
@@ -73,7 +73,7 @@ describe('the recorded motions', () => {
         const window = host.querySelector<SVGRectElement>('clipPath>rect')
         if (share !== undefined && window) {
           // The line of Recharts grows along its length, and the one of
-          // Sanguine along its axis.
+          // Mazuma along its axis.
           const { width } = recording.charts[0]!.plot
           expect(window.width.baseVal.value / (width + 12)).toBeCloseTo(
             share,
@@ -102,7 +102,7 @@ describe('the recorded motions', () => {
     const finish = 1000
     Page.show(
       chart,
-      { clock: Moves.fromScroll(finish), curve: Sanguine.Ease.ease },
+      { clock: Moves.fromScroll(finish), curve: Mazuma.Ease.ease },
       host,
     )
     for (const frame of recording.runs[0]!.frames) {

@@ -25,7 +25,7 @@ export const library = path.join(app, 'node_modules', name)
  * Whether the public name means the source. This mode is for a quick look, and
  * never for CI.
  */
-export const isSource = process.env['SANGUINE_SOURCE'] === '1'
+export const isSource = process.env['MAZUMA_SOURCE'] === '1'
 
 /**
  * Packs a copy, because Zile changes `package.json` in its place. Returns the
@@ -90,7 +90,7 @@ export function packed(): Plugin {
     throw new Error('CI tests the packed library alone.')
   return {
     enforce: 'pre',
-    name: 'sanguine:packed',
+    name: 'mazuma:packed',
     async resolveId(source) {
       // Only a build has the two files of this name.
       if (isSource && source === '#picture') {

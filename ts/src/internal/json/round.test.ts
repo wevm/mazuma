@@ -1,4 +1,4 @@
-import { Chart, ChartFile } from '@wevm/sanguine'
+import { Chart, ChartFile } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [

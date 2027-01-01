@@ -1,9 +1,9 @@
 /// The rules of the chart server. Each host sends it a request, and writes its reply.
 Package {
-    name: "sanguine.server"
+    name: "mazuma.server"
     caps: []
     deps: [
-        Dep { name: "sanguine", source: .Path { path: "../" }, caps: [] }
-        Dep { name: "sanguine.image", source: .Path { path: "../image" }, caps: [] }
+        Dep { name: "mazuma", source: .Path { path: "../" }, caps: [] }
+        Dep { name: "mazuma.image", source: .Path { path: "../image" }, caps: [] }
     ]
 }

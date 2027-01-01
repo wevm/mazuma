@@ -1,5 +1,5 @@
 /// What a request can hold. `ts/src/internal/refusal.ts` has the same numbers.
-namespace sanguine.server
+namespace mazuma.server
 
 /// The largest path with its query, in bytes. The image proxy of GitHub stops at about
 /// 8 kB.

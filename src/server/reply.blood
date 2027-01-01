@@ -1,4 +1,4 @@
-namespace sanguine.server
+namespace mazuma.server
 
 /// What a host sends back.
 pub struct Reply {

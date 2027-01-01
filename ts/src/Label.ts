@@ -94,7 +94,7 @@ export type Place = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Format, Label } from '@wevm/sanguine'
+ * import { Bar, Chart, Format, Label } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
@@ -151,7 +151,7 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from '@wevm/sanguine'
+ * import { Arc, Chart, Label } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },
@@ -213,7 +213,7 @@ export declare namespace arcInside {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from '@wevm/sanguine'
+ * import { Arc, Chart, Label } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },
@@ -302,7 +302,7 @@ export declare namespace arc {
  *
  * @example
  * ```ts
- * import { Chart, Flow, Format, Label } from '@wevm/sanguine'
+ * import { Chart, Flow, Format, Label } from 'mazuma'
  *
  * const data = [
  *   { source: 'Card', target: 'Settled', value: 420 },
@@ -382,7 +382,7 @@ export declare namespace flow {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Label } from '@wevm/sanguine'
+ * import { Bar, Chart, Label } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
@@ -487,7 +487,7 @@ export declare namespace place {
  *
  * @example
  * ```ts
- * import { Chart, Funnel, Label } from '@wevm/sanguine'
+ * import { Chart, Funnel, Label } from 'mazuma'
  *
  * const data = [
  *   { people: 4210, stage: 'Visited' },
@@ -567,7 +567,7 @@ export declare namespace funnelInside {
  *
  * @example
  * ```ts
- * import { Chart, Funnel, Label } from '@wevm/sanguine'
+ * import { Chart, Funnel, Label } from 'mazuma'
  *
  * const data = [
  *   { people: 4210, stage: 'Visited' },
@@ -640,7 +640,7 @@ export declare namespace funnel {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Label, PolarBar } from '@wevm/sanguine'
+ * import { Axes, Chart, Label, PolarBar } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
@@ -724,7 +724,7 @@ export declare namespace polar {
  *
  * @example
  * ```ts
- * import { Chart, Label, Sunburst } from '@wevm/sanguine'
+ * import { Chart, Label, Sunburst } from 'mazuma'
  *
  * const files = {
  *   children: [
@@ -778,7 +778,7 @@ export declare namespace sunburst {
  *
  * @example
  * ```ts
- * import { Chart, Label, Treemap } from '@wevm/sanguine'
+ * import { Chart, Label, Treemap } from 'mazuma'
  *
  * const files = {
  *   children: [
@@ -845,7 +845,7 @@ export declare namespace treemap {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Label, Rule } from '@wevm/sanguine'
+ * import { Bar, Chart, Label, Rule } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
@@ -923,7 +923,7 @@ export declare namespace note {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from '@wevm/sanguine'
+ * import { Arc, Chart, Label } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },

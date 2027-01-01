@@ -12,7 +12,7 @@ import * as Spots from './internal/spots.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Words } from '@wevm/sanguine'
+ * import { Bar, Chart, Words } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },

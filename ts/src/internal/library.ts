@@ -12,14 +12,14 @@ type Exports = {
 } & Readonly<Record<Paint, (...args: readonly number[]) => number>>
 
 /** Paints the text of a chart file, or the shapes of a drawn chart. */
-type Paint = 'sanguine_image' | 'sanguine_paint'
+type Paint = 'mazuma_image' | 'mazuma_paint'
 
 /**
  * The picture library did not load, or it stopped.
  *
  * @example
  * ```ts
- * import { Picture } from '@wevm/sanguine/image'
+ * import { Picture } from 'mazuma/image'
  *
  * await Picture.load('/files/image.wasm').catch((error) => {
  *   if (error instanceof Picture.LibraryError) return error.source
@@ -59,8 +59,8 @@ let shared: WebAssembly.Module | undefined
  *
  * @example
  * ```ts
- * import { Bar } from '@wevm/sanguine'
- * import { Picture } from '@wevm/sanguine/image'
+ * import { Bar } from 'mazuma'
+ * import { Picture } from 'mazuma/image'
  *
  * await Picture.load()
  * const bytes = Picture.toBytes({

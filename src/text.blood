@@ -1,5 +1,5 @@
 /// The width of text in the system font.
-namespace sanguine.text
+namespace mazuma.text
 
 @derive(Copy, Eq)
 pub enum Weight { Regular, Semibold, Bold }

@@ -42,7 +42,7 @@ export type Label = (
  *
  * @example
  * ```ts
- * import { Chart, Funnel, Label } from '@wevm/sanguine'
+ * import { Chart, Funnel, Label } from 'mazuma'
  *
  * const data = [
  *   { people: 4210, stage: 'Visited' },

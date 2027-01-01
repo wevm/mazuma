@@ -1,5 +1,5 @@
 /// Collects the values that a reader can point at.
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// A reading before it joins the others at its position.
 priv struct Found {
@@ -10,15 +10,15 @@ priv struct Found {
     value: f64
     /// The stack that holds the value, when its parts add up.
     stack: Option<u64> = .None
-    readings: Vec<sanguine.scene.Reading>
+    readings: Vec<mazuma.scene.Reading>
 }
 
 /// Decides how a reader points at the chart, and collects the stops. `spans` holds the items of
 /// each mark.
 priv fn make_probe(
-    chart: sanguine.chart.Chart, plan: Plan, frame: Frame, spans: [(u64, u64)],
-    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene,
-) -> sanguine.scene.Probe fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, frame: Frame, spans: [(u64, u64)],
+    theme: mazuma.theme.Theme, scene: mazuma.scene.Scene,
+) -> mazuma.scene.Probe fails { mazuma.Error } {
     assert spans.len == chart.marks.len()
     let main = main_mark(chart)
     let place = plan.places[main ?? 0]
@@ -42,9 +42,9 @@ priv fn make_probe(
         }
     }
     if own.is_some() { join_rows(plan, base, frame, mut found) }
-    let order = if is_shared { chart.tooltip.order } else { sanguine.chart.Order.Auto }
+    let order = if is_shared { chart.tooltip.order } else { mazuma.chart.Order.Auto }
     let stops = group_stops(plan, place, found, is_shared, order, scene.plot)?
-    sanguine.scene.Probe {
+    mazuma.scene.Probe {
         is_level: place.is_upright, is_shared,
         cursor: choose_cursor(chart, place, stops, is_shared),
         band: plan.tracks[base].band_px(frame.scales[base]),
@@ -55,8 +55,8 @@ priv fn make_probe(
 
 /// Returns the plot with the labels of its values. A veil then never cuts a label.
 priv fn cover_labels(
-    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene,
-) -> sanguine.scene.Rect {
+    theme: mazuma.theme.Theme, scene: mazuma.scene.Scene,
+) -> mazuma.scene.Rect {
     let area = Extent {
         left: scene.plot.x, right: scene.plot.x + scene.plot.width,
         top: scene.plot.y, low: scene.plot.y + scene.plot.height,
@@ -78,17 +78,17 @@ priv fn cover_labels(
 
 /// Returns whether a tooltip reads a mark. Rules, texts, and marks at a fixed place explain the
 /// data and do not hold it.
-priv fn is_read(mark: sanguine.chart.Mark) -> bool {
+priv fn is_read(mark: mazuma.chart.Mark) -> bool {
     !(mark.kind is .Rule(_) | .Text(_)) && !is_fixed(mark)
 }
 
-priv fn main_mark(chart: sanguine.chart.Chart) -> Option<u64> {
+priv fn main_mark(chart: mazuma.chart.Chart) -> Option<u64> {
     for m in 0..chart.marks.len() { if is_read(chart.marks[m]) { return .Some(m) } }
     .None
 }
 
 /// Returns whether the values of a mark follow each other along one axis.
-priv fn has_base(chart: sanguine.chart.Chart, plan: Plan, m: u64) -> bool {
+priv fn has_base(chart: mazuma.chart.Chart, plan: Plan, m: u64) -> bool {
     match chart.marks[m].kind {
         .Area(_) | .Bar(_) | .Line(_) => true,
         .Dot(_) => {
@@ -102,7 +102,7 @@ priv fn has_base(chart: sanguine.chart.Chart, plan: Plan, m: u64) -> bool {
 }
 
 /// Returns whether a chart holds a mark that is a bar, or a mark that is not.
-priv fn has_kind(chart: sanguine.chart.Chart, is_bar: bool) -> bool {
+priv fn has_kind(chart: mazuma.chart.Chart, is_bar: bool) -> bool {
     for mark in chart.marks { if is_read(mark) && (mark.kind is .Bar(_)) == is_bar { return true } }
     false
 }
@@ -110,8 +110,8 @@ priv fn has_kind(chart: sanguine.chart.Chart, is_bar: bool) -> bool {
 /// Bars show the active position by themselves. A line needs a rule, and so does a single value
 /// above the plot. A rule would cut a bar in two, so a band marks bars with lines.
 priv fn choose_cursor(
-    chart: sanguine.chart.Chart, place: Place, stops: [sanguine.scene.Stop], is_shared: bool,
-) -> sanguine.chart.Cursor {
+    chart: mazuma.chart.Chart, place: Place, stops: [mazuma.scene.Stop], is_shared: bool,
+) -> mazuma.chart.Cursor {
     if !(chart.tooltip.cursor is .Auto) { return chart.tooltip.cursor }
     if !is_shared { return .Hidden }
     let has_others = has_kind(chart, false)
@@ -123,9 +123,9 @@ priv fn choose_cursor(
 
 /// Returns a reading of a value at the place of an entry.
 priv fn find_entries(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
-    scene: sanguine.scene.Scene, mut found: Vec<Found>,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
+    scene: mazuma.scene.Scene, mut found: Vec<Found>,
+) fails { mazuma.Error } {
     assert m < plan.entry_spans.len()
     let place = plan.places[m]
     let format = read_format(chart, plan, m)?
@@ -160,7 +160,7 @@ priv fn find_entries(
         let .Some(value) = entry.value else { continue }
         let text = format.label(value, places)
         if entry.is_range {
-            text = sanguine.text.fill(
+            text = mazuma.text.fill(
                 "{} to {}", format.label(entry.from, places), format.label(entry.to, places),
             )
         }
@@ -172,7 +172,7 @@ priv fn find_entries(
         found.push(Found {
             along, title: position_name(base, entry.base), value: entry.base,
             stack: if entry.is_stacked && !entry.is_range { .Some(entry.stack) } else { .None },
-            readings: [sanguine.scene.Reading {
+            readings: [mazuma.scene.Reading {
                 mark: m, series: .Some(entry.series), row: entry.row,
                 value: if entry.is_range { entry.to } else { value },
                 text, at: keep_inside(scene.plot, at), item,
@@ -182,7 +182,7 @@ priv fn find_entries(
 }
 
 /// Returns whether an item is the bar of an entry.
-priv fn is_bar_of(scene: sanguine.scene.Scene, i: u64, end: u64, entry: Entry) -> bool {
+priv fn is_bar_of(scene: mazuma.scene.Scene, i: u64, end: u64, entry: Entry) -> bool {
     assert end <= scene.items.len()
     if i >= end { return false }
     let .Bar(bar) = scene.items[i] else { return false }
@@ -190,23 +190,23 @@ priv fn is_bar_of(scene: sanguine.scene.Scene, i: u64, end: u64, entry: Entry) -
 }
 
 pub fn read_format(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64,
-) -> sanguine.number.Format fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64,
+) -> mazuma.number.Format fails { mazuma.Error } {
     let own = parse_format(
-        chart.marks[m].format, sanguine.reader.join(sanguine.chart.path_of(m), "format"),
+        chart.marks[m].format, mazuma.reader.join(mazuma.chart.path_of(m), "format"),
     )?
     own ?? value_format(plan, value_track(plan.places[m]))?
 }
 
-priv fn is_inside(plot: sanguine.scene.Rect, along: f64, is_level: bool) -> bool {
+priv fn is_inside(plot: mazuma.scene.Rect, along: f64, is_level: bool) -> bool {
     let start = if is_level { plot.x } else { plot.y }
     let length = if is_level { plot.width } else { plot.height }
     along >= start - 0.01 && along <= start + length + 0.01
 }
 
 priv fn keep_inside(
-    plot: sanguine.scene.Rect, at: sanguine.curve.Point,
-) -> sanguine.curve.Point {
+    plot: mazuma.scene.Rect, at: mazuma.curve.Point,
+) -> mazuma.curve.Point {
     .{
         x: std.f64.clamp(at.x, plot.x, plot.x + plot.width),
         y: std.f64.clamp(at.y, plot.y, plot.y + plot.height),
@@ -216,9 +216,9 @@ priv fn keep_inside(
 /// Collects the dots and the cells of a mark. A spot outside the plot has no item, and two spots
 /// can share a row and a series, so the place of a spot decides.
 priv fn find_spots(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
-    is_shared: bool, scene: sanguine.scene.Scene, mut found: Vec<Found>,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, frame: Frame, items: (u64, u64),
+    is_shared: bool, scene: mazuma.scene.Scene, mut found: Vec<Found>,
+) fails { mazuma.Error } {
     assert m < plan.spot_spans.len()
     let place = plan.places[m]
     let next = items.0
@@ -230,7 +230,7 @@ priv fn find_spots(
                 if cell_box(chart, plan, i, frame, scene.plot).is_none() { continue }
                 assert cell.row == spot.row
                 let rect = cell.rect
-                sanguine.curve.Point { x: rect.x + rect.width / 2.0, y: rect.y + rect.height / 2.0 }
+                mazuma.curve.Point { x: rect.x + rect.width / 2.0, y: rect.y + rect.height / 2.0 }
             }
             .Dot(dot) => {
                 if !holds(scene.plot, spot_ends(plan, spot, frame, scene.plot).a) { continue }
@@ -241,7 +241,7 @@ priv fn find_spots(
         }
         let item = Option.Some(next)
         next += 1
-        let reading = sanguine.scene.Reading {
+        let reading = mazuma.scene.Reading {
             mark: m, series: spot.series, row: spot.row, value: spot.value ?? 0.0, text: "", at,
             item,
         }
@@ -252,9 +252,9 @@ priv fn find_spots(
 
 /// Finds the words for a dot or a cell.
 priv fn describe_spot(
-    chart: sanguine.chart.Chart, plan: Plan, i: u64, along: f64,
-    move reading: sanguine.scene.Reading, is_shared: bool,
-) -> Found fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, i: u64, along: f64,
+    move reading: mazuma.scene.Reading, is_shared: bool,
+) -> Found fails { mazuma.Error } {
     assert i < plan.spots.len()
     let spot = plan.spots[i]
     let mark = chart.marks[spot.mark]
@@ -274,7 +274,7 @@ priv fn describe_spot(
         } else if x.is_empty() {
             y
         } else {
-            sanguine.text.fill("{}, {}", x, y)
+            mazuma.text.fill("{}, {}", x, y)
         }
         return Found { along, title, value: center, readings: [reading] }
     }
@@ -286,15 +286,15 @@ priv fn describe_spot(
     let title = ""
     if plan.series.len() > 1 && spot.series is .Some(s) { title = plan.series[s].name.clone() }
     // The rows of one dot share its shape, and the first one names it.
-    let second = sanguine.scene.Reading { item: .None, ..reading.clone() }
+    let second = mazuma.scene.Reading { item: .None, ..reading.clone() }
     reading.name = .Some(axis_name(plan, place.x, mark.x))
     reading.text = x
     second.name = .Some(axis_name(plan, place.y, mark.y))
     second.text = y
-    let readings: Vec<sanguine.scene.Reading> = [reading, second.clone()]
+    let readings: Vec<mazuma.scene.Reading> = [reading, second.clone()]
     if mark.kind is .Dot(dot) && dot.size is .Some(.Field(name)) && spot.size is .Some(size) {
         second.name = .Some(name.clone())
-        second.text = sanguine.number.Format.plain().text(size)
+        second.text = mazuma.number.Format.plain().text(size)
         second.value = size
         readings.push(second)
     }
@@ -302,14 +302,14 @@ priv fn describe_spot(
 }
 
 /// Returns the words for a position on any axis.
-priv fn position_text(plan: Plan, t: u64, at: f64) -> str fails { sanguine.Error } {
+priv fn position_text(plan: Plan, t: u64, at: f64) -> str fails { mazuma.Error } {
     if !at.is_finite() { return "" }
     if plan.tracks[t].kind is .Number(_) { return value_format(plan, t)?.text(at) }
     position_name(plan.tracks[t], at)
 }
 
 /// Returns the title of an axis, or the name of the field that it shows.
-priv fn axis_name(plan: Plan, t: u64, channels: [sanguine.chart.Channel]) -> str {
+priv fn axis_name(plan: Plan, t: u64, channels: [mazuma.chart.Channel]) -> str {
     let title = plan.tracks[t].options.title
     if !title.is_empty() { return title.clone() }
     if channels.len == 1 { channel_name(channels[0]) } else { plan.tracks[t].options.name.clone() }
@@ -317,14 +317,14 @@ priv fn axis_name(plan: Plan, t: u64, channels: [sanguine.chart.Channel]) -> str
 
 /// Joins the readings at one position, and sorts the stops along the base axis.
 priv fn group_stops(
-    plan: Plan, place: Place, found: [Found], is_shared: bool, order: sanguine.chart.Order,
-    plot: sanguine.scene.Rect,
-) -> Vec<sanguine.scene.Stop> fails { sanguine.Error } {
+    plan: Plan, place: Place, found: [Found], is_shared: bool, order: mazuma.chart.Order,
+    plot: mazuma.scene.Rect,
+) -> Vec<mazuma.scene.Stop> fails { mazuma.Error } {
     let values = value_track(place)
     let is_level = place.is_upright
     let is_cut = false
     for zoomed in plan.zoomed { if zoomed.range != zoomed.full { is_cut = true } }
-    let known = Keys { rest: sanguine.names.Index.new() }
+    let known = Keys { rest: mazuma.names.Index.new() }
     let groups: Vec<Vec<u64>> = []
     for i in 0..found.len {
         if found[i].along.is_nan() { continue }
@@ -339,11 +339,11 @@ priv fn group_stops(
         let at = found[group[0]].readings[0].at
         keys.push((found[group[0]].along, if is_level { at.y } else { at.x }))
     }
-    let stops: Vec<sanguine.scene.Stop> = []
-    for rank in sanguine.order.rank(keys) {
+    let stops: Vec<mazuma.scene.Stop> = []
+    for rank in mazuma.order.rank(keys) {
         let group = sort_group(order, plan, found, groups[rank])
         let first = found[group[0]]
-        let readings: Vec<sanguine.scene.Reading> = []
+        let readings: Vec<mazuma.scene.Reading> = []
         let is_stack = group.len() > 1 && first.stack.is_some()
         for i in group {
             if found[i].stack != first.stack { is_stack = false }
@@ -355,7 +355,7 @@ priv fn group_stops(
         // A reading alone is in the plot already, and its stop has the same pixel.
         if is_shared && is_cut { at = keep_inside(plot, at) }
         let value = first.value
-        let stop = sanguine.scene.Stop { at, title: first.title.clone(), value, readings: [] }
+        let stop = mazuma.scene.Stop { at, title: first.title.clone(), value, readings: [] }
         if is_stack {
             // The words have the order of the parts, from the top of the stack.
             if is_level && order is .Auto { readings.reverse() }

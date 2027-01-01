@@ -1,6 +1,6 @@
 // A chart as an application writes it. The server and the browser render the
 // same component.
-import { Format, Label } from '@wevm/sanguine'
+import { Format, Label } from 'mazuma'
 import {
   Bar,
   Chart,
@@ -10,7 +10,7 @@ import {
   usePlot,
   useScale,
   useSeries,
-} from '@wevm/sanguine/react'
+} from 'mazuma/react'
 import * as React from 'react'
 
 const first = [

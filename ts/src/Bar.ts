@@ -15,7 +15,7 @@ import { upright } from './internal/upright.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart } from '@wevm/sanguine'
+ * import { Bar, Chart } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
@@ -34,7 +34,7 @@ import { upright } from './internal/upright.js'
  * stack. `Stack.apart` places them beside each other.
  *
  * ```ts
- * import { Bar, Stack } from '@wevm/sanguine'
+ * import { Bar, Stack } from 'mazuma'
  *
  * const stacked = Bar.create({ fill: 'method', x: 'month', y: 'revenue' })
  * const beside = Bar.create({

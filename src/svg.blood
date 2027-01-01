@@ -1,5 +1,5 @@
 /// A drawing as SVG text. The output holds no scripts and no external references.
-namespace sanguine.svg
+namespace mazuma.svg
 
 /// The surroundings that the colors suit.
 @derive(Copy, Eq)
@@ -11,11 +11,11 @@ pub enum Appearance {
 }
 
 /// Writes a drawing as one SVG document.
-pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.bytes.Bytes {
+pub fn write(drawing: mazuma.theme.Drawing, appearance: Appearance) -> std.bytes.Bytes {
     assert drawing.width > 0.0
     assert drawing.height > 0.0
     let out = std.bytes.Bytes.with_capacity(4096 + drawing.shapes.len() * 160)
-    let paints: Vec<sanguine.theme.Paint> = []
+    let paints: Vec<mazuma.theme.Paint> = []
     if appearance is .Auto { paints = collect(drawing.shapes) }
     let names: Vec<str> = []
     let defs = std.bytes.Bytes.new()
@@ -35,9 +35,9 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
     push_attribute(mut out, "width", drawing.width)
     push_attribute(mut out, "height", drawing.height)
     put(mut out, " viewBox=\"0 0 ")
-    sanguine.number.push_px(mut out, drawing.width)
+    mazuma.number.push_px(mut out, drawing.width)
     out.push_byte(' ')
-    sanguine.number.push_px(mut out, drawing.height)
+    mazuma.number.push_px(mut out, drawing.height)
     put(mut out, "\" role=\"img\" font-family=\"")
     out.push_str(pen.fonts.text)
     put(mut out, "\">\n<title>")
@@ -55,7 +55,7 @@ pub fn write(drawing: sanguine.theme.Drawing, appearance: Appearance) -> std.byt
 }
 
 /// Returns how many elements come before the first shape of a document.
-pub fn count_leads(drawing: sanguine.theme.Drawing, appearance: Appearance) -> u64 {
+pub fn count_leads(drawing: mazuma.theme.Drawing, appearance: Appearance) -> u64 {
     assert !drawing.shapes.is_empty()
     let title: u64 = 1
     let style: u64 = if appearance is .Auto { 1 } else { 0 }
@@ -65,7 +65,7 @@ pub fn count_leads(drawing: sanguine.theme.Drawing, appearance: Appearance) -> u
 
 priv struct Pen {
     appearance: Appearance
-    paints: Vec<sanguine.theme.Paint>
+    paints: Vec<mazuma.theme.Paint>
     /// The identifiers of the definitions.
     names: Vec<str>
     fonts: Fonts
@@ -74,8 +74,8 @@ priv struct Pen {
 priv struct Fonts { number: str, text: str, title: str }
 
 /// Returns every paint once, in the order of its first use.
-priv fn collect(shapes: [sanguine.theme.Shape]) -> Vec<sanguine.theme.Paint> {
-    let paints: Vec<sanguine.theme.Paint> = []
+priv fn collect(shapes: [mazuma.theme.Shape]) -> Vec<mazuma.theme.Paint> {
+    let paints: Vec<mazuma.theme.Paint> = []
     for shape in shapes {
         match shape {
             .Box { paint, pen, .. } | .Bar { paint, pen, .. } | .Circle { paint, pen, .. } => {
@@ -96,12 +96,12 @@ priv fn collect(shapes: [sanguine.theme.Shape]) -> Vec<sanguine.theme.Paint> {
     paints
 }
 
-priv fn add(mut paints: Vec<sanguine.theme.Paint>, fill: sanguine.theme.Fill) {
+priv fn add(mut paints: Vec<mazuma.theme.Paint>, fill: mazuma.theme.Fill) {
     if fill is .Flat(paint) { add_dark(mut paints, paint) }
 }
 
 /// Adds a paint when no other one has its dark color. The rule of a class names no light color.
-priv fn add_dark(mut paints: Vec<sanguine.theme.Paint>, paint: sanguine.theme.Paint) {
+priv fn add_dark(mut paints: Vec<mazuma.theme.Paint>, paint: mazuma.theme.Paint) {
     for known in paints {
         if known.dark == paint.dark && permille(known) == permille(paint) { return }
     }
@@ -110,12 +110,12 @@ priv fn add_dark(mut paints: Vec<sanguine.theme.Paint>, paint: sanguine.theme.Pa
 
 /// Writes the dark colors. A rule in CSS wins over the attribute with the light color.
 priv fn push_style(
-    mut out: std.bytes.Bytes, paints: [sanguine.theme.Paint], defs: [sanguine.theme.Def],
+    mut out: std.bytes.Bytes, paints: [mazuma.theme.Paint], defs: [mazuma.theme.Def],
 ) {
     put(mut out, "<style>@media (prefers-color-scheme: dark) {")
     for paint in paints { push_rules(mut out, paint) }
     let known = paints.to_vec()
-    let stops: Vec<sanguine.theme.Paint> = []
+    let stops: Vec<mazuma.theme.Paint> = []
     for def in defs {
         match def {
             .Gradient { stops: own, .. } => {
@@ -138,13 +138,13 @@ priv fn push_style(
 }
 
 /// Writes the rules of a paint that fills a shape or draws a line.
-priv fn push_rules(mut out: std.bytes.Bytes, paint: sanguine.theme.Paint) {
+priv fn push_rules(mut out: std.bytes.Bytes, paint: mazuma.theme.Paint) {
     for property in ["fill", "stroke"] { push_rule(mut out, property, property, paint) }
 }
 
 /// Writes the rule of one class. `kind` starts the name of the property for the opacity.
 priv fn push_rule(
-    mut out: std.bytes.Bytes, property: str, kind: str, paint: sanguine.theme.Paint,
+    mut out: std.bytes.Bytes, property: str, kind: str, paint: mazuma.theme.Paint,
 ) {
     assert property.starts_with(kind)
     assert paint.dark <= 0xFFFFFF
@@ -157,14 +157,14 @@ priv fn push_rule(
     put(mut out, "; ")
     out.push_str(kind)
     put(mut out, "-opacity: ")
-    sanguine.number.push_px(mut out, paint.dark_opacity)
+    mazuma.number.push_px(mut out, paint.dark_opacity)
     put(mut out, " }")
 }
 
 /// Writes a definition, and returns its identifier. Charts on one page share their identifiers, so
 /// the name comes from everything that the definition says.
 priv fn push_def(
-    mut out: std.bytes.Bytes, def: sanguine.theme.Def, appearance: Appearance,
+    mut out: std.bytes.Bytes, def: mazuma.theme.Def, appearance: Appearance,
 ) -> str {
     let body = std.bytes.Bytes.new()
     let pen = Pen { appearance, paints: [], names: [], fonts: .{ number: "", text: "", title: "" } }
@@ -177,7 +177,7 @@ priv fn push_def(
             body.push_byte('>')
             for stop in stops {
                 put(mut body, "<stop offset=\"")
-                sanguine.number.push_value(mut body, (stop.0 * 1e4).round() / 1e4)
+                mazuma.number.push_value(mut body, (stop.0 * 1e4).round() / 1e4)
                 body.push_byte('"')
                 push_paint(mut body, "stop-color", stop.1, pen, "")
                 put(mut body, "/>")
@@ -203,8 +203,8 @@ priv fn push_def(
             "pattern"
         }
     }
-    let name = std.bytes.Bytes.from_vec(std.bytes.of_str("sg-"))
-    name.push_hex(sanguine.names.hash(body), 16, .Lower)
+    let name = std.bytes.Bytes.from_vec(std.bytes.of_str("mz-"))
+    name.push_hex(mazuma.names.hash(body), 16, .Lower)
     assert name.len() == 19
     let text = name.to_str() ?? ""
     put(mut out, "<")
@@ -225,7 +225,7 @@ priv fn push_def(
 pub fn put(mut out: std.bytes.Bytes, text: [u8]) { out.push_bytes(text) }
 
 @inline(never)
-priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: Pen) {
+priv fn push_shape(mut out: std.bytes.Bytes, shape: mazuma.theme.Shape, pen: Pen) {
     match shape {
         .Box { rect, radius, paint, pen: edge, turn } => {
             put(mut out, "<rect")
@@ -279,8 +279,8 @@ priv fn push_shape(mut out: std.bytes.Bytes, shape: sanguine.theme.Shape, pen: P
 }
 
 priv fn push_text(
-    mut out: std.bytes.Bytes, text: sanguine.scene.Text, style: sanguine.theme.Type,
-    paint: sanguine.theme.Paint, halo: Option<sanguine.theme.Paint>, pen: Pen,
+    mut out: std.bytes.Bytes, text: mazuma.scene.Text, style: mazuma.theme.Type,
+    paint: mazuma.theme.Paint, halo: Option<mazuma.theme.Paint>, pen: Pen,
 ) {
     put(mut out, "<text")
     push_attribute(mut out, "x", text.x)
@@ -318,14 +318,14 @@ priv fn push_text(
 }
 
 /// Writes a rotation around a point.
-priv fn push_turn(mut out: std.bytes.Bytes, turn: sanguine.theme.Turn) {
+priv fn push_turn(mut out: std.bytes.Bytes, turn: mazuma.theme.Turn) {
     assert turn.degrees.is_finite()
     put(mut out, " transform=\"rotate(")
     for part in [turn.degrees, turn.at.x] {
-        sanguine.number.push_px(mut out, part)
+        mazuma.number.push_px(mut out, part)
         out.push_byte(' ')
     }
-    sanguine.number.push_px(mut out, turn.at.y)
+    mazuma.number.push_px(mut out, turn.at.y)
     put(mut out, ")\"")
 }
 
@@ -342,16 +342,16 @@ priv fn push_font(mut out: std.bytes.Bytes, font: str, pen: Pen) {
 
 /// Writes the line around a shape, and returns its class.
 priv fn push_pen(
-    mut out: std.bytes.Bytes, edge: Option<sanguine.theme.Pen>, pen: Pen,
+    mut out: std.bytes.Bytes, edge: Option<mazuma.theme.Pen>, pen: Pen,
 ) -> str {
     let .Some(line) = edge else { return "" }
     assert line.width >= 0.0
     push_attribute(mut out, "stroke-width", line.width)
     if line.dash is .Some(dash) {
         put(mut out, " stroke-dasharray=\"")
-        sanguine.number.push_px(mut out, dash.0)
+        mazuma.number.push_px(mut out, dash.0)
         out.push_byte(' ')
-        sanguine.number.push_px(mut out, dash.1)
+        mazuma.number.push_px(mut out, dash.1)
         out.push_byte('"')
     }
     match line.paint {
@@ -367,7 +367,7 @@ priv fn push_pen(
 
 /// Writes the inside of a shape. `others` holds the classes that the element already needs.
 priv fn push_fill(
-    mut out: std.bytes.Bytes, property: str, fill: sanguine.theme.Fill, pen: Pen, others: str,
+    mut out: std.bytes.Bytes, property: str, fill: mazuma.theme.Fill, pen: Pen, others: str,
 ) {
     match fill {
         .Defined(place) => {
@@ -384,9 +384,9 @@ priv fn push_fill(
 
 /// Writes a path. A nested document cuts what lies outside the plot, and it needs no identifier.
 priv fn push_path(
-    mut out: std.bytes.Bytes, segments: [sanguine.curve.Segment],
-    paint: Option<sanguine.theme.Fill>, edge: Option<sanguine.theme.Pen>,
-    clip: Option<sanguine.scene.Rect>, pen: Pen,
+    mut out: std.bytes.Bytes, segments: [mazuma.curve.Segment],
+    paint: Option<mazuma.theme.Fill>, edge: Option<mazuma.theme.Pen>,
+    clip: Option<mazuma.scene.Rect>, pen: Pen,
 ) {
     if segments.len == 0 { return }
     assert segments[0] is .Move(_)
@@ -398,10 +398,10 @@ priv fn push_path(
         push_attribute(mut out, "height", rect.height)
         put(mut out, " viewBox=\"")
         for side in [rect.x, rect.y, rect.width] {
-            sanguine.number.push_px(mut out, side)
+            mazuma.number.push_px(mut out, side)
             out.push_byte(' ')
         }
-        sanguine.number.push_px(mut out, rect.height)
+        mazuma.number.push_px(mut out, rect.height)
         put(mut out, "\">")
     }
     put(mut out, "<path d=\"")
@@ -419,12 +419,12 @@ priv fn push_path(
 }
 
 /// Writes the outline of a path.
-pub fn push_segments(mut out: std.bytes.Bytes, segments: [sanguine.curve.Segment]) {
+pub fn push_segments(mut out: std.bytes.Bytes, segments: [mazuma.curve.Segment]) {
     for segment in segments { push_segment(mut out, segment) }
 }
 
 @inline(never)
-priv fn push_segment(mut out: std.bytes.Bytes, segment: sanguine.curve.Segment) {
+priv fn push_segment(mut out: std.bytes.Bytes, segment: mazuma.curve.Segment) {
     match segment {
         .Move(to) => { push_point(mut out, 'M', to.x, to.y) }
         .Line(to) => { push_point(mut out, 'L', to.x, to.y) }
@@ -444,8 +444,8 @@ priv fn push_class(mut out: std.bytes.Bytes, name: str) {
 /// Writes a bar as a path. Only its free end has round corners.
 priv fn push_bar(
     mut out: std.bytes.Bytes,
-    rect: sanguine.scene.Rect,
-    end: sanguine.scene.End,
+    rect: mazuma.scene.Rect,
+    end: mazuma.scene.End,
     radius: f64,
 ) {
     assert radius >= 0.0
@@ -472,22 +472,22 @@ priv fn push_bar(
 
 priv fn push_point(mut out: std.bytes.Bytes, command: u8, x: f64, y: f64) {
     out.push_byte(command)
-    sanguine.number.push_px(mut out, x)
+    mazuma.number.push_px(mut out, x)
     out.push_byte(' ')
-    sanguine.number.push_px(mut out, y)
+    mazuma.number.push_px(mut out, y)
 }
 
 priv fn push_corner(mut out: std.bytes.Bytes, radius: f64, x: f64, y: f64) {
     assert radius >= 0.0
     if radius == 0.0 { return }
     out.push_byte('A')
-    sanguine.number.push_px(mut out, radius)
+    mazuma.number.push_px(mut out, radius)
     out.push_byte(' ')
-    sanguine.number.push_px(mut out, radius)
+    mazuma.number.push_px(mut out, radius)
     put(mut out, " 0 0 1 ")
-    sanguine.number.push_px(mut out, x)
+    mazuma.number.push_px(mut out, x)
     out.push_byte(' ')
-    sanguine.number.push_px(mut out, y)
+    mazuma.number.push_px(mut out, y)
 }
 
 priv fn push_attribute(mut out: std.bytes.Bytes, name: [u8], value: f64) {
@@ -495,17 +495,17 @@ priv fn push_attribute(mut out: std.bytes.Bytes, name: [u8], value: f64) {
     out.push_byte(' ')
     put(mut out, name)
     put(mut out, "=\"")
-    sanguine.number.push_px(mut out, value)
+    mazuma.number.push_px(mut out, value)
     out.push_byte('"')
 }
 
 /// Writes a color with its class. `others` holds the classes that the element already needs.
 priv fn push_paint(
-    mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint, pen: Pen, others: str,
+    mut out: std.bytes.Bytes, property: str, paint: mazuma.theme.Paint, pen: Pen, others: str,
 ) {
     let name = push_color(mut out, property, paint, pen)
     if name.is_empty() { return }
-    let classes = if others.is_empty() { name } else { sanguine.text.fill("{} {}", others, name) }
+    let classes = if others.is_empty() { name } else { mazuma.text.fill("{} {}", others, name) }
     put(mut out, " class=\"")
     out.push_str(classes)
     put(mut out, "\"")
@@ -514,7 +514,7 @@ priv fn push_paint(
 /// Writes a color, and returns the class that changes it in the dark. A stop of a gradient names
 /// its opacity without its color.
 priv fn push_color(
-    mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint, pen: Pen,
+    mut out: std.bytes.Bytes, property: str, paint: mazuma.theme.Paint, pen: Pen,
 ) -> str {
     let is_dark = pen.appearance is .Dark
     let is_stop = property == "stop-color"
@@ -525,7 +525,7 @@ priv fn push_color(
     out.push_hex((if is_dark { paint.dark } else { paint.light }).to_u64(), 6, .Upper)
     out.push_byte('"')
     let opacity = if is_dark { paint.dark_opacity } else { paint.light_opacity }
-    if opacity < 1.0 { push_attribute(mut out, sanguine.text.fill("{}-opacity", kind), opacity) }
+    if opacity < 1.0 { push_attribute(mut out, mazuma.text.fill("{}-opacity", kind), opacity) }
     if !(pen.appearance is .Auto) { return "" }
     let name = std.bytes.Bytes.with_capacity(24)
     push_name(mut name, kind, paint)
@@ -534,9 +534,9 @@ priv fn push_color(
 
 /// Writes the name of the class for a dark color. Charts on one page share their classes, so the
 /// name must say everything that the class does.
-priv fn push_name(mut out: std.bytes.Bytes, property: str, paint: sanguine.theme.Paint) {
+priv fn push_name(mut out: std.bytes.Bytes, property: str, paint: mazuma.theme.Paint) {
     assert !property.is_empty()
-    put(mut out, "sg-")
+    put(mut out, "mz-")
     out.push_str(property)
     put(mut out, "-")
     out.push_hex(paint.dark.to_u64(), 6, .Upper)
@@ -545,7 +545,7 @@ priv fn push_name(mut out: std.bytes.Bytes, property: str, paint: sanguine.theme
 }
 
 /// Returns the opacity of a dark color in thousandths. Two paints with one number share a class.
-priv fn permille(paint: sanguine.theme.Paint) -> u64 {
+priv fn permille(paint: mazuma.theme.Paint) -> u64 {
     assert paint.dark_opacity >= 0.0
     (paint.dark_opacity * 1000.0).round().to_u64()
 }

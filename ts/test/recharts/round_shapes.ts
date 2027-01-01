@@ -1,4 +1,4 @@
-// Pairs the shapes of a recorded round example with the shapes that Sanguine
+// Pairs the shapes of a recorded round example with the shapes that Mazuma
 // draws.
 
 import * as Outline from './outline.js'
@@ -12,7 +12,7 @@ type Mark = {
 
 /** Shapes that show no value, or that the application of the example draws. */
 const ignored = [
-  // Recharts draws a line to each label. Sanguine draws one when a label moves
+  // Recharts draws a line to each label. Mazuma draws one when a label moves
   // away.
   'pie-label-line',
   // These lines lie on the outermost ring and on the first spoke.

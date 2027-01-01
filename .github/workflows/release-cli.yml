@@ -28,7 +28,7 @@ jobs:
       - name: Build and release
         uses: wevm/incur/release@f201a4177e5446dbbb295dd0616ef20d7dff2986
         with:
-          entry: sanguine.cli.main
+          entry: mazuma.cli.main
           publish: ${{ github.event_name != 'workflow_dispatch' }}
           tag_prefix: cli@
           timestamp: true

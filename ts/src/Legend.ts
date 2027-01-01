@@ -20,7 +20,7 @@ export type Legend = (scene: Scene.Scene) => ((top: number) => void) | void
  *
  * @example
  * ```ts
- * import { Chart, Legend, Line } from '@wevm/sanguine'
+ * import { Chart, Legend, Line } from 'mazuma'
  *
  * // The sixth line has a pale form of the first color.
  * Chart.toSvg({
@@ -52,7 +52,7 @@ export function tint(scene: Scene.Scene): void {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Legend } from '@wevm/sanguine'
+ * import { Bar, Chart, Legend } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -114,7 +114,7 @@ const row = 22
  *
  * @example
  * ```ts
- * import { Bar, Chart, Legend } from '@wevm/sanguine'
+ * import { Bar, Chart, Legend } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -215,7 +215,7 @@ const shares = [0, 0.25, 0.5, 0.75, 1]
  *
  * @example
  * ```ts
- * import { Axes, Cell, Chart, Legend, Scale } from '@wevm/sanguine'
+ * import { Axes, Cell, Chart, Legend, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create(),
@@ -245,7 +245,7 @@ export function ramp(options: create.Options = {}): Legend {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label, Legend } from '@wevm/sanguine'
+ * import { Arc, Chart, Label, Legend } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

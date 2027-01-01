@@ -1,6 +1,6 @@
 // Charts without straight axes as an application writes them: a ring, a radar,
 // and a treemap.
-import { Axes, Label, Mode } from '@wevm/sanguine'
+import { Axes, Label, Mode } from 'mazuma'
 import {
   Arc,
   Chart,
@@ -11,7 +11,7 @@ import {
   PolarLine,
   Treemap,
   useActive,
-} from '@wevm/sanguine/react'
+} from 'mazuma/react'
 
 const methods = [
   { method: 'Card', share: 62 },

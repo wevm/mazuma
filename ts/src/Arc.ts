@@ -29,7 +29,7 @@ export type Label = (
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from '@wevm/sanguine'
+ * import { Arc, Chart, Label } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },

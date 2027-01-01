@@ -21,7 +21,7 @@ import { trail } from './internal/trail.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Keys, Panel } from '@wevm/sanguine'
+ * import { Bar, Chart, Keys, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -40,7 +40,7 @@ import { trail } from './internal/trail.js'
  * `content` returns an element or a text in place of the values.
  *
  * ```ts
- * import { Bar, Chart, Panel } from '@wevm/sanguine'
+ * import { Bar, Chart, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

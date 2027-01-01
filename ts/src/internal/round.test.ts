@@ -1,6 +1,6 @@
 // What a part reads from charts without straight axes, without a page.
-import { Axes, Chart, PolarArea, PolarBar, PolarLine } from '@wevm/sanguine'
-import type { Mark, Scene } from '@wevm/sanguine'
+import { Axes, Chart, PolarArea, PolarBar, PolarLine } from 'mazuma'
+import type { Mark, Scene } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [

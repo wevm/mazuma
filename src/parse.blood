@@ -1,4 +1,4 @@
-namespace sanguine.chart
+namespace mazuma.chart
 
 /// The keys of a chart. The compiler joins the two parts.
 pub const KEYS: str = "${FRAME_KEYS} data events marks sync theme zoom"
@@ -15,18 +15,18 @@ priv const COLORS_MAX: u64 = 64
 priv const LAYER_MAX: f64 = 1e6
 
 /// Reads a chart file. It refuses a key that it does not know, so a mistake never passes unseen.
-pub fn Chart.parse(text: str) -> Chart fails { sanguine.Error } {
-    Chart.from_json(sanguine.reader.parse(text)?)?
+pub fn Chart.parse(text: str) -> Chart fails { mazuma.Error } {
+    Chart.from_json(mazuma.reader.parse(text)?)?
 }
 
 /// Reads a chart from a JSON value.
-pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } {
-    let r = sanguine.reader.Reader.open(value, "", KEYS)?
-    let textures: Vec<sanguine.paint.Texture> = []
+pub fn Chart.from_json(value: std.json.Value) -> Chart fails { mazuma.Error } {
+    let r = mazuma.reader.Reader.open(value, "", KEYS)?
+    let textures: Vec<mazuma.paint.Texture> = []
     let marks = read_marks(r, mut textures)?
-    let data = if r.json("data") is .Some(list) { sanguine.table.Table.from_json(list)? }
+    let data = if r.json("data") is .Some(list) { mazuma.table.Table.from_json(list)? }
         else if needs_data(marks) { fail r.refuse("data", "a chart needs data") }
-        else { sanguine.table.Table.new([])? }
+        else { mazuma.table.Table.new([])? }
     let chart = Chart.frame(r, data, marks, textures)?
     chart.zoom = read_zoom(r)?
     chart
@@ -34,9 +34,9 @@ pub fn Chart.from_json(value: std.json.Value) -> Chart fails { sanguine.Error } 
 
 /// Reads everything around the marks of a chart.
 pub fn Chart.frame(
-    r: sanguine.reader.Reader, move data: sanguine.table.Table, move marks: Vec<Mark>,
-    move textures: Vec<sanguine.paint.Texture>,
-) -> Chart fails { sanguine.Error } {
+    r: mazuma.reader.Reader, move data: mazuma.table.Table, move marks: Vec<Mark>,
+    move textures: Vec<mazuma.paint.Texture>,
+) -> Chart fails { mazuma.Error } {
     let chart = Chart { data, marks, axes: read_axes(r)?, textures }
     chart.title = r.text("title")? ?? ""
     chart.subtitle = r.text("subtitle")? ?? ""
@@ -65,13 +65,13 @@ pub fn Chart.frame(
 }
 
 /// Reads one radius for every corner, or one for the bars and one for the card.
-priv fn read_corners(r: sanguine.reader.Reader) -> Corners fails { sanguine.Error } {
+priv fn read_corners(r: mazuma.reader.Reader) -> Corners fails { mazuma.Error } {
     let .Some(value) = r.json("radius") else { return Corners {} }
     if value is .Number { .. } {
         let all = r.number("radius", 0.0, RADIUS_MAX)? ?? 0.0
         return Corners { bar: .Some(all), card: .Some(all) }
     }
-    let own = sanguine.reader.Reader.open(value, "radius", "bar card")?
+    let own = mazuma.reader.Reader.open(value, "radius", "bar card")?
     Corners {
         bar: own.number("bar", 0.0, RADIUS_MAX)?,
         card: own.number("card", 0.0, RADIUS_MAX)?,
@@ -80,22 +80,22 @@ priv fn read_corners(r: sanguine.reader.Reader) -> Corners fails { sanguine.Erro
 
 /// Reads colors in place of the palette of the theme.
 priv fn read_colors(
-    r: sanguine.reader.Reader,
-) -> Vec<sanguine.paint.Ink> fails { sanguine.Error } {
+    r: mazuma.reader.Reader,
+) -> Vec<mazuma.paint.Ink> fails { mazuma.Error } {
     let .Some(items) = r.list("colors")? else { return [] }
     if items.is_empty() || items.len() > COLORS_MAX {
         fail r.refuse_count("colors", "a chart has 1 to {} colors", COLORS_MAX)
     }
-    let inks: Vec<sanguine.paint.Ink> = []
+    let inks: Vec<mazuma.paint.Ink> = []
     for i in 0..items.len() {
-        let key = sanguine.text.fill("colors[{}]", sanguine.text.count(i))
+        let key = mazuma.text.fill("colors[{}]", mazuma.text.count(i))
         if items[i] is .Str { value: text } {
-            let color = sanguine.paint.read_color(r, key, text)?
+            let color = mazuma.paint.read_color(r, key, text)?
             inks.push(.{ light: color, dark: color })
             continue
         }
-        let own = sanguine.reader.Reader.open(items[i], r.place(key), "color dark")?
-        inks.push(sanguine.paint.read_ink(own)?)
+        let own = mazuma.reader.Reader.open(items[i], r.place(key), "color dark")?
+        inks.push(mazuma.paint.read_ink(own)?)
     }
     assert inks.len() == items.len()
     assert inks.len() <= COLORS_MAX
@@ -113,15 +113,15 @@ priv fn needs_data(marks: [Mark]) -> bool {
     false
 }
 
-priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
+priv fn read_margin(value: std.json.Value) -> Margin fails { mazuma.Error } {
     if value is .Number { value: number } {
-        let all = sanguine.reader.to_number(number)
+        let all = mazuma.reader.to_number(number)
         if !(all >= 0.0 && all <= PX_MAX) {
-            fail sanguine.reader.refuse("margin", "expected 0 to 4096 pixels")
+            fail mazuma.reader.refuse("margin", "expected 0 to 4096 pixels")
         }
         return Margin { top: all, right: all, bottom: all, left: all }
     }
-    let r = sanguine.reader.Reader.open(value, "margin", "bottom left right top")?
+    let r = mazuma.reader.Reader.open(value, "margin", "bottom left right top")?
     Margin {
         top: r.number("top", 0.0, PX_MAX)? ?? 0.0,
         right: r.number("right", 0.0, PX_MAX)? ?? 0.0,
@@ -132,8 +132,8 @@ priv fn read_margin(value: std.json.Value) -> Margin fails { sanguine.Error } {
 
 /// Returns the marks of a chart as JSON, within their limit.
 pub fn read_mark_list(
-    r: sanguine.reader.Reader,
-) -> Vec<std.json.Value> fails { sanguine.Error } {
+    r: mazuma.reader.Reader,
+) -> Vec<std.json.Value> fails { mazuma.Error } {
     let .Some(items) = r.list("marks")? else {
         fail r.refuse("marks", "a chart needs a list of marks")
     }
@@ -145,12 +145,12 @@ pub fn read_mark_list(
 }
 
 priv fn read_marks(
-    r: sanguine.reader.Reader, mut textures: Vec<sanguine.paint.Texture>,
-) -> Vec<Mark> fails { sanguine.Error } {
+    r: mazuma.reader.Reader, mut textures: Vec<mazuma.paint.Texture>,
+) -> Vec<Mark> fails { mazuma.Error } {
     let items = read_mark_list(r)?
     let marks: Vec<Mark> = []
     for i in 0..items.len() {
-        marks.push(read_mark(items[i], sanguine.chart.path_of(i), mut textures)?)
+        marks.push(read_mark(items[i], mazuma.chart.path_of(i), mut textures)?)
     }
     marks
 }
@@ -159,17 +159,17 @@ priv fn read_marks(
 priv const COMMON: str = "along axis data fill format layer name offset type x x1 x2 y y1 y2"
 
 /// Keys that every mark with a shape accepts.
-priv const SHAPED: str = "${COMMON} ${sanguine.paint.KEYS}"
+priv const SHAPED: str = "${COMMON} ${mazuma.paint.KEYS}"
 
 /// Keys that hold code in TypeScript. A file cannot hold it, and neither can a request.
 priv const CODE: [str; 2] = ["shape", "style"]
 
 /// Refuses the keys that hold code.
-pub fn refuse_code(value: std.json.Value, path: str) fails { sanguine.Error } {
+pub fn refuse_code(value: std.json.Value, path: str) fails { mazuma.Error } {
     for key in CODE {
         if value.get_view(key).is_none() { continue }
         let reason = "holds code. Only render, mount, and React take it"
-        fail sanguine.reader.refuse_both(sanguine.reader.join(path, key), "{} {}", key, reason)
+        fail mazuma.reader.refuse_both(mazuma.reader.join(path, key), "{} {}", key, reason)
     }
 }
 
@@ -192,17 +192,17 @@ priv fn keys_of(kind: str) -> Option<str> {
 
 /// Reads one mark, and adds its texture to `textures`.
 pub fn read_mark(
-    value: std.json.Value, path: str, mut textures: Vec<sanguine.paint.Texture>,
-) -> Mark fails { sanguine.Error } {
+    value: std.json.Value, path: str, mut textures: Vec<mazuma.paint.Texture>,
+) -> Mark fails { mazuma.Error } {
     let name = ""
     if value.get_view("type") is .Some(.Str { value: found }) { name = found.clone() }
     let .Some(keys) = keys_of(name) else {
         let list = "area, bar, cell, dot, line, rule, or text"
         let reason = "'{}' is not a mark of this library, use {}"
-        fail sanguine.reader.refuse_both(sanguine.reader.join(path, "type"), reason, name, list)
+        fail mazuma.reader.refuse_both(mazuma.reader.join(path, "type"), reason, name, list)
     }
     refuse_code(value, path)?
-    let r = sanguine.reader.Reader.open(value, path, keys)?
+    let r = mazuma.reader.Reader.open(value, path, keys)?
     let mark = Mark.new(read_kind(r, name)?)
     mark.x = read_channels(r, "x")?
     mark.y = read_channels(r, "y")?
@@ -211,9 +211,9 @@ pub fn read_mark(
     mark.y1 = read_channel(r, "y1")?
     mark.y2 = read_channel(r, "y2")?
     read_mark_axes(r, mut mark)?
-    if r.json("data") is .Some(rows) { mark.data = .Some(sanguine.table.Table.from_json(rows)?) }
+    if r.json("data") is .Some(rows) { mark.data = .Some(mazuma.table.Table.from_json(rows)?) }
     mark.fill = read_fill(r)?
-    if name != "text" { mark.look = sanguine.paint.Look.read(r, mut textures)? }
+    if name != "text" { mark.look = mazuma.paint.Look.read(r, mut textures)? }
     mark.layer = r.number("layer", -LAYER_MAX, LAYER_MAX)? ?? 0.0
     mark.name = r.text("name")?
     mark.format = r.text("format")?
@@ -227,7 +227,7 @@ pub fn read_mark(
     mark
 }
 
-priv fn read_kind(r: sanguine.reader.Reader, name: str) -> Kind fails { sanguine.Error } {
+priv fn read_kind(r: mazuma.reader.Reader, name: str) -> Kind fails { mazuma.Error } {
     match name {
         "area" => .Area(read_line(r)?),
         "bar" => .Bar(Bar {
@@ -248,17 +248,17 @@ priv fn read_kind(r: sanguine.reader.Reader, name: str) -> Kind fails { sanguine
     }
 }
 
-priv fn read_line(r: sanguine.reader.Reader) -> Line fails { sanguine.Error } {
+priv fn read_line(r: mazuma.reader.Reader) -> Line fails { mazuma.Error } {
     let line = Line { connect: r.flag("connect")? ?? false }
     if r.json("curve") is .Some(.Object { .. }) {
         let .Some(value) = r.json("curve") else { return line }
-        let own = sanguine.reader.Reader.open(value, r.place("curve"), "tension type")?
+        let own = mazuma.reader.Reader.open(value, r.place("curve"), "tension type")?
         if own.text("type")? != Option.Some("cardinal") {
             fail own.refuse("type", "only cardinal has a tension")
         }
         line.curve = .Some(.Cardinal(own.number("tension", 0.0, 1.0)? ?? 0.0))
     } else if r.text("curve")? is .Some(name) {
-        let .Some(curve) = sanguine.curve.Curve.from_name(name) else {
+        let .Some(curve) = mazuma.curve.Curve.from_name(name) else {
             fail r.refuse_about("curve", "'{}' is not a curve, use linear, monotone, or step", name)
         }
         line.curve = .Some(curve)
@@ -268,7 +268,7 @@ priv fn read_line(r: sanguine.reader.Reader) -> Line fails { sanguine.Error } {
     line
 }
 
-priv fn read_dot(r: sanguine.reader.Reader) -> Dot fails { sanguine.Error } {
+priv fn read_dot(r: mazuma.reader.Reader) -> Dot fails { mazuma.Error } {
     let dot = Dot { size: read_channel(r, "size")?, size_range: (6.0, 40.0) }
     if dot.size is .Some(.Number(size)) && !(size > 0.0 && size <= PX_MAX) {
         fail r.refuse("size", "expected a diameter above 0 pixels")
@@ -290,7 +290,7 @@ priv fn read_dot(r: sanguine.reader.Reader) -> Dot fails { sanguine.Error } {
     dot
 }
 
-priv fn read_text_mark(r: sanguine.reader.Reader) -> Text fails { sanguine.Error } {
+priv fn read_text_mark(r: mazuma.reader.Reader) -> Text fails { mazuma.Error } {
     let text = Text { text: read_channel(r, "text")? }
     text.max_width = r.number("max_width", 1.0, PX_MAX)?
     text.at = match r.text("at")? ?? "each" {
@@ -304,14 +304,14 @@ priv fn read_text_mark(r: sanguine.reader.Reader) -> Text fails { sanguine.Error
     text
 }
 
-priv fn read_label(r: sanguine.reader.Reader) -> Option<Label> fails { sanguine.Error } {
+priv fn read_label(r: mazuma.reader.Reader) -> Option<Label> fails { mazuma.Error } {
     match r.json("label") {
         .None => .None,
         .Some(.Bool { value }) => if value { .Some(Label {}) } else { .None },
         .Some(.Str { value }) => .Some(Label { text: value.clone() }),
         .Some(.Object { .. }) => {
             let .Some(value) = r.json("label") else { return .None }
-            let own = sanguine.reader.Reader.open(
+            let own = mazuma.reader.Reader.open(
                 value, r.place("label"), "anchor background dx dy position rotate text",
             )?
             let label = read_label_options(own)?
@@ -322,7 +322,7 @@ priv fn read_label(r: sanguine.reader.Reader) -> Option<Label> fails { sanguine.
     }
 }
 
-priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.Error } {
+priv fn read_label_options(r: mazuma.reader.Reader) -> Label fails { mazuma.Error } {
     let label = Label {
         dx: r.number("dx", -PX_MAX, PX_MAX)? ?? 0.0,
         dy: r.number("dy", -PX_MAX, PX_MAX)? ?? 0.0,
@@ -342,16 +342,16 @@ priv fn read_label_options(r: sanguine.reader.Reader) -> Label fails { sanguine.
 
 /// Reads `true`, or an object with the opacity of the box behind a text.
 @inline(never)
-priv fn read_background(r: sanguine.reader.Reader) -> Option<f64> fails { sanguine.Error } {
+priv fn read_background(r: mazuma.reader.Reader) -> Option<f64> fails { mazuma.Error } {
     if r.json("background") is .Some(.Object { .. }) {
         let .Some(value) = r.json("background") else { return .None }
-        let own = sanguine.reader.Reader.open(value, r.place("background"), "opacity")?
+        let own = mazuma.reader.Reader.open(value, r.place("background"), "opacity")?
         return .Some(own.number("opacity", 0.0, 1.0)? ?? 1.0)
     }
     if r.flag("background")? ?? false { .Some(1.0) } else { .None }
 }
 
-priv fn read_mark_axes(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.Error } {
+priv fn read_mark_axes(r: mazuma.reader.Reader, mut mark: Mark) fails { mazuma.Error } {
     let names: Vec<str> = []
     match r.json("axis") {
         .None => { return }
@@ -373,7 +373,7 @@ priv fn read_mark_axes(r: sanguine.reader.Reader, mut mark: Mark) fails { sangui
     }
 }
 
-priv fn read_stack(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.Error } {
+priv fn read_stack(r: mazuma.reader.Reader, mut mark: Mark) fails { mazuma.Error } {
     match r.json("stack") {
         .None => {}
         .Some(.Bool { value }) => {
@@ -393,8 +393,8 @@ priv fn read_stack(r: sanguine.reader.Reader, mut mark: Mark) fails { sanguine.E
 }
 
 priv fn read_channels(
-    r: sanguine.reader.Reader, key: [u8],
-) -> Vec<Channel> fails { sanguine.Error } {
+    r: mazuma.reader.Reader, key: [u8],
+) -> Vec<Channel> fails { mazuma.Error } {
     if r.json(key) is .Some(.List { items }) {
         let channels: Vec<Channel> = []
         for item in items.view_of() {
@@ -409,21 +409,21 @@ priv fn read_channels(
 
 /// Reads a field, a number, or a fixed name.
 pub fn read_channel(
-    r: sanguine.reader.Reader, key: [u8],
-) -> Option<Channel> fails { sanguine.Error } {
+    r: mazuma.reader.Reader, key: [u8],
+) -> Option<Channel> fails { mazuma.Error } {
     match r.json(key) {
         .None => .None,
         .Some(.Str { value }) => .Some(.Field(value.clone())),
         .Some(.Number { value }) => {
-            let number = sanguine.reader.to_number(value)
-            if !(number.abs() <= sanguine.table.NUMBER_MAX) {
+            let number = mazuma.reader.to_number(value)
+            if !(number.abs() <= mazuma.table.NUMBER_MAX) {
                 fail r.refuse(key, "the number is too large")
             }
             .Some(.Number(number))
         }
         .Some(.Object { .. }) => {
             let .Some(value) = r.json(key) else { return .None }
-            let own = sanguine.reader.Reader.open(value, r.place(key), "value")?
+            let own = mazuma.reader.Reader.open(value, r.place(key), "value")?
             let .Some(text) = own.text("value")? else { fail own.refuse("value", "expected text") }
             .Some(.Text(text))
         }
@@ -432,7 +432,7 @@ pub fn read_channel(
 }
 
 /// Reads the color of a mark.
-pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
+pub fn read_fill(r: mazuma.reader.Reader) -> Fill fails { mazuma.Error } {
     match r.json("fill") {
         .None => .Auto,
         .Some(.Str { value }) => {
@@ -444,7 +444,7 @@ pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
         .Some(.Object { .. }) => {
             let .Some(value) = r.json("fill") else { return .Auto }
             let keys = "color dark gradient pattern series"
-            let own = sanguine.reader.Reader.open(value, r.place("fill"), keys)?
+            let own = mazuma.reader.Reader.open(value, r.place("fill"), keys)?
             if own.number("series", 0.0, 63.0)? is .Some(index) { return .Series(index.to_u64()) }
             // A texture alone keeps the color that the theme picks.
             let has_texture = own.json("gradient").is_some() || own.json("pattern").is_some()
@@ -452,21 +452,21 @@ pub fn read_fill(r: sanguine.reader.Reader) -> Fill fails { sanguine.Error } {
                 fail r.refuse("fill", "a text has one color, and no gradient or pattern")
             }
             if has_texture && own.json("color").is_none() { return .Auto }
-            .Color(sanguine.paint.read_ink(own)?)
+            .Color(mazuma.paint.read_ink(own)?)
         }
         .Some(_) => { fail r.refuse("fill", "expected a field, a color, or a series") }
     }
 }
 
 /// Reads two numbers.
-pub fn read_pair(items: [std.json.Value], path: str) -> (f64, f64) fails { sanguine.Error } {
+pub fn read_pair(items: [std.json.Value], path: str) -> (f64, f64) fails { mazuma.Error } {
     let numbers: Vec<f64> = []
     for item in items {
         let .Number { value } = item else {
-            fail sanguine.reader.refuse(path, "expected two numbers")
+            fail mazuma.reader.refuse(path, "expected two numbers")
         }
-        numbers.push(sanguine.reader.to_number(value))
+        numbers.push(mazuma.reader.to_number(value))
     }
-    if numbers.len() != 2 { fail sanguine.reader.refuse(path, "expected two numbers") }
+    if numbers.len() != 2 { fail mazuma.reader.refuse(path, "expected two numbers") }
     (numbers[0], numbers[1])
 }

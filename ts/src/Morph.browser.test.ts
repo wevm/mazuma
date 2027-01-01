@@ -7,8 +7,8 @@ import {
   Needle,
   PolarArea,
   Treemap,
-} from '@wevm/sanguine'
-import type { Chart } from '@wevm/sanguine'
+} from 'mazuma'
+import type { Chart } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
 import * as Random from '../test/fuzz/random.js'

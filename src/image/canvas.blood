@@ -1,5 +1,5 @@
 /// The pixels of a picture, and how a color covers them.
-namespace sanguine.image
+namespace mazuma.image
 
 /// Pixels as `0xAABBGGRR`. The three colors are already multiplied by the opacity.
 pub struct Canvas { pub width: u64, pub height: u64, pub pixels: Vec<u32> }
@@ -15,7 +15,7 @@ pub fn Canvas.new(width: u64, height: u64) -> Canvas {
 pub struct Ink { pub red: f64, pub green: f64, pub blue: f64, pub alpha: f64 }
 
 /// Returns the color of a paint for light or dark surroundings.
-pub fn ink_of(paint: sanguine.theme.Paint, is_dark: bool) -> Ink {
+pub fn ink_of(paint: mazuma.theme.Paint, is_dark: bool) -> Ink {
     let color = if is_dark { paint.dark } else { paint.light }
     let alpha = if is_dark { paint.dark_opacity } else { paint.light_opacity }
     assert color <= 0xFFFFFF

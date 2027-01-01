@@ -1,5 +1,5 @@
 /// Slices, needles, and the stages of a funnel.
-namespace sanguine.round
+namespace mazuma.round
 
 priv fn weight_of(parts: [Part]) -> f64 {
     let total = 0.0
@@ -10,9 +10,9 @@ priv fn weight_of(parts: [Part]) -> f64 {
 
 /// Places the slices of a pie. A part of zero has a name and no slice.
 priv fn place_arc(
-    chart: Chart, stock: Stock, m: u64, arc: Arc, area: sanguine.scene.Rect,
-    theme: sanguine.theme.Theme, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, stock: Stock, m: u64, arc: Arc, area: mazuma.scene.Rect,
+    theme: mazuma.theme.Theme, mut scene: Scene,
+) fails { mazuma.Error } {
     let circle = arc.circle
     let own = if circle.outer.is_some() || circle.center.is_some() { scene.base.plot } else { area }
     let fit = fit_circle(circle, own)
@@ -40,7 +40,7 @@ priv fn place_arc(
     let at = circle.start
     let first = scene.items.len()
     let order = [i for i in 0..parts.len()]
-    if arc.is_sorted { order = sanguine.order.rank([(-part.weight, 0.0) for part in parts]) }
+    if arc.is_sorted { order = mazuma.order.rank([(-part.weight, 0.0) for part in parts]) }
     for i in order {
         let part = parts[i]
         if part.weight <= 0.0 { continue }
@@ -65,16 +65,16 @@ priv fn place_arc(
 
 /// Places a needle on the scale of the first pie, or on a scale of its own.
 priv fn place_needle(
-    chart: Chart, stock: Stock, m: u64, needle: Needle, area: sanguine.scene.Rect, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, stock: Stock, m: u64, needle: Needle, area: mazuma.scene.Rect, mut scene: Scene,
+) fails { mazuma.Error } {
     let domain = needle.domain
     let whole: f64 = 0.0
     for parts in stock.parts { if whole == 0.0 { whole = weight_of(parts) } }
     if domain.is_none() && whole > 0.0 { domain = .Some((0.0, whole)) }
     let .Some(ends) = domain else {
         let reason = "a needle needs two ends, or a pie with values"
-        fail sanguine.reader.refuse(
-            sanguine.reader.join(sanguine.chart.path_of(m), "domain"), reason,
+        fail mazuma.reader.refuse(
+            mazuma.reader.join(mazuma.chart.path_of(m), "domain"), reason,
         )
     }
     let circle = needle.circle
@@ -95,9 +95,9 @@ priv const WORDS_GAP: f64 = 14.0
 
 /// Places the stages of a funnel, with their words in a column beside them.
 priv fn place_funnel(
-    chart: Chart, stock: Stock, m: u64, funnel: Funnel, theme: sanguine.theme.Theme,
+    chart: Chart, stock: Stock, m: u64, funnel: Funnel, theme: mazuma.theme.Theme,
     mut scene: Scene,
-) fails { sanguine.Error } {
+) fails { mazuma.Error } {
     let parts = stock.parts[m]
     let count = parts.len()
     if count == 0 { return }
@@ -105,7 +105,7 @@ priv fn place_funnel(
     for part in parts { most = std.f64.max(most, part.value) }
     let plot = scene.base.plot
     let facts: Vec<Fact> = []
-    let lines: Vec<Vec<(sanguine.scene.Part, str)>> = []
+    let lines: Vec<Vec<(mazuma.scene.Part, str)>> = []
     let side = 0.0
     let format = format_of(chart, m)?
     for part in parts {
@@ -115,7 +115,7 @@ priv fn place_funnel(
             mark: m, series: part.series, row: part.row, name: part.name.clone(),
             value: part.value, share,
         }
-        let words: Vec<(sanguine.scene.Part, str)> = []
+        let words: Vec<(mazuma.scene.Part, str)> = []
         if stock.words[m] is .Some(label) {
             words = word_lines(chart, label, fact, format.text(part.value))?
             if is_beside(label.place) { side = std.f64.max(side, lines_width(words, theme)) }
@@ -161,16 +161,16 @@ priv fn copy_fact(fact: Fact) -> Fact { Fact { name: fact.name.clone(), ..fact }
 /// Labels one stage. A thin line leads from a narrow stage to its words. `room` is the width of
 /// the column for them at the right of the plot.
 priv fn label_stage(
-    label: Label, stage: Stage, lines: [(sanguine.scene.Part, str)], room: f64,
-    theme: sanguine.theme.Theme, mut scene: Scene,
+    label: Label, stage: Stage, lines: [(mazuma.scene.Part, str)], room: f64,
+    theme: mazuma.theme.Theme, mut scene: Scene,
 ) {
     let y = stage.y + stage.height / 2.0
     let edge = stage.middle + (stage.upper + stage.lower) / 4.0
-    let spot: Option<sanguine.chart.Position> = if label.place is .Box(own) { .Some(own) }
+    let spot: Option<mazuma.chart.Position> = if label.place is .Box(own) { .Some(own) }
         else if label.place is .Center | .Inside { .Some(.Center) } else { .None }
     if spot is .Some(position) {
         let wide = std.f64.max(stage.upper, stage.lower)
-        let rect = sanguine.scene.Rect {
+        let rect = mazuma.scene.Rect {
             x: stage.middle - wide / 2.0, y: stage.y, width: wide, height: stage.height,
         }
         // Words beside a stage start at its slanted edge, and not at its widest point.
@@ -186,16 +186,16 @@ priv fn label_stage(
             rect.width = stage.lower
             rect.x = stage.middle - stage.lower / 2.0
         }
-        let own = sanguine.chart.Label {
+        let own = mazuma.chart.Label {
             position: .Some(position), dx: label.dx, dy: label.dy, spot: label.spot,
         }
         // Words that are wider than the stage need a color for the card as well.
         let style = theme.type_of(.ValueLabel)
         let steep = (stage.upper - stage.lower).abs() * style.line / stage.height / 2.0
         let space = (stage.upper + stage.lower) / 2.0 - steep
-        let behind = sanguine.scene.Behind.Series { index: stage.fact.series, shade: .None }
-        if sanguine.text.width(lines[0].1, style.face()) > space { behind = .Card }
-        sanguine.layout.push_label(
+        let behind = mazuma.scene.Behind.Series { index: stage.fact.series, shade: .None }
+        if mazuma.text.width(lines[0].1, style.face()) > space { behind = .Card }
+        mazuma.layout.push_label(
             own, position, lines[0].1, rect, behind, .ValueLabel, label.offset ?? 5.0, theme,
             mut scene.base,
         )
@@ -209,7 +209,7 @@ priv fn label_stage(
         })
     }
     let short = [
-        (line.0, sanguine.text.fit(line.1, theme.type_of(line.0).face(), room + 0.5))
+        (line.0, mazuma.text.fit(line.1, theme.type_of(line.0).face(), room + 0.5))
         for line in lines
     ]
     push_lines(short, column + label.dx, y + label.dy, .Start, .Card, theme, mut scene)

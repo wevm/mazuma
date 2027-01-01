@@ -8,6 +8,7 @@ style:
     ts/src/Explore.browser.test.ts: { baseline: fail }
     ts/src/Morph.browser.test.ts: { baseline: fail }
     ts/src/Motion.browser.test.ts: { baseline: fail }
+    ts/src/Panel.ts: { baseline: fail }
     ts/src/internal/stops.ts: { baseline: fail }
     ts/src/react/index.test.tsx: { baseline: fail }
     ts/test/parity/parts/cells.ts: { baseline: fail }
@@ -15,7 +16,6 @@ style:
   line-length:
     "*": { baseline: pass }
     src/layout_tests.blood: { baseline: fail }
-    src/parse_axis.blood: { baseline: fail }
     ts/src/Motion.browser.test.ts: { baseline: fail }
     ts/src/internal/surface.ts: { baseline: fail }
     ts/src/react/index.browser.test.tsx: { baseline: fail }
@@ -198,6 +198,7 @@ correctness:
     ts/src/internal/bent.ts: { baseline: 0 }
     ts/src/internal/beside.ts: { baseline: 0 }
     ts/src/internal/brush.ts: { baseline: 0 }
+    ts/src/internal/card.ts: { baseline: 0 }
     ts/src/internal/circle.ts: { baseline: 0 }
     ts/src/internal/cut.ts: { baseline: 0 }
     ts/src/internal/dates.ts: { baseline: 0 }
@@ -359,6 +360,7 @@ architecture:
     ts/src/internal/bent.ts: { baseline: fail }
     ts/src/internal/beside.ts: { baseline: fail }
     ts/src/internal/brush.ts: { baseline: fail }
+    ts/src/internal/card.ts: { baseline: fail }
     ts/src/internal/circle.ts: { baseline: fail }
     ts/src/internal/cut.ts: { baseline: fail }
     ts/src/internal/defs.ts: { baseline: fail }

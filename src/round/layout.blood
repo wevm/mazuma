@@ -1,5 +1,5 @@
 /// Places the marks that have no straight axes.
-namespace sanguine.round
+namespace mazuma.round
 
 /// The smallest side of the area that holds the marks.
 priv const PLOT_MIN: f64 = 16.0
@@ -24,7 +24,7 @@ pub struct Part {
 
 /// The values of a chart in units of the data. It holds no pixels.
 pub struct Stock {
-    pub plan: sanguine.layout.Plan
+    pub plan: mazuma.layout.Plan
     /// The parts of each mark. A mark that has no parts keeps an empty list.
     pub parts: Vec<Vec<Part>> = []
     /// The words of each mark, or `.None` when it shows none.
@@ -32,21 +32,21 @@ pub struct Stock {
 }
 
 /// Places every part of a chart.
-pub fn arrange(chart: Chart, theme: sanguine.theme.Theme) -> Scene fails { sanguine.Error } {
+pub fn arrange(chart: Chart, theme: mazuma.theme.Theme) -> Scene fails { mazuma.Error } {
     compose(chart, theme, false)?
 }
 
 /// Places every part of a chart, and collects the values that a reader can point at.
-pub fn explore(chart: Chart, theme: sanguine.theme.Theme) -> Scene fails { sanguine.Error } {
+pub fn explore(chart: Chart, theme: mazuma.theme.Theme) -> Scene fails { mazuma.Error } {
     compose(chart, theme, true)?
 }
 
 priv fn compose(
-    chart: Chart, theme: sanguine.theme.Theme, has_probe: bool,
-) -> Scene fails { sanguine.Error } {
-    sanguine.layout.check_size(chart.base)?
+    chart: Chart, theme: mazuma.theme.Theme, has_probe: bool,
+) -> Scene fails { mazuma.Error } {
+    mazuma.layout.check_size(chart.base)?
     let stock = take_stock(chart)?
-    sanguine.layout.keep_colors(chart.base.color_order, mut stock.plan.series)
+    mazuma.layout.keep_colors(chart.base.color_order, mut stock.plan.series)
     settle_words(chart, theme, mut stock)?
     let scene = Scene {
         base: .{
@@ -63,12 +63,12 @@ priv fn compose(
     // A ring has space for the key number in its middle.
     let is_inside = key.is_some() && has_hole(chart)
     let above: Option<(str, str)> = if is_inside { .None } else { key.clone() }
-    let top = sanguine.layout.place_header(chart.base, above, theme, mut scene.base)
+    let top = mazuma.layout.place_header(chart.base, above, theme, mut scene.base)
     place_plot(chart, stock, theme, top, mut scene)?
     if chart.polar is .Some(polar) { place_polar(chart, stock, polar, theme, mut scene)? }
     else { place_marks(chart, stock, theme, mut scene)? }
     if is_inside && key is .Some(found) { place_key(chart, found, theme, mut scene) }
-    sanguine.layout.settle_labels(theme, mut scene.base)
+    mazuma.layout.settle_labels(theme, mut scene.base)
     if has_probe {
         let probe = make_probe(chart, stock, mut scene)?
         scene.base.probe = .Some(probe)
@@ -79,13 +79,13 @@ priv fn compose(
 }
 
 /// Reads the values of each mark, and names the series.
-priv fn take_stock(chart: Chart) -> Stock fails { sanguine.Error } {
+priv fn take_stock(chart: Chart) -> Stock fails { mazuma.Error } {
     if chart.polar.is_some() {
-        let plan = sanguine.layout.read_plan(chart.base)?
-        sanguine.layout.make_domains(chart.base, mut plan)?
+        let plan = mazuma.layout.read_plan(chart.base)?
+        mazuma.layout.make_domains(chart.base, mut plan)?
         return Stock { plan, parts: [[] for _ in 0..chart.marks.len()] }
     }
-    let stock = Stock { plan: sanguine.layout.empty_plan() }
+    let stock = Stock { plan: mazuma.layout.empty_plan() }
     for m in 0..chart.marks.len() {
         let parts = match chart.marks[m].shape {
             .Arc(arc) => read_parts(chart, m, arc.value, arc.weight, arc.outer, true, mut stock)?,
@@ -106,67 +106,67 @@ priv fn take_stock(chart: Chart) -> Stock fails { sanguine.Error } {
 priv fn read_parts(
     chart: Chart, m: u64, value: str, weight: Option<str>, outer: Option<str>, is_split: bool,
     mut stock: Stock,
-) -> Vec<Part> fails { sanguine.Error } {
+) -> Vec<Part> fails { mazuma.Error } {
     assert m < chart.base.marks.len()
     let mark = chart.base.marks[m]
-    let data = sanguine.layout.rows_of(chart.base, m)
-    let path = sanguine.chart.path_of(m)
-    let column = sanguine.layout.find_column(data, value, sanguine.reader.join(path, "value"))?
+    let data = mazuma.layout.rows_of(chart.base, m)
+    let path = mazuma.chart.path_of(m)
+    let column = mazuma.layout.find_column(data, value, mazuma.reader.join(path, "value"))?
     let names = find_names(data, mark, column, path)?
     let fields: Vec<Option<u64>> = []
     for name in [weight.clone(), outer.clone()] {
         fields.push(if name is .Some(own) {
-            .Some(sanguine.layout.find_column(data, own, path)?)
+            .Some(mazuma.layout.find_column(data, own, path)?)
         } else { .None })
     }
     let colors: Option<u64> = .None
     if mark.fill is .Field(own) {
-        let place = sanguine.reader.join(path, "fill")
-        colors = .Some(sanguine.layout.find_column(data, own, place)?)
+        let place = mazuma.reader.join(path, "fill")
+        colors = .Some(mazuma.layout.find_column(data, own, place)?)
     }
     let is_own = if mark.fill is .Auto { is_split } else { mark.fill is .Field(_) }
     let shared = mark.name.clone() ?? value.clone()
     let parts: Vec<Part> = []
     for row in 0..data.len() {
-        let amount = read_part(data, column, row, sanguine.reader.join(path, "value"))?
+        let amount = read_part(data, column, row, mazuma.reader.join(path, "value"))?
         let share: Option<f64> = .None
         if fields[1] is .Some(own) {
-            share = .Some(read_part(data, own, row, sanguine.reader.join(path, "outer"))?)
+            share = .Some(read_part(data, own, row, mazuma.reader.join(path, "outer"))?)
         }
         if share is .Some(found) && found > 2.0 {
-            fail sanguine.reader.refuse(
-                sanguine.reader.join(path, "outer"), "a share of the radius is 2 or less",
+            fail mazuma.reader.refuse(
+                mazuma.reader.join(path, "outer"), "a share of the radius is 2 or less",
             )
         }
-        let name = sanguine.text.count(row + 1)
-        if names is .Some(own) { name = sanguine.layout.cell_text(data.cell(own, row)) }
+        let name = mazuma.text.count(row + 1)
+        if names is .Some(own) { name = mazuma.layout.cell_text(data.cell(own, row)) }
         // A field in `fill` colors the parts, and the field with the names says what they are.
-        let own = if colors is .Some(column) { sanguine.layout.cell_text(data.cell(column, row)) }
+        let own = if colors is .Some(column) { mazuma.layout.cell_text(data.cell(column, row)) }
             else { name }
         let label = if is_own { own } else { shared }
-        let series = sanguine.layout.add_series(mut stock.plan, mark, m, label, is_own)
+        let series = mazuma.layout.add_series(mut stock.plan, mark, m, label, is_own)
         let angle = amount
         if fields[0] is .Some(own) {
-            angle = read_part(data, own, row, sanguine.reader.join(path, "weight"))?
+            angle = read_part(data, own, row, mazuma.reader.join(path, "weight"))?
         }
         parts.push(Part { name, value: amount, weight: angle, outer: share, row, series })
     }
-    if stock.plan.series.len() > sanguine.layout.SERIES_MAX {
-        let most = sanguine.layout.SERIES_MAX
-        fail sanguine.reader.refuse_count(path, "a chart holds {} series or fewer", most)
+    if stock.plan.series.len() > mazuma.layout.SERIES_MAX {
+        let most = mazuma.layout.SERIES_MAX
+        fail mazuma.reader.refuse_count(path, "a chart holds {} series or fewer", most)
     }
     parts
 }
 
 /// Returns the column with the names: the one that the author names, or the first text.
 priv fn find_names(
-    data: sanguine.table.Table, mark: sanguine.chart.Mark, value: u64, path: str,
-) -> Option<u64> fails { sanguine.Error } {
+    data: mazuma.table.Table, mark: mazuma.chart.Mark, value: u64, path: str,
+) -> Option<u64> fails { mazuma.Error } {
     if mark.group is .Some(name) {
-        return .Some(sanguine.layout.find_column(data, name, sanguine.reader.join(path, "names"))?)
+        return .Some(mazuma.layout.find_column(data, name, mazuma.reader.join(path, "names"))?)
     }
     if mark.fill is .Field(name) {
-        return .Some(sanguine.layout.find_column(data, name, sanguine.reader.join(path, "fill"))?)
+        return .Some(mazuma.layout.find_column(data, name, mazuma.reader.join(path, "fill"))?)
     }
     for column in 0..data.names().len {
         if column != value && data.is_text(column) { return .Some(column) }
@@ -176,22 +176,22 @@ priv fn find_names(
 
 /// Returns the size of a part. An empty cell has no size.
 priv fn read_part(
-    data: sanguine.table.Table, column: u64, row: u64, path: str,
-) -> f64 fails { sanguine.Error } {
-    let amount = sanguine.layout.read_number(data, column, row, path)? ?? 0.0
+    data: mazuma.table.Table, column: u64, row: u64, path: str,
+) -> f64 fails { mazuma.Error } {
+    let amount = mazuma.layout.read_number(data, column, row, path)? ?? 0.0
     if amount < 0.0 {
         let name = data.names()[column]
         let reason = "column '{}' holds parts, and row {} is below zero"
-        let line = sanguine.text.count(row + 1)
-        fail sanguine.reader.refuse_both(path, reason, name, line)
+        let line = mazuma.text.count(row + 1)
+        fail mazuma.reader.refuse_both(path, reason, name, line)
     }
     amount
 }
 
 /// Decides which marks show their labels. Labels around a small pie would leave it no space.
 priv fn settle_words(
-    chart: Chart, theme: sanguine.theme.Theme, mut stock: Stock,
-) fails { sanguine.Error } {
+    chart: Chart, theme: mazuma.theme.Theme, mut stock: Stock,
+) fails { mazuma.Error } {
     for m in 0..chart.marks.len() {
         let words: Option<Label> = match chart.marks[m].words {
             .Hidden => .None,
@@ -220,7 +220,7 @@ priv fn copy_label(label: Label) -> Label {
 }
 
 /// Returns whether the legend names what the labels do not.
-priv fn choose_legend(chart: Chart, stock: Stock) -> sanguine.chart.Legend {
+priv fn choose_legend(chart: Chart, stock: Stock) -> mazuma.chart.Legend {
     if !(chart.base.legend is .Auto) || chart.polar.is_some() { return chart.base.legend }
     for m in 0..chart.marks.len() {
         if chart.marks[m].shape is .Arc(_) && stock.words[m].is_none() { return .Auto }
@@ -230,11 +230,11 @@ priv fn choose_legend(chart: Chart, stock: Stock) -> sanguine.chart.Legend {
 
 /// Decides the area for the marks.
 priv fn place_plot(
-    chart: Chart, stock: Stock, theme: sanguine.theme.Theme, top: f64, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, stock: Stock, theme: mazuma.theme.Theme, top: f64, mut scene: Scene,
+) fails { mazuma.Error } {
     let pad = theme.space.padding
     let gap = theme.space.legend
-    let legend = sanguine.layout.measure_legend(
+    let legend = mazuma.layout.measure_legend(
         choose_legend(chart, stock), chart.base.width, stock.plan, theme,
     )
     let left = pad
@@ -251,8 +251,8 @@ priv fn place_plot(
     let width = chart.base.width - left - right
     let natural = above + below + natural_height(chart, stock, width)
     if is_beside { natural = std.f64.max(natural, top + legend.height + pad) }
-    scene.base.height = chart.base.height ?? std.f64.min(natural, sanguine.chart.SIZE_MAX)
-    let plot = sanguine.scene.Rect {
+    scene.base.height = chart.base.height ?? std.f64.min(natural, mazuma.chart.SIZE_MAX)
+    let plot = mazuma.scene.Rect {
         x: left, y: above, width, height: scene.base.height - above - below,
     }
     if chart.base.margin is .Some(margin) {
@@ -262,16 +262,16 @@ priv fn place_plot(
         }
     }
     if plot.width < PLOT_MIN {
-        fail sanguine.reader.refuse("width", "the chart is too narrow for its labels")
+        fail mazuma.reader.refuse("width", "the chart is too narrow for its labels")
     }
     if is_beside && legend.height > scene.base.height - top - pad {
-        fail sanguine.reader.refuse("height", "the chart is too low for its legend")
+        fail mazuma.reader.refuse("height", "the chart is too low for its legend")
     }
     if plot.height < PLOT_MIN {
-        fail sanguine.reader.refuse("height", "the chart is too low for its labels")
+        fail mazuma.reader.refuse("height", "the chart is too low for its labels")
     }
     scene.base.plot = plot
-    sanguine.layout.place_legend(stock.plan, theme, legend, top, mut scene.base)
+    mazuma.layout.place_legend(stock.plan, theme, legend, top, mut scene.base)
 }
 
 /// The height of one stage of a funnel.
@@ -303,7 +303,7 @@ priv fn flatness(circle: Circle) -> f64 {
 
 /// Returns the sides of a part of the unit circle with its center: left, right, low, and high.
 priv fn bounds(circle: Circle) -> (f64, f64, f64, f64) {
-    let origin = sanguine.curve.Point { x: 0.0, y: 0.0 }
+    let origin = mazuma.curve.Point { x: 0.0, y: 0.0 }
     let least = std.f64.min(circle.start, circle.end)
     let most = std.f64.max(circle.start, circle.end)
     let angles: Vec<f64> = [least, most]
@@ -327,10 +327,10 @@ priv fn bounds(circle: Circle) -> (f64, f64, f64, f64) {
 }
 
 /// Returns the center of a circle, and the radius that its shares count from.
-priv fn fit_circle(circle: Circle, area: sanguine.scene.Rect) -> (sanguine.curve.Point, f64) {
+priv fn fit_circle(circle: Circle, area: mazuma.scene.Rect) -> (mazuma.curve.Point, f64) {
     assert area.width > 0.0
     if circle.center is .Some(center) {
-        let at = sanguine.curve.Point {
+        let at = mazuma.curve.Point {
             x: area.x + area.width * center.0, y: area.y + area.height * center.1,
         }
         return (at, std.f64.min(area.width, area.height) / 2.0)
@@ -339,7 +339,7 @@ priv fn fit_circle(circle: Circle, area: sanguine.scene.Rect) -> (sanguine.curve
     let wide = std.f64.max(box.1 - box.0, 1e-3)
     let high = std.f64.max(box.3 - box.2, 1e-3)
     let reach = std.f64.min(area.width / wide, area.height / high)
-    let at = sanguine.curve.Point {
+    let at = mazuma.curve.Point {
         x: area.x + (area.width - wide * reach) / 2.0 - box.0 * reach,
         y: area.y + (area.height - high * reach) / 2.0 + box.3 * reach,
     }
@@ -348,10 +348,10 @@ priv fn fit_circle(circle: Circle, area: sanguine.scene.Rect) -> (sanguine.curve
 
 /// Places the marks from the lowest layer to the highest one.
 priv fn place_marks(
-    chart: Chart, stock: Stock, theme: sanguine.theme.Theme, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, stock: Stock, theme: mazuma.theme.Theme, mut scene: Scene,
+) fails { mazuma.Error } {
     let area = circle_area(chart, stock, theme, scene)?
-    for m in sanguine.order.rank([(mark.layer, 0.0) for mark in chart.base.marks]) {
+    for m in mazuma.order.rank([(mark.layer, 0.0) for mark in chart.base.marks]) {
         match chart.marks[m].shape {
             .Arc(arc) => { place_arc(chart, stock, m, arc, area, theme, mut scene)? }
             .Flow(flow) => { place_flow(chart, stock, m, flow, theme, mut scene)? }
@@ -394,8 +394,8 @@ priv fn has_hole(chart: Chart) -> bool {
 
 /// Returns the plot without the space of the labels around the circles.
 priv fn circle_area(
-    chart: Chart, stock: Stock, theme: sanguine.theme.Theme, scene: Scene,
-) -> sanguine.scene.Rect fails { sanguine.Error } {
+    chart: Chart, stock: Stock, theme: mazuma.theme.Theme, scene: Scene,
+) -> mazuma.scene.Rect fails { mazuma.Error } {
     let area = scene.base.plot
     let side = 0.0
     let line = theme.type_of(.AxisLabel).line
@@ -417,9 +417,9 @@ priv fn circle_area(
 }
 
 /// Returns the key number and its caption.
-priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { sanguine.Error } {
+priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { mazuma.Error } {
     if chart.base.summary is .Hidden { return .None }
-    if chart.polar.is_some() { return sanguine.layout.summarize(chart.base, stock.plan)? }
+    if chart.polar.is_some() { return mazuma.layout.summarize(chart.base, stock.plan)? }
     for m in 0..chart.marks.len() {
         let parts = stock.parts[m]
         if parts.is_empty() || chart.marks[m].shape is .Flow(_) { continue }
@@ -428,7 +428,7 @@ priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { sang
         for part in parts { total += part.value }
         let last = parts[parts.len() - 1]
         return .Some(match chart.base.summary {
-            .Average => (format.text(sanguine.layout.average_of(total, parts.len())), "Average"),
+            .Average => (format.text(mazuma.layout.average_of(total, parts.len())), "Average"),
             .Last => (format.text(last.value), last.name.clone()),
             .Total | .Hidden => (format.text(total), "Total"),
         })
@@ -437,15 +437,15 @@ priv fn summarize(chart: Chart, stock: Stock) -> Option<(str, str)> fails { sang
 }
 
 /// Returns the format of the values of a mark.
-priv fn format_of(chart: Chart, m: u64) -> sanguine.number.Format fails { sanguine.Error } {
-    let own = sanguine.layout.parse_format(
-        chart.base.marks[m].format, sanguine.reader.join(sanguine.chart.path_of(m), "format"),
+priv fn format_of(chart: Chart, m: u64) -> mazuma.number.Format fails { mazuma.Error } {
+    let own = mazuma.layout.parse_format(
+        chart.base.marks[m].format, mazuma.reader.join(mazuma.chart.path_of(m), "format"),
     )?
-    own ?? sanguine.number.Format.plain()
+    own ?? mazuma.number.Format.plain()
 }
 
 /// Returns one sentence that says what the chart holds.
-priv fn describe(chart: Chart, stock: Stock) -> str fails { sanguine.Error } {
+priv fn describe(chart: Chart, stock: Stock) -> str fails { mazuma.Error } {
     let kind = if chart.polar is .Some(polar) {
         if polar.is_x_angle { "radar chart" } else { "radial bar chart" }
     } else { "chart" }
@@ -468,16 +468,16 @@ priv fn describe(chart: Chart, stock: Stock) -> str fails { sanguine.Error } {
         break
     }
     let title = chart.base.title
-    let subject = if title.is_empty() { sanguine.layout.capitalize(kind) } else {
-        sanguine.text.fill("{}, {}", title, kind)
+    let subject = if title.is_empty() { mazuma.layout.capitalize(kind) } else {
+        mazuma.text.fill("{}, {}", title, kind)
     }
     if chart.polar.is_some() {
-        return sanguine.text.fill(
-            "{} with {} series", subject, sanguine.text.count(stock.plan.series.len()),
+        return mazuma.text.fill(
+            "{} with {} series", subject, mazuma.text.count(stock.plan.series.len()),
         )
     }
-    let .Some(found) = largest else { return sanguine.text.fill("{} without data", subject) }
-    let words = sanguine.text.fill("{} with {} parts", subject, sanguine.text.count(count))
-    let part = sanguine.text.fill("{} with {}", found.0, found.1)
-    sanguine.text.fill("{}, the largest is {}", words, part)
+    let .Some(found) = largest else { return mazuma.text.fill("{} without data", subject) }
+    let words = mazuma.text.fill("{} with {} parts", subject, mazuma.text.count(count))
+    let part = mazuma.text.fill("{} with {}", found.0, found.1)
+    mazuma.text.fill("{}, the largest is {}", words, part)
 }

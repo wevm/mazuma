@@ -1,4 +1,4 @@
-namespace sanguine.cli
+namespace mazuma.cli
 
 /// The time for a whole request, and for a pause in it. A slow client then loses its connection.
 priv const REQUEST_MS: u64 = 10_000
@@ -38,11 +38,11 @@ impl http.Handler for Drawer {
         mut h: Self, head: http.RequestHead, rx: [u8], date: [u8], mut tx: std.bytes.Bytes,
     ) -> bool {
         if head.content_length == 0 && !head.chunked { return true }
-        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx)) {
+        let reply = match mazuma.server.start(head.method.name(), address_of(head, rx)) {
             .Answer(reply) => reply,
             .Body => {
-                if head.content_length <= sanguine.server.LIMIT_BODY.to_u64() { return true }
-                sanguine.server.refuse_body()
+                if head.content_length <= mazuma.server.LIMIT_BODY.to_u64() { return true }
+                mazuma.server.refuse_body()
             }
         }
         write_reply(reply, date, true, mut tx)
@@ -54,11 +54,11 @@ impl http.Handler for Drawer {
         mut tx: std.bytes.Bytes,
     ) {
         let head = request.head
-        let reply = match sanguine.server.start(head.method.name(), address_of(head, rx)) {
+        let reply = match mazuma.server.start(head.method.name(), address_of(head, rx)) {
             .Answer(reply) => reply,
             .Body => {
                 let first = request.body.off.to_u64()
-                sanguine.server.answer_body(
+                mazuma.server.answer_body(
                     address_of(head, rx), rx[first..first + request.body.len.to_u64()],
                 )
             }
@@ -77,7 +77,7 @@ priv fn address_of(head: http.RequestHead, rx: [u8]) -> str {
 }
 
 priv fn write_reply(
-    reply: sanguine.server.Reply, date: [u8], close: bool, mut tx: std.bytes.Bytes,
+    reply: mazuma.server.Reply, date: [u8], close: bool, mut tx: std.bytes.Bytes,
 ) {
     let writer = http.begin_response(mut tx, reply.status, date)
     for header in reply.headers {
@@ -122,14 +122,14 @@ priv fn serve_on(
     std.sys.Stdio.eprintln("Listening on http://${address.with_port(port).text()}")
     let config = http.Config {
         // The chart server refuses a body that is one block too long, and names the limit.
-        max_body: sanguine.server.LIMIT_BODY.to_u64() + BLOCK,
-        max_head: sanguine.server.LIMIT_ADDRESS.to_u64() + HEADERS_MAX,
+        max_body: mazuma.server.LIMIT_BODY.to_u64() + BLOCK,
+        max_head: mazuma.server.LIMIT_ADDRESS.to_u64() + HEADERS_MAX,
         max_headers: HEADER_COUNT_MAX,
         idle_ms: REQUEST_MS,
         read_progress_ms: PAUSE_MS,
         write_ms: REPLY_MS,
         // A client that still sends a large body can then read the refusal.
-        linger_max_bytes: sanguine.server.LIMIT_BODY.to_u64() * 8,
+        linger_max_bytes: mazuma.server.LIMIT_BODY.to_u64() * 8,
         max_requests: REQUESTS_MAX,
     }
     let options = http.ServeOptions { config, max_conns: CONNECTIONS_MAX, drain_ms: DRAIN_MS }

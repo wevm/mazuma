@@ -1,6 +1,6 @@
 # Chart Files
 
-A chart file is JSON. It holds the data and a list of marks. Sanguine paints the marks in their order.
+A chart file is JSON. It holds the data and a list of marks. Mazuma paints the marks in their order.
 
 ```json
 {

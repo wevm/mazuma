@@ -8,7 +8,7 @@ import {
   Line,
   Names,
   Panel,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import { commands, page, userEvent } from 'vite-plus/test/browser'
 import * as Pointer from '../test/browser/pointer.js'

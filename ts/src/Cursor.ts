@@ -30,7 +30,7 @@ export declare namespace Cursor {
  *
  * @example
  * ```ts
- * import { Chart, Cursor, Line, Panel } from '@wevm/sanguine'
+ * import { Chart, Cursor, Line, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -66,7 +66,7 @@ export function band(at: Cursor.At): Scene.Shape {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Cursor, Panel } from '@wevm/sanguine'
+ * import { Bar, Chart, Cursor, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -85,7 +85,7 @@ export const line: Cursor = /*#__PURE__*/ lineOf(false)
  *
  * @example
  * ```ts
- * import { Axes, Chart, Cursor, Dot, Mode, Panel, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Cursor, Dot, Mode, Panel, Scale } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.create({ x: { scale: Scale.linear } }),

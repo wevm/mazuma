@@ -1,9 +1,9 @@
 /// The exports of the library for pictures.
-namespace sanguine.image.abi
+namespace mazuma.image.abi
 
 /// Turns a chart file into a picture. The status and the buffer have the contract of
-/// `sanguine_draw` in `src/abi/`. `scale` is the count of pixels for each pixel of the chart.
-@export("sanguine_image")
+/// `mazuma_draw` in `src/abi/`. `scale` is the count of pixels for each pixel of the chart.
+@export("mazuma_image")
 pub fn draw(
     input: [u8], format: u32, appearance: u32, scale: f64, width_px: f64, mut out: [u8],
     mut length: u32,
@@ -13,8 +13,8 @@ pub fn draw(
 }
 
 /// Turns the shapes of a chart into a picture. The host placed and painted them.
-/// `sanguine.image.read_shapes` describes the input.
-@export("sanguine_paint")
+/// `mazuma.image.read_shapes` describes the input.
+@export("mazuma_paint")
 pub fn paint(
     input: [u8], format: u32, appearance: u32, scale: f64, mut out: [u8], mut length: u32,
 ) -> u32 {
@@ -24,23 +24,23 @@ pub fn paint(
 
 /// Writes a picture, or the reason why there is none.
 priv fn reply(
-    picture: Result<std.bytes.Bytes, sanguine.Error>, mut out: [u8], mut length: u32,
+    picture: Result<std.bytes.Bytes, mazuma.Error>, mut out: [u8], mut length: u32,
 ) -> u32 {
     match picture {
-        .Err(sanguine.Error { path, message }) => {
-            let text = sanguine.host.describe(path, message)
-            sanguine.host.copy_out(text, sanguine.host.STATUS_INVALID, mut out, mut length)
+        .Err(mazuma.Error { path, message }) => {
+            let text = mazuma.host.describe(path, message)
+            mazuma.host.copy_out(text, mazuma.host.STATUS_INVALID, mut out, mut length)
         }
         .Ok(bytes) => {
             assert !bytes.is_empty()
-            sanguine.host.copy_out(bytes, sanguine.host.STATUS_OK, mut out, mut length)
+            mazuma.host.copy_out(bytes, mazuma.host.STATUS_OK, mut out, mut length)
         }
     }
 }
 
-priv fn options_of(format: u32, appearance: u32, scale: f64) -> sanguine.image.Options {
-    let is_dark = appearance == sanguine.host.APPEARANCE_DARK
-    let is_webp = format == sanguine.image.FORMAT_WEBP
+priv fn options_of(format: u32, appearance: u32, scale: f64) -> mazuma.image.Options {
+    let is_dark = appearance == mazuma.host.APPEARANCE_DARK
+    let is_webp = format == mazuma.image.FORMAT_WEBP
     .{
         format: if is_webp { .Webp } else { .Png },
         appearance: if is_dark { .Dark } else { .Light },
@@ -49,35 +49,35 @@ priv fn options_of(format: u32, appearance: u32, scale: f64) -> sanguine.image.O
 }
 
 priv fn write_shapes(
-    input: [u8], options: sanguine.image.Options,
-) -> std.bytes.Bytes fails { sanguine.Error } {
+    input: [u8], options: mazuma.image.Options,
+) -> std.bytes.Bytes fails { mazuma.Error } {
     // The scale must be a number before a curve can divide by it.
-    let least = sanguine.image.SCALE_MIN
+    let least = mazuma.image.SCALE_MIN
     let scale = if options.scale.is_nan() { least }
-        else { std.f64.clamp(options.scale, least, sanguine.image.SCALE_MAX) }
+        else { std.f64.clamp(options.scale, least, mazuma.image.SCALE_MAX) }
     assert scale > 0.0
-    let text = sanguine.host.read_text(input)?
-    sanguine.image.write(sanguine.image.read_shapes(text, scale)?, options)?
+    let text = mazuma.host.read_text(input)?
+    mazuma.image.write(mazuma.image.read_shapes(text, scale)?, options)?
 }
 
 priv fn write(
     input: [u8], format: u32, appearance: u32, scale: f64, width_px: f64,
-) -> std.bytes.Bytes fails { sanguine.Error } {
+) -> std.bytes.Bytes fails { mazuma.Error } {
     let options = options_of(format, appearance, scale)
-    sanguine.image.write(arrange(input, width_px)?, options)?
+    mazuma.image.write(arrange(input, width_px)?, options)?
 }
 
 /// Reads a chart of either kind, and places and paints its shapes.
 priv fn arrange(
     input: [u8], width_px: f64,
-) -> sanguine.theme.Drawing fails { sanguine.Error } {
-    let value = sanguine.reader.parse(sanguine.host.read_text(input)?)?
-    if sanguine.round.claims(value) {
-        let chart = sanguine.round.Chart.from_json(value)?
-        let theme = sanguine.host.settle(mut chart.base, width_px)?
-        return sanguine.round.draw_scene(theme, sanguine.round.arrange(chart, theme)?)
+) -> mazuma.theme.Drawing fails { mazuma.Error } {
+    let value = mazuma.reader.parse(mazuma.host.read_text(input)?)?
+    if mazuma.round.claims(value) {
+        let chart = mazuma.round.Chart.from_json(value)?
+        let theme = mazuma.host.settle(mut chart.base, width_px)?
+        return mazuma.round.draw_scene(theme, mazuma.round.arrange(chart, theme)?)
     }
-    let chart = sanguine.chart.Chart.from_json(value)?
-    let theme = sanguine.host.settle(mut chart, width_px)?
-    theme.draw(sanguine.layout.arrange(chart, theme)?)
+    let chart = mazuma.chart.Chart.from_json(value)?
+    let theme = mazuma.host.settle(mut chart, width_px)?
+    theme.draw(mazuma.layout.arrange(chart, theme)?)
 }

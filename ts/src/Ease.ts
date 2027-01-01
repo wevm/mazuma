@@ -7,7 +7,7 @@
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from '@wevm/sanguine'
+ * import { Bar, Chart, Ease, Motion } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -51,7 +51,7 @@ export function bezier(
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from '@wevm/sanguine'
+ * import { Bar, Chart, Ease, Motion } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -70,7 +70,7 @@ export const ease = /*#__PURE__*/ bezier(0.25, 0.1, 0.25, 1)
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from '@wevm/sanguine'
+ * import { Bar, Chart, Ease, Motion } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -89,7 +89,7 @@ export const easeIn = /*#__PURE__*/ bezier(0.42, 0, 1, 1)
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from '@wevm/sanguine'
+ * import { Bar, Chart, Ease, Motion } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -108,7 +108,7 @@ export const easeInOut = /*#__PURE__*/ bezier(0.42, 0, 0.58, 1)
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from '@wevm/sanguine'
+ * import { Bar, Chart, Ease, Motion } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

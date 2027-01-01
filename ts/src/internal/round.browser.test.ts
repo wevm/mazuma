@@ -13,8 +13,8 @@ import {
   Sunburst,
   Tooltip,
   Treemap,
-} from '@wevm/sanguine'
-import type { Mark } from '@wevm/sanguine'
+} from 'mazuma'
+import type { Mark } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Reader from '../../test/browser/reader.js'

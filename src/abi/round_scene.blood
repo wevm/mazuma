@@ -1,16 +1,16 @@
 /// The scene of a round chart as JSON, for a program that paints its own chart.
-namespace sanguine.abi
+namespace mazuma.abi
 
-priv fn write_round_scene(scene: sanguine.round.Scene) -> std.bytes.Bytes {
-    let w = sanguine.host.Writer.new()
-    sanguine.host.open_scene(mut w, scene.base)
+priv fn write_round_scene(scene: mazuma.round.Scene) -> std.bytes.Bytes {
+    let w = mazuma.host.Writer.new()
+    mazuma.host.open_scene(mut w, scene.base)
     for item in scene.items { write_item(mut w, item) }
-    sanguine.host.close_scene(mut w, scene.base)
+    mazuma.host.close_scene(mut w, scene.base)
     w.finish()
 }
 
-priv fn write_item(mut w: sanguine.host.Writer, item: sanguine.round.Item) {
-    if item is .Plain(plain) { return sanguine.host.write_item(mut w, plain) }
+priv fn write_item(mut w: mazuma.host.Writer, item: mazuma.round.Item) {
+    if item is .Plain(plain) { return mazuma.host.write_item(mut w, plain) }
     w.open('{')
     w.word("type", match item {
         .Band(_) => "link",
@@ -32,13 +32,13 @@ priv fn write_item(mut w: sanguine.host.Writer, item: sanguine.round.Item) {
             write_outline(mut w, band.path())
         }
         .Block(block) => {
-            sanguine.host.write_rect(mut w, block.rect)
+            mazuma.host.write_rect(mut w, block.rect)
             w.pair("depth", block.depth.to_f64())
             w.pair("branch", if block.is_branch { 1.0 } else { 0.0 })
         }
         .Frame(segments) => { write_outline(mut w, segments) }
         .Piece(piece) => {
-            sanguine.host.write_shade(mut w, piece.shade)
+            mazuma.host.write_shade(mut w, piece.shade)
             write_slice(mut w, piece.slice)
             write_outline(mut w, piece.slice.outline(piece.gap, piece.radius))
         }
@@ -62,7 +62,7 @@ priv fn write_item(mut w: sanguine.host.Writer, item: sanguine.round.Item) {
     w.close('}')
 }
 
-priv fn write_fact(mut w: sanguine.host.Writer, fact: sanguine.round.Fact) {
+priv fn write_fact(mut w: mazuma.host.Writer, fact: mazuma.round.Fact) {
     w.pair("mark", fact.mark.to_f64())
     w.pair("series", fact.series.to_f64())
     w.pair("row", fact.row.to_f64())
@@ -74,15 +74,15 @@ priv fn write_fact(mut w: sanguine.host.Writer, fact: sanguine.round.Fact) {
 }
 
 /// Writes the center, the two radii, and the two angles.
-priv fn write_slice(mut w: sanguine.host.Writer, slice: sanguine.round.Slice) {
+priv fn write_slice(mut w: mazuma.host.Writer, slice: mazuma.round.Slice) {
     for part in [
         ("x", slice.center.x), ("y", slice.center.y), ("inner", slice.inner),
         ("outer", slice.outer), ("start", slice.start), ("end", slice.end),
     ] { w.pair(part.0, part.1) }
 }
 
-priv fn write_outline(mut w: sanguine.host.Writer, segments: [sanguine.curve.Segment]) {
+priv fn write_outline(mut w: mazuma.host.Writer, segments: [mazuma.curve.Segment]) {
     let out = std.bytes.Bytes.new()
-    sanguine.svg.push_segments(mut out, segments)
+    mazuma.svg.push_segments(mut out, segments)
     w.word("d", out.to_str() ?? "")
 }

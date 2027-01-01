@@ -1,8 +1,8 @@
 // The handler in TypeScript behind the HTTP server of Node.
 import * as http from 'node:http'
 import { Readable } from 'node:stream'
-import { Picture } from '@wevm/sanguine/image'
-import { Handler } from '@wevm/sanguine/server'
+import { Picture } from 'mazuma/image'
+import { Handler } from 'mazuma/server'
 
 const { fetch } = Handler.create({ image: Picture.toBytes })
 

@@ -1,14 +1,4 @@
-import {
-  Area,
-  Axes,
-  Bar,
-  Chart,
-  Dot,
-  Label,
-  Line,
-  Rule,
-  Stack,
-} from '@wevm/sanguine'
+import { Area, Axes, Bar, Chart, Dot, Label, Line, Rule, Stack } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [

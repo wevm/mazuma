@@ -28,7 +28,7 @@ export type Range = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Field } from '@wevm/sanguine'
+ * import { Bar, Chart, Field } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

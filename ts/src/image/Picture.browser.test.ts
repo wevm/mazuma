@@ -1,4 +1,4 @@
-import { Picture } from '@wevm/sanguine/image'
+import { Picture } from 'mazuma/image'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 

@@ -1,4 +1,4 @@
-namespace sanguine
+namespace mazuma
 
 /// Input that the core refuses.
 @derive(Eq)
@@ -15,6 +15,6 @@ pub fn Error.text(e: Error) -> str {
     if e.path.is_empty() {
         e.message.clone()
     } else {
-        sanguine.text.fill("{}: {}", e.path, e.message)
+        mazuma.text.fill("{}: {}", e.path, e.message)
     }
 }

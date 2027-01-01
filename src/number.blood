@@ -1,5 +1,5 @@
 /// Numbers as text. Every number in the output passes through this module.
-namespace sanguine.number
+namespace mazuma.number
 
 /// Decimals beyond this count hold noise from binary fractions.
 priv const PLACES_MAX: u64 = 12
@@ -291,7 +291,7 @@ priv fn std.bytes.Bytes.push_decimal(
 }
 
 priv fn std.bytes.Bytes.push_whole(mut out: std.bytes.Bytes, value: u64, grouped: bool) {
-    let digits = sanguine.text.count(value)
+    let digits = mazuma.text.count(value)
     let count = digits.len()
     assert count > 0
     for i in 0..count {

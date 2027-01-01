@@ -1,5 +1,5 @@
 /// Pictures of charts, for places that show no SVG.
-namespace sanguine.image
+namespace mazuma.image
 
 @derive(Copy, Eq)
 pub enum Format { Png, Webp }
@@ -31,8 +31,8 @@ pub fn Format.from_name(name: str) -> Option<Format> {
 /// Writes a drawing as a picture. The letters are always those of Inter, because a picture brings
 /// no font of its reader. A character outside the font becomes an empty box.
 pub fn write(
-    drawing: sanguine.theme.Drawing, options: Options,
-) -> std.bytes.Bytes fails { sanguine.Error } {
+    drawing: mazuma.theme.Drawing, options: Options,
+) -> std.bytes.Bytes fails { mazuma.Error } {
     let scale = options.scale
     if !(scale >= SCALE_MIN && scale <= SCALE_MAX) {
         fail refuse("the scale of a picture is 0.5 to 4")
@@ -51,7 +51,7 @@ pub fn write(
     out
 }
 
-priv fn refuse(message: str) -> sanguine.Error {
+priv fn refuse(message: str) -> mazuma.Error {
     assert !message.is_empty()
-    sanguine.Error { path: "", message: message.clone() }
+    mazuma.Error { path: "", message: message.clone() }
 }

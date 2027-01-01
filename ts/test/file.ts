@@ -1,6 +1,6 @@
 // Charts as their files hold them. The command line reads the same format.
-import { ChartFile } from '@wevm/sanguine'
-import type { Chart as Chart_ } from '@wevm/sanguine'
+import { ChartFile } from 'mazuma'
+import type { Chart as Chart_ } from 'mazuma'
 
 export type Row = Readonly<Record<string, unknown>>
 

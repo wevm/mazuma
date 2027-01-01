@@ -1,4 +1,4 @@
-// Turns a recorded Recharts chart into a Sanguine chart with the same data,
+// Turns a recorded Recharts chart into a Mazuma chart with the same data,
 // plot, and axis ranges.
 
 type Row = Readonly<Record<string, unknown>>

@@ -1,4 +1,4 @@
-import { Chart, Events } from '@wevm/sanguine'
+import { Chart, Events } from 'mazuma'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import { commands, page, userEvent } from 'vite-plus/test/browser'
 import * as Charts from '../test/browser/charts.js'

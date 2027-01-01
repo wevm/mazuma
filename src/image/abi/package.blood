@@ -1,11 +1,11 @@
 /// The library that draws pictures. A page downloads it only when it asks for one.
 Package {
-    name: "sanguine.image.abi"
+    name: "mazuma.image.abi"
     caps: []
     deps: [
-        Dep { name: "sanguine", source: .Path { path: "../../" }, caps: [] }
-        Dep { name: "sanguine.image", source: .Path { path: "../" }, caps: [] }
-        Dep { name: "sanguine.host", source: .Path { path: "../../host" }, caps: [] }
+        Dep { name: "mazuma", source: .Path { path: "../../" }, caps: [] }
+        Dep { name: "mazuma.image", source: .Path { path: "../" }, caps: [] }
+        Dep { name: "mazuma.host", source: .Path { path: "../../host" }, caps: [] }
     ]
-    ffi: Ffi { symbols: ["sanguine_*"] }
+    ffi: Ffi { symbols: ["mazuma_*"] }
 }

@@ -1,4 +1,4 @@
-import { Chart, ChartFile, Line, Scale } from '@wevm/sanguine'
+import { Chart, ChartFile, Line, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Charts from '../test/charts.js'
 import { render as core } from '../test/oracle.js'

@@ -1,16 +1,16 @@
 /// Joins marks on several base axes, and puts the values at one position in order.
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// Returns the first mark on the axis that the tooltip follows, or `.None` without such an axis.
 priv fn find_axis(
-    chart: sanguine.chart.Chart, plan: Plan,
-) -> Option<u64> fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan,
+) -> Option<u64> fails { mazuma.Error } {
     let .Some(name) = chart.tooltip.axis else { return .None }
     for m in 0..chart.marks.len() {
         if !is_read(chart.marks[m]) { continue }
         if plan.tracks[base_track(plan.places[m])].options.name == name { return .Some(m) }
     }
-    fail sanguine.reader.refuse_about("tooltip.axis", "'{}' is not the base axis of a mark", name)
+    fail mazuma.reader.refuse_about("tooltip.axis", "'{}' is not the base axis of a mark", name)
 }
 
 /// Returns the position of each row on an axis in units of the data, or NaN for a row without one.
@@ -22,7 +22,7 @@ priv fn list_steps(plan: Plan, base: u64) -> Vec<f64> {
     for entry in plan.entries {
         if base_track(plan.places[entry.mark]) == base { steps[entry.row] = entry.base }
     }
-    assert steps.len() <= sanguine.table.ROWS_MAX
+    assert steps.len() <= mazuma.table.ROWS_MAX
     steps
 }
 
@@ -44,7 +44,7 @@ priv fn join_rows(plan: Plan, base: u64, frame: Frame, mut found: Vec<Found>) {
 
 /// Puts the values at one position in the order that the author chose.
 priv fn sort_group(
-    order: sanguine.chart.Order, plan: Plan, found: [Found], group: [u64],
+    order: mazuma.chart.Order, plan: Plan, found: [Found], group: [u64],
 ) -> Vec<u64> {
     if order is .Auto { return group.to_vec() }
     let keys: Vec<(f64, f64)> = []
@@ -59,5 +59,5 @@ priv fn sort_group(
         keys.push((key, 0.0))
     }
     assert keys.len() == group.len
-    [group[place] for place in sanguine.order.rank(keys)]
+    [group[place] for place in mazuma.order.rank(keys)]
 }

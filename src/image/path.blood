@@ -1,5 +1,5 @@
 /// The cheapest way to write a sequence with single values and repeats.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The most values that one way can cover. The sum of their prices fits in 32 bits.
 pub const PATH_MOST: u64 = 1_048_576

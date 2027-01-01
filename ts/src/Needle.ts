@@ -11,7 +11,7 @@ import * as Round from './internal/round.js'
  *
  * @example
  * ```ts
- * import { Arc, Chart, Needle } from '@wevm/sanguine'
+ * import { Arc, Chart, Needle } from 'mazuma'
  *
  * const gauge = { end: 0, start: 180 }
  * const data = [

@@ -1,5 +1,5 @@
 /// Charts without straight axes: slices, rings, funnels, trees, and flows.
-namespace sanguine.round
+namespace mazuma.round
 
 /// The largest number of nodes in a tree or in a flow.
 pub const NODES_MAX: u64 = 10_000
@@ -18,7 +18,7 @@ pub const KINDS: str = "arc flow funnel needle tree"
 pub enum Place {
     Auto
     /// A place that a rectangle has.
-    Box(sanguine.chart.Position)
+    Box(mazuma.chart.Position)
     /// The middle of the whole circle.
     Center
     /// Past the end of a bar.
@@ -35,7 +35,7 @@ pub struct Label {
     pub text: str = ""
     pub place: Place = Place.Auto
     /// A place in pixels, for a stage of a funnel.
-    pub spot: Option<sanguine.chart.Spot> = .None
+    pub spot: Option<mazuma.chart.Spot> = .None
     /// The distance from the shape in pixels.
     pub offset: Option<f64> = .None
     pub dx: f64 = 0.0
@@ -166,7 +166,7 @@ pub struct Polar {
 
 /// A chart. `base` holds the frame and the paint, with one mark for each of `marks`.
 pub struct Chart {
-    pub base: sanguine.chart.Chart
+    pub base: mazuma.chart.Chart
     pub marks: Vec<Mark>
     pub polar: Option<Polar> = .None
 }
@@ -177,7 +177,7 @@ pub fn claims(value: std.json.Value) -> bool {
     let .Some(.List { items }) = value.get_view("marks") else { return false }
     for mark in items.view_of() {
         if mark.get_view("type") is .Some(.Str { value: kind }) {
-            if sanguine.reader.holds(KINDS, kind) { return true }
+            if mazuma.reader.holds(KINDS, kind) { return true }
         }
     }
     false
@@ -186,11 +186,11 @@ pub fn claims(value: std.json.Value) -> bool {
 /// Returns the largest number of values that the marks read. It takes no layout work.
 pub fn Chart.count_values(chart: Chart) -> u64 {
     assert chart.marks.len() == chart.base.marks.len()
-    if chart.polar.is_some() { return sanguine.layout.count_values(chart.base) }
+    if chart.polar.is_some() { return mazuma.layout.count_values(chart.base) }
     let total: u64 = 0
     for m in 0..chart.marks.len() {
         total += match chart.marks[m].shape {
-            .Arc(_) | .Funnel(_) => sanguine.layout.rows_of(chart.base, m).len(),
+            .Arc(_) | .Funnel(_) => mazuma.layout.rows_of(chart.base, m).len(),
             .Flow(flow) => flow.names.len() + flow.links.len(),
             .Needle(_) | .Plain | .Text(_) => 1,
             .Tree(tree) => tree.nodes.names.len(),

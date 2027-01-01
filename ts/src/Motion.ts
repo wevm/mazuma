@@ -39,7 +39,7 @@ const secondsMax = 10
  *
  * @example
  * ```ts
- * import { Bar, Chart, Motion, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Motion, Tooltip } from 'mazuma'
  *
  * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
  * const chart = Chart.mount(document.body, {

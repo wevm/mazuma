@@ -40,7 +40,7 @@ export type Reach = (stage: Chart.Stage, event: PointerEvent) => boolean
  *
  * @example
  * ```ts
- * import { Axes, Chart, Line, Panel, Scale, Target } from '@wevm/sanguine'
+ * import { Axes, Chart, Line, Panel, Scale, Target } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.create({ x2: { scale: Scale.linear } }),
@@ -109,7 +109,7 @@ export function follow(axis: string): Join {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Panel, Target } from '@wevm/sanguine'
+ * import { Bar, Chart, Panel, Target } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -142,7 +142,7 @@ export function click(
  *
  * @example
  * ```ts
- * import { Arc, Chart, Mode, Panel, Target } from '@wevm/sanguine'
+ * import { Arc, Chart, Mode, Panel, Target } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -168,7 +168,7 @@ export function onMark(stage: Chart.Stage, event: PointerEvent): boolean {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Panel, Target } from '@wevm/sanguine'
+ * import { Bar, Chart, Panel, Target } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

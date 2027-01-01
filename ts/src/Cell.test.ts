@@ -1,5 +1,5 @@
 // Charts from code have the bytes of the same chart files in the core.
-import { Axes, Cell, Chart, Label, Legend, Line, Scale } from '@wevm/sanguine'
+import { Axes, Cell, Chart, Label, Legend, Line, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import type { Chart as File } from '../test/file.js'
 import { render as draw } from '../test/oracle.js'

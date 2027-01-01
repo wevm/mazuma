@@ -1,21 +1,21 @@
-namespace sanguine
+namespace mazuma
 
 test "random charts become well-formed SVG and draw the same bytes twice" {
     for seed in 0..500 {
         let random = std.rand.seeded(seed)
-        let case = sanguine.testing.random_chart(mut random)?
-        for appearance in [sanguine.svg.Appearance.Auto, sanguine.svg.Appearance.Dark] {
-            let first = try sanguine.draw(case.chart, case.theme, appearance)
+        let case = mazuma.testing.random_chart(mut random)?
+        for appearance in [mazuma.svg.Appearance.Auto, mazuma.svg.Appearance.Dark] {
+            let first = try mazuma.draw(case.chart, case.theme, appearance)
             let .Ok(svg) = first else { continue }
-            assert std.bytes.cmp(svg, sanguine.draw(case.chart, case.theme, appearance)?) == .Equal
-            std.r#test.assert_eq("seed ${seed}", sanguine.testing.count_roots(svg)?, 1)
+            assert std.bytes.cmp(svg, mazuma.draw(case.chart, case.theme, appearance)?) == .Equal
+            std.r#test.assert_eq("seed ${seed}", mazuma.testing.count_roots(svg)?, 1)
         }
     }
 }
 
 test "labels and long texts take time in proportion to their count" {
-    let small = sanguine.testing.time_of(sanguine.testing.long_chart(1_000)?)?
-    let large = sanguine.testing.time_of(sanguine.testing.long_chart(16_000)?)?
+    let small = mazuma.testing.time_of(mazuma.testing.long_chart(1_000)?)?
+    let large = mazuma.testing.time_of(mazuma.testing.long_chart(16_000)?)?
     // Linear work takes 16 times as long, and a repeated scan takes 256 times as long.
     if large > small * 64 { std.r#test.fail_msg("${small} ns grew to ${large} ns") }
 }

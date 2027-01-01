@@ -1,6 +1,6 @@
 // Marks that leave a chart stay on their way when another change arrives.
-import { Arc, Bar, Dot, Funnel, Mark, Morph, Scale } from '@wevm/sanguine'
-import type { Chart } from '@wevm/sanguine'
+import { Arc, Bar, Dot, Funnel, Mark, Morph, Scale } from 'mazuma'
+import type { Chart } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
 

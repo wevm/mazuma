@@ -1,4 +1,4 @@
-import { Format } from '@wevm/sanguine'
+import { Format } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 
 /** Returns what a call throws. */

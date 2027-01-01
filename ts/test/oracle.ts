@@ -8,7 +8,7 @@ type Exports = {
   readonly blood_alloc: (bytes: number, align: number) => number
   readonly blood_free: (pointer: number, bytes: number) => void
   readonly memory: WebAssembly.Memory
-  readonly sanguine_draw: (...args: readonly number[]) => number
+  readonly mazuma_draw: (...args: readonly number[]) => number
 }
 
 /** The numbers of `src/host/contract.blood`. */
@@ -44,7 +44,7 @@ let room = 1 << 20
 
 function call(chart: object, output: number, appearance = 0): string {
   const input = new TextEncoder().encode(JSON.stringify(chart))
-  const { blood_alloc, blood_free, memory, sanguine_draw } = (instance ??=
+  const { blood_alloc, blood_free, memory, mazuma_draw } = (instance ??=
     start())
   const text = blood_alloc(input.length, 16)
   new Uint8Array(memory.buffer, text).set(input)
@@ -53,7 +53,7 @@ function call(chart: object, output: number, appearance = 0): string {
     const out = blood_alloc(room, 16)
     let status: number
     try {
-      status = sanguine_draw(
+      status = mazuma_draw(
         text,
         input.length,
         output,

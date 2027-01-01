@@ -1,12 +1,12 @@
 /// Keeps the colors of names.
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// Gives each series the place of its name in `order`. A new name takes the first place that no
 /// name of the chart has, so a name that leaves gives its color away. An empty order changes
 /// nothing.
-pub fn keep_colors(order: [str], mut series: Vec<sanguine.scene.Series>) {
+pub fn keep_colors(order: [str], mut series: Vec<mazuma.scene.Series>) {
     if order.len == 0 { return }
-    let index = sanguine.names.Index.new()
+    let index = mazuma.names.Index.new()
     for name in order { let _ = index.place(name) }
     let is_taken = Vec.filled<bool>(index.list.len() + series.len(), false)
     for i in 0..series.len() {

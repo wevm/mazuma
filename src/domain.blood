@@ -1,7 +1,7 @@
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// Decides the ends and the ticks of every axis.
-pub fn make_domains(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+pub fn make_domains(chart: mazuma.chart.Chart, mut plan: Plan) fails { mazuma.Error } {
     for t in 0..plan.tracks.len() {
         match plan.tracks[t].kind {
             .Category => { category_domain(mut plan.tracks[t])? }
@@ -24,7 +24,7 @@ pub fn make_domains(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
     }
 }
 
-priv fn category_domain(mut track: Track) fails { sanguine.Error } {
+priv fn category_domain(mut track: Track) fails { mazuma.Error } {
     let options = track.options
     let is_open = options.lo is .Auto && options.hi is .Auto
     let is_fixed = !is_open || options.tick_step.is_some() || !options.tick_values.is_empty()
@@ -47,7 +47,7 @@ priv fn is_line_axis(track: Track) -> bool {
 }
 
 /// Returns one end of an axis in units of the data.
-priv fn resolve_end(end: sanguine.chart.End, data: f64) -> Option<f64> {
+priv fn resolve_end(end: mazuma.chart.End, data: f64) -> Option<f64> {
     match end {
         .Auto => .None,
         .Data { times, add } => .Some(data * times + add),
@@ -56,8 +56,8 @@ priv fn resolve_end(end: sanguine.chart.End, data: f64) -> Option<f64> {
 }
 
 priv fn number_domain(
-    mut track: Track, shape: sanguine.scale.Shape, width: f64,
-) fails { sanguine.Error } {
+    mut track: Track, shape: mazuma.scale.Shape, width: f64,
+) fails { mazuma.Error } {
     let is_empty = track.lo > track.hi
     if is_empty { track.lo = if shape is .Log { 1.0 } else { 0.0 }; track.hi = track.lo + 1.0 }
     let data = (track.lo, track.hi)
@@ -73,19 +73,19 @@ priv fn number_domain(
         }
         // The author can fix the start above a value of zero.
         if data.0 > 0.0 { least = data.0 }
-        let cover = sanguine.scale.log_cover(least, std.f64.max(data.1, least))
+        let cover = mazuma.scale.log_cover(least, std.f64.max(data.1, least))
         track.lo = fixed_lo ?? cover.0
         track.hi = fixed_hi ?? cover.1
         make_room(mut track, shape, (fixed_lo, fixed_hi))
         if track.lo >= track.hi { return fail_empty(track)? }
-        let ticks = sanguine.scale.log_ticks(track.lo, track.hi, track.options.ticks ?? 4)
+        let ticks = mazuma.scale.log_ticks(track.lo, track.hi, track.options.ticks ?? 4)
         name_numbers(mut track, ticks, .None)?
         return
     }
     let ends = natural_ends(track)
     let intervals = track.options.ticks ?? base_ticks(track, width)
     let is_round = track.is_value && !(is_year_axis(track, data))
-    let cover = sanguine.scale.Ticks.cover(ends.0, ends.1, intervals)
+    let cover = mazuma.scale.Ticks.cover(ends.0, ends.1, intervals)
     let auto = if is_round { (cover.value(0), cover.value(cover.len() - 1)) } else { ends }
     track.lo = fixed_lo ?? auto.0
     track.hi = fixed_hi ?? auto.1
@@ -95,19 +95,19 @@ priv fn number_domain(
         let length = shape.distance(track.lo, track.hi)
         if !(length > 0.0 && length.is_finite()) {
             fail refuse(
-                sanguine.reader.join(path_of(track), "exponent"),
+                mazuma.reader.join(path_of(track), "exponent"),
                 "the exponent is too large for the numbers",
             )
         }
     }
-    let ticks = sanguine.scale.Ticks.within(track.lo, track.hi, intervals)
+    let ticks = mazuma.scale.Ticks.within(track.lo, track.hi, intervals)
     let values = [ticks.value(i) for i in 0..ticks.len()]
     name_numbers(mut track, values, .Some(ticks.places()))?
 }
 
 /// Adds half of a bar at each end that the author did not fix.
 priv fn make_room(
-    mut track: Track, shape: sanguine.scale.Shape, fixed: (Option<f64>, Option<f64>),
+    mut track: Track, shape: mazuma.scale.Shape, fixed: (Option<f64>, Option<f64>),
 ) {
     if track.is_value || !track.has_bars { return }
     let lo = track.lo - track.band / 2.0
@@ -121,8 +121,8 @@ priv fn make_room(
     track.hi = fixed.1 ?? hi
 }
 
-priv fn fail_empty(track: Track) fails { sanguine.Error } {
-    fail refuse(sanguine.reader.join(path_of(track), "domain"), "the data lies outside the domain")
+priv fn fail_empty(track: Track) fails { mazuma.Error } {
+    fail refuse(mazuma.reader.join(path_of(track), "domain"), "the data lies outside the domain")
 }
 
 /// Returns the number of steps for an axis that names positions. A wide chart has more.
@@ -167,7 +167,7 @@ priv fn is_year_axis(track: Track, data: (f64, f64)) -> bool {
 /// Sets the ticks of a number axis with their labels.
 priv fn name_numbers(
     mut track: Track, ticks: [f64], places: Option<u64>,
-) fails { sanguine.Error } {
+) fails { mazuma.Error } {
     let values: Vec<f64> = ticks.to_vec()
     let decimals = places
     if !track.options.tick_values.is_empty() {
@@ -178,18 +178,18 @@ priv fn name_numbers(
         decimals = .None
     }
     let preset = if track.is_percent {
-        sanguine.number.Format.percent()
+        mazuma.number.Format.percent()
     } else {
-        sanguine.number.Format.plain()
+        mazuma.number.Format.plain()
     }
     // A log axis holds amounts, so 2000 is 2K there.
     let is_amount = track.options.format.is_some() || track.kind is .Number(.Log)
     let is_year = !is_amount && is_year_axis(track, (track.lo, track.hi))
     let format = parse_format(
-        track.options.format, sanguine.reader.join(path_of(track), "format"),
+        track.options.format, mazuma.reader.join(path_of(track), "format"),
     )? ?? preset
     for value in values {
-        let needed = decimals ?? sanguine.number.places(value)
+        let needed = decimals ?? mazuma.number.places(value)
         let label = if is_year { plain_text(value) } else { format.tick(value, needed) }
         track.ticks.push(.{ at: value, label })
     }
@@ -197,13 +197,13 @@ priv fn name_numbers(
 }
 
 /// Returns the multiples of a step inside the domain.
-priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { sanguine.Error } {
+priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { mazuma.Error } {
     assert step > 0.0
     let first = (track.lo / step - 1e-9).ceil()
     let last = (track.hi / step + 1e-9).floor()
     if last - first > 1000.0 {
         fail refuse(
-            sanguine.reader.join(path_of(track), "tick_step"),
+            mazuma.reader.join(path_of(track), "tick_step"),
             "the step makes more than 1000 ticks",
         )
     }
@@ -219,17 +219,17 @@ priv fn steps_between(track: Track, step: f64) -> Vec<f64> fails { sanguine.Erro
 /// Reads a number pattern, and reports its place when it is wrong.
 pub fn parse_format(
     pattern: Option<str>, path: str,
-) -> Option<sanguine.number.Format> fails { sanguine.Error } {
+) -> Option<mazuma.number.Format> fails { mazuma.Error } {
     let .Some(text) = pattern.clone() else { return .None }
-    let .Some(format) = sanguine.number.Format.parse(text) else {
+    let .Some(format) = mazuma.number.Format.parse(text) else {
         fail refuse(path, "expected a pattern such as \"$$,.2f\", \".0%\", or \"~s\"")
     }
     .Some(format)
 }
 
-priv fn time_domain(mut track: Track, width: f64) fails { sanguine.Error } {
-    if track.lo > track.hi { track.lo = 0.0; track.hi = sanguine.date.DAY }
-    let is_known = track.lo >= sanguine.date.TIME_MIN && track.hi <= sanguine.date.TIME_MAX
+priv fn time_domain(mut track: Track, width: f64) fails { mazuma.Error } {
+    if track.lo > track.hi { track.lo = 0.0; track.hi = mazuma.date.DAY }
+    let is_known = track.lo >= mazuma.date.TIME_MIN && track.hi <= mazuma.date.TIME_MAX
     // The space of a bar can pass the first year, and a range then starts with these ends.
     if !is_known && !track.is_cut {
         fail refuse(path_of(track), "a time axis holds the years 1 to 9999")
@@ -240,26 +240,26 @@ priv fn time_domain(mut track: Track, width: f64) fails { sanguine.Error } {
         lo -= track.band / 2.0
         hi += track.band / 2.0
     } else if lo == hi {
-        lo -= sanguine.date.DAY / 2.0
-        hi += sanguine.date.DAY / 2.0
+        lo -= mazuma.date.DAY / 2.0
+        hi += mazuma.date.DAY / 2.0
     }
     track.lo = resolve_end(track.options.lo, track.lo) ?? lo
     track.hi = resolve_end(track.options.hi, track.hi) ?? hi
     if track.lo >= track.hi { return fail_empty(track)? }
     let count = track.options.ticks ?? std.f64.clamp((width / 100.0).floor(), 2.0, 8.0).to_u64()
     // Labels between two values of the data would name times that the chart does not show.
-    let times = sanguine.date.ticks(track.lo, track.hi, count, track.band)
-    if times.is_empty() { times = sanguine.date.ticks(track.lo, track.hi, count, 0.0) }
+    let times = mazuma.date.ticks(track.lo, track.hi, count, track.band)
+    if times.is_empty() { times = mazuma.date.ticks(track.lo, track.hi, count, 0.0) }
     if !track.options.tick_values.is_empty() {
         times = [v for v in track.options.tick_values if v >= track.lo && v <= track.hi]
     }
-    let labels = sanguine.date.labels(times)
+    let labels = mazuma.date.labels(times)
     for i in 0..times.len() {
         let label = labels[i].clone()
         if track.options.format is .Some(pattern) {
-            let .Some(text) = sanguine.date.format(times[i], pattern) else {
+            let .Some(text) = mazuma.date.format(times[i], pattern) else {
                 fail refuse(
-                    sanguine.reader.join(path_of(track), "format"),
+                    mazuma.reader.join(path_of(track), "format"),
                     "expected a pattern such as \"%b %d\"",
                 )
             }

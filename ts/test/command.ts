@@ -7,7 +7,7 @@ import * as path from 'node:path'
 import * as Charts from './charts.js'
 import { root } from './package.js'
 
-export const binary = path.join(root, 'dist/sanguine')
+export const binary = path.join(root, 'dist/mazuma')
 
 /**
  * Draws a file of the shared charts, or `input` when the first argument is `-`.
@@ -29,7 +29,7 @@ export function picture(
   format: 'png' | 'webp',
   args: readonly string[] = [],
 ): Buffer {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sanguine-'))
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mazuma-'))
   const file = path.join(folder, `picture.${format}`)
   const options = ['draw', ...item.args, ...args, '--out', file]
   childProcess.execFileSync(binary, options, {

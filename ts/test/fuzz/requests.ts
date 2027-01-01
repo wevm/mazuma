@@ -2,7 +2,7 @@
 import * as http from 'node:http'
 import * as net from 'node:net'
 import * as zlib from 'node:zlib'
-import type { Handler } from '@wevm/sanguine/server'
+import type { Handler } from 'mazuma/server'
 import * as Charts from './charts.js'
 import type { Random } from './random.js'
 

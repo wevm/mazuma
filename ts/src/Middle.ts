@@ -10,7 +10,7 @@ import * as Text from './internal/text.js'
  *
  * @example
  * ```ts
- * import { Arc, Chart, Middle } from '@wevm/sanguine'
+ * import { Arc, Chart, Middle } from 'mazuma'
  *
  * const data = [
  *   { revenue: 41200, state: 'Reached' },

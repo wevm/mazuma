@@ -1,32 +1,32 @@
 /// What every library does with a call: it reads the input, and it writes one text.
-namespace sanguine.host
+namespace mazuma.host
 
 /// Reads the text of a chart.
-pub fn read_text(input: [u8]) -> str fails { sanguine.Error } {
+pub fn read_text(input: [u8]) -> str fails { mazuma.Error } {
     try { std.bytes.Bytes.from_vec(input.to_vec()).to_str_range(0, input.len)? } catch {
         std.Malformed { .. } => {
-            fail sanguine.reader.refuse("", "the chart is not UTF-8 text")
+            fail mazuma.reader.refuse("", "the chart is not UTF-8 text")
         }
     }
 }
 
 /// Fits a chart without its own width to its container, and returns its theme.
 pub fn settle(
-    mut chart: sanguine.chart.Chart, width_px: f64,
-) -> sanguine.theme.Theme fails { sanguine.Error } {
+    mut chart: mazuma.chart.Chart, width_px: f64,
+) -> mazuma.theme.Theme fails { mazuma.Error } {
     if chart.is_fluid && width_px > 0.0 {
-        let least = sanguine.chart.SIZE_MIN
-        chart.width = std.f64.clamp(width_px, least, sanguine.chart.SIZE_MAX)
+        let least = mazuma.chart.SIZE_MIN
+        chart.width = std.f64.clamp(width_px, least, mazuma.chart.SIZE_MAX)
     }
     assert chart.width > 0.0
-    sanguine.theme_of(chart)?
+    mazuma.theme_of(chart)?
 }
 
-pub fn appearance_of(appearance: u32) -> sanguine.svg.Appearance {
+pub fn appearance_of(appearance: u32) -> mazuma.svg.Appearance {
     match appearance {
-        APPEARANCE_LIGHT => sanguine.svg.Appearance.Light,
-        APPEARANCE_DARK => sanguine.svg.Appearance.Dark,
-        _ => sanguine.svg.Appearance.Auto,
+        APPEARANCE_LIGHT => mazuma.svg.Appearance.Light,
+        APPEARANCE_DARK => mazuma.svg.Appearance.Dark,
+        _ => mazuma.svg.Appearance.Auto,
     }
 }
 

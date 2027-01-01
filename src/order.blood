@@ -1,5 +1,5 @@
 /// Puts positions in order.
-namespace sanguine.order
+namespace mazuma.order
 
 /// Returns the places of the keys from the smallest to the largest. The second number decides
 /// between equal first ones, and equal keys keep their order.

@@ -9,7 +9,7 @@ import type * as Chart from './Chart.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Keys, Tooltip } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

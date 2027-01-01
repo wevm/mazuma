@@ -10,7 +10,7 @@ import {
   Rule,
   Scale,
   Texture,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Charts from '../test/charts.js'
 
@@ -36,13 +36,13 @@ test('a function paints single bars for light and for dark pages', () => {
     svg.split('\n').filter((row) => row.startsWith('<path'))
   expect(bars(own)[0]).toBe(bars(plain)[0])
   expect(bars(own)[1]).toContain(
-    'fill="#E5484D" fill-opacity="0.5" class="sg-fill-FF9592-500"',
+    'fill="#E5484D" fill-opacity="0.5" class="mz-fill-FF9592-500"',
   )
   expect(bars(own)[2]).toContain(
     'stroke="black" stroke-dasharray="4 3" stroke-width="2"',
   )
   expect(own).toContain(
-    '.sg-fill-FF9592-500 { fill: #FF9592; fill-opacity: 0.5 }',
+    '.mz-fill-FF9592-500 { fill: #FF9592; fill-opacity: 0.5 }',
   )
 })
 

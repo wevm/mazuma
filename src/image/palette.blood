@@ -1,5 +1,5 @@
 /// Pictures with 256 colors or fewer, where each pixel is a number.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The most colors of a palette in PNG and in WebP.
 pub const COLORS_MOST: u64 = 256

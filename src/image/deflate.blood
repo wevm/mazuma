@@ -3,7 +3,7 @@
 /// A usual encoder takes long repeats as it finds them. This one compares all ways through the data
 /// with the prices of the last round, as Zopfli does. A picture has two cheap repeats at almost
 /// each place, the pixel before and the row above, so the search stays short.
-namespace sanguine.image
+namespace mazuma.image
 
 priv const WINDOW: u64 = 32_768
 

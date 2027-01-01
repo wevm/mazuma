@@ -63,7 +63,7 @@ type Link = {
  *
  * @example
  * ```ts
- * import { Chart, Flow, Label } from '@wevm/sanguine'
+ * import { Chart, Flow, Label } from 'mazuma'
  *
  * const data = [
  *   { source: 'Card', target: 'Settled', value: 420 },
@@ -454,7 +454,7 @@ function stackLinks(nodes: readonly Node[], unit: number): void {
  *
  * @example
  * ```ts
- * import { Chart, Flow } from '@wevm/sanguine'
+ * import { Chart, Flow } from 'mazuma'
  *
  * const data = [
  *   { source: 'Paid', target: 'Refunded', value: 12 },

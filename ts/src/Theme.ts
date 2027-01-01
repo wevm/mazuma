@@ -272,7 +272,7 @@ export type Theme = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Theme } from '@wevm/sanguine'
+ * import { Bar, Chart, Theme } from 'mazuma'
  *
  * // Draw on a cream card, and keep the other colors.
  * Chart.toSvg({
@@ -321,7 +321,7 @@ const weights = { bold: 700, regular: undefined, semibold: 600 } as const
  *
  * @example
  * ```ts
- * import { Bar, Chart, Theme } from '@wevm/sanguine'
+ * import { Bar, Chart, Theme } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

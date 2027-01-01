@@ -1,5 +1,5 @@
 /// A chart as text for a terminal: blocks in two colors, and the words of the chart as letters.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The size of a letter in a terminal, in pixels of the chart. A digit of an axis has this width,
 /// so the words keep about the space that the layout gave them.
@@ -32,8 +32,8 @@ priv struct Cell { text: str, front: Option<u32>, back: Option<u32> }
 
 /// Writes a drawing as lines of a terminal. The card has the background of the terminal.
 pub fn write_blocks(
-    drawing: sanguine.theme.Drawing, appearance: Appearance, colors: Colors,
-) -> std.bytes.Bytes fails { sanguine.Error } {
+    drawing: mazuma.theme.Drawing, appearance: Appearance, colors: Colors,
+) -> std.bytes.Bytes fails { mazuma.Error } {
     let scale = ACROSS.to_f64() / CELL_WIDTH
     let canvas = paint(drawing, scale, appearance, .Leave)?
     let columns = (canvas.width + ACROSS - 1) / ACROSS
@@ -85,7 +85,7 @@ priv fn clean(text: str) -> Vec<(str, u64)> {
 
 /// Returns the column and the row of a line. The row is the one of its small letters.
 priv fn place_line(
-    text: sanguine.scene.Text, size: f64, line: [(str, u64)],
+    text: mazuma.scene.Text, size: f64, line: [(str, u64)],
 ) -> (i64, i64) {
     assert size > 0.0
     let width: u64 = 0

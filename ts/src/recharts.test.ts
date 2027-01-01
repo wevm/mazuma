@@ -1,6 +1,6 @@
 // Compares the places of every mark and of every label with the recordings of
 // Recharts.
-import { Chart, ChartFile } from '@wevm/sanguine'
+import { Chart, ChartFile } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import { render as core } from '../test/oracle.js'
 import { convert } from '../test/recharts/convert.js'
@@ -80,7 +80,7 @@ test('each symbol has the outline that Recharts draws', () => {
     plot: { height, width, x: 0, y: 0 },
     width,
   })
-  // Recharts gives the area of a symbol, and Sanguine the diameter of a circle
+  // Recharts gives the area of a symbol, and Mazuma the diameter of a circle
   // with this area.
   const marks = symbols.map(({ name, size, x, y }) => ({
     size: 2 * Math.sqrt(size / Math.PI),

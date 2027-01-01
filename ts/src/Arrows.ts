@@ -14,7 +14,7 @@ import { stepsOf } from './internal/pointer.js'
  *
  * @example
  * ```ts
- * import { Arrows, Chart, Line, Panel } from '@wevm/sanguine'
+ * import { Arrows, Chart, Line, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

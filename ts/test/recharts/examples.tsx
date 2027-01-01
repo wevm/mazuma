@@ -1,8 +1,8 @@
 // The examples of Recharts whose code reads the pointer, for the TypeScript
 // package.
-import { Events as Events_ } from '@wevm/sanguine'
-import type { Chart as Chart_ } from '@wevm/sanguine'
-import { Chart, asPart, usePlot, useScale } from '@wevm/sanguine/react'
+import { Events as Events_ } from 'mazuma'
+import type { Chart as Chart_ } from 'mazuma'
+import { Chart, asPart, usePlot, useScale } from 'mazuma/react'
 import * as React from 'react'
 
 type Point = readonly [x: number, y: number]

@@ -8,7 +8,7 @@ import {
   Label,
   Mode,
   Tooltip as Tooltip_,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import {
   Arc,
   Bar,
@@ -33,7 +33,7 @@ import {
   useChart,
   useScale,
   useZoom,
-} from '@wevm/sanguine/react'
+} from 'mazuma/react'
 import * as React from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { expect, test } from 'vite-plus/test'

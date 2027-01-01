@@ -83,7 +83,7 @@ export type Scale = {
  *
  * @example
  * ```ts
- * import { Axes, Cell, Chart, Scale } from '@wevm/sanguine'
+ * import { Axes, Cell, Chart, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create(),
@@ -129,7 +129,7 @@ export function color(field: string): Color {
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from '@wevm/sanguine'
+ * import { Chart, Line, Scale } from 'mazuma'
  *
  * // The years are names, so they have equal distances.
  * Chart.toSvg({
@@ -164,7 +164,7 @@ export const band: Scale = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from '@wevm/sanguine'
+ * import { Chart, Line, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { x: { scale: Scale.linear } },
@@ -224,7 +224,7 @@ const straighten: Bend = (value) =>
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from '@wevm/sanguine'
+ * import { Chart, Line, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { y: { scale: Scale.log } },
@@ -294,7 +294,7 @@ export const log: Scale = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Scale } from '@wevm/sanguine'
+ * import { Bar, Chart, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { y: { scale: Scale.power(0.5) } },
@@ -336,7 +336,7 @@ export function power(exponent = 0.5): Scale {
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from '@wevm/sanguine'
+ * import { Chart, Line, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { x: { scale: Scale.time } },
@@ -391,7 +391,7 @@ export const time: Scale = {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -499,7 +499,7 @@ function datesOf(
  *
  * @example
  * ```ts
- * import { Bar, Chart, Scale } from '@wevm/sanguine'
+ * import { Bar, Chart, Scale } from 'mazuma'
  *
  * try {
  *   Chart.toSvg({

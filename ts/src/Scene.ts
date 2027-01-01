@@ -512,7 +512,7 @@ export type AxisScale = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Scene } from '@wevm/sanguine'
+ * import { Bar, Chart, Scene } from 'mazuma'
  *
  * const scene = Chart.layout({
  *   data: [

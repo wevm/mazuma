@@ -1,4 +1,4 @@
-namespace sanguine.theme
+namespace mazuma.theme
 
 /// Returns the default theme. Its colors and text sizes follow Apple's Human Interface Guidelines.
 ///

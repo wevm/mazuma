@@ -1,8 +1,8 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { Bar, ChartFile, Mark } from '@wevm/sanguine'
-import type { Scene } from '@wevm/sanguine'
-import { Picture } from '@wevm/sanguine/image'
+import { Bar, ChartFile, Mark } from 'mazuma'
+import type { Scene } from 'mazuma'
+import { Picture } from 'mazuma/image'
 import { expect, test } from 'vite-plus/test'
 import * as Bytes from '../../test/bytes.js'
 import * as Charts from '../../test/charts.js'
@@ -118,7 +118,7 @@ test('a chart without a picture names its mistake', () => {
 
 test('no other part of the library brings the code for pictures', () => {
   for (const entry of ['', '/server']) {
-    const code = `import * as Own from '@wevm/sanguine${entry}'\nglobalThis.own = { ...Own }`
+    const code = `import * as Own from 'mazuma${entry}'\nglobalThis.own = { ...Own }`
     expect(Bytes.measure(code).modules).not.toContain('internal/library')
   }
 })

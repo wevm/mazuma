@@ -27,7 +27,7 @@ export type Curve = {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -53,7 +53,7 @@ export function straight(points: readonly Point[]): string {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -120,7 +120,7 @@ export function monotone(points: readonly Point[], isUpright: boolean): string {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -139,7 +139,7 @@ export const step: Curve = /*#__PURE__*/ stepAt(0.5)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -159,7 +159,7 @@ export const stepAfter: Curve = /*#__PURE__*/ stepAt(1)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -178,7 +178,7 @@ export const stepBefore: Curve = /*#__PURE__*/ stepAt(0)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -211,7 +211,7 @@ export const basis: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -242,7 +242,7 @@ export const basisClosed: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -268,7 +268,7 @@ export const basisOpen: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -288,7 +288,7 @@ export const bumpX: Curve = /*#__PURE__*/ bump(true)
  *
  * @example
  * ```ts
- * import { Axes, Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Axes, Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.level(),
@@ -309,7 +309,7 @@ export const bumpY: Curve = /*#__PURE__*/ bump(false)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -353,7 +353,7 @@ export function cardinal(tension = 0): Curve {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -378,7 +378,7 @@ export const straightClosed: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from '@wevm/sanguine'
+ * import { Chart, Curve, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

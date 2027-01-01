@@ -100,7 +100,7 @@ export type Look = {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Look } from '@wevm/sanguine'
+ * import { Arc, Chart, Look } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -169,7 +169,7 @@ export function corners(own?: number): Circle.Corners {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look } from '@wevm/sanguine'
+ * import { Bar, Chart, Look } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

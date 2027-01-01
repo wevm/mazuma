@@ -1,6 +1,6 @@
 /// Names in the order of their first use. With this table in place of the map of the standard
 /// library, each WebAssembly library is 2 kB smaller with gzip.
-namespace sanguine.names
+namespace mazuma.names
 
 /// The place of each name, in a table that has space for twice as many.
 pub struct Index {

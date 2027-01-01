@@ -39,7 +39,7 @@ export const Context = React.createContext<State | undefined>(undefined)
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Tooltip, useChart } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Tooltip, useChart } from 'mazuma/react'
  *
  * function First() {
  *   const { stage } = useChart()
@@ -87,7 +87,7 @@ export declare namespace useChart {
  *
  * @example
  * ```tsx
- * import { MissingChartError, usePlot } from '@wevm/sanguine/react'
+ * import { MissingChartError, usePlot } from 'mazuma/react'
  *
  * export function Size() {
  *   try {

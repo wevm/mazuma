@@ -1,41 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="235" viewBox="0 0 640 235" role="img" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
 <title>Latency, chart with 9 items</title>
-<style>@media (prefers-color-scheme: dark) { .sg-fill-1C1C1E-1000 { fill: #1C1C1E; fill-opacity: 1 } .sg-stroke-1C1C1E-1000 { stroke: #1C1C1E; stroke-opacity: 1 } .sg-fill-48484A-1000 { fill: #48484A; fill-opacity: 1 } .sg-stroke-48484A-1000 { stroke: #48484A; stroke-opacity: 1 } .sg-fill-545458-500 { fill: #545458; fill-opacity: 0.5 } .sg-stroke-545458-500 { stroke: #545458; stroke-opacity: 0.5 } .sg-fill-FFFFFF-1000 { fill: #FFFFFF; fill-opacity: 1 } .sg-stroke-FFFFFF-1000 { stroke: #FFFFFF; stroke-opacity: 1 } .sg-fill-0091FF-1000 { fill: #0091FF; fill-opacity: 1 } .sg-stroke-0091FF-1000 { stroke: #0091FF; stroke-opacity: 1 } .sg-fill-AEAEB2-1000 { fill: #AEAEB2; fill-opacity: 1 } .sg-stroke-AEAEB2-1000 { stroke: #AEAEB2; stroke-opacity: 1 } }</style>
-<rect x="0" y="0" width="640" height="235" rx="0" fill="#FFFFFF" class="sg-fill-1C1C1E-1000"/>
-<line x1="67.57" y1="82" x2="67.57" y2="194" stroke-width="1" stroke="#C6C6C8" class="sg-stroke-48484A-1000"/>
-<line x1="175.95" y1="82" x2="175.95" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-545458-500"/>
-<line x1="284.34" y1="82" x2="284.34" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-545458-500"/>
-<line x1="392.73" y1="82" x2="392.73" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-545458-500"/>
-<line x1="501.12" y1="82" x2="501.12" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-545458-500"/>
-<line x1="609.51" y1="82" x2="609.51" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="sg-stroke-545458-500"/>
-<line x1="223.65" y1="96" x2="275.67" y2="96" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="223.65" y1="92" x2="223.65" y2="100" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="275.67" y1="92" x2="275.67" y2="100" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="280.01" y1="124" x2="358.05" y2="124" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="280.01" y1="120" x2="280.01" y2="128" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="358.05" y1="120" x2="358.05" y2="128" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="401.4" y1="152" x2="522.8" y2="152" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="401.4" y1="148" x2="401.4" y2="156" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="522.8" y1="148" x2="522.8" y2="156" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="366.72" y1="180" x2="436.09" y2="180" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="366.72" y1="176" x2="366.72" y2="184" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<line x1="436.09" y1="176" x2="436.09" y2="184" stroke-width="1.5" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<circle cx="249.66" cy="96" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="sg-stroke-1C1C1E-1000 sg-fill-0091FF-1000"/>
-<circle cx="319.03" cy="124" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="sg-stroke-1C1C1E-1000 sg-fill-0091FF-1000"/>
-<circle cx="462.1" cy="152" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="sg-stroke-1C1C1E-1000 sg-fill-0091FF-1000"/>
-<circle cx="401.4" cy="180" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="sg-stroke-1C1C1E-1000 sg-fill-0091FF-1000"/>
-<line x1="414.41" y1="82" x2="414.41" y2="194" stroke-width="1.5" stroke-dasharray="4 3" stroke="#000000" class="sg-stroke-FFFFFF-1000"/>
-<text x="20" y="36.95" font-size="17" fill="#000000" class="sg-fill-FFFFFF-1000">Latency</text>
-<text x="20" y="55.55" font-size="13" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Milliseconds, with the range of one day</text>
-<text x="67.57" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">0</text>
-<text x="175.95" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">25</text>
-<text x="284.34" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">50</text>
-<text x="392.73" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">75</text>
-<text x="501.12" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">100</text>
-<text x="609.51" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">125</text>
-<text x="59.57" y="99.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Virginia</text>
-<text x="59.57" y="127.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">London</text>
-<text x="59.57" y="155.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Sydney</text>
-<text x="59.57" y="183.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="sg-fill-AEAEB2-1000">Tokyo</text>
-<text x="414.41" y="76" font-size="11" font-weight="600" text-anchor="middle" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">Limit</text>
+<style>@media (prefers-color-scheme: dark) { .mz-fill-1C1C1E-1000 { fill: #1C1C1E; fill-opacity: 1 } .mz-stroke-1C1C1E-1000 { stroke: #1C1C1E; stroke-opacity: 1 } .mz-fill-48484A-1000 { fill: #48484A; fill-opacity: 1 } .mz-stroke-48484A-1000 { stroke: #48484A; stroke-opacity: 1 } .mz-fill-545458-500 { fill: #545458; fill-opacity: 0.5 } .mz-stroke-545458-500 { stroke: #545458; stroke-opacity: 0.5 } .mz-fill-FFFFFF-1000 { fill: #FFFFFF; fill-opacity: 1 } .mz-stroke-FFFFFF-1000 { stroke: #FFFFFF; stroke-opacity: 1 } .mz-fill-0091FF-1000 { fill: #0091FF; fill-opacity: 1 } .mz-stroke-0091FF-1000 { stroke: #0091FF; stroke-opacity: 1 } .mz-fill-AEAEB2-1000 { fill: #AEAEB2; fill-opacity: 1 } .mz-stroke-AEAEB2-1000 { stroke: #AEAEB2; stroke-opacity: 1 } }</style>
+<rect x="0" y="0" width="640" height="235" rx="0" fill="#FFFFFF" class="mz-fill-1C1C1E-1000"/>
+<line x1="67.57" y1="82" x2="67.57" y2="194" stroke-width="1" stroke="#C6C6C8" class="mz-stroke-48484A-1000"/>
+<line x1="175.95" y1="82" x2="175.95" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="mz-stroke-545458-500"/>
+<line x1="284.34" y1="82" x2="284.34" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="mz-stroke-545458-500"/>
+<line x1="392.73" y1="82" x2="392.73" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="mz-stroke-545458-500"/>
+<line x1="501.12" y1="82" x2="501.12" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="mz-stroke-545458-500"/>
+<line x1="609.51" y1="82" x2="609.51" y2="194" stroke-width="1" stroke="#3C3C43" stroke-opacity="0.13" class="mz-stroke-545458-500"/>
+<line x1="223.65" y1="96" x2="275.67" y2="96" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="223.65" y1="92" x2="223.65" y2="100" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="275.67" y1="92" x2="275.67" y2="100" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="280.01" y1="124" x2="358.05" y2="124" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="280.01" y1="120" x2="280.01" y2="128" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="358.05" y1="120" x2="358.05" y2="128" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="401.4" y1="152" x2="522.8" y2="152" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="401.4" y1="148" x2="401.4" y2="156" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="522.8" y1="148" x2="522.8" y2="156" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="366.72" y1="180" x2="436.09" y2="180" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="366.72" y1="176" x2="366.72" y2="184" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<line x1="436.09" y1="176" x2="436.09" y2="184" stroke-width="1.5" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<circle cx="249.66" cy="96" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="mz-stroke-1C1C1E-1000 mz-fill-0091FF-1000"/>
+<circle cx="319.03" cy="124" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="mz-stroke-1C1C1E-1000 mz-fill-0091FF-1000"/>
+<circle cx="462.1" cy="152" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="mz-stroke-1C1C1E-1000 mz-fill-0091FF-1000"/>
+<circle cx="401.4" cy="180" r="6" stroke-width="1" stroke="#FFFFFF" fill="#0088FF" class="mz-stroke-1C1C1E-1000 mz-fill-0091FF-1000"/>
+<line x1="414.41" y1="82" x2="414.41" y2="194" stroke-width="1.5" stroke-dasharray="4 3" stroke="#000000" class="mz-stroke-FFFFFF-1000"/>
+<text x="20" y="36.95" font-size="17" fill="#000000" class="mz-fill-FFFFFF-1000">Latency</text>
+<text x="20" y="55.55" font-size="13" fill="#6C6C70" class="mz-fill-AEAEB2-1000">Milliseconds, with the range of one day</text>
+<text x="67.57" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">0</text>
+<text x="175.95" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">25</text>
+<text x="284.34" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">50</text>
+<text x="392.73" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">75</text>
+<text x="501.12" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">100</text>
+<text x="609.51" y="211.35" font-size="11" text-anchor="middle" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">125</text>
+<text x="59.57" y="99.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">Virginia</text>
+<text x="59.57" y="127.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">London</text>
+<text x="59.57" y="155.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">Sydney</text>
+<text x="59.57" y="183.85" font-size="11" text-anchor="end" style="font-variant-numeric: tabular-nums" fill="#6C6C70" class="mz-fill-AEAEB2-1000">Tokyo</text>
+<text x="414.41" y="76" font-size="11" font-weight="600" text-anchor="middle" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="mz-stroke-1C1C1E-1000 mz-fill-FFFFFF-1000">Limit</text>
 </svg>

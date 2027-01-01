@@ -1,4 +1,4 @@
-import { Chart, Flow } from '@wevm/sanguine'
+import { Chart, Flow } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 test('links in a circle have no order, and the error names one of their nodes', () => {

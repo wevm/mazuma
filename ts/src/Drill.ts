@@ -25,7 +25,7 @@ export type Drill = {
  *
  * @example
  * ```ts
- * import { Drill, Tooltip, Treemap } from '@wevm/sanguine'
+ * import { Drill, Tooltip, Treemap } from 'mazuma'
  *
  * const data = { children: [{ name: 'dom', value: 130 }], name: 'app' }
  * const drill = Drill.create()

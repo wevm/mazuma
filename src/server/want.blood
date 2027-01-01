@@ -1,13 +1,13 @@
 /// What an address asks for: a kind of image, and the look of a picture.
-namespace sanguine.server
+namespace mazuma.server
 
 @derive(Copy)
-priv enum Kind { Svg, Picture(sanguine.image.Format) }
+priv enum Kind { Svg, Picture(mazuma.image.Format) }
 
 @derive(Copy)
 priv struct Want {
     kind: Kind
-    appearance: sanguine.image.Appearance = .Light
+    appearance: mazuma.image.Appearance = .Light
     scale: f64 = 2.0
     /// Whether the picture has the shape that chats and social networks show beside a link.
     is_preview: bool = false
@@ -48,9 +48,9 @@ priv fn read_want(kind: Kind, query: str) -> Want fails { Refusal } {
         }
     }
     if read_key(query, "scale")? is .Some(text) {
-        want.scale = sanguine.number.parse(text) ?? 0.0
-        let least = sanguine.image.SCALE_MIN
-        if !(want.scale >= least && want.scale <= sanguine.image.SCALE_MAX) {
+        want.scale = mazuma.number.parse(text) ?? 0.0
+        let least = mazuma.image.SCALE_MIN
+        if !(want.scale >= least && want.scale <= mazuma.image.SCALE_MAX) {
             fail refuse(400, "scale is a number from 0.5 to 4")
         }
     }
@@ -67,7 +67,7 @@ priv fn read_key(query: str, key: str) -> Option<str> fails { Refusal } {
 }
 
 /// Gives a chart without a size of its own the shape of a preview.
-pub fn Want.shape(want: Want, mut chart: sanguine.chart.Chart) {
+pub fn Want.shape(want: Want, mut chart: mazuma.chart.Chart) {
     if !want.is_preview || !chart.is_fluid || chart.height.is_some() { return }
     chart.width = PREVIEW_WIDTH
     chart.height = .Some(PREVIEW_HEIGHT)
@@ -79,10 +79,10 @@ pub fn Want.is_too_low(want: Want, has_failed: bool) -> bool { want.is_preview &
 
 /// Writes the shapes as the image that the address asks for.
 pub fn Want.write(
-    want: Want, drawing: sanguine.theme.Drawing,
-) -> std.bytes.Bytes fails { sanguine.Error } {
-    let .Picture(format) = want.kind else { return sanguine.svg.write(drawing, .Auto) }
-    sanguine.image.write(drawing, .{
+    want: Want, drawing: mazuma.theme.Drawing,
+) -> std.bytes.Bytes fails { mazuma.Error } {
+    let .Picture(format) = want.kind else { return mazuma.svg.write(drawing, .Auto) }
+    mazuma.image.write(drawing, .{
         format, appearance: want.appearance, scale: want.scale,
         pixels_most: LIMIT_PIXELS.to_u64(),
     })?

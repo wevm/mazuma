@@ -52,9 +52,9 @@ function buildLibrary(name: string, output: string): void {
 
 // The command line. The tests compare its pictures and its server with the
 // package.
-build('sanguine.cli.main', path.join(root, 'dist/sanguine'), [])
+build('mazuma.cli.main', path.join(root, 'dist/mazuma'), [])
 // The core for a comparison in Node and in a page. Only the tests load it.
-buildLibrary('sanguine.abi', path.join(folder, 'test/dist/oracle.wasm'))
+buildLibrary('mazuma.abi', path.join(folder, 'test/dist/oracle.wasm'))
 // The pixels and the letters of pictures. The entry `/image` loads it, and npm
 // holds it.
-buildLibrary('sanguine.image.abi', path.join(folder, 'src/image.wasm'))
+buildLibrary('mazuma.image.abi', path.join(folder, 'src/image.wasm'))

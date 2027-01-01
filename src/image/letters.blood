@@ -2,7 +2,7 @@
 ///
 /// Copyright 2020 The Inter Project Authors, https://github.com/rsms/inter. The letters are under
 /// the SIL Open Font License 1.1. The file `src/image/INTER-LICENSE` holds its text.
-namespace sanguine.image.letters
+namespace mazuma.image.letters
 
 /// Each character, in the order of the letters.
 pub const CHARACTERS: [u16; 789] = [

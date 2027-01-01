@@ -1,5 +1,5 @@
 /// A chart: data, and the marks that show it.
-namespace sanguine.chart
+namespace mazuma.chart
 
 pub const SIZE_MIN: f64 = 40.0
 pub const SIZE_MAX: f64 = 4096.0
@@ -31,7 +31,7 @@ pub enum Fill {
     /// A place in the palette of the theme, from 0.
     Series(u64)
     /// A color that the author fixed.
-    Color(sanguine.paint.Ink)
+    Color(mazuma.paint.Ink)
 }
 
 /// Where a mark takes a value from.
@@ -95,7 +95,7 @@ pub struct Bar {
 /// The options of a line, and of the edge of an area.
 @derive(Copy)
 pub struct Line {
-    pub curve: Option<sanguine.curve.Curve> = .None
+    pub curve: Option<mazuma.curve.Curve> = .None
     /// Whether the line joins the points on both sides of a missing value.
     pub connect: bool = false
     pub points: Points = Points.Ends
@@ -148,7 +148,7 @@ pub struct Mark {
     /// Whether values grow along the vertical axis. The data decides when it is absent.
     pub is_upright: Option<bool> = .None
     /// Rows for this mark alone.
-    pub data: Option<sanguine.table.Table> = .None
+    pub data: Option<mazuma.table.Table> = .None
     pub fill: Fill = Fill.Auto
     /// A field that places bars side by side.
     pub group: Option<str> = .None
@@ -161,7 +161,7 @@ pub struct Mark {
     /// The label of each item. A text mark keeps its place here.
     pub label: Option<Label> = .None
     pub format: Option<str> = .None
-    pub look: sanguine.paint.Look = sanguine.paint.Look {}
+    pub look: mazuma.paint.Look = mazuma.paint.Look {}
     /// Marks with a larger number lie above the others. Equal ones keep their order.
     pub layer: f64 = 0.0
 }
@@ -370,7 +370,7 @@ pub struct Sync {
 pub struct Margin { pub top: f64, pub right: f64, pub bottom: f64, pub left: f64 }
 
 pub struct Chart {
-    pub data: sanguine.table.Table
+    pub data: mazuma.table.Table
     pub marks: Vec<Mark>
     pub axes: Vec<Axis> = []
     pub title: str = ""
@@ -391,11 +391,11 @@ pub struct Chart {
     /// The theme of the chart as JSON, in place of the default one.
     pub theme: Option<std.json.Value> = .None
     /// Colors in place of the palette of the theme.
-    pub colors: Vec<sanguine.paint.Ink> = []
+    pub colors: Vec<mazuma.paint.Ink> = []
     /// Names in the order of the palette. A series with one of them has the color of its place.
     pub color_order: Vec<str> = []
     /// The gradients and the patterns of the marks.
-    pub textures: Vec<sanguine.paint.Texture> = []
+    pub textures: Vec<mazuma.paint.Texture> = []
     pub tooltip: Tooltip = Tooltip {}
     pub zoom: Option<Zoom> = .None
     pub sync: Option<Sync> = .None
@@ -407,7 +407,7 @@ pub fn Mark.new(move kind: Kind) -> Mark { Mark { kind } }
 /// Returns the place of a mark in the chart file, for a mistake in it.
 @inline(never)
 pub fn path_of(mark: u64) -> str {
-    sanguine.text.fill("marks[{}]", sanguine.text.count(mark))
+    mazuma.text.fill("marks[{}]", mazuma.text.count(mark))
 }
 
 /// Returns the axis with a name.

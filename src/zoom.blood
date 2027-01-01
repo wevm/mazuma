@@ -1,5 +1,5 @@
 /// Shows a part of an axis, and fits the other axes to what is left.
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// The smallest part of a value axis that a chart shows.
 priv const LEAST_SHARE: f64 = 0.001
@@ -21,7 +21,7 @@ pub struct Zoomed {
 }
 
 /// Moves the axes that zoom to their range, and fits the others to the visible rows.
-priv fn apply_zoom(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+priv fn apply_zoom(chart: mazuma.chart.Chart, mut plan: Plan) fails { mazuma.Error } {
     let .Some(zoom) = chart.zoom else { return }
     assert plan.tracks.len() > 0
     let main = main_mark(chart) ?? 0
@@ -53,8 +53,8 @@ priv fn apply_zoom(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine
 
 /// Moves one axis to a range. Every other axis of its direction shows the same share.
 priv fn show_range(
-    mut plan: Plan, t: u64, range: Option<sanguine.chart.Range>, is_snapped: bool, width: f64,
-) fails { sanguine.Error } {
+    mut plan: Plan, t: u64, range: Option<mazuma.chart.Range>, is_snapped: bool, width: f64,
+) fails { mazuma.Error } {
     let track = plan.tracks[t].clone()
     for other in 0..plan.tracks.len() {
         if plan.tracks[other].is_level == track.is_level { plan.tracks[other].is_held = true }
@@ -72,21 +72,21 @@ priv fn show_range(
     let lo = zoomed.range.0 + track.lo - full.0
     let hi = zoomed.range.1 + track.hi - full.1
     if lo >= hi { lo -= 0.5; hi += 0.5 }
-    let scale = sanguine.scale.Scale.new(shape_of(track), track.lo, track.hi, 0.0, 1.0)
+    let scale = mazuma.scale.Scale.new(shape_of(track), track.lo, track.hi, 0.0, 1.0)
     let share = (scale.share(lo), scale.share(hi))
     let is_level = track.is_level
     for other in 0..plan.tracks.len() {
         if plan.tracks[other].is_level != is_level { continue }
         if other == t { cut_track(mut plan.tracks[t], lo, hi, width)?; continue }
         let own = plan.tracks[other]
-        let map = sanguine.scale.Scale.new(shape_of(own), own.lo, own.hi, 0.0, 1.0)
+        let map = mazuma.scale.Scale.new(shape_of(own), own.lo, own.hi, 0.0, 1.0)
         cut_track(mut plan.tracks[other], map.value(share.0), map.value(share.1), width)?
     }
 }
 
 @inline(never)
-priv fn shape_of(track: Track) -> sanguine.scale.Shape {
-    if track.kind is .Number(shape) { shape } else { sanguine.scale.Shape.Linear }
+priv fn shape_of(track: Track) -> mazuma.scale.Shape {
+    if track.kind is .Number(shape) { shape } else { mazuma.scale.Shape.Linear }
 }
 
 /// Returns the shortest range of an axis. A line needs two names, and a bar stands alone.
@@ -103,8 +103,8 @@ priv fn least_span(track: Track, is_snapped: bool) -> f64 {
 
 /// Returns the part of a range that the axis has. A range beside the data changes nothing.
 priv fn settle_range(
-    track: Track, wanted: sanguine.chart.Range, zoomed: Zoomed, is_snapped: bool,
-) -> (f64, f64) fails { sanguine.Error } {
+    track: Track, wanted: mazuma.chart.Range, zoomed: Zoomed, is_snapped: bool,
+) -> (f64, f64) fails { mazuma.Error } {
     let full = zoomed.full
     let first = find_edge(track, wanted.from, full.0)?
     let second = find_edge(track, wanted.to, full.1)?
@@ -129,21 +129,21 @@ priv fn settle_range(
 
 /// Returns the value at one end of a range.
 priv fn find_edge(
-    track: Track, edge: sanguine.chart.Edge, open: f64,
-) -> f64 fails { sanguine.Error } {
+    track: Track, edge: mazuma.chart.Edge, open: f64,
+) -> f64 fails { mazuma.Error } {
     match edge {
         .Open => open,
         .Number(value) => value,
         .Text(text) => {
             if track.kind is .Category {
                 if track.names.find(text) is .Some(at) { return at.to_f64() }
-                fail sanguine.reader.refuse_about(
+                fail mazuma.reader.refuse_about(
                     "zoom.range", "'{}' is not a name on this axis", text,
                 )
             }
-            if track.kind is .Time && sanguine.date.parse(text) is .Some(time) { return time }
+            if track.kind is .Time && mazuma.date.parse(text) is .Some(time) { return time }
             let wanted = if track.kind is .Time { "date" } else { "number" }
-            fail sanguine.reader.refuse_both("zoom.range", "'{}' is not a {}", text, wanted)
+            fail mazuma.reader.refuse_both("zoom.range", "'{}' is not a {}", text, wanted)
         }
     }
 }
@@ -161,7 +161,7 @@ priv fn nearest_row(track: Track, value: f64) -> f64 {
 }
 
 /// Gives an axis new ends, and ticks between them. The space of its labels stays.
-priv fn cut_track(mut track: Track, lo: f64, hi: f64, width: f64) fails { sanguine.Error } {
+priv fn cut_track(mut track: Track, lo: f64, hi: f64, width: f64) fails { mazuma.Error } {
     assert lo < hi
     track.is_cut = true
     if track.kind is .Category {
@@ -178,7 +178,7 @@ priv fn cut_track(mut track: Track, lo: f64, hi: f64, width: f64) fails { sangui
 }
 
 /// Finds the ends and the ticks of an axis again.
-priv fn renew_ends(mut track: Track, width: f64) fails { sanguine.Error } {
+priv fn renew_ends(mut track: Track, width: f64) fails { mazuma.Error } {
     track.spare = track.ticks
     track.ticks = []
     match track.kind {
@@ -191,8 +191,8 @@ priv fn renew_ends(mut track: Track, width: f64) fails { sanguine.Error } {
 
 /// Fits the value axes to the visible rows. An axis without a visible row keeps its ends.
 priv fn refit(
-    chart: sanguine.chart.Chart, mut plan: Plan, is_snapped: bool,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, mut plan: Plan, is_snapped: bool,
+) fails { mazuma.Error } {
     let is_cut = false
     for track in plan.tracks { if track.is_cut { is_cut = true } }
     if !is_cut { return }
@@ -239,7 +239,7 @@ priv fn overlaps(track: Track, a: f64, b: f64) -> bool {
 /// Finds the ends of the visible values of one mark. A line counts where it crosses the edge of the
 /// plot, so its axis moves without a jump when a point leaves.
 priv fn fit_entries(
-    plan: Plan, m: u64, kind: sanguine.chart.Kind, is_snapped: bool, mut ends: (f64, f64),
+    plan: Plan, m: u64, kind: mazuma.chart.Kind, is_snapped: bool, mut ends: (f64, f64),
 ) {
     let is_line = kind is .Line(_)
     let is_bar = kind is .Bar(_)
@@ -282,7 +282,7 @@ priv fn fit_entries(
 
 /// Returns the part of a run that the plot shows, with the neighbors that shape a curve.
 priv fn trim_run(
-    plan: Plan, run: [u64], curve: sanguine.curve.Curve, is_snapped: bool,
+    plan: Plan, run: [u64], curve: mazuma.curve.Curve, is_snapped: bool,
 ) -> Vec<u64> {
     assert run.len > 0
     let track = plan.tracks[base_track(plan.places[plan.entries[run[0]].mark])]
@@ -315,8 +315,8 @@ priv fn trim_run(
 
 /// Adds what a host needs to move the range. `top` is the place of the brush, or `.None` without
 /// one.
-priv fn place_zoom(plan: Plan, top: Option<f64>, mut scene: sanguine.scene.Scene) {
-    let zoom = sanguine.scene.Zoom { axes: [] }
+priv fn place_zoom(plan: Plan, top: Option<f64>, mut scene: mazuma.scene.Scene) {
+    let zoom = mazuma.scene.Zoom { axes: [] }
     for own in plan.zoomed {
         zoom.axes.push(.{ axis: own.track, full: own.full, range: own.range, least: own.least })
     }
@@ -324,25 +324,25 @@ priv fn place_zoom(plan: Plan, top: Option<f64>, mut scene: sanguine.scene.Scene
         // A fixed margin can be too small for the brush, and the brush then stays on the card.
         let y = std.f64.max(std.f64.min(below, scene.height - BRUSH), 0.0)
         let plot = scene.plot
-        let rect = sanguine.scene.Rect { x: plot.x, y, width: plot.width, height: BRUSH }
+        let rect = mazuma.scene.Rect { x: plot.x, y, width: plot.width, height: BRUSH }
         zoom.brush = .Some(make_brush(plan, rect))
     }
     scene.zoom = .Some(zoom)
 }
 
 /// Returns the brush with its handles at the ends of the range.
-priv fn make_brush(plan: Plan, rect: sanguine.scene.Rect) -> sanguine.scene.Brush {
+priv fn make_brush(plan: Plan, rect: mazuma.scene.Rect) -> mazuma.scene.Brush {
     let own = plan.zoomed[0]
     let track = plan.tracks[own.track]
     assert track.is_level
-    let travel = rect.width - sanguine.scene.HANDLE
+    let travel = rect.width - mazuma.scene.HANDLE
     assert travel > 0.0
     let ends = [own.range.0, own.range.1]
     for i in 0..2 {
         let share: f64 = i.to_f64()
         if own.full.0 < own.full.1 {
             let shape = shape_of(track)
-            let scale = sanguine.scale.Scale.new(shape, own.full.0, own.full.1, 0.0, 1.0)
+            let scale = mazuma.scale.Scale.new(shape, own.full.0, own.full.1, 0.0, 1.0)
             share = scale.share(ends[i])
         }
         if track.options.is_reversed { share = 1.0 - share }

@@ -14,7 +14,7 @@ import * as Track from './internal/track.js'
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Scale } from 'mazuma'
  *
  * const axes = Axes.create({ x: { scale: Scale.linear } })
  * const data = [

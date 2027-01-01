@@ -1,6 +1,6 @@
 /// Reads JSON into the values of the standard library. The reader of that library trades size for
 /// speed. This one makes each WebAssembly library 8 kB smaller with gzip.
-namespace sanguine.json
+namespace mazuma.json
 
 /// The deepest list or object, counted from 1.
 priv const DEPTH_MAX: u64 = 128

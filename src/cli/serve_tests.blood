@@ -1,4 +1,4 @@
-namespace sanguine.cli
+namespace mazuma.cli
 
 test "serve refuses a port and a host that no server can use" {
     let port = serve(["serve", "--port", "70000"])?

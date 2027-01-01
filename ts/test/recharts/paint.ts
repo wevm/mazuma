@@ -1,7 +1,7 @@
 // Makes charts of the TypeScript package from examples whose marks hold
 // functions.
-import { ChartFile, Mark } from '@wevm/sanguine'
-import type { Chart, Scene } from '@wevm/sanguine'
+import { ChartFile, Mark } from 'mazuma'
+import type { Chart, Scene } from 'mazuma'
 import type { Chart as File } from '../file.js'
 
 type Json = Readonly<Record<string, unknown>>

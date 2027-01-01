@@ -1,6 +1,6 @@
 /// The headless core. It has no access to the host.
 Package {
-    name: "sanguine"
+    name: "mazuma"
     caps: []
-    test_deps: [Dep { name: "sanguine.testing", source: .Path { path: "testing" }, caps: [] }]
+    test_deps: [Dep { name: "mazuma.testing", source: .Path { path: "testing" }, caps: [] }]
 }

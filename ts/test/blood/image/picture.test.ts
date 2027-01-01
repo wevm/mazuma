@@ -9,7 +9,7 @@ import * as Images from '../../images.js'
 import * as Pictures from '../../pictures.js'
 import * as Png from '../../png.js'
 
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sanguine-pictures-'))
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mazuma-pictures-'))
 let studio: Pictures.Studio
 beforeAll(async () => {
   studio = await Pictures.open()

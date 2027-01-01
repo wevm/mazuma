@@ -9,7 +9,7 @@ import {
   RuleCursor,
   Scale,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'

@@ -1,6 +1,6 @@
 // Each test adds a part to a chart on a page, as the parts for motion, zoom,
 // and events do.
-import { Bar, Chart, Scale, Tooltip } from '@wevm/sanguine'
+import { Bar, Chart, Scale, Tooltip } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'

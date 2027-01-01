@@ -1,5 +1,5 @@
 /// Input for the command line, and the arguments of a process.
-namespace sanguine.testing
+namespace mazuma.testing
 
 pub const SALES: str = "month,revenue,cost\nJan,41200,20100\nFeb,38900,19800\nMar,52300,24400\n"
 

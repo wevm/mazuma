@@ -1,6 +1,6 @@
 /// The numbers of the picture library that cross to its host. `ts/src/image.ts` has the
 /// same ones.
-namespace sanguine.image
+namespace mazuma.image
 
 pub const FORMAT_PNG: u32 = 0
 pub const FORMAT_WEBP: u32 = 1

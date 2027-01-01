@@ -215,7 +215,7 @@ export type Part = (stage: Stage) => (() => void) | void
  *
  * @example
  * ```ts
- * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Keys, Tooltip } from 'mazuma'
  *
  * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
  * const chart = Chart.mount(document.body, {
@@ -287,7 +287,7 @@ export declare namespace mount {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Tooltip } from 'mazuma'
  *
  * const chart = {
  *   data: [
@@ -385,7 +385,7 @@ export type Appearance = 'auto' | 'dark' | 'light'
  *
  * @example
  * ```ts
- * import { Bar, Chart } from '@wevm/sanguine'
+ * import { Bar, Chart } from 'mazuma'
  *
  * const scene = Chart.layout({
  *   data: [
@@ -415,7 +415,7 @@ export declare namespace layout {
  *
  * @example
  * ```ts
- * import { Bar, Chart } from '@wevm/sanguine'
+ * import { Bar, Chart } from 'mazuma'
  *
  * Chart.toSvg(
  *   {
@@ -454,7 +454,7 @@ export declare namespace toSvg {
  *
  * @example
  * ```ts
- * import { Bar, Chart } from '@wevm/sanguine'
+ * import { Bar, Chart } from 'mazuma'
  *
  * Chart.toHtml({
  *   data: [

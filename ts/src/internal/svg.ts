@@ -126,7 +126,7 @@ function kindOf(property: string) {
 /** Names the class for a dark color. Charts on one page share their classes. */
 function classOf(property: string, paint: Theme.Paint) {
   const [, dark, , opacity = 1] = paint
-  return `sg-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
+  return `mz-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
 }
 
 function ruleOf(property: string, paint: Theme.Paint) {

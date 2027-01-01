@@ -10,7 +10,7 @@ import {
   Look,
   Marker,
   Scale,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import type { Chart as File } from '../test/file.js'
 import { render as draw } from '../test/oracle.js'

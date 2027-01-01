@@ -26,7 +26,7 @@ export type Texture = (
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * // Each bar becomes paler toward its base.
  * const texture = Texture.gradient({ stops: [[0], [1, null, 0.2]] })
@@ -131,7 +131,7 @@ export declare namespace gradient {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern({ line: 1.5, path: 'M0 4H8' })
  * Chart.toSvg({
@@ -189,7 +189,7 @@ export declare namespace pattern {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.checkers)
  * Chart.toSvg({
@@ -209,7 +209,7 @@ export const checkers: pattern.Tile = { path: 'M0 0H4V4H0ZM4 4H8V8H4Z' }
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.cross)
  * Chart.toSvg({
@@ -233,7 +233,7 @@ export const cross: pattern.Tile = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.diagonal)
  * Chart.toSvg({
@@ -257,7 +257,7 @@ export const diagonal: pattern.Tile = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.dots)
  * Chart.toSvg({
@@ -280,7 +280,7 @@ export const dots: pattern.Tile = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.grid)
  * Chart.toSvg({
@@ -300,7 +300,7 @@ export const grid: pattern.Tile = { line: 1, path: 'M0 3H6M3 0V6', size: 6 }
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.stripes)
  * Chart.toSvg({
@@ -320,7 +320,7 @@ export const stripes: pattern.Tile = { line: 1.5, path: 'M0 2.5H5', size: 5 }
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look, Texture } from '@wevm/sanguine'
+ * import { Bar, Chart, Look, Texture } from 'mazuma'
  *
  * const texture = Texture.pattern(Texture.waves)
  * Chart.toSvg({

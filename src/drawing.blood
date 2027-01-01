@@ -1,5 +1,5 @@
 /// Paints a scene: each item becomes a shape with the colors of the theme.
-namespace sanguine.theme
+namespace mazuma.theme
 
 /// The inside or the line of a shape.
 @derive(Copy, Eq)
@@ -15,12 +15,12 @@ pub enum Def {
     /// Colors from one point to another. The points are shares of the shape, or pixels in `plot`.
     Gradient {
         stops: Vec<(f64, Paint)>
-        from: sanguine.curve.Point
-        to: sanguine.curve.Point
+        from: mazuma.curve.Point
+        to: mazuma.curve.Point
         is_fixed: bool
     }
     /// A tile. The ground is a pale area behind the outline.
-    Tile { pattern: sanguine.paint.Pattern, paint: Paint, ground: Paint }
+    Tile { pattern: mazuma.paint.Pattern, paint: Paint, ground: Paint }
 }
 
 /// The line around a shape.
@@ -28,39 +28,39 @@ pub struct Pen {
     pub paint: Fill
     pub width: f64
     pub dash: Option<(f64, f64)> = .None
-    pub ends: sanguine.paint.Ends = .Auto
+    pub ends: mazuma.paint.Ends = .Auto
 }
 
 /// A rotation around a point, in degrees, clockwise.
 @derive(Copy)
-pub struct Turn { pub degrees: f64, pub at: sanguine.curve.Point }
+pub struct Turn { pub degrees: f64, pub at: mazuma.curve.Point }
 
 pub enum Shape {
     Box {
-        rect: sanguine.scene.Rect
+        rect: mazuma.scene.Rect
         radius: f64
         paint: Fill
         pen: Option<Pen>
         turn: Option<Turn>
     }
     Bar {
-        rect: sanguine.scene.Rect
-        end: sanguine.scene.End
+        rect: mazuma.scene.Rect
+        end: mazuma.scene.End
         radius: f64
         paint: Fill
         pen: Option<Pen>
     }
-    Circle { center: sanguine.curve.Point, radius: f64, paint: Fill, pen: Option<Pen> }
-    Line { line: sanguine.scene.Line, pen: Pen }
+    Circle { center: mazuma.curve.Point, radius: f64, paint: Fill, pen: Option<Pen> }
+    Line { line: mazuma.scene.Line, pen: Pen }
     Path {
-        segments: Vec<sanguine.curve.Segment>
+        segments: Vec<mazuma.curve.Segment>
         paint: Option<Fill>
         pen: Option<Pen>
         /// The area that cuts the path, or `.None` to show all of it.
-        clip: Option<sanguine.scene.Rect>
+        clip: Option<mazuma.scene.Rect>
     }
     /// `halo` separates text from the marks behind it.
-    Text { text: sanguine.scene.Text, style: Type, paint: Paint, halo: Option<Paint> }
+    Text { text: mazuma.scene.Text, style: Type, paint: Paint, halo: Option<Paint> }
 }
 
 /// Shapes in the order of their paint. A host draws them as they are.
@@ -74,7 +74,7 @@ pub struct Drawing {
     /// The place of each item of the scene in `shapes`. An empty bar has no shape.
     pub places: Vec<Option<u64>> = []
     /// The texts above the plot, with their places in `shapes`.
-    pub header: Vec<(sanguine.scene.Part, u64)> = []
+    pub header: Vec<(mazuma.scene.Part, u64)> = []
     /// The first shape of the brush in `shapes`: the track, the window, and the two handles.
     pub brush: Option<u64> = .None
     /// The definition for the bodies of each mark and series that has one.
@@ -95,7 +95,7 @@ pub fn blank(width: f64, height: f64) -> Drawing {
 }
 
 /// Paints a scene.
-pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
+pub fn Theme.draw(theme: Theme, scene: mazuma.scene.Scene) -> Drawing {
     let drawing = theme.open(scene)
     for item in scene.items {
         let at = drawing.shapes.len()
@@ -108,12 +108,12 @@ pub fn Theme.draw(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
 }
 
 /// Paints the parts below the marks: the card and the grid.
-pub fn Theme.open(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
+pub fn Theme.open(theme: Theme, scene: mazuma.scene.Scene) -> Drawing {
     let drawing = Drawing {
         width: scene.width, height: scene.height, description: scene.description.clone(),
         fonts: theme.fonts.clone(),
     }
-    let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: scene.width, height: scene.height }
+    let card = mazuma.scene.Rect { x: 0.0, y: 0.0, width: scene.width, height: scene.height }
     let edge: Option<Pen> = .None
     if theme.card.edge > 0.0 {
         edge = .Some(.{ paint: .Flat(theme.colors.baseline), width: theme.card.edge })
@@ -126,7 +126,7 @@ pub fn Theme.open(theme: Theme, scene: sanguine.scene.Scene) -> Drawing {
 }
 
 /// Paints the parts above the marks: the legend and the texts.
-pub fn Theme.close(theme: Theme, scene: sanguine.scene.Scene, mut drawing: Drawing) {
+pub fn Theme.close(theme: Theme, scene: mazuma.scene.Scene, mut drawing: Drawing) {
     for swatch in scene.swatches { theme.draw_swatch(scene, swatch, mut drawing) }
     for text in scene.texts {
         if text.part is .Title | .Summary | .Caption {
@@ -140,8 +140,8 @@ pub fn Theme.close(theme: Theme, scene: sanguine.scene.Scene, mut drawing: Drawi
 }
 
 /// Paints the brush in the quiet color, because it is a control and no data.
-priv fn Theme.draw_brush(theme: Theme, brush: sanguine.scene.Brush, mut drawing: Drawing) {
-    let width = sanguine.scene.HANDLE
+priv fn Theme.draw_brush(theme: Theme, brush: mazuma.scene.Brush, mut drawing: Drawing) {
+    let width = mazuma.scene.HANDLE
     let rect = brush.rect
     assert rect.height > 0.0
     drawing.brush = .Some(drawing.shapes.len())
@@ -150,16 +150,16 @@ priv fn Theme.draw_brush(theme: Theme, brush: sanguine.scene.Brush, mut drawing:
     push_box(mut drawing, rect, radius, .Flat(fade(quiet, 0.08)), .None)
     let left = std.f64.min(brush.from, brush.to)
     let right = std.f64.max(brush.from, brush.to) + width
-    let window = sanguine.scene.Rect { x: left, width: right - left, ..rect }
+    let window = mazuma.scene.Rect { x: left, width: right - left, ..rect }
     push_box(mut drawing, window, radius, .Flat(fade(quiet, 0.16)), .None)
     for x in [brush.from, brush.to] {
-        let handle = sanguine.scene.Rect { x, width, ..rect }
+        let handle = mazuma.scene.Rect { x, width, ..rect }
         push_box(mut drawing, handle, std.f64.min(radius, width / 2.0), .Flat(quiet), .None)
     }
 }
 
 pub fn Theme.draw_item(
-    theme: Theme, scene: sanguine.scene.Scene, item: sanguine.scene.Item, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, item: mazuma.scene.Item, mut drawing: Drawing,
 ) {
     match item {
         .Backdrop(rect) => {
@@ -201,7 +201,7 @@ pub fn Theme.draw_item(
 /// Returns the inside of a bar, of a solid area, or of a sample. A shade of its color is always
 /// solid.
 pub fn Theme.body(
-    theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
     shade: Option<f64> = .None,
 ) -> Fill {
     assert mark < scene.looks.len()
@@ -233,8 +233,8 @@ pub fn Theme.body(
 
 /// Returns the pattern that the theme gives a color of its palette.
 pub fn Theme.pattern_of(
-    theme: Theme, scene: sanguine.scene.Scene, series: u64,
-) -> Option<sanguine.paint.Pattern> {
+    theme: Theme, scene: mazuma.scene.Scene, series: u64,
+) -> Option<mazuma.paint.Pattern> {
     let index = match scene.series[series].fill {
         .Color(_) => { return .None }
         .Series(fixed) => fixed,
@@ -251,7 +251,7 @@ pub fn place_def(mut drawing: Drawing, move def: Def) -> u64 {
 }
 
 @inline(never)
-pub fn tile_def(pattern: sanguine.paint.Pattern, color: Paint, opacity: f64) -> Def {
+pub fn tile_def(pattern: mazuma.paint.Pattern, color: Paint, opacity: f64) -> Def {
     assert opacity >= 0.0
     let ground = veil(color, opacity * GROUND)
     .Tile { pattern: pattern.clone(), paint: veil(color, opacity), ground }
@@ -260,8 +260,8 @@ pub fn tile_def(pattern: sanguine.paint.Pattern, color: Paint, opacity: f64) -> 
 /// Turns a gradient into a definition. `frame` holds the box of a line, because a level line has no
 /// height that a share could count from.
 priv fn blend_def(
-    theme: Theme, scene: sanguine.scene.Scene, gradient: sanguine.paint.Gradient, color: Paint,
-    opacity: f64, frame: Option<sanguine.scene.Rect>,
+    theme: Theme, scene: mazuma.scene.Scene, gradient: mazuma.paint.Gradient, color: Paint,
+    opacity: f64, frame: Option<mazuma.scene.Rect>,
 ) -> Def {
     assert opacity >= 0.0
     let stops: Vec<(f64, Paint)> = []
@@ -274,7 +274,7 @@ priv fn blend_def(
         stops.push((stop.at, veil(paint, stop.opacity * opacity)))
     }
     assert stops.len() >= 2
-    let box = sanguine.scene.Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }
+    let box = mazuma.scene.Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }
     if frame is .Some(rect) { box = rect }
     if !(gradient.space is .Mark) { box = scene.plot }
     let angle = gradient.angle * std.f64.PI / 180.0
@@ -292,7 +292,7 @@ priv fn blend_def(
 
 /// Returns the line around the bodies of a mark.
 pub fn Theme.edge(
-    theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64,
+    theme: Theme, scene: mazuma.scene.Scene, mark: u64, series: u64,
 ) -> Option<Pen> {
     let look = scene.looks[mark]
     let width = look.stroke_width ?? (if look.stroke.is_some() {
@@ -307,7 +307,7 @@ pub fn Theme.edge(
 }
 
 priv fn Theme.dash(
-    theme: Theme, look: sanguine.paint.Look, preset: Option<(f64, f64)>,
+    theme: Theme, look: mazuma.paint.Look, preset: Option<(f64, f64)>,
 ) -> Option<(f64, f64)> {
     match look.dash {
         .Auto => preset,
@@ -318,7 +318,7 @@ priv fn Theme.dash(
 }
 
 /// Moves the outline of a shape inward, so that its line stays inside the shape.
-priv fn inset(rect: sanguine.scene.Rect, pen: Option<Pen>) -> sanguine.scene.Rect {
+priv fn inset(rect: mazuma.scene.Rect, pen: Option<Pen>) -> mazuma.scene.Rect {
     assert rect.width >= 0.0
     assert rect.height >= 0.0
     let .Some(line) = pen else { return rect }
@@ -331,7 +331,7 @@ priv fn inset(rect: sanguine.scene.Rect, pen: Option<Pen>) -> sanguine.scene.Rec
 }
 
 pub fn push_box(
-    mut drawing: Drawing, rect: sanguine.scene.Rect, radius: f64, paint: Fill,
+    mut drawing: Drawing, rect: mazuma.scene.Rect, radius: f64, paint: Fill,
     move pen: Option<Pen>,
 ) {
     assert radius >= 0.0
@@ -340,7 +340,7 @@ pub fn push_box(
 }
 
 priv fn Theme.draw_dot(
-    theme: Theme, scene: sanguine.scene.Scene, dot: sanguine.scene.Dot, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, dot: mazuma.scene.Dot, mut drawing: Drawing,
 ) {
     let look = scene.looks[dot.mark]
     assert dot.diameter >= 0.0
@@ -374,7 +374,7 @@ priv fn Theme.point(
 }
 
 priv fn Theme.draw_path(
-    theme: Theme, scene: sanguine.scene.Scene, path: sanguine.scene.Path, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, path: mazuma.scene.Path, mut drawing: Drawing,
 ) {
     let look = scene.looks[path.mark]
     let color = color_of(theme, scene, path.series, .None)
@@ -393,14 +393,14 @@ priv fn Theme.draw_path(
             .Some(.{ paint: .Flat(theme.colors.background), width: 1.0 })
         }
     }
-    let clip: Option<sanguine.scene.Rect> = if path.is_clipped { .Some(window_of(scene, pen)) }
+    let clip: Option<mazuma.scene.Rect> = if path.is_clipped { .Some(window_of(scene, pen)) }
         else { .None }
     drawing.shapes.push(.Path { segments: path.segments.clone(), paint, pen, clip })
 }
 
 /// Returns the part of the picture where a path is visible. An axis without zoom ends at its
 /// largest value, and the whole width of a line at that value stays visible.
-priv fn window_of(scene: sanguine.scene.Scene, pen: Option<Pen>) -> sanguine.scene.Rect {
+priv fn window_of(scene: mazuma.scene.Scene, pen: Option<Pen>) -> mazuma.scene.Rect {
     let rect = scene.plot
     let .Some(zoom) = scene.zoom else { return rect }
     let .Some(line) = pen else { return rect }
@@ -424,7 +424,7 @@ priv fn window_of(scene: sanguine.scene.Scene, pen: Option<Pen>) -> sanguine.sce
 
 /// Returns the paint of the area below a line. It becomes paler toward its base.
 priv fn Theme.wash(
-    theme: Theme, scene: sanguine.scene.Scene, path: sanguine.scene.Path, color: Paint,
+    theme: Theme, scene: mazuma.scene.Scene, path: mazuma.scene.Path, color: Paint,
     mut drawing: Drawing,
 ) -> Fill {
     let look = scene.looks[path.mark]
@@ -435,10 +435,10 @@ priv fn Theme.wash(
     if look.fill_opacity is .Some(opacity) { near = veil(color, opacity) }
     near = veil(near, look.opacity)
     if theme.area.fade == 1.0 { return .Flat(near) }
-    let top = sanguine.curve.Point { x: 0.5, y: 0.0 }
-    let low = sanguine.curve.Point { x: 0.5, y: 1.0 }
-    let right = sanguine.curve.Point { x: 1.0, y: 0.5 }
-    let left = sanguine.curve.Point { x: 0.0, y: 0.5 }
+    let top = mazuma.curve.Point { x: 0.5, y: 0.0 }
+    let low = mazuma.curve.Point { x: 0.5, y: 1.0 }
+    let right = mazuma.curve.Point { x: 1.0, y: 0.5 }
+    let left = mazuma.curve.Point { x: 0.0, y: 0.5 }
     let stops: Vec<(f64, Paint)> = [(0.0, near), (1.0, veil(near, theme.area.fade))]
     .Defined(place_def(mut drawing, .Gradient {
         stops, from: if path.is_level { right } else { top },
@@ -448,7 +448,7 @@ priv fn Theme.wash(
 
 /// Returns the pen of a line, or of the edge of an area.
 priv fn Theme.stroke(
-    theme: Theme, scene: sanguine.scene.Scene, path: sanguine.scene.Path, color: Paint,
+    theme: Theme, scene: mazuma.scene.Scene, path: mazuma.scene.Path, color: Paint,
     mut drawing: Drawing,
 ) -> Pen {
     let look = scene.looks[path.mark]
@@ -468,7 +468,7 @@ priv fn Theme.stroke(
 }
 
 /// Returns the box around the points of a path.
-priv fn frame_of(segments: [sanguine.curve.Segment]) -> sanguine.scene.Rect {
+priv fn frame_of(segments: [mazuma.curve.Segment]) -> mazuma.scene.Rect {
     let left = std.f64.INFINITY
     let right = std.f64.NEG_INFINITY
     let top = std.f64.INFINITY
@@ -490,7 +490,7 @@ priv fn frame_of(segments: [sanguine.curve.Segment]) -> sanguine.scene.Rect {
 
 /// Returns the inside of a sample. It shows a whole gradient, also one that spans the plot.
 priv fn Theme.sample(
-    theme: Theme, scene: sanguine.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, mark: u64, series: u64, mut drawing: Drawing,
 ) -> Fill {
     let look = scene.looks[mark]
     if look.texture is .Some(place) {
@@ -508,13 +508,13 @@ priv fn Theme.sample(
 }
 
 priv fn Theme.draw_swatch(
-    theme: Theme, scene: sanguine.scene.Scene, swatch: sanguine.scene.Swatch, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, swatch: mazuma.scene.Swatch, mut drawing: Drawing,
 ) {
     let rect = swatch.rect
     let color = color_of(theme, scene, swatch.series, swatch.shade)
     let mark = scene.series[swatch.series].mark
     let opacity = scene.looks[mark].opacity
-    let center = sanguine.curve.Point {
+    let center = mazuma.curve.Point {
         x: rect.x + rect.width / 2.0,
         y: rect.y + rect.height / 2.0,
     }
@@ -541,7 +541,7 @@ priv fn Theme.draw_swatch(
             push_symbol(mut drawing.shapes, symbol, center, rect.width, shape.0, pen)
         }
         .Line => {
-            let line = sanguine.scene.Line {
+            let line = mazuma.scene.Line {
                 part: .Mark, x1: rect.x, y1: center.y, x2: rect.x + rect.width, y2: center.y,
             }
             let paint = Fill.Flat(veil(color, opacity))
@@ -551,7 +551,7 @@ priv fn Theme.draw_swatch(
 }
 
 priv fn Theme.draw_text(
-    theme: Theme, scene: sanguine.scene.Scene, text: sanguine.scene.Text, mut drawing: Drawing,
+    theme: Theme, scene: mazuma.scene.Scene, text: mazuma.scene.Text, mut drawing: Drawing,
 ) {
     let colors = theme.colors
     let is_label = text.part is .RuleLabel | .ValueLabel
@@ -586,19 +586,19 @@ priv fn Theme.draw_text(
 }
 
 /// Returns whether one color fills the bodies of a series. Text on a texture needs a halo.
-priv fn Theme.has_flat_body(theme: Theme, scene: sanguine.scene.Scene, series: u64) -> bool {
+priv fn Theme.has_flat_body(theme: Theme, scene: mazuma.scene.Scene, series: u64) -> bool {
     let look = scene.looks[scene.series[series].mark]
     let is_solid = look.opacity == 1.0 && look.fill_opacity.is_none()
     is_solid && look.texture.is_none() && theme.pattern_of(scene, series).is_none()
 }
 
-priv fn has_summary(scene: sanguine.scene.Scene) -> bool {
+priv fn has_summary(scene: mazuma.scene.Scene) -> bool {
     for text in scene.texts { if text.part is .Summary { return true } }
     false
 }
 
 priv fn push_symbol(
-    mut shapes: Vec<Shape>, symbol: sanguine.chart.Symbol, center: sanguine.curve.Point,
+    mut shapes: Vec<Shape>, symbol: mazuma.chart.Symbol, center: mazuma.curve.Point,
     diameter: f64, color: Paint, move pen: Option<Pen>,
 ) {
     let paint = Fill.Flat(color)
@@ -606,12 +606,12 @@ priv fn push_symbol(
         shapes.push(.Circle { center, radius: diameter / 2.0, paint, pen })
         return
     }
-    let segments = sanguine.symbol.outline(symbol, center, diameter)
+    let segments = mazuma.symbol.outline(symbol, center, diameter)
     shapes.push(.Path { segments, paint: .Some(paint), pen, clip: .None })
 }
 
 /// Returns a line of the grid, an axis, or a rule.
-priv fn Theme.line(theme: Theme, scene: sanguine.scene.Scene, line: sanguine.scene.Line) -> Shape {
+priv fn Theme.line(theme: Theme, scene: mazuma.scene.Scene, line: mazuma.scene.Line) -> Shape {
     let colors = theme.colors
     let width = theme.rule.width
     let shown: (Paint, f64, Option<(f64, f64)>) = match line.part {

@@ -166,7 +166,7 @@ export default defineConfig({
       }),
       {
         optimizeDeps: {
-          exclude: ['@wevm/sanguine'],
+          exclude: ['mazuma'],
           // Vite reloads the page of a running test when it finds a new
           // dependency late.
           include: [

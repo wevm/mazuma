@@ -1,6 +1,6 @@
 // Draws a chart with both implementations, and compares the two texts. This
 // file runs in Node and in a page.
-import { Chart, ChartFile } from '@wevm/sanguine'
+import { Chart, ChartFile } from 'mazuma'
 import { CoreError, render as draw } from '../oracle.js'
 import type { Json } from './values.js'
 

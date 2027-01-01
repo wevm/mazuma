@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Shows the examples of Recharts that move, with the same data, plot, duration,
 // and easing.
-import type { Motion as Motion_ } from '@wevm/sanguine'
+import type { Motion as Motion_ } from 'mazuma'
 import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
 import type { Drawn, Moment, Moved, Point } from './drawn.js'
@@ -69,7 +69,7 @@ const files = import.meta.glob<Recording>('./motion/*.json', {
 export const recordings = Object.values(files)
 
 /**
- * Returns the charts of a recording as an application writes them for Sanguine.
+ * Returns the charts of a recording as an application writes them for Mazuma.
  */
 export function toCharts(recording: Recording): readonly Chart[] {
   const { dress } = examples[recording.name]!

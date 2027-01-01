@@ -9,7 +9,7 @@ import {
   Panel,
   Scale,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Pointer from '../test/browser/pointer.js'
 import * as Reader from '../test/browser/reader.js'
@@ -119,8 +119,8 @@ test('a chart that leaves its group frees the others', async () => {
 test('linked charts tell each other nothing twice', () => {
   const messages: Event[] = []
   const listen = (event: Event) => messages.push(event)
-  document.addEventListener('sanguine:linked', listen)
-  Reader.onClose(() => document.removeEventListener('sanguine:linked', listen))
+  document.addEventListener('mazuma:linked', listen)
+  Reader.onClose(() => document.removeEventListener('mazuma:linked', listen))
   const shown = [0, 1, 2].map(() => show(weeks, 'loop'))
   shown[0]!.select(4)
   shown[0]!.select(4)

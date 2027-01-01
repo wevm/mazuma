@@ -1,4 +1,4 @@
-# Sanguine in TypeScript
+# Mazuma in TypeScript
 
 Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,090 bytes to an app, with gzip at level 9.
 
@@ -8,7 +8,7 @@ Draws charts with straight axes and charts without them, on a server and in a br
 Each module of the package is a namespace with the functions and the types of one concept. `Bar.create` makes a mark, `Tooltip.create` makes a part, and `Bar.create.Options` describes its options. A bundler leaves out the parts that an app does not import, because no module has a side effect.
 
 > [!TIP]
-> esbuild 0.28 keeps every function of a module that comes through the index. Import from the path of the module there: `import * as Bar from '@wevm/sanguine/Bar'`. Vite and Rolldown need no such path.
+> esbuild 0.28 keeps every function of a module that comes through the index. Import from the path of the module there: `import * as Bar from 'mazuma/Bar'`. Vite and Rolldown need no such path.
 
  The [core](../README.md) in Blood is the reference: a test compares the SVG of both byte by byte.
 
@@ -16,7 +16,7 @@ Each module of the package is a namespace with the functions and the types of on
 
 ```ts
 // Draw the revenue of each month, with a tooltip and with keys.
-import { Bar, Chart, Format, Keys, Tooltip } from '@wevm/sanguine'
+import { Bar, Chart, Format, Keys, Tooltip } from 'mazuma'
 
 const chart = Chart.mount(document.querySelector<HTMLElement>('#revenue')!, {
   axes: { y: { format: Format.number('$') } },
@@ -43,7 +43,7 @@ The colors follow the CSS property `color-scheme` of the page. They need `light-
 
 ```ts
 // Draw one bar to the right for each team.
-import { Axes, Bar, Chart } from '@wevm/sanguine'
+import { Axes, Bar, Chart } from 'mazuma'
 
 Chart.mount(document.querySelector<HTMLElement>('#teams')!, {
   axes: Axes.level({ x: { ticks: 4 } }),
@@ -64,7 +64,7 @@ A chart has one direction. `x` of each mark holds the numbers, and `y` holds the
 
 ```ts
 // Write a line over time as SVG. It needs no browser.
-import { Chart, Line, Scale } from '@wevm/sanguine'
+import { Chart, Line, Scale } from 'mazuma'
 
 const svg = Chart.toSvg({
   axes: { x: { scale: Scale.time } },
@@ -86,7 +86,7 @@ const svg = Chart.toSvg({
 
 ```ts
 // Write a chart into the page of a server.
-import { Bar, Chart } from '@wevm/sanguine'
+import { Bar, Chart } from 'mazuma'
 
 export const chart = {
   data: [
@@ -101,7 +101,7 @@ export const html = `<main id="orders" style="width:720px">${Chart.toHtml(chart)
 
 ```ts
 // Make the chart of the server respond to a pointer and to keys.
-import { Chart, Keys, Tooltip } from '@wevm/sanguine'
+import { Chart, Keys, Tooltip } from 'mazuma'
 import { chart } from './chart.js'
 
 Chart.hydrate(document.querySelector<HTMLElement>('#orders')!, {
@@ -118,8 +118,8 @@ Chart.hydrate(document.querySelector<HTMLElement>('#orders')!, {
 
 ```tsx
 // Draw the revenue of each month, with a tooltip and with keys.
-import { Format } from '@wevm/sanguine'
-import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine/react'
+import { Format } from 'mazuma'
+import { Bar, Chart, Keys, Tooltip } from 'mazuma/react'
 
 export function Revenue() {
   return (
@@ -165,7 +165,7 @@ Other children lie on top of the chart. These hooks work in them, also on a serv
 
 ```tsx
 // Write the active month in the corner of the chart.
-import { useActive } from '@wevm/sanguine/react'
+import { useActive } from 'mazuma/react'
 
 export function Month() {
   const active = useActive()
@@ -181,7 +181,7 @@ An element with events needs `pointerEvents: 'auto'` in its style, because the l
 
 ```ts
 // Paint each loss red, and mark the last month with a circle.
-import { Bar, Chart, Mark } from '@wevm/sanguine'
+import { Bar, Chart, Mark } from 'mazuma'
 
 const data = [
   { month: 'Jan', profit: 12 },
@@ -214,8 +214,8 @@ In React, `<Styled by={…}>` and `<Shaped by={…}>` stand around the marks. `S
 ```ts
 // Save a chart as a picture for a mail.
 import * as fs from 'node:fs'
-import { Bar } from '@wevm/sanguine'
-import { Picture } from '@wevm/sanguine/image'
+import { Bar } from 'mazuma'
+import { Picture } from 'mazuma/image'
 
 const chart = {
   data: [
@@ -243,8 +243,8 @@ The core in Blood paints the pixels and the letters. Its file has 287 kB with gz
 
 ```ts
 // Serve charts with Bun, and print the address of one.
-import { Picture } from '@wevm/sanguine/image'
-import { Handler } from '@wevm/sanguine/server'
+import { Picture } from 'mazuma/image'
+import { Handler } from 'mazuma/server'
 
 const server = Bun.serve({
   fetch: Handler.create({ image: Picture.toBytes }).fetch,
@@ -262,7 +262,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 - `charts` holds the named charts. Their functions return a chart, and `ChartFile.parse` reads one from a file.
 - Without `image`, the addresses with `.png` and `.webp` are unknown.
 - `Handler.address` takes a chart file, because an address holds no functions. It returns a promise.
-- A Worker passes the library for pictures: `image: (chart, options) => Picture.toBytes(chart, { ...options, module })`. The file is `@wevm/sanguine/image.wasm`.
+- A Worker passes the library for pictures: `image: (chart, options) => Picture.toBytes(chart, { ...options, module })`. The file is `mazuma/image.wasm`.
 
 ## Places
 
@@ -274,7 +274,7 @@ The [server guide](../docs/server.md) describes the addresses, the limits, the e
 
 ```ts
 // Follow each team by its id, and lock the button while the bars move.
-import { Axes, Bar, Chart, Label, Motion } from '@wevm/sanguine'
+import { Axes, Bar, Chart, Label, Motion } from 'mazuma'
 
 const button = document.querySelector('button')!
 const toChart = (data: { id: number; points: number; team: string }[]) => ({
@@ -330,7 +330,7 @@ These charts show their final state at once:
 
 ```ts
 // Let the bars fall from the top of the plot.
-import { Bar, Chart, Mark, Motion } from '@wevm/sanguine'
+import { Bar, Chart, Mark, Motion } from 'mazuma'
 
 Chart.mount(document.querySelector<HTMLElement>('#rain')!, {
   data: [
@@ -368,7 +368,7 @@ import {
   Line,
   Look,
   Rule,
-} from '@wevm/sanguine'
+} from 'mazuma'
 
 const svg = Chart.toSvg({
   axes: Axes.create({
@@ -396,7 +396,7 @@ A dot is one row between two axes. Two axes with numbers make a scatter chart, a
 
 ```ts
 // Compare the weight with the price, and show the votes as the area of each dot.
-import { Axes, Chart, Dot, Scale, Tooltip } from '@wevm/sanguine'
+import { Axes, Chart, Dot, Scale, Tooltip } from 'mazuma'
 
 Chart.mount(document.querySelector<HTMLElement>('#products')!, {
   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -416,7 +416,7 @@ A cell fills the space of its names, as in a heatmap. The names on the left need
 
 ```ts
 // Color each hour of a day by its number of calls.
-import { Axes, Cell, Chart, Legend, Scale } from '@wevm/sanguine'
+import { Axes, Cell, Chart, Legend, Scale } from 'mazuma'
 
 const svg = Chart.toSvg({
   axes: Axes.create(),
@@ -438,7 +438,7 @@ A cell with `x1` and `x2` reaches from one place to another. Without a place on 
 
 ```ts
 // Write the share of each method inside its bar, and mark the largest value.
-import { Bar, Chart, Label, Words } from '@wevm/sanguine'
+import { Bar, Chart, Label, Words } from 'mazuma'
 
 const svg = Chart.toSvg({
   data: [
@@ -488,7 +488,7 @@ import {
   Line,
   Scale,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 
 const visits = Array.from({ length: 365 }, (_, day) => ({
   day: new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10),
@@ -638,7 +638,7 @@ import {
   Order,
   Panel,
   Target,
-} from '@wevm/sanguine'
+} from 'mazuma'
 
 Chart.mount(document.querySelector<HTMLElement>('#orders')!, {
   data: [
@@ -677,7 +677,7 @@ Chart.mount(document.querySelector<HTMLElement>('#orders')!, {
 
 ```ts
 // Write the active month beside the chart, and start with the last one.
-import { Chart, Events, Line, Panel } from '@wevm/sanguine'
+import { Chart, Events, Line, Panel } from 'mazuma'
 
 const reader = Events.create({
   onHover: (active) => {
@@ -704,7 +704,7 @@ reader.select(1)
 
 ```ts
 // Show the price above the volume of the same days.
-import { Bar, Chart, Line, Linked, Panel } from '@wevm/sanguine'
+import { Bar, Chart, Line, Linked, Panel } from 'mazuma'
 
 const data = [
   { day: '2026-12-01', price: 184, volume: 5200 },
@@ -738,7 +738,7 @@ import {
   Legend,
   Summary,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 
 Chart.mount(document.querySelector<HTMLElement>('#fees')!, {
   data: [
@@ -771,7 +771,7 @@ A treemap and a sunburst take nested data. `Drill.create()` opens a branch with 
 
 ```ts
 // Draw the size of each module, and open a package with a click.
-import { Chart, Drill, Keys, Label, Tooltip, Treemap } from '@wevm/sanguine'
+import { Chart, Drill, Keys, Label, Tooltip, Treemap } from 'mazuma'
 
 const open = Drill.create()
 
@@ -806,7 +806,7 @@ Chart.mount(document.querySelector<HTMLElement>('#bundle')!, {
 
 ```ts
 // Compare two products in a radar.
-import { Axes, Chart, Legend, PolarArea } from '@wevm/sanguine'
+import { Axes, Chart, Legend, PolarArea } from 'mazuma'
 
 const svg = Chart.toSvg({
   axes: Axes.polar({ y: { domain: [0, 100] } }),
@@ -852,7 +852,7 @@ The last column holds the bytes of a whole chart with the mark, a tooltip, and k
 
 ```ts
 // Draw a chart file of the command line.
-import { Chart, ChartFile } from '@wevm/sanguine'
+import { Chart, ChartFile } from 'mazuma'
 
 const file = await fetch('/revenue.json')
 Chart.mount(
@@ -867,7 +867,7 @@ A file holds no functions, so the second argument takes the ones of an app: `on`
 
 ```ts
 // Hear the active month of a chart file, and draw without a motion.
-import { Chart, ChartFile } from '@wevm/sanguine'
+import { Chart, ChartFile } from 'mazuma'
 
 const file = {
   data: [

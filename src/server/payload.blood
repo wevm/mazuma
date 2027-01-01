@@ -1,5 +1,5 @@
 /// A chart inside an address: JSON, compressed with zlib, and then written as base64url.
-namespace sanguine.server
+namespace mazuma.server
 
 /// Returns the JSON of a payload. A name that is no payload is an unknown address.
 priv fn unpack(payload: str) -> Vec<u8> fails { Refusal } {

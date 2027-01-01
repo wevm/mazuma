@@ -1,7 +1,7 @@
 /// The look of a chart. A theme turns a scene into shapes with colors.
 ///
 /// The fields repeat the keys of a theme file. `docs/theme.md` describes them.
-namespace sanguine.theme
+namespace mazuma.theme
 
 /// The fonts of the platform. A theme file names them `system`.
 priv const FONTS_FIRST: str = "-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, "
@@ -19,7 +19,7 @@ pub struct Paint {
 }
 
 /// The color of one series, and the pattern that its bars and areas add to it.
-pub struct Series { pub paint: Paint, pub pattern: Option<sanguine.paint.Pattern> = .None }
+pub struct Series { pub paint: Paint, pub pattern: Option<mazuma.paint.Pattern> = .None }
 
 pub struct Colors {
     /// The card behind the chart.
@@ -38,7 +38,7 @@ pub struct Colors {
 pub struct Font {
     pub families: Vec<str>
     /// How the widths of the letters differ from the system font.
-    pub letters: sanguine.text.Letters = .Scaled(1.0)
+    pub letters: mazuma.text.Letters = .Scaled(1.0)
 }
 
 pub struct Fonts { pub number: Font, pub text: Font, pub title: Font }
@@ -53,11 +53,11 @@ pub enum Case { Authored, Capitalize, Upper }
 pub struct Type {
     pub size: f64
     pub line: f64
-    pub weight: sanguine.text.Weight
+    pub weight: mazuma.text.Weight
     pub font: Role = Role.Text
     pub case: Case = Case.Authored
     /// The letters of the font. `Theme.type_of` fills it in.
-    pub letters: sanguine.text.Letters = .Scaled(1.0)
+    pub letters: mazuma.text.Letters = .Scaled(1.0)
 }
 
 pub struct Texts {
@@ -178,7 +178,7 @@ pub struct Theme {
 }
 
 /// Returns the theme with the corners and the colors that a chart fixes.
-pub fn Theme.for_chart(move theme: Theme, chart: sanguine.chart.Chart) -> Theme {
+pub fn Theme.for_chart(move theme: Theme, chart: mazuma.chart.Chart) -> Theme {
     if chart.corners.bar is .Some(radius) { theme.bar.radius = radius }
     if chart.corners.card is .Some(radius) {
         theme.card.radius = radius
@@ -192,7 +192,7 @@ pub fn Theme.for_chart(move theme: Theme, chart: sanguine.chart.Chart) -> Theme 
 }
 
 /// Returns the paint of a color that an author fixed.
-pub fn solid(ink: sanguine.paint.Ink) -> Paint { Paint { light: ink.light, dark: ink.dark } }
+pub fn solid(ink: mazuma.paint.Ink) -> Paint { Paint { light: ink.light, dark: ink.dark } }
 
 /// Returns the font of a role.
 pub fn Theme.font(theme: Theme, role: Role) -> view Font {
@@ -214,14 +214,14 @@ pub fn Font.css(font: Font) -> str {
         let is_word = family.byte(0) >= 'A' || family == "-apple-system"
         for i in 0..family.len() { if family.byte(i) == ' ' { is_word = false } }
         names.push(if family == "system" { SYSTEM.clone() }
-            else if is_word { family.clone() } else { sanguine.text.fill("'{}'", family) })
+            else if is_word { family.clone() } else { mazuma.text.fill("'{}'", family) })
     }
     names
 }
 
 /// Returns the letters of a type for a measurement.
 @inline(never)
-pub fn Type.face(style: Type) -> sanguine.text.Face {
+pub fn Type.face(style: Type) -> mazuma.text.Face {
     .{ size: style.size, weight: style.weight, letters: style.letters }
 }
 
@@ -240,7 +240,7 @@ pub fn Type.words(style: Type, words: str) -> str {
 }
 
 /// Returns the size and weight of a kind of text.
-pub fn Theme.type_of(theme: Theme, part: sanguine.scene.Part) -> Type {
+pub fn Theme.type_of(theme: Theme, part: mazuma.scene.Part) -> Type {
     let style = match part {
         .Title => theme.text.title,
         .Summary => theme.text.summary,

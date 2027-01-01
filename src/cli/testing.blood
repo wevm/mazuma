@@ -1,6 +1,6 @@
 /// Runs the command line in a test. `package.blood` keeps this file out of each build. It lies here
 /// and not in `src/testing/`, because Blood builds no program that another package depends on.
-namespace sanguine.cli
+namespace mazuma.cli
 
 priv struct Served { out: str, exit: u8, file: str = "" }
 
@@ -12,7 +12,7 @@ priv fn serve(
 ) -> Served fails { std.Malformed, std.NotFound } {
     let has_terminal = !terminal.is_empty()
     provide {
-        sanguine.testing.Arguments(argv, terminal), sanguine.testing.Terminal(80),
+        mazuma.testing.Arguments(argv, terminal), mazuma.testing.Terminal(80),
         incur.Fetch.None, incur.Updater.None, std.sim.SimTapeStore, std.sim.SimClockStore,
         std.sim.SimNetStore, std.sim.NetEnv, std.sys.MemFs, std.sys.Process.Test,
         std.sys.Random.Fixed, std.sys.Signals.Test, std.sys.Stdio.Capture,

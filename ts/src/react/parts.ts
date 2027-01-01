@@ -50,7 +50,7 @@ export declare namespace Motion {
  *
  * @example
  * ```tsx
- * import { Arrows, Chart, Line, Panel } from '@wevm/sanguine/react'
+ * import { Arrows, Chart, Line, Panel } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (
@@ -77,8 +77,8 @@ export const Arrows = /*#__PURE__*/ asPart<object>(Arrows_.create)
  *
  * @example
  * ```tsx
- * import { Drill as Drills } from '@wevm/sanguine'
- * import { Chart, Drill, Tooltip, Treemap } from '@wevm/sanguine/react'
+ * import { Drill as Drills } from 'mazuma'
+ * import { Chart, Drill, Tooltip, Treemap } from 'mazuma/react'
  * import * as React from 'react'
  *
  * export function Packages() {
@@ -112,7 +112,7 @@ export const Drill = /*#__PURE__*/ asPart(
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Events, Panel } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Events, Panel } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (
@@ -140,8 +140,8 @@ export const Events = /*#__PURE__*/ asPart(Events_.create)
  *
  * @example
  * ```tsx
- * import { Axes, Control } from '@wevm/sanguine'
- * import { Chart, Explore, Line, Tooltip } from '@wevm/sanguine/react'
+ * import { Axes, Control } from 'mazuma'
+ * import { Chart, Explore, Line, Tooltip } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (
@@ -171,7 +171,7 @@ export const Explore = /*#__PURE__*/ asPart(
  *
  * @example
  * ```tsx
- * import { Bar, Chart, KeepColors } from '@wevm/sanguine/react'
+ * import { Bar, Chart, KeepColors } from 'mazuma/react'
  *
  * export function Orders() {
  *   return (
@@ -195,7 +195,7 @@ export const KeepColors = /*#__PURE__*/ asPart<object>(KeepColors_.create)
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Keys, Tooltip } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (
@@ -221,7 +221,7 @@ export const Keys = /*#__PURE__*/ asPart<object>(Keys_.create)
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Linked, Tooltip } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Linked, Tooltip } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (
@@ -249,7 +249,7 @@ export const Linked = /*#__PURE__*/ asPart(
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Motion } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Motion } from 'mazuma/react'
  *
  * export function League() {
  *   return (
@@ -277,8 +277,8 @@ export const Motion = /*#__PURE__*/ asPart(
  *
  * @example
  * ```tsx
- * import { Legend } from '@wevm/sanguine'
- * import { Chart, Line, Names, Tooltip } from '@wevm/sanguine/react'
+ * import { Legend } from 'mazuma'
+ * import { Chart, Line, Names, Tooltip } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (
@@ -305,7 +305,7 @@ export const Names = /*#__PURE__*/ asPart(Names_.create)
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Keys, Panel } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Keys, Panel } from 'mazuma/react'
  *
  * export function Orders() {
  *   return (
@@ -330,7 +330,7 @@ export const Panel = /*#__PURE__*/ asPart(Panel_.create)
  *
  * @example
  * ```tsx
- * import { Chart, Line, RuleCursor, Tooltip } from '@wevm/sanguine/react'
+ * import { Chart, Line, RuleCursor, Tooltip } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (
@@ -355,7 +355,7 @@ export const RuleCursor = /*#__PURE__*/ asPart<object>(RuleCursor_.create)
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Tooltip } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Tooltip } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (

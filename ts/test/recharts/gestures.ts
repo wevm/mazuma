@@ -87,7 +87,7 @@ export function read(name: string): Recording {
 
 /**
  * Returns the end of an axis from zero, as Recharts rounds it: four steps, and
- * each of them is a multiple of a twentieth of a power of ten. Sanguine rounds
+ * each of them is a multiple of a twentieth of a power of ten. Mazuma rounds
  * to 1, 2, 2.5, and 5 by itself.
  */
 function roundUp(most: number): number {
@@ -316,7 +316,7 @@ async function repeat(
   }
   const chart = `#chart-${gesture.chart} ${host.root}`
   if (gesture.kind === 'hover') return Pointer.move(chart, gesture.at)
-  // The brush of Sanguine has another height, and the pointer needs its middle.
+  // The brush of Mazuma has another height, and the pointer needs its middle.
   const box = document.querySelector(chart)!.getBoundingClientRect()
   const track =
     document.querySelector(`${chart} ${host.track}`)?.getBoundingClientRect() ??

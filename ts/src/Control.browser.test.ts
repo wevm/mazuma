@@ -1,4 +1,4 @@
-import { Chart, ChartFile } from '@wevm/sanguine'
+import { Chart, ChartFile } from 'mazuma'
 import { beforeEach, expect, test } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser'
 import * as Marks from '../test/browser/marks.js'

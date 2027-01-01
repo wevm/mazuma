@@ -1,13 +1,4 @@
-import {
-  Bar,
-  Chart,
-  Label,
-  Line,
-  Look,
-  Rule,
-  Texture,
-  Words,
-} from '@wevm/sanguine'
+import { Bar, Chart, Label, Line, Look, Rule, Texture, Words } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [

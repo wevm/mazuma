@@ -1,5 +1,5 @@
 /// Lines through points. The curves match those of d3-shape, which most chart libraries use.
-namespace sanguine.curve
+namespace mazuma.curve
 
 @derive(Copy, Eq)
 pub struct Point { pub x: f64, pub y: f64 }

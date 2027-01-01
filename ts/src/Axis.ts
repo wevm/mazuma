@@ -223,7 +223,7 @@ export type Title = {
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart } from '@wevm/sanguine'
+ * import { Axes, Axis, Bar, Chart } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ y: { title: Axis.title('Revenue') } }),
@@ -300,7 +300,7 @@ export declare namespace title {
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart } from '@wevm/sanguine'
+ * import { Axes, Axis, Bar, Chart } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ y: { ends: Axis.free } }),
@@ -328,7 +328,7 @@ export function free(
  *
  * @example
  * ```ts
- * import { Axes, Axis, Chart, Line } from '@wevm/sanguine'
+ * import { Axes, Axis, Chart, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ y: { ends: Axis.fromZero } }),
@@ -356,7 +356,7 @@ export function fromZero(
  *
  * @example
  * ```ts
- * import { Axes, Axis, Chart, Line } from '@wevm/sanguine'
+ * import { Axes, Axis, Chart, Line } from 'mazuma'
  *
  * // Leave a tenth of the largest value free above the line.
  * Chart.toSvg({
@@ -400,7 +400,7 @@ export function stretch(
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart } from '@wevm/sanguine'
+ * import { Axes, Axis, Bar, Chart } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { labels: Axis.labels({ rotate: -45 }) } }),

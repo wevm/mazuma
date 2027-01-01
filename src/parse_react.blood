@@ -1,13 +1,13 @@
 /// Reads what only a host that reacts to a reader uses, and the places of labels in pixels.
-namespace sanguine.chart
+namespace mazuma.chart
 
 /// The largest number of names in `color_order`.
 priv const NAMES_MAX: u64 = 1_024
 
-priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Error } {
+priv fn read_tooltip(r: mazuma.reader.Reader) -> Tooltip fails { mazuma.Error } {
     let .Some(value) = r.json("tooltip") else { return Tooltip {} }
     if value is .Bool { value: is_shown } { return Tooltip { is_hidden: !is_shown } }
-    let own = sanguine.reader.Reader.open(
+    let own = mazuma.reader.Reader.open(
         value, "tooltip", "active axis cursor keys mode order place target trigger",
     )?
     let tooltip = Tooltip {
@@ -31,7 +31,7 @@ priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Erro
         }
         tooltip.place = .Some(place)
     }
-    if own.number("active", 0.0, sanguine.table.ROWS_MAX.to_f64())? is .Some(row) {
+    if own.number("active", 0.0, mazuma.table.ROWS_MAX.to_f64())? is .Some(row) {
         tooltip.active = .Some(row.to_u64())
     }
     if own.text("mode")? is .Some(name) {
@@ -58,12 +58,12 @@ priv fn read_tooltip(r: sanguine.reader.Reader) -> Tooltip fails { sanguine.Erro
 
 /// Reads the place of the legend, and whether its names respond.
 priv fn read_legend(
-    r: sanguine.reader.Reader, mut chart: Chart,
-) fails { sanguine.Error } {
+    r: mazuma.reader.Reader, mut chart: Chart,
+) fails { mazuma.Error } {
     let places = "expected top, right, bottom, left, or false"
     if r.json("legend") is .Some(.Object { .. }) {
         let .Some(value) = r.json("legend") else { return }
-        let own = sanguine.reader.Reader.open(value, "legend", "focus side")?
+        let own = mazuma.reader.Reader.open(value, "legend", "focus side")?
         chart.has_focus = own.flag("focus")? ?? false
         let side = own.choice("side", "bottom left right top")?
         chart.legend = match side {
@@ -90,7 +90,7 @@ priv fn read_legend(
 }
 
 /// Reads the names that keep their place in the palette.
-priv fn read_color_order(r: sanguine.reader.Reader) -> Vec<str> fails { sanguine.Error } {
+priv fn read_color_order(r: mazuma.reader.Reader) -> Vec<str> fails { mazuma.Error } {
     let .Some(items) = r.list("color_order")? else { return [] }
     if items.len() > NAMES_MAX {
         fail r.refuse_count("color_order", "expected {} names or fewer", NAMES_MAX)
@@ -107,8 +107,8 @@ priv fn read_color_order(r: sanguine.reader.Reader) -> Vec<str> fails { sanguine
 
 /// Reads the start, the middle, or the end.
 priv fn read_align(
-    r: sanguine.reader.Reader, key: [u8], preset: Align,
-) -> Align fails { sanguine.Error } {
+    r: mazuma.reader.Reader, key: [u8], preset: Align,
+) -> Align fails { mazuma.Error } {
     assert !key.is_empty()
     match r.choice(key, "end middle start")? {
         .None => preset,
@@ -119,7 +119,7 @@ priv fn read_align(
 }
 
 /// Reads a position in pixels, or `.None` for the name of a position.
-pub fn read_spot(r: sanguine.reader.Reader) -> Option<Spot> fails { sanguine.Error } {
+pub fn read_spot(r: mazuma.reader.Reader) -> Option<Spot> fails { mazuma.Error } {
     let anchor = read_align(r, "anchor", .Start)?
     let .Some(.List { items }) = r.json("position") else {
         if r.json("anchor").is_none() { return .None }

@@ -1,15 +1,15 @@
 /// The colors of a theme, and how they mix.
-namespace sanguine.theme
+namespace mazuma.theme
 
 /// Returns the color of a series, for a host that adds its own parts.
-pub fn Theme.series(theme: Theme, scene: sanguine.scene.Scene, index: u64) -> Paint {
+pub fn Theme.series(theme: Theme, scene: mazuma.scene.Scene, index: u64) -> Paint {
     assert index < scene.series.len()
     color_of(theme, scene, index, .None)
 }
 
 /// Returns the color of an item, for a host that paints it.
 pub fn Theme.item_color(
-    theme: Theme, scene: sanguine.scene.Scene, item: sanguine.scene.Item,
+    theme: Theme, scene: mazuma.scene.Scene, item: mazuma.scene.Item,
 ) -> Paint {
     let label = theme.colors.label
     match item {
@@ -29,7 +29,7 @@ pub fn Theme.item_color(
 }
 
 pub fn color_of(
-    theme: Theme, scene: sanguine.scene.Scene, series: u64, shade: Option<f64>,
+    theme: Theme, scene: mazuma.scene.Scene, series: u64, shade: Option<f64>,
 ) -> Paint {
     let own = scene.series[series]
     fill_color(theme, own.fill, own.hue ?? series, shade)
@@ -38,7 +38,7 @@ pub fn color_of(
 /// Returns the color of a fill. After the last color, the palette repeats in a lighter tint.
 /// A shade moves the color toward the card, and the palest shade stays visible.
 pub fn fill_color(
-    theme: Theme, fill: sanguine.chart.Fill, series: u64, shade: Option<f64>,
+    theme: Theme, fill: mazuma.chart.Fill, series: u64, shade: Option<f64>,
 ) -> Paint {
     let index = match fill {
         .Color(ink) => { return theme.tint(solid(ink), shade) }
@@ -105,7 +105,7 @@ priv fn luminance(color: u32) -> f64 {
         let shift = (16 - i * 8).to_u32()
         let share = (color >> shift & 0xFF).to_f64() / 255.0
         let linear = share / 12.92
-        if share > 0.040_45 { linear = sanguine.scale.raise((share + 0.055) / 1.055, 2.4) }
+        if share > 0.040_45 { linear = mazuma.scale.raise((share + 0.055) / 1.055, 2.4) }
         total += weights[i] * linear
     }
     assert total >= 0.0

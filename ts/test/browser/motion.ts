@@ -1,6 +1,6 @@
 // Moves charts in a page, and reads what their frames show.
-import * as Sanguine from '@wevm/sanguine'
-import { Chart, ChartFile, Motion, Tooltip } from '@wevm/sanguine'
+import * as Mazuma from 'mazuma'
+import { Chart, ChartFile, Motion, Tooltip } from 'mazuma'
 import type { Chart as File } from '../file.js'
 import * as Moves from '../recharts/moves.js'
 import { kinds as all } from './changes.js'
@@ -43,17 +43,14 @@ export const kinds: Readonly<
       width,
       x,
       y,
-    }: Sanguine.Mark.Drawn): Sanguine.Scene.Shape => {
+    }: Mazuma.Mark.Drawn): Mazuma.Scene.Shape => {
       const [cx, cy] = [x + width / 2, y + height / 2]
       return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
     }
     return {
       data,
       marks: [
-        Sanguine.Mark.shaped(
-          Sanguine.Bar.create({ x: 'name', y: 'value' }),
-          by,
-        ),
+        Mazuma.Mark.shaped(Mazuma.Bar.create({ x: 'name', y: 'value' }), by),
       ],
     }
   },
@@ -75,7 +72,7 @@ export function show(
   chart: Chart.Chart,
   options: Motion.create.Options = {},
   host = Reader.addElement(),
-  others: readonly Sanguine.Chart.Part[] = [Tooltip.create()],
+  others: readonly Mazuma.Chart.Part[] = [Tooltip.create()],
 ) {
   const events: Motion.Moving[] = []
   const onMotion = (moving: Motion.Moving) => void events.push(moving)
@@ -92,7 +89,7 @@ export function show(
 export function pause(
   chart: Chart.Chart,
   options?: Motion.create.Options,
-  others?: readonly Sanguine.Chart.Part[],
+  others?: readonly Mazuma.Chart.Part[],
 ) {
   const time = Moves.drive()
   Reader.onClose(time.stop)
@@ -173,11 +170,11 @@ export function toOptions({
 }: Moves.Motion): Motion.create.Options {
   const linear = (time: number) => time
   return {
-    curve: curve === 'linear' ? linear : Sanguine.Ease.ease,
+    curve: curve === 'linear' ? linear : Mazuma.Ease.ease,
     enter,
     key: key as Motion.create.Options['key'],
-    morph: Sanguine.Morph.lines,
-    turn: Sanguine.Morph.round,
+    morph: Mazuma.Morph.lines,
+    turn: Mazuma.Morph.round,
     update,
   }
 }
@@ -201,10 +198,10 @@ export function fromExample({ marks, ...file }: File): Chart.Chart {
       isEntry,
       progress,
       to,
-    }: Sanguine.Mark.Moment<Sanguine.Mark.Moved.Line>) =>
+    }: Mazuma.Mark.Moment<Mazuma.Mark.Moved.Line>) =>
       isEntry && to ? { ...to, opacity: progress } : undefined
     const move = motion ?? (shape ? (fade as never) : undefined)
-    return { chart, mark: move ? Sanguine.Mark.moved(first!, move) : first! }
+    return { chart, mark: move ? Mazuma.Mark.moved(first!, move) : first! }
   })
   return { ...all[0]!.chart, marks: all.map(({ mark }) => mark) }
 }

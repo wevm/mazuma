@@ -68,7 +68,7 @@ function Fill(): React.ReactNode {
  *
  * @example
  * ```tsx
- * import { Chart, Line, Shaped } from '@wevm/sanguine/react'
+ * import { Chart, Line, Shaped } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (

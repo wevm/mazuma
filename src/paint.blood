@@ -1,5 +1,5 @@
 /// How one mark takes its color: textures, lines, and opacity. The colors of a theme are apart.
-namespace sanguine.paint
+namespace mazuma.paint
 
 /// The largest number of colors in a gradient.
 priv const STOPS_MAX: u64 = 32
@@ -105,8 +105,8 @@ pub const KEYS: str = "dash ends fill_opacity opacity stroke stroke_width"
 /// Reads the keys of a mark, and adds its texture to `textures`.
 @inline(never)
 pub fn Look.read(
-    r: sanguine.reader.Reader, mut textures: Vec<Texture>,
-) -> Look fails { sanguine.Error } {
+    r: mazuma.reader.Reader, mut textures: Vec<Texture>,
+) -> Look fails { mazuma.Error } {
     let look = Look {}
     if read_texture(r)? is .Some(texture) {
         look.texture = .Some(textures.len())
@@ -125,7 +125,7 @@ pub fn Look.read(
         }
     }
     if r.json("stroke") is .Some(value) {
-        let own = sanguine.reader.Reader.open(value, r.place("stroke"), "color dark")?
+        let own = mazuma.reader.Reader.open(value, r.place("stroke"), "color dark")?
         look.stroke = .Some(read_ink(own)?)
     }
     if r.choice("ends", "flat round")? is .Some(place) {
@@ -135,14 +135,14 @@ pub fn Look.read(
 }
 
 /// Reads the lengths of a dash and of the space after it.
-pub fn read_dash(r: sanguine.reader.Reader, key: [u8]) -> (f64, f64) fails { sanguine.Error } {
+pub fn read_dash(r: mazuma.reader.Reader, key: [u8]) -> (f64, f64) fails { mazuma.Error } {
     let expected = "expected two lengths from 0 to 100 pixels, such as [4, 3]"
     let items = r.list(key)? ?? []
     if items.len() != 2 { fail r.refuse(key, expected) }
     let lengths: Vec<f64> = []
     for item in items {
         let .Number { value } = item else { fail r.refuse(key, expected) }
-        let length = sanguine.reader.to_number(value)
+        let length = mazuma.reader.to_number(value)
         if !(length >= 0.0 && length <= WIDTH_MAX) { fail r.refuse(key, expected) }
         lengths.push(length)
     }
@@ -153,7 +153,7 @@ pub fn read_dash(r: sanguine.reader.Reader, key: [u8]) -> (f64, f64) fails { san
 }
 
 /// Reads `color`, with another one for dark surroundings in `dark`.
-pub fn read_ink(r: sanguine.reader.Reader) -> Ink fails { sanguine.Error } {
+pub fn read_ink(r: mazuma.reader.Reader) -> Ink fails { mazuma.Error } {
     let light = read_color(r, "color", r.text("color")? ?? "")?
     let dark = r.text("dark")?
     Ink { light, dark: if dark is .Some(text) { read_color(r, "dark", text)? } else { light } }
@@ -161,8 +161,8 @@ pub fn read_ink(r: sanguine.reader.Reader) -> Ink fails { sanguine.Error } {
 
 /// Reads `#RRGGBB`.
 pub fn read_color(
-    r: sanguine.reader.Reader, key: [u8], text: str,
-) -> u32 fails { sanguine.Error } {
+    r: mazuma.reader.Reader, key: [u8], text: str,
+) -> u32 fails { mazuma.Error } {
     let .Some(color) = parse_color(text) else {
         fail r.refuse(key, "expected a color such as \"#0088FF\"")
     }
@@ -183,11 +183,11 @@ priv fn parse_color(text: str) -> Option<u32> {
 
 /// Reads the texture inside `fill`.
 @inline(never)
-priv fn read_texture(r: sanguine.reader.Reader) -> Option<Texture> fails { sanguine.Error } {
+priv fn read_texture(r: mazuma.reader.Reader) -> Option<Texture> fails { mazuma.Error } {
     let .Some(fill) = r.json("fill") else { return .None }
     if !(fill is .Object { .. }) { return .None }
     let keys = "color dark gradient pattern series"
-    let own = sanguine.reader.Reader.open(fill, r.place("fill"), keys)?
+    let own = mazuma.reader.Reader.open(fill, r.place("fill"), keys)?
     if own.json("gradient").is_none() && own.json("pattern").is_none() { return .None }
     let has_gradient = own.json("gradient").is_some()
     if has_gradient && own.json("pattern").is_some() {
@@ -199,17 +199,17 @@ priv fn read_texture(r: sanguine.reader.Reader) -> Option<Texture> fails { sangu
 }
 
 /// Reads the name of a pattern, or a tile of the author.
-pub fn read_pattern(r: sanguine.reader.Reader) -> Option<Pattern> fails { sanguine.Error } {
+pub fn read_pattern(r: mazuma.reader.Reader) -> Option<Pattern> fails { mazuma.Error } {
     let .Some(value) = r.json("pattern") else { return .None }
     if value is .Str { value: name } {
         for known in NAMED {
             if known.name != name { continue }
             return .Some(.{ size: known.size, path: known.path.clone(), line: known.line })
         }
-        let names = sanguine.reader.list(NAMES)
+        let names = mazuma.reader.list(NAMES)
         fail r.refuse_both("pattern", "'{}' is not a pattern, expected one of: {}", name, names)
     }
-    let own = sanguine.reader.Reader.open(value, r.place("pattern"), "line path size")?
+    let own = mazuma.reader.Reader.open(value, r.place("pattern"), "line path size")?
     let path = own.text("path")? ?? ""
     if !is_outline(path) {
         fail own.refuse("path", "expected the commands and the numbers of an SVG path, M first")
@@ -233,10 +233,10 @@ priv fn is_outline(path: str) -> bool {
 priv const COMMANDS: str = "MmLlHhVvCcSsQqTtAaZz0123456789., -"
 
 @inline(never)
-priv fn read_gradient(r: sanguine.reader.Reader) -> Gradient fails { sanguine.Error } {
+priv fn read_gradient(r: mazuma.reader.Reader) -> Gradient fails { mazuma.Error } {
     let .Some(value) = r.json("gradient") else { fail r.refuse("gradient", "expected an object") }
     let place = r.place("gradient")
-    let own = sanguine.reader.Reader.open(value, place, "angle space stops")?
+    let own = mazuma.reader.Reader.open(value, place, "angle space stops")?
     let spaces: [Space; 3] = [.Mark, .Plot, .Data]
     let space = spaces[own.choice("space", "mark plot data")? ?? 0]
     let angle = own.number("angle", -360.0, 360.0)?
@@ -250,7 +250,7 @@ priv fn read_gradient(r: sanguine.reader.Reader) -> Gradient fails { sanguine.Er
     let stops: Vec<Stop> = []
     for i in 0..items.len() {
         let stop = read_stop(
-            items[i], sanguine.text.fill("{}.stops[{}]", place, sanguine.text.count(i)), space,
+            items[i], mazuma.text.fill("{}.stops[{}]", place, mazuma.text.count(i)), space,
         )?
         if i > 0 && stop.at < stops[i - 1].at {
             fail own.refuse("stops", "each stop lies at the place of the last one or after it")
@@ -266,37 +266,37 @@ priv fn read_gradient(r: sanguine.reader.Reader) -> Gradient fails { sanguine.Er
 @inline(never)
 priv fn read_stop(
     value: std.json.Value, path: str, space: Space,
-) -> Stop fails { sanguine.Error } {
+) -> Stop fails { mazuma.Error } {
     let expected = "expected a stop such as [0, \"#0088FF\", 0.8]"
-    let .List { items } = value else { fail sanguine.reader.refuse(path, expected) }
+    let .List { items } = value else { fail mazuma.reader.refuse(path, expected) }
     let count = items.len()
-    if count == 0 || count > 3 { fail sanguine.reader.refuse(path, expected) }
+    if count == 0 || count > 3 { fail mazuma.reader.refuse(path, expected) }
     let numbers: Vec<f64> = []
     for i in [0u64, 2] {
         if i >= count { numbers.push(1.0); continue }
         let .Number { value: number } = items[i] else {
-            fail sanguine.reader.refuse(path, expected)
+            fail mazuma.reader.refuse(path, expected)
         }
-        numbers.push(sanguine.reader.to_number(number))
+        numbers.push(mazuma.reader.to_number(number))
     }
-    let most = if space is .Data { sanguine.table.NUMBER_MAX } else { 1.0 }
+    let most = if space is .Data { mazuma.table.NUMBER_MAX } else { 1.0 }
     let least = if space is .Data { -most } else { 0.0 }
     if !(numbers[0] >= least && numbers[0] <= most) {
-        fail sanguine.reader.refuse(path, "the place of a stop is a share from 0 to 1")
+        fail mazuma.reader.refuse(path, "the place of a stop is a share from 0 to 1")
     }
     if !(numbers[1] >= 0.0 && numbers[1] <= 1.0) {
-        fail sanguine.reader.refuse(path, "the opacity of a stop is a share from 0 to 1")
+        fail mazuma.reader.refuse(path, "the opacity of a stop is a share from 0 to 1")
     }
     let tone = if count < 2 { Tone.Own } else {
         match items[1] {
             .Null => Tone.Own,
             .Str { value: name } => if name == "background" { Tone.Card } else {
                 let .Some(color) = parse_color(name) else {
-                    fail sanguine.reader.refuse(path, expected)
+                    fail mazuma.reader.refuse(path, expected)
                 }
                 Tone.Fixed(.{ light: color, dark: color })
             }
-            _ => { fail sanguine.reader.refuse(path, expected) }
+            _ => { fail mazuma.reader.refuse(path, expected) }
         }
     }
     assert numbers.len() == 2

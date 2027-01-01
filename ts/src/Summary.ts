@@ -28,7 +28,7 @@ export type Summary = (
  *
  * @example
  * ```ts
- * import { Arc, Chart, Summary } from '@wevm/sanguine'
+ * import { Arc, Chart, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -92,7 +92,7 @@ export function centered(summary: Summary): Summary {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Summary } from '@wevm/sanguine'
+ * import { Bar, Chart, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -117,7 +117,7 @@ export const average: Summary = /*#__PURE__*/ show('Average', (scene) => {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Summary } from '@wevm/sanguine'
+ * import { Bar, Chart, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -140,7 +140,7 @@ export const last: Summary = /*#__PURE__*/ show(undefined, (scene) => {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Summary } from '@wevm/sanguine'
+ * import { Bar, Chart, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

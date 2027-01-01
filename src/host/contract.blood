@@ -1,6 +1,6 @@
 /// The numbers that cross the boundary. `ts/test/oracle.ts` and `ts/src/image.ts` have the same
 /// ones.
-namespace sanguine.host
+namespace mazuma.host
 
 /// The output is a picture in SVG.
 pub const OUTPUT_SVG: u32 = 0

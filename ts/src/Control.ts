@@ -30,7 +30,7 @@ export type Brush = Placer & {
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart, Control, Explore } from '@wevm/sanguine'
+ * import { Axes, Bar, Chart, Control, Explore } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ brush: Control.brush, range: ['Feb', 'Mar'] }),
@@ -57,7 +57,7 @@ type Point = Spans.Point
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -79,7 +79,7 @@ export const drag: Control = /*#__PURE__*/ drags(false)
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -118,7 +118,7 @@ type Squeeze = Event & {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -194,7 +194,7 @@ export function pinch(explorer: Explorer.Explorer): (() => void) | void {
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart, Control, Explore } from '@wevm/sanguine'
+ * import { Axes, Bar, Chart, Control, Explore } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -274,7 +274,7 @@ const ways: Readonly<Record<string, Spans.Point>> = {
  *   Explore,
  *   Keys,
  *   Tooltip,
- * } from '@wevm/sanguine'
+ * } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -353,7 +353,7 @@ const pause = 200
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart, Control, Explore } from '@wevm/sanguine'
+ * import { Axes, Bar, Chart, Control, Explore } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),

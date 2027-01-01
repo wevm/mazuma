@@ -59,7 +59,7 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
  *
  * @example
  * ```ts
- * import { Chart, Format, Line, Scale } from '@wevm/sanguine'
+ * import { Chart, Format, Line, Scale } from 'mazuma'
  *
  * // The labels are Dec 28, Dec 29, and Dec 30.
  * Chart.toSvg({
@@ -96,7 +96,7 @@ export declare namespace date {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Format } from '@wevm/sanguine'
+ * import { Bar, Chart, Format } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { y: { format: Format.number('$~s') } },
@@ -110,7 +110,7 @@ export declare namespace date {
  *
  * @example
  * ```ts
- * import { Format } from '@wevm/sanguine'
+ * import { Format } from 'mazuma'
  *
  * Format.number('$,.2f')(1234.5)
  * // '$1,234.50'
@@ -177,7 +177,7 @@ function two(value: number): string {
  *
  * @example
  * ```ts
- * import { Format } from '@wevm/sanguine'
+ * import { Format } from 'mazuma'
  *
  * try {
  *   Format.date('%Q')

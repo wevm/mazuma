@@ -25,7 +25,7 @@ type Piece = readonly [node: Tree.Node, slice: Circle.Slice, level: number]
  *
  * @example
  * ```ts
- * import { Chart, Label, Sunburst } from '@wevm/sanguine'
+ * import { Chart, Label, Sunburst } from 'mazuma'
  *
  * const files = {
  *   children: [

@@ -15,7 +15,7 @@ import * as Track from './internal/track.js'
  *
  * @example
  * ```ts
- * import { Chart, Line, RuleCursor, Tooltip } from '@wevm/sanguine'
+ * import { Chart, Line, RuleCursor, Tooltip } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

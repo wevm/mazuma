@@ -9,7 +9,7 @@ import type * as Scene from '../Scene.js'
 export function addServer(scene: Scene.Scene, shape: Scene.Shape): string {
   const [name, attributes, content] = shape
   const { shapes } = scene
-  const id = `sg-${hash(JSON.stringify([name, attributes, content]))}`
+  const id = `mz-${hash(JSON.stringify([name, attributes, content]))}`
   scene.writeServers = write
   const isKnown = shapes.some((own) => serverOf(own)?.[1]['id'] === id)
   if (!isKnown)
@@ -49,7 +49,7 @@ function write(
     const parts = typeof content === 'object' ? content : []
     const start = open([name, attributes]).slice(name.length + 1)
     const text = `${start}>${parts.map((part) => `${open(part)}/>`).join('')}`
-    const own = `sg-${hash(text)}`
+    const own = `mz-${hash(text)}`
     servers.add(`<${name} id="${own}"${text}</${name}>`)
     body = body.replaceAll(`url(#${id as string})`, `url(#${own})`)
   }

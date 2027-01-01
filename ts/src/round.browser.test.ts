@@ -7,7 +7,7 @@ import {
   Mark,
   PolarLine,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Charts from '../test/browser/charts.js'

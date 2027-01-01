@@ -1,6 +1,6 @@
-import { Bar, ChartFile } from '@wevm/sanguine'
-import { Picture } from '@wevm/sanguine/image'
-import { Handler } from '@wevm/sanguine/server'
+import { Bar, ChartFile } from 'mazuma'
+import { Picture } from 'mazuma/image'
+import { Handler } from 'mazuma/server'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import * as Bytes from '../../test/bytes.js'
 import * as Charts from '../../test/fuzz/charts.js'
@@ -329,11 +329,11 @@ test(
 )
 
 test('the rules of a handler add little to the reader of chart files', () => {
-  const chart = Bytes.measure(`import * as Chart from '@wevm/sanguine/Chart'
-    import * as ChartFile from '@wevm/sanguine/ChartFile'
+  const chart = Bytes.measure(`import * as Chart from 'mazuma/Chart'
+    import * as ChartFile from 'mazuma/ChartFile'
     globalThis.draw = (file) => Chart.toSvg(ChartFile.parse(file))`)
   const { gzip } =
-    Bytes.measure(`import * as Handler from '@wevm/sanguine/server/Handler'
+    Bytes.measure(`import * as Handler from 'mazuma/server/Handler'
     globalThis.handler = Handler.create()`)
   expect(gzip - chart.gzip).toBeLessThanOrEqual(4_830)
 })

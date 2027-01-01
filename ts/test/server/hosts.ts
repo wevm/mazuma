@@ -101,7 +101,7 @@ export function startWorker(): Promise<Host> {
   const config = {
     compatibility_date: '2026-12-01',
     main: 'worker.ts',
-    name: 'sanguine-test',
+    name: 'mazuma-test',
   }
   fs.writeFileSync(
     path.join(folder, 'wrangler.json'),

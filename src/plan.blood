@@ -1,5 +1,5 @@
 /// Turns a chart into a scene.
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// The largest number of items in one chart.
 pub const ITEMS_MAX: u64 = 100_000
@@ -16,7 +16,7 @@ pub struct Keys {
     /// The place that the next number probably has. A second series repeats the first one.
     next: u64 = 0
     /// The places after a number that fell.
-    rest: sanguine.names.Index
+    rest: mazuma.names.Index
 }
 
 pub fn Keys.place(mut keys: Keys, number: f64) -> u64 {
@@ -98,10 +98,10 @@ pub struct Spot {
 /// The values of a chart in units of the data. It holds no pixels.
 pub struct Plan {
     tracks: Vec<Track> = []
-    series: Vec<sanguine.scene.Series> = []
-    names: sanguine.names.Index
+    series: Vec<mazuma.scene.Series> = []
+    names: mazuma.names.Index
     /// The names of slots and stacks.
-    stacks: sanguine.names.Index
+    stacks: mazuma.names.Index
     entries: Vec<Entry> = []
     spots: Vec<Spot> = []
     /// The parts of `entries` and `spots` that belong to each mark.
@@ -132,14 +132,14 @@ pub fn value_track(p: Place) -> u64 { if p.is_upright { p.y } else { p.x } }
 pub fn base_track(p: Place) -> u64 { if p.is_upright { p.x } else { p.y } }
 
 /// Returns the rows of a mark.
-pub fn rows_of(chart: sanguine.chart.Chart, mark: u64) -> view sanguine.table.Table {
+pub fn rows_of(chart: mazuma.chart.Chart, mark: u64) -> view mazuma.table.Table {
     assert mark < chart.marks.len()
     if chart.marks[mark].data is .Some(own) { own } else { chart.data }
 }
 
 /// Returns the largest number of values that the marks read. It takes no layout work.
-pub fn count_values(chart: sanguine.chart.Chart) -> u64 {
-    assert chart.marks.len() <= sanguine.chart.MARKS_MAX
+pub fn count_values(chart: mazuma.chart.Chart) -> u64 {
+    assert chart.marks.len() <= mazuma.chart.MARKS_MAX
     let total: u64 = 0
     for m in 0..chart.marks.len() {
         let mark = chart.marks[m]
@@ -154,7 +154,7 @@ pub fn count_values(chart: sanguine.chart.Chart) -> u64 {
 
 /// Returns a plan without values, for a chart that names its series itself.
 pub fn empty_plan() -> Plan {
-    Plan { names: sanguine.names.Index.new(), stacks: sanguine.names.Index.new() }
+    Plan { names: mazuma.names.Index.new(), stacks: mazuma.names.Index.new() }
 }
 
 /// Returns a plan that knows the series of another one. A mark that reads its names again then
@@ -168,7 +168,7 @@ pub fn series_plan(plan: Plan) -> Plan {
 }
 
 /// Reads the values of every mark, and stacks them.
-pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
+pub fn read_plan(chart: mazuma.chart.Chart) -> Plan fails { mazuma.Error } {
     let plan = empty_plan()
     make_tracks(chart, mut plan)?
     for _ in 0..chart.marks.len() {
@@ -184,7 +184,7 @@ pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
         }
     }
     if plan.series.len() > SERIES_MAX {
-        fail sanguine.reader.refuse_count("marks", "a chart holds {} series or fewer", SERIES_MAX)
+        fail mazuma.reader.refuse_count("marks", "a chart holds {} series or fewer", SERIES_MAX)
     }
     stack(chart, mut plan)?
     for m in 0..chart.marks.len() {
@@ -196,13 +196,13 @@ pub fn read_plan(chart: sanguine.chart.Chart) -> Plan fails { sanguine.Error } {
 }
 
 /// Returns whether a mark has a position on one of its axes.
-priv fn has_place(mark: sanguine.chart.Mark) -> bool {
+priv fn has_place(mark: mazuma.chart.Mark) -> bool {
     let has_end = mark.x1.is_some() || mark.y1.is_some()
     has_end || !mark.x.is_empty() || !mark.y.is_empty()
 }
 
 /// Returns whether every position of a mark is a constant.
-priv fn is_fixed(mark: sanguine.chart.Mark) -> bool {
+priv fn is_fixed(mark: mazuma.chart.Mark) -> bool {
     for channel in mark.x { if channel is .Field(_) { return false } }
     for channel in mark.y { if channel is .Field(_) { return false } }
     for channel in [mark.x1.clone(), mark.x2.clone(), mark.y1.clone(), mark.y2.clone()] {
@@ -211,7 +211,7 @@ priv fn is_fixed(mark: sanguine.chart.Mark) -> bool {
     true
 }
 
-priv fn read_mark(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { sanguine.Error } {
+priv fn read_mark(chart: mazuma.chart.Chart, m: u64, mut plan: Plan) fails { mazuma.Error } {
     let mark = chart.marks[m]
     let first = plan.entries.len()
     let first_spot = plan.spots.len()
@@ -223,8 +223,8 @@ priv fn read_mark(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { s
         }
     }
     if plan.entries.len() + plan.spots.len() > ITEMS_MAX {
-        fail sanguine.reader.refuse_count(
-            sanguine.chart.path_of(m), "a chart holds {} items or fewer", ITEMS_MAX,
+        fail mazuma.reader.refuse_count(
+            mazuma.chart.path_of(m), "a chart holds {} items or fewer", ITEMS_MAX,
         )
     }
     plan.entry_spans[m] = (first, plan.entries.len())
@@ -235,14 +235,14 @@ priv fn read_mark(chart: sanguine.chart.Chart, m: u64, mut plan: Plan) fails { s
 priv struct Source {
     base: u64
     values: Vec<u64> = []
-    range: Option<(sanguine.chart.Channel, sanguine.chart.Channel)> = .None
+    range: Option<(mazuma.chart.Channel, mazuma.chart.Channel)> = .None
     fill: Option<u64> = .None
     group: Option<u64> = .None
 }
 
 priv fn read_entries(
-    chart: sanguine.chart.Chart, m: u64, mut plan: Plan,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, m: u64, mut plan: Plan,
+) fails { mazuma.Error } {
     let source = find_source(chart, m, plan.places[m])?
     let rows = rows_of(chart, m).len()
     for f in 0..std.num.max(source.values.len(), 1) {
@@ -257,7 +257,7 @@ priv struct Owner { series: u64, slot: u64 = 0, stack: u64 }
 
 /// Finds the series, the stack, and the slot of an entry from their names.
 priv fn find_owner(
-    chart: sanguine.chart.Chart, m: u64, source: Source, field: str, row: u64, mut plan: Plan,
+    chart: mazuma.chart.Chart, m: u64, source: Source, field: str, row: u64, mut plan: Plan,
 ) -> Owner {
     assert !field.is_empty()
     let mark = chart.marks[m]
@@ -268,17 +268,17 @@ priv fn find_owner(
     if source.values.len() > 1 { name = field.clone() }
     if source.fill is .Some(column) { name = cell_text(data.cell(column, row)) }
     let series = add_series(mut plan, mark, m, name, source.fill.is_some())
-    let slot = sanguine.text.fill("{}\n{}", sanguine.text.count(m), field)
+    let slot = mazuma.text.fill("{}\n{}", mazuma.text.count(m), field)
     let is_split = source.fill.is_some() && !(mark.kind is .Line(_))
     if source.fill.is_some() && (mark.is_flat || !is_split) {
-        slot = sanguine.text.fill("{}\n{}", sanguine.text.count(m), name)
+        slot = mazuma.text.fill("{}\n{}", mazuma.text.count(m), name)
     }
-    if mark.stack is .Some(shared) { slot = sanguine.text.fill("stack\n{}", shared) }
+    if mark.stack is .Some(shared) { slot = mazuma.text.fill("stack\n{}", shared) }
     if source.group is .Some(column) {
-        slot = sanguine.text.fill("{}\n{}", slot, cell_text(data.cell(column, row)))
+        slot = mazuma.text.fill("{}\n{}", slot, cell_text(data.cell(column, row)))
     }
     assert !slot.is_empty()
-    let shared = sanguine.text.fill("{}\n{}", sanguine.text.count(base), slot)
+    let shared = mazuma.text.fill("{}\n{}", mazuma.text.count(base), slot)
     let owner = Owner { series, stack: plan.stacks.place(shared) }
     if is_bar { owner.slot = plan.tracks[base].slots.place(slot) }
     owner
@@ -286,14 +286,14 @@ priv fn find_owner(
 
 /// Reads one value with its series, its stack, and its slot.
 priv fn read_entry(
-    chart: sanguine.chart.Chart, m: u64, source: Source, f: u64, row: u64,
+    chart: mazuma.chart.Chart, m: u64, source: Source, f: u64, row: u64,
     mut owner: Option<Owner>, mut plan: Plan,
-) fails { sanguine.Error } {
+) fails { mazuma.Error } {
     assert m < chart.marks.len()
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
     let place = plan.places[m]
-    let path = sanguine.chart.path_of(m)
+    let path = mazuma.chart.path_of(m)
     let base_cell = data.cell(source.base, row)
     let entry = Entry { mark: m, series: 0, row, base: 0.0, key: 0 }
     if source.range is .Some(ends) {
@@ -320,7 +320,7 @@ priv fn read_entry(
     entry.key = plan.tracks[across].keys.place(base)
     if owner.is_none() || source.fill.is_some() || source.group.is_some() {
         let field = if source.range is .Some(ends) {
-            sanguine.text.fill("{} to {}", channel_name(ends.0), channel_name(ends.1))
+            mazuma.text.fill("{} to {}", channel_name(ends.0), channel_name(ends.1))
         } else { data.names()[source.values[f]].clone() }
         owner = .Some(find_owner(chart, m, source, field, row, mut plan))
     }
@@ -333,19 +333,19 @@ priv fn read_entry(
 }
 
 /// Returns whether the values of a mark add up. Bars do, and so do the areas of a field in `fill`.
-priv fn has_stack_of(mark: sanguine.chart.Mark) -> bool {
+priv fn has_stack_of(mark: mazuma.chart.Mark) -> bool {
     if mark.kind is .Bar(_) || mark.stack.is_some() { return true }
     mark.kind is .Area(_) && mark.fill is .Field(_) && !mark.is_flat
 }
 
 /// Returns how the values of a mark add up. An offset moves stacks, and never a mark without one.
-pub fn offset_of(mark: sanguine.chart.Mark) -> sanguine.chart.Offset {
+pub fn offset_of(mark: mazuma.chart.Mark) -> mazuma.chart.Offset {
     if has_stack_of(mark) { mark.offset } else { .Sign }
 }
 
 /// Returns the series with a name, and adds it when it is new. Marks of the same field share one.
 pub fn add_series(
-    mut plan: Plan, mark: sanguine.chart.Mark, m: u64, name: str, is_field: bool,
+    mut plan: Plan, mark: mazuma.chart.Mark, m: u64, name: str, is_field: bool,
 ) -> u64 {
     // A name of a list of fields names none of its series.
     // A mark without axes has no place and no list.
@@ -353,30 +353,30 @@ pub fn add_series(
     let fields = if is_level { mark.x.len() } else { mark.y.len() }
     let is_named = mark.name.is_some() && fields <= 1
     let owner = if mark.data.is_some() && !is_named {
-        sanguine.text.count(m)
+        mazuma.text.count(m)
     } else {
         ""
     }
     let fixed = match mark.fill {
         .Auto | .Field(_) => "",
-        .Color(ink) => sanguine.text.fill(
+        .Color(ink) => mazuma.text.fill(
             "color {} {}",
-            sanguine.text.count(ink.light.to_u64()),
-            sanguine.text.count(ink.dark.to_u64()),
+            mazuma.text.count(ink.light.to_u64()),
+            mazuma.text.count(ink.dark.to_u64()),
         ),
-        .Series(index) => sanguine.text.fill("series {}", sanguine.text.count(index)),
+        .Series(index) => mazuma.text.fill("series {}", mazuma.text.count(index)),
     }
     let key = if is_field {
-        sanguine.text.fill("field\n{}", name)
+        mazuma.text.fill("field\n{}", name)
     } else {
-        sanguine.text.fill("{}\n{}", sanguine.text.fill("{}\n{}", owner, fixed), name)
+        mazuma.text.fill("{}\n{}", mazuma.text.fill("{}\n{}", owner, fixed), name)
     }
     let at = plan.names.place(key)
     if at < plan.series.len() { return at }
     let sample = match mark.kind {
-        .Line(_) => sanguine.scene.Sample.Line,
-        .Dot(dot) => sanguine.scene.Sample.Dot(dot.symbol ?? .Circle),
-        _ => sanguine.scene.Sample.Box,
+        .Line(_) => mazuma.scene.Sample.Line,
+        .Dot(dot) => mazuma.scene.Sample.Dot(dot.symbol ?? .Circle),
+        _ => mazuma.scene.Sample.Box,
     }
     plan.series.push(.{ name: name.clone(), fill: mark.fill.clone(), sample, mark: m })
     assert plan.series.len() == plan.names.list.len()
@@ -385,94 +385,94 @@ pub fn add_series(
 
 /// Returns the channels of a mark on the level axis, or on the upright one.
 @inline(never)
-priv fn channels_of(mark: sanguine.chart.Mark, is_level: bool) -> Vec<sanguine.chart.Channel> {
+priv fn channels_of(mark: mazuma.chart.Mark, is_level: bool) -> Vec<mazuma.chart.Channel> {
     if is_level { mark.x.clone() } else { mark.y.clone() }
 }
 
 /// Returns the two ends of a range on the level axis, or on the upright one.
 @inline(never)
 priv fn ends_of(
-    mark: sanguine.chart.Mark, is_level: bool,
-) -> (Option<sanguine.chart.Channel>, Option<sanguine.chart.Channel>) {
+    mark: mazuma.chart.Mark, is_level: bool,
+) -> (Option<mazuma.chart.Channel>, Option<mazuma.chart.Channel>) {
     if is_level { (mark.x1.clone(), mark.x2.clone()) } else { (mark.y1.clone(), mark.y2.clone()) }
 }
 
 priv fn find_source(
-    chart: sanguine.chart.Chart, m: u64, place: Place,
-) -> Source fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, m: u64, place: Place,
+) -> Source fails { mazuma.Error } {
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
-    let path = sanguine.chart.path_of(m)
+    let path = mazuma.chart.path_of(m)
     let kind = mark.kind.name()
     let base = if place.is_upright { "x" } else { "y" }
     let other = if place.is_upright { "y" } else { "x" }
     let bases = channels_of(mark, place.is_upright)
     let values = channels_of(mark, !place.is_upright)
     if bases.is_empty() {
-        fail sanguine.reader.refuse_both(
-            sanguine.reader.join(path, base), "{} needs {}", kind, base,
+        fail mazuma.reader.refuse_both(
+            mazuma.reader.join(path, base), "{} needs {}", kind, base,
         )
     }
     if bases.len() > 1 {
-        fail refuse(sanguine.reader.join(path, base), "this axis takes one field")
+        fail refuse(mazuma.reader.join(path, base), "this axis takes one field")
     }
-    let source = Source { base: find_field(data, bases[0], sanguine.reader.join(path, base))? }
+    let source = Source { base: find_field(data, bases[0], mazuma.reader.join(path, base))? }
     let ends = ends_of(mark, !place.is_upright)
     match move ends {
         (.Some(from), .Some(to)) => {
             if !values.is_empty() {
-                let pair = sanguine.text.fill("{}1 with {}2", other, other)
-                fail sanguine.reader.refuse_both(path, "use {}, or {}", other, pair)
+                let pair = mazuma.text.fill("{}1 with {}2", other, other)
+                fail mazuma.reader.refuse_both(path, "use {}, or {}", other, pair)
             }
             source.range = .Some((from, to))
         }
         (.None, .None) => {}
         _ => {
-            fail sanguine.reader.refuse_both(path, "a range needs {}1 and {}2", other, other)
+            fail mazuma.reader.refuse_both(path, "a range needs {}1 and {}2", other, other)
         }
     }
     if source.range.is_none() && values.is_empty() {
-        fail sanguine.reader.refuse_both(
-            sanguine.reader.join(path, other), "{} needs {}", kind, other,
+        fail mazuma.reader.refuse_both(
+            mazuma.reader.join(path, other), "{} needs {}", kind, other,
         )
     }
     for channel in values {
-        source.values.push(find_field(data, channel, sanguine.reader.join(path, other))?)
+        source.values.push(find_field(data, channel, mazuma.reader.join(path, other))?)
     }
     if mark.fill is .Field(name) {
-        source.fill = .Some(find_column(data, name, sanguine.reader.join(path, "fill"))?)
+        source.fill = .Some(find_column(data, name, mazuma.reader.join(path, "fill"))?)
     }
     if mark.group is .Some(name) {
-        source.group = .Some(find_column(data, name, sanguine.reader.join(path, "group"))?)
+        source.group = .Some(find_column(data, name, mazuma.reader.join(path, "group"))?)
     }
     source
 }
 
-priv fn channel_name(channel: sanguine.chart.Channel) -> str {
+priv fn channel_name(channel: mazuma.chart.Channel) -> str {
     match channel {
         .Field(name) | .Text(name) => name.clone(),
-        .Number(value) => sanguine.number.Format.plain().text(value),
+        .Number(value) => mazuma.number.Format.plain().text(value),
     }
 }
 
 /// Returns the number of a channel in one row.
 priv fn read_channel_value(
-    track: Track, data: sanguine.table.Table, channel: sanguine.chart.Channel, row: u64, path: str,
-) -> Option<f64> fails { sanguine.Error } {
+    track: Track, data: mazuma.table.Table, channel: mazuma.chart.Channel, row: u64, path: str,
+) -> Option<f64> fails { mazuma.Error } {
     match channel {
         .Number(value) => .Some(value),
         .Text(text) => {
             let time: Option<f64> = .None
-            if track.kind is .Time { time = sanguine.date.parse(text) }
+            if track.kind is .Time { time = mazuma.date.parse(text) }
             if time.is_none() {
-                fail sanguine.reader.refuse_about(path, "'{}' is not a number", text)
+                fail mazuma.reader.refuse_about(path, "'{}' is not a number", text)
             }
             time
         }
         .Field(name) => {
             let column = find_column(data, name, path)?
             if track.kind is .Time {
-                if data.cell(column, row) is .Text(text) { return sanguine.date.parse(text) }
+                if data.cell(column, row) is .Text(text) { return mazuma.date.parse(text) }
             }
             read_number(data, column, row, path)?
         }
@@ -480,7 +480,7 @@ priv fn read_channel_value(
 }
 
 /// Gives a missing part of a connected stack no height. The parts above it then stay in one piece.
-priv fn fill_gaps(chart: sanguine.chart.Chart, mut plan: Plan, width: u64) {
+priv fn fill_gaps(chart: mazuma.chart.Chart, mut plan: Plan, width: u64) {
     let has_part = Vec.filled<bool>(plan.stacks.list.len() * width, false)
     for entry in plan.entries {
         if entry.value.is_some() { has_part[entry.stack * width + entry.key] = true }
@@ -498,7 +498,7 @@ priv fn fill_gaps(chart: sanguine.chart.Chart, mut plan: Plan, width: u64) {
 }
 
 /// Moves each part of a stack to the end of the one before it.
-priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
+priv fn stack(chart: mazuma.chart.Chart, mut plan: Plan) fails { mazuma.Error } {
     let width: u64 = 1
     for track in plan.tracks { width = std.num.max(width, track.keys.values.len()) }
     let cells = plan.stacks.list.len() * width
@@ -540,7 +540,7 @@ priv fn stack(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Erro
 
 /// Returns the stacks of a mark, with one place for each value. Bars without a value have no
 /// entries, and the name of their stack finds it.
-priv fn stacks_of(chart: sanguine.chart.Chart, plan: Plan, m: u64) -> Vec<u64> {
+priv fn stacks_of(chart: mazuma.chart.Chart, plan: Plan, m: u64) -> Vec<u64> {
     assert m < chart.marks.len()
     let span = plan.entry_spans[m]
     let mark = chart.marks[m]
@@ -548,14 +548,14 @@ priv fn stacks_of(chart: sanguine.chart.Chart, plan: Plan, m: u64) -> Vec<u64> {
         return [plan.entries[i].stack for i in span.0..span.1]
     }
     let .Some(name) = mark.stack else { return [] }
-    let base = sanguine.text.count(base_track(plan.places[m]))
-    let key = sanguine.text.fill("{}\nstack\n{}", base, name)
+    let base = mazuma.text.count(base_track(plan.places[m]))
+    let key = mazuma.text.fill("{}\nstack\n{}", base, name)
     if plan.stacks.find(key) is .Some(s) { [s] } else { [] }
 }
 
 /// Moves whole stacks for the center and the wiggle offsets.
 priv fn move_baselines(
-    chart: sanguine.chart.Chart, mut plan: Plan, tops: [f64], width: u64,
+    chart: mazuma.chart.Chart, mut plan: Plan, tops: [f64], width: u64,
 ) {
     let shifts = Vec.filled<f64>(tops.len, 0.0)
     let is_moved = Vec.filled<bool>(plan.stacks.list.len(), false)
@@ -614,11 +614,11 @@ priv fn wiggle(plan: Plan, s: u64, width: u64, mut shifts: Vec<f64>) {
 }
 
 /// Returns a key for a position. Equal numbers have equal keys.
-priv fn key_of(value: f64) -> str { sanguine.text.count((value + 0.0).to_bits()) }
+priv fn key_of(value: f64) -> str { mazuma.text.count((value + 0.0).to_bits()) }
 
 priv fn find_field(
-    data: sanguine.table.Table, channel: sanguine.chart.Channel, path: str,
-) -> u64 fails { sanguine.Error } {
+    data: mazuma.table.Table, channel: mazuma.chart.Channel, path: str,
+) -> u64 fails { mazuma.Error } {
     let .Field(name) = channel else {
         fail refuse(path, "expected a field, use a rule for a constant")
     }
@@ -626,32 +626,32 @@ priv fn find_field(
 }
 
 pub fn find_column(
-    data: sanguine.table.Table, name: str, path: str,
-) -> u64 fails { sanguine.Error } {
+    data: mazuma.table.Table, name: str, path: str,
+) -> u64 fails { mazuma.Error } {
     let .Some(column) = data.find(name) else {
         let names = std.text.join(data.names().to_vec(), ", ")
-        fail sanguine.reader.refuse_both(path, "no column '{}', the data has: {}", name, names)
+        fail mazuma.reader.refuse_both(path, "no column '{}', the data has: {}", name, names)
     }
     assert column < data.names().len
     column
 }
 
 pub fn read_number(
-    data: sanguine.table.Table, column: u64, row: u64, path: str,
-) -> Option<f64> fails { sanguine.Error } {
+    data: mazuma.table.Table, column: u64, row: u64, path: str,
+) -> Option<f64> fails { mazuma.Error } {
     match data.cell(column, row) {
         .Empty => .None,
         .Number(value) => .Some(value),
         .Text(text) => {
             let name = data.names()[column]
-            let where = sanguine.text.fill("row {} has '{}'", sanguine.text.count(row + 1), text)
-            fail sanguine.reader.refuse_both(path, "column '{}' needs numbers, {}", name, where)
+            let where = mazuma.text.fill("row {} has '{}'", mazuma.text.count(row + 1), text)
+            fail mazuma.reader.refuse_both(path, "column '{}' needs numbers, {}", name, where)
         }
     }
 }
 
 /// Returns the name of a category. A year keeps its digits without a separator.
-pub fn cell_text(cell: sanguine.table.Cell) -> str {
+pub fn cell_text(cell: mazuma.table.Cell) -> str {
     match cell {
         .Empty => "",
         .Text(text) => text.clone(),
@@ -661,10 +661,10 @@ pub fn cell_text(cell: sanguine.table.Cell) -> str {
 
 priv fn plain_text(value: f64) -> str {
     let out = std.bytes.Bytes.new()
-    sanguine.number.push_name(mut out, value)
+    mazuma.number.push_name(mut out, value)
     out.to_str() ?? ""
 }
 
-priv fn refuse(path: str, message: [u8]) -> sanguine.Error {
-    sanguine.reader.refuse(path, message)
+priv fn refuse(path: str, message: [u8]) -> mazuma.Error {
+    mazuma.reader.refuse(path, message)
 }

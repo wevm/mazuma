@@ -117,7 +117,7 @@ const spoke: Cursor.Cursor = ({ scene, x, y }) => {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Mode, Panel } from '@wevm/sanguine'
+ * import { Arc, Chart, Mode, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -225,7 +225,7 @@ export const around: Mode = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Mode, Panel } from '@wevm/sanguine'
+ * import { Chart, Line, Mode, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -294,7 +294,7 @@ export const shared: Mode = {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Mode, Panel, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Mode, Panel, Scale } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.create({ x: { scale: Scale.linear } }),

@@ -33,7 +33,7 @@ export type Named =
 
 /**
  * Draws a chart, or the text of a chart file, as the bytes of a PNG or a WebP.
- * `Picture.toBytes` of `@wevm/sanguine/image` is one.
+ * `Picture.toBytes` of `mazuma/image` is one.
  */
 export type Image = (
   chart: Chart.Chart | string,
@@ -62,9 +62,9 @@ const caches = {
  *
  * @example
  * ```ts
- * import { Bar } from '@wevm/sanguine'
- * import { Picture } from '@wevm/sanguine/image'
- * import { Handler } from '@wevm/sanguine/server'
+ * import { Bar } from 'mazuma'
+ * import { Picture } from 'mazuma/image'
+ * import { Handler } from 'mazuma/server'
  *
  * const { fetch } = Handler.create({
  *   charts: {
@@ -172,7 +172,7 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Handler } from '@wevm/sanguine/server'
+ * import { Handler } from 'mazuma/server'
  *
  * await Handler.address(
  *   {

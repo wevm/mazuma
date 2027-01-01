@@ -1,5 +1,5 @@
 /// Places where a sequence repeats an earlier part of itself.
-namespace sanguine.image
+namespace mazuma.image
 
 /// A value of a sequence.
 pub trait Symbol {

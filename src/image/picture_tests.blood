@@ -1,4 +1,4 @@
-namespace sanguine.image
+namespace mazuma.image
 
 /// Reads the two sides from the header of a PNG.
 priv fn sides(png: [u8]) -> (u64, u64) {
@@ -10,8 +10,8 @@ priv fn sides(png: [u8]) -> (u64, u64) {
 test "random charts become pictures of their own size, and draw the same bytes twice" {
     for seed in 0..8 {
         let random = std.rand.seeded(seed)
-        let case = sanguine.testing.random_chart(mut random)?
-        let .Ok(scene) = try sanguine.layout.arrange(case.chart, case.theme) else { continue }
+        let case = mazuma.testing.random_chart(mut random)?
+        let .Ok(scene) = try mazuma.layout.arrange(case.chart, case.theme) else { continue }
         let drawing = case.theme.draw(scene)
         for appearance in [Appearance.Light, Appearance.Dark] {
             let options = Options { appearance, scale: random.range_f64(0.5, 1.0) }
@@ -25,24 +25,24 @@ test "random charts become pictures of their own size, and draw the same bytes t
 }
 
 test "a picture refuses a scale that it cannot draw" {
-    let chart = sanguine.testing.long_chart(10)?
-    let theme = sanguine.theme.Theme.preset()
-    let drawing = theme.draw(sanguine.layout.arrange(chart, theme)?)
+    let chart = mazuma.testing.long_chart(10)?
+    let theme = mazuma.theme.Theme.preset()
+    let drawing = theme.draw(mazuma.layout.arrange(chart, theme)?)
     for scale in [0.0f64, 0.4, 4.1, std.f64.NAN, std.f64.INFINITY] {
         assert (try write(drawing, .{ scale })) is .Err(_)
     }
 }
 
 test "a picture with too much work stops, and does not take minutes" {
-    let chart = sanguine.testing.long_chart(10)?
-    let theme = sanguine.theme.Theme.preset()
-    let drawing = theme.draw(sanguine.layout.arrange(chart, theme)?)
+    let chart = mazuma.testing.long_chart(10)?
+    let theme = mazuma.theme.Theme.preset()
+    let drawing = theme.draw(mazuma.layout.arrange(chart, theme)?)
     let card = drawing.shapes[0].clone()
     for _ in 0..200 { drawing.shapes.push(card.clone()) }
     assert !write(drawing, .{ scale: 0.5 })?.is_empty()
     for _ in 0..2_000 { drawing.shapes.push(card.clone()) }
     try { let _ = write(drawing, .{ scale: 0.5 })?; assert false } catch {
-        sanguine.Error { message, .. } => { assert message.contains("too much time") }
+        mazuma.Error { message, .. } => { assert message.contains("too much time") }
     }
 }
 
@@ -71,14 +71,14 @@ test "a part of the pixels returns after the way through the transforms of webp"
 }
 
 test "the shapes of a host become the picture of the same drawing" {
-    let blue = sanguine.theme.Paint { light: 0x0088FF, dark: 0x0091FF, light_opacity: 0.5 }
-    let gray = sanguine.theme.Paint { light: 0x6C6C70, dark: 0xAEAEB2 }
-    let drawing = sanguine.theme.blank(120.0, 80.0)
+    let blue = mazuma.theme.Paint { light: 0x0088FF, dark: 0x0091FF, light_opacity: 0.5 }
+    let gray = mazuma.theme.Paint { light: 0x6C6C70, dark: 0xAEAEB2 }
+    let drawing = mazuma.theme.blank(120.0, 80.0)
     drawing.defs.push(.Tile {
         pattern: .{ size: 6.0, path: "M0 3H6", line: .Some(1.0) }, paint: gray, ground: blue,
     })
-    let card = sanguine.scene.Rect { x: 0.0, y: 0.0, width: 120.0, height: 80.0 }
-    let edge = sanguine.theme.Pen { paint: .Flat(gray), width: 2.0, dash: .Some((4.0, 3.0)) }
+    let card = mazuma.scene.Rect { x: 0.0, y: 0.0, width: 120.0, height: 80.0 }
+    let edge = mazuma.theme.Pen { paint: .Flat(gray), width: 2.0, dash: .Some((4.0, 3.0)) }
     drawing.shapes.push(.Box {
         rect: card, radius: 8.0, paint: .Defined(0), pen: .None, turn: .None,
     })
@@ -91,7 +91,7 @@ test "the shapes of a host become the picture of the same drawing" {
         paint: .Defined(1), pen: .None,
         turn: .Some(.{ degrees: 30.0, at: .{ x: 30.0, y: 16.0 } }),
     })
-    let center = sanguine.curve.Point { x: 60.0, y: 40.0 }
+    let center = mazuma.curve.Point { x: 60.0, y: 40.0 }
     drawing.shapes.push(.Circle { center, radius: 20.0, paint: .Flat(blue), pen: .Some(edge) })
     drawing.shapes.push(.Text {
         text: .{
@@ -131,7 +131,7 @@ test "a shape that a picture cannot draw names its place" {
     ] {
         let text = "{\"width\":40,\"height\":40,\"shapes\":[${case.0}]}"
         try { let _ = read_shapes(text, 1.0)?; assert false } catch {
-            sanguine.Error { message, path } => {
+            mazuma.Error { message, path } => {
                 assert path == case.1
                 assert message.contains(case.2)
             }

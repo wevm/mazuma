@@ -52,7 +52,7 @@ export type Match = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Linked, Match, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Linked, Match, Tooltip } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -81,7 +81,7 @@ export const byRow: Match = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Linked, Match, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Linked, Match, Tooltip } from 'mazuma'
  *
  * const match = Match.byPosition
  * Chart.mount(document.body, {
@@ -118,7 +118,7 @@ export const byPosition: Match = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Linked, Match, Scale, Tooltip } from '@wevm/sanguine'
+ * import { Chart, Line, Linked, Match, Scale, Tooltip } from 'mazuma'
  *
  * const day = 86_400_000
  * Chart.mount(document.body, {

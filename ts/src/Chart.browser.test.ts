@@ -1,4 +1,4 @@
-import * as Sanguine from '@wevm/sanguine'
+import * as Mazuma from 'mazuma'
 import {
   Axes,
   Bar,
@@ -18,7 +18,7 @@ import {
   RuleCursor,
   Tooltip,
   Treemap,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Picture from '../test/browser/picture.js'
@@ -46,7 +46,7 @@ function addElement(html: string, width = 640): HTMLElement {
 }
 
 test('no module of the index takes the name of a global', () => {
-  const names = Object.keys(Sanguine)
+  const names = Object.keys(Mazuma)
   expect(names).toContain('Chart')
   expect(names.filter((name) => name in globalThis)).toEqual([])
 })

@@ -1,11 +1,11 @@
 /// Paints a scene with a theme.
-namespace sanguine.round
+namespace mazuma.round
 
 /// The opacity of a link that takes the color of its source.
 priv const BAND: f64 = 0.3
 
 /// Paints a scene. The frame around the marks is that of the core.
-pub fn draw_scene(theme: sanguine.theme.Theme, scene: Scene) -> sanguine.theme.Drawing {
+pub fn draw_scene(theme: mazuma.theme.Theme, scene: Scene) -> mazuma.theme.Drawing {
     let drawing = theme.open(scene.base)
     for item in scene.items {
         let at = drawing.shapes.len()
@@ -18,14 +18,14 @@ pub fn draw_scene(theme: sanguine.theme.Theme, scene: Scene) -> sanguine.theme.D
 }
 
 priv fn draw_item(
-    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, item: Item,
-    mut drawing: sanguine.theme.Drawing,
+    theme: mazuma.theme.Theme, scene: mazuma.scene.Scene, item: Item,
+    mut drawing: mazuma.theme.Drawing,
 ) {
     match item {
         .Band(band) => { draw_band(theme, scene, band, mut drawing) }
         .Block(block) => { draw_block(theme, scene, block, mut drawing) }
         .Frame(segments) => {
-            let pen = sanguine.theme.Pen {
+            let pen = mazuma.theme.Pen {
                 paint: .Flat(theme.colors.grid), width: theme.grid.width, dash: theme.grid.dash,
             }
             push_path(segments, .None, .Some(pen), mut drawing)
@@ -37,28 +37,28 @@ priv fn draw_item(
         .Plain(plain) => { theme.draw_item(scene, plain, mut drawing) }
         .Pointer(pointer) => {
             let color = needle_color(theme, pointer)
-            let pen = sanguine.theme.Pen { paint: .Flat(theme.colors.background), width: 2.0 }
+            let pen = mazuma.theme.Pen { paint: .Flat(theme.colors.background), width: 2.0 }
             push_path(pointer.outline(), .Some(.Flat(color)), .Some(pen), mut drawing)
         }
         .Stage(stage) => {
             draw_body(theme, scene, stage.fact, .None, stage.outline(), mut drawing)
         }
         .Track { slice, radius } => {
-            let paint = sanguine.theme.fade(theme.colors.quiet, 0.12)
+            let paint = mazuma.theme.fade(theme.colors.quiet, 0.12)
             push_path(slice.outline(0.0, radius), .Some(.Flat(paint)), .None, mut drawing)
         }
     }
 }
 
 /// Returns the color of a needle: its own one, or the color of the strongest text.
-priv fn needle_color(theme: sanguine.theme.Theme, pointer: Pointer) -> sanguine.theme.Paint {
+priv fn needle_color(theme: mazuma.theme.Theme, pointer: Pointer) -> mazuma.theme.Paint {
     if !(pointer.fill is .Color(_) | .Series(_)) { return theme.colors.label }
-    sanguine.theme.fill_color(theme, pointer.fill, 0, .None)
+    mazuma.theme.fill_color(theme, pointer.fill, 0, .None)
 }
 
 priv fn push_path(
-    segments: [sanguine.curve.Segment], paint: Option<sanguine.theme.Fill>,
-    move pen: Option<sanguine.theme.Pen>, mut drawing: sanguine.theme.Drawing,
+    segments: [mazuma.curve.Segment], paint: Option<mazuma.theme.Fill>,
+    move pen: Option<mazuma.theme.Pen>, mut drawing: mazuma.theme.Drawing,
 ) {
     if segments.len == 0 { return }
     drawing.shapes.push(.Path { segments: segments.to_vec(), paint, pen, clip: .None })
@@ -66,8 +66,8 @@ priv fn push_path(
 
 /// Paints a shape in the color of its series, or in a shade of it.
 priv fn draw_body(
-    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, fact: Fact, shade: Option<f64>,
-    segments: [sanguine.curve.Segment], mut drawing: sanguine.theme.Drawing,
+    theme: mazuma.theme.Theme, scene: mazuma.scene.Scene, fact: Fact, shade: Option<f64>,
+    segments: [mazuma.curve.Segment], mut drawing: mazuma.theme.Drawing,
 ) {
     // A shape without an outline needs no pattern.
     if segments.len == 0 { return }
@@ -77,45 +77,45 @@ priv fn draw_body(
 
 /// Paints a node. A branch of a treemap is a pale area behind its children.
 priv fn draw_block(
-    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, block: Block,
-    mut drawing: sanguine.theme.Drawing,
+    theme: mazuma.theme.Theme, scene: mazuma.scene.Scene, block: Block,
+    mut drawing: mazuma.theme.Drawing,
 ) {
     let fact = block.fact
     let rect = block.rect
     let look = scene.looks[fact.mark]
     let radius = std.f64.min(theme.bar.radius, std.f64.min(rect.width, rect.height) / 2.0)
     if block.is_branch {
-        let color = sanguine.theme.color_of(theme, scene, fact.series, .Some(0.0))
-        let paint = sanguine.theme.veil(color, look.opacity * (look.fill_opacity ?? 1.0))
-        return sanguine.theme.push_box(mut drawing, rect, radius, .Flat(paint), .None)
+        let color = mazuma.theme.color_of(theme, scene, fact.series, .Some(0.0))
+        let paint = mazuma.theme.veil(color, look.opacity * (look.fill_opacity ?? 1.0))
+        return mazuma.theme.push_box(mut drawing, rect, radius, .Flat(paint), .None)
     }
     let paint = theme.body(scene, fact.mark, fact.series, mut drawing)
     let pen = theme.edge(scene, fact.mark, fact.series)
-    sanguine.theme.push_box(mut drawing, rect, radius, paint, pen)
+    mazuma.theme.push_box(mut drawing, rect, radius, paint, pen)
 }
 
 /// Paints a link. It is pale, so that links that cross stay visible.
 priv fn draw_band(
-    theme: sanguine.theme.Theme, scene: sanguine.scene.Scene, band: Band,
-    mut drawing: sanguine.theme.Drawing,
+    theme: mazuma.theme.Theme, scene: mazuma.scene.Scene, band: Band,
+    mut drawing: mazuma.theme.Drawing,
 ) {
     let look = scene.looks[band.fact.mark]
     let color = theme.series(scene, band.fact.series)
-    let paint = sanguine.theme.fade(color, BAND)
-    if look.fill_opacity is .Some(opacity) { paint = sanguine.theme.veil(color, opacity) }
-    paint = sanguine.theme.veil(paint, look.opacity)
-    let pen = sanguine.theme.Pen { paint: .Flat(paint), width: band.width, ends: .Flat }
+    let paint = mazuma.theme.fade(color, BAND)
+    if look.fill_opacity is .Some(opacity) { paint = mazuma.theme.veil(color, opacity) }
+    paint = mazuma.theme.veil(paint, look.opacity)
+    let pen = mazuma.theme.Pen { paint: .Flat(paint), width: band.width, ends: .Flat }
     push_path(band.path(), .None, .Some(pen), mut drawing)
 }
 
 /// Returns the color of an item, for a host that paints it.
-pub fn item_color(theme: sanguine.theme.Theme, scene: Scene, item: Item) -> sanguine.theme.Paint {
+pub fn item_color(theme: mazuma.theme.Theme, scene: Scene, item: Item) -> mazuma.theme.Paint {
     match item {
         .Frame(_) => theme.colors.grid,
         .Plain(plain) => theme.item_color(scene.base, plain),
-        .Track { .. } => sanguine.theme.fade(theme.colors.quiet, 0.12),
+        .Track { .. } => mazuma.theme.fade(theme.colors.quiet, 0.12),
         .Piece(piece) => {
-            sanguine.theme.color_of(theme, scene.base, piece.fact.series, piece.shade)
+            mazuma.theme.color_of(theme, scene.base, piece.fact.series, piece.shade)
         }
         .Pointer(pointer) => needle_color(theme, pointer),
         .Band(_) | .Block(_) | .Stage(_) => {
@@ -128,10 +128,10 @@ pub fn item_color(theme: sanguine.theme.Theme, scene: Scene, item: Item) -> sang
 
 /// Draws a chart as SVG in a theme.
 pub fn draw(
-    chart: Chart, theme: sanguine.theme.Theme, appearance: sanguine.svg.Appearance,
-) -> std.bytes.Bytes fails { sanguine.Error } {
+    chart: Chart, theme: mazuma.theme.Theme, appearance: mazuma.svg.Appearance,
+) -> std.bytes.Bytes fails { mazuma.Error } {
     let scene = arrange(chart, theme)?
-    let out = sanguine.svg.write(draw_scene(theme, scene), appearance)
+    let out = mazuma.svg.write(draw_scene(theme, scene), appearance)
     assert !out.is_empty()
     assert out.byte(0) == '<'
     out

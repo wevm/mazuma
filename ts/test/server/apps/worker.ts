@@ -1,9 +1,9 @@
 // A Worker with the handler in TypeScript, and an application with its own
 // charts below /charts.
-import { Bar, ChartFile } from '@wevm/sanguine'
-import { Picture } from '@wevm/sanguine/image'
-import module from '@wevm/sanguine/image.wasm'
-import { Handler } from '@wevm/sanguine/server'
+import { Bar, ChartFile } from 'mazuma'
+import { Picture } from 'mazuma/image'
+import module from 'mazuma/image.wasm'
+import { Handler } from 'mazuma/server'
 import { Hono } from 'hono'
 
 const sales = [

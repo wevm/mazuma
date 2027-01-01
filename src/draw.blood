@@ -1,20 +1,20 @@
-namespace sanguine
+namespace mazuma
 
 /// Draws a chart as SVG in a theme. `theme_of` returns the theme that the chart asks for.
 pub fn draw(
-    chart: sanguine.chart.Chart, theme: sanguine.theme.Theme, appearance: sanguine.svg.Appearance,
+    chart: mazuma.chart.Chart, theme: mazuma.theme.Theme, appearance: mazuma.svg.Appearance,
 ) -> std.bytes.Bytes fails { Error } {
-    let scene = sanguine.layout.arrange(chart, theme)?
-    let out = sanguine.svg.write(theme.draw(scene), appearance)
+    let scene = mazuma.layout.arrange(chart, theme)?
+    let out = mazuma.svg.write(theme.draw(scene), appearance)
     assert !out.is_empty()
     assert out.byte(0) == '<'
     out
 }
 
 /// Returns the theme of a chart, with the corners and the colors that the chart fixes.
-pub fn theme_of(chart: sanguine.chart.Chart) -> sanguine.theme.Theme fails { Error } {
-    let base = if chart.theme is .Some(value) { sanguine.theme.Theme.read(value, "theme")? }
-        else { sanguine.theme.Theme.preset() }
+pub fn theme_of(chart: mazuma.chart.Chart) -> mazuma.theme.Theme fails { Error } {
+    let base = if chart.theme is .Some(value) { mazuma.theme.Theme.read(value, "theme")? }
+        else { mazuma.theme.Theme.preset() }
     let theme = base.for_chart(chart)
     assert theme.text.axis.size > 0.0
     assert theme.colors.background.light_opacity == 1.0

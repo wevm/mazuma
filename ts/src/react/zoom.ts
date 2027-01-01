@@ -8,14 +8,14 @@ import { useChart } from './context.js'
  *
  * @example
  * ```tsx
- * import { Axes } from '@wevm/sanguine'
+ * import { Axes } from 'mazuma'
  * import {
  *   Chart,
  *   Explore,
  *   Line,
  *   Tooltip,
  *   useZoom,
- * } from '@wevm/sanguine/react'
+ * } from 'mazuma/react'
  *
  * function Reset() {
  *   const [visible, zoom] = useZoom()

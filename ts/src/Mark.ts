@@ -27,7 +27,7 @@ export type Mark = (scene: Scene.Scene) => () => void
  *
  * @example
  * ```ts
- * import { Bar, Chart, Line, Mark } from '@wevm/sanguine'
+ * import { Bar, Chart, Line, Mark } from 'mazuma'
  *
  * // The line has the first color, and it lies above the bars.
  * Chart.toSvg({
@@ -191,7 +191,7 @@ export type Moment<shape extends Moved = Moved.Bar> = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Mark, Motion } from '@wevm/sanguine'
+ * import { Bar, Chart, Mark, Motion } from 'mazuma'
  *
  * const bars = Bar.create({ x: 'month', y: 'rain' })
  * Chart.mount(document.body, {
@@ -242,7 +242,7 @@ export function moved<shape extends Moved = Moved.Bar>(
  *
  * @example
  * ```ts
- * import { Bar, Mark } from '@wevm/sanguine'
+ * import { Bar, Mark } from 'mazuma'
  *
  * // A circle at the corner of each bar.
  * const bars = Bar.create({ x: 'month', y: 'revenue' })
@@ -283,7 +283,7 @@ type Color = Theme.Paint | string
  *
  * @example
  * ```ts
- * import { Bar, Mark } from '@wevm/sanguine'
+ * import { Bar, Mark } from 'mazuma'
  *
  * // Each loss is red.
  * const bars = Bar.create({ x: 'month', y: 'profit' })

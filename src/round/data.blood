@@ -1,5 +1,5 @@
 /// Reads trees and flows from the data of a chart.
-namespace sanguine.round
+namespace mazuma.round
 
 /// The largest number of nodes that one message lists.
 priv const LIST_MAX: u64 = 8
@@ -12,8 +12,8 @@ priv struct Level { items: Vec<std.json.Value>, next: u64 = 0, node: u64 }
 
 /// Returns the data of a mark, or the data of the chart.
 priv fn find_data(
-    chart: sanguine.reader.Reader, r: sanguine.reader.Reader,
-) -> (std.json.Value, str) fails { sanguine.Error } {
+    chart: mazuma.reader.Reader, r: mazuma.reader.Reader,
+) -> (std.json.Value, str) fails { mazuma.Error } {
     if r.json("data") is .Some(own) { return (own, r.place("data")) }
     let .Some(shared) = chart.json("data") else {
         fail chart.refuse("data", "a chart needs data")
@@ -22,8 +22,8 @@ priv fn find_data(
 }
 
 priv fn read_tree(
-    chart: sanguine.reader.Reader, r: sanguine.reader.Reader, fill: sanguine.chart.Fill,
-) -> Tree fails { sanguine.Error } {
+    chart: mazuma.reader.Reader, r: mazuma.reader.Reader, fill: mazuma.chart.Fill,
+) -> Tree fails { mazuma.Error } {
     let data = find_data(chart, r)?
     let group: Option<str> = .None
     if fill is .Field(name) { group = .Some(name.clone()) }
@@ -38,7 +38,7 @@ priv fn read_tree(
     for item in r.list("root")? ?? [] {
         let expected = "expected the places of the open branches, such as [0, 2]"
         let .Number { value } = item else { fail r.refuse("root", expected) }
-        let at = sanguine.reader.to_number(value)
+        let at = mazuma.reader.to_number(value)
         if !(at >= 0.0 && at < NODES_MAX.to_f64()) { fail r.refuse("root", expected) }
         if root.len() == DEPTH_MAX { fail r.refuse("root", expected) }
         root.push(at.to_u64())
@@ -60,7 +60,7 @@ priv fn read_tree(
 /// a name. Each level copies its children once, so the work grows with the nodes and the levels.
 priv fn read_nodes(
     data: std.json.Value, path: str, fields: Fields,
-) -> Nodes fails { sanguine.Error } {
+) -> Nodes fails { mazuma.Error } {
     let nodes = Nodes {}
     let first: Vec<std.json.Value> = []
     if data is .List { items } {
@@ -84,14 +84,14 @@ priv fn read_nodes(
         levels[top].next += 1
         let place = place_of(levels, path, data is .List { .. })
         if nodes.names.len() == NODES_MAX {
-            fail sanguine.reader.refuse_count(path, "a tree holds {} nodes or fewer", NODES_MAX)
+            fail mazuma.reader.refuse_count(path, "a tree holds {} nodes or fewer", NODES_MAX)
         }
         let at = nodes.names.len()
         push_node(mut nodes, item, levels.len(), place, fields)?
         let below = children_of(item, place)?
         if below.is_empty() { continue }
         if levels.len() == DEPTH_MAX {
-            fail sanguine.reader.refuse_count(place, "a tree has {} levels or fewer", DEPTH_MAX)
+            fail mazuma.reader.refuse_count(place, "a tree has {} levels or fewer", DEPTH_MAX)
         }
         levels.push(Level { items: below, node: at })
     }
@@ -107,28 +107,28 @@ priv fn place_of(levels: [Level], path: str, is_list: bool) -> str {
     for i in 0..levels.len {
         assert levels[i].next > 0
         if i > 0 || !is_list { place.push(".children") }
-        place.push(sanguine.text.fill("[{}]", sanguine.text.count(levels[i].next - 1)))
+        place.push(mazuma.text.fill("[{}]", mazuma.text.count(levels[i].next - 1)))
     }
     place
 }
 
 priv fn children_of(
     item: std.json.Value, path: str,
-) -> Vec<std.json.Value> fails { sanguine.Error } {
+) -> Vec<std.json.Value> fails { mazuma.Error } {
     match item.get_view("children") {
         .None | .Some(.Null) => [],
         .Some(.List { items }) => items.view_of().to_vec(),
         .Some(_) => {
-            fail sanguine.reader.refuse(sanguine.reader.join(path, "children"), "expected a list")
+            fail mazuma.reader.refuse(mazuma.reader.join(path, "children"), "expected a list")
         }
     }
 }
 
 priv fn push_node(
     mut nodes: Nodes, item: std.json.Value, depth: u64, path: str, fields: Fields,
-) fails { sanguine.Error } {
+) fails { mazuma.Error } {
     assert depth <= DEPTH_MAX
-    if !(item is .Object { .. }) { fail sanguine.reader.refuse(path, "expected an object") }
+    if !(item is .Object { .. }) { fail mazuma.reader.refuse(path, "expected an object") }
     nodes.names.push(read_word(item, fields.name, path)?)
     nodes.values.push(read_amount(item, fields.value, path)?)
     nodes.depths.push(depth)
@@ -140,26 +140,26 @@ priv fn push_node(
 }
 
 /// Returns the text of a field, or an empty one without it.
-priv fn read_word(item: std.json.Value, key: str, path: str) -> str fails { sanguine.Error } {
+priv fn read_word(item: std.json.Value, key: str, path: str) -> str fails { mazuma.Error } {
     match item.get_view(key) {
         .None | .Some(.Null) => "",
         .Some(.Str { value }) => {
-            sanguine.reader.check_length(path, key, value)?
+            mazuma.reader.check_length(path, key, value)?
             value.clone()
         }
         .Some(.Number { value }) => {
             let out = std.bytes.Bytes.new()
-            let number = sanguine.reader.to_number(value)
-            if !(number.abs() <= sanguine.table.NUMBER_MAX) {
-                fail sanguine.reader.refuse(
-                    sanguine.text.fill("{}.{}", path, key), "the number is too large",
+            let number = mazuma.reader.to_number(value)
+            if !(number.abs() <= mazuma.table.NUMBER_MAX) {
+                fail mazuma.reader.refuse(
+                    mazuma.text.fill("{}.{}", path, key), "the number is too large",
                 )
             }
-            sanguine.number.push_name(mut out, number)
+            mazuma.number.push_name(mut out, number)
             out.to_str() ?? ""
         }
         .Some(_) => {
-            fail sanguine.reader.refuse(sanguine.text.fill("{}.{}", path, key), "expected text")
+            fail mazuma.reader.refuse(mazuma.text.fill("{}.{}", path, key), "expected text")
         }
     }
 }
@@ -167,27 +167,27 @@ priv fn read_word(item: std.json.Value, key: str, path: str) -> str fails { sang
 /// Returns the size of a part. A part of a whole is never negative.
 priv fn read_amount(
     item: std.json.Value, key: str, path: str,
-) -> Option<f64> fails { sanguine.Error } {
+) -> Option<f64> fails { mazuma.Error } {
     match item.get_view(key) {
         .None | .Some(.Null) => .None,
         .Some(.Number { value }) => {
-            let amount = sanguine.reader.to_number(value)
-            if !(amount >= 0.0 && amount <= sanguine.table.NUMBER_MAX) {
-                fail sanguine.reader.refuse(
-                    sanguine.text.fill("{}.{}", path, key), "expected a number of 0 or more",
+            let amount = mazuma.reader.to_number(value)
+            if !(amount >= 0.0 && amount <= mazuma.table.NUMBER_MAX) {
+                fail mazuma.reader.refuse(
+                    mazuma.text.fill("{}.{}", path, key), "expected a number of 0 or more",
                 )
             }
             .Some(amount)
         }
         .Some(_) => {
-            fail sanguine.reader.refuse(sanguine.text.fill("{}.{}", path, key), "expected a number")
+            fail mazuma.reader.refuse(mazuma.text.fill("{}.{}", path, key), "expected a number")
         }
     }
 }
 
 priv fn read_flow(
-    chart: sanguine.reader.Reader, r: sanguine.reader.Reader,
-) -> Flow fails { sanguine.Error } {
+    chart: mazuma.reader.Reader, r: mazuma.reader.Reader,
+) -> Flow fails { mazuma.Error } {
     let data = find_data(chart, r)?
     let keys = [
         r.text("source")? ?? "source", r.text("target")? ?? "target", r.text("value")? ?? "value",
@@ -207,39 +207,39 @@ priv fn read_flow(
         rows = items.view_of().to_vec()
         is_open = true
     } else {
-        let own = sanguine.reader.Reader.open(data.0, path, "links nodes")?
+        let own = mazuma.reader.Reader.open(data.0, path, "links nodes")?
         let nodes = own.list("nodes")? ?? []
         for i in 0..nodes.len() {
             let name = read_word(
                 nodes[i],
                 r.text("names")? ?? "name",
-                sanguine.text.fill("{}.nodes[{}]", path, sanguine.text.count(i)),
+                mazuma.text.fill("{}.nodes[{}]", path, mazuma.text.count(i)),
             )?
             places.add(name, i)
             flow.names.push(name)
         }
         rows = own.list("links")? ?? []
-        path = sanguine.reader.join(path, "links")
+        path = mazuma.reader.join(path, "links")
     }
     if rows.len() > LINKS_MAX {
-        fail sanguine.reader.refuse_count(path, "a flow holds {} links or fewer", LINKS_MAX)
+        fail mazuma.reader.refuse_count(path, "a flow holds {} links or fewer", LINKS_MAX)
     }
     for i in 0..rows.len() {
-        let place = sanguine.text.fill("{}[{}]", path, sanguine.text.count(i))
+        let place = mazuma.text.fill("{}[{}]", path, mazuma.text.count(i))
         let from = find_node(rows[i], keys[0], place, mut flow, mut places, is_open)?
         let to = find_node(rows[i], keys[1], place, mut flow, mut places, is_open)?
         let value = read_amount(rows[i], keys[2], place)? ?? 0.0
         flow.links.push(Link { from, to, value, row: i })
     }
     if flow.names.len() > NODES_MAX {
-        fail sanguine.reader.refuse_count(data.1, "a flow holds {} nodes or fewer", NODES_MAX)
+        fail mazuma.reader.refuse_count(data.1, "a flow holds {} nodes or fewer", NODES_MAX)
     }
     flow
 }
 
 /// The first node with each name. Two nodes can have one name.
 priv struct Places {
-    names: sanguine.names.Index = sanguine.names.Index.new()
+    names: mazuma.names.Index = mazuma.names.Index.new()
     nodes: Vec<u64> = []
 }
 
@@ -252,26 +252,26 @@ priv fn Places.add(mut places: Places, name: str, node: u64) {
 priv fn find_node(
     link: std.json.Value, key: str, path: str, mut flow: Flow, mut places: Places,
     is_open: bool,
-) -> u64 fails { sanguine.Error } {
-    if !(link is .Object { .. }) { fail sanguine.reader.refuse(path, "expected an object") }
+) -> u64 fails { mazuma.Error } {
+    if !(link is .Object { .. }) { fail mazuma.reader.refuse(path, "expected an object") }
     if !is_open && link.get_view(key) is .Some(.Number { value }) {
-        let at = sanguine.reader.to_number(value)
+        let at = mazuma.reader.to_number(value)
         if at >= 0.0 && at < flow.names.len().to_f64() && at == at.floor() { return at.to_u64() }
         let most = flow.names.len()
-        fail sanguine.reader.refuse_count(
-            sanguine.text.fill("{}.{}", path, key), "the data has {} nodes, from 0", most,
+        fail mazuma.reader.refuse_count(
+            mazuma.text.fill("{}.{}", path, key), "the data has {} nodes, from 0", most,
         )
     }
     let name = read_word(link, key, path)?
     if name.is_empty() {
-        fail sanguine.reader.refuse(sanguine.text.fill("{}.{}", path, key), "expected a node")
+        fail mazuma.reader.refuse(mazuma.text.fill("{}.{}", path, key), "expected a node")
     }
     if places.names.find(name) is .Some(at) { return places.nodes[at] }
     if !is_open {
         let known = std.num.min(flow.names.len(), LIST_MAX)
         let list = std.text.join(flow.names[0..known].to_vec(), ", ")
-        fail sanguine.reader.refuse_both(
-            sanguine.text.fill("{}.{}", path, key), "no node '{}', the data has: {}", name, list,
+        fail mazuma.reader.refuse_both(
+            mazuma.text.fill("{}.{}", path, key), "no node '{}', the data has: {}", name, list,
         )
     }
     let at = flow.names.len()

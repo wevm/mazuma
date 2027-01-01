@@ -7,7 +7,7 @@ import { useChart } from './context.js'
  *
  * @example
  * ```tsx
- * import { Bar, Chart, useScale } from '@wevm/sanguine/react'
+ * import { Bar, Chart, useScale } from 'mazuma/react'
  *
  * function Launch() {
  *   const left = useScale('x')?.px('Feb')

@@ -1,5 +1,5 @@
 /// Pixels as a PNG file. See https://www.w3.org/TR/png-3.
-namespace sanguine.image
+namespace mazuma.image
 
 priv const SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10]
 

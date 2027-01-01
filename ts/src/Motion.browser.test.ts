@@ -14,7 +14,7 @@ import {
   RuleCursor,
   Summary,
   Tooltip,
-} from '@wevm/sanguine'
+} from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Changes from '../test/browser/changes.js'

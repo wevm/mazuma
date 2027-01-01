@@ -43,7 +43,7 @@ export type Axes = {
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart, Format, Line } from '@wevm/sanguine'
+ * import { Axes, Axis, Bar, Chart, Format, Line } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({
@@ -104,7 +104,7 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart } from '@wevm/sanguine'
+ * import { Axes, Bar, Chart } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.level(),
@@ -134,7 +134,7 @@ export function level(
  *
  * @example
  * ```ts
- * import { Axes, Chart, PolarLine } from '@wevm/sanguine'
+ * import { Axes, Chart, PolarLine } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.polar({ y: { domain: [0, 100], ticks: 4 } }),
@@ -250,7 +250,7 @@ export declare namespace polar {
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart } from '@wevm/sanguine'
+ * import { Axes, Bar, Chart } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }, Axes.level()),

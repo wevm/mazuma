@@ -1,40 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="348" viewBox="0 0 480 348" role="img" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
 <title>Bundle Size, treemap with 3 parts, the largest is react with 145</title>
-<style>@media (prefers-color-scheme: dark) { .sg-fill-1C1C1E-1000 { fill: #1C1C1E; fill-opacity: 1 } .sg-stroke-1C1C1E-1000 { stroke: #1C1C1E; stroke-opacity: 1 } .sg-fill-192A39-1000 { fill: #192A39; fill-opacity: 1 } .sg-stroke-192A39-1000 { stroke: #192A39; stroke-opacity: 1 } .sg-fill-0091FF-1000 { fill: #0091FF; fill-opacity: 1 } .sg-stroke-0091FF-1000 { stroke: #0091FF; stroke-opacity: 1 } .sg-fill-372A20-1000 { fill: #372A20; fill-opacity: 1 } .sg-stroke-372A20-1000 { stroke: #372A20; stroke-opacity: 1 } .sg-fill-FF9230-1000 { fill: #FF9230; fill-opacity: 1 } .sg-stroke-FF9230-1000 { stroke: #FF9230; stroke-opacity: 1 } .sg-fill-193332-1000 { fill: #193332; fill-opacity: 1 } .sg-stroke-193332-1000 { stroke: #193332; stroke-opacity: 1 } .sg-fill-00DAC3-1000 { fill: #00DAC3; fill-opacity: 1 } .sg-stroke-00DAC3-1000 { stroke: #00DAC3; stroke-opacity: 1 } .sg-fill-FFFFFF-1000 { fill: #FFFFFF; fill-opacity: 1 } .sg-stroke-FFFFFF-1000 { stroke: #FFFFFF; stroke-opacity: 1 } .sg-fill-000000-1000 { fill: #000000; fill-opacity: 1 } .sg-stroke-000000-1000 { stroke: #000000; stroke-opacity: 1 } }</style>
-<rect x="0" y="0" width="480" height="348" rx="0" fill="#FFFFFF" class="sg-fill-1C1C1E-1000"/>
-<rect x="20" y="64" width="325" height="149" rx="0" fill="#E0F1FF" class="sg-fill-192A39-1000"/>
-<rect x="20" y="84" width="290" height="129" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
-<rect x="312" y="84" width="33" height="76" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
-<rect x="312" y="162" width="33" height="51" rx="0" fill="#0088FF" class="sg-fill-0091FF-1000"/>
-<rect x="20" y="217" width="325" height="111" rx="0" fill="#FFF1E5" class="sg-fill-372A20-1000"/>
-<rect x="225" y="237" width="120" height="49" rx="0" fill="#FF8D28" class="sg-fill-FF9230-1000"/>
-<rect x="20" y="237" width="122" height="91" rx="0" fill="#FF8D28" class="sg-fill-FF9230-1000"/>
-<rect x="225" y="288" width="120" height="40" rx="0" fill="#FF8D28" class="sg-fill-FF9230-1000"/>
-<rect x="144" y="237" width="79" height="91" rx="0" fill="#FF8D28" class="sg-fill-FF9230-1000"/>
-<rect x="349" y="64" width="111" height="264" rx="0" fill="#E0F8F6" class="sg-fill-193332-1000"/>
-<rect x="349" y="84" width="111" height="97" rx="0" fill="#00C8B3" class="sg-fill-00DAC3-1000"/>
-<rect x="349" y="183" width="66" height="110" rx="0" fill="#00C8B3" class="sg-fill-00DAC3-1000"/>
-<rect x="349" y="295" width="111" height="33" rx="0" fill="#00C8B3" class="sg-fill-00DAC3-1000"/>
-<rect x="417" y="183" width="43" height="110" rx="0" fill="#00C8B3" class="sg-fill-00DAC3-1000"/>
-<text x="20" y="36.95" font-size="17" fill="#000000" class="sg-fill-FFFFFF-1000">Bundle Size</text>
-<text x="21" y="76.85" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">react</text>
-<text x="26" y="99.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">dom</text>
-<text x="26" y="113.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">130</text>
-<text x="21" y="229.85" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">charts</text>
-<text x="231" y="252.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">scale</text>
-<text x="231" y="266.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">22</text>
-<text x="26" y="252.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">layout</text>
-<text x="26" y="266.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">41</text>
-<text x="231" y="303.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">paint</text>
-<text x="231" y="317.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">18</text>
-<text x="150" y="252.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">svg</text>
-<text x="150" y="266.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">27</text>
-<text x="350" y="76.85" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="sg-stroke-1C1C1E-1000 sg-fill-FFFFFF-1000">app</text>
-<text x="355" y="99.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">routes</text>
-<text x="355" y="113.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">35</text>
-<text x="355" y="198.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">forms</text>
-<text x="355" y="212.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">24</text>
-<text x="355" y="310.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">auth</text>
-<text x="423" y="198.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">home</text>
-<text x="423" y="212.35" font-size="11" font-weight="600" fill="#000000" class="sg-fill-000000-1000">16</text>
+<style>@media (prefers-color-scheme: dark) { .mz-fill-1C1C1E-1000 { fill: #1C1C1E; fill-opacity: 1 } .mz-stroke-1C1C1E-1000 { stroke: #1C1C1E; stroke-opacity: 1 } .mz-fill-192A39-1000 { fill: #192A39; fill-opacity: 1 } .mz-stroke-192A39-1000 { stroke: #192A39; stroke-opacity: 1 } .mz-fill-0091FF-1000 { fill: #0091FF; fill-opacity: 1 } .mz-stroke-0091FF-1000 { stroke: #0091FF; stroke-opacity: 1 } .mz-fill-372A20-1000 { fill: #372A20; fill-opacity: 1 } .mz-stroke-372A20-1000 { stroke: #372A20; stroke-opacity: 1 } .mz-fill-FF9230-1000 { fill: #FF9230; fill-opacity: 1 } .mz-stroke-FF9230-1000 { stroke: #FF9230; stroke-opacity: 1 } .mz-fill-193332-1000 { fill: #193332; fill-opacity: 1 } .mz-stroke-193332-1000 { stroke: #193332; stroke-opacity: 1 } .mz-fill-00DAC3-1000 { fill: #00DAC3; fill-opacity: 1 } .mz-stroke-00DAC3-1000 { stroke: #00DAC3; stroke-opacity: 1 } .mz-fill-FFFFFF-1000 { fill: #FFFFFF; fill-opacity: 1 } .mz-stroke-FFFFFF-1000 { stroke: #FFFFFF; stroke-opacity: 1 } .mz-fill-000000-1000 { fill: #000000; fill-opacity: 1 } .mz-stroke-000000-1000 { stroke: #000000; stroke-opacity: 1 } }</style>
+<rect x="0" y="0" width="480" height="348" rx="0" fill="#FFFFFF" class="mz-fill-1C1C1E-1000"/>
+<rect x="20" y="64" width="325" height="149" rx="0" fill="#E0F1FF" class="mz-fill-192A39-1000"/>
+<rect x="20" y="84" width="290" height="129" rx="0" fill="#0088FF" class="mz-fill-0091FF-1000"/>
+<rect x="312" y="84" width="33" height="76" rx="0" fill="#0088FF" class="mz-fill-0091FF-1000"/>
+<rect x="312" y="162" width="33" height="51" rx="0" fill="#0088FF" class="mz-fill-0091FF-1000"/>
+<rect x="20" y="217" width="325" height="111" rx="0" fill="#FFF1E5" class="mz-fill-372A20-1000"/>
+<rect x="225" y="237" width="120" height="49" rx="0" fill="#FF8D28" class="mz-fill-FF9230-1000"/>
+<rect x="20" y="237" width="122" height="91" rx="0" fill="#FF8D28" class="mz-fill-FF9230-1000"/>
+<rect x="225" y="288" width="120" height="40" rx="0" fill="#FF8D28" class="mz-fill-FF9230-1000"/>
+<rect x="144" y="237" width="79" height="91" rx="0" fill="#FF8D28" class="mz-fill-FF9230-1000"/>
+<rect x="349" y="64" width="111" height="264" rx="0" fill="#E0F8F6" class="mz-fill-193332-1000"/>
+<rect x="349" y="84" width="111" height="97" rx="0" fill="#00C8B3" class="mz-fill-00DAC3-1000"/>
+<rect x="349" y="183" width="66" height="110" rx="0" fill="#00C8B3" class="mz-fill-00DAC3-1000"/>
+<rect x="349" y="295" width="111" height="33" rx="0" fill="#00C8B3" class="mz-fill-00DAC3-1000"/>
+<rect x="417" y="183" width="43" height="110" rx="0" fill="#00C8B3" class="mz-fill-00DAC3-1000"/>
+<text x="20" y="36.95" font-size="17" fill="#000000" class="mz-fill-FFFFFF-1000">Bundle Size</text>
+<text x="21" y="76.85" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="mz-stroke-1C1C1E-1000 mz-fill-FFFFFF-1000">react</text>
+<text x="26" y="99.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">dom</text>
+<text x="26" y="113.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">130</text>
+<text x="21" y="229.85" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="mz-stroke-1C1C1E-1000 mz-fill-FFFFFF-1000">charts</text>
+<text x="231" y="252.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">scale</text>
+<text x="231" y="266.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">22</text>
+<text x="26" y="252.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">layout</text>
+<text x="26" y="266.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">41</text>
+<text x="231" y="303.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">paint</text>
+<text x="231" y="317.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">18</text>
+<text x="150" y="252.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">svg</text>
+<text x="150" y="266.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">27</text>
+<text x="350" y="76.85" font-size="11" font-weight="600" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="#FFFFFF" fill="#000000" class="mz-stroke-1C1C1E-1000 mz-fill-FFFFFF-1000">app</text>
+<text x="355" y="99.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">routes</text>
+<text x="355" y="113.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">35</text>
+<text x="355" y="198.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">forms</text>
+<text x="355" y="212.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">24</text>
+<text x="355" y="310.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">auth</text>
+<text x="423" y="198.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">home</text>
+<text x="423" y="212.35" font-size="11" font-weight="600" fill="#000000" class="mz-fill-000000-1000">16</text>
 </svg>

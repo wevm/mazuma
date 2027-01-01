@@ -13,7 +13,7 @@ import { upright } from './internal/upright.js'
  *
  * @example
  * ```ts
- * import { Area, Chart } from '@wevm/sanguine'
+ * import { Area, Chart } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', visits: 1204 },

@@ -1,5 +1,5 @@
 /// Shapes as straight lines between points, in pixels of the picture.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The largest distance between a curve and its straight lines, in pixels.
 priv const BEND: f64 = 0.04
@@ -16,12 +16,12 @@ pub struct Contour { pub first: u64, pub end: u64, pub is_closed: bool }
 pub struct Scale { pub factor: f64 }
 
 pub struct Outline {
-    pub points: Vec<sanguine.curve.Point> = []
+    pub points: Vec<mazuma.curve.Point> = []
     pub contours: Vec<Contour> = []
 }
 
 /// Starts a new contour.
-pub fn Outline.move_to(mut outline: Outline, to: sanguine.curve.Point) {
+pub fn Outline.move_to(mut outline: Outline, to: mazuma.curve.Point) {
     assert to.x.is_finite()
     assert to.y.is_finite()
     let first = outline.points.len()
@@ -30,7 +30,7 @@ pub fn Outline.move_to(mut outline: Outline, to: sanguine.curve.Point) {
 }
 
 /// Adds a line. A second point at the same place adds nothing.
-pub fn Outline.line_to(mut outline: Outline, to: sanguine.curve.Point) {
+pub fn Outline.line_to(mut outline: Outline, to: mazuma.curve.Point) {
     assert to.x.is_finite()
     assert to.y.is_finite()
     let count = outline.contours.len()
@@ -46,7 +46,7 @@ pub fn Outline.close(mut outline: Outline) {
 }
 
 /// Returns the point where the next line starts.
-pub fn Outline.last(outline: Outline) -> sanguine.curve.Point {
+pub fn Outline.last(outline: Outline) -> mazuma.curve.Point {
     let count = outline.points.len()
     assert count > 0
     outline.points[count - 1]
@@ -54,8 +54,8 @@ pub fn Outline.last(outline: Outline) -> sanguine.curve.Point {
 
 /// Adds a curve with two control points.
 pub fn Outline.cubic_to(
-    mut outline: Outline, a: sanguine.curve.Point, b: sanguine.curve.Point,
-    to: sanguine.curve.Point,
+    mut outline: Outline, a: mazuma.curve.Point, b: mazuma.curve.Point,
+    to: mazuma.curve.Point,
 ) {
     let from = outline.last()
     let first = std.f64.hypot(from.x - 2.0 * a.x + b.x, from.y - 2.0 * a.y + b.y)
@@ -80,7 +80,7 @@ pub fn Outline.cubic_to(
 
 /// Adds a curve with one control point.
 pub fn Outline.quadratic_to(
-    mut outline: Outline, by: sanguine.curve.Point, to: sanguine.curve.Point,
+    mut outline: Outline, by: mazuma.curve.Point, to: mazuma.curve.Point,
 ) {
     let from = outline.last()
     let bend = std.f64.hypot(from.x - 2.0 * by.x + to.x, from.y - 2.0 * by.y + to.y)
@@ -106,7 +106,7 @@ priv fn count_lines(bend: f64) -> u64 {
 
 /// Adds a part of an ellipse around a center. The angles are in radians, clockwise.
 pub fn Outline.arc(
-    mut outline: Outline, center: sanguine.curve.Point, radius: sanguine.curve.Point, start: f64,
+    mut outline: Outline, center: mazuma.curve.Point, radius: mazuma.curve.Point, start: f64,
     sweep: f64,
 ) {
     let far = std.f64.max(radius.x, radius.y)
@@ -121,7 +121,7 @@ pub fn Outline.arc(
 }
 
 /// Returns a circle.
-pub fn circle(center: sanguine.curve.Point, radius: f64) -> Outline {
+pub fn circle(center: mazuma.curve.Point, radius: f64) -> Outline {
     assert radius >= 0.0
     let outline = Outline {}
     outline.move_to(.{ x: center.x + radius, y: center.y })
@@ -135,7 +135,7 @@ pub fn circle(center: sanguine.curve.Point, radius: f64) -> Outline {
 pub struct Corners { pub a: f64, pub b: f64, pub c: f64, pub d: f64 }
 
 /// Returns the box of a rectangle. It starts after its first corner, as SVG does.
-pub fn box(rect: sanguine.scene.Rect, corners: Corners) -> Outline {
+pub fn box(rect: mazuma.scene.Rect, corners: Corners) -> Outline {
     assert rect.width >= 0.0
     assert rect.height >= 0.0
     let quarter = std.f64.HALF_PI
@@ -156,7 +156,7 @@ pub fn box(rect: sanguine.scene.Rect, corners: Corners) -> Outline {
 }
 
 priv fn Outline.corner(
-    mut outline: Outline, center: sanguine.curve.Point, radius: f64, start: f64,
+    mut outline: Outline, center: mazuma.curve.Point, radius: f64, start: f64,
 ) {
     assert radius >= 0.0
     if radius == 0.0 { return }
@@ -164,7 +164,7 @@ priv fn Outline.corner(
 }
 
 /// Returns the outline of a path.
-pub fn trace(segments: [sanguine.curve.Segment], scale: Scale) -> Outline {
+pub fn trace(segments: [mazuma.curve.Segment], scale: Scale) -> Outline {
     assert scale.factor > 0.0
     let outline = Outline {}
     for segment in segments {
@@ -180,17 +180,17 @@ pub fn trace(segments: [sanguine.curve.Segment], scale: Scale) -> Outline {
     outline
 }
 
-pub fn Scale.point(scale: Scale, point: sanguine.curve.Point) -> sanguine.curve.Point {
+pub fn Scale.point(scale: Scale, point: mazuma.curve.Point) -> mazuma.curve.Point {
     .{ x: point.x * scale.factor, y: point.y * scale.factor }
 }
 
-pub fn Scale.rect(scale: Scale, rect: sanguine.scene.Rect) -> sanguine.scene.Rect {
+pub fn Scale.rect(scale: Scale, rect: mazuma.scene.Rect) -> mazuma.scene.Rect {
     let k = scale.factor
     .{ x: rect.x * k, y: rect.y * k, width: rect.width * k, height: rect.height * k }
 }
 
 /// Returns the box around the points.
-pub fn Outline.bounds(outline: Outline) -> sanguine.scene.Rect {
+pub fn Outline.bounds(outline: Outline) -> mazuma.scene.Rect {
     if outline.points.is_empty() { return .{ x: 0.0, y: 0.0, width: 0.0, height: 0.0 } }
     let left = std.f64.INFINITY
     let right = std.f64.NEG_INFINITY
@@ -208,7 +208,7 @@ pub fn Outline.bounds(outline: Outline) -> sanguine.scene.Rect {
 }
 
 /// Turns the points around the origin, and then moves the origin to a place.
-pub fn Outline.turn(mut outline: Outline, to: sanguine.curve.Point, angle: f64) {
+pub fn Outline.turn(mut outline: Outline, to: mazuma.curve.Point, angle: f64) {
     let cos = angle.cos()
     let sin = angle.sin()
     for point in mut outline.points {

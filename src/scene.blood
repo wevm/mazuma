@@ -1,5 +1,5 @@
 /// What a chart draws and where, without colors. A host that paints its own charts reads this.
-namespace sanguine.scene
+namespace mazuma.scene
 
 @derive(Copy, Eq)
 pub struct Rect { pub x: f64, pub y: f64, pub width: f64, pub height: f64 }
@@ -40,7 +40,7 @@ pub struct Path {
     pub mark: u64
     pub series: u64
     pub paint: Paint
-    pub segments: Vec<sanguine.curve.Segment>
+    pub segments: Vec<mazuma.curve.Segment>
     /// Whether a part of the path lies outside the plot.
     pub is_clipped: bool = false
     /// Whether its values grow to the right, and not up.
@@ -54,9 +54,9 @@ pub struct Dot {
     /// The series that gives the color. A mark without data has none.
     pub series: Option<u64>
     pub row: u64
-    pub center: sanguine.curve.Point
+    pub center: mazuma.curve.Point
     pub diameter: f64
-    pub symbol: sanguine.chart.Symbol
+    pub symbol: mazuma.chart.Symbol
     /// The place of a value between the palest color, 0, and the strongest, 1.
     pub shade: Option<f64> = .None
 }
@@ -82,7 +82,7 @@ pub struct Line {
     pub x2: f64
     pub y2: f64
     /// The color that the author fixed, or a place in the palette.
-    pub fill: Option<sanguine.chart.Fill> = .None
+    pub fill: Option<mazuma.chart.Fill> = .None
     /// The mark that the line belongs to. A gridline has none.
     pub mark: Option<u64> = .None
 }
@@ -114,7 +114,7 @@ pub struct Text {
     /// Whether the chart leaves the text out when it would cover another one.
     pub is_optional: bool = false
     /// The color that the author fixed, or a place in the palette.
-    pub fill: Option<sanguine.chart.Fill> = .None
+    pub fill: Option<mazuma.chart.Fill> = .None
     /// A box behind the text, before its rotation.
     pub box: Option<Rect> = .None
     pub box_opacity: f64 = 1.0
@@ -124,11 +124,11 @@ pub struct Text {
 
 /// The way that the legend shows a series.
 @derive(Copy, Eq)
-pub enum Sample { Box, Line, Dot(sanguine.chart.Symbol), Ramp }
+pub enum Sample { Box, Line, Dot(mazuma.chart.Symbol), Ramp }
 
 pub struct Series {
     pub name: str
-    pub fill: sanguine.chart.Fill
+    pub fill: mazuma.chart.Fill
     pub sample: Sample
     /// The first mark that shows the series. The legend repeats its look.
     pub mark: u64
@@ -139,7 +139,7 @@ pub struct Series {
 
 /// Returns the symbol of a series at a place in the list. Lines keep different symbols, because
 /// color alone is not enough.
-pub fn Series.symbol(series: Series, index: u64) -> sanguine.chart.Symbol {
+pub fn Series.symbol(series: Series, index: u64) -> mazuma.chart.Symbol {
     assert index < 100_000
     match (series.hue ?? index) % 4 {
         0 => .Circle,
@@ -191,14 +191,14 @@ pub struct Reading {
     pub name: Option<str> = .None
     pub value: f64
     pub text: str
-    pub at: sanguine.curve.Point
+    pub at: mazuma.curve.Point
     /// The place of its shape in `items`. A line has one shape for all of its values.
     pub item: Option<u64> = .None
 }
 
 /// A position that a reader can choose, and the values there.
 pub struct Stop {
-    pub at: sanguine.curve.Point
+    pub at: mazuma.curve.Point
     pub title: str
     /// The position on the base axis in units of the data. Linked charts compare it.
     pub value: f64 = 0.0
@@ -213,7 +213,7 @@ pub struct Probe {
     pub is_level: bool
     /// Whether a stop holds every value at its position.
     pub is_shared: bool
-    pub cursor: sanguine.chart.Cursor
+    pub cursor: mazuma.chart.Cursor
     /// The space of one position in pixels.
     pub band: f64
     /// The area where the other marks step back while one is active.
@@ -258,8 +258,8 @@ pub struct Scene {
     pub categories: Vec<str>
     pub series: Vec<Series>
     /// The paint of each mark, apart from its color.
-    pub looks: Vec<sanguine.paint.Look>
-    pub textures: Vec<sanguine.paint.Texture>
+    pub looks: Vec<mazuma.paint.Look>
+    pub textures: Vec<mazuma.paint.Texture>
     pub grid: Vec<Line>
     pub items: Vec<Item>
     pub swatches: Vec<Swatch>

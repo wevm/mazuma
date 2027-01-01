@@ -74,7 +74,7 @@ type Body = Pick<Chart.Chart, 'axes' | 'data' | 'marks'>
  *
  * @example
  * ```ts
- * import { Chart, ChartFile } from '@wevm/sanguine'
+ * import { Chart, ChartFile } from 'mazuma'
  *
  * const chart = ChartFile.parse({
  *   data: [

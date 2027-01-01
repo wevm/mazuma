@@ -19,7 +19,7 @@ export type Marker = (
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -52,7 +52,7 @@ export function circle(
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -80,7 +80,7 @@ export const square: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -109,7 +109,7 @@ export const diamond: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -137,7 +137,7 @@ export const triangle: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -174,7 +174,7 @@ export const plus: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -203,7 +203,7 @@ export const star: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from '@wevm/sanguine'
+ * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),

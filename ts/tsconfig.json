@@ -9,8 +9,8 @@
     "moduleResolution": "nodenext",
     "target": "es2022",
     "paths": {
-      "@wevm/sanguine": ["./src/index.js"],
-      "@wevm/sanguine/*": ["./src/*.js", "./src/*/index.js"]
+      "mazuma": ["./src/index.js"],
+      "mazuma/*": ["./src/*.js", "./src/*/index.js"]
     },
     "types": ["bun"],
 

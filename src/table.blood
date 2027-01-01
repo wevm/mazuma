@@ -1,5 +1,5 @@
 /// The rows behind a chart, stored by column.
-namespace sanguine.table
+namespace mazuma.table
 
 /// The largest number of rows in one chart.
 pub const ROWS_MAX: u64 = 100_000
@@ -20,15 +20,15 @@ pub struct Table {
 }
 
 /// Returns a table without rows. A repeated name or too many names fail.
-pub fn Table.new(names: [str]) -> Table fails { sanguine.Error } {
+pub fn Table.new(names: [str]) -> Table fails { mazuma.Error } {
     if names.len() > COLUMNS_MAX {
-        fail sanguine.reader.refuse_count("data", "data has more than {} columns", COLUMNS_MAX)
+        fail mazuma.reader.refuse_count("data", "data has more than {} columns", COLUMNS_MAX)
     }
     let table = Table { names: [], columns: [] }
     for name in names {
-        sanguine.reader.check_length("data", "", name)?
+        mazuma.reader.check_length("data", "", name)?
         if table.find(name).is_some() {
-            fail sanguine.reader.refuse_about("data", "data has two columns named '{}'", name)
+            fail mazuma.reader.refuse_about("data", "data has two columns named '{}'", name)
         }
         table.names.push(name.clone())
         table.columns.push([])
@@ -38,20 +38,20 @@ pub fn Table.new(names: [str]) -> Table fails { sanguine.Error } {
 }
 
 /// Appends a row. A short row leaves its last cells empty, and a long row fails.
-pub fn Table.push_row(mut table: Table, move cells: Vec<Cell>) fails { sanguine.Error } {
+pub fn Table.push_row(mut table: Table, move cells: Vec<Cell>) fails { mazuma.Error } {
     let line = table.rows + 1
     if table.rows >= ROWS_MAX {
-        fail sanguine.reader.refuse_count("data", "data has more than {} rows", ROWS_MAX)
+        fail mazuma.reader.refuse_count("data", "data has more than {} rows", ROWS_MAX)
     }
     if cells.len() > table.names.len() {
         fail refuse("row ${line} has ${cells.len()} cells for ${table.names.len()} columns")
     }
     for cell in cells {
         if cell is .Number(n) && !(n.abs() <= NUMBER_MAX) {
-            fail sanguine.reader.refuse_both(
+            fail mazuma.reader.refuse_both(
                 "data",
                 "row {} holds a number outside {}",
-                sanguine.text.count(line),
+                mazuma.text.count(line),
                 "-1e100 to 1e100",
             )
         }
@@ -121,24 +121,24 @@ pub fn Table.is_dates(table: Table, column: u64) -> bool {
     assert column < table.columns.len()
     let count: u64 = 0
     for cell in table.columns[column] {
-        let is_date = if cell is .Text(text) { sanguine.date.parse(text).is_some() } else { false }
+        let is_date = if cell is .Text(text) { mazuma.date.parse(text).is_some() } else { false }
         if is_date { count += 1 } else if !(cell is .Empty) { return false }
     }
     count > 0
 }
 
 /// Reads a JSON list of objects. Columns keep the order in which their keys first appear.
-pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } {
+pub fn Table.from_json(value: std.json.Value) -> Table fails { mazuma.Error } {
     let .List { items } = value else { fail refuse("data must be a list of objects") }
     if items.len() > ROWS_MAX {
-        fail sanguine.reader.refuse_count("data", "data has more than {} rows", ROWS_MAX)
+        fail mazuma.reader.refuse_count("data", "data has more than {} rows", ROWS_MAX)
     }
-    let columns = sanguine.names.Index.new()
+    let columns = mazuma.names.Index.new()
     let line: u64 = 0
     for item in items.view_of() {
         line += 1
         let .Object { keys, .. } = item else {
-            fail sanguine.reader.refuse_count("data", "row {} is not an object", line)
+            fail mazuma.reader.refuse_count("data", "row {} is not an object", line)
         }
         for key in keys.view_of() { let _ = columns.place(key) }
     }
@@ -150,8 +150,8 @@ pub fn Table.from_json(value: std.json.Value) -> Table fails { sanguine.Error } 
 
 priv fn read_row(
     item: std.json.Value,
-    columns: sanguine.names.Index,
-) -> Vec<Cell> fails { sanguine.Error } {
+    columns: mazuma.names.Index,
+) -> Vec<Cell> fails { mazuma.Error } {
     let .Object { keys, values } = item else { return [] }
     let cells: Vec<Cell> = []
     for _ in 0..columns.list.len() { cells.push(.Empty) }
@@ -160,11 +160,11 @@ priv fn read_row(
         cells[column] = match values[i] {
             .Null => .Empty,
             .Bool { value } => .Text(if value { "true" } else { "false" }),
-            .Number { value } => .Number(sanguine.number.parse(value.text) ?? std.f64.INFINITY),
+            .Number { value } => .Number(mazuma.number.parse(value.text) ?? std.f64.INFINITY),
             .Str { value } => .Text(value.clone()),
             .List { .. } | .Object { .. } => {
                 let reason = "holds a list or an object, and a cell holds one value"
-                fail sanguine.reader.refuse_both("data", "column '{}' {}", keys[i], reason)
+                fail mazuma.reader.refuse_both("data", "column '{}' {}", keys[i], reason)
             }
         }
     }
@@ -173,6 +173,6 @@ priv fn read_row(
 }
 
 @inline(never)
-priv fn refuse(message: [u8]) -> sanguine.Error {
-    sanguine.reader.refuse("data", message)
+priv fn refuse(message: [u8]) -> mazuma.Error {
+    mazuma.reader.refuse("data", message)
 }

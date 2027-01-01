@@ -27,7 +27,7 @@ export type Named = {
  *
  * @example
  * ```ts
- * import { Chart, Legend, Line, Names, Tooltip } from '@wevm/sanguine'
+ * import { Chart, Legend, Line, Names, Tooltip } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

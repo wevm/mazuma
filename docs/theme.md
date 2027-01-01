@@ -33,7 +33,7 @@ The command line takes the path of a theme file.
 
 ```sh
 # Draw with the colors and the fonts of a brand.
-sanguine draw sales.csv --theme brand.json --out sales.svg
+mazuma draw sales.csv --theme brand.json --out sales.svg
 ```
 
 A chart file holds the theme itself. The server and the web package take a theme in this place only.

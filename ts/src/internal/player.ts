@@ -47,7 +47,7 @@ export function open(
   const box = isLevel
     ? { y: from, width, height: long }
     : { x: from, height, width: long }
-  const id = `sg-${Math.random().toString(36).slice(2)}`
+  const id = `mz-${Math.random().toString(36).slice(2)}`
   const clip = make(['clipPath', { id }])
   const area = make(['rect', box])
   clip.append(area)

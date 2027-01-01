@@ -1,5 +1,5 @@
 /// The area of a line with a width.
-namespace sanguine.image
+namespace mazuma.image
 
 /// What fills the outer side of a bend.
 @derive(Copy, Eq)
@@ -36,7 +36,7 @@ pub fn Raster.stroke(mut r: Raster, outline: Outline, stroke: Stroke) {
 
 /// Adds the area around straight parts that follow each other.
 priv fn Raster.follow(
-    mut r: Raster, points: [sanguine.curve.Point], is_closed: bool, stroke: Stroke,
+    mut r: Raster, points: [mazuma.curve.Point], is_closed: bool, stroke: Stroke,
 ) {
     let half = stroke.width / 2.0
     let count = points.len
@@ -67,7 +67,7 @@ priv fn Raster.follow(
 @derive(Copy)
 priv struct Side { x: f64, y: f64 }
 
-priv fn way(from: sanguine.curve.Point, to: sanguine.curve.Point, half: f64) -> Side {
+priv fn way(from: mazuma.curve.Point, to: mazuma.curve.Point, half: f64) -> Side {
     let dx = to.x - from.x
     let dy = to.y - from.y
     let length = std.f64.hypot(dx, dy)
@@ -75,13 +75,13 @@ priv fn way(from: sanguine.curve.Point, to: sanguine.curve.Point, half: f64) -> 
     Side { x: dy / length * half, y: -dx / length * half }
 }
 
-priv fn shift(point: sanguine.curve.Point, side: Side, share: f64) -> sanguine.curve.Point {
+priv fn shift(point: mazuma.curve.Point, side: Side, share: f64) -> mazuma.curve.Point {
     .{ x: point.x + side.x * share, y: point.y + side.y * share }
 }
 
 /// Fills the outer side of a bend.
 priv fn Raster.join(
-    mut r: Raster, at: sanguine.curve.Point, before: Side, after: Side, stroke: Stroke,
+    mut r: Raster, at: mazuma.curve.Point, before: Side, after: Side, stroke: Stroke,
 ) {
     let square = before.x * before.x + before.y * before.y
     assert square > 0.0
@@ -100,14 +100,14 @@ priv fn Raster.join(
     let cosine = (std.f64.max(1.0 + along, 0.0) / 2.0).sqrt()
     if cosine * MITER_MAX < 1.0 { return r.patch([at, a, b]) }
     let reach = share / (1.0 + along)
-    let tip = sanguine.curve.Point {
+    let tip = mazuma.curve.Point {
         x: at.x + (before.x + after.x) * reach, y: at.y + (before.y + after.y) * reach,
     }
     r.patch([at, a, tip, b])
 }
 
 /// Adds a half circle at the end of a line. `share` is -1 at the start.
-priv fn Raster.cap(mut r: Raster, at: sanguine.curve.Point, side: Side, share: f64) {
+priv fn Raster.cap(mut r: Raster, at: mazuma.curve.Point, side: Side, share: f64) {
     assert share.abs() == 1.0
     let radius = std.f64.hypot(side.x, side.y)
     r.wedge(at, radius, std.f64.atan2(side.y * share, side.x * share), std.f64.PI)
@@ -115,7 +115,7 @@ priv fn Raster.cap(mut r: Raster, at: sanguine.curve.Point, side: Side, share: f
 
 /// Adds a part of a circle.
 priv fn Raster.wedge(
-    mut r: Raster, at: sanguine.curve.Point, radius: f64, start: f64, sweep: f64,
+    mut r: Raster, at: mazuma.curve.Point, radius: f64, start: f64, sweep: f64,
 ) {
     assert radius > 0.0
     let outline = Outline {}
@@ -127,12 +127,12 @@ priv fn Raster.wedge(
 
 /// Cuts a line into dashes. Each dash is a line of its own.
 priv fn Raster.dash(
-    mut r: Raster, points: [sanguine.curve.Point], is_closed: bool, stroke: Stroke,
+    mut r: Raster, points: [mazuma.curve.Point], is_closed: bool, stroke: Stroke,
     dash: (f64, f64),
 ) {
     assert dash.0 >= 0.0
     assert dash.1 > 0.0
-    let part: Vec<sanguine.curve.Point> = [points[0]]
+    let part: Vec<mazuma.curve.Point> = [points[0]]
     let is_on = true
     let left = dash.0
     let count = points.len + if is_closed { 1 } else { 0 }
@@ -143,7 +143,7 @@ priv fn Raster.dash(
         let at = 0.0
         while length - at > left && !r.is_spent() {
             at += left
-            let cut = sanguine.curve.Point {
+            let cut = mazuma.curve.Point {
                 x: from.x + (to.x - from.x) * at / length,
                 y: from.y + (to.y - from.y) * at / length,
             }
@@ -161,7 +161,7 @@ priv fn Raster.dash(
 }
 
 /// Adds a point that differs from the last one. A part without a length has no direction.
-priv fn push_apart(mut part: Vec<sanguine.curve.Point>, point: sanguine.curve.Point) {
+priv fn push_apart(mut part: Vec<mazuma.curve.Point>, point: mazuma.curve.Point) {
     let count = part.len()
     if count == 0 || part[count - 1] != point { part.push(point) }
 }

@@ -1,4 +1,4 @@
-namespace sanguine.layout
+namespace mazuma.layout
 
 test "ten thousand random ranges keep every mark and label in its place" {
     let drawn: u64 = 0
@@ -6,13 +6,13 @@ test "ten thousand random ranges keep every mark and label in its place" {
     let seen: Vec<str> = []
     for seed in 0..CHARTS {
         let random = std.rand.seeded(seed)
-        let case = sanguine.testing.random_chart(mut random)?
+        let case = mazuma.testing.random_chart(mut random)?
         // A legend beside a low plot can touch a long name below the plot, also without zoom.
         if case.chart.legend is .Left | .Right { case.chart.legend = .Auto }
         case.chart.zoom = .Some(.{})
-        let .Ok(whole) = try sanguine.layout.arrange(case.chart, case.theme) else { continue }
-        case.chart.zoom = .Some(sanguine.testing.random_zoom(whole, mut random))
-        match try sanguine.layout.arrange(case.chart, case.theme) {
+        let .Ok(whole) = try mazuma.layout.arrange(case.chart, case.theme) else { continue }
+        case.chart.zoom = .Some(mazuma.testing.random_zoom(whole, mut random))
+        match try mazuma.layout.arrange(case.chart, case.theme) {
             .Err(problem) => {
                 // The labels of a part can need more space than the ones of the whole chart.
                 let is_small = problem.path == "width" || problem.path == "height"
@@ -20,13 +20,13 @@ test "ten thousand random ranges keep every mark and label in its place" {
             }
             .Ok(scene) => {
                 drawn += 1
-                if sanguine.testing.is_cut(scene) { cut += 1 }
+                if mazuma.testing.is_cut(scene) { cut += 1 }
                 let problems = [
-                    sanguine.testing.range_problem(scene),
-                    sanguine.testing.place_problem(scene),
-                    sanguine.testing.overlap_problem(scene),
-                    sanguine.testing.scale_problem(case, scene),
-                    sanguine.testing.text_problem(scene, case.theme),
+                    mazuma.testing.range_problem(scene),
+                    mazuma.testing.place_problem(scene),
+                    mazuma.testing.overlap_problem(scene),
+                    mazuma.testing.scale_problem(case, scene),
+                    mazuma.testing.text_problem(scene, case.theme),
                 ]
                 for problem in problems {
                     if problem is .Some(text) { seen.push("seed ${seed}: ${text}") }
@@ -42,15 +42,15 @@ test "ten thousand random ranges keep every mark and label in its place" {
 test "a range over all the data draws the chart without a range" {
     for seed in 0..CHARTS / 10 {
         let random = std.rand.seeded(seed)
-        let case = sanguine.testing.random_chart(mut random)?
+        let case = mazuma.testing.random_chart(mut random)?
         case.chart.zoom = .Some(.{})
-        let .Ok(scene) = try sanguine.layout.arrange(case.chart, case.theme) else { continue }
-        let whole = sanguine.draw(case.chart, case.theme, .Light)?
-        for range in sanguine.testing.wide_ranges() {
-            let zoom = sanguine.chart.Zoom { is_snapped: random.below(2) == 0 }
-            sanguine.testing.set_ranges(mut zoom, scene, [range.clone(), range.clone()])
+        let .Ok(scene) = try mazuma.layout.arrange(case.chart, case.theme) else { continue }
+        let whole = mazuma.draw(case.chart, case.theme, .Light)?
+        for range in mazuma.testing.wide_ranges() {
+            let zoom = mazuma.chart.Zoom { is_snapped: random.below(2) == 0 }
+            mazuma.testing.set_ranges(mut zoom, scene, [range.clone(), range.clone()])
             case.chart.zoom = .Some(zoom)
-            match try sanguine.draw(case.chart, case.theme, .Light) {
+            match try mazuma.draw(case.chart, case.theme, .Light) {
                 .Err(problem) => { std.r#test.fail_msg("seed ${seed}: ${problem.text()}") }
                 .Ok(same) => {
                     if same.view_of() != whole.view_of() {
@@ -62,9 +62,9 @@ test "a range over all the data draws the chart without a range" {
     }
 }
 
-priv fn read(text: str) -> sanguine.scene.Scene fails { sanguine.Error } {
-    let chart = sanguine.chart.Chart.parse(text)?
-    sanguine.layout.arrange(chart, sanguine.theme.Theme.preset())?
+priv fn read(text: str) -> mazuma.scene.Scene fails { mazuma.Error } {
+    let chart = mazuma.chart.Chart.parse(text)?
+    mazuma.layout.arrange(chart, mazuma.theme.Theme.preset())?
 }
 
 /// Returns the data of five months as a part of a chart file.
@@ -79,9 +79,9 @@ priv fn rows() -> str {
 test "a line at the largest value keeps its whole width" {
     let marks = "\"marks\":[{\"type\":\"line\",\"x\":\"m\",\"y\":\"a\"}]"
     let zoom = "\"zoom\":{\"range\":[\"Feb\",\"Apr\"]}"
-    let theme = sanguine.theme.Theme.preset()
-    let chart = sanguine.chart.Chart.parse("{${marks},${zoom},${rows()}}")?
-    let scene = sanguine.layout.arrange(chart, theme)?
+    let theme = mazuma.theme.Theme.preset()
+    let chart = mazuma.chart.Chart.parse("{${marks},${zoom},${rows()}}")?
+    let scene = mazuma.layout.arrange(chart, theme)?
     let drawing = theme.draw(scene)
     let count: u64 = 0
     for shape in drawing.shapes {
@@ -124,8 +124,8 @@ test "a reader points at the visible one of two dots with one row and one series
     let data = "\"data\":[{\"a\":0,\"b\":9,\"k\":\"P\"}]"
     let mark = "{\"type\":\"dot\",\"x\":[\"a\",\"b\"],\"y\":\"k\",\"fill\":\"k\"}"
     let zoom = "\"zoom\":{\"axis\":\"x\",\"range\":[9,9]}"
-    let chart = sanguine.chart.Chart.parse("{${data},\"marks\":[${mark}],${zoom}}")?
-    let scene = sanguine.layout.explore(chart, sanguine.theme.Theme.preset())?
+    let chart = mazuma.chart.Chart.parse("{${data},\"marks\":[${mark}],${zoom}}")?
+    let scene = mazuma.layout.explore(chart, mazuma.theme.Theme.preset())?
     assert scene.items.len() == 1
     let .Some(probe) = scene.probe else { assert false; return }
     assert probe.stops.len() == 1
@@ -157,7 +157,7 @@ test "a range of bars from the first year has a time axis" {
     let data = "\"data\":[{\"m\":\"0001-01-01\",\"a\":1},{\"m\":\"1001-01-01\",\"a\":2}]"
     let zoom = "\"zoom\":{\"range\":[\"0001-01-01\",null]}"
     let scene = read("{${data},${marks},${zoom}}")?
-    assert scene.axes[0].domain.0 == sanguine.date.TIME_MIN
+    assert scene.axes[0].domain.0 == mazuma.date.TIME_MIN
 }
 
 test "the value axis leaves out a cell beside the range" {

@@ -87,7 +87,7 @@ These rules hold for each of them.
 
 The core in Blood draws each random chart, and so does this package. Both texts must have the same bytes. `test/oracle.ts` calls the core. Every command of this guide runs in `ts/`.
 
-The tests import `@wevm/sanguine`, and this name means the packed package. Zile compiles it and npm packs it at the start of each run, so a test never reads an old build.
+The tests import `mazuma`, and this name means the packed package. Zile compiles it and npm packs it at the start of each run, so a test never reads an old build.
 
 ```sh
 # Build the command line and the core for the tests. Repeat this after a change in Blood.
@@ -113,7 +113,7 @@ A test title names the part, so `-t "charts of rules"` runs one generator. A gen
 ## A Failure
 
 1. Read the message. It holds the seed, the first line that differs, and the smallest chart that still differs. `test/parity/shrink.ts` finds this chart, and `test/dist/fuzz/` holds it as a file.
-2. Draw the file with the core: `../dist/sanguine draw chart.json`.
+2. Draw the file with the core: `../dist/mazuma draw chart.json`.
 3. Find the owner of the difference in `../src/*.blood`, and compare it with the module here.
 4. Decide which one is wrong. [The chart format](../docs/chart.md) states what a chart means.
 5. Move the file to `src/render.fuzz/` with a name that states the behavior. The test draws every file of this folder.

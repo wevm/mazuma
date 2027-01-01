@@ -1,4 +1,4 @@
-namespace sanguine.round
+namespace mazuma.round
 
 /// The random charts of each kind.
 priv const CHARTS: u64 = 2_000
@@ -9,19 +9,19 @@ priv const FLOW: str = "{\"type\":\"flow\",\"source\":\"s\",\"target\":\"t\",\"v
 
 /// Fails when a chart draws, or when the message for it has other words.
 priv fn check_refusal(data: str, mark: str, words: str) needs { std.test.Asserts } {
-    let found = sanguine.testing.round.refusal(data, mark)
+    let found = mazuma.testing.round.refusal(data, mark)
     if !found.contains(words) { std.r#test.fail_msg("expected '${words}', found '${found}'") }
 }
 
 test "random charts of each kind keep every mark and label in its place" {
-    for kind in sanguine.testing.round.KINDS {
+    for kind in mazuma.testing.round.KINDS {
         let drawn: u64 = 0
         let seen: Vec<str> = []
         for seed in 0..CHARTS {
             let random = std.rand.seeded(seed)
-            let case = sanguine.testing.round.random_case(kind, mut random)
-            let theme = sanguine.testing.random_theme(mut random)?
-            match try arrange(sanguine.testing.round.read(case.text)?, theme) {
+            let case = mazuma.testing.round.random_case(kind, mut random)
+            let theme = mazuma.testing.random_theme(mut random)?
+            match try arrange(mazuma.testing.round.read(case.text)?, theme) {
                 .Err(problem) => {
                     // A small chart can lack the space for its labels.
                     let is_small = problem.path == "width" || problem.path == "height"
@@ -29,7 +29,7 @@ test "random charts of each kind keep every mark and label in its place" {
                 }
                 .Ok(scene) => {
                     drawn += 1
-                    let problem = sanguine.testing.round.find_problem(case, scene, theme)
+                    let problem = mazuma.testing.round.find_problem(case, scene, theme)
                     if problem is .Some(text) { seen.push("seed ${seed}: ${text}") }
                 }
             }
@@ -43,8 +43,8 @@ test "random charts of each kind keep every mark and label in its place" {
 test "the nodes of a treemap fill the plot, and each one has its share" {
     let mark = r#"{"type":"tree","gap":0,"header":false}"#
     for count in [1u64, 2, 7, 40] {
-        let rows = sanguine.testing.round.random_rows(count, .Treemap)
-        let scene = sanguine.testing.round.arrange(rows, mark)?
+        let rows = mazuma.testing.round.random_rows(count, .Treemap)
+        let scene = mazuma.testing.round.arrange(rows, mark)?
         let whole = scene.base.plot.width * scene.base.plot.height
         let filled = 0.0
         for item in scene.items {
@@ -62,7 +62,7 @@ test "the nodes of a treemap fill the plot, and each one has its share" {
 test "a tree and a flow refuse more than their limits" {
     let deep = "{\"value\":1}"
     for _ in 0..DEPTH_MAX { deep = "{\"children\":[${deep}]}" }
-    assert sanguine.testing.round.refusal(deep, "{\"type\":\"tree\"}") == ""
+    assert mazuma.testing.round.refusal(deep, "{\"type\":\"tree\"}") == ""
     check_refusal("{\"children\":[${deep}]}", "{\"type\":\"tree\"}", "32 levels or fewer")
     let nodes = std.text.join(["{\"value\":1}" for _ in 0..NODES_MAX], ",")
     check_refusal("[${nodes}]", "{\"type\":\"tree\"}", "10000 nodes or fewer")
@@ -74,7 +74,7 @@ priv fn row(s: str, t: str) -> str { "{\"s\":\"${s}\",\"t\":\"${t}\",\"v\":1}" }
 
 test "a flow that goes in a circle names a node of the circle" {
     let ring: Vec<str> = [row("start", "b"), row("b", "c"), row("c", "b"), row("c", "end")]
-    let found = sanguine.testing.round.refusal("[${std.text.join(ring, ",")}]", FLOW)
+    let found = mazuma.testing.round.refusal("[${std.text.join(ring, ",")}]", FLOW)
     assert found.contains("goes in a circle through 'b'") || found.contains("through 'c'")
     check_refusal("[${row("a", "a")}]", FLOW, "through 'a'")
 }
@@ -95,9 +95,9 @@ test "an inner radius past the rim of two axes fails with its place" {
     let start = r#"{"data":[{"k":"a","v":2}],"coordinates":{"type":"polar","inner":"#
     let end = r#"},"marks":[{"type":"bar","x":"k","y":"v"}]}"#
     for inner in ["1", "2"] {
-        let chart = sanguine.reader.parse("${start}${inner}${end}")?
+        let chart = mazuma.reader.parse("${start}${inner}${end}")?
         try { let _ = Chart.from_json(chart)? } catch {
-            sanguine.Error { path, .. } => { assert path == "coordinates.inner"; continue }
+            mazuma.Error { path, .. } => { assert path == "coordinates.inner"; continue }
         }
         assert false
     }
@@ -110,8 +110,8 @@ test "an inner radius past the rim of two axes fails with its place" {
 test "a tree beside another mark has the colors of its own names" {
     let links = r#"[{"source":"a","target":"b","value":1}]"#
     let marks = r#"[{"type":"flow","fill":"name"},{"type":"tree","fill":"target"}]"#
-    let chart = sanguine.testing.round.read("{\"data\":${links},\"marks\":${marks}}")?
-    let scene = arrange(chart, sanguine.theme.Theme.preset())?
+    let chart = mazuma.testing.round.read("{\"data\":${links},\"marks\":${marks}}")?
+    let scene = arrange(chart, mazuma.theme.Theme.preset())?
     for item in scene.items {
         if item is .Block(block) && block.fact.mark == 1 {
             assert scene.base.series[block.fact.series].name == "b"
@@ -126,14 +126,14 @@ test "a gradient over the data fails without straight axes" {
     check_refusal(data, "{\"type\":\"arc\",\"value\":\"v\",${fill}}", reason)
     let bar = "{\"type\":\"bar\",\"x\":\"n\",\"y\":\"v\",${fill}}"
     let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${bar}]}"
-    match try sanguine.testing.round.read(file) {
+    match try mazuma.testing.round.read(file) {
         .Ok(_) => std.r#test.fail_msg("the chart draws")
         .Err(problem) => { assert problem.text() == reason }
     }
 }
 
 test "one whole slice, and a pie of zeros, have a full circle" {
-    let one = sanguine.testing.round.arrange("[{\"n\":\"a\",\"v\":7},{\"n\":\"b\",\"v\":0}]", PIE)?
+    let one = mazuma.testing.round.arrange("[{\"n\":\"a\",\"v\":7},{\"n\":\"b\",\"v\":0}]", PIE)?
     let count: u64 = 0
     for item in one.items {
         let .Piece(piece) = item else { continue }
@@ -142,16 +142,16 @@ test "one whole slice, and a pie of zeros, have a full circle" {
         assert (piece.slice.sweep().abs() - 360.0).abs() < 1e-9
     }
     assert count == 1
-    let none = sanguine.testing.round.arrange("[{\"n\":\"a\",\"v\":0}]", PIE)?
+    let none = mazuma.testing.round.arrange("[{\"n\":\"a\",\"v\":0}]", PIE)?
     assert none.items.len() == 1
     assert none.items[0] is .Track { .. }
 }
 
 /// Fails when a label has no owner, or the owner of another row.
 priv fn check_owners(data: str, mark: str, words: [str]) needs { std.test.Asserts } fails {
-    sanguine.Error,
+    mazuma.Error,
 } {
-    let scene = sanguine.testing.round.arrange(data, mark)?
+    let scene = mazuma.testing.round.arrange(data, mark)?
     let seen: u64 = 0
     for text in scene.base.texts {
         let .Some(owner) = text.owner else { continue }
@@ -178,8 +178,8 @@ test "a radar without points tells both ends of a range at the corner of its are
     let mark = "{\"type\":\"area\",\"x\":\"n\",\"y1\":\"v\",\"y2\":\"w\",${bare}}"
     let polar = "\"coordinates\":{\"type\":\"polar\"}"
     let text = "{\"tooltip\":true,${polar},\"data\":${data},\"marks\":[${mark}]}"
-    let chart = sanguine.testing.round.read(text)?
-    let scene = explore(chart, sanguine.theme.Theme.preset())?
+    let chart = mazuma.testing.round.read(text)?
+    let scene = explore(chart, mazuma.theme.Theme.preset())?
     assert scene.base.probe.is_some()
     let .Some(probe) = scene.base.probe else { return }
     assert probe.stops.len() == 3
@@ -199,7 +199,7 @@ test "a field in fill gives its color to every part with the same value" {
     let data = "[{\"n\":\"Oslo\",\"k\":\"North\",\"v\":7},${south},${north}]"
     for kind in ["arc", "funnel"] {
         let mark = r#"{"type":"KIND","value":"v","names":"n","fill":"k"}"#.replace("KIND", kind)
-        let scene = sanguine.testing.round.arrange(data, mark)?
+        let scene = mazuma.testing.round.arrange(data, mark)?
         assert scene.base.series.len() == 2
         assert scene.base.series[0].name == "North"
         let found: Vec<(str, u64)> = []
@@ -218,12 +218,12 @@ test "the key number of a pie has the digits and the caption of any other chart"
     let mark = r#"{"type":"arc","value":"v","names":"n","inner":0.6}"#
     let data = r#""data":[{"n":"","v":12500},{"n":"","v":1000.5}]"#
     let rest = "${data},\"marks\":[${mark}]}"
-    let average = sanguine.testing.round.read("{\"summary\":\"average\",${rest}")?
-    let theme = sanguine.theme.Theme.preset()
+    let average = mazuma.testing.round.read("{\"summary\":\"average\",${rest}")?
+    let theme = mazuma.theme.Theme.preset()
     let texts = [text.text.clone() for text in arrange(average, theme)?.base.texts]
     // Decimals add nothing to a key number with four digits or more.
     assert texts.contains("6,750")
-    let last = sanguine.testing.round.read("{\"summary\":\"last\",${rest}")?
+    let last = mazuma.testing.round.read("{\"summary\":\"last\",${rest}")?
     for text in arrange(last, theme)?.base.texts { assert !text.text.is_empty() }
 }
 
@@ -231,16 +231,16 @@ test "a needle has its own color, and its round end is one half of a circle" {
     let red = "\"fill\":{\"color\":\"#FF0000\"}"
     let blue = "\"fill\":{\"color\":\"#0000FF\"}"
     let arc = "{\"type\":\"arc\",\"value\":\"v\",${blue}}"
-    let theme = sanguine.theme.Theme.preset()
+    let theme = mazuma.theme.Theme.preset()
     for value in [1u64, 12, 79, 390] {
         for own in ["", ",${red}"] {
             let needle = "{\"type\":\"needle\",\"value\":${value}${own}}"
             let file = "{\"data\":[{\"v\":390}],\"marks\":[${arc},${needle}]}"
-            let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+            let svg = draw(mazuma.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
             let paths = svg.split("<path ")
             let last = paths[paths.len() - 1].clone()
             // One curve draws 60 degrees.
-            std.r#test.assert_eq("curves", sanguine.testing.count(last.split("\"")[1], "C"), 3)
+            std.r#test.assert_eq("curves", mazuma.testing.count(last.split("\"")[1], "C"), 3)
             let color = if own.is_empty() { "#000000" } else { "#FF0000" }
             assert last.contains("fill=\"${color}\"")
         }
@@ -249,7 +249,7 @@ test "a needle has its own color, and its round end is one half of a circle" {
 
 test "a corner that is larger than its slice becomes as round as the slice permits" {
     let data = r#"[{"v":1},{"v":17},{"v":3}]"#
-    let scene = sanguine.testing.round.arrange(data, r#"{"type":"arc","value":"v","radius":400}"#)?
+    let scene = mazuma.testing.round.arrange(data, r#"{"type":"arc","value":"v","radius":400}"#)?
     for item in scene.items {
         let .Piece(piece) = item else { continue }
         let last = piece.slice.center
@@ -276,7 +276,7 @@ test "a pie that starts at any angle is a whole circle, with a gap after each sl
         let start = step.to_f64() / 10.0
         let mark = "{\"type\":\"arc\",\"value\":\"v\",\"gap\":6,\"start\":${start}}"
         let turned = 0.0
-        for item in sanguine.testing.round.arrange(data, mark)?.items {
+        for item in mazuma.testing.round.arrange(data, mark)?.items {
             if item is .Piece(piece) { turned += piece.slice.sweep().abs() }
         }
         assert (turned - 342.0).abs() < 1e-6
@@ -284,16 +284,16 @@ test "a pie that starts at any angle is a whole circle, with a gap after each sl
 }
 
 test "the space of an empty pie and the ring behind a bar have the corners of the mark" {
-    let theme = sanguine.theme.Theme.preset()
+    let theme = mazuma.theme.Theme.preset()
     let pie = r#"{"data":[{"v":0}],"marks":[{"type":"arc","value":"v","end":0,"radius":8}]}"#
     let rows = r#""data":[{"n":"a","v":0}]"#
     let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"y\"},${rows}"
     let bar = r#"{"type":"bar","x":"n","y":"v","background":true,"radius":8}"#
     for file in [pie, "{${polar},\"marks\":[${bar}]}"] {
-        let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+        let svg = draw(mazuma.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
         // A quarter of a pie has three round corners, and a ring has four.
         let path = svg.split("fill-opacity=\"0.12\"")[0].split("<path d=\"")
-        assert sanguine.testing.count(path[path.len() - 1].split("\"")[0], "C") > 4
+        assert mazuma.testing.count(path[path.len() - 1].split("\"")[0], "C") > 4
     }
 }
 
@@ -301,7 +301,7 @@ test "a slice as thin as its corners has no curve without a length" {
     let data = r#"[{"v":1},{"v":750}]"#
     for start in 0..360 {
         let mark = "{\"type\":\"arc\",\"value\":\"v\",\"radius\":4,\"start\":${start}}"
-        let scene = sanguine.testing.round.arrange(data, mark)?
+        let scene = mazuma.testing.round.arrange(data, mark)?
         let .Piece(piece) = scene.items[0] else { return }
         let last = piece.slice.center
         for segment in piece.slice.outline(piece.gap, piece.radius) {
@@ -322,34 +322,34 @@ test "a slice without an area writes no pattern" {
     let mark = r#"{"type":"arc","value":"v","outer":"s","label":false}"#
     let file = "{\"legend\":false,\"data\":${data},\"marks\":[${mark}]}"
     let own = "{\"colors\":{\"series\":[${color}]}}"
-    let theme = sanguine.theme.Theme.read(sanguine.reader.parse(own)?, "theme")?
-    let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+    let theme = mazuma.theme.Theme.read(mazuma.reader.parse(own)?, "theme")?
+    let svg = draw(mazuma.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
     assert !svg.contains("<pattern")
 }
 
 test "every ring of a sunburst has the pattern and the strength of its mark" {
     let leaf = r#"{"name":"b","children":[{"name":"c","value":3}]}"#
-    let theme = sanguine.theme.Theme.preset()
+    let theme = mazuma.theme.Theme.preset()
     for fill in ["{\"pattern\":\"dots\"}", "{\"gradient\":{\"stops\":[[0],[1,null,0.4]]}}"] {
         let mark = "{\"type\":\"tree\",\"layout\":\"sunburst\",\"label\":false,\"fill\":${fill}}"
         let file = "{\"data\":[${leaf}],\"marks\":[${mark}]}"
-        let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
-        std.r#test.assert_eq("rings", sanguine.testing.count(svg, "fill=\"url(#"), 2)
+        let svg = draw(mazuma.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+        std.r#test.assert_eq("rings", mazuma.testing.count(svg, "fill=\"url(#"), 2)
     }
     // The rings differ by their shade alone, also in a theme with pale bars.
     theme.bar.opacity = 0.3
     let mark = r#"{"type":"tree","layout":"sunburst","label":false}"#
     let file = "{\"data\":[${leaf}],\"marks\":[${mark}]}"
-    let svg = draw(sanguine.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
+    let svg = draw(mazuma.testing.round.read(file)?, theme, .Light)?.to_str() ?? ""
     assert !svg.contains("fill-opacity")
 }
 
 test "words outside of a funnel stand in the column beside it" {
     let data = r#"[{"n":"Visit","v":9},{"n":"Pay","v":4}]"#
-    let usual = sanguine.testing.round.arrange(data, r#"{"type":"funnel","value":"v"}"#)?
+    let usual = mazuma.testing.round.arrange(data, r#"{"type":"funnel","value":"v"}"#)?
     for place in ["outside", "end"] {
         let mark = r#"{"type":"funnel","value":"v","label":{"position":"PLACE"}}"#
-        let scene = sanguine.testing.round.arrange(data, mark.replace("PLACE", place))?
+        let scene = mazuma.testing.round.arrange(data, mark.replace("PLACE", place))?
         std.r#test.assert_eq("texts", scene.base.texts.len(), usual.base.texts.len())
         for i in 0..scene.base.texts.len() {
             assert scene.base.texts[i].text == usual.base.texts[i].text
@@ -359,8 +359,8 @@ test "words outside of a funnel stand in the column beside it" {
 }
 
 test "a node of a treemap without a name has its value in the first line" {
-    let named = sanguine.testing.round.arrange(r#"[{"name":"a","value":3}]"#, r#"{"type":"tree"}"#)?
-    let bare = sanguine.testing.round.arrange(r#"[{"value":3}]"#, r#"{"type":"tree"}"#)?
+    let named = mazuma.testing.round.arrange(r#"[{"name":"a","value":3}]"#, r#"{"type":"tree"}"#)?
+    let bare = mazuma.testing.round.arrange(r#"[{"value":3}]"#, r#"{"type":"tree"}"#)?
     std.r#test.assert_eq("texts", named.base.texts.len(), 2)
     std.r#test.assert_eq("texts", bare.base.texts.len(), 1)
     assert bare.base.texts[0].text == "3"
@@ -369,15 +369,15 @@ test "a node of a treemap without a name has its value in the first line" {
 
 test "an empty tree has no name in its legend" {
     let file = r#"{"legend":"left","data":[],"marks":[{"type":"tree"}]}"#
-    let theme = sanguine.theme.Theme.preset()
-    let scene = arrange(sanguine.testing.round.read(file)?, theme)?
+    let theme = mazuma.theme.Theme.preset()
+    let scene = arrange(mazuma.testing.round.read(file)?, theme)?
     std.r#test.assert_eq("samples", scene.base.swatches.len(), 0)
     std.r#test.assert_eq("left", scene.base.plot.x, theme.space.padding)
     let needle = r#"{"type":"needle","value":1,"domain":[0,2]}"#
     let gauge = "{\"legend\":\"left\",\"data\":[],\"marks\":[${needle}]}"
-    let svg = draw(sanguine.testing.round.read(gauge)?, theme, .Light)?.to_str() ?? ""
-    std.r#test.assert_eq("needles", sanguine.testing.count(svg, "<path"), 1)
-    std.r#test.assert_eq("samples", sanguine.testing.count(svg, "<rect"), 1)
+    let svg = draw(mazuma.testing.round.read(gauge)?, theme, .Light)?.to_str() ?? ""
+    std.r#test.assert_eq("needles", mazuma.testing.count(svg, "<path"), 1)
+    std.r#test.assert_eq("samples", mazuma.testing.count(svg, "<rect"), 1)
 }
 
 test "a label of polar bars has the digits of its own part, and an empty one has no element" {
@@ -390,8 +390,8 @@ test "a label of polar bars has the digits of its own part, and an empty one has
             let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"${angle}\"}"
             let file = if label == "true" { "{${polar},\"data\":${data},\"marks\":[${mark}]}" }
                 else { "{${polar},\"data\":${nameless},\"marks\":[${mark}]}" }
-            let theme = sanguine.theme.Theme.preset()
-            let texts = arrange(sanguine.testing.round.read(file)?, theme)?.base.texts
+            let theme = mazuma.theme.Theme.preset()
+            let texts = arrange(mazuma.testing.round.read(file)?, theme)?.base.texts
             let has_digits = label != "true"
             for text in texts {
                 if text.text.contains("0.25") { has_digits = true }
@@ -408,12 +408,12 @@ test "words in the middle of a radar leave its axes alone" {
     let polar = r#""coordinates":{"type":"polar"}"#
     let line = r#"{"type":"line","x":"n","y":"v"}"#
     let words = r#"{"type":"text","text":{"value":"65%"}}"#
-    let theme = sanguine.theme.Theme.preset()
+    let theme = mazuma.theme.Theme.preset()
     let plain = "{${polar},\"data\":${data},\"marks\":[${line}]}"
-    let usual = arrange(sanguine.testing.round.read(plain)?, theme)?
+    let usual = arrange(mazuma.testing.round.read(plain)?, theme)?
     for marks in ["${line},${words}", "${words},${line}"] {
         let file = "{${polar},\"data\":${data},\"marks\":[${marks}]}"
-        let scene = arrange(sanguine.testing.round.read(file)?, theme)?
+        let scene = arrange(mazuma.testing.round.read(file)?, theme)?
         std.r#test.assert_eq("texts", scene.base.texts.len(), usual.base.texts.len() + 1)
         std.r#test.assert_eq("marks", scene.items.len(), usual.items.len())
     }
@@ -424,8 +424,8 @@ test "the share of a polar bar below zero has its sign" {
     let mark = r#"{"type":"bar","x":"n","y":"v","fill":"k","label":"{percent}"}"#
     let polar = r#""coordinates":{"type":"polar"}"#
     let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
-    let theme = sanguine.theme.Theme.preset()
-    let texts = arrange(sanguine.testing.round.read(file)?, theme)?.base.texts
+    let theme = mazuma.theme.Theme.preset()
+    let texts = arrange(mazuma.testing.round.read(file)?, theme)?.base.texts
     let words = [text.text.clone() for text in texts]
     assert words.contains("-25%")
     assert words.contains("75%")
@@ -437,8 +437,8 @@ test "a range on polar axes has a backdrop, and no share" {
     for angle in ["x", "y"] {
         let polar = "\"coordinates\":{\"type\":\"polar\",\"angle\":\"${angle}\"}"
         let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
-        let theme = sanguine.theme.Theme.preset()
-        let scene = arrange(sanguine.testing.round.read(file)?, theme)?
+        let theme = mazuma.theme.Theme.preset()
+        let scene = arrange(mazuma.testing.round.read(file)?, theme)?
         let count: u64 = 0
         for item in scene.items { if item is .Track { .. } { count += 1 } }
         std.r#test.assert_eq("backdrops", count, 2)
@@ -458,7 +458,7 @@ test "a sine has a short form where a circle has one" {
 test "a circle of one degree draws, also when its ends differ by a bit less" {
     let ends = "\"start\":-8.399999999999977,\"end\":-9.399999999999977"
     let mark = "{\"type\":\"arc\",\"value\":\"v\",${ends}}"
-    std.r#test.assert_eq("refusal", sanguine.testing.round.refusal("[{\"v\":1}]", mark), "")
+    std.r#test.assert_eq("refusal", mazuma.testing.round.refusal("[{\"v\":1}]", mark), "")
 }
 
 test "bars on a log axis share a circle by their ratio" {
@@ -466,7 +466,7 @@ test "bars on a log axis share a circle by their ratio" {
     let mark = r#"{"type":"bar","x":"n","y":"v","along":"y","width":1}"#
     let polar = r#""axes":{"x":{"type":"log"}},"coordinates":{"type":"polar"}"#
     let file = "{${polar},\"data\":${data},\"marks\":[${mark}]}"
-    let scene = arrange(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    let scene = arrange(mazuma.testing.round.read(file)?, mazuma.theme.Theme.preset())?
     let count: u64 = 0
     for item in scene.items {
         let .Piece(piece) = item else { continue }
@@ -481,7 +481,7 @@ test "a value after a gap of an area without points has its own place" {
     let data = r#"[{"n":"a","v":2},{"n":"b"},{"n":"c","v":2}]"#
     let mark = r#"{"type":"area","x":"n","y":"v","points":false,"line":false}"#
     let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${mark}]}"
-    let scene = explore(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    let scene = explore(mazuma.testing.round.read(file)?, mazuma.theme.Theme.preset())?
     assert scene.base.probe.is_some()
     let .Some(probe) = scene.base.probe else { return }
     assert probe.stops.len() == 2
@@ -496,7 +496,7 @@ test "two ranges at one angle of a circle have no sum" {
     let data = r#"[{"n":"a","v":1,"w":2},{"n":"a","v":3,"w":5}]"#
     let mark = r#"{"type":"area","x":"n","y1":"v","y2":"w"}"#
     let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${mark}]}"
-    let scene = explore(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    let scene = explore(mazuma.testing.round.read(file)?, mazuma.theme.Theme.preset())?
     assert scene.base.probe.is_some()
     let .Some(probe) = scene.base.probe else { return }
     assert probe.stops[0].readings.len() == 2
@@ -507,7 +507,7 @@ test "a tooltip has the digits of each part of a stack around a circle" {
     let data = r#"[{"n":"a","k":"p","v":0.69},{"n":"a","k":"q","v":0.01}]"#
     let mark = r#"{"type":"bar","x":"n","y":"v","fill":"k"}"#
     let file = "{\"coordinates\":{\"type\":\"polar\"},\"data\":${data},\"marks\":[${mark}]}"
-    let scene = explore(sanguine.testing.round.read(file)?, sanguine.theme.Theme.preset())?
+    let scene = explore(mazuma.testing.round.read(file)?, mazuma.theme.Theme.preset())?
     assert scene.base.probe.is_some()
     let .Some(probe) = scene.base.probe else { return }
     let texts = [reading.text.clone() for reading in probe.stops[0].readings]

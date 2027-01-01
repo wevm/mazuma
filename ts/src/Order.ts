@@ -16,7 +16,7 @@ export type Item = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Order, Panel } from '@wevm/sanguine'
+ * import { Chart, Line, Order, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -42,7 +42,7 @@ export function byName(a: Item, b: Item): number {
  *
  * @example
  * ```ts
- * import { Chart, Line, Order, Panel } from '@wevm/sanguine'
+ * import { Chart, Line, Order, Panel } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [

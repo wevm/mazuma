@@ -1,11 +1,11 @@
 /// Compares a scene with the data of its chart. Each function returns the first difference.
-namespace sanguine.testing
+namespace mazuma.testing
 
 /// The largest error of a pixel after rounding in doubles.
 priv const SLACK: f64 = 0.01
 
 /// Counts the values of each mark, and compares them with its bars and dots.
-pub fn count_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
+pub fn count_problem(case: Case, scene: mazuma.scene.Scene) -> Option<str> {
     let table = case.chart.data
     for m in 0..case.chart.marks.len() {
         let mark = case.chart.marks[m]
@@ -31,7 +31,7 @@ pub fn count_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
 }
 
 /// Checks that every item lies inside the plot.
-pub fn place_problem(scene: sanguine.scene.Scene) -> Option<str> {
+pub fn place_problem(scene: mazuma.scene.Scene) -> Option<str> {
     let plot = scene.plot
     for item in scene.items {
         let is_inside = match item {
@@ -60,8 +60,8 @@ pub fn place_problem(scene: sanguine.scene.Scene) -> Option<str> {
 }
 
 /// Returns the points that a path passes through.
-priv fn ends_of(path: sanguine.scene.Path) -> Vec<sanguine.curve.Point> {
-    let points: Vec<sanguine.curve.Point> = []
+priv fn ends_of(path: mazuma.scene.Path) -> Vec<mazuma.curve.Point> {
+    let points: Vec<mazuma.curve.Point> = []
     for segment in path.segments {
         match segment {
             .Move(to) | .Line(to) | .Cubic { to, .. } => { points.push(to) }
@@ -71,19 +71,19 @@ priv fn ends_of(path: sanguine.scene.Path) -> Vec<sanguine.curve.Point> {
     points
 }
 
-priv fn holds(plot: sanguine.scene.Rect, point: sanguine.curve.Point) -> bool {
+priv fn holds(plot: mazuma.scene.Rect, point: mazuma.curve.Point) -> bool {
     is_inside(.{ x: point.x, y: point.y, width: 0.0, height: 0.0 }, plot)
 }
 
-priv fn is_inside(rect: sanguine.scene.Rect, plot: sanguine.scene.Rect) -> bool {
+priv fn is_inside(rect: mazuma.scene.Rect, plot: mazuma.scene.Rect) -> bool {
     let is_right = rect.x >= plot.x - SLACK && rect.x + rect.width <= plot.x + plot.width + SLACK
     let is_low = rect.y >= plot.y - SLACK && rect.y + rect.height <= plot.y + plot.height + SLACK
     is_right && is_low && rect.width >= 0.0 && rect.height >= 0.0
 }
 
 /// Compares every pair of bars in one category. A stack or a group never covers itself.
-pub fn overlap_problem(scene: sanguine.scene.Scene) -> Option<str> {
-    let groups = Vec.filled<Vec<sanguine.scene.Rect>>(256, [])
+pub fn overlap_problem(scene: mazuma.scene.Scene) -> Option<str> {
+    let groups = Vec.filled<Vec<mazuma.scene.Rect>>(256, [])
     for item in scene.items {
         let .Bar(bar) = item else { continue }
         for other in groups[bar.category] {
@@ -105,7 +105,7 @@ pub fn overlap_problem(scene: sanguine.scene.Scene) -> Option<str> {
 priv struct Pair { value: f64, at: f64 }
 
 /// Checks that one straight line converts every value of an axis into its pixel.
-pub fn scale_problem(case: Case, scene: sanguine.scene.Scene) -> Option<str> {
+pub fn scale_problem(case: Case, scene: mazuma.scene.Scene) -> Option<str> {
     let values: Vec<Pair> = []
     let bases: Vec<Pair> = []
     let is_reversed = case.chart.axes[0].is_reversed
@@ -158,14 +158,14 @@ priv fn base_value(case: Case, row: u64) -> f64 {
     match case.chart.data.cell(0, row) {
         .Number(value) => if case.base is .Name { row.to_f64() } else { value },
         .Text(text) => {
-            if case.base is .Date { sanguine.date.parse(text) ?? 0.0 } else { row.to_f64() }
+            if case.base is .Date { mazuma.date.parse(text) ?? 0.0 } else { row.to_f64() }
         }
         .Empty => 0.0,
     }
 }
 
 /// Reads the labels of the value axis back as numbers.
-priv fn label_pairs(case: Case, scene: sanguine.scene.Scene) -> Vec<Pair> {
+priv fn label_pairs(case: Case, scene: mazuma.scene.Scene) -> Vec<Pair> {
     let pairs: Vec<Pair> = []
     let size = case.theme.type_of(.AxisLabel).size
     for text in scene.texts {
@@ -201,7 +201,7 @@ priv fn find_bend(pairs: [Pair], falls: bool) -> Option<str> {
 }
 
 /// Compares a bar with the cell that it shows.
-priv fn agrees(bar: sanguine.scene.Bar, data: sanguine.table.Table) -> bool {
+priv fn agrees(bar: mazuma.scene.Bar, data: mazuma.table.Table) -> bool {
     let is_found = false
     for column in 1..data.names().len {
         if data.cell(column, bar.row) is .Number(value) && value == bar.value { is_found = true }
@@ -218,20 +218,20 @@ priv struct Extent { left: f64, right: f64, top: f64, low: f64 }
 
 /// Checks that text stays on the card, and that no two labels of an axis or of the marks touch.
 pub fn text_problem(
-    scene: sanguine.scene.Scene, theme: sanguine.theme.Theme,
+    scene: mazuma.scene.Scene, theme: mazuma.theme.Theme,
 ) -> Option<str> {
     let labels: Vec<Extent> = []
     for text in scene.texts {
         let style = theme.type_of(text.part)
-        let width = sanguine.text.width(text.text, style.face())
+        let width = mazuma.text.width(text.text, style.face())
         if text.rotate != 0.0 {
             // The labels at an angle lie beside each other, so only their far end can go wrong.
             let angle = text.rotate * std.f64.PI / 180.0
             let reach = if text.anchor is .End { -width } else { width }
-            let end = sanguine.curve.Point {
+            let end = mazuma.curve.Point {
                 x: text.x + reach * angle.cos(), y: text.y + reach * angle.sin(),
             }
-            let card = sanguine.scene.Rect {
+            let card = mazuma.scene.Rect {
                 x: 0.0, y: 0.0, width: scene.width, height: scene.height,
             }
             if !holds(card, end) { return .Some("'${text.text}' leaves the card at an angle") }
@@ -265,14 +265,14 @@ pub fn text_problem(
 }
 
 /// Returns whether a chart shows a part of an axis.
-pub fn is_cut(scene: sanguine.scene.Scene) -> bool {
+pub fn is_cut(scene: mazuma.scene.Scene) -> bool {
     let .Some(zoom) = scene.zoom else { return false }
     for own in zoom.axes { if own.range != own.full { return true } }
     false
 }
 
 /// Checks that each range lies in the data, and that the brush shows it.
-pub fn range_problem(scene: sanguine.scene.Scene) -> Option<str> {
+pub fn range_problem(scene: mazuma.scene.Scene) -> Option<str> {
     let .Some(zoom) = scene.zoom else { return .Some("the scene has no zoom") }
     for own in zoom.axes {
         let axis = scene.axes[own.axis]
@@ -288,7 +288,7 @@ pub fn range_problem(scene: sanguine.scene.Scene) -> Option<str> {
         }
     }
     let .Some(brush) = zoom.brush else { return .None }
-    let right = brush.rect.x + brush.rect.width - sanguine.scene.HANDLE
+    let right = brush.rect.x + brush.rect.width - mazuma.scene.HANDLE
     for at in [brush.from, brush.to] {
         if !(at >= brush.rect.x - SLACK && at <= right + SLACK) {
             return .Some("a handle leaves the brush")

@@ -1,5 +1,5 @@
 /// Positions along an axis.
-namespace sanguine.scale
+namespace mazuma.scale
 
 /// Steps that a reader can add without effort, in tenths.
 priv const STEPS: [i64; 4] = [10, 20, 25, 50]
@@ -93,7 +93,7 @@ pub fn Ticks.places(t: Ticks) -> u64 {
 
 /// Multiplies whole numbers before the power of ten. The result then has the nearest double.
 priv fn Ticks.at(t: Ticks, index: i64) -> f64 {
-    sanguine.number.scale((index * t.step).to_f64(), t.exponent)
+    mazuma.number.scale((index * t.step).to_f64(), t.exponent)
 }
 
 /// How an axis spaces its values.
@@ -242,7 +242,7 @@ pub fn log_ticks(lo: f64, hi: f64, count: u64) -> Vec<f64> {
     while exponent <= last {
         for factor in [1.0f64, 2.0, 5.0] {
             if factor > 1.0 && decades > 2 { break }
-            let value = factor * sanguine.number.scale(1.0, exponent)
+            let value = factor * mazuma.number.scale(1.0, exponent)
             if value >= lo * (1.0 - 1e-9) && value <= hi * (1.0 + 1e-9) { found.push(value) }
         }
         exponent += step
@@ -257,5 +257,5 @@ pub fn log_cover(lo: f64, hi: f64) -> (f64, f64) {
     let first = (lo.log10() + 1e-9).floor().to_i64()
     let last = (hi.log10() - 1e-9).ceil().to_i64()
     let end = std.num.max(last, first + 1)
-    (sanguine.number.scale(1.0, first), sanguine.number.scale(1.0, end))
+    (mazuma.number.scale(1.0, first), mazuma.number.scale(1.0, end))
 }

@@ -1,5 +1,5 @@
 /// Random charts from a seed. A chart keeps the facts that its checks count from.
-namespace sanguine.testing
+namespace mazuma.testing
 
 /// The largest numbers that the plain labels can write without loss.
 priv const PLAIN_MAX: f64 = 1e8
@@ -10,7 +10,7 @@ pub enum Base { Name, Number, Date }
 
 /// What the generator put into a chart. The checks count from this, and not from the scene.
 pub struct Case {
-    chart: sanguine.chart.Chart
+    chart: mazuma.chart.Chart
     base: Base
     /// Whether values grow to the right.
     is_level: bool
@@ -20,10 +20,10 @@ pub struct Case {
     is_plain: bool
     /// The number of value columns.
     fields: u64
-    theme: sanguine.theme.Theme
+    theme: mazuma.theme.Theme
 }
 
-pub fn random_chart(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
+pub fn random_chart(mut random: std.rand.Rng) -> Case fails { mazuma.Error } {
     let base: Base = match random.below(4) { 0 => .Number, 1 => .Date, _ => .Name }
     let fields = 1 + random.below(4)
     let is_log = random.below(8) == 0
@@ -43,8 +43,8 @@ pub fn random_chart(mut random: std.rand.Rng) -> Case fails { sanguine.Error } {
 }
 
 /// Returns the default theme, or one with random fonts, sizes, and gaps.
-pub fn random_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sanguine.Error } {
-    if random.below(2) == 0 { return sanguine.theme.Theme.preset() }
+pub fn random_theme(mut random: std.rand.Rng) -> mazuma.theme.Theme fails { mazuma.Error } {
+    if random.below(2) == 0 { return mazuma.theme.Theme.preset() }
     let letters = if random.below(2) == 0 { "letter" } else { "stretch" }
     let width = random.range_f64(0.5, 1.5)
     let texts: Vec<str> = []
@@ -67,30 +67,30 @@ pub fn random_theme(mut random: std.rand.Rng) -> sanguine.theme.Theme fails { sa
         "\"space\":{${std.text.join(spaces, ",")}}", "\"bar\":{${std.text.join(bars, ",")}}",
     ]
     let text = "{${std.text.join(parts, ",")}}"
-    sanguine.theme.Theme.read(sanguine.reader.parse(text)?, "theme")?
+    mazuma.theme.Theme.read(mazuma.reader.parse(text)?, "theme")?
 }
 
 priv fn make_table(
     base: Base, fields: u64, size: f64, signs: (bool, bool), mut random: std.rand.Rng,
-) -> sanguine.table.Table fails { sanguine.Error } {
+) -> mazuma.table.Table fails { mazuma.Error } {
     let rows = 1 + random.below(if random.below(4) == 0 { 200 } else { 14 })
     let names: Vec<str> = ["base"]
     for f in 0..fields { names.push("v${f}") }
-    let table = sanguine.table.Table.new(names)?
+    let table = mazuma.table.Table.new(names)?
     let is_log = signs.0
     let is_signed = signs.1
     let at = random.range_f64(-50.0, 50.0).floor()
     for row in 0..rows {
         at += 1.0 + random.below(3).to_f64()
-        let first: sanguine.table.Cell = match base {
+        let first: mazuma.table.Cell = match base {
             .Name => .Text(make_name(row, mut random)),
             .Number => .Number(at),
             .Date => {
-                let time = 20000.0 * sanguine.date.DAY + at * sanguine.date.DAY
-                .Text(sanguine.date.format(time, "%Y-%m-%d") ?? "")
+                let time = 20000.0 * mazuma.date.DAY + at * mazuma.date.DAY
+                .Text(mazuma.date.format(time, "%Y-%m-%d") ?? "")
             }
         }
-        let cells: Vec<sanguine.table.Cell> = [first]
+        let cells: Vec<mazuma.table.Cell> = [first]
         for _ in 0..fields {
             if random.below(12) == 0 { cells.push(.Empty); continue }
             let least = if is_signed { -size } else if is_log { size / 1000.0 } else { 0.0 }
@@ -112,25 +112,25 @@ priv fn make_name(index: u64, mut random: std.rand.Rng) -> str {
 }
 
 /// Returns a mark over the base column and some of the value columns.
-priv fn make_mark(case: Case, mut random: std.rand.Rng) -> sanguine.chart.Mark {
-    let curves: [sanguine.curve.Curve; 6] = [
+priv fn make_mark(case: Case, mut random: std.rand.Rng) -> mazuma.chart.Mark {
+    let curves: [mazuma.curve.Curve; 6] = [
         .Linear, .Monotone, .Natural, .Cardinal(0.0), .StepBefore, .Step,
     ]
-    let line = sanguine.chart.Line {
+    let line = mazuma.chart.Line {
         curve: .Some(curves[random.below(curves.len)]), connect: random.below(3) == 0,
         points: match random.below(3) { 0 => .All, 1 => .Hidden, _ => .Ends },
     }
-    let kind: sanguine.chart.Kind = match random.below(6) {
+    let kind: mazuma.chart.Kind = match random.below(6) {
         0 => .Line(line),
         1 => if case.is_log { .Line(line) } else { .Area(line) },
         2 => .Dot(.{ size_range: (6.0, 20.0) }),
         3 => .Text(.{}),
         _ => if case.is_log { .Line(line) } else { .Bar(.{}) },
     }
-    let mark = sanguine.chart.Mark.new(kind)
+    let mark = mazuma.chart.Mark.new(kind)
     let is_entry = mark.kind is .Area(_) | .Bar(_) | .Line(_)
-    let base: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Field("base")]
-    let values: Vec<sanguine.chart.Channel> = []
+    let base: Vec<mazuma.chart.Channel> = [mazuma.chart.Channel.Field("base")]
+    let values: Vec<mazuma.chart.Channel> = []
     for f in 0..case.fields { if is_entry || f == 0 { values.push(.Field("v${f}")) } }
     if case.is_level { mark.x = values; mark.y = base } else { mark.x = base; mark.y = values }
     mark.is_upright = .Some(!case.is_level)
@@ -161,14 +161,14 @@ priv fn decorate(mut case: Case, size: f64, mut random: std.rand.Rng) {
     }
     case.chart.width = random.range_f64(200.0, 1600.0)
     if random.below(3) == 0 { case.chart.height = .Some(random.range_f64(160.0, 900.0)) }
-    let value = sanguine.chart.Axis { name: if case.is_level { "x" } else { "y" } }
+    let value = mazuma.chart.Axis { name: if case.is_level { "x" } else { "y" } }
     if case.is_log { value.kind = .Log }
     value.is_reversed = random.below(6) == 0
     if case.is_plain { value.format = .Some(".4f") }
     if random.below(5) == 0 { value.title = "Value" }
     if random.below(5) == 0 { value.ticks = .Some(1 + random.below(9)) }
     if random.below(5) == 0 && !case.is_level { value.side = .Some(.Left) }
-    let base = sanguine.chart.Axis { name: if case.is_level { "y" } else { "x" } }
+    let base = mazuma.chart.Axis { name: if case.is_level { "y" } else { "x" } }
     if case.base is .Name { base.kind = .Category }
     base.is_reversed = random.below(6) == 0
     if random.below(5) == 0 { base.title = "Base" }
@@ -182,8 +182,8 @@ priv fn decorate(mut case: Case, size: f64, mut random: std.rand.Rng) {
         if mark.kind is .Bar(_) && case.base is .Number { case.base = .Name }
     }
     if random.below(4) == 0 && !case.is_log && !is_percent(case) {
-        let rule = sanguine.chart.Mark.new(.Rule(.{}))
-        let at: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Number(size / 2.0)]
+        let rule = mazuma.chart.Mark.new(.Rule(.{}))
+        let at: Vec<mazuma.chart.Channel> = [mazuma.chart.Channel.Number(size / 2.0)]
         if case.is_level { rule.x = at } else { rule.y = at }
         rule.label = .Some(.{ text: "Goal" })
         case.chart.marks.push(rule)
@@ -196,43 +196,43 @@ priv fn is_percent(case: Case) -> bool {
 }
 
 /// Returns bars with a label on each, and one text that wraps over many lines.
-pub fn long_chart(rows: u64) -> sanguine.chart.Chart fails { sanguine.Error } {
-    let table = sanguine.table.Table.new(["name", "value"])?
+pub fn long_chart(rows: u64) -> mazuma.chart.Chart fails { mazuma.Error } {
+    let table = mazuma.table.Table.new(["name", "value"])?
     for i in 0..rows { table.push_row([.Text("name ${i}"), .Number((i % 97).to_f64())])? }
-    let bar = sanguine.chart.Mark.new(.Bar(.{}))
+    let bar = mazuma.chart.Mark.new(.Bar(.{}))
     bar.x = [.Field("name")]
     bar.y = [.Field("value")]
-    bar.label = .Some(sanguine.chart.Label {})
+    bar.label = .Some(mazuma.chart.Label {})
     let words = std.bytes.Bytes.new()
     for _ in 0..rows * 4 { words.push_str("word ") }
-    let note = sanguine.table.Table.new(["name", "value", "note"])?
+    let note = mazuma.table.Table.new(["name", "value", "note"])?
     note.push_row([.Text("name 0"), .Number(1.0), .Text(words.to_str() ?? "")])?
-    let options = sanguine.chart.Text { text: .Some(.Field("note")), max_width: .Some(4e3) }
-    let text = sanguine.chart.Mark.new(.Text(options))
+    let options = mazuma.chart.Text { text: .Some(.Field("note")), max_width: .Some(4e3) }
+    let text = mazuma.chart.Mark.new(.Text(options))
     text.x = [.Field("name")]
     text.y = [.Field("value")]
     text.data = .Some(note)
-    sanguine.chart.Chart { data: table, marks: [bar, text] }
+    mazuma.chart.Chart { data: table, marks: [bar, text] }
 }
 
 /// Returns a random part of a chart. `whole` is the chart without a range.
-pub fn random_zoom(whole: sanguine.scene.Scene, mut random: std.rand.Rng) -> sanguine.chart.Zoom {
-    let zoom = sanguine.chart.Zoom {
+pub fn random_zoom(whole: mazuma.scene.Scene, mut random: std.rand.Rng) -> mazuma.chart.Zoom {
+    let zoom = mazuma.chart.Zoom {
         is_refit: random.below(4) > 0, is_snapped: random.below(3) == 0,
     }
     let .Some(found) = whole.zoom else { return zoom }
     // Only the x axis has a brush.
     let is_level = whole.axes[found.axes[0].axis].name.starts_with("x")
     zoom.has_brush = is_level && random.below(2) == 0
-    let ranges: Vec<sanguine.chart.Range> = []
+    let ranges: Vec<mazuma.chart.Range> = []
     for own in found.axes {
         let span = own.full.1 - own.full.0
         // Some ends lie outside of the data, and some ranges have no length.
         let first = own.full.0 + span * random.range_f64(-0.3, 1.3)
         let last = own.full.0 + span * random.range_f64(-0.3, 1.3)
         if random.below(8) == 0 { last = first }
-        let from = if random.below(8) == 0 { sanguine.chart.Edge.Open } else {
-            sanguine.chart.Edge.Number(first)
+        let from = if random.below(8) == 0 { mazuma.chart.Edge.Open } else {
+            mazuma.chart.Edge.Number(first)
         }
         ranges.push(.{ from, to: .Number(last) })
     }
@@ -242,7 +242,7 @@ pub fn random_zoom(whole: sanguine.scene.Scene, mut random: std.rand.Rng) -> san
 
 /// Gives each axis that zooms its range. `whole` lists these axes.
 pub fn set_ranges(
-    mut zoom: sanguine.chart.Zoom, whole: sanguine.scene.Scene, ranges: [sanguine.chart.Range],
+    mut zoom: mazuma.chart.Zoom, whole: mazuma.scene.Scene, ranges: [mazuma.chart.Range],
 ) {
     let .Some(found) = whole.zoom else { return }
     assert found.axes.len() <= ranges.len
@@ -253,7 +253,7 @@ pub fn set_ranges(
 }
 
 /// Returns ranges that hold every position of a chart.
-pub fn wide_ranges() -> Vec<sanguine.chart.Range> {
+pub fn wide_ranges() -> Vec<mazuma.chart.Range> {
     [
         .{ from: .Open, to: .Open }, .{ from: .Number(-1e30), to: .Number(1e30) },
         .{ from: .Number(1e30), to: .Number(-1e30) }, .{ from: .Number(1e29), to: .Number(1e30) },

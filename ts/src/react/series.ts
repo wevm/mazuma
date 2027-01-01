@@ -6,7 +6,7 @@ import { useChart } from './context.js'
  *
  * @example
  * ```tsx
- * import { Chart, Line, useSeries } from '@wevm/sanguine/react'
+ * import { Chart, Line, useSeries } from 'mazuma/react'
  *
  * function Names() {
  *   return useSeries().map(({ color, name }) => (

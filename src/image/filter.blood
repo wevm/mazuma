@@ -1,5 +1,5 @@
 /// The filter of each row of a PNG, which leaves the data that DEFLATE writes with the fewest bits.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The kinds of filters for a picture with a palette. The number of a color says nothing about its
 /// neighbors, so the filters that mix them are of no use.

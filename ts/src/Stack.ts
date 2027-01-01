@@ -51,7 +51,7 @@ export type Stack = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ * import { Bar, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -78,7 +78,7 @@ export const sign: Offset = { isSigned: true }
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ * import { Bar, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -105,7 +105,7 @@ export const zero: Offset = {}
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ * import { Bar, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -132,7 +132,7 @@ export const percent: Offset = { isPercent: true, isSigned: true }
  *
  * @example
  * ```ts
- * import { Area, Chart, Stack } from '@wevm/sanguine'
+ * import { Area, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -160,7 +160,7 @@ export const center: Offset = { move: (_, tops) => tops.map((top) => -top / 2) }
  *
  * @example
  * ```ts
- * import { Area, Chart, Stack } from '@wevm/sanguine'
+ * import { Area, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -213,7 +213,7 @@ export const wiggle: Offset = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ * import { Bar, Chart, Stack } from 'mazuma'
  *
  * // Each month has one stack for each year.
  * Chart.toSvg({
@@ -280,7 +280,7 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ * import { Bar, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -300,7 +300,7 @@ export const together: Stack = /*#__PURE__*/ create({ name: 'stack' })
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from '@wevm/sanguine'
+ * import { Bar, Chart, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [

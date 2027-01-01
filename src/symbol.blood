@@ -1,12 +1,12 @@
 /// The outlines of points. Each symbol has the same area as a circle with the same diameter.
-namespace sanguine.symbol
+namespace mazuma.symbol
 
 priv const PI: f64 = std.f64.PI
 
 /// Returns the outline of a symbol around a center. A circle has none, because a host draws it.
 pub fn outline(
-    symbol: sanguine.chart.Symbol, center: sanguine.curve.Point, diameter: f64,
-) -> Vec<sanguine.curve.Segment> {
+    symbol: mazuma.chart.Symbol, center: mazuma.curve.Point, diameter: f64,
+) -> Vec<mazuma.curve.Segment> {
     assert diameter >= 0.0
     let area = PI * diameter * diameter / 4.0
     let corners: Vec<(f64, f64)> = match symbol {
@@ -18,9 +18,9 @@ pub fn outline(
         .Star => star(area),
         .Wye => wye(area),
     }
-    let path: Vec<sanguine.curve.Segment> = []
+    let path: Vec<mazuma.curve.Segment> = []
     for i in 0..corners.len() {
-        let point = sanguine.curve.Point { x: center.x + corners[i].0, y: center.y + corners[i].1 }
+        let point = mazuma.curve.Point { x: center.x + corners[i].0, y: center.y + corners[i].1 }
         path.push(if i == 0 { .Move(point) } else { .Line(point) })
     }
     if !path.is_empty() { path.push(.Close) }

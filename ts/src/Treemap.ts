@@ -37,7 +37,7 @@ type Tile = readonly [
  *
  * @example
  * ```ts
- * import { Chart, Label, Treemap } from '@wevm/sanguine'
+ * import { Chart, Label, Treemap } from 'mazuma'
  *
  * const files = {
  *   children: [

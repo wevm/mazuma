@@ -41,8 +41,8 @@ export type Children = {
  *
  * @example
  * ```tsx
- * import { Bar, Look } from '@wevm/sanguine'
- * import { Chart, asMark } from '@wevm/sanguine/react'
+ * import { Bar, Look } from 'mazuma'
+ * import { Chart, asMark } from 'mazuma/react'
  *
  * const RoundBar = asMark((props: { readonly field: string }) =>
  *   Bar.create({
@@ -82,7 +82,7 @@ export function asMark<props>(
  *
  * @example
  * ```tsx
- * import { Bar, Chart, asPart } from '@wevm/sanguine/react'
+ * import { Bar, Chart, asPart } from 'mazuma/react'
  *
  * const Framed = asPart((props: { readonly color: string }) => (stage) => {
  *   stage.root.style.outline = `1px solid ${props.color}`

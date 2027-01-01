@@ -46,7 +46,7 @@ type Events = HTMLElementEventMap
  *
  * @example
  * ```ts
- * import { Bar, Chart, Events, Panel } from '@wevm/sanguine'
+ * import { Bar, Chart, Events, Panel } from 'mazuma'
  *
  * const events = Events.create({
  *   onClick: ({ title }) => location.assign(`/months/${title}`),

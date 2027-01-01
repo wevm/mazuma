@@ -1,5 +1,5 @@
 /// Text as outlines, in the letters of Inter.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The units of a width and of an outline in one em.
 priv const WIDTH_UNITS: f64 = 2048.0
@@ -26,7 +26,7 @@ pub struct Face {
     pub is_tabular: bool = false
 }
 
-pub fn weight_of(weight: sanguine.text.Weight) -> f64 {
+pub fn weight_of(weight: mazuma.text.Weight) -> f64 {
     match weight { .Regular => 0.0, .Semibold => SEMIBOLD, .Bold => 1.0 }
 }
 
@@ -160,7 +160,7 @@ priv fn missing_width(scalar: u32, size: f64) -> f64 {
     let text = std.bytes.Bytes.new()
     let _ = text.push_scalar(scalar)
     assert !text.is_empty()
-    sanguine.text.width(text.to_str() ?? "", .{ size, weight: .Regular })
+    mazuma.text.width(text.to_str() ?? "", .{ size, weight: .Regular })
 }
 
 /// The steps of a letter between two pixels.
@@ -168,10 +168,10 @@ priv const STEPS: f64 = 4.0
 
 /// Returns the outlines of letters on a line that starts at a point. Letters stand on whole rows
 /// and at quarters of a column, so equal letters have equal pixels. Browsers do the same.
-pub fn draw_letters(line: [Placed], start: sanguine.curve.Point, face: Face) -> Outline {
+pub fn draw_letters(line: [Placed], start: mazuma.curve.Point, face: Face) -> Outline {
     let outline = Outline {}
     for item in line {
-        let at = sanguine.curve.Point {
+        let at = mazuma.curve.Point {
             x: ((start.x + item.x) * STEPS).round() / STEPS, y: start.y.round(),
         }
         let .Some(letter) = item.letter else {
@@ -193,7 +193,7 @@ pub fn draw_letters(line: [Placed], start: sanguine.curve.Point, face: Face) -> 
 
 /// Adds an outline of the font. `move` is in units of the font, and `at` in pixels.
 priv fn Outline.push_part(
-    mut outline: Outline, part: u64, step: sanguine.curve.Point, at: sanguine.curve.Point,
+    mut outline: Outline, part: u64, step: mazuma.curve.Point, at: mazuma.curve.Point,
     face: Face,
 ) {
     assert part < letters.OUTLINES.len
@@ -213,7 +213,7 @@ priv fn Outline.push_part(
     let xs = cursor.line(count, face.weight, step.x)
     let ys = cursor.line(count, face.weight, step.y)
     let scale = face.size / OUTLINE_UNITS
-    let points: Vec<sanguine.curve.Point> = [
+    let points: Vec<mazuma.curve.Point> = [
         .{ x: at.x + xs[i] * scale, y: at.y - ys[i] * scale } for i in 0..count
     ]
     let first: u64 = 0
@@ -241,7 +241,7 @@ priv fn Cursor.line(mut c: Cursor, count: u64, weight: f64, start: f64) -> Vec<f
 
 /// Adds a contour of TrueType. Between two points beside the line, one lies on it in the middle.
 priv fn Outline.push_contour(
-    mut outline: Outline, points: [sanguine.curve.Point], kinds: [bool],
+    mut outline: Outline, points: [mazuma.curve.Point], kinds: [bool],
 ) {
     let count = points.len
     assert count == kinds.len
@@ -251,7 +251,7 @@ priv fn Outline.push_contour(
         start = if kinds[count - 1] { points[count - 1] } else { halfway(points[count - 1], start) }
     }
     outline.move_to(start)
-    let by: Option<sanguine.curve.Point> = .None
+    let by: Option<mazuma.curve.Point> = .None
     let first: u64 = if kinds[0] { 1 } else { 0 }
     for i in first..count {
         let point = points[i]
@@ -265,12 +265,12 @@ priv fn Outline.push_contour(
     outline.close()
 }
 
-priv fn halfway(a: sanguine.curve.Point, b: sanguine.curve.Point) -> sanguine.curve.Point {
+priv fn halfway(a: mazuma.curve.Point, b: mazuma.curve.Point) -> mazuma.curve.Point {
     .{ x: (a.x + b.x) / 2.0, y: (a.y + b.y) / 2.0 }
 }
 
 /// Adds an empty box in place of a letter that the font does not have.
-priv fn Outline.push_missing(mut outline: Outline, at: sanguine.curve.Point, size: f64) {
+priv fn Outline.push_missing(mut outline: Outline, at: mazuma.curve.Point, size: f64) {
     assert size > 0.0
     let left = at.x + size * 0.08
     let right = at.x + size * 0.6

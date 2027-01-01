@@ -1,4 +1,4 @@
-namespace sanguine.layout
+namespace mazuma.layout
 
 priv const CHARTS: u64 = 10_000
 
@@ -7,8 +7,8 @@ test "ten thousand random charts keep every mark and label in its place" {
     let seen: Vec<str> = []
     for seed in 0..CHARTS {
         let random = std.rand.seeded(seed)
-        let case = sanguine.testing.random_chart(mut random)?
-        match try sanguine.layout.arrange(case.chart, case.theme) {
+        let case = mazuma.testing.random_chart(mut random)?
+        match try mazuma.layout.arrange(case.chart, case.theme) {
             .Err(problem) => {
                 // A small chart can lack the space for its labels. No other failure is valid here.
                 let is_small = problem.path == "width" || problem.path == "height"
@@ -17,11 +17,11 @@ test "ten thousand random charts keep every mark and label in its place" {
             .Ok(scene) => {
                 drawn += 1
                 let problems = [
-                    sanguine.testing.count_problem(case, scene),
-                    sanguine.testing.place_problem(scene),
-                    sanguine.testing.overlap_problem(scene),
-                    sanguine.testing.scale_problem(case, scene),
-                    sanguine.testing.text_problem(scene, case.theme),
+                    mazuma.testing.count_problem(case, scene),
+                    mazuma.testing.place_problem(scene),
+                    mazuma.testing.overlap_problem(scene),
+                    mazuma.testing.scale_problem(case, scene),
+                    mazuma.testing.text_problem(scene, case.theme),
                 ]
                 for problem in problems {
                     if problem is .Some(text) { seen.push("seed ${seed}: ${text}") }
@@ -37,7 +37,7 @@ test "an axis with a hundred steps holds its values" {
     let axes = r#"{"y":{"ticks":100}}"#
     let data = r#"[{"x":1,"y":2020},{"x":2,"y":2090}]"#
     let text = "{\"axes\":${axes},\"data\":${data},\"marks\":[{\"type\":\"dot\",\"x\":\"x\",\"y\":\"y\"}]}"
-    let scene = arrange(sanguine.chart.Chart.parse(text)?, sanguine.theme.Theme.preset())?
+    let scene = arrange(mazuma.chart.Chart.parse(text)?, mazuma.theme.Theme.preset())?
     for axis in scene.axes {
         if axis.name == "y" { assert axis.domain.0 <= 2020.0 && axis.domain.1 >= 2090.0 }
     }
@@ -47,7 +47,7 @@ test "two cells on a log axis lie beside each other" {
     let axes = r#"{"x":{"type":"log"}}"#
     let data = r#"[{"x":1,"y":"a"},{"x":10,"y":"a"}]"#
     let text = "{\"axes\":${axes},\"data\":${data},\"marks\":[{\"type\":\"cell\",\"x\":\"x\",\"y\":\"y\"}]}"
-    let scene = arrange(sanguine.chart.Chart.parse(text)?, sanguine.theme.Theme.preset())?
+    let scene = arrange(mazuma.chart.Chart.parse(text)?, mazuma.theme.Theme.preset())?
     let rects = [cell.rect for item in scene.items if item is .Cell(cell)]
     assert rects.len() == 2
     assert rects[0].x + rects[0].width <= rects[1].x
@@ -57,16 +57,16 @@ test "a narrow chart keeps short names whole and marks tall" {
     let months = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ]
-    let table = sanguine.table.Table.new(["month", "revenue"])?
+    let table = mazuma.table.Table.new(["month", "revenue"])?
     for i in 0..months.len() {
         table.push_row([.Text(months[i].clone()), .Number(40.0 + i.to_f64())])?
     }
-    let bar = sanguine.chart.Mark.new(.Bar(.{}))
+    let bar = mazuma.chart.Mark.new(.Bar(.{}))
     bar.x = [.Field("month")]
     bar.y = [.Field("revenue")]
-    let chart = sanguine.chart.Chart { data: table, marks: [bar] }
+    let chart = mazuma.chart.Chart { data: table, marks: [bar] }
     chart.width = 342.0
-    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.preset())?
+    let scene = mazuma.layout.arrange(chart, mazuma.theme.Theme.preset())?
     let names: u64 = 0
     for text in scene.texts {
         assert !text.text.contains("…")
@@ -79,8 +79,8 @@ test "a narrow chart keeps short names whole and marks tall" {
 test "each range has a backdrop, also one that starts above zero" {
     let bar = r#"{"type":"bar","x":"n","y1":"a","y2":"b","background":true}"#
     let file = "{\"data\":[{\"n\":\"p\",\"a\":2,\"b\":5}],\"marks\":[${bar}]}"
-    let chart = sanguine.chart.Chart.parse(file)?
-    let scene = sanguine.layout.arrange(chart, sanguine.theme.Theme.preset())?
+    let chart = mazuma.chart.Chart.parse(file)?
+    let scene = mazuma.layout.arrange(chart, mazuma.theme.Theme.preset())?
     let count: u64 = 0
     for item in scene.items { if item is .Backdrop(_) { count += 1 } }
     std.r#test.assert_eq("backdrops", count, 1)

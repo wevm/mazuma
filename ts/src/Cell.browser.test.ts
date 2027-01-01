@@ -1,4 +1,4 @@
-import { Axes, Cell, Chart, Keys, Legend, Scale, Tooltip } from '@wevm/sanguine'
+import { Axes, Cell, Chart, Keys, Legend, Scale, Tooltip } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'

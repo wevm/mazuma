@@ -1,10 +1,10 @@
-namespace sanguine.layout
+namespace mazuma.layout
 
 /// Places the items of one mark.
 priv fn place_mark(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
-    mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: mazuma.theme.Theme,
+    mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     assert m < chart.marks.len()
     assert plan.places.len() == chart.marks.len()
     match chart.marks[m].kind {
@@ -26,7 +26,7 @@ pub struct Slots { start: f64, width: f64, step: f64 }
 
 /// Divides the space of a position among the bars beside each other.
 pub fn divide_band(
-    track: Track, band: f64, bar: sanguine.chart.Bar, look: sanguine.theme.Bar,
+    track: Track, band: f64, bar: mazuma.chart.Bar, look: mazuma.theme.Bar,
 ) -> Slots {
     let count = std.num.max(track.slots.list.len(), 1).to_f64()
     let share = bar.width ?? (if count > 1.0 { look.group_share } else { look.share })
@@ -44,9 +44,9 @@ pub fn divide_band(
 
 /// Places one bar for each value.
 priv fn place_bars(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, bar: sanguine.chart.Bar, frame: Frame,
-    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, bar: mazuma.chart.Bar, frame: Frame,
+    theme: mazuma.theme.Theme, mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     assert m < plan.entry_spans.len()
     let place = plan.places[m]
     let base = plan.tracks[base_track(place)]
@@ -63,11 +63,11 @@ priv fn place_bars(
             let plot = scene.plot
             let shown = visible_part(base, near, slots.width, plot)
             let .Some(part) = shown else { continue }
-            let rect = sanguine.scene.Rect {
+            let rect = mazuma.scene.Rect {
                 x: plot.x, y: part.0, width: plot.width, height: part.1,
             }
             if place.is_upright {
-                rect = sanguine.scene.Rect {
+                rect = mazuma.scene.Rect {
                     x: part.0, y: plot.y, width: part.1, height: plot.height,
                 }
             }
@@ -93,9 +93,9 @@ priv fn place_bars(
         let low = std.f64.min(from, to)
         let length = (to - from).abs()
         let rect = if place.is_upright {
-            sanguine.scene.Rect { x: part.0, y: low, width: part.1, height: length }
+            mazuma.scene.Rect { x: part.0, y: low, width: part.1, height: length }
         } else {
-            sanguine.scene.Rect { x: low, y: part.0, width: length, height: part.1 }
+            mazuma.scene.Rect { x: low, y: part.0, width: length, height: part.1 }
         }
         scene.items.push(.Bar(.{
             mark: m, series: entry.series, category: entry.key, row: entry.row,
@@ -112,7 +112,7 @@ priv fn place_bars(
 /// Returns the start and the width of the part of a bar inside the plot, when its axis shows a part
 /// of its values. A bar beside the plot has none.
 priv fn visible_part(
-    base: Track, near: f64, width: f64, plot: sanguine.scene.Rect,
+    base: Track, near: f64, width: f64, plot: mazuma.scene.Rect,
 ) -> Option<(f64, f64)> {
     assert near.is_finite()
     assert width > 0.0
@@ -132,7 +132,7 @@ priv fn has_stack(plan: Plan, span: (u64, u64)) -> bool {
     false
 }
 
-priv fn end_of(entry: Entry, is_upright: bool) -> sanguine.scene.End {
+priv fn end_of(entry: Entry, is_upright: bool) -> mazuma.scene.End {
     if entry.is_range { return if is_upright { .Vertical } else { .Horizontal } }
     if !entry.is_outer { return .Closed }
     let grows = entry.to >= entry.from
@@ -141,9 +141,9 @@ priv fn end_of(entry: Entry, is_upright: bool) -> sanguine.scene.End {
 
 /// Places the lines of a mark, one for each series, and the area below each of them.
 priv fn place_lines(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, options: sanguine.chart.Line, is_area: bool,
-    frame: Frame, theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, options: mazuma.chart.Line, is_area: bool,
+    frame: Frame, theme: mazuma.theme.Theme, mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     assert m < plan.entry_spans.len()
     let span = plan.entry_spans[m]
     let order: Vec<u64> = []
@@ -169,7 +169,7 @@ priv fn place_lines(
             let at = entry_point(plan, i, frame, true)
             if !holds(scene.plot, at) { continue }
             let half = theme.dot.size / 2.0
-            let rect = sanguine.scene.Rect {
+            let rect = mazuma.scene.Rect {
                 x: at.x - half, y: at.y - half, width: half * 2.0, height: half * 2.0,
             }
             label_entry(chart, plan, i, rect, 0.0, theme, mut scene)?
@@ -190,7 +190,7 @@ pub fn split_runs(plan: Plan, group: [u64], is_joined: bool) -> Vec<Vec<u64>> {
 }
 
 /// Returns the pixel of one end of an entry.
-priv fn entry_point(plan: Plan, i: u64, frame: Frame, is_end: bool) -> sanguine.curve.Point {
+priv fn entry_point(plan: Plan, i: u64, frame: Frame, is_end: bool) -> mazuma.curve.Point {
     assert i < plan.entries.len()
     let entry = plan.entries[i]
     let place = plan.places[entry.mark]
@@ -202,36 +202,36 @@ priv fn entry_point(plan: Plan, i: u64, frame: Frame, is_end: bool) -> sanguine.
     if place.is_upright { .{ x: across, y: along } } else { .{ x: along, y: across } }
 }
 
-priv fn holds(plot: sanguine.scene.Rect, at: sanguine.curve.Point) -> bool {
+priv fn holds(plot: mazuma.scene.Rect, at: mazuma.curve.Point) -> bool {
     let is_level = at.x >= plot.x - 0.01 && at.x <= plot.x + plot.width + 0.01
     is_level && at.y >= plot.y - 0.01 && at.y <= plot.y + plot.height + 0.01
 }
 
 /// The outlines of a series. One path holds every run, so a series stays one shape.
 priv struct Outline {
-    inside: Vec<sanguine.curve.Segment> = []
-    top: Vec<sanguine.curve.Segment> = []
-    low: Vec<sanguine.curve.Segment> = []
+    inside: Vec<mazuma.curve.Segment> = []
+    top: Vec<mazuma.curve.Segment> = []
+    low: Vec<mazuma.curve.Segment> = []
 }
 
 /// Adds one run to the outlines. The base runs backward, so a step before becomes a step after.
 priv fn Outline.add(
-    mut outline: Outline, tops: [sanguine.curve.Point], move lows: Vec<sanguine.curve.Point>,
-    curve: sanguine.curve.Curve, is_turned: bool,
+    mut outline: Outline, tops: [mazuma.curve.Point], move lows: Vec<mazuma.curve.Point>,
+    curve: mazuma.curve.Curve, is_turned: bool,
 ) {
     assert tops.len == lows.len()
     // An open spline needs three points, and it draws nothing through two.
     if curve is .BasisOpen && tops.len < 3 { return }
-    let top = sanguine.curve.draw(tops, curve, is_turned)
-    for segment in sanguine.curve.draw(lows, curve, is_turned) { outline.low.push(segment) }
+    let top = mazuma.curve.draw(tops, curve, is_turned)
+    for segment in mazuma.curve.draw(lows, curve, is_turned) { outline.low.push(segment) }
     lows.reverse()
-    let back: sanguine.curve.Curve = match curve {
+    let back: mazuma.curve.Curve = match curve {
         .StepAfter => .StepBefore,
         .StepBefore => .StepAfter,
         _ => curve,
     }
     for segment in top { outline.inside.push(segment) }
-    for segment in sanguine.curve.draw(lows, back, is_turned) {
+    for segment in mazuma.curve.draw(lows, back, is_turned) {
         outline.inside.push(if segment is .Move(to) { .Line(to) } else { segment })
     }
     outline.inside.push(.Close)
@@ -240,8 +240,8 @@ priv fn Outline.add(
 
 /// Places the area and the line of one series. A gap in the data splits them into runs.
 priv fn place_runs(
-    plan: Plan, m: u64, runs: [Vec<u64>], options: sanguine.chart.Line, is_area: bool, frame: Frame,
-    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+    plan: Plan, m: u64, runs: [Vec<u64>], options: mazuma.chart.Line, is_area: bool, frame: Frame,
+    theme: mazuma.theme.Theme, mut scene: mazuma.scene.Scene,
 ) {
     assert runs.len > 0
     assert !runs[0].is_empty()
@@ -262,7 +262,7 @@ priv fn place_runs(
     let series = first.series
     let is_level = !plan.places[m].is_upright
     if is_area && !outline.inside.is_empty() {
-        let paint = if is_stacked { sanguine.scene.Paint.Solid } else { sanguine.scene.Paint.Wash }
+        let paint = if is_stacked { mazuma.scene.Paint.Solid } else { mazuma.scene.Paint.Wash }
         let segments = outline.inside.clone()
         scene.items.push(.Path(.{ mark: m, series, paint, segments, is_clipped, is_level }))
     }
@@ -299,8 +299,8 @@ priv fn has_layers(plan: Plan, span: (u64, u64)) -> bool {
 
 /// Marks the last point of a line, or each of its points.
 priv fn place_points(
-    plan: Plan, group: [u64], options: sanguine.chart.Line, is_area: bool, frame: Frame,
-    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
+    plan: Plan, group: [u64], options: mazuma.chart.Line, is_area: bool, frame: Frame,
+    theme: mazuma.theme.Theme, mut scene: mazuma.scene.Scene,
 ) {
     let known = [i for i in group if plan.entries[i].value.is_some()]
     if known.is_empty() || options.points is .Hidden { return }
@@ -320,7 +320,7 @@ priv fn place_points(
 }
 
 /// Returns the pixels of an item. An infinite end reaches the edge of the plot.
-priv fn spot_ends(plan: Plan, spot: Spot, frame: Frame, plot: sanguine.scene.Rect) -> Pair {
+priv fn spot_ends(plan: Plan, spot: Spot, frame: Frame, plot: mazuma.scene.Rect) -> Pair {
     let place = plan.places[spot.mark]
     let x = frame.scales[place.x]
     let y = frame.scales[place.y]
@@ -337,10 +337,10 @@ priv fn spot_ends(plan: Plan, spot: Spot, frame: Frame, plot: sanguine.scene.Rec
 }
 
 @derive(Copy)
-priv struct Pair { a: sanguine.curve.Point, b: sanguine.curve.Point }
+priv struct Pair { a: mazuma.curve.Point, b: mazuma.curve.Point }
 
 /// Returns the part of a rectangle inside the plot, or `.None` when nothing is left.
-priv fn cut(pair: Pair, plot: sanguine.scene.Rect) -> Option<sanguine.scene.Rect> {
+priv fn cut(pair: Pair, plot: mazuma.scene.Rect) -> Option<mazuma.scene.Rect> {
     let left = std.f64.max(std.f64.min(pair.a.x, pair.b.x), plot.x)
     let right = std.f64.min(std.f64.max(pair.a.x, pair.b.x), plot.x + plot.width)
     let top = std.f64.max(std.f64.min(pair.a.y, pair.b.y), plot.y)
@@ -351,7 +351,7 @@ priv fn cut(pair: Pair, plot: sanguine.scene.Rect) -> Option<sanguine.scene.Rect
 
 /// Returns half of the space of one position on an axis with dates or numbers. A name has its space
 /// already, and an axis that measures has none.
-priv fn half_band(track: Track, scale: sanguine.scale.Scale) -> f64 {
+priv fn half_band(track: Track, scale: mazuma.scale.Scale) -> f64 {
     if track.is_value || track.kind is .Category { return 0.0 }
     assert track.band > 0.0
     track.band_px(scale) / 2.0
@@ -359,8 +359,8 @@ priv fn half_band(track: Track, scale: sanguine.scale.Scale) -> f64 {
 
 /// Returns the space of a cell in the plot, or `.None` for a cell outside it.
 priv fn cell_box(
-    chart: sanguine.chart.Chart, plan: Plan, i: u64, frame: Frame, plot: sanguine.scene.Rect,
-) -> Option<sanguine.scene.Rect> {
+    chart: mazuma.chart.Chart, plan: Plan, i: u64, frame: Frame, plot: mazuma.scene.Rect,
+) -> Option<mazuma.scene.Rect> {
     assert i < plan.spots.len()
     let spot = plan.spots[i]
     let mark = chart.marks[spot.mark]
@@ -380,9 +380,9 @@ priv fn cell_box(
 }
 
 priv fn place_cells(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
-    mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: mazuma.theme.Theme,
+    mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     assert m < plan.spot_spans.len()
     let mark = chart.marks[m]
     for i in plan.spot_spans[m].0..plan.spot_spans[m].1 {
@@ -399,7 +399,7 @@ priv fn place_cells(
             rect.y += gap / 2.0
             rect.height -= gap
         }
-        let cell = sanguine.scene.Cell {
+        let cell = mazuma.scene.Cell {
             mark: m, series: spot.series, row: spot.row, rect, shade: spot.shade,
         }
         scene.items.push(.Cell(cell))
@@ -408,9 +408,9 @@ priv fn place_cells(
 }
 
 priv fn place_dots(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, dot: sanguine.chart.Dot, frame: Frame,
-    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, dot: mazuma.chart.Dot, frame: Frame,
+    theme: mazuma.theme.Theme, mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     assert m < plan.spot_spans.len()
     let span = plan.spot_spans[m]
     let least = std.f64.INFINITY
@@ -439,7 +439,7 @@ priv fn place_dots(
             symbol: dot.symbol ?? .Circle, shade: spot.shade,
         }))
         let half = diameter / 2.0
-        let rect = sanguine.scene.Rect {
+        let rect = mazuma.scene.Rect {
             x: center.x - half, y: center.y - half, width: diameter, height: diameter,
         }
         label_spot(chart, plan, i, rect, .Top, theme, mut scene)?
@@ -448,7 +448,7 @@ priv fn place_dots(
 
 /// Places reference lines, and segments between two values.
 /// Returns the color of a mark without a series, or .None for the color of the theme.
-pub fn fixed_fill(mark: sanguine.chart.Mark) -> Option<sanguine.chart.Fill> {
+pub fn fixed_fill(mark: mazuma.chart.Mark) -> Option<mazuma.chart.Fill> {
     match mark.fill {
         .Auto | .Field(_) => .None,
         .Color(_) | .Series(_) => .Some(mark.fill.clone()),
@@ -456,9 +456,9 @@ pub fn fixed_fill(mark: sanguine.chart.Mark) -> Option<sanguine.chart.Fill> {
 }
 
 priv fn place_rules(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, rule: sanguine.chart.Rule, frame: Frame,
-    theme: sanguine.theme.Theme, mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, rule: mazuma.chart.Rule, frame: Frame,
+    theme: mazuma.theme.Theme, mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     assert m < plan.spot_spans.len()
     let plot = scene.plot
     let fill = fixed_fill(chart.marks[m])
@@ -473,10 +473,10 @@ priv fn place_rules(
         let is_full = !spot.x1.is_finite() || !spot.y1.is_finite()
         let is_level = !spot.x1.is_finite() || spot.y1 == spot.y2 && spot.x1 != spot.x2
         if is_full && !holds(plot, .{ x: ends.a.x, y: ends.a.y }) { continue }
-        let part = sanguine.scene.Part.Segment
-        if rule.cap > 0.0 { part = sanguine.scene.Part.Interval }
-        if is_full && !(chart.marks[m].look.dash is .Solid) { part = sanguine.scene.Part.Rule }
-        let line = sanguine.scene.Line {
+        let part = mazuma.scene.Part.Segment
+        if rule.cap > 0.0 { part = mazuma.scene.Part.Interval }
+        if is_full && !(chart.marks[m].look.dash is .Solid) { part = mazuma.scene.Part.Rule }
+        let line = mazuma.scene.Line {
             part, fill: fill.clone(), mark: .Some(m), x1: ends.a.x, y1: ends.a.y, x2: ends.b.x,
             y2: ends.b.y,
         }
@@ -502,7 +502,7 @@ priv fn place_rules(
 
 /// Returns the pixels between the middle of a name and the start or the end of its band. A name on
 /// an axis with lines alone is a point, and has no band.
-priv fn align_rule(track: Track, scale: sanguine.scale.Scale, align: sanguine.chart.Align) -> f64 {
+priv fn align_rule(track: Track, scale: mazuma.scale.Scale, align: mazuma.chart.Align) -> f64 {
     if !(track.kind is .Category) || is_line_axis(track) { return 0.0 }
     let half = (scale.px(1.0) - scale.px(0.0)) / 2.0
     assert half.is_finite()
@@ -511,8 +511,8 @@ priv fn align_rule(track: Track, scale: sanguine.scale.Scale, align: sanguine.ch
 
 /// Cuts a segment at the edges of the plot. See Liang and Barsky, 1984.
 priv fn clip_segment(
-    line: sanguine.scene.Line, plot: sanguine.scene.Rect,
-) -> Option<sanguine.scene.Line> {
+    line: mazuma.scene.Line, plot: mazuma.scene.Rect,
+) -> Option<mazuma.scene.Line> {
     let dx = line.x2 - line.x1
     let dy = line.y2 - line.y1
     let first = 0.0
@@ -527,7 +527,7 @@ priv fn clip_segment(
         if side.0 < 0.0 { first = std.f64.max(first, at) } else { last = std.f64.min(last, at) }
     }
     if first > last { return .None }
-    .Some(sanguine.scene.Line {
+    .Some(mazuma.scene.Line {
         part: line.part, fill: line.fill.clone(), mark: line.mark,
         x1: line.x1 + dx * first, y1: line.y1 + dy * first,
         x2: line.x1 + dx * last, y2: line.y1 + dy * last,
@@ -535,9 +535,9 @@ priv fn clip_segment(
 }
 
 priv fn place_texts(
-    chart: sanguine.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: sanguine.theme.Theme,
-    mut scene: sanguine.scene.Scene,
-) fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, m: u64, frame: Frame, theme: mazuma.theme.Theme,
+    mut scene: mazuma.scene.Scene,
+) fails { mazuma.Error } {
     let .Text(text) = chart.marks[m].kind else { return }
     let span = plan.spot_spans[m]
     let chosen: Option<u64> = .None

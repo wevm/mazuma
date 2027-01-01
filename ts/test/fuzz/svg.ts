@@ -49,7 +49,7 @@ export function check(svg: string): string | null {
   const ids = new Set(
     [...svg.matchAll(/ id="([^"]*)"/g)].map((found) => found[1]),
   )
-  for (const [paint, id] of svg.matchAll(/url\((?:#(sg-[0-9a-f]+)\))?/g))
+  for (const [paint, id] of svg.matchAll(/url\((?:#(mz-[0-9a-f]+)\))?/g))
     if (!ids.has(id)) return `${paint} names no part of the drawing`
   if (svg.slice(end).trim() !== '' || open.length > 0)
     return 'an element stays open'

@@ -1,4 +1,4 @@
-namespace sanguine.cli
+namespace mazuma.cli
 
 /// The largest input, in bytes.
 priv const INPUT_MAX: u64 = 33_554_432
@@ -79,7 +79,7 @@ priv fn draw(
     if options.file is .None && std.os.args().contains("--mcp") {
         return c.error("FILE_REQUIRED", "over MCP, draw needs a file")
     }
-    let format = sanguine.image.Format.from_name(options.out ?? "")
+    let format = mazuma.image.Format.from_name(options.out ?? "")
     // A person at a terminal sees the chart, and a program or a pipe receives the SVG.
     let is_seen = options.out.is_none() && !c.agent && !c.format_explicit
     let picture = std.bytes.Bytes.new()
@@ -90,8 +90,8 @@ priv fn draw(
         }
         picture = render(options, format)?
     } catch {
-        sanguine.Error { path, message } => {
-            let error = sanguine.Error { path, message }
+        mazuma.Error { path, message } => {
+            let error = mazuma.Error { path, message }
             return c.error("INVALID_CHART", error.text())
         }
         std.sys.IoError { .. } => {
@@ -109,15 +109,15 @@ priv fn draw(
 
 /// Draws the input as SVG, or as pixels in a format.
 priv fn render(
-    options: Draw, format: Option<sanguine.image.Format>,
-) -> std.bytes.Bytes needs { std.sys.Fs, std.sys.Stdio } fails { sanguine.Error, std.sys.IoError } {
+    options: Draw, format: Option<mazuma.image.Format>,
+) -> std.bytes.Bytes needs { std.sys.Fs, std.sys.Stdio } fails { mazuma.Error, std.sys.IoError } {
     let drawing = arrange(options)?
     if format is .Some(known) {
-        let appearance = if options.appearance is .Dark { sanguine.image.Appearance.Dark }
-            else { sanguine.image.Appearance.Light }
-        return sanguine.image.write(drawing, .{ format: known, appearance, scale: options.scale })?
+        let appearance = if options.appearance is .Dark { mazuma.image.Appearance.Dark }
+            else { mazuma.image.Appearance.Light }
+        return mazuma.image.write(drawing, .{ format: known, appearance, scale: options.scale })?
     }
-    sanguine.svg.write(drawing, match options.appearance {
+    mazuma.svg.write(drawing, match options.appearance {
         .Auto => .Auto,
         .Light => .Light,
         .Dark => .Dark,
@@ -127,66 +127,66 @@ priv fn render(
 /// Reads the input, and places and paints its chart.
 priv fn arrange(
     options: Draw,
-) -> sanguine.theme.Drawing needs {
+) -> mazuma.theme.Drawing needs {
     std.sys.Fs, std.sys.Stdio
-} fails { sanguine.Error, std.sys.IoError } {
+} fails { mazuma.Error, std.sys.IoError } {
     let input = read_input(options)?
     if input.trim().starts_with("{") {
         if has_mark_options(options) {
             let marks = "--x, --y, --bar, --fill, or --number"
             fail refuse("a chart file describes its own marks, so it takes no ${marks}")
         }
-        let value = sanguine.reader.parse(input)?
-        if sanguine.round.claims(value) {
-            let round = sanguine.round.Chart.from_json(value)?
+        let value = mazuma.reader.parse(input)?
+        if mazuma.round.claims(value) {
+            let round = mazuma.round.Chart.from_json(value)?
             let theme = frame_chart(options, mut round.base)?
-            return sanguine.round.draw_scene(theme, sanguine.round.arrange(round, theme)?)
+            return mazuma.round.draw_scene(theme, mazuma.round.arrange(round, theme)?)
         }
-        let chart = sanguine.chart.Chart.from_json(value)?
+        let chart = mazuma.chart.Chart.from_json(value)?
         let theme = frame_chart(options, mut chart)?
-        return theme.draw(sanguine.layout.arrange(chart, theme)?)
+        return theme.draw(mazuma.layout.arrange(chart, theme)?)
     }
     let chart = make_chart(options, input)?
     let theme = frame_chart(options, mut chart)?
-    theme.draw(sanguine.layout.arrange(chart, theme)?)
+    theme.draw(mazuma.layout.arrange(chart, theme)?)
 }
 
 /// Puts the options around the marks on a chart, and returns its theme.
 priv fn frame_chart(
-    options: Draw, mut chart: sanguine.chart.Chart,
-) -> sanguine.theme.Theme needs { std.sys.Fs } fails { sanguine.Error } {
+    options: Draw, mut chart: mazuma.chart.Chart,
+) -> mazuma.theme.Theme needs { std.sys.Fs } fails { mazuma.Error } {
     if options.title is .Some(title) { chart.title = title.clone() }
     if options.subtitle is .Some(subtitle) { chart.subtitle = subtitle.clone() }
     if options.width is .Some(width) { chart.width = width }
     if options.height is .Some(height) { chart.height = .Some(height) }
     if options.radius is .Some(radius) {
-        if !(radius >= 0.0 && radius <= sanguine.chart.RADIUS_MAX) {
+        if !(radius >= 0.0 && radius <= mazuma.chart.RADIUS_MAX) {
             fail refuse("--radius takes 0 to 100 pixels")
         }
-        chart.corners = sanguine.chart.Corners { bar: .Some(radius), card: .Some(radius) }
+        chart.corners = mazuma.chart.Corners { bar: .Some(radius), card: .Some(radius) }
     }
     if options.summary is .Some(summary) {
         chart.summary = match summary { .Average => .Average, .Last => .Last, .Total => .Total }
     }
     if options.theme is .Some(path) { chart.theme = .Some(read_theme(path)?) }
-    sanguine.theme_of(chart)?
+    mazuma.theme_of(chart)?
 }
 
 /// Returns the JSON of a theme file.
 priv fn read_theme(
     path: str,
-) -> std.json.Value needs { std.sys.Fs } fails { sanguine.Error } {
+) -> std.json.Value needs { std.sys.Fs } fails { mazuma.Error } {
     let text = try { std.sys.Fs.read_text(path)? } catch {
         std.sys.IoError { .. } => { fail refuse("--theme cannot read a file at '${path}'") }
         std.Malformed { .. } => { fail refuse("the theme file is not UTF-8 text") }
     }
     if text.len() > THEME_MAX { fail refuse("a theme file holds 64 KiB or less") }
-    sanguine.reader.parse(text)?
+    mazuma.reader.parse(text)?
 }
 
 priv fn read_input(
     options: Draw,
-) -> str needs { std.sys.Fs, std.sys.Stdio } fails { sanguine.Error, std.sys.IoError } {
+) -> str needs { std.sys.Fs, std.sys.Stdio } fails { mazuma.Error, std.sys.IoError } {
     let path = options.file.clone() ?? "-"
     let bytes = std.bytes.Bytes.new()
     if path == "-" { bytes = std.sys.Stdio.read_all_bytes(INPUT_MAX)? }
@@ -200,22 +200,22 @@ priv fn read_input(
 }
 
 /// Makes a chart from plain data. The options describe its marks.
-priv fn make_chart(options: Draw, input: str) -> sanguine.chart.Chart fails { sanguine.Error } {
+priv fn make_chart(options: Draw, input: str) -> mazuma.chart.Chart fails { mazuma.Error } {
     let data = if input.trim().starts_with("[") {
-        sanguine.table.Table.from_json(sanguine.reader.parse(input)?)?
+        mazuma.table.Table.from_json(mazuma.reader.parse(input)?)?
     } else {
         parse_csv(input)?
     }
     if data.len() == 0 { fail refuse("the data has no rows") }
     let marks = make_marks(options, data)?
     assert !marks.is_empty()
-    let chart = sanguine.chart.Chart { data, marks }
+    let chart = mazuma.chart.Chart { data, marks }
     if options.number is .Some(pattern) {
-        if sanguine.number.Format.parse(pattern) is .None {
+        if mazuma.number.Format.parse(pattern) is .None {
             fail refuse("--number takes a pattern such as \"$$\", \".1%\", or \",.2f\"")
         }
         let name = if options.y.is_some() { "x" } else { "y" }
-        chart.axes.push(sanguine.chart.Axis { name, format: .Some(pattern.clone()) })
+        chart.axes.push(mazuma.chart.Axis { name, format: .Some(pattern.clone()) })
     }
     chart
 }
@@ -229,21 +229,21 @@ priv fn has_mark_options(options: Draw) -> bool {
 
 /// Makes one mark for each kind that the options name.
 priv fn make_marks(
-    options: Draw, data: sanguine.table.Table,
-) -> Vec<sanguine.chart.Mark> fails { sanguine.Error } {
+    options: Draw, data: mazuma.table.Table,
+) -> Vec<mazuma.chart.Mark> fails { mazuma.Error } {
     if options.x.is_some() && options.y.is_some() { fail refuse("use --x or --y, and not both") }
     let names = data.names()
     assert names.len > 0
     let base = options.x.clone() ?? options.y.clone() ?? names[0].clone()
-    let line = sanguine.chart.Line {}
-    let marks: Vec<sanguine.chart.Mark> = []
+    let line = mazuma.chart.Line {}
+    let marks: Vec<mazuma.chart.Mark> = []
     if !options.area.is_empty() { marks.push(make_mark(options, .Area(line), base, options.area)) }
     if !options.bar.is_empty() {
-        marks.push(make_mark(options, .Bar(sanguine.chart.Bar {}), base, options.bar))
+        marks.push(make_mark(options, .Bar(mazuma.chart.Bar {}), base, options.bar))
     }
     if !options.line.is_empty() { marks.push(make_mark(options, .Line(line), base, options.line)) }
     if !options.dot.is_empty() {
-        let dot = sanguine.chart.Dot { size_range: (6.0, 40.0) }
+        let dot = mazuma.chart.Dot { size_range: (6.0, 40.0) }
         marks.push(make_mark(options, .Dot(dot), base, options.dot))
     }
     if !marks.is_empty() { return marks }
@@ -258,20 +258,20 @@ priv fn make_marks(
     }
     // A change over time reads best as a line.
     let is_time = data.find(base) is .Some(column) && data.is_dates(column) && options.y.is_none()
-    let kind = if is_time { sanguine.chart.Kind.Line(line) } else {
-        sanguine.chart.Kind.Bar(sanguine.chart.Bar {})
+    let kind = if is_time { mazuma.chart.Kind.Line(line) } else {
+        mazuma.chart.Kind.Bar(mazuma.chart.Bar {})
     }
     [make_mark(options, kind, base, values)]
 }
 
 /// Describes one mark with the positions and the values of the options.
 priv fn make_mark(
-    options: Draw, move kind: sanguine.chart.Kind, base: str, values: [str],
-) -> sanguine.chart.Mark {
+    options: Draw, move kind: mazuma.chart.Kind, base: str, values: [str],
+) -> mazuma.chart.Mark {
     assert values.len > 0
-    let mark = sanguine.chart.Mark.new(kind)
-    let fields = [sanguine.chart.Channel.Field(name.clone()) for name in values]
-    let bases: Vec<sanguine.chart.Channel> = [sanguine.chart.Channel.Field(base.clone())]
+    let mark = mazuma.chart.Mark.new(kind)
+    let fields = [mazuma.chart.Channel.Field(name.clone()) for name in values]
+    let bases: Vec<mazuma.chart.Channel> = [mazuma.chart.Channel.Field(base.clone())]
     if options.y.is_some() {
         mark.y = bases
         mark.x = fields
@@ -281,12 +281,12 @@ priv fn make_mark(
     }
     mark.is_flat = options.side
     if options.stack { mark.stack = .Some("stack") }
-    if options.label { mark.label = .Some(sanguine.chart.Label {}) }
+    if options.label { mark.label = .Some(mazuma.chart.Label {}) }
     if options.fill is .Some(name) { mark.fill = .Field(name.clone()) }
     mark
 }
 
-priv fn refuse(message: str) -> sanguine.Error {
+priv fn refuse(message: str) -> mazuma.Error {
     assert !message.is_empty()
-    sanguine.Error { path: "", message: message.clone() }
+    mazuma.Error { path: "", message: message.clone() }
 }

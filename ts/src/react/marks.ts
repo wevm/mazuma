@@ -31,7 +31,7 @@ export declare namespace Middle {
  *
  * @example
  * ```tsx
- * import { Arc, Chart } from '@wevm/sanguine/react'
+ * import { Arc, Chart } from 'mazuma/react'
  *
  * export function Payments() {
  *   return (
@@ -55,7 +55,7 @@ export const Arc = /*#__PURE__*/ asMark(Arc_.create)
  *
  * @example
  * ```tsx
- * import { Area, Chart } from '@wevm/sanguine/react'
+ * import { Area, Chart } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (
@@ -78,7 +78,7 @@ export const Area = /*#__PURE__*/ asMark(Area_.create)
  *
  * @example
  * ```tsx
- * import { Bar, Chart } from '@wevm/sanguine/react'
+ * import { Bar, Chart } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (
@@ -102,8 +102,8 @@ export const Bar = /*#__PURE__*/ asMark(Bar_.create)
  *
  * @example
  * ```tsx
- * import { Axes, Scale } from '@wevm/sanguine'
- * import { Cell, Chart } from '@wevm/sanguine/react'
+ * import { Axes, Scale } from 'mazuma'
+ * import { Cell, Chart } from 'mazuma/react'
  *
  * export function Calls() {
  *   return (
@@ -129,8 +129,8 @@ export const Cell = /*#__PURE__*/ asMark(Cell_.create)
  *
  * @example
  * ```tsx
- * import { Axes, Scale } from '@wevm/sanguine'
- * import { Chart, Dot } from '@wevm/sanguine/react'
+ * import { Axes, Scale } from 'mazuma'
+ * import { Chart, Dot } from 'mazuma/react'
  *
  * export function Products() {
  *   return (
@@ -156,8 +156,8 @@ export const Dot = /*#__PURE__*/ asMark(Dot_.create)
  *
  * @example
  * ```tsx
- * import { Label } from '@wevm/sanguine'
- * import { Chart, Flow } from '@wevm/sanguine/react'
+ * import { Label } from 'mazuma'
+ * import { Chart, Flow } from 'mazuma/react'
  *
  * export function Energy() {
  *   return (
@@ -182,8 +182,8 @@ export const Flow = /*#__PURE__*/ asMark(Flow_.create)
  *
  * @example
  * ```tsx
- * import { Label } from '@wevm/sanguine'
- * import { Chart, Funnel } from '@wevm/sanguine/react'
+ * import { Label } from 'mazuma'
+ * import { Chart, Funnel } from 'mazuma/react'
  *
  * export function Checkout() {
  *   return (
@@ -207,7 +207,7 @@ export const Funnel = /*#__PURE__*/ asMark(Funnel_.create)
  *
  * @example
  * ```tsx
- * import { Chart, Line } from '@wevm/sanguine/react'
+ * import { Chart, Line } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (
@@ -231,7 +231,7 @@ export const Line = /*#__PURE__*/ asMark(Line_.create)
  *
  * @example
  * ```tsx
- * import { Arc, Chart, Middle } from '@wevm/sanguine/react'
+ * import { Arc, Chart, Middle } from 'mazuma/react'
  *
  * export function Payments() {
  *   return (
@@ -258,7 +258,7 @@ export const Middle = /*#__PURE__*/ asMark(
  *
  * @example
  * ```tsx
- * import { Arc, Chart, Needle } from '@wevm/sanguine/react'
+ * import { Arc, Chart, Needle } from 'mazuma/react'
  *
  * export function Disk() {
  *   return (
@@ -283,8 +283,8 @@ export const Needle = /*#__PURE__*/ asMark(Needle_.create)
  *
  * @example
  * ```tsx
- * import { Axes } from '@wevm/sanguine'
- * import { Chart, PolarArea } from '@wevm/sanguine/react'
+ * import { Axes } from 'mazuma'
+ * import { Chart, PolarArea } from 'mazuma/react'
  *
  * export function Skills() {
  *   return (
@@ -310,8 +310,8 @@ export const PolarArea = /*#__PURE__*/ asMark(PolarArea_.create)
  *
  * @example
  * ```tsx
- * import { Axes } from '@wevm/sanguine'
- * import { Chart, PolarBar } from '@wevm/sanguine/react'
+ * import { Axes } from 'mazuma'
+ * import { Chart, PolarBar } from 'mazuma/react'
  *
  * export function Skills() {
  *   return (
@@ -337,8 +337,8 @@ export const PolarBar = /*#__PURE__*/ asMark(PolarBar_.create)
  *
  * @example
  * ```tsx
- * import { Axes } from '@wevm/sanguine'
- * import { Chart, PolarLine } from '@wevm/sanguine/react'
+ * import { Axes } from 'mazuma'
+ * import { Chart, PolarLine } from 'mazuma/react'
  *
  * export function Skills() {
  *   return (
@@ -364,8 +364,8 @@ export const PolarLine = /*#__PURE__*/ asMark(PolarLine_.create)
  *
  * @example
  * ```tsx
- * import { Label } from '@wevm/sanguine'
- * import { Bar, Chart, Rule } from '@wevm/sanguine/react'
+ * import { Label } from 'mazuma'
+ * import { Bar, Chart, Rule } from 'mazuma/react'
  *
  * export function Revenue() {
  *   return (
@@ -390,8 +390,8 @@ export const Rule = /*#__PURE__*/ asMark(Rule_.create)
  *
  * @example
  * ```tsx
- * import { Label } from '@wevm/sanguine'
- * import { Chart, Sunburst } from '@wevm/sanguine/react'
+ * import { Label } from 'mazuma'
+ * import { Chart, Sunburst } from 'mazuma/react'
  *
  * export function Packages() {
  *   return (
@@ -419,8 +419,8 @@ export const Sunburst = /*#__PURE__*/ asMark(Sunburst_.create)
  *
  * @example
  * ```tsx
- * import { Label } from '@wevm/sanguine'
- * import { Chart, Treemap } from '@wevm/sanguine/react'
+ * import { Label } from 'mazuma'
+ * import { Chart, Treemap } from 'mazuma/react'
  *
  * export function Packages() {
  *   return (
@@ -448,7 +448,7 @@ export const Treemap = /*#__PURE__*/ asMark(Treemap_.create)
  *
  * @example
  * ```tsx
- * import { Chart, Line, Words } from '@wevm/sanguine/react'
+ * import { Chart, Line, Words } from 'mazuma/react'
  *
  * export function Visits() {
  *   return (

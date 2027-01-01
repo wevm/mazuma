@@ -17,7 +17,7 @@ type Message = {
 type Edges = { readonly [way in 'x' | 'y']?: readonly Match.Edge[] | undefined }
 
 /** The name of the event on the document. */
-const event = 'sanguine:linked'
+const event = 'mazuma:linked'
 
 /**
  * Moves the charts of a group together. A chart sends its position and its
@@ -26,7 +26,7 @@ const event = 'sanguine:linked'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Line, Linked, Tooltip } from '@wevm/sanguine'
+ * import { Bar, Chart, Line, Linked, Tooltip } from 'mazuma'
  *
  * const data = [
  *   { orders: 412, refunds: 9, week: 'W1' },

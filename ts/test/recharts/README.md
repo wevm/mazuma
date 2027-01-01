@@ -30,8 +30,8 @@ A script pointed at the middle of each shape and kept the text of the tooltip. I
 
 These parts have another look or another place, so no test compares them.
 
-- The line to a label. Sanguine draws it only when a label moves.
-- Text on a curve. Sanguine writes the numbers of rings on a straight line.
+- The line to a label. Mazuma draws it only when a label moves.
+- Text on a curve. Mazuma writes the numbers of rings on a straight line.
 - The names in trees. Their default place differs.
 - The rectangle behind a whole tree. Its picture leaves it out.
 - The needle. The test compares its tip.
@@ -48,7 +48,7 @@ After each step, the script read the page. It kept the visible rows, the ends of
 
 These parts come from the test and not from the library.
 
-- The round end of a value axis. For a largest value of 275, Recharts ends at 280 and Sanguine at 300. The page of the test sets `domain` with the rule of Recharts. An application can do the same.
+- The round end of a value axis. For a largest value of 275, Recharts ends at 280 and Mazuma at 300. The page of the test sets `domain` with the rule of Recharts. An application can do the same.
 - The domains of `HighlightAndZoomLineChart`. The code of the example also computes them.
 - The margins. The width of the labels decides them in Recharts.
 
@@ -56,7 +56,7 @@ These parts have no comparison.
 
 - A wheel and two fingers. Version 3.11.3 has no such gesture. The examples name a component for them, and the package does not export it.
 - The height and the colors of the brush, and the area of a drag.
-- A drag that goes past the end of the brush and comes back. Sanguine keeps the distance between the pointer and the handle, and Recharts moves the handle at once.
+- A drag that goes past the end of the brush and comes back. Mazuma keeps the distance between the pointer and the handle, and Recharts moves the handle at once.
 - The tooltip of a chart whose handle has the focus. Recharts keeps an old position there, so the recording takes the focus away after each step.
 
 ## Events
@@ -74,9 +74,9 @@ A script moved the mouse, waited for a frame, and then pressed a button. In one 
 
 These parts differ.
 
-- The position when a finger touches the screen. Recharts has none before the first move, and Sanguine has it from the start.
-- The order of the lines after a pointer leaves the legend of `DynamicZIndexLineChart`. In Recharts, it depends on the names before. Sanguine returns to the order of the author.
-- The area that answers a pointer. Recharts uses the plot or a shape, and Sanguine the whole card. The tests set `target` of the panel to `inPlot` or `onMark`, and the area is then the same.
+- The position when a finger touches the screen. Recharts has none before the first move, and Mazuma has it from the start.
+- The order of the lines after a pointer leaves the legend of `DynamicZIndexLineChart`. In Recharts, it depends on the names before. Mazuma returns to the order of the author.
+- The area that answers a pointer. Recharts uses the plot or a shape, and Mazuma the whole card. The tests set `target` of the panel to `inPlot` or `onMark`, and the area is then the same.
 - A finger in a test is an event of a script, because Firefox and WebKit on a computer have no touch screen.
 
 ## Motion
@@ -91,8 +91,8 @@ A script replaced the clock of the page. It then stopped each motion at eleven m
 
 These parts differ.
 
-- A line that enters. Recharts shows a growing part of its length, and Sanguine a growing part of its axis. The test compares the two shares.
-- A curved line between two rows. Recharts makes a new curve for each frame, and Sanguine moves the old one. The two lines have the same rows. Between the rows they lie up to 1.8 pixels apart in the middle of a motion.
+- A line that enters. Recharts shows a growing part of its length, and Mazuma a growing part of its axis. The test compares the two shares.
+- A curved line between two rows. Recharts makes a new curve for each frame, and Mazuma moves the old one. The two lines have the same rows. Between the rows they lie up to 1.8 pixels apart in the middle of a motion.
 - A bar that becomes narrow again in `AnimatedBarWidth`. Recharts makes it narrow at once. The bar of the test has a transition for both ways.
 - The time of `ScrollAnimateBarChart`. Recharts starts it with the first scroll, so its bars stay 2 pixels short at the end. The clock of the test does the same.
 
@@ -110,7 +110,7 @@ Recharts has 135 named examples: 112 in its gallery, and 23 on its reference pag
 
 An example that a reader can use counts when the same hover, click, drag, or key also has the same result.
 
-**All 135 examples count.** Five of them need an option of Sanguine that is not the default.
+**All 135 examples count.** Five of them need an option of Mazuma that is not the default.
 
 | Example | Option |
 |---|---|
@@ -130,11 +130,11 @@ The tests in `src/` draw the examples with the TypeScript engine. `recharts.test
 
 ## Features
 
-This list compares the exports and the public props of Recharts 3.11.3 with Sanguine. A name in the second column is a key of a [chart file](../../../docs/chart.md), an export, or a prop of the [npm package](../../README.md).
+This list compares the exports and the public props of Recharts 3.11.3 with Mazuma. A name in the second column is a key of a [chart file](../../../docs/chart.md), an export, or a prop of the [npm package](../../README.md).
 
 ### Equal Features
 
-| Recharts | Sanguine |
+| Recharts | Mazuma |
 |---|---|
 | `LineChart`, `AreaChart`, `BarChart`, `ComposedChart`, `ScatterChart` with their marks | `line`, `area`, `bar`, and `dot` in one chart |
 | `PieChart`, `RadarChart`, `RadialBarChart` | `arc`, and `area` or `bar` with `coordinates` |
@@ -176,7 +176,7 @@ This list compares the exports and the public props of Recharts 3.11.3 with Sang
 
 ### Different on Purpose
 
-| Recharts | Sanguine | Reason |
+| Recharts | Mazuma | Reason |
 |---|---|---|
 | A component for each part | One object, or a component for each mark | The command line and the server read the same chart |
 | Functions for labels and ticks, such as `tickFormatter` and `formatter` | A pattern in `format`, or a template | A chart file cannot hold a function |

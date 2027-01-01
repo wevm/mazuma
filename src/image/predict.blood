@@ -2,7 +2,7 @@
 ///
 /// A gradient has a new color at almost each pixel, and no two of its parts repeat. The differences
 /// between its neighbors are small and equal.
-namespace sanguine.image
+namespace mazuma.image
 
 /// A square of 16 pixels has its own way to predict.
 priv const SQUARE_BITS: u64 = 4

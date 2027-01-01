@@ -1,7 +1,7 @@
-namespace sanguine.layout
+namespace mazuma.layout
 
 @derive(Copy)
-pub enum Kind { Category, Number(sanguine.scale.Shape), Time }
+pub enum Kind { Category, Number(mazuma.scale.Shape), Time }
 
 /// A value with its label on an axis.
 @derive(Eq)
@@ -9,15 +9,15 @@ pub struct Tick { at: f64, label: str }
 
 /// One axis in use, with its options and the range of its data.
 pub struct Track {
-    options: sanguine.chart.Axis
+    options: mazuma.chart.Axis
     is_level: bool
     kind: Kind
     /// The names of a category axis.
-    names: sanguine.names.Index
+    names: mazuma.names.Index
     /// The distinct positions of bars, lines, and areas.
     keys: Keys
     /// The places of bars beside each other.
-    slots: sanguine.names.Index
+    slots: mazuma.names.Index
     lo: f64 = std.f64.INFINITY
     hi: f64 = std.f64.NEG_INFINITY
     /// Whether a mark without a base axis has a position here.
@@ -45,11 +45,11 @@ pub struct Track {
     spare: Vec<Tick> = []
 }
 
-priv fn path_of(track: Track) -> str { sanguine.text.fill("axes.{}", track.options.name) }
+priv fn path_of(track: Track) -> str { mazuma.text.fill("axes.{}", track.options.name) }
 
 /// Makes one track for each axis that a mark uses, and finds the axes of each mark.
-priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguine.Error } {
-    let names = sanguine.names.Index.new()
+priv fn make_tracks(chart: mazuma.chart.Chart, mut plan: Plan) fails { mazuma.Error } {
+    let names = mazuma.names.Index.new()
     for mark in chart.marks {
         for name in [mark.axis_x.clone(), mark.axis_y.clone()] {
             let at = names.place(name)
@@ -57,25 +57,25 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
             let options = if chart.axis(name) is .Some(i) {
                 chart.axes[i].clone()
             } else {
-                sanguine.chart.Axis { name: name.clone() }
+                mazuma.chart.Axis { name: name.clone() }
             }
             let is_unknown = options.name != "x" && options.name != "y"
                 && chart.axis(name).is_none()
             if is_unknown {
-                fail sanguine.reader.refuse_about(
+                fail mazuma.reader.refuse_about(
                     "axes", "a mark uses the axis '{}', and axes does not list it", name,
                 )
             }
             plan.tracks.push(Track {
                 options, is_level: name.starts_with("x"), kind: .Category,
-                names: sanguine.names.Index.new(),
-                keys: Keys { rest: sanguine.names.Index.new() }, slots: sanguine.names.Index.new(),
+                names: mazuma.names.Index.new(),
+                keys: Keys { rest: mazuma.names.Index.new() }, slots: mazuma.names.Index.new(),
             })
         }
     }
     for axis in chart.axes {
         if names.find(axis.name).is_none() {
-            fail refuse(sanguine.reader.join("axes", axis.name), "no mark uses this axis")
+            fail refuse(mazuma.reader.join("axes", axis.name), "no mark uses this axis")
         }
     }
     for m in 0..chart.marks.len() {
@@ -90,31 +90,31 @@ priv fn make_tracks(chart: sanguine.chart.Chart, mut plan: Plan) fails { sanguin
 }
 
 /// Every bar on one base axis grows the same way.
-priv fn check_directions(chart: sanguine.chart.Chart, plan: Plan) fails { sanguine.Error } {
+priv fn check_directions(chart: mazuma.chart.Chart, plan: Plan) fails { mazuma.Error } {
     for m in 0..chart.marks.len() {
         if !(chart.marks[m].kind is .Area(_) | .Bar(_) | .Line(_)) { continue }
         let place = plan.places[m]
         if plan.tracks[value_track(place)].kind is .Category {
             let kind = chart.marks[m].kind.name()
-            fail sanguine.reader.refuse_about(
-                sanguine.chart.path_of(m), "{} needs numbers on one axis", kind,
+            fail mazuma.reader.refuse_about(
+                mazuma.chart.path_of(m), "{} needs numbers on one axis", kind,
             )
         }
         for other in 0..m {
             if !(chart.marks[other].kind is .Bar(_)) { continue }
             if !(chart.marks[m].kind is .Bar(_)) { continue }
             if plan.places[other].is_upright != place.is_upright {
-                fail refuse(sanguine.chart.path_of(m), "every bar grows along the same axis")
+                fail refuse(mazuma.chart.path_of(m), "every bar grows along the same axis")
             }
         }
     }
 }
 
 /// Returns whether the values of a mark grow along the vertical axis.
-priv fn grows_up(chart: sanguine.chart.Chart, m: u64) -> bool fails { sanguine.Error } {
+priv fn grows_up(chart: mazuma.chart.Chart, m: u64) -> bool fails { mazuma.Error } {
     let mark = chart.marks[m]
     let data = rows_of(chart, m)
-    let path = sanguine.chart.path_of(m)
+    let path = mazuma.chart.path_of(m)
     if mark.is_upright is .Some(fixed) { return fixed }
     if mark.y1.is_some() && mark.x1.is_none() { return true }
     if mark.x1.is_some() && mark.y1.is_none() { return false }
@@ -125,16 +125,16 @@ priv fn grows_up(chart: sanguine.chart.Chart, m: u64) -> bool fails { sanguine.E
     if chart.axis(mark.axis_x) is .Some(i) && chart.axes[i].kind is .Category { return true }
     let .Field(x_name) = mark.x[0] else { return true }
     let .Field(y_name) = mark.y[0] else { return true }
-    let x = find_column(data, x_name, sanguine.reader.join(path, "x"))?
-    let y = find_column(data, y_name, sanguine.reader.join(path, "y"))?
+    let x = find_column(data, x_name, mazuma.reader.join(path, "x"))?
+    let y = find_column(data, y_name, mazuma.reader.join(path, "y"))?
     // A column that mixes numbers and text fails later, with the cell that is wrong.
     data.is_numeric(y) || !data.is_text(y) || data.is_text(x)
 }
 
 /// Decides what an axis holds from the columns on it.
 priv fn find_kind(
-    chart: sanguine.chart.Chart, plan: Plan, t: u64,
-) -> Kind fails { sanguine.Error } {
+    chart: mazuma.chart.Chart, plan: Plan, t: u64,
+) -> Kind fails { mazuma.Error } {
     let options = plan.tracks[t].options
     match options.kind {
         .Category => { return .Category }
@@ -163,10 +163,10 @@ priv fn find_kind(
             match channel {
                 .Number(_) => { numbers += 1 }
                 .Text(text) => {
-                    if sanguine.date.parse(text).is_some() { dates += 1 } else { texts += 1 }
+                    if mazuma.date.parse(text).is_some() { dates += 1 } else { texts += 1 }
                 }
                 .Field(name) => {
-                    let column = find_column(data, name, sanguine.chart.path_of(m))?
+                    let column = find_column(data, name, mazuma.chart.path_of(m))?
                     if data.is_dates(column) { dates += 1 }
                     else if data.is_numeric(column) { numbers += 1 }
                     else if !data.is_blank(column) { texts += 1 }
@@ -186,8 +186,8 @@ priv fn find_kind(
 
 /// Returns the position of a cell on an axis. An empty cell has none, except for a category.
 priv fn find_place(
-    mut track: Track, cell: sanguine.table.Cell, name: str, row: u64, path: str,
-) -> Option<f64> fails { sanguine.Error } {
+    mut track: Track, cell: mazuma.table.Cell, name: str, row: u64, path: str,
+) -> Option<f64> fails { mazuma.Error } {
     if track.kind is .Category {
         return .Some(track.names.place(cell_text(cell)).to_f64())
     }
@@ -196,18 +196,18 @@ priv fn find_place(
         .Number(value) => .Some(value),
         .Text(text) => {
             let time: Option<f64> = .None
-            if track.kind is .Time { time = sanguine.date.parse(text) }
+            if track.kind is .Time { time = mazuma.date.parse(text) }
             if time.is_some() { return time }
             let wanted = if track.kind is .Time { "dates" } else { "numbers" }
-            let where = sanguine.text.fill("row {} has '{}'", sanguine.text.count(row + 1), text)
-            let what = sanguine.text.fill("column '{}' needs {}", name, wanted)
-            fail sanguine.reader.refuse_both(path, "{}, {}", what, where)
+            let where = mazuma.text.fill("row {} has '{}'", mazuma.text.count(row + 1), text)
+            let what = mazuma.text.fill("column '{}' needs {}", name, wanted)
+            fail mazuma.reader.refuse_both(path, "{}, {}", what, where)
         }
     }
 }
 
 /// Finds the range of each axis, and the space of its bars.
-priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
+priv fn measure(chart: mazuma.chart.Chart, mut plan: Plan) {
     for m in 0..chart.marks.len() {
         let mark = chart.marks[m]
         let place = plan.places[m]
@@ -271,7 +271,7 @@ priv fn measure(chart: sanguine.chart.Chart, mut plan: Plan) {
 }
 
 /// Records the positions of cells on an axis with dates or numbers. It then has the space of bars.
-priv fn name_cells(mark: sanguine.chart.Mark, m: u64, mut plan: Plan) {
+priv fn name_cells(mark: mazuma.chart.Mark, m: u64, mut plan: Plan) {
     assert mark.kind is .Cell
     let place = plan.places[m]
     for t in [place.x, place.y] {
@@ -298,7 +298,7 @@ priv fn find_band(mut plan: Plan, t: u64) {
     if plan.tracks[t].kind is .Category { return }
     let values = plan.tracks[t].keys.values.clone()
     if !plan.tracks[t].keys.is_rising {
-        let order = sanguine.order.rank([(value, 0.0) for value in values])
+        let order = mazuma.order.rank([(value, 0.0) for value in values])
         values = [values[place] for place in order]
     }
     let least = std.f64.INFINITY
@@ -307,7 +307,7 @@ priv fn find_band(mut plan: Plan, t: u64) {
         if gap > 0.0 { least = std.f64.min(least, gap) }
     }
     plan.tracks[t].band = if least.is_finite() { least }
-    else if plan.tracks[t].kind is .Time { sanguine.date.DAY } else { 1.0 }
+    else if plan.tracks[t].kind is .Time { mazuma.date.DAY } else { 1.0 }
     assert plan.tracks[t].band > 0.0
     if plan.tracks[t].is_bent() {
         let shape = shape_of(plan.tracks[t])
@@ -324,7 +324,7 @@ priv fn find_band(mut plan: Plan, t: u64) {
 pub fn Track.is_bent(track: Track) -> bool { track.kind is .Number(.Log | .Power(_)) }
 
 /// Returns the space of one position in pixels.
-pub fn Track.band_px(track: Track, scale: sanguine.scale.Scale) -> f64 {
+pub fn Track.band_px(track: Track, scale: mazuma.scale.Scale) -> f64 {
     if !track.is_bent() { return scale.unit() * track.band }
     let span = track.hi - track.lo
     assert span > 0.0

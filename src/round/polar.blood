@@ -1,5 +1,5 @@
 /// Places lines, areas, and bars on an angle and a radius.
-namespace sanguine.round
+namespace mazuma.round
 
 /// The space between the rim and the names around it.
 priv const RIM: f64 = 9.0
@@ -15,7 +15,7 @@ priv const DOTS_MAX: u64 = 24
 
 /// How values become places. One track gives the angle, and the other one gives the radius.
 priv struct Wheel {
-    center: sanguine.curve.Point
+    center: mazuma.curve.Point
     inner: f64
     outer: f64
     start: f64
@@ -33,7 +33,7 @@ priv fn Wheel.sweep(w: Wheel) -> f64 { w.end - w.start }
 priv fn Wheel.is_whole(w: Wheel) -> bool { w.sweep().abs() >= FULL }
 
 /// Returns the space of one position: degrees around the circle, or pixels along the radius.
-priv fn Wheel.band(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool) -> f64 {
+priv fn Wheel.band(w: Wheel, plan: mazuma.layout.Plan, is_angle: bool) -> f64 {
     let track = plan.tracks[if is_angle { w.angle } else { w.radius }]
     let length = if is_angle { w.sweep().abs() } else { w.outer - w.inner }
     if track.kind is .Category {
@@ -46,14 +46,14 @@ priv fn Wheel.band(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool) -> f64 
     let space = track.band
     if track.is_bent() && track.kind is .Number(shape) {
         // The bars lie side by side where the axis is straight.
-        let scale = sanguine.scale.Scale.new(shape, track.lo, track.hi, 0.0, length)
+        let scale = mazuma.scale.Scale.new(shape, track.lo, track.hi, 0.0, length)
         space = track.gap * (span / scale.length())
     }
     length * space / span
 }
 
 /// Returns the place of a value on one of the two axes.
-priv fn Wheel.place(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool, value: f64) -> f64 {
+priv fn Wheel.place(w: Wheel, plan: mazuma.layout.Plan, is_angle: bool, value: f64) -> f64 {
     let track = plan.tracks[if is_angle { w.angle } else { w.radius }]
     let ends = if is_angle { (w.start, w.end) } else { (w.inner, w.outer) }
     let is_back = track.options.is_reversed
@@ -70,26 +70,26 @@ priv fn Wheel.place(w: Wheel, plan: sanguine.layout.Plan, is_angle: bool, value:
         let at = (value + 0.5) * band
         return if is_back { w.inner + at } else { w.outer - at }
     }
-    let shape = if track.kind is .Number(own) { own } else { sanguine.scale.Shape.Linear }
+    let shape = if track.kind is .Number(own) { own } else { mazuma.scale.Shape.Linear }
     if is_back { ends = (ends.1, ends.0) }
-    sanguine.scale.Scale.new(shape, track.lo, track.hi, ends.0, ends.1).edge(value)
+    mazuma.scale.Scale.new(shape, track.lo, track.hi, ends.0, ends.1).edge(value)
 }
 
 /// Finds the center and the radii, and draws the grid and the marks.
 priv fn place_polar(
-    chart: Chart, stock: Stock, polar: Polar, theme: sanguine.theme.Theme, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, stock: Stock, polar: Polar, theme: mazuma.theme.Theme, mut scene: Scene,
+) fails { mazuma.Error } {
     let plan = stock.plan
     if plan.tracks.len() != 2 {
-        fail sanguine.reader.refuse("marks", "polar axes are x and y, and there are no others")
+        fail mazuma.reader.refuse("marks", "polar axes are x and y, and there are no others")
     }
     let is_first_x = plan.tracks[0].is_level
     let angle: u64 = if is_first_x == polar.is_x_angle { 0 } else { 1 }
     for m in 0..chart.marks.len() {
         if !(chart.base.marks[m].kind is .Area(_) | .Line(_)) { continue }
-        if sanguine.layout.base_track(plan.places[m]) != angle {
+        if mazuma.layout.base_track(plan.places[m]) != angle {
             let reason = "a line runs around the circle, so its names lie on the angle"
-            fail sanguine.reader.refuse(sanguine.chart.path_of(m), reason)
+            fail mazuma.reader.refuse(mazuma.chart.path_of(m), reason)
         }
     }
     let area = name_area(plan, angle, theme, scene.base.plot)
@@ -105,7 +105,7 @@ priv fn place_polar(
     scene.center = wheel.center
     scene.reach = wheel.outer
     place_grid(plan, wheel, polar, theme, mut scene)
-    for m in sanguine.order.rank([(mark.layer, 0.0) for mark in chart.base.marks]) {
+    for m in mazuma.order.rank([(mark.layer, 0.0) for mark in chart.base.marks]) {
         match chart.base.marks[m].kind {
             .Area(line) => {
                 place_loops(stock, m, line, true, wheel, theme, mut scene)
@@ -125,15 +125,15 @@ priv fn place_polar(
 
 /// Returns the plot without the space of the names around the rim.
 priv fn name_area(
-    plan: sanguine.layout.Plan, angle: u64, theme: sanguine.theme.Theme,
-    plot: sanguine.scene.Rect,
-) -> sanguine.scene.Rect {
+    plan: mazuma.layout.Plan, angle: u64, theme: mazuma.theme.Theme,
+    plot: mazuma.scene.Rect,
+) -> mazuma.scene.Rect {
     let track = plan.tracks[angle]
     if track.options.is_hidden { return plot }
     let style = theme.type_of(.AxisLabel)
     let most = 0.0
     for tick in track.ticks {
-        most = std.f64.max(most, sanguine.text.width(tick.label, style.face()))
+        most = std.f64.max(most, mazuma.text.width(tick.label, style.face()))
     }
     let side = std.f64.min(most, plot.width * NAMES_MAX) + RIM
     let rise = std.f64.min(style.line + RIM - 3.0, plot.height * 0.2)
@@ -145,7 +145,7 @@ priv fn name_area(
 
 /// Draws the rings, the spokes, and the names at their ends.
 priv fn place_grid(
-    plan: sanguine.layout.Plan, w: Wheel, polar: Polar, theme: sanguine.theme.Theme,
+    plan: mazuma.layout.Plan, w: Wheel, polar: Polar, theme: mazuma.theme.Theme,
     mut scene: Scene,
 ) {
     let around = plan.tracks[w.angle]
@@ -156,16 +156,16 @@ priv fn place_grid(
         for tick in along.ticks {
             let radius = w.place(plan, false, tick.at)
             if radius <= 0.5 { continue }
-            let path: Vec<sanguine.curve.Segment> = []
+            let path: Vec<mazuma.curve.Segment> = []
             if is_round {
                 if w.is_whole() { push_circle(mut path, w.center, radius, false) }
                 else {
-                    path.push(.Move(sanguine.round.polar(w.center, radius, w.start)))
+                    path.push(.Move(mazuma.round.polar(w.center, radius, w.start)))
                     push_arc(mut path, w.center, radius, w.start, w.end)
                 }
             } else {
                 for i in 0..angles.len() {
-                    let at = sanguine.round.polar(w.center, radius, angles[i])
+                    let at = mazuma.round.polar(w.center, radius, angles[i])
                     path.push(if i == 0 { .Move(at) } else { .Line(at) })
                 }
                 path.push(.Close)
@@ -176,8 +176,8 @@ priv fn place_grid(
     // The spokes of values are a grid, and the spokes of names lead to them.
     if around.options.grid ?? !(along.kind is .Category && around.kind is .Category) {
         for angle in angles {
-            let from = sanguine.round.polar(w.center, w.inner, angle)
-            let to = sanguine.round.polar(w.center, w.outer, angle)
+            let from = mazuma.round.polar(w.center, w.inner, angle)
+            let to = mazuma.round.polar(w.center, w.outer, angle)
             scene.base.grid.push(.{ part: .Grid, x1: from.x, y1: from.y, x2: to.x, y2: to.y })
         }
     }
@@ -195,7 +195,7 @@ priv fn place_grid(
 
 /// Writes the names or the values around the rim.
 priv fn name_rim(
-    plan: sanguine.layout.Plan, w: Wheel, angles: [f64], theme: sanguine.theme.Theme,
+    plan: mazuma.layout.Plan, w: Wheel, angles: [f64], theme: mazuma.theme.Theme,
     mut scene: Scene,
 ) {
     let style = theme.type_of(.AxisLabel)
@@ -206,11 +206,11 @@ priv fn name_rim(
         // The two ends of a whole circle are one place, and the first label has it.
         let is_closed = i + 1 == ticks.len() && i > 0 && w.is_whole()
         if is_closed && (angles[i] - angles[0]).abs() >= FULL { continue }
-        let at = sanguine.round.polar(w.center, w.outer + RIM, angles[i])
-        let lean = sanguine.round.polar(.{ x: 0.0, y: 0.0 }, 1.0, angles[i])
-        let anchor: sanguine.scene.Anchor = if lean.x > 0.1 { .Start }
+        let at = mazuma.round.polar(w.center, w.outer + RIM, angles[i])
+        let lean = mazuma.round.polar(.{ x: 0.0, y: 0.0 }, 1.0, angles[i])
+        let anchor: mazuma.scene.Anchor = if lean.x > 0.1 { .Start }
             else if lean.x < -0.1 { .End } else { .Middle }
-        let text = sanguine.text.fit(ticks[i].label, style.face(), limit)
+        let text = mazuma.text.fit(ticks[i].label, style.face(), limit)
         if text.is_empty() { continue }
         scene.base.texts.push(.{
             part: .AxisLabel, anchor, x: at.x,
@@ -221,14 +221,14 @@ priv fn name_rim(
 
 /// Writes the values of the rings along one spoke. `room` is the degrees between two bars there.
 priv fn name_radius(
-    plan: sanguine.layout.Plan, w: Wheel, angle: f64, room: f64, theme: sanguine.theme.Theme,
+    plan: mazuma.layout.Plan, w: Wheel, angle: f64, room: f64, theme: mazuma.theme.Theme,
     mut scene: Scene,
 ) {
     let style = theme.type_of(.AxisLabel)
     for tick in plan.tracks[w.radius].ticks {
         let radius = w.place(plan, false, tick.at)
         if radius < style.size { continue }
-        let at = sanguine.round.polar(w.center, radius, angle)
+        let at = mazuma.round.polar(w.center, radius, angle)
         if room == 0.0 {
             scene.base.texts.push(.{
                 part: .AxisLabel, anchor: .Start, x: at.x + 4.0, y: at.y - 3.0,
@@ -237,7 +237,7 @@ priv fn name_radius(
             continue
         }
         // Between two bars, a value needs the space that they leave at its ring.
-        let width = sanguine.text.width(tick.label, style.face())
+        let width = mazuma.text.width(tick.label, style.face())
         if radius * room * std.f64.PI / 180.0 < width + 6.0 { continue }
         scene.base.texts.push(.{
             part: .AxisLabel, anchor: .Middle, x: at.x, y: at.y + style.size * 0.35,
@@ -248,7 +248,7 @@ priv fn name_radius(
 
 /// Writes the name of each ring in front of its first end. A closed circle has no space there.
 priv fn name_rings(
-    plan: sanguine.layout.Plan, w: Wheel, theme: sanguine.theme.Theme, mut scene: Scene,
+    plan: mazuma.layout.Plan, w: Wheel, theme: mazuma.theme.Theme, mut scene: Scene,
 ) {
     if 360.0 - w.sweep().abs() < OPEN_MIN { return }
     let style = theme.type_of(.AxisLabel)
@@ -257,11 +257,11 @@ priv fn name_rings(
         let radius = w.place(plan, false, tick.at)
         // The words lie on the tangent, on the side where no bar is.
         let at = aside(w.center, radius, w.start, -sign * 7.0)
-        let lean = at.x - sanguine.round.polar(w.center, radius, w.start).x
-        let anchor: sanguine.scene.Anchor = if lean > 1.0 { .Start } else if lean < -1.0 { .End }
+        let lean = at.x - mazuma.round.polar(w.center, radius, w.start).x
+        let anchor: mazuma.scene.Anchor = if lean > 1.0 { .Start } else if lean < -1.0 { .End }
             else { .Middle }
         let room = if lean < 0.0 { at.x - 4.0 } else { scene.base.width - at.x - 4.0 }
-        let text = sanguine.text.fit(tick.label, style.face(), std.f64.max(room, 1.0))
+        let text = mazuma.text.fit(tick.label, style.face(), std.f64.max(room, 1.0))
         if text.is_empty() { continue }
         scene.base.texts.push(.{
             part: .AxisLabel, anchor, x: at.x, y: at.y + style.size * 0.35, text,
@@ -271,37 +271,37 @@ priv fn name_rings(
 }
 
 /// Returns the fact of a value.
-priv fn entry_fact(plan: sanguine.layout.Plan, i: u64) -> Fact {
+priv fn entry_fact(plan: mazuma.layout.Plan, i: u64) -> Fact {
     let entry = plan.entries[i]
-    let base = plan.tracks[sanguine.layout.base_track(plan.places[entry.mark])]
+    let base = plan.tracks[mazuma.layout.base_track(plan.places[entry.mark])]
     Fact {
         mark: entry.mark, series: entry.series, row: entry.row,
-        name: sanguine.layout.position_name(base, entry.base), value: entry.value ?? 0.0,
+        name: mazuma.layout.position_name(base, entry.base), value: entry.value ?? 0.0,
         share: entry.share,
     }
 }
 
 /// Places the bars of a mark: rings that grow around the circle, or slices that grow outward.
 priv fn place_rings(
-    chart: Chart, stock: Stock, m: u64, bar: sanguine.chart.Bar, w: Wheel,
-    theme: sanguine.theme.Theme, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, stock: Stock, m: u64, bar: mazuma.chart.Bar, w: Wheel,
+    theme: mazuma.theme.Theme, mut scene: Scene,
+) fails { mazuma.Error } {
     let plan = stock.plan
-    let base = sanguine.layout.base_track(plan.places[m])
+    let base = mazuma.layout.base_track(plan.places[m])
     let is_ring = base == w.radius
     if !is_ring && bar.size.is_some() {
         let reason = "a bar that grows from the center takes width, a share of its angle"
-        fail sanguine.reader.refuse(sanguine.reader.join(sanguine.chart.path_of(m), "size"), reason)
+        fail mazuma.reader.refuse(mazuma.reader.join(mazuma.chart.path_of(m), "size"), reason)
     }
     let band = w.band(plan, !is_ring)
     // Both kinds divide their band in the same way. An angle counts degrees in place of pixels.
     let look = theme.bar
     if !is_ring { look.group_gap = 0.0; look.max_width = 360.0 }
-    let slots = sanguine.layout.divide_band(plan.tracks[base], band, bar, look)
+    let slots = mazuma.layout.divide_band(plan.tracks[base], band, bar, look)
     let span = plan.entry_spans[m]
     let places: u64 = 0
     for i in span.0..span.1 {
-        places = std.num.max(places, sanguine.number.places(plan.entries[i].value ?? 0.0))
+        places = std.num.max(places, mazuma.number.places(plan.entries[i].value ?? 0.0))
     }
     if bar.background {
         for i in span.0..span.1 {
@@ -346,7 +346,7 @@ priv fn place_rings(
 
 /// Returns the slice of a bar in its slot. The first slot of a ring is the outermost one.
 priv fn bar_slice(
-    w: Wheel, is_ring: bool, at: f64, slots: sanguine.layout.Slots, slot: u64, from: f64, to: f64,
+    w: Wheel, is_ring: bool, at: f64, slots: mazuma.layout.Slots, slot: u64, from: f64, to: f64,
 ) -> Slice {
     let near = slots.start + slot.to_f64() * slots.step
     if is_ring {
@@ -374,29 +374,29 @@ priv fn lengthen(mut slice: Slice, value: f64, least: f64, is_ring: bool) {
 /// Labels a bar. Words on a ring follow its direction.
 priv fn label_bar(
     chart: Chart, stock: Stock, label: Label, piece: Piece, entry: u64, is_ring: bool,
-    places: u64, theme: sanguine.theme.Theme, mut scene: Scene,
-) fails { sanguine.Error } {
+    places: u64, theme: mazuma.theme.Theme, mut scene: Scene,
+) fails { mazuma.Error } {
     let m = piece.fact.mark
-    let format = sanguine.layout.read_format(chart.base, stock.plan, m)?
+    let format = mazuma.layout.read_format(chart.base, stock.plan, m)?
     let text = format.label(piece.fact.value, places)
     if !label.text.is_empty() {
         // A range is no part of a sum.
         let is_range = stock.plan.entries[entry].is_range
-        let words = sanguine.layout.Words {
+        let words = mazuma.layout.Words {
             name: stock.plan.series[piece.fact.series].name.clone(),
             category: piece.fact.name.clone(), value: .Some(piece.fact.value),
             share: if is_range { .None } else { .Some(piece.fact.share) }, places,
         }
-        text = sanguine.layout.fill_template(
+        text = mazuma.layout.fill_template(
             chart.base, m, piece.fact.row, label.text, format, words,
         )?
     }
     if text.is_empty() { return }
     let style = theme.type_of(.ValueLabel)
     let slice = piece.slice
-    let behind = sanguine.scene.Behind.Series { index: piece.fact.series, shade: .None }
+    let behind = mazuma.scene.Behind.Series { index: piece.fact.series, shade: .None }
     let is_inside = label.place is .Inside | .InsideEnd | .InsideStart | .Center
-    let half = sanguine.text.width(text, style.face()) / 2.0
+    let half = mazuma.text.width(text, style.face()) / 2.0
     let away = label.offset ?? 6.0
     if !is_ring {
         let far = slice.outer + away + style.line / 2.0
@@ -430,8 +430,8 @@ priv fn label_bar(
 
 /// Places the lines and the areas of a mark, one loop for each series.
 priv fn place_loops(
-    stock: Stock, m: u64, options: sanguine.chart.Line, is_area: bool, w: Wheel,
-    theme: sanguine.theme.Theme, mut scene: Scene,
+    stock: Stock, m: u64, options: mazuma.chart.Line, is_area: bool, w: Wheel,
+    theme: mazuma.theme.Theme, mut scene: Scene,
 ) {
     let plan = stock.plan
     let span = plan.entry_spans[m]
@@ -445,15 +445,15 @@ priv fn place_loops(
         if plan.entries[i].is_stacked && plan.entries[i].from != 0.0 { is_stacked = true }
     }
     for series in order {
-        let runs = sanguine.layout.split_runs(plan, groups[series], options.connect)
+        let runs = mazuma.layout.split_runs(plan, groups[series], options.connect)
         if runs.is_empty() { continue }
         let known: u64 = 0
         for run in runs { known += run.len() }
         // A loop without a gap returns to its first point.
         let is_loop = w.is_whole() && runs.len() == 1
             && (known == groups[series].len() || options.connect)
-        let top: Vec<sanguine.curve.Segment> = []
-        let inside: Vec<sanguine.curve.Segment> = []
+        let top: Vec<mazuma.curve.Segment> = []
+        let inside: Vec<mazuma.curve.Segment> = []
         for run in runs {
             let tops = [loop_point(plan, w, i, true) for i in run]
             let lows = [loop_point(plan, w, i, false) for i in run]
@@ -462,7 +462,7 @@ priv fn place_loops(
         }
         let has_edge = !is_area || (options.edge ?? true)
         if is_area && !inside.is_empty() {
-            let paint: sanguine.scene.Paint = if is_stacked { .Solid } else { .Wash }
+            let paint: mazuma.scene.Paint = if is_stacked { .Solid } else { .Wash }
             scene.items.push(.Plain(.Path(.{ mark: m, series, paint, segments: inside })))
         }
         if has_edge {
@@ -491,15 +491,15 @@ priv fn place_loops(
 }
 
 priv fn loop_point(
-    plan: sanguine.layout.Plan, w: Wheel, i: u64, is_end: bool,
-) -> sanguine.curve.Point {
+    plan: mazuma.layout.Plan, w: Wheel, i: u64, is_end: bool,
+) -> mazuma.curve.Point {
     let entry = plan.entries[i]
     let radius = w.place(plan, false, if is_end { entry.to } else { entry.from })
     polar(w.center, radius, w.place(plan, true, entry.base))
 }
 
 priv fn push_loop(
-    mut path: Vec<sanguine.curve.Segment>, points: [sanguine.curve.Point], is_loop: bool,
+    mut path: Vec<mazuma.curve.Segment>, points: [mazuma.curve.Point], is_loop: bool,
 ) {
     assert points.len > 0
     path.push(.Move(points[0]))
@@ -510,8 +510,8 @@ priv fn push_loop(
 /// Adds the area between a line and its base. The base of a loop turns the other way, so that the
 /// middle stays open.
 priv fn push_inside(
-    mut path: Vec<sanguine.curve.Segment>, tops: [sanguine.curve.Point],
-    move lows: Vec<sanguine.curve.Point>, is_loop: bool,
+    mut path: Vec<mazuma.curve.Segment>, tops: [mazuma.curve.Point],
+    move lows: Vec<mazuma.curve.Point>, is_loop: bool,
 ) {
     assert tops.len == lows.len()
     let is_point = true

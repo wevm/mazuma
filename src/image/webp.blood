@@ -1,5 +1,5 @@
 /// Pixels as a WebP file without loss. See RFC 9649, chapter 3.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The first symbol of a size in the alphabet of green, and the length of each alphabet.
 priv const COPY_FIRST: u64 = 256

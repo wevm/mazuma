@@ -1,5 +1,5 @@
 /// Dates and times in UTC, as milliseconds since 1970.
-namespace sanguine.date
+namespace mazuma.date
 
 pub const SECOND: f64 = 1000.0
 pub const MINUTE: f64 = 60_000.0

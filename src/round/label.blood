@@ -1,5 +1,5 @@
 /// Words around a circle, inside slices, and in the middle.
-namespace sanguine.round
+namespace mazuma.round
 
 /// The space between a circle and its labels.
 priv const LEADER: f64 = 16.0
@@ -11,13 +11,13 @@ priv const DRIFT: f64 = 3.0
 priv struct Tag {
     /// The place of its slice among the items.
     item: u64
-    lines: Vec<(sanguine.scene.Part, str)>
+    lines: Vec<(mazuma.scene.Part, str)>
     /// The end of the last line, which stays when the line is too long.
     tail: str = ""
     height: f64
     /// The angle of its slice, and the point that the label aims for.
     angle: f64
-    want: sanguine.curve.Point
+    want: mazuma.curve.Point
     is_right: bool
     value: f64
 }
@@ -26,41 +26,41 @@ priv struct Tag {
 priv fn percent_text(share: f64) -> str {
     assert share >= 0.0
     if share > 0.0 && share < 0.005 { return "<1%" }
-    sanguine.number.Format.percent().text(share)
+    mazuma.number.Format.percent().text(share)
 }
 
 /// Returns the words of an item. Without a template, the number stands above its name.
 priv fn word_lines(
     chart: Chart, label: Label, fact: Fact, number: str,
-) -> Vec<(sanguine.scene.Part, str)> fails { sanguine.Error } {
+) -> Vec<(mazuma.scene.Part, str)> fails { mazuma.Error } {
     if label.text.is_empty() {
-        let lines: Vec<(sanguine.scene.Part, str)> = [(.ValueLabel, number.clone())]
+        let lines: Vec<(mazuma.scene.Part, str)> = [(.ValueLabel, number.clone())]
         if !fact.name.is_empty() { lines.push((.AxisLabel, fact.name.clone())) }
         return lines
     }
-    let words = sanguine.layout.Words {
+    let words = mazuma.layout.Words {
         name: fact.name.clone(), category: fact.name.clone(), value: .Some(fact.value),
-        share: .Some(fact.share), places: sanguine.number.places(fact.value),
+        share: .Some(fact.share), places: mazuma.number.places(fact.value),
     }
     let format = format_of(chart, fact.mark)?
-    [(.ValueLabel, sanguine.layout.fill_template(
+    [(.ValueLabel, mazuma.layout.fill_template(
         chart.base, fact.mark, fact.row, label.text, format, words,
     )?)]
 }
 
 priv fn lines_width(
-    lines: [(sanguine.scene.Part, str)], theme: sanguine.theme.Theme,
+    lines: [(mazuma.scene.Part, str)], theme: mazuma.theme.Theme,
 ) -> f64 {
     let most = 0.0
     for line in lines {
         let style = theme.type_of(line.0)
-        most = std.f64.max(most, sanguine.text.width(line.1, style.face()))
+        most = std.f64.max(most, mazuma.text.width(line.1, style.face()))
     }
     most
 }
 
 priv fn lines_height(
-    lines: [(sanguine.scene.Part, str)], theme: sanguine.theme.Theme,
+    lines: [(mazuma.scene.Part, str)], theme: mazuma.theme.Theme,
 ) -> f64 {
     let total = 0.0
     for line in lines { total += theme.type_of(line.0).line }
@@ -69,8 +69,8 @@ priv fn lines_height(
 
 /// Returns the width of the widest label of a pie.
 priv fn label_width(
-    chart: Chart, stock: Stock, m: u64, label: Label, theme: sanguine.theme.Theme,
-) -> f64 fails { sanguine.Error } {
+    chart: Chart, stock: Stock, m: u64, label: Label, theme: mazuma.theme.Theme,
+) -> f64 fails { mazuma.Error } {
     let total = weight_of(stock.parts[m])
     let most = 0.0
     for part in stock.parts[m] {
@@ -88,14 +88,14 @@ priv fn label_width(
 
 /// Adds lines of text around a middle height.
 priv fn push_lines(
-    lines: [(sanguine.scene.Part, str)], x: f64, middle: f64, anchor: sanguine.scene.Anchor,
-    behind: sanguine.scene.Behind, theme: sanguine.theme.Theme, mut scene: Scene,
+    lines: [(mazuma.scene.Part, str)], x: f64, middle: f64, anchor: mazuma.scene.Anchor,
+    behind: mazuma.scene.Behind, theme: mazuma.theme.Theme, mut scene: Scene,
 ) {
     let y = middle - lines_height(lines, theme) / 2.0
     for line in lines {
         let style = theme.type_of(line.0)
         // Words on a mark take its contrast color, and only the text of a value has one.
-        let part = if behind is .Card { line.0 } else { sanguine.scene.Part.ValueLabel }
+        let part = if behind is .Card { line.0 } else { mazuma.scene.Part.ValueLabel }
         if !line.1.is_empty() {
             scene.base.texts.push(.{
                 part, anchor, x, y: y + style.line / 2.0 + style.size * 0.35,
@@ -109,8 +109,8 @@ priv fn push_lines(
 
 /// Labels the slices of a pie from their items on.
 priv fn label_slices(
-    chart: Chart, label: Label, first: u64, theme: sanguine.theme.Theme, mut scene: Scene,
-) fails { sanguine.Error } {
+    chart: Chart, label: Label, first: u64, theme: mazuma.theme.Theme, mut scene: Scene,
+) fails { mazuma.Error } {
     let tags: Vec<Tag> = []
     for i in first..scene.items.len() {
         let .Piece(piece) = scene.items[i] else { continue }
@@ -118,7 +118,7 @@ priv fn label_slices(
         let own = copy_fact(piece.fact)
         let from = scene.base.texts.len()
         let lines = word_lines(chart, label, piece.fact, percent_text(piece.fact.share))?
-        let behind = sanguine.scene.Behind.Series {
+        let behind = mazuma.scene.Behind.Series {
             index: piece.fact.series, shade: piece.shade,
         }
         match label.place {
@@ -152,7 +152,7 @@ priv fn label_slices(
         // Short labels keep closer to their slices, and all of them have one form.
         for i in 0..tags.len() {
             if !label.text.is_empty() || tags[i].lines.len() < 2 { continue }
-            tags[i].tail = sanguine.text.fill(" {}", tags[i].lines[0].1)
+            tags[i].tail = mazuma.text.fill(" {}", tags[i].lines[0].1)
             tags[i].lines = [(.ValueLabel, tags[i].lines[1].1.clone())]
             tags[i].height = lines_height(tags[i].lines, theme) + 3.0
         }
@@ -161,7 +161,7 @@ priv fn label_slices(
 }
 
 /// Returns whether labels of two lines would touch, or leave the plot.
-priv fn is_crowded(tags: [Tag], plot: sanguine.scene.Rect) -> bool {
+priv fn is_crowded(tags: [Tag], plot: mazuma.scene.Rect) -> bool {
     for i in 0..tags.len {
         let half = tags[i].height / 2.0
         let y = tags[i].want.y
@@ -184,7 +184,7 @@ priv fn fits_slice(slice: Slice, width: f64, height: f64, turn: f64) -> bool {
         for y in [-0.5f64, 0.0, 0.5] {
             let dx = (width + 4.0) * x
             let dy = height * y
-            let point = sanguine.curve.Point {
+            let point = mazuma.curve.Point {
                 x: at.x + dx * lean.cos() - dy * lean.sin(),
                 y: at.y + dx * lean.sin() + dy * lean.cos(),
             }
@@ -207,16 +207,16 @@ priv fn upright(turn: f64) -> f64 {
 
 /// Where a label goes. A label that moves has a line to its slice, with one bend.
 @derive(Copy)
-priv struct Spot { at: sanguine.curve.Point, bend: sanguine.curve.Point, is_moved: bool }
+priv struct Spot { at: mazuma.curve.Point, bend: mazuma.curve.Point, is_moved: bool }
 
 /// Places the labels of one side. Labels that would touch move apart, as little as possible.
 priv fn place_side(
-    tags: [Tag], is_right: bool, label: Label, theme: sanguine.theme.Theme, mut scene: Scene,
+    tags: [Tag], is_right: bool, label: Label, theme: mazuma.theme.Theme, mut scene: Scene,
 ) {
     let top = std.f64.min(scene.base.plot.y, scene.base.height - 1.0)
     let low = scene.base.plot.y + scene.base.plot.height
     let own = [i for i in 0..tags.len if tags[i].is_right == is_right]
-    let order = sanguine.order.rank([(tags[i].want.y, tags[i].want.x) for i in own])
+    let order = mazuma.order.rank([(tags[i].want.y, tags[i].want.x) for i in own])
     let sorted = [own[place] for place in order]
     let kept = keep_largest(tags, sorted, low - top)
     let spots: Vec<Spot> = []
@@ -246,7 +246,7 @@ priv fn place_side(
             push_leader(polar(slice.center, slice.outer + 2.0, tag.angle), spot.bend, mut scene)
             push_leader(spot.bend, .{ x: spot.at.x - sign * 4.0, y: spot.at.y }, mut scene)
         }
-        let anchor: sanguine.scene.Anchor = if is_right { .Start } else { .End }
+        let anchor: mazuma.scene.Anchor = if is_right { .Start } else { .End }
         let room = (if is_right { scene.base.width - spot.at.x } else { spot.at.x }) - 4.0
         let lines = [
             (line.0, shorten(line.1, tag.tail, theme.type_of(line.0).face(), room))
@@ -303,13 +303,13 @@ priv fn cuts(slice: Slice, spot: Spot) -> bool {
 }
 
 /// Returns a text with its tail. A long text loses its end, and the tail stays whole.
-priv fn shorten(text: str, tail: str, face: sanguine.text.Face, room: f64) -> str {
-    let space = std.f64.max(room - sanguine.text.width(tail, face), 1.0)
-    sanguine.text.fill("{}{}", sanguine.text.fit(text, face, space), tail)
+priv fn shorten(text: str, tail: str, face: mazuma.text.Face, room: f64) -> str {
+    let space = std.f64.max(room - mazuma.text.width(tail, face), 1.0)
+    mazuma.text.fill("{}{}", mazuma.text.fit(text, face, space), tail)
 }
 
 priv fn push_leader(
-    from: sanguine.curve.Point, to: sanguine.curve.Point, mut scene: Scene,
+    from: mazuma.curve.Point, to: mazuma.curve.Point, mut scene: Scene,
 ) {
     scene.base.grid.push(.{ part: .Baseline, x1: from.x, y1: from.y, x2: to.x, y2: to.y })
 }
@@ -318,7 +318,7 @@ priv fn push_leader(
 priv fn keep_largest(tags: [Tag], own: [u64], room: f64) -> Vec<u64> {
     let used = 0.0
     let is_kept = Vec.filled<bool>(own.len, false)
-    for place in sanguine.order.rank([(-tags[i].value, 0.0) for i in own]) {
+    for place in mazuma.order.rank([(-tags[i].value, 0.0) for i in own]) {
         let height = tags[own[place]].height
         if used + height > room { continue }
         used += height
@@ -363,7 +363,7 @@ pub fn spread(wants: [f64], heights: [f64], top: f64, low: f64) -> Vec<f64> {
 
 /// Places the key number in the middle of a ring, with its caption below.
 priv fn place_key(
-    chart: Chart, key: (str, str), theme: sanguine.theme.Theme, mut scene: Scene,
+    chart: Chart, key: (str, str), theme: mazuma.theme.Theme, mut scene: Scene,
 ) {
     let circle = main_circle(chart)
     let area = scene.base.plot
@@ -384,12 +384,12 @@ priv fn place_key(
     let y = area.y - (box.2 + box.3) / 2.0 * height - height / 2.0
     let limit = reach * 1.7
     let lines = [
-        (sanguine.scene.Part.Summary, key.0.clone(), number),
-        (sanguine.scene.Part.Caption, key.1.clone(), caption),
+        (mazuma.scene.Part.Summary, key.0.clone(), number),
+        (mazuma.scene.Part.Caption, key.1.clone(), caption),
     ]
     for line in lines {
         let style = line.2
-        let text = sanguine.text.fit(style.words(line.1), style.face(), limit)
+        let text = mazuma.text.fit(style.words(line.1), style.face(), limit)
         let base = y + style.line / 2.0 + style.size * 0.35
         y += style.line
         if text.is_empty() { continue }
@@ -399,7 +399,7 @@ priv fn place_key(
 
 /// Places fixed words in the middle of a circle.
 priv fn place_words(
-    chart: Chart, m: u64, words: str, center: sanguine.curve.Point, theme: sanguine.theme.Theme,
+    chart: Chart, m: u64, words: str, center: mazuma.curve.Point, theme: mazuma.theme.Theme,
     mut scene: Scene,
 ) {
     let .Shown(label) = chart.marks[m].words else { return }
@@ -407,6 +407,6 @@ priv fn place_words(
     scene.base.texts.push(.{
         part: .LegendLabel, anchor: .Middle, x: center.x + label.dx,
         y: center.y + label.dy + style.size * 0.35, text: words.clone(),
-        fill: sanguine.layout.fixed_fill(chart.base.marks[m]),
+        fill: mazuma.layout.fixed_fill(chart.base.marks[m]),
     })
 }

@@ -53,7 +53,7 @@ export type Media = {
   readonly reducedMotion?: 'no-preference' | 'reduce' | null
 }
 
-type Library = typeof import('@wevm/sanguine/image')
+type Library = typeof import('mazuma/image')
 
 const reported = new WeakMap<Page, string[]>()
 

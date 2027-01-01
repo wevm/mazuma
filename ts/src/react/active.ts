@@ -13,7 +13,7 @@ import { useChart } from './context.js'
  *
  * @example
  * ```tsx
- * import { Bar, Chart, Tooltip, useActive } from '@wevm/sanguine/react'
+ * import { Bar, Chart, Tooltip, useActive } from 'mazuma/react'
  *
  * function Month() {
  *   return <strong>{useActive()?.title ?? 'Every month'}</strong>

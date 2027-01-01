@@ -1,5 +1,5 @@
 /// The parts of a WebP picture that share their words.
-namespace sanguine.image
+namespace mazuma.image
 
 /// The groups that the search starts with.
 priv const GROUPS_MOST: u64 = 12

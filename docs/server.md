@@ -8,9 +8,9 @@ The server returns charts as SVG, PNG, or WebP images. It runs inside a web appl
 
 ```ts
 // Serve charts from a Cloudflare Worker.
-import { Picture } from '@wevm/sanguine/image'
-import module from '@wevm/sanguine/image.wasm'
-import { Handler } from '@wevm/sanguine/server'
+import { Picture } from 'mazuma/image'
+import module from 'mazuma/image.wasm'
+import { Handler } from 'mazuma/server'
 
 export default Handler.create({
   image: (chart, options) => Picture.toBytes(chart, { ...options, module }),
@@ -25,8 +25,8 @@ An application can name its own charts. Each name has a function that loads the 
 
 ```ts
 // Draw the sales of one year at /charts/sales.svg?year=2026.
-import { Bar } from '@wevm/sanguine'
-import { Handler } from '@wevm/sanguine/server'
+import { Bar } from 'mazuma'
+import { Handler } from 'mazuma/server'
 import { Hono } from 'hono'
 
 const sales = [
@@ -55,7 +55,7 @@ A name holds letters, digits, and `- . _ ~`. The limits below apply to requests,
 
 ```sh
 # Serve charts at http://127.0.0.1:3000.
-sanguine serve --port 3000
+mazuma serve --port 3000
 ```
 
 This server has no named charts. Only programs on the same computer reach it by default. `--host 0.0.0.0` opens it to the network.
@@ -93,7 +93,7 @@ The query `source` and the queries of an application can stand beside them. An S
 
 ```ts
 // Print the tag that shows a chart beside a link to the page.
-import { Handler } from '@wevm/sanguine/server'
+import { Handler } from 'mazuma/server'
 
 const image = await Handler.address(
   {
@@ -117,7 +117,7 @@ A payload is a [chart file](chart.md), compressed with zlib, and then written as
 
 ```ts
 // Print the address of a chart for an <img> element.
-import { Handler } from '@wevm/sanguine/server'
+import { Handler } from 'mazuma/server'
 
 console.log(
   await Handler.address(
@@ -195,8 +195,8 @@ An error is JSON. `path` names the place in the chart. Other mistakes have an em
 
 ```ts
 // Keep an image in every cache for five minutes.
-import { Bar } from '@wevm/sanguine'
-import { Handler } from '@wevm/sanguine/server'
+import { Bar } from 'mazuma'
+import { Handler } from 'mazuma/server'
 
 const data = [{ month: 'Jan', visits: 1840 }]
 export default Handler.create({

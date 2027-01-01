@@ -1,5 +1,5 @@
 /// The chart in a terminal, for `draw` without a file.
-namespace sanguine.cli
+namespace mazuma.cli
 
 /// What a terminal can show.
 @derive(Copy, Eq)
@@ -8,7 +8,7 @@ priv enum Screen {
     Kitty
     /// Pictures with the codes of iTerm2. See https://iterm2.com/documentation-images.html.
     Iterm
-    Blocks(sanguine.image.Colors)
+    Blocks(mazuma.image.Colors)
 }
 
 /// The columns of a terminal that does not say its size, and the most that a chart takes.
@@ -51,7 +51,7 @@ priv fn count_columns(output: std.os.Fd) -> u64 needs { std.sys.Tty } {
 /// Returns the colors for a terminal. Most of them are dark, and some name their colors.
 priv fn find_appearance(
     options: Draw,
-) -> sanguine.image.Appearance needs { std.sys.Env } {
+) -> mazuma.image.Appearance needs { std.sys.Env } {
     match options.appearance {
         .Light => .Light,
         .Dark => .Dark,
@@ -68,20 +68,20 @@ priv fn preview(
     options: Draw, output: std.os.Fd,
 ) -> Option<std.bytes.Bytes> needs {
     std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Tty
-} fails { sanguine.Error, std.sys.IoError } {
+} fails { mazuma.Error, std.sys.IoError } {
     let .Some(screen) = find_screen() else { return .None }
     let columns = std.num.clamp(count_columns(output), COLUMNS_LEAST, COLUMNS_MOST)
     let fitted = Draw {
-        width: .Some(options.width ?? columns.to_f64() * sanguine.image.CELL_WIDTH),
+        width: .Some(options.width ?? columns.to_f64() * mazuma.image.CELL_WIDTH),
         ..options.clone()
     }
     let drawing = arrange(fitted)?
     let appearance = find_appearance(options)
     if screen is .Blocks(colors) {
-        return .Some(sanguine.image.write_blocks(drawing, appearance, colors)?)
+        return .Some(mazuma.image.write_blocks(drawing, appearance, colors)?)
     }
-    let picture = sanguine.image.write(drawing, .{ appearance, scale: options.scale })?
-    let wide = (drawing.width / sanguine.image.CELL_WIDTH).round().to_u64()
+    let picture = mazuma.image.write(drawing, .{ appearance, scale: options.scale })?
+    let wide = (drawing.width / mazuma.image.CELL_WIDTH).round().to_u64()
     let span = std.num.min(wide, columns)
     .Some(if screen is .Kitty { wrap_kitty(picture, span) } else { wrap_iterm(picture, span) })
 }

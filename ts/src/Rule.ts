@@ -35,7 +35,7 @@ export type Line = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Label, Rule } from '@wevm/sanguine'
+ * import { Bar, Chart, Label, Rule } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },

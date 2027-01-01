@@ -1,12 +1,12 @@
 /// Reads and times the SVG of a chart.
-namespace sanguine.testing
+namespace mazuma.testing
 
 /// Returns the time of one drawing in nanoseconds. The fastest of three runs has the least noise.
-pub fn time_of(chart: sanguine.chart.Chart) -> u64 fails { sanguine.Error } {
+pub fn time_of(chart: mazuma.chart.Chart) -> u64 fails { mazuma.Error } {
     let least = std.u64.MAX
     for _ in 0..3 {
         let start = std.perf.now_ns()
-        let svg = sanguine.draw(chart, sanguine.theme.Theme.preset(), .Auto)?
+        let svg = mazuma.draw(chart, mazuma.theme.Theme.preset(), .Auto)?
         assert !svg.is_empty()
         least = std.num.min(least, std.perf.now_ns() - start)
     }

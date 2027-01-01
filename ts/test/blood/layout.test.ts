@@ -63,7 +63,7 @@ test('each symbol has the outline that Recharts draws', () => {
     plot: { height, width, x: 0, y: 0 },
     width,
   })
-  // Recharts gives the area of a symbol, and Sanguine the diameter of a circle
+  // Recharts gives the area of a symbol, and Mazuma the diameter of a circle
   // with this area.
   const marks = symbols.flatMap(({ name, size, x, y }) => [
     {

@@ -1,6 +1,6 @@
 // Marks that an application paints: a color for each bar, and an element for
 // each point.
-import { Bar, Chart, Line, Shaped, Styled } from '@wevm/sanguine/react'
+import { Bar, Chart, Line, Shaped, Styled } from 'mazuma/react'
 import * as React from 'react'
 
 const data = [

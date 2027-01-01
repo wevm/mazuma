@@ -65,7 +65,7 @@ export function withImports(code: string): string {
   const names = new Set(code.match(/\b[A-Z]\w+(?=\.[a-z])/g))
   const imports = [...names]
     .sort()
-    .map((name) => `import * as ${name} from '@wevm/sanguine/${name}'`)
+    .map((name) => `import * as ${name} from 'mazuma/${name}'`)
   return `${imports.join('\n')}\n${code}`
 }
 

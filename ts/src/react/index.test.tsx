@@ -1,6 +1,6 @@
 import * as path from 'node:path'
-import { Bar } from '@wevm/sanguine'
-import { Chart } from '@wevm/sanguine/react'
+import { Bar } from 'mazuma'
+import { Chart } from 'mazuma/react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect } from 'vite-plus/test'
 import * as Browsers from '../../test/browsers.js'
@@ -177,7 +177,7 @@ describe.each(Browsers.names)('%s', (browser) => {
 test('the component brings no picture of a server and no unused part to a browser', () => {
   const measure = (names: string) =>
     Bytes.measure(
-      `import { ${names} } from '@wevm/sanguine/react'\nglobalThis.app = [${names}]`,
+      `import { ${names} } from 'mazuma/react'\nglobalThis.app = [${names}]`,
       ['react', 'react-dom', 'react/jsx-runtime'],
     )
   const { gzip, modules } = measure('Bar, Chart')

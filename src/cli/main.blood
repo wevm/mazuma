@@ -1,9 +1,9 @@
 /// The command-line host.
-namespace sanguine.cli
+namespace mazuma.cli
 
 /// Every command.
 @derive(incur.Commands)
-pub enum Sanguine {
+pub enum Mazuma {
     /// Draw a chart as SVG from data or from a chart file.
     Draw(Draw)
     /// Serve charts as images over HTTP.
@@ -15,15 +15,15 @@ pub enum Sanguine {
 pub fn run(output: std.os.Fd) -> u8 needs {
     incur.Host, std.sys.Net, std.sys.Poll, std.sys.Signals, std.sys.Tty
 } fails { std.NotFound } {
-    assert !sanguine.VERSION.is_empty()
-    let cli = incur.Cli.new("sanguine", incur.Options {
+    assert !mazuma.VERSION.is_empty()
+    let cli = incur.Cli.new("mazuma", incur.Options {
         description: .Some("Draw charts from data."),
         mcp: .Some(incur.Mcp { tools: .{ discovery: .Direct } }),
         // No registry holds a release to update from.
         update: .None,
-        version: .Some(sanguine.VERSION),
+        version: .Some(mazuma.VERSION),
     })
-    incur.Commands.declare<Sanguine>(mut cli)
+    incur.Commands.declare<Mazuma>(mut cli)
     cli.configure("draw", { mut command =>
         command.examples = [
             incur.Example.new("sales.csv --out sales.svg", "Draw every number column"),
@@ -40,7 +40,7 @@ pub fn run(output: std.os.Fd) -> u8 needs {
             incur.Example.new("--host 0.0.0.0", "Serve every network of this computer"),
         ]
     })?
-    cli.serve({ mut c => match incur.Commands.read<Sanguine>(c, c.route) {
+    cli.serve({ mut c => match incur.Commands.read<Mazuma>(c, c.route) {
         .Draw(options) => draw(c, options, output),
         .Serve(options) => listen(c, options),
     } })

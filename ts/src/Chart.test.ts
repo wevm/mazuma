@@ -1,4 +1,4 @@
-import { Axes, Chart } from '@wevm/sanguine'
+import { Axes, Chart } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 
 describe('layout', () => {

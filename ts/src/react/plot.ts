@@ -6,7 +6,7 @@ import { useChart } from './context.js'
  *
  * @example
  * ```tsx
- * import { Bar, Chart, usePlot } from '@wevm/sanguine/react'
+ * import { Bar, Chart, usePlot } from 'mazuma/react'
  *
  * function Frame() {
  *   const { height, width, x, y } = usePlot()

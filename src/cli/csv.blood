@@ -1,7 +1,7 @@
-namespace sanguine.cli
+namespace mazuma.cli
 
 /// Reads CSV with a header row. A tab in the header selects TSV.
-priv fn parse_csv(input: str) -> sanguine.table.Table fails { sanguine.Error } {
+priv fn parse_csv(input: str) -> mazuma.table.Table fails { mazuma.Error } {
     let bytes = std.bytes.of_str(input)
     let header = bytes[0..bytes.view_of().find_byte(0, bytes.len(), '\n')]
     let options = csv.Options.rfc4180()
@@ -13,11 +13,11 @@ priv fn parse_csv(input: str) -> sanguine.table.Table fails { sanguine.Error } {
     }
     let names: Vec<str> = []
     for i in 0..record.len() { names.push(field_text(record, i).trim()) }
-    let table = sanguine.table.Table.new(names)?
+    let table = mazuma.table.Table.new(names)?
     while next_record(mut cursor, bytes, options, mut record)? is .Some(_) {
         // A blank line holds one empty field.
         if record.len() == 1 && record.field(0).is_empty() { continue }
-        let cells: Vec<sanguine.table.Cell> = []
+        let cells: Vec<mazuma.table.Cell> = []
         for i in 0..record.len() { cells.push(read_cell(field_text(record, i))) }
         table.push_row(cells)?
     }
@@ -27,7 +27,7 @@ priv fn parse_csv(input: str) -> sanguine.table.Table fails { sanguine.Error } {
 
 priv fn next_record(
     mut cursor: csv.Cursor, bytes: [u8], options: csv.Options, mut record: csv.OwnedRecord,
-) -> Option<csv.Row> fails { sanguine.Error } {
+) -> Option<csv.Row> fails { mazuma.Error } {
     try { cursor.next_record(bytes, options, mut record)? } catch {
         csv.Error.UnclosedQuote { line, .. } | csv.Error.BareQuote { line, .. }
         | csv.Error.TrailingAfterQuote { line, .. } => {
@@ -46,12 +46,12 @@ priv fn field_text(record: csv.OwnedRecord, index: u64) -> str {
 
 /// Returns a number for plain digits.
 /// A leading zero marks a code, such as a postcode. It stays text.
-priv fn read_cell(text: str) -> sanguine.table.Cell {
+priv fn read_cell(text: str) -> mazuma.table.Cell {
     let trimmed = text.trim()
     if trimmed.is_empty() { return .Empty }
     let digits = if trimmed.starts_with("-") { trimmed[1..].clone() } else { trimmed.clone() }
     let first = if digits.is_empty() { 0 } else { digits.byte(0) }
     let is_code = digits.len() > 1 && first == '0' && digits.byte(1) >= '0' && digits.byte(1) <= '9'
     if is_code || !(first == '.' || first >= '0' && first <= '9') { return .Text(trimmed) }
-    if sanguine.number.parse(trimmed) is .Some(value) { .Number(value) } else { .Text(trimmed) }
+    if mazuma.number.parse(trimmed) is .Some(value) { .Number(value) } else { .Text(trimmed) }
 }

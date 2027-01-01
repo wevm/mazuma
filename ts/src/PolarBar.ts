@@ -41,7 +41,7 @@ type Bars = readonly [near: number, width: number, step: number]
  *
  * @example
  * ```ts
- * import { Axes, Chart, Label, PolarBar } from '@wevm/sanguine'
+ * import { Axes, Chart, Label, PolarBar } from 'mazuma'
  *
  * const data = [
  *   { minutes: 24, ring: 'Stand' },

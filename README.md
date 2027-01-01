@@ -1,4 +1,4 @@
-<h1 align="center">sanguine</h1>
+<h1 align="center">mazuma</h1>
 
 <p align="center">
   Tiny chart engine, in Blood.
@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Sanguine is at an early stage. The command line, the web, and a server draw charts. Apple platforms come later.
+> Mazuma is at an early stage. The command line, the web, and a server draw charts. Apple platforms come later.
 
 ## Features
 
@@ -40,19 +40,19 @@
 ## Quick Prompt
 
 ```txt
-Read https://github.com/wevm/sanguine#readme, then draw a chart of the data in my CSV file.
+Read https://github.com/wevm/mazuma#readme, then draw a chart of the data in my CSV file.
 ```
 
 ## Install
 
 ```sh
 # Install the command line on macOS or Linux.
-curl -fsSL https://github.com/wevm/sanguine/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/wevm/mazuma/releases/latest/download/install.sh | sh
 ```
 
 ```sh
 # Install the npm package for the web and for servers.
-npm install @wevm/sanguine
+npm install mazuma
 ```
 
 ## Usage
@@ -61,16 +61,16 @@ npm install @wevm/sanguine
 
 ```sh
 # The first column names the bars, and each number column becomes a series.
-sanguine draw sales.csv --out sales.svg
+mazuma draw sales.csv --out sales.svg
 
 # Without a file, draw reads standard input and writes standard output.
-cat sales.csv | sanguine draw > sales.svg
+cat sales.csv | mazuma draw > sales.svg
 
 # The name of the file decides the format: SVG, PNG, or WebP.
-sanguine draw sales.csv --out sales.png
+mazuma draw sales.csv --out sales.png
 
 # In a terminal, draw shows the chart.
-sanguine draw sales.csv
+mazuma draw sales.csv
 ```
 
 The input is CSV, TSV, JSON, or a [chart file](docs/chart.md). The [walkthrough](#walkthrough) shows more charts.
@@ -83,8 +83,8 @@ The [npm package](ts/README.md) draws the same charts as the command line. A sec
 
 ```tsx
 // Draw the revenue of each month, with a tooltip.
-import { Format } from '@wevm/sanguine'
-import { Bar, Chart, Tooltip } from '@wevm/sanguine/react'
+import { Format } from 'mazuma'
+import { Bar, Chart, Tooltip } from 'mazuma/react'
 
 export function Revenue() {
   return (
@@ -110,7 +110,7 @@ A server can draw this chart into its HTML. The browser then takes over the pict
 
 ```js
 // Draw the same chart in the element with the id "revenue".
-import { Bar, Chart, Format, Tooltip } from '@wevm/sanguine'
+import { Bar, Chart, Format, Tooltip } from 'mazuma'
 
 Chart.mount(document.querySelector('#revenue'), {
   axes: { y: { format: Format.number('$') } },
@@ -133,7 +133,7 @@ The [server](docs/server.md) returns charts as images for a README, an email, or
 
 ```ts
 // Serve charts from a Cloudflare Worker.
-import { Handler } from '@wevm/sanguine/server'
+import { Handler } from 'mazuma/server'
 
 export default Handler.create()
 ```
@@ -142,7 +142,7 @@ The command line has the same server. It draws each [chart file](#chart-files) t
 
 ```sh
 # Serve charts at http://127.0.0.1:3000.
-sanguine serve --port 3000
+mazuma serve --port 3000
 ```
 
 ```sh
@@ -162,7 +162,7 @@ The command line draws each chart in this section.
 
 ```sh
 # Draw level bars with their values in dollars.
-sanguine draw regions.csv --y region --label --number '$' --title 'Revenue by Region' --out regions.svg
+mazuma draw regions.csv --y region --label --number '$' --title 'Revenue by Region' --out regions.svg
 ```
 
 <img alt="Level bars with the revenue of five regions" src="docs/regions.svg" width="640">
@@ -173,7 +173,7 @@ sanguine draw regions.csv --y region --label --number '$' --title 'Revenue by Re
 
 ```sh
 # Stack one color for each payment method.
-sanguine draw fees.csv --bar fees --fill method --title 'Fees by Method' --number '$' --out fees.svg
+mazuma draw fees.csv --bar fees --fill method --title 'Fees by Method' --number '$' --out fees.svg
 ```
 
 <img alt="Stacked bars with the fees of four payment methods" src="docs/fees.svg" width="640">
@@ -184,10 +184,10 @@ A first column with dates becomes a line. `--line`, `--area`, `--dot`, and `--ba
 
 ```sh
 # Draw a line for each number column.
-sanguine draw visits.csv --title Visits --subtitle 'Per day' --out visits.svg
+mazuma draw visits.csv --title Visits --subtitle 'Per day' --out visits.svg
 
 # Draw one column as an area, with its last value above the chart.
-sanguine draw visits.csv --area visits --title Visits --summary last --out visits.svg
+mazuma draw visits.csv --area visits --title Visits --summary last --out visits.svg
 ```
 
 <img alt="Two lines with the visits and the signups of four months" src="docs/visits.svg" width="640">
@@ -252,7 +252,7 @@ A `tree` mark takes nested data, and a `flow` mark takes links between two names
 
 ```sh
 # Show the total above the chart.
-sanguine draw sales.csv --title Revenue --summary total --number '$' --out sales.svg
+mazuma draw sales.csv --title Revenue --summary total --number '$' --out sales.svg
 ```
 
 ### Chart Files
@@ -276,7 +276,7 @@ A chart file holds the data, the marks, and the axes. The [reference](docs/chart
 
 ```sh
 # Draw the file.
-sanguine draw change.json --out change.svg
+mazuma draw change.json --out change.svg
 ```
 
 ### Light and Dark
@@ -285,7 +285,7 @@ An SVG follows the light or dark setting of the reader. `--appearance` fixes one
 
 ```sh
 # Draw for a dark page.
-sanguine draw sales.csv --appearance dark --out sales.svg
+mazuma draw sales.csv --appearance dark --out sales.svg
 ```
 
 ### Own Look
@@ -301,7 +301,7 @@ sanguine draw sales.csv --appearance dark --out sales.svg
 
 ```sh
 # Draw the bars in the colors of a brand.
-sanguine draw fees.csv --bar fees --fill method --theme brand.json --out fees.svg
+mazuma draw fees.csv --bar fees --fill method --theme brand.json --out fees.svg
 ```
 
 ### Corners
@@ -310,7 +310,7 @@ Corners are square in the default theme. `--radius` rounds the bars and the card
 
 ```sh
 # Round every corner by 6 pixels.
-sanguine draw fees.csv --bar fees --fill method --radius 6 --out fees.svg
+mazuma draw fees.csv --bar fees --fill method --radius 6 --out fees.svg
 ```
 
 ### Agents
@@ -319,10 +319,10 @@ sanguine draw fees.csv --bar fees --fill method --radius 6 --out fees.svg
 
 ```sh
 # Install a skill that explains the commands.
-sanguine skills add
+mazuma skills add
 
 # Register the MCP server.
-sanguine mcp add
+mazuma mcp add
 ```
 
 ---

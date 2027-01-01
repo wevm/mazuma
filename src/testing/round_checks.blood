@@ -1,12 +1,12 @@
 /// Compares the scene of a round, nested, or flow chart with the data of its chart.
-namespace sanguine.testing.round
+namespace mazuma.testing.round
 
 /// The largest error of a pixel after rounding in doubles.
 priv const SLACK: f64 = 0.01
 
 /// Returns the first broken rule of a scene.
 pub fn find_problem(
-    case: Case, scene: sanguine.round.Scene, theme: sanguine.theme.Theme,
+    case: Case, scene: mazuma.round.Scene, theme: mazuma.theme.Theme,
 ) -> Option<str> {
     if find_far_item(scene) is .Some(problem) { return .Some(problem) }
     if find_text_problem(scene, theme) is .Some(problem) { return .Some(problem) }
@@ -20,7 +20,7 @@ pub fn find_problem(
     }
 }
 
-priv fn segments_of(item: sanguine.round.Item) -> Vec<sanguine.curve.Segment> {
+priv fn segments_of(item: mazuma.round.Item) -> Vec<mazuma.curve.Segment> {
     match item {
         .Block(block) => {
             let rect = block.rect
@@ -40,7 +40,7 @@ priv fn segments_of(item: sanguine.round.Item) -> Vec<sanguine.curve.Segment> {
 }
 
 /// Checks that every item lies inside the plot.
-priv fn find_far_item(scene: sanguine.round.Scene) -> Option<str> {
+priv fn find_far_item(scene: mazuma.round.Scene) -> Option<str> {
     let plot = scene.base.plot
     for i in 0..scene.items.len() {
         for segment in segments_of(scene.items[i]) {
@@ -58,9 +58,9 @@ priv fn find_far_item(scene: sanguine.round.Scene) -> Option<str> {
 }
 
 /// Returns the box around a level text.
-priv fn box_of(text: sanguine.scene.Text, theme: sanguine.theme.Theme) -> sanguine.scene.Rect {
+priv fn box_of(text: mazuma.scene.Text, theme: mazuma.theme.Theme) -> mazuma.scene.Rect {
     let style = theme.type_of(text.part)
-    let width = sanguine.text.width(text.text, style.face())
+    let width = mazuma.text.width(text.text, style.face())
     let left = match text.anchor {
         .Start => text.x, .Middle => text.x - width / 2.0, .End => text.x - width,
     }
@@ -68,8 +68,8 @@ priv fn box_of(text: sanguine.scene.Text, theme: sanguine.theme.Theme) -> sangui
 }
 
 /// Checks that every level text lies on the card, and that no text covers another one.
-priv fn find_text_problem(scene: sanguine.round.Scene, theme: sanguine.theme.Theme) -> Option<str> {
-    let boxes: Vec<sanguine.scene.Rect> = []
+priv fn find_text_problem(scene: mazuma.round.Scene, theme: mazuma.theme.Theme) -> Option<str> {
+    let boxes: Vec<mazuma.scene.Rect> = []
     for text in scene.base.texts {
         if text.rotate != 0.0 || text.part is .Title { continue }
         let box = box_of(text, theme)
@@ -95,7 +95,7 @@ priv fn total_of(values: [f64]) -> f64 {
 }
 
 /// Checks that each slice has its share of the circle, and that the slices follow each other.
-priv fn check_pie(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+priv fn check_pie(case: Case, scene: mazuma.round.Scene) -> Option<str> {
     let total = total_of(case.values)
     let least = std.f64.INFINITY
     let last: Option<f64> = .None
@@ -127,7 +127,7 @@ priv fn check_pie(case: Case, scene: sanguine.round.Scene) -> Option<str> {
 }
 
 /// Checks that each stage is as wide as its value, and lies below the stage before it.
-priv fn check_funnel(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+priv fn check_funnel(case: Case, scene: mazuma.round.Scene) -> Option<str> {
     let most = 0.0
     for value in case.values { most = std.f64.max(most, value) }
     let spans: Vec<(f64, f64)> = []
@@ -146,8 +146,8 @@ priv fn check_funnel(case: Case, scene: sanguine.round.Scene) -> Option<str> {
 }
 
 /// Checks that no two leaves overlap, and that a child lies inside its branch.
-priv fn check_treemap(case: Case, scene: sanguine.round.Scene) -> Option<str> {
-    let blocks: Vec<sanguine.round.Block> = []
+priv fn check_treemap(case: Case, scene: mazuma.round.Scene) -> Option<str> {
+    let blocks: Vec<mazuma.round.Block> = []
     for item in scene.items { if item is .Block(block) { blocks.push(block.clone()) } }
     if blocks.is_empty() { return .Some("the tree has no node") }
     let shown = 0.0
@@ -170,9 +170,9 @@ priv fn check_treemap(case: Case, scene: sanguine.round.Scene) -> Option<str> {
 }
 
 /// Checks that the slices of one ring never overlap, and that each one has its share.
-priv fn check_sunburst(case: Case, scene: sanguine.round.Scene) -> Option<str> {
+priv fn check_sunburst(case: Case, scene: mazuma.round.Scene) -> Option<str> {
     let total = total_of(case.values)
-    let pieces: Vec<sanguine.round.Piece> = []
+    let pieces: Vec<mazuma.round.Piece> = []
     for item in scene.items { if item is .Piece(piece) { pieces.push(piece.clone()) } }
     for i in 0..pieces.len() {
         let a = pieces[i].slice
@@ -191,9 +191,9 @@ priv fn check_sunburst(case: Case, scene: sanguine.round.Scene) -> Option<str> {
 }
 
 /// Checks the heights, the columns, and the ends of the links.
-priv fn check_flow(case: Case, scene: sanguine.round.Scene) -> Option<str> {
-    let blocks: Vec<sanguine.round.Block> = []
-    let bands: Vec<sanguine.round.Band> = []
+priv fn check_flow(case: Case, scene: mazuma.round.Scene) -> Option<str> {
+    let blocks: Vec<mazuma.round.Block> = []
+    let bands: Vec<mazuma.round.Band> = []
     for item in scene.items {
         match item {
             .Block(block) => { blocks.push(block.clone()) }

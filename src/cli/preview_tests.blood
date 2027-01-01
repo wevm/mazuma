@@ -1,8 +1,8 @@
-namespace sanguine.cli
+namespace mazuma.cli
 
 /// Runs draw in a terminal with some variables.
 priv fn show(
-    terminal: Vec<(str, str)>, input: str = sanguine.testing.SALES, argv: Vec<str> = ["draw"],
+    terminal: Vec<(str, str)>, input: str = mazuma.testing.SALES, argv: Vec<str> = ["draw"],
 ) -> Served fails { std.Malformed, std.NotFound } { serve(argv, input, "", terminal)? }
 
 /// Returns the bytes of a picture between the codes of a terminal.
@@ -48,7 +48,7 @@ test "each other terminal shows blocks, with the words of the chart as letters" 
     ]
     for terminal in terminals {
         let title = "Sales in 東京"
-        let served = show(terminal, sanguine.testing.SALES, ["draw", "--title", title])?
+        let served = show(terminal, mazuma.testing.SALES, ["draw", "--title", title])?
         assert served.exit == 0
         assert !served.out.contains("<svg") && !served.out.contains("\x1b_G")
         assert served.out.contains("Sales in 東京")
@@ -75,7 +75,7 @@ test "a text of the author cannot send a command to the terminal" {
 }
 
 test "a pipe, a plain terminal, and a request for a format receive the SVG" {
-    let sales = sanguine.testing.SALES
+    let sales = mazuma.testing.SALES
     let piped = serve(["draw"], sales)?
     assert piped.out.starts_with("<svg")
     let terminals: Vec<Vec<(str, str)>> = [
@@ -93,7 +93,7 @@ test "a pipe, a plain terminal, and a request for a format receive the SVG" {
 
 test "a fault in the chart has the same message in a terminal" {
     let argv: Vec<str> = ["draw", "--bar", "none"]
-    let served = show([("TERM", "xterm")], sanguine.testing.SALES, argv)?
+    let served = show([("TERM", "xterm")], mazuma.testing.SALES, argv)?
     assert served.exit == 1
     assert served.out.contains("INVALID_CHART")
 }

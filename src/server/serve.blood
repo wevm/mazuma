@@ -1,5 +1,5 @@
 /// Turns a request into a reply. It keeps nothing between two requests, and it opens no address.
-namespace sanguine.server
+namespace mazuma.server
 
 /// What a host does next.
 pub enum Step {
@@ -81,29 +81,29 @@ priv fn read_source(query: str) -> Vec<u8> fails { Refusal } {
 }
 
 /// A chart with straight axes, or one without them.
-priv enum Chart { Plane(sanguine.chart.Chart), Round(sanguine.round.Chart) }
+priv enum Chart { Plane(mazuma.chart.Chart), Round(mazuma.round.Chart) }
 
-priv fn draw(move chart: Chart, want: Want) -> std.bytes.Bytes fails { sanguine.Error } {
+priv fn draw(move chart: Chart, want: Want) -> std.bytes.Bytes fails { mazuma.Error } {
     match move chart {
         .Plane(plane) => {
-            let theme = sanguine.theme_of(plane)?
+            let theme = mazuma.theme_of(plane)?
             want.shape(mut plane)
-            let scene = try sanguine.layout.arrange(plane, theme)
+            let scene = try mazuma.layout.arrange(plane, theme)
             if want.is_too_low(scene.is_err()) {
                 plane.height = .None
-                scene = try sanguine.layout.arrange(plane, theme)
+                scene = try mazuma.layout.arrange(plane, theme)
             }
             want.write(theme.draw(scene?))?
         }
         .Round(round) => {
-            let theme = sanguine.theme_of(round.base)?
+            let theme = mazuma.theme_of(round.base)?
             want.shape(mut round.base)
-            let scene = try sanguine.round.arrange(round, theme)
+            let scene = try mazuma.round.arrange(round, theme)
             if want.is_too_low(scene.is_err()) {
                 round.base.height = .None
-                scene = try sanguine.round.arrange(round, theme)
+                scene = try mazuma.round.arrange(round, theme)
             }
-            want.write(sanguine.round.draw_scene(theme, scene?))?
+            want.write(mazuma.round.draw_scene(theme, scene?))?
         }
     }
 }
@@ -112,7 +112,7 @@ priv fn draw(move chart: Chart, want: Want) -> std.bytes.Bytes fails { sanguine.
 priv fn draw_limited(input: [u8], want: Want) -> std.bytes.Bytes fails { Refusal } {
     let chart = read_chart(input)?
     let image = try { draw(chart, want)? } catch {
-        sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
+        mazuma.Error { path, message } => { fail Refusal { status: 400, message, path } }
     }
     assert !image.is_empty()
     if image.len() > LIMIT_IMAGE.to_u64() {
@@ -127,11 +127,11 @@ priv fn read_chart(input: [u8]) -> Chart fails { Refusal } {
         std.Malformed { .. } => { fail refuse(400, "the chart is not UTF-8 text") }
     }
     let chart = try { parse(text)? } catch {
-        sanguine.Error { path, message } => { fail Refusal { status: 400, message, path } }
+        mazuma.Error { path, message } => { fail Refusal { status: 400, message, path } }
     }
     let most = LIMIT_POINTS.to_u64()
     let count = match chart {
-        .Plane(plane) => sanguine.layout.count_values(plane),
+        .Plane(plane) => mazuma.layout.count_values(plane),
         .Round(round) => round.count_values(),
     }
     if count > most {
@@ -141,10 +141,10 @@ priv fn read_chart(input: [u8]) -> Chart fails { Refusal } {
     chart
 }
 
-priv fn parse(text: str) -> Chart fails { sanguine.Error } {
-    let value = sanguine.reader.parse(text)?
-    if sanguine.round.claims(value) { return .Round(sanguine.round.Chart.from_json(value)?) }
-    .Plane(sanguine.chart.Chart.from_json(value)?)
+priv fn parse(text: str) -> Chart fails { mazuma.Error } {
+    let value = mazuma.reader.parse(text)?
+    if mazuma.round.claims(value) { return .Round(mazuma.round.Chart.from_json(value)?) }
+    .Plane(mazuma.chart.Chart.from_json(value)?)
 }
 
 /// Removes the body of a reply to `HEAD`. The headers stay the same as for `GET`.

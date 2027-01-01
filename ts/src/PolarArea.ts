@@ -10,7 +10,7 @@ import { loops } from './internal/polarLines.js'
  *
  * @example
  * ```ts
- * import { Axes, Chart, PolarArea } from '@wevm/sanguine'
+ * import { Axes, Chart, PolarArea } from 'mazuma'
  *
  * const data = [
  *   { score: 82, skill: 'Speed' },
