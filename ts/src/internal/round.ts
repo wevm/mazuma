@@ -473,10 +473,16 @@ function answer(scene: Scene.Scene): void {
       const shape = item.shape && item.shape + lines.length
       const place = { row, series, x, y }
       const read = () => {
-        const all = { ...place, name, shape, text: format(value), value }
         const text = percentOf(share)
-        const part = { ...place, name: 'Share', text, value: share }
-        return { readings: hasShare ? [all, part] : [all], title }
+        return {
+          readings: [
+            { ...place, name, shape, text: format(value), value },
+            ...(hasShare
+              ? [{ ...place, name: 'Share', text, value: share }]
+              : []),
+          ],
+          title,
+        }
       }
       stops.push({ at, read, x, y })
       return {

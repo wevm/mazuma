@@ -1,5 +1,4 @@
 /** @module Slices of a whole, as in a pie, in a ring, or in a gauge. */
-import type * as Chart from './Chart.js'
 import type * as Mark from './Mark.js'
 import type * as Scene from './Scene.js'
 import * as Circle from './internal/circle.js'
@@ -44,12 +43,11 @@ export function create(options: create.Options): Mark.Mark {
       const area = isOwn ? scene.plot : Round.areaOf(scene)
       const [center, reach] = Circle.fit(circle, area)
       const [start, end] = Circle.endsOf(circle)
-      const { inner = 0, outer = 1 } = circle
       const ring: Circle.Slice = {
         center,
         end,
-        inner: inner * reach,
-        outer: outer * reach,
+        inner: (circle.inner ?? 0) * reach,
+        outer: (circle.outer ?? 1) * reach,
         start,
       }
       disc.center = [...center, Math.max(disc.center?.[2] ?? 0, ring.outer)]
@@ -61,10 +59,9 @@ export function create(options: create.Options): Mark.Mark {
       const sorted = sort ? [...parts].sort((a, b) => b.share - a.share) : parts
       const apart = gap === undefined ? (theme.sizes?.bar?.stackGap ?? 1.5) : 0
       const pieces = divide(sorted, options, ring, reach).map(
-        ([part, slice]): Piece => {
+        ({ item, slice }): Piece => {
           const d = Circle.outline(scene, slice, apart, corners)
-          const item = { ...part, at: Circle.heartOf(slice) }
-          const shape = Round.paint(scene, options, part.series, d)
+          const shape = Round.paint(scene, options, item.series, d)
           return {
             item: Round.show(scene, mark, item, shape, { slice }),
             slice,
@@ -122,14 +119,16 @@ function read(
     (width) => Math.min(width, 300) * Circle.flatness(circle) + 20,
   )
   disc.isChain = true
-  const sizeOf = (cells: Chart.Row) => Round.numberOf(cells, weight)
-  const total = data.reduce((sum, cells) => sum + sizeOf(cells), 0)
+  const total = data.reduce(
+    (sum, cells) => sum + Round.numberOf(cells, weight),
+    0,
+  )
   const parts = Round.partsOf(
     scene,
     options,
     true,
     mark,
-    (cells) => sizeOf(cells) / (total || 1),
+    (cells) => Round.numberOf(cells, weight) / (total || 1),
   )
   const kind = inner > 0 ? 'Donut chart' : 'Pie chart'
   Round.describe(scene, kind, parts, options)
@@ -148,10 +147,10 @@ function divide(
   options: create.Options,
   ring: Circle.Slice,
   reach: number,
-): readonly (readonly [part: Round.Part, slice: Circle.Slice])[] {
+): readonly Piece[] {
   const { gap = 0, outer: field } = options
   const { center, end, inner, outer, start } = ring
-  const { length: count } = parts
+  const count = parts.length
   const sweep = Math.abs(end - start)
   const way = end > start ? 1 : -1
   // A whole circle has a gap after its last slice, and a part of a circle has
@@ -167,9 +166,13 @@ function divide(
     const from = at
     const to = at + way * share * room
     at = to + way * space
-    return [
-      part,
-      { center, end: to, inner: Math.min(inner, rim), outer: rim, start: from },
-    ]
+    const slice = {
+      center,
+      end: to,
+      inner: Math.min(inner, rim),
+      outer: rim,
+      start: from,
+    }
+    return { item: { ...part, at: Circle.heartOf(slice) }, slice }
   })
 }

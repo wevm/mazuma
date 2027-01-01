@@ -23,22 +23,20 @@ export function read(
   // value of this part.
   const isOwn = place?.isFixed || say
   const shown = isOwn ? entries : endsOf(scene, source)
-  const numbers = shown.map(({ isRange, slot, to, value }) =>
-    isRange || isOwn || slot === undefined ? value : to,
-  )
-  const known = numbers.filter((value) => !Number.isNaN(value))
-  const places = known.reduce(
-    (most, value) => Math.max(most, placesOf(value)),
+  /** The end of a stack shows the sum of its parts. */
+  const valueOf = ({ isRange, slot, to, value }: Scene.Entry) =>
+    isRange || isOwn || slot === undefined ? value : to
+  const places = shown.reduce(
+    (most, entry) => Math.max(most, placesOf(valueOf(entry) || 0)),
     0,
   )
   const format = own ?? formatOf(values)
   return new Map(
-    shown.map((entry, i) => {
-      const value = numbers[i]!
+    shown.map((entry) => {
+      const value = valueOf(entry)
       if (!say) return [entry, Number.isNaN(value) ? '' : format(value, places)]
       const { at, row, series } = entry
-      const isPlaced = Number.isFinite(at)
-      const category = isPlaced
+      const category = Number.isFinite(at)
         ? (base.scale.name?.(base, at) ?? Numbers.text(at))
         : ''
       const name = scene.series[series]?.name ?? ''
@@ -62,7 +60,7 @@ export function reserve(
   for (const entry of endsOf(scene, source)) {
     if (entry.slot === undefined) continue
     const { left, right } = scene.room ?? { left: 0, right: 0 }
-    const width = words ? Text.width(words.get(entry)!, type) + 5 : 0
+    const width = words ? Text.width(words.get(entry) ?? '', type) + 5 : 0
     const grows = growsOf(source, entry)
     if (!words) scene.hang = Math.max(scene.hang, grows ? 0 : type[1])
     else if (grows) scene.room = { left, right: Math.max(right, width) }
@@ -70,7 +68,7 @@ export function reserve(
   }
 }
 
-/** Adds the words of one value. */
+/** Adds the words of one value. A value outside the plot has no place for them. */
 export function draw(
   scene: Scene.Scene,
   source: Scene.Source,
@@ -81,11 +79,12 @@ export function draw(
 ): void {
   const { place } = options
   const { isLevel, theme } = scene
-  const { ink, slot } = entry
+  const { box, ink, slot } = entry
+  if (!box) return
   const [{ slots, step = 0 }] = source
   const type = typeOf(scene)
   const isBar = slot !== undefined
-  const [x, y, wide, high] = entry.box!
+  const [x, y, wide, high] = box
   // A label lies beside the point of a line, also when the line does not show
   // it.
   const half = isBar || preset ? 0 : (theme.sizes?.dot?.size ?? 8) / 2
@@ -95,13 +94,19 @@ export function draw(
     ? step < type[0]
     : Text.width(text, type) > (slots.size > 1 ? step : step / 0.68)
   if (isBar && !place?.isFixed && isWide) return
-  const box: Scene.Rect = [x - half, y - half, wide + half * 2, high + half * 2]
+  const around: Scene.Rect = [
+    x - half,
+    y - half,
+    wide + half * 2,
+    high + half * 2,
+  ]
+  // The words stand past the end of a bar, and above or on any other mark.
   const way = growsOf(source, entry) ? 1 : -1
-  const down = isBar ? -way : preset === 'center' ? 0 : -1
-  const side: Side = isBar && isLevel ? [way, 0] : [0, down]
-  const spot = beside(box, side, type)
+  const end: Side = isLevel ? [way, 0] : [0, -way]
+  const side: Side = isBar ? end : [0, preset === 'center' ? 0 : -1]
+  const spot = beside(around, side, type)
   const style = ink && spot.isInside ? { fill: ink } : undefined
-  const shapes = place?.write(scene, text, spot, box, entry) ?? [
+  const shapes = place?.write(scene, text, spot, around, entry) ?? [
     add(scene, text, spot, style),
   ]
   const optional = optionalOf(scene)
@@ -125,6 +130,7 @@ function endsOf(
   )
 }
 
+/** Returns whether a value lies after its start, to the right or up. */
 function growsOf(source: Scene.Source, entry: Scene.Entry) {
   const [, { extra }] = source
   const { from, isRange, to } = entry

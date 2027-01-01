@@ -2,6 +2,7 @@
  * @module Bars on polar axes: rings that grow around the circle, or slices that
  * grow outward.
  */
+import type * as Axis from './Axis.js'
 import type * as Bar from './Bar.js'
 import type * as Format from './Format.js'
 import type * as Mark from './Mark.js'
@@ -25,6 +26,13 @@ export type Label = (
   source: Scene.Source,
 ) => (entry: Scene.Entry, slice: Circle.Slice, isRing: boolean) => void
 
+/**
+ * The bars of one position: the start of the first one, the width of each, and
+ * the distance from one to the next. They are pixels of a ring, or degrees of a
+ * slice.
+ */
+type Bars = readonly [near: number, width: number, step: number]
+
 /** Draws one bar for each value of a chart with `axes: Axes.polar()`. */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
@@ -35,62 +43,23 @@ export function create(options: create.Options): Mark.Mark {
     if (options.format) disc.formats.set(source, options.format)
     return () => {
       const { background, corners, gap, minLength = 0 } = options
-      const { shapes, theme } = scene
+      const { shapes, texts, theme } = scene
+      // The frame of polar axes sets it before the drawing.
       const wheel = disc.wheel!
-      const { angle, center, end, inner, outer, start } = wheel
+      const { angle, end, inner, outer, start } = wheel
       const isRing = base !== angle
-      const along = isRing ? angle : wheel.radius
-      const way = Wheel.wayOf(wheel)
-      const count = Math.max(base.slots.size, 1)
-      const [near, width, step] = divide(
-        scene,
-        options,
-        Wheel.bandOf(wheel, base),
-        count,
-        isRing,
-      )
+      const placeOf = (value: number) =>
+        Wheel.placeOf(wheel, isRing ? angle : wheel.radius, value)
+      const bars = divide(scene, options, wheel, base)
       const { stackGap = 1.5 } = theme.sizes?.bar ?? {}
       const writeLabel = options.label?.(scene, source)
       const isOuter = outerOf(scene)
-
-      /**
-       * Returns the slice of a bar between two places on the axis of the
-       * values.
-       */
-      const sliceOf = (
-        { at, slot = 0 }: Scene.Entry,
-        from: number,
-        to: number,
-      ): Circle.Slice => {
-        const place = Wheel.placeOf(wheel, base, at)
-        const first = near + slot * step
-        if (isRing) {
-          // The first bar is the outermost one.
-          const outer = Math.max(place - first, 0)
-          return {
-            center,
-            end: to,
-            inner: Math.max(outer - width, 0),
-            outer,
-            start: from,
-          }
-        }
-        return {
-          center,
-          end: place + way * (first + width),
-          inner: Math.min(from, to),
-          outer: Math.max(from, to),
-          start: place + way * first,
-        }
-      }
-
       if (background)
         for (const entry of entries) {
           // The parts of a stack share one backdrop.
           if (entry.from && !entry.isRange) continue
-          const slice = isRing
-            ? sliceOf(entry, start, end)
-            : sliceOf(entry, inner, outer)
+          const [from, to] = isRing ? [start, end] : [inner, outer]
+          const slice = sliceOf(wheel, base, bars, entry, from, to)
           const d = Circle.outline(scene, slice, 0, corners)
           if (d) shapes.push(['path', { d, fill: fade(theme.quiet, 0.12) }])
         }
@@ -98,25 +67,21 @@ export function create(options: create.Options): Mark.Mark {
         const { from, isRange, series, to, value } = entry
         const isInner = !!from && !isRange
         const isPart = isInner || !isOuter(entry)
-        let slice = sliceOf(
-          entry,
-          Wheel.placeOf(wheel, along, from),
-          Wheel.placeOf(wheel, along, to),
+        const slice = fit(
+          sliceOf(wheel, base, bars, entry, placeOf(from), placeOf(to)),
+          isRing,
+          isInner && gap === undefined ? stackGap : 0,
+          value ? minLength : 0,
         )
-        if (!isRing && isInner && gap === undefined) {
-          const apart = Math.min(stackGap, (slice.outer - slice.inner) / 2)
-          slice = { ...slice, inner: slice.inner + apart }
-        }
-        if (value && minLength > 0) slice = lengthen(slice, minLength, isRing)
         const hasGap =
           gap === undefined && (isRing ? isPart : base.slots.size > 1)
         // An inner part of a stack has the corners of the mark alone, and not
         // those of the theme.
         const own = isPart && corners?.own === undefined ? undefined : corners
         const d = Circle.outline(scene, slice, hasGap ? stackGap : 0, own)
-        const first = scene.texts.length
+        const first = texts.length
         writeLabel?.(entry, slice, isRing)
-        for (const text of scene.texts.slice(first)) text[4] = [entry]
+        for (const text of texts.slice(first)) text[4] = [entry]
         const shape = Round.paint(scene, options, series, d)
         if (shape) entry.shape = shapes.push(shape)
         entry.slice = slice
@@ -179,17 +144,13 @@ function read(scene: Scene.Scene, options: create.Options): Scene.Source {
   return source
 }
 
-/**
- * Divides the space of a position among its bars: pixels of a ring, or degrees
- * of a slice.
- */
+/** Divides the space of a position among its bars. */
 function divide(
   scene: Scene.Scene,
   options: create.Options,
-  band: number,
-  count: number,
-  isRing: boolean,
-): readonly [near: number, width: number, step: number] {
+  wheel: Wheel.Wheel,
+  base: Axis.Track,
+): Bars {
   const {
     theme: { sizes },
   } = scene
@@ -199,7 +160,10 @@ function divide(
     maxWidth = 56,
     share = 0.68,
   } = sizes?.bar ?? {}
-  const inner = band * (options.width ?? (count > 1 ? groupShare : share))
+  const isRing = base !== wheel.angle
+  const count = Math.max(base.slots.size, 1)
+  const usual = count > 1 ? groupShare : share
+  const inner = Wheel.bandOf(wheel, base) * (options.width ?? usual)
   let gap =
     options.gap ?? (isRing && inner / count > groupGap * 3 ? groupGap : 0)
   if (gap * (count - 1) >= inner) gap = 0
@@ -210,14 +174,51 @@ function divide(
   return [-(width * count + gap * (count - 1)) / 2, width, width + gap]
 }
 
-/** Gives a short bar its smallest length in pixels. */
-function lengthen(
+/** Returns the slice of a bar between two places on the axis of the values. */
+function sliceOf(
+  wheel: Wheel.Wheel,
+  base: Axis.Track,
+  bars: Bars,
+  entry: Scene.Entry,
+  from: number,
+  to: number,
+): Circle.Slice {
+  const { angle, center } = wheel
+  const { at, slot = 0 } = entry
+  const [near, width, step] = bars
+  const place = Wheel.placeOf(wheel, base, at)
+  const first = near + slot * step
+  if (base !== angle) {
+    // The first bar is the outermost one.
+    const outer = Math.max(place - first, 0)
+    const inner = Math.max(outer - width, 0)
+    return { center, end: to, inner, outer, start: from }
+  }
+  const way = Wheel.wayOf(wheel)
+  return {
+    center,
+    end: place + way * (first + width),
+    inner: Math.min(from, to),
+    outer: Math.max(from, to),
+    start: place + way * first,
+  }
+}
+
+/**
+ * Takes a gap from the inside of a slice, and gives a short bar its smallest
+ * length. Both are pixels.
+ */
+function fit(
   slice: Circle.Slice,
-  least: number,
   isRing: boolean,
+  gap: number,
+  least: number,
 ): Circle.Slice {
   const { end, inner, outer, start } = slice
-  if (!isRing) return { ...slice, outer: Math.max(outer, inner + least) }
+  if (!isRing) {
+    const low = inner + Math.min(gap, (outer - inner) / 2)
+    return { ...slice, inner: low, outer: Math.max(outer, low + least) }
+  }
   const middle = Math.max((inner + outer) / 2, 1)
   const turn = Math.min(((least / middle) * 180) / Math.PI, 360)
   if (Math.abs(end - start) >= turn) return slice

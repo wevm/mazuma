@@ -18,6 +18,7 @@ import {
   formatOf,
   haloOf,
   riseOf,
+  styleOf,
   typeOf,
 } from './internal/beside.js'
 import type { Side, Spot } from './internal/beside.js'
@@ -28,6 +29,7 @@ import { inkOf } from './internal/ink.js'
 import { draw, read, reserve } from './internal/label.js'
 import * as Numbers from './internal/numbers.js'
 import { veil } from './internal/paint.js'
+import type { Point } from './internal/path.js'
 import { placesOf } from './internal/places.js'
 import * as Round from './internal/round.js'
 import { runLate } from './internal/scene.js'
@@ -101,7 +103,7 @@ export function create(options: create.Options = {}): Label {
       words ??= read(scene, source, options)
       for (const entry of entries) {
         const text = words.get(entry)
-        if (text && entry.box) draw(scene, source, options, entry, text, preset)
+        if (text) draw(scene, source, options, entry, text, preset)
       }
     }
   }
@@ -139,8 +141,9 @@ export function arcInside(options: arcInside.Options = {}): Arc.Label {
       const [width, height] = [Round.widthOf(shown), Round.heightOf(shown)]
       if (!isCentered && !Circle.holds(slice, width, height)) continue
       const [x, y] = isCentered ? slice.center : item.at
-      const ink = inkOf(scene, item.series)
-      const style = isCentered ? undefined : ink ? { fill: ink } : haloOf(scene)
+      const style = isCentered
+        ? undefined
+        : styleOf(scene, inkOf(scene, item.series))
       Round.writeLines(scene, shown, x + dx, y + dy, 'middle', style, item)
     }
   }
@@ -168,10 +171,7 @@ export declare namespace arcInside {
 export function arc(options: arc.Options = {}): Arc.Label {
   return (scene, parts, mark) => {
     const { isFixed, offset = leader, text } = options
-    const {
-      axis: [, line],
-      padding,
-    } = sizesOf(scene)
+    const { padding } = sizesOf(scene)
     const linesOf = (part: Round.Part) =>
       Round.linesOf(scene, part, Round.percentOf(part.share), mark, text)
     const wide = Math.max(
@@ -182,21 +182,10 @@ export function arc(options: arc.Options = {}): Arc.Label {
     // slices then.
     if (!isFixed && (scene.width - padding * 2) / 2 - (wide + leader) < 56)
       return undefined
-    const disc = scene.disc!
     // A fixed radius leaves the space for its words to the author.
-    if (typeof mark.outer !== 'number') {
-      disc.side = Math.max(disc.side ?? 0, wide + leader)
-      disc.area = ([x, y, width, height]) => {
-        const across = Math.min(disc.side!, width * 0.36)
-        const down = Math.min(line + leader, height * 0.2)
-        return [x + across, y + down, width - across * 2, height - down * 2]
-      }
-    }
+    if (typeof mark.outer !== 'number') reserveAround(scene, wide + leader)
 
     return (pieces) => {
-      const {
-        plot: [, top, , down],
-      } = scene
       const tags = pieces.map((piece): Tag => {
         const { item, slice } = piece
         const lines = linesOf(item)
@@ -205,27 +194,17 @@ export function arc(options: arc.Options = {}): Arc.Label {
           slice.outer + offset,
           Circle.middleOf(slice),
         )
-        const isRight = want[0] >= slice.center[0]
         return {
           height: Round.heightOf(lines),
-          isRight,
+          isRight: want[0] >= slice.center[0],
           lines,
           piece,
           tail: '',
           want,
         }
       })
-      const isCrowded = tags.some(({ height, isRight, want: [, y] }, i) => {
-        const last = tags[i - 1]
-        return (
-          y - height / 2 < top - drift ||
-          y + height / 2 > top + down + drift ||
-          (last?.isRight === isRight &&
-            Math.abs(last.want[1] - y) < (last.height + height) / 2)
-        )
-      })
       // Short words keep closer to their slices, and all of them have one form.
-      const shown = isCrowded && !text ? tags.map((tag) => shortOf(tag)) : tags
+      const shown = !text && isCrowded(scene, tags) ? tags.map(shortOf) : tags
       for (const isRight of [false, true])
         writeSide(
           scene,
@@ -282,28 +261,23 @@ export function flow(options: flow.Options = {}): Flow.Label {
       const space = (room > 0 ? room : across - width) - offset - 4
       const tail = item.name ? ` ${number}` : number
       const words = text
-        ? Text.fit(
-            Round.linesOf(scene, item, '', mark, text)[0]!.text,
-            type,
-            space,
-          )
+        ? Text.fit(Round.wordsOf(scene, item, mark, text), type, space)
         : Text.shorten(item.name, tail, type, space)
       // Without one letter of its name, a number would belong to any node.
       const isBare = words === ` ${number}` || Text.width(words, type) > space
       // Nodes without a gap leave no space for every name.
       if (!words || isBare || type[1] > height + nodeGap) continue
       const left = isLeft ? x - offset : x + width + offset
-      const line = { text: words, type }
-      Round.writeLines(
+      const shapes = Round.writeLines(
         scene,
-        [line],
+        [{ text: words, type }],
         left + dx,
         y + height / 2 + dy,
         isLeft ? 'end' : undefined,
         undefined,
         item,
       )
-      optional.add(scene.texts.at(-1)!)
+      for (const shape of shapes) optional.add(shape)
     }
   }
 }
@@ -338,28 +312,13 @@ export function place(options: place.Options = {}): Place {
         rotate,
       } = options
       const type = typeOf(scene)
-      const spot = (() => {
-        if (!position) return preset
-        if (typeof position !== 'string') {
-          const [x, y] = position
-          const isInside = x >= 0 && x <= box[2] && y >= 0 && y <= box[3]
-          return { anchor, isInside, x: box[0] + x, y: box[1] + y }
-        }
-        const has = (side: place.Edge) => Number(position.includes(side))
-        const side: Side = [
-          has('right') - has('left'),
-          has('bottom') - has('top'),
-        ]
-        return beside(box, side, type, position.startsWith('inside'))
-      })()
+      const spot = position ? spotOf(box, position, anchor, type) : preset
       const isBoxed = background !== undefined
-      const isBare = isBoxed || !spot.isInside
-      const ink =
-        isBare || !entry
-          ? undefined
-          : entry.slot === undefined
-            ? entry.ink
-            : inkOf(scene, entry.series)
+      const ink = (() => {
+        if (isBoxed || !spot.isInside || !entry) return undefined
+        const { ink, series, slot } = entry
+        return slot === undefined ? ink : inkOf(scene, series)
+      })()
       const lines = maxWidth ? Text.wrap(text, type, maxWidth) : [text]
       return lines.map((line, i) => {
         const x = spot.x + dx
@@ -417,7 +376,7 @@ export declare namespace place {
 export function funnelInside(options: funnelInside.Options = {}): Funnel.Label {
   return (scene, _, mark) => ({
     wide: 0,
-    write({ height, item, lower, middle, upper, y: top }) {
+    write({ height, item, lower, middle, upper, y }) {
       const {
         anchor = 'start',
         dx = 0,
@@ -428,52 +387,36 @@ export function funnelInside(options: funnelInside.Options = {}): Funnel.Label {
       } = options
       const { format = Numbers.plain } = mark
       const type = typeOf(scene)
-      const [line] = Round.linesOf(scene, item, format(item.value), mark, text)
-      const words = line!.text
-      const isSpot = typeof position !== 'string'
-      const has = (side: place.Edge) =>
-        Number(!isSpot && position.includes(side))
-      const side: Side = [
-        has('right') - has('left'),
-        has('bottom') - has('top'),
-      ]
-      const [across, down] = isSpot ? [-1, -1] : side
+      const words = text
+        ? Round.wordsOf(scene, item, mark, text)
+        : format(item.value)
+      // A place in pixels counts from the corner at the top left.
+      const isNamed = typeof position === 'string'
+      const [across, down] = isNamed ? sideOf(position) : ([-1, -1] as const)
       const mean = (upper + lower) / 2
       // Words beside a stage start at its slanted edge, and not at its widest
       // point.
-      const wide = [upper, across ? mean : Math.max(upper, lower), lower][
-        down + 1
-      ]!
-      const box: Scene.Rect = [middle - wide / 2, top, wide, height]
-      const isIn = isSpot || position.startsWith('inside')
-      const spot = isSpot
-        ? {
-            anchor,
-            isInside:
-              position[0] >= 0 &&
-              position[0] <= wide &&
-              position[1] >= 0 &&
-              position[1] <= height,
-            x: box[0] + position[0],
-            y: top + position[1],
-          }
-        : beside(box, side, type, isIn)
-      const away = isSpot ? 0 : (offset - 5) * (isIn ? -1 : 1)
+      const level = across ? mean : Math.max(upper, lower)
+      const edge = down < 0 ? upper : lower
+      const wide = down ? edge : level
+      const box: Scene.Rect = [middle - wide / 2, y, wide, height]
+      const spot = spotOf(box, position, anchor, type)
+      const way = isNamed && position.startsWith('inside') ? -1 : 1
+      const away = isNamed ? (offset - 5) * way : 0
       // Words that are wider than the stage need a color for the card as well.
       const steep = (Math.abs(upper - lower) * type[1]) / height / 2
       const isWide = Text.width(words, type) > mean - steep
       const ink =
         isWide || !spot.isInside ? undefined : inkOf(scene, item.series)
-      Text.write(
+      add(
         scene,
         words,
-        spot.x + across * away + dx,
-        spot.y + down * away + dy,
-        type,
         {
-          'text-anchor': spot.anchor === 'start' ? undefined : spot.anchor,
-          ...(ink ? { fill: ink } : haloOf(scene)),
+          ...spot,
+          x: spot.x + across * away + dx,
+          y: spot.y + down * away + dy,
         },
+        styleOf(scene, ink),
       )
     },
   })
@@ -505,7 +448,6 @@ export function funnel(options: funnel.Options = {}): Funnel.Label {
       ),
       write({ height, item, lower, middle, upper, y: top }, room) {
         const {
-          disc,
           plot: [left, , across],
         } = scene
         const lines = linesOf(item)
@@ -514,7 +456,7 @@ export function funnel(options: funnel.Options = {}): Funnel.Label {
         const edge = middle + (upper + lower) / 4
         const column = left + across - room
         if (column - edge > funnelSpace)
-          disc!.lines.push([
+          Round.open(scene).lines.push([
             'line',
             {
               x1: edge + 6,
@@ -546,51 +488,22 @@ export declare namespace funnel {
 
 /** Writes the value of each bar. The words on a ring follow its direction. */
 export function polar(options: polar.Options = {}): PolarBar.Label {
-  return (scene, [base, values, entries]) => {
-    const {
-      dx = 0,
-      dy = 0,
-      format = formatOf(values),
-      offset = 6,
-      text: say,
-      within,
-    } = options
+  return (scene, source) => {
+    const { dx = 0, dy = 0, offset = 6, within } = options
     const type = typeOf(scene)
-    const [size, line] = type
-    const places = entries.reduce(
-      (most, { value }) => Math.max(most, placesOf(value)),
-      0,
-    )
+    const wordsOf = reader(scene, source, options)
     return (entry, slice, isRing) => {
-      const { at, row, series, value } = entry
-      const words = say
-        ? say({
-            category: base.scale.name(base, at),
-            entry,
-            format,
-            name: scene.series[series]!.name,
-            places,
-            row,
-            scene,
-            value,
-          })
-        : format(value, places)
-      const ink = within && inkOf(scene, series)
-      const style = ink ? { fill: ink } : haloOf(scene)
+      const words = wordsOf(entry)
+      if (!words) return
+      const ink = within && inkOf(scene, entry.series)
+      const style = styleOf(scene, ink)
       const { center, end, inner, outer, start } = slice
       const middle = (inner + outer) / 2
-      if (!words) return
       if (!isRing) {
-        const far = within ? middle : outer + offset + line / 2
+        const far = within ? middle : outer + offset + type[1] / 2
         const [x, y] = Circle.polar(center, far, Circle.middleOf(slice))
-        Round.writeLines(
-          scene,
-          [{ text: words, type }],
-          x + dx,
-          y + dy,
-          'middle',
-          style,
-        )
+        const lines = [{ text: words, type }]
+        Round.writeLines(scene, lines, x + dx, y + dy, 'middle', style)
         return
       }
       const far = Math.max(middle, 1)
@@ -605,15 +518,8 @@ export function polar(options: polar.Options = {}): PolarBar.Label {
       }[within ?? 'past']
       // The words lie on the tangent, and they never stand on their heads.
       const lean = Circle.upright(90 - angle)
-      const [cosine, sine] = Circle.turnOf(lean)
-      const [left, top] = Circle.polar(center, far, angle)
-      const x = left - sine * size * 0.35 + dx
-      const y = top + cosine * size * 0.35 + dy
-      Text.write(scene, words, x, y, type, {
-        'text-anchor': 'middle',
-        transform: lean ? Text.turn(lean, x, y) : undefined,
-        ...style,
-      })
+      const point = Circle.polar(center, far, angle)
+      writeTurned(scene, words, point, lean, options, style)
     }
   }
 }
@@ -636,14 +542,14 @@ export declare namespace polar {
 
 /** Writes the name of a slice when one direction has the space for it. */
 export function sunburst(options: sunburst.Options = {}): Sunburst.Label {
-  const { dx = 0, dy = 0, text } = options
+  const { text } = options
   return (scene, part, slice, shade, { format }) => {
     const words = text
-      ? Round.linesOf(scene, part, '', { format }, text)[0]!.text
+      ? Round.wordsOf(scene, part, { format }, text)
       : part.name
     if (!words) return
     const type = typeOf(scene)
-    const [size, line] = type
+    const [, line] = type
     const middle = Circle.middleOf(slice)
     // Level words are the easiest to read. A long name follows its ring, or its
     // radius.
@@ -651,16 +557,8 @@ export function sunburst(options: sunburst.Options = {}): Sunburst.Label {
       (turn) => Circle.holds(slice, Text.width(words, type), line, turn),
     )
     if (turn === undefined) return
-    const [left, top] = Circle.heartOf(slice)
-    const [cosine, sine] = Circle.turnOf(turn)
-    const x = left - sine * size * 0.35 + dx
-    const y = top + cosine * size * 0.35 + dy
-    const ink = inkOf(scene, part.series, shade)
-    Text.write(scene, words, x, y, type, {
-      'text-anchor': 'middle',
-      transform: turn ? Text.turn(turn, x, y) : undefined,
-      ...(ink ? { fill: ink } : haloOf(scene)),
-    })
+    const style = styleOf(scene, inkOf(scene, part.series, shade))
+    writeTurned(scene, words, Circle.heartOf(slice), turn, options, style)
   }
 }
 
@@ -684,9 +582,9 @@ export function treemap(options: treemap.Options = {}): Treemap.Label {
     const room = width - 12
     if (room < 18 || height < line + 6) return
     const words = text
-      ? [Round.linesOf(scene, part, '', { format: mark.format }, text)[0]!.text]
+      ? [Round.wordsOf(scene, part, { format: mark.format }, text)]
       : [part.name, format(part.value)]
-    const ink = inkOf(scene, part.series)
+    const style = styleOf(scene, inkOf(scene, part.series))
     let y = top + 5 + dy
     for (const [i, word] of words.entries()) {
       if (!word) continue
@@ -702,9 +600,7 @@ export function treemap(options: treemap.Options = {}): Treemap.Label {
         left + 6 + dx,
         y + line / 2 + size * 0.35,
         type,
-        {
-          ...(ink ? { fill: ink } : haloOf(scene)),
-        },
+        style,
       )
       y += line + 1
     }
@@ -788,24 +684,123 @@ export function template(pattern: string): (words: Words) => string {
       const own =
         rest[0] === undefined ? undefined : Format.number(rest.join(':'))
       return (words) => {
-        const { category, format, name, places, row, value } = words
-        if (key === 'category') return category
-        if (key === 'name') return name
-        const cell =
-          key === 'value'
-            ? value
-            : key === 'percent'
-              ? shareOf(words)
-              : row[key]
+        const { format, places } = words
+        const cell = cellOf(words, key)
         if (typeof cell !== 'number') return `${cell ?? ''}`
         if (Number.isNaN(cell)) return ''
         if (own) return own(cell)
-        return key === 'percent'
-          ? share(cell)
-          : format(cell, key === 'value' ? places : undefined)
+        if (key === 'percent') return share(cell)
+        return format(cell, key === 'value' ? places : undefined)
       }
     })
   return (words) => parts.map((part) => part(words)).join('')
+}
+
+/** Returns what a name in the braces of a template means. */
+function cellOf(words: Words, key: string): unknown {
+  const { category, name, row, value } = words
+  if (key === 'category') return category
+  if (key === 'name') return name
+  if (key === 'percent') return shareOf(words)
+  return key === 'value' ? value : row[key]
+}
+
+/** Makes the circles smaller, so that words have space on each side of them. */
+function reserveAround(scene: Scene.Scene, wide: number): void {
+  const disc = Round.open(scene)
+  const {
+    axis: [, line],
+  } = sizesOf(scene)
+  const side = Math.max(disc.side ?? 0, wide)
+  disc.side = side
+  disc.area = ([x, y, width, height]) => {
+    const across = Math.min(side, width * 0.36)
+    const down = Math.min(line + leader, height * 0.2)
+    return [x + across, y + down, width - across * 2, height - down * 2]
+  }
+}
+
+/** Returns whether words touch the last ones, or leave the plot. */
+function isCrowded(scene: Scene.Scene, tags: readonly Tag[]): boolean {
+  const {
+    plot: [, top, , down],
+  } = scene
+  return tags.some(({ height, isRight, want: [, y] }, i) => {
+    const last = tags[i - 1]
+    return (
+      y - height / 2 < top - drift ||
+      y + height / 2 > top + down + drift ||
+      (last?.isRight === isRight &&
+        Math.abs(last.want[1] - y) < (last.height + height) / 2)
+    )
+  })
+}
+
+/** Returns a function that gives the words of a bar around a circle. */
+function reader(
+  scene: Scene.Scene,
+  source: Scene.Source,
+  options: polar.Options,
+): (entry: Scene.Entry) => string {
+  const [base, values, entries] = source
+  const { format = formatOf(values), text } = options
+  const places = entries.reduce(
+    (most, { value }) => Math.max(most, placesOf(value)),
+    0,
+  )
+  return (entry) => {
+    const { at, row, series, value } = entry
+    if (!text) return format(value, places)
+    const category = base.scale.name(base, at)
+    const name = scene.series[series]?.name ?? ''
+    return text({ category, entry, format, name, places, row, scene, value })
+  }
+}
+
+/** Returns the side of a box that a position such as `inside_top` names. */
+function sideOf(position: string): Side {
+  const has = (edge: place.Edge) => Number(position.includes(edge))
+  return [has('right') - has('left'), has('bottom') - has('top')]
+}
+
+/** Returns the place that an author chose: a side of a box, or pixels in it. */
+function spotOf(
+  box: Scene.Rect,
+  position: NonNullable<place.Options['position']>,
+  anchor: Spot['anchor'],
+  type: Theme.Type,
+): Spot {
+  if (typeof position === 'string')
+    return beside(box, sideOf(position), type, position.startsWith('inside'))
+  const [left, top, width, height] = box
+  const [x, y] = position
+  const isInside = x >= 0 && x <= width && y >= 0 && y <= height
+  return { anchor, isInside, x: left + x, y: top + y }
+}
+
+/**
+ * Writes words in the middle of a point after a turn. The letters stand on
+ * their place, so it moves by half of their height.
+ */
+function writeTurned(
+  scene: Scene.Scene,
+  words: string,
+  point: Point,
+  turn: number,
+  options: Pick<place.Options, 'dx' | 'dy'>,
+  style: Scene.Attributes,
+): void {
+  const { dx = 0, dy = 0 } = options
+  const type = typeOf(scene)
+  const [left, top] = point
+  const [cosine, sine] = Circle.turnOf(turn)
+  const x = left - sine * type[0] * 0.35 + dx
+  const y = top + cosine * type[0] * 0.35 + dy
+  Text.write(scene, words, x, y, type, {
+    'text-anchor': 'middle',
+    transform: turn ? Text.turn(turn, x, y) : undefined,
+    ...style,
+  })
 }
 
 /**
@@ -815,20 +810,30 @@ export function template(pattern: string): (words: Words) => string {
 function addBox(scene: Scene.Scene, text: Scene.Shape, opacity: number): void {
   // The texts settle first.
   optionalOf(scene)
-  if (!scene.boxes) {
-    scene.boxes = new Map()
-    runLate(scene, () => {
-      const { boxes, texts } = scene
-      const all = texts.flatMap((own) =>
-        boxes!.has(own) ? [boxOf(scene, own), own] : [own],
-      )
-      texts.splice(0, texts.length, ...all)
-    })
-  }
-  scene.boxes.set(text, opacity)
+  const boxes = (scene.boxes ??= openBoxes(scene))
+  boxes.set(text, opacity)
 }
 
-function boxOf(scene: Scene.Scene, text: Scene.Shape): Scene.Shape {
+/** Returns an empty list of boxes, and draws them after every mark. */
+function openBoxes(scene: Scene.Scene): Map<Scene.Shape, number> {
+  const boxes = new Map<Scene.Shape, number>()
+  runLate(scene, () => {
+    const { texts } = scene
+    const all = texts.flatMap((own) => {
+      const opacity = boxes.get(own)
+      return opacity === undefined ? [own] : [boxOf(scene, own, opacity), own]
+    })
+    texts.splice(0, texts.length, ...all)
+  })
+  return boxes
+}
+
+/** Returns the box behind a text. */
+function boxOf(
+  scene: Scene.Scene,
+  text: Scene.Shape,
+  opacity: number,
+): Scene.Shape {
   const [, { transform }, words] = text
   const type = typeOf(scene)
   const { left, low } = extentOf(text, type)
@@ -837,7 +842,7 @@ function boxOf(scene: Scene.Scene, text: Scene.Shape): Scene.Shape {
     Text.width(words as string, type) + 8,
     riseOf(type) + 8,
   ]
-  const fill = veil(scene.theme.background, scene.boxes!.get(text)!)
+  const fill = veil(scene.theme.background, opacity)
   return ['rect', { x, y, width, height, rx: 3, transform, fill }]
 }
 
@@ -852,6 +857,7 @@ function shareOf(words: Words): number {
   return sharesOf(scene).get(entry) ?? NaN
 }
 
+/** Returns the share of each value of a chart. */
 function sharesOf(scene: Scene.Scene): ReadonlyMap<Scene.Entry, number> {
   const { sources } = scene
   const totals = new Map<string, number>()
@@ -866,7 +872,7 @@ function sharesOf(scene: Scene.Scene): ReadonlyMap<Scene.Entry, number> {
         isRange,
         series,
         slot,
-        stack = names[slot!],
+        stack = names[slot ?? -1],
         value,
       } = entry
       if (isRange) continue

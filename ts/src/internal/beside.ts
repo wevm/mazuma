@@ -64,18 +64,13 @@ export function beside(
   const [dx, dy] = [across * gap, down * gap]
   // The letters stand on their place, so a text below the edge starts lower.
   const drop = dy ? Number(dy > 0) : 0.5
+  const near = dx > 0 ? 'start' : 'end'
   return {
-    anchor: anchorOf(dx),
+    anchor: dx ? near : 'middle',
     isInside: isInside || (!dx && !dy),
     x: x + (wide * (across + 1)) / 2 + dx,
     y: y + (high * (down + 1)) / 2 + dy + riseOf(type) * drop,
   }
-}
-
-/** Returns the part of a text that lies at its place, from its direction. */
-function anchorOf(dx: number): Spot['anchor'] {
-  if (!dx) return 'middle'
-  return dx > 0 ? 'start' : 'end'
 }
 
 /** Returns the paint of words in an ink, or with a line around the letters. */
