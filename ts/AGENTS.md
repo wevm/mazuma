@@ -93,7 +93,7 @@ The tests import `@wevm/sanguine`, and this name means the packed package. Zile 
 # Build the command line and the core for the tests. Repeat this after a change in Blood.
 bun run build:blood
 
-# Draw 20,000 random charts of each part. A new seed finds new charts.
+# Draw 20,000 random charts of each part in place of 2,000. A new seed finds new charts.
 FUZZ_RUNS=20000 FUZZ_SEED=7 bun run test --project typescript fuzz
 
 # Draw them in Chromium, Firefox, and WebKit.

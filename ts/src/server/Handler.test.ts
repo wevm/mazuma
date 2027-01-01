@@ -228,6 +228,7 @@ test.for([
   },
 )
 
+const runs = Search.countOf(10_000)
 const names = Object.keys(parts)
 /** Puts a chart of one of the parts in a request, or a text that is no JSON. */
 function make(random: Random): Requests.Input {
@@ -265,10 +266,10 @@ async function check(input: Requests.Input): Promise<string | null> {
 }
 
 test(
-  `${Search.runs} random requests have the replies of the core`,
+  `${runs} random requests have the replies of the core`,
   { timeout: 0 },
   async () => {
-    const options = { check, make, name: 'requests', workers: 1 }
+    const options = { check, make, name: 'requests', runs, workers: 1 }
     expect(await Search.search(options)).toEqual([])
   },
 )
@@ -313,13 +314,14 @@ async function checkChanged(input: Requests.Input): Promise<string | null> {
 }
 
 test(
-  `${Search.runs} changed charts have the replies of the core`,
+  `${runs} changed charts have the replies of the core`,
   { timeout: 0 },
   async () => {
     const options = {
       check: checkChanged,
       make: makeChanged,
       name: 'changed',
+      runs,
       workers: 1,
     }
     expect(await Search.search(options)).toEqual([])

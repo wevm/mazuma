@@ -16,6 +16,7 @@ async function check(chart: Json): Promise<string | null> {
   return `line ${line}\n  Blood:      ${blood}\n  TypeScript: ${typescript}`
 }
 
+const runs = Search.countOf(2_000)
 const cases = Search.readCases<Json>(
   path.join(import.meta.dirname, 'render.fuzz'),
 )
@@ -27,7 +28,7 @@ test.each(cases)(
 )
 
 test.for(Object.entries(parts))(
-  `${Search.runs} random charts of %s have the bytes of the core`,
+  `${runs} random charts of %s have the bytes of the core`,
   { timeout: 0 },
   async ([name, { make }]) => {
     compared = 0
@@ -35,12 +36,13 @@ test.for(Object.entries(parts))(
       check,
       make,
       name: `parity-${name}`,
+      runs,
       shrink: async (chart) => shrink(chart, Oracle.toTest(chart)),
       workers: 1,
     })
     expect(failures).toEqual([])
     // The core refuses some charts that are too small, and most of the others
     // need a comparison.
-    expect(compared).toBeGreaterThan(Search.runs / 2)
+    expect(compared).toBeGreaterThan(runs / 2)
   },
 )

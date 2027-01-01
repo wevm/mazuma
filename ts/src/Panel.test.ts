@@ -6,6 +6,7 @@ import { shrink } from '../test/parity/shrink.js'
 import * as Stops from '../test/parity/stops.js'
 import type { Json } from '../test/parity/values.js'
 
+const runs = Search.countOf(2_000)
 const cases = Search.readCases<Json>(
   path.join(import.meta.dirname, 'Panel.fuzz'),
 )
@@ -17,7 +18,7 @@ test.each(cases)(
 )
 
 test.for(Object.entries(parts))(
-  `the values below a pointer are the ones of the core in ${Search.runs} random charts of %s`,
+  `the values below a pointer are the ones of the core in ${runs} random charts of %s`,
   { timeout: 0 },
   async ([name, { make }]) => {
     let compared = 0
@@ -30,10 +31,11 @@ test.for(Object.entries(parts))(
       check,
       make,
       name: `stops-${name}`,
+      runs,
       shrink: async (chart) => shrink(chart, (own) => !!Stops.compare(own)),
       workers: 1,
     })
     expect(failures).toEqual([])
-    expect(compared).toBeGreaterThan(Search.runs / 2)
+    expect(compared).toBeGreaterThan(runs / 2)
   },
 )

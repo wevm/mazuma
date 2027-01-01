@@ -14,8 +14,12 @@ function readCount(name: string, preset: number): number {
   return count
 }
 
-/** The number of random inputs. `FUZZ_RUNS=100000` searches longer. */
-export const runs = readCount('FUZZ_RUNS', 5_000)
+/**
+ * Returns the number of random inputs of a test. A computer and CI check the
+ * same ones, so a pass on one is a pass on the other. `FUZZ_RUNS=100000`
+ * searches longer.
+ */
+export const countOf = (preset: number) => readCount('FUZZ_RUNS', preset)
 /** The start of the random inputs. `FUZZ_SEED=7` makes other ones. */
 export const seed = readCount('FUZZ_SEED', 1)
 
@@ -29,6 +33,8 @@ export declare namespace search {
     readonly make: (random: Random.Random) => input
     /** The start of the name of each file in `test/dist/fuzz`. */
     readonly name: string
+    /** The number of inputs, from `countOf`. */
+    readonly runs: number
     /** Returns a smaller input that still fails. */
     readonly shrink?: ((input: input) => Promise<input>) | undefined
     /** The number of checks at the same time. */
@@ -40,7 +46,7 @@ export declare namespace search {
 export async function search<input>(
   options: search.Options<input>,
 ): Promise<readonly string[]> {
-  const { check, make, name, shrink } = options
+  const { check, make, name, runs, shrink } = options
   const reports: string[] = []
   let next = 0
   const work = async () => {

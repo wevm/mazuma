@@ -42,6 +42,7 @@ async function answer(input: Requests.Input): Promise<string | null> {
 
 const check = (input: Requests.Input) => answer(input).catch(String)
 
+const runs = Search.countOf(20_000)
 const cases = Search.readCases<Requests.Input>(
   path.join(import.meta.dirname, 'serve.fuzz'),
 )
@@ -52,15 +53,17 @@ test.each(cases)(
   },
 )
 
-test(
-  `${Search.runs} strange requests have one reply`,
-  { timeout: 0 },
-  async () => {
-    const options = { check, make: Requests.make, name: 'serve', workers: 16 }
-    expect(await Search.search(options)).toEqual([])
-    expect(drawn).toBeGreaterThan(Search.runs / 10)
-    Requests.close()
-    // Bytes that are almost HTTP must not stop the server.
-    expect(await server.stop()).toBe(0)
-  },
-)
+test(`${runs} strange requests have one reply`, { timeout: 0 }, async () => {
+  const options = {
+    check,
+    make: Requests.make,
+    name: 'serve',
+    runs,
+    workers: 16,
+  }
+  expect(await Search.search(options)).toEqual([])
+  expect(drawn).toBeGreaterThan(runs / 10)
+  Requests.close()
+  // Bytes that are almost HTTP must not stop the server.
+  expect(await server.stop()).toBe(0)
+})

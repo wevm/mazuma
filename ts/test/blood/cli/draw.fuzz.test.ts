@@ -24,6 +24,7 @@ async function check(input: Command.Input): Promise<string | null> {
   return Svg.check(out)
 }
 
+const runs = Search.countOf(20_000)
 const cases = Search.readCases<Command.Input>(
   path.join(import.meta.dirname, 'draw.fuzz'),
 )
@@ -35,17 +36,18 @@ test.each(cases)(
 )
 
 test(
-  `${Search.runs} strange charts draw or fail with a message`,
+  `${runs} strange charts draw or fail with a message`,
   { timeout: 0 },
   async () => {
     const failures = await Search.search({
       check,
       make: Command.make,
       name: 'draw',
+      runs,
       shrink: (input) => Command.shrink(input, check),
       workers: os.availableParallelism(),
     })
     expect(failures).toEqual([])
-    expect(drawn).toBeGreaterThan(Search.runs / 10)
+    expect(drawn).toBeGreaterThan(runs / 10)
   },
 )
