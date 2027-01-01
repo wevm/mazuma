@@ -114,7 +114,7 @@ export function pointsOf(
   scene: Scene.Scene,
   source: Scene.Source,
   run: readonly Scene.Entry[],
-): Point[] {
+): readonly Point[] {
   return run.map((entry) => {
     const point = pointOf(scene, source, entry, true)
     entry.box = [...point, 0, 0]

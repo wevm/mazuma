@@ -13,7 +13,7 @@ export function squarify<const item extends { readonly value: number }>(
   aspect: number,
 ): readonly (readonly [item: item, box: Scene.Rect])[] {
   const boxes: (readonly [item, Scene.Rect])[] = []
-  let total = items.reduce((sum, { value }) => sum + value, 0)
+  let total = items.reduce((sum, item) => sum + item.value, 0)
   let [x, y, width, height] = area
   let unit = (width * height) / total
   for (let first = 0; first < items.length;) {

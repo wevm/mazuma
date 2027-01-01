@@ -26,26 +26,33 @@ import type { Wheel } from './wheel.js'
 export type Part = {
   /** Its row of the data. */
   readonly cells?: Chart.Row | undefined
+  /** The words of its label. */
   readonly name: string
   /** Its place in the data, from 0. */
   readonly row: number
+  /** The place of its series in the scene. */
   readonly series: number
   /** Its share of the whole, from 0 to 1. */
   readonly share: number
+  /** Its number in the data. */
   readonly value: number
 }
 
 /** A part with the place of its middle, and with its shape. */
 export type Item = Part & {
+  /** The middle of its shape in pixels. */
   readonly at: Point
+  /** The place of its shape in the picture, from 1. */
   readonly shape?: number | undefined
 }
 
 /** The items of one mark, for a reader who points at them. */
 export type Group = {
+  /** Writes their values. */
   readonly format?: Format.Format | undefined
   /** Whether the items have a share of a whole. */
   readonly hasShare?: boolean | undefined
+  /** The items in the order of a reader who uses the keys. */
   readonly items: readonly Item[]
   /** The word for their values. */
   readonly name: string
@@ -68,6 +75,7 @@ export type Disc = {
    * of its axis.
    */
   readonly formats: Map<Scene.Source, Format.Format>
+  /** The items of each mark, in the order of the keys. */
   groups: readonly Group[]
   /** The height of each mark, for the width of the plot. */
   heights: ((width: number) => number)[]
@@ -378,7 +386,9 @@ export function percentOf(share: number): string {
 export type Line = {
   /** Whether the line steps back, such as the name below a number. */
   readonly isQuiet?: boolean | undefined
+  /** The words of the line. */
   readonly text: string
+  /** The size and the weight of its letters. */
   readonly type: Theme.Type
 }
 

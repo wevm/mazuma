@@ -9,6 +9,7 @@ import { funnelSpace } from './internal/sizes.js'
 
 /** A stage in pixels. It is symmetric about its middle. */
 export type Stage = {
+  /** The distance from its top to its bottom. */
   readonly height: number
   /** The name and the value of the stage. */
   readonly item: Round.Item
@@ -85,7 +86,8 @@ export function create(options: create.Options): Mark.Mark {
         : 0
       const area: Scene.Rect = [left, top, across - side, down]
       const gap = options.gap ?? sizes?.bar?.stackGap ?? 1.5
-      const items = divide(parts, options, area, gap).map(([part, outline]) => {
+      const items = divide(parts, options, area, gap).map((stage) => {
+        const [part, outline] = stage
         const { height, lower, middle, upper, y } = outline
         const corners: readonly Point[] = [
           [middle - upper / 2, y],
@@ -147,7 +149,7 @@ function divide(
   const { isPointed, isRising, width = 1 } = options
   const [left, top, across, down] = area
   const { length: count } = parts
-  const most = parts.reduce((most, { value }) => Math.max(most, value), 0)
+  const most = parts.reduce((most, part) => Math.max(most, part.value), 0)
   const middle = left + across / 2
   const row = down / count
   const apart = Math.min(gap, row / 2)

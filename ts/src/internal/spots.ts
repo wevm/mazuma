@@ -48,8 +48,11 @@ export type Lists = Omit<Options, 'x' | 'y'> & {
 
 /** The two ends of an item on each axis. */
 export type Spot = {
+  /** The row of the data behind the item. */
   readonly row: Chart.Row
+  /** The ends on the first axis. */
   readonly x: Scene.Pair
+  /** The ends on the other axis. */
   readonly y: Scene.Pair
 }
 

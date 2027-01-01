@@ -16,12 +16,17 @@ export const drift = 3
 
 /** The words of a slice, with the place that they aim for. */
 export type Tag = {
+  /** The height of all lines. */
   readonly height: number
+  /** Whether the words stand on the right of the circle. */
   readonly isRight: boolean
+  /** The words, from the top to the bottom. */
   readonly lines: readonly Round.Line[]
+  /** The slice that the words name. */
   readonly piece: Arc.Piece
   /** The end of the line, which stays when the line is too long. */
   readonly tail: string
+  /** The point that the words aim for. */
   readonly want: Point
 }
 

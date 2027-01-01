@@ -190,7 +190,7 @@ function drawLine(
     'stroke-dasharray': own?.map(Numbers.px).join(' '),
     stroke: paint,
   }
-  const add = (...[x1, y1, x2, y2]: Ends) => {
+  const add = (x1: number, y1: number, x2: number, y2: number) => {
     shapes.push(['line', { x1, y1, x2, y2, ...style }])
   }
   add(...line)

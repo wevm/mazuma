@@ -69,7 +69,8 @@ export function create(options: create.Options): Mark.Mark {
       const [center, reach] = Circle.fit(options, area)
       disc.center = [...center, outer * reach]
       const pieces = divide(nodes, open, options, center, reach, gap)
-      const items = pieces.map(([node, slice, level]) => {
+      const items = pieces.map((piece) => {
+        const [node, slice, level] = piece
         const part = Tree.partOf(node, open)
         const { series } = part
         // The rings become paler, so that a node and its children stay apart.
@@ -84,7 +85,7 @@ export function create(options: create.Options): Mark.Mark {
         Round.claim(scene, shown, from)
         return shown
       })
-      if (drill) drill.nodes = pieces.map(([node]) => node)
+      if (drill) drill.nodes = pieces.map((piece) => piece[0])
       disc.groups = [...disc.groups, { format, hasShare: true, items, name }]
     }
   }

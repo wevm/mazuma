@@ -31,6 +31,7 @@ export type Circle = {
 
 /** A part of a ring in pixels. Its angles are degrees. */
 export type Slice = {
+  /** The center of its circle. */
   readonly center: Point
   /** The last angle. */
   readonly end: number

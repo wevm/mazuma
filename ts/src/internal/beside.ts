@@ -12,7 +12,9 @@ export type Spot = {
   readonly anchor: 'end' | 'middle' | 'start'
   /** Whether the text lies on its mark. */
   readonly isInside: boolean
+  /** The distance from the left edge of the card. */
   readonly x: number
+  /** The distance of the base line from the top edge of the card. */
   readonly y: number
 }
 

@@ -7,11 +7,15 @@ import * as Round from './round.js'
 
 /** A node on its way to a shape. */
 export type Node = {
+  /** The nodes below it, in the order of the data. */
   readonly children: Node[]
+  /** The number of nodes above it. */
   readonly depth: number
   /** The words that decide its color, when a field does. */
   readonly group: string
+  /** The words of its label. */
   readonly name: string
+  /** The node above it. The root has none. */
   readonly parent: Node | undefined
   /** Its place among its siblings. */
   readonly place: number
@@ -19,6 +23,7 @@ export type Node = {
   readonly row: number
   /** Its object in the data. */
   readonly cells: Chart.Row
+  /** The place of its series in the scene. */
   readonly series: number
   /** Its value, or the sum of its children. */
   value: number
@@ -27,6 +32,7 @@ export type Node = {
 /** Nested data. Each object can hold `children`. */
 export type Json = { readonly [field: string]: unknown }
 
+/** The options of a treemap and of a sunburst. */
 export type Options = Omit<Round.Options, 'data'> & {
   /** An object with children, or a list of such objects. */
   readonly data: Json | readonly Json[]
