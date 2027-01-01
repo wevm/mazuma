@@ -32,13 +32,13 @@ export function setEnds(
   range: readonly [least: number, most: number],
 ): void {
   const [lo, hi] = range
-  const { bend, domain, pad, straighten } = track
+  const { bend, domain, pad, straighten = (value: number) => value } = track
   const positions = positionsOf(scene, track)
   track.gap = gapOf(positions) ?? 1
   const gap = gapOf([...new Set(positions.map(bend))]) ?? 1
   const hasBars = pad === 0 && !isMeasure(scene, track)
   const move = (end: number, distance: number) =>
-    hasBars ? straighten!(bend(end) + distance) : end
+    hasBars ? straighten(bend(end) + distance) : end
   track.lo = domain?.[0] ?? move(lo, -gap / 2)
   track.hi = domain?.[1] ?? move(hi, gap / 2)
   track.band = gap * ((track.hi - track.lo) / (bend(track.hi) - bend(track.lo)))

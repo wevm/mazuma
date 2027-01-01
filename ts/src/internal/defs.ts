@@ -11,13 +11,16 @@ export function addServer(scene: Scene.Scene, shape: Scene.Shape): string {
   const { shapes } = scene
   const id = `sg-${hash(JSON.stringify([name, attributes, content]))}`
   scene.writeServers = write
-  const isKnown = shapes.some(
-    ([own, , inside]) =>
-      own === 'defs' && (inside![0] as Scene.Shape)[1]['id'] === id,
-  )
+  const isKnown = shapes.some((own) => serverOf(own)?.[1]['id'] === id)
   if (!isKnown)
-    shapes.push(['defs', {}, [[name, { id, ...attributes }, content!]]])
+    shapes.push(['defs', {}, [[name, { id, ...attributes }, content]]])
   return `url(#${id})`
+}
+
+/** Returns the server of an element `defs`. Another shape has none. */
+function serverOf(shape: Scene.Shape): Scene.Shape | undefined {
+  const [name, , content] = shape
+  return name === 'defs' && typeof content === 'object' ? content[0] : undefined
 }
 
 /** Returns the 64 bits of a text with FNV-1a, as 16 digits. */
@@ -37,16 +40,17 @@ function write(
   open: (shape: Scene.Shape) => string,
   body: string,
 ): readonly [servers: string, body: string] {
-  const { shapes } = scene
   // Two servers can differ on a page and have one text here.
   const servers = new Set<string>()
-  for (const [name, , content] of shapes) {
-    if (name !== 'defs') continue
-    const [element, { id, ...attributes }, inside] = content![0] as Scene.Shape
-    const start = open([element, attributes]).slice(element.length + 1)
-    const text = `${start}>${(inside as readonly Scene.Shape[]).map((own) => `${open(own)}/>`).join('')}`
+  for (const shape of scene.shapes) {
+    const server = serverOf(shape)
+    if (!server) continue
+    const [name, { id, ...attributes }, content] = server
+    const parts = typeof content === 'object' ? content : []
+    const start = open([name, attributes]).slice(name.length + 1)
+    const text = `${start}>${parts.map((part) => `${open(part)}/>`).join('')}`
     const own = `sg-${hash(text)}`
-    servers.add(`<${element} id="${own}"${text}</${element}>`)
+    servers.add(`<${name} id="${own}"${text}</${name}>`)
     body = body.replaceAll(`url(#${id as string})`, `url(#${own})`)
   }
   return [`<defs>${[...servers].join('')}</defs>\n`, body]

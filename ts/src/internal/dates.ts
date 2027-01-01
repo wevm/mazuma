@@ -20,12 +20,18 @@ export function parse(text: string): number | undefined {
       text,
     )
   if (!found) return undefined
-  const [, date, time = '00:00', seconds = ':00', fraction = '.', zone = 'Z'] =
-    found
+  const [
+    ,
+    date = '',
+    time = '00:00',
+    seconds = ':00',
+    fraction = '.',
+    zone = 'Z',
+  ] = found
   const local = `${date}T${time}${seconds}`
   const at = Date.parse(`${local}Z`)
   // A browser moves a day such as February 30 to the next month, or refuses it.
-  if (new Date(at).getUTCDate() !== Number(date!.slice(8))) return undefined
+  if (new Date(at).getUTCDate() !== Number(date.slice(8))) return undefined
   if (zone === 'Z' && fraction === '.') return at
   return Date.parse(local + `${fraction}000`.slice(0, 4) + zone)
 }
@@ -94,19 +100,19 @@ export function ticks(
 
 /** Names ticks. A name leaves out what the tick before it already states. */
 export function labels(times: readonly number[]): readonly string[] {
-  const step = times[1] === undefined ? day : times[1] - times[0]!
+  const [first = 0, second = first + day] = times
+  const step = second - first
   return times.map((time, i) => {
     const at = whole(time)
     const text = at.toISOString()
+    const last = times[i - 1]
     /**
      * Returns whether the start of the text differs: its year, its month, or
      * its day.
      */
     const isNew = (length: number) =>
-      !i ||
-      !whole(times[i - 1]!)
-        .toISOString()
-        .startsWith(text.slice(0, length))
+      last === undefined ||
+      !whole(last).toISOString().startsWith(text.slice(0, length))
     if (step >= 360 * day || (step >= 28 * day && i && isNew(4)))
       return `${at.getUTCFullYear()}`
     if (step >= 28 * day) return monthOf(at)
@@ -120,6 +126,7 @@ export function labels(times: readonly number[]): readonly string[] {
 function monthOf(at: Date) {
   return at.toUTCString().slice(8, 11)
 }
+
 function dayOf(at: Date) {
   return `${monthOf(at)} ${at.getUTCDate()}`
 }

@@ -37,11 +37,12 @@ export function positionsOf(
  * next one.
  */
 export function gapOf(sorted: readonly number[]): number | undefined {
-  return sorted[1] === undefined
-    ? undefined
-    : sorted
-        .slice(1)
-        .reduce((gap, at, i) => Math.min(gap, at - sorted[i]!), Infinity)
+  let gap: number | undefined
+  for (const [i, at] of sorted.entries()) {
+    const last = sorted[i - 1]
+    if (last !== undefined) gap = Math.min(gap ?? Infinity, at - last)
+  }
+  return gap
 }
 
 /** Adds a step after every mark. */
@@ -65,10 +66,11 @@ export function outerOf(scene: Scene.Scene): (entry: Scene.Entry) => boolean {
 
 /** Returns whether a point lies in the plot. */
 export function holds(scene: Scene.Scene, point: readonly number[]): boolean {
-  const { plot } = scene
-  return point.every(
-    (at, i) => at >= plot[i]! - 0.01 && at <= plot[i]! + plot[i + 2]! + 0.01,
-  )
+  const [x, y, width, height] = scene.plot
+  const [across = x, down = y] = point
+  const isIn = (at: number, start: number, length: number) =>
+    at >= start - 0.01 && at <= start + length + 0.01
+  return isIn(across, x, width) && isIn(down, y, height)
 }
 
 /**
