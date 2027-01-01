@@ -5,41 +5,10 @@ style:
   function-length:
     "*": { baseline: pass }
     src/image/path.blood: { baseline: fail }
-    ts/src/Arc.ts: { baseline: fail }
-    ts/src/ChartFile.ts: { baseline: fail }
-    ts/src/Control.ts: { baseline: fail }
     ts/src/Explore.browser.test.ts: { baseline: fail }
-    ts/src/Flow.ts: { baseline: fail }
-    ts/src/Funnel.ts: { baseline: fail }
-    ts/src/Label.ts: { baseline: fail }
-    ts/src/Legend.ts: { baseline: fail }
-    ts/src/Linked.ts: { baseline: fail }
-    ts/src/Look.ts: { baseline: fail }
     ts/src/Morph.browser.test.ts: { baseline: fail }
     ts/src/Motion.browser.test.ts: { baseline: fail }
-    ts/src/Motion.ts: { baseline: fail }
-    ts/src/Names.ts: { baseline: fail }
-    ts/src/Panel.ts: { baseline: fail }
-    ts/src/PolarBar.ts: { baseline: fail }
-    ts/src/Sunburst.ts: { baseline: fail }
-    ts/src/Tooltip.ts: { baseline: fail }
-    ts/src/Treemap.ts: { baseline: fail }
-    ts/src/internal/arcLabel.ts: { baseline: fail }
-    ts/src/internal/brush.ts: { baseline: fail }
-    ts/src/internal/frame.ts: { baseline: fail }
-    ts/src/internal/items.ts: { baseline: fail }
-    ts/src/internal/json/axes.ts: { baseline: fail }
-    ts/src/internal/json/polar.ts: { baseline: fail }
-    ts/src/internal/labels.ts: { baseline: fail }
-    ts/src/internal/player.ts: { baseline: fail }
-    ts/src/internal/polarLines.ts: { baseline: fail }
-    ts/src/internal/round.ts: { baseline: fail }
     ts/src/internal/stops.ts: { baseline: fail }
-    ts/src/internal/surface.ts: { baseline: fail }
-    ts/src/internal/svg.ts: { baseline: fail }
-    ts/src/internal/tree.ts: { baseline: fail }
-    ts/src/internal/turn.ts: { baseline: fail }
-    ts/src/internal/ways.ts: { baseline: fail }
     ts/src/react/index.test.tsx: { baseline: fail }
     ts/test/parity/parts/cells.ts: { baseline: fail }
   function-lines: { target: 70 }
@@ -48,7 +17,6 @@ style:
     src/layout_tests.blood: { baseline: fail }
     src/parse_axis.blood: { baseline: fail }
     ts/src/Motion.browser.test.ts: { baseline: fail }
-    ts/src/internal/defs.ts: { baseline: fail }
     ts/src/internal/surface.ts: { baseline: fail }
     ts/src/react/index.browser.test.tsx: { baseline: fail }
     ts/src/server/Handler.ts: { baseline: fail }
@@ -158,7 +126,7 @@ correctness:
     src/server/serve.blood: { baseline: 0.18 }
     src/server/want.blood: { baseline: 0.17 }
     src/spot.blood: { baseline: 1.5 }
-    src/svg.blood: { baseline: 0.61 }
+    src/svg.blood: { baseline: 0.63 }
     src/symbol.blood: { baseline: 0.33 }
     src/table.blood: { baseline: 0.91 }
     src/text.blood: { baseline: 1.83 }
@@ -444,48 +412,56 @@ architecture:
     src/host: { baseline: fail }
     ts/scripts/generate_font.ts: { baseline: skip }
     ts/scripts/woff2.ts: { baseline: skip }
-    ts/src/Axis.ts: { baseline: skip }
     ts/src/Chart.ts: { baseline: skip }
+    ts/src/ChartFile.ts: { baseline: skip }
     ts/src/Control.ts: { baseline: skip }
     ts/src/Curve.ts: { baseline: skip }
     ts/src/Drill.ts: { baseline: skip }
     ts/src/Flow.ts: { baseline: skip }
-    ts/src/Label.ts: { baseline: fail }
+    ts/src/Label.ts: { baseline: skip }
     ts/src/Legend.ts: { baseline: skip }
     ts/src/Look.ts: { baseline: skip }
-    ts/src/Mark.ts: { baseline: skip }
     ts/src/Mode.ts: { baseline: skip }
     ts/src/Names.ts: { baseline: skip }
     ts/src/Panel.ts: { baseline: skip }
     ts/src/Scale.ts: { baseline: skip }
     ts/src/Stack.ts: { baseline: skip }
+    ts/src/internal/arcLabel.ts: { baseline: skip }
     ts/src/internal/around.ts: { baseline: skip }
     ts/src/internal/brush.ts: { baseline: skip }
     ts/src/internal/circle.ts: { baseline: fail }
     ts/src/internal/cut.ts: { baseline: skip }
     ts/src/internal/dates.ts: { baseline: skip }
-    ts/src/internal/explorer.ts: { baseline: fail }
+    ts/src/internal/explorer.ts: { baseline: skip }
+    ts/src/internal/extent.ts: { baseline: skip }
     ts/src/internal/frame.ts: { baseline: skip }
-    ts/src/internal/items.ts: { baseline: skip }
+    ts/src/internal/identity.ts: { baseline: fail }
     ts/src/internal/json/axes.ts: { baseline: skip }
     ts/src/internal/json/disc.ts: { baseline: fail }
+    ts/src/internal/json/labels.ts: { baseline: skip }
     ts/src/internal/json/marks.ts: { baseline: skip }
     ts/src/internal/json/paints.ts: { baseline: skip }
+    ts/src/internal/json/polar.ts: { baseline: skip }
     ts/src/internal/json/reader.ts: { baseline: fail }
-    ts/src/internal/json/rows.ts: { baseline: skip }
+    ts/src/internal/json/rows.ts: { baseline: fail }
     ts/src/internal/json/theme.ts: { baseline: skip }
+    ts/src/internal/json/zoom.ts: { baseline: skip }
     ts/src/internal/labels.ts: { baseline: skip }
-    ts/src/internal/lines.ts: { baseline: skip }
+    ts/src/internal/lines.ts: { baseline: fail }
     ts/src/internal/morph.ts: { baseline: skip }
+    ts/src/internal/moved.ts: { baseline: skip }
     ts/src/internal/numbers.ts: { baseline: fail }
     ts/src/internal/payload.ts: { baseline: skip }
     ts/src/internal/polarGrid.ts: { baseline: skip }
     ts/src/internal/rings.ts: { baseline: skip }
     ts/src/internal/round.ts: { baseline: fail }
     ts/src/internal/scene.ts: { baseline: fail }
+    ts/src/internal/spans.ts: { baseline: fail }
+    ts/src/internal/spots.ts: { baseline: skip }
     ts/src/internal/stops.ts: { baseline: skip }
     ts/src/internal/svg.ts: { baseline: skip }
     ts/src/internal/text.ts: { baseline: skip }
+    ts/src/internal/tree.ts: { baseline: skip }
     ts/src/internal/turn.ts: { baseline: skip }
     ts/src/internal/ways.ts: { baseline: skip }
     ts/src/react/children.ts: { baseline: skip }
@@ -527,13 +503,16 @@ architecture:
     ts/src/internal/cut.ts: { baseline: skip }
     ts/src/internal/drawn.ts: { baseline: skip }
     ts/src/internal/entries.ts: { baseline: skip }
+    ts/src/internal/frame.ts: { baseline: skip }
     ts/src/internal/identity.ts: { baseline: fail }
     ts/src/internal/json/disc.ts: { baseline: skip }
     ts/src/internal/json/reader.ts: { baseline: skip }
     ts/src/internal/json/registry.ts: { baseline: skip }
+    ts/src/internal/labels.ts: { baseline: skip }
     ts/src/internal/library.ts: { baseline: skip }
     ts/src/internal/player.ts: { baseline: skip }
     ts/src/internal/pointer.ts: { baseline: skip }
+    ts/src/internal/polarLines.ts: { baseline: skip }
     ts/src/internal/refusal.ts: { baseline: skip }
     ts/src/internal/rings.ts: { baseline: skip }
     ts/src/internal/round.ts: { baseline: fail }
@@ -542,6 +521,7 @@ architecture:
     ts/src/internal/tree.ts: { baseline: skip }
     ts/src/internal/ways.ts: { baseline: fail }
     ts/src/react/children.ts: { baseline: skip }
+    ts/src/react/series.ts: { baseline: skip }
     ts/src/react/shaped.tsx: { baseline: skip }
     ts/src/react/styled.ts: { baseline: skip }
     ts/src/react/toText.ts: { baseline: skip }
@@ -582,12 +562,15 @@ architecture:
     ts/src/internal/cut.ts: { baseline: skip }
     ts/src/internal/drawn.ts: { baseline: skip }
     ts/src/internal/entries.ts: { baseline: skip }
+    ts/src/internal/frame.ts: { baseline: skip }
     ts/src/internal/json/disc.ts: { baseline: skip }
     ts/src/internal/json/reader.ts: { baseline: skip }
     ts/src/internal/json/registry.ts: { baseline: skip }
+    ts/src/internal/labels.ts: { baseline: skip }
     ts/src/internal/library.ts: { baseline: skip }
     ts/src/internal/player.ts: { baseline: skip }
     ts/src/internal/pointer.ts: { baseline: skip }
+    ts/src/internal/polarLines.ts: { baseline: skip }
     ts/src/internal/refusal.ts: { baseline: skip }
     ts/src/internal/rings.ts: { baseline: skip }
     ts/src/internal/round.ts: { baseline: skip }
@@ -596,6 +579,7 @@ architecture:
     ts/src/internal/tree.ts: { baseline: skip }
     ts/src/internal/ways.ts: { baseline: skip }
     ts/src/react/children.ts: { baseline: skip }
+    ts/src/react/series.ts: { baseline: skip }
     ts/src/react/shaped.tsx: { baseline: skip }
     ts/src/react/styled.ts: { baseline: skip }
     ts/src/react/toText.ts: { baseline: skip }
