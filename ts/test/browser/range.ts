@@ -55,6 +55,7 @@ export function show(
   chart: Chart.Chart,
   id = 'chart',
   own: readonly Controls.Control[] = controls,
+  more: readonly Chart.Part[] = [],
 ): Shown {
   const element = Reader.addElement()
   element.id = id
@@ -68,6 +69,7 @@ export function show(
     Parts.tooltip(),
     Parts.explore(own, { onZoom }),
     Parts.keys(),
+    ...more,
     find,
   ]
   const view = Chart.mount(element, { ...chart, parts })

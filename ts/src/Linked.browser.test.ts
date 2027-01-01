@@ -1,7 +1,9 @@
 import { Chart, ChartFile, Marks, Match, Parts, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Pointer from '../test/browser/pointer.js'
+import * as Range from '../test/browser/range.js'
 import * as Reader from '../test/browser/reader.js'
+import * as Random from '../test/fuzz/random.js'
 
 const day = 864e5
 
@@ -173,6 +175,37 @@ test('a range follows by row, by value, and by the nearest value', () => {
   first.zoom([0, 2])
   expect(second.seen).toEqual([])
 })
+
+test.each([1, 2, 3])(
+  'random gestures give every chart of a group the same range, seed %i',
+  async (seed) => {
+    const random = Random.create(seed)
+    const shown = ['first', 'second', 'third'].map((id, i) =>
+      Range.show(
+        {
+          ...Range.days,
+          axes: Range.over(),
+          marks: [Marks[i ? 'area' : 'line']({ x: 'day', y: 'sales' })],
+        },
+        id,
+        Range.controls,
+        [Parts.linked(`days-${seed}`)],
+      ),
+    )
+    for (let count = 0; count < 12; count++) {
+      // One chart leaves the page, and the others stay together.
+      if (count === 8) shown.pop()!.chart.destroy()
+      const own = random.pick(shown)
+      const kind = await Range.act(own, random)
+      const { x } = await Range.rest(own)
+      for (const other of shown) {
+        const { x: same } = await Range.rest(other)
+        for (const [i, end] of same!.entries())
+          expect(Math.abs(end - x![i]!), `${count} ${kind}`).toBeLessThan(1)
+      }
+    }
+  },
+)
 
 test('a chart file names its group', () => {
   const file = {

@@ -7,6 +7,7 @@ import {
   Morph,
   Parts,
   Summary,
+  Theme,
 } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
@@ -541,6 +542,30 @@ test('a line over a heatmap moves with its cells', () => {
 })
 
 describe('new data in the middle of a motion', () => {
+  test('a theme in the middle of a motion paints at once, and the marks move on', () => {
+    const paint = ['#102030', '#a0b0c0'] as const
+    const theme = Theme.create({ colors: { background: paint } })
+    const { at, host, update } = Page.pause(toBars(toSales(20, 80)))
+    at(1e4)
+    update(toBars(toSales(80, 20)))
+    at(60)
+    const before = heights(host)
+    const next = { ...toBars(toSales(80, 20)), theme }
+    update(next, 60)
+    expect(heights(host)).toEqual(before.map((own) => expect.closeTo(own, 1)))
+    const card = Page.pictureIn(host).querySelector('rect')!
+    expect(card.getAttribute('fill')).toBe(`light-dark(${paint})`)
+    let [last] = before
+    for (let time = 16; time < 500; time += 16) {
+      at(time)
+      const [height] = heights(host)
+      expect(height!).toBeGreaterThanOrEqual(last! - 0.01)
+      last = height
+    }
+    at(1e4)
+    expect(Page.pictureIn(host).outerHTML).toBe(Page.draw(host, next))
+  })
+
   test('a new goal in the middle of a motion keeps the place and the speed', () => {
     const { at, events, host, update, view } = Page.pause(toBars(toSales(10)), {
       enter: false,

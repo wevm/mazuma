@@ -26,7 +26,7 @@ A script pointed at the middle of each shape and kept the text of the tooltip. I
 
 - `test/blood/round/layout.test.ts` pairs the outlines. Two outlines match when each point of one lies within 1 pixel of the other. It also compares the place of each label with the same words, and the marks of a treemap after a click.
 - `src/recharts.paint.test.ts` compares the pictures in `src/recharts.paint.images/` with the same limits as above. Pictures with `__active` in their name show a chart after a click or below a pointer.
-- `src/around.browser.test.ts` points at the same places and presses the same keys, and `src/round.browser.test.ts` clicks. They compare the values.
+- `src/Mode.browser.test.ts` points at the same places and presses the same keys, and `src/round.browser.test.ts` clicks. They compare the values.
 
 These parts have another look or another place, so no test compares them.
 
@@ -44,7 +44,7 @@ A script moved a real mouse in Chromium. It pointed at places in the plot and dr
 
 After each step, the script read the page. It kept the visible rows, the ends of the axes, the place of each mark, and the text of the tooltip.
 
-`gestures.ts` draws the same examples and repeats the steps in Chromium, Firefox, and WebKit. `src/brush.browser.test.ts` compares the results. The rows, the ends of the axes, and the values of the tooltip are equal. Each mark lies within 1 pixel.
+`gestures.ts` draws the same examples and repeats the steps in Chromium, Firefox, and WebKit. `src/Controls.browser.test.ts` compares the results. The rows, the ends of the axes, and the values of the tooltip are equal. Each mark lies within 1 pixel.
 
 These parts come from the test and not from the library.
 
@@ -67,9 +67,9 @@ A script moved the mouse, waited for a frame, and then pressed a button. In one 
 
 `events.ts` and `examples.tsx` draw the same examples. Four tests repeat the steps in the three browsers.
 
-- `src/events.browser.test.ts` compares each call with its active position and its place in pixels. It also compares the menu of a right click, the bar below a click, and the labels beside the active values.
-- `src/crosshair.browser.test.tsx` compares three crosshairs.
-- `src/names.browser.test.ts` compares the opacity, the color, and the layer of each series after each step in a legend.
+- `src/Events.browser.test.ts` compares each call with its active position and its place in pixels. It also compares the menu of a right click, the bar below a click, and the labels beside the active values.
+- `src/react/crosshair.browser.test.tsx` compares three crosshairs.
+- `src/Names.browser.test.ts` compares the opacity, the color, and the layer of each series after each step in a legend.
 - `src/round.browser.test.ts` compares the tooltip of a chart in a closed shadow tree.
 
 These parts differ.
@@ -87,20 +87,20 @@ A script replaced the clock of the page. It then stopped each motion at eleven m
 
 `moves.ts` draws the same charts with the duration and the easing of each example. A function of the mark replaces a motion that the example writes by itself.
 
-`src/motion.recharts.browser.test.ts` moves the clock to the same moments in Chromium, Firefox, and WebKit. Each shape lies within 1 pixel in each frame, and its opacity within 0.02.
+`src/Motion.recharts.browser.test.ts` moves the clock to the same moments in Chromium, Firefox, and WebKit. Each shape lies within 1 pixel in each frame, and its opacity within 0.02.
 
 These parts differ.
 
 - A line that enters. Recharts shows a growing part of its length, and Mazuma a growing part of its axis. The test compares the two shares.
 - A curved line between two rows. Recharts makes a new curve for each frame, and Mazuma moves the old one. The two lines have the same rows. Between the rows they lie up to 1.8 pixels apart in the middle of a motion.
-- A bar that becomes narrow again in `AnimatedBarWidth`. Recharts makes it narrow at once. The bar of the test has a transition for both ways.
+- A bar that becomes narrow again in `AnimatedBarWidthExample`. Recharts makes it narrow at once. The bar of the test has a transition of CSS for both ways, and the test moves the time of this transition.
 - The time of `ScrollAnimateBarChart`. Recharts starts it with the first scroll, so its bars stay 2 pixels short at the end. The clock of the test does the same.
 
 ## Tooltips
 
 `hovers.json` holds the words of the tooltip in 83 examples. It has up to 7 places in each chart with straight axes, and 6 places in one radar. In a scatter chart, the pointer is also on three dots.
 
-`hovers.ts` compares the values. `src/panel.recharts.browser.test.ts` points at the same places in the three browsers. The values are equal in all examples. `MultiXAxisExample` has one x axis for each line, so its chart sets `axis` of the tooltip.
+`hovers.ts` compares the values. `src/Panel.recharts.browser.test.ts` points at the same places in the three browsers. The values are equal in all examples. `MultiXAxisExample` has one x axis for each line, so its chart sets `axis` of the tooltip.
 
 An example with its own tooltip has other words, so the test compares the row. The recorded third value of a scatter chart is not a part of the test, because the converted chart has a diameter in its place.
 
@@ -110,7 +110,7 @@ Recharts has 135 named examples: 112 in its gallery, and 23 on its reference pag
 
 An example that a reader can use counts when the same hover, click, drag, or key also has the same result.
 
-**All 135 examples count.** Five of them need an option of Mazuma that is not the default.
+**All 135 examples count with the TypeScript engine.** Five of them need an option of Mazuma that is not the default.
 
 | Example | Option |
 |---|---|
