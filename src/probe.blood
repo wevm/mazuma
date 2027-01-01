@@ -352,7 +352,8 @@ priv fn group_stops(
         let at = first.readings[0].at
         if is_shared && is_level { at.x = first.along }
         if is_shared && !is_level { at.y = first.along }
-        if is_cut { at = keep_inside(plot, at) }
+        // A reading alone is in the plot already, and its stop has the same pixel.
+        if is_shared && is_cut { at = keep_inside(plot, at) }
         let value = first.value
         let stop = sanguine.scene.Stop { at, title: first.title.clone(), value, readings: [] }
         if is_stack {
