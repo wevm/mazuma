@@ -22,20 +22,56 @@ export type Curve = {
   readonly isWhole?: boolean | undefined
 }
 
-/** Joins the points with straight lines. */
+/**
+ * Joins the points with straight lines.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.straight, x: 'day', y: 'visits' })],
+ * })
+ * ```
+ *
+ * @param points - The points in pixels.
+ * @returns The outline as a path of SVG.
+ */
 export function straight(points: readonly Point[]): string {
   return points.map((point, i) => write(i ? 'L' : 'M', point)).join('')
 }
 
 /**
- * Draws a smooth line that never passes a peak or a valley of the data. See
- * Steffen, "A Simple Method for Monotonic Interpolation in One Dimension",
- * 1990.
+ * Draws a smooth line that never passes a peak or a valley of the data. A line
+ * and an area have it without a choice. See Steffen, "A Simple Method for
+ * Monotonic Interpolation in One Dimension", 1990.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.monotone, x: 'day', y: 'visits' })],
+ * })
+ * ```
+ *
+ * @param points - The points in pixels.
+ * @param isUpright - Whether the points run down the plot.
+ * @returns The outline as a path of SVG.
  */
 export function monotone(points: readonly Point[], isUpright: boolean): string {
   // Two points have no bend.
   if (!points[2]) return straight(points)
-  // A curve that runs down the plot is a level curve on its side.
   const turn = ([x, y]: Point): Point => (isUpright ? [y, x] : [x, y])
   const level = points.map(turn)
   /** The way from the point before each one: its width and its slope. */
@@ -43,8 +79,11 @@ export function monotone(points: readonly Point[], isUpright: boolean): string {
     const [left, top] = level[i - 1] ?? [x, y]
     return [x - left, ratio(y - top, x - left)] as const
   })
+  /** The slope at each point between two others. */
   const slopes = ways.map(([wide, slope], i) => {
-    const [next, after] = ways[i + 1] ?? [0, 0]
+    const way = ways[i + 1]
+    if (!i || !way) return undefined
+    const [next, after] = way
     const mean = ratio(slope * next + after * wide, wide + next)
     const least = Math.min(
       Math.abs(slope),
@@ -53,72 +92,238 @@ export function monotone(points: readonly Point[], isUpright: boolean): string {
     )
     return (Math.sign(slope) + Math.sign(after)) * least
   })
-  const last = slopes.length - 1
-  slopes[0] = (3 * ways[1]![1] - slopes[1]!) / 2
-  slopes[last] = (3 * ways[last]![1] - slopes[last - 1]!) / 2
-  return level
-    .map(([x, y], i) => {
-      if (!i) return write('M', points[0]!)
-      const [left, top] = level[i - 1]!
+  return points
+    .map((to, i) => {
+      const from = points[i - 1]
+      if (!from) return write('M', to)
+      const [left, top] = turn(from)
+      const [x, y] = turn(to)
       const third = (x - left) / 3
-      const a = turn([left + third, top + third * slopes[i - 1]!])
-      const b = turn([x - third, y - third * slopes[i]!])
-      return write('C', a, b, points[i]!)
+      const slope = ratio(y - top, x - left)
+      const before = slopes[i - 1]
+      const after = slopes[i]
+      // An end of the line has one way alone, and the slope of its neighbor.
+      const start = before ?? (3 * slope - (after ?? 0)) / 2
+      const end = after ?? (3 * slope - (before ?? 0)) / 2
+      return write(
+        'C',
+        turn([left + third, top + third * start]),
+        turn([x - third, y - third * end]),
+        to,
+      )
     })
     .join('')
 }
 
+/**
+ * Draws steps that change halfway between two points.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { hour: '09:00', online: 212 },
+ *     { hour: '10:00', online: 348 },
+ *     { hour: '11:00', online: 305 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.step, x: 'hour', y: 'online' })],
+ * })
+ * ```
+ */
 export const step: Curve = /*#__PURE__*/ stepAt(0.5)
+
+/**
+ * Draws steps that change at the next point. Each value holds until then.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { hour: '09:00', online: 212 },
+ *     { hour: '10:00', online: 348 },
+ *     { hour: '11:00', online: 305 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.stepAfter, x: 'hour', y: 'online' })],
+ * })
+ * ```
+ */
 export const stepAfter: Curve = /*#__PURE__*/ stepAt(1)
+
+/**
+ * Draws steps that change right after a point. Each value holds from the last
+ * point on.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { hour: '09:00', online: 212 },
+ *     { hour: '10:00', online: 348 },
+ *     { hour: '11:00', online: 305 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.stepBefore, x: 'hour', y: 'online' })],
+ * })
+ * ```
+ */
 export const stepBefore: Curve = /*#__PURE__*/ stepAt(0)
 
-/** Draws a smooth line between the first point and the last one. */
+/**
+ * Draws a smooth line near the points, from the first one to the last one.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.basis, x: 'day', y: 'visits' })],
+ * })
+ * ```
+ */
 export const basis: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[]) =>
     points[2]
-      ? write('M', points[0]!) +
-        write('L', first(points)) +
+      ? straight(startOf(points)) +
         spline(reach(points)) +
-        write('L', points.at(-1)!)
+        write('L', ...points.slice(-1))
       : straight(points),
   {
     ends: (points: readonly Point[]) =>
       points[2]
-        ? [points[0]!, first(points), ...means(reach(points)), points.at(-1)!]
+        ? [...startOf(points), ...means(reach(points)), ...points.slice(-1)]
         : points,
     isWhole: true,
   },
 )
 
-/** Draws a smooth line around its points, back to its start. */
+/**
+ * Draws a smooth line around its points, back to its start.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.basisClosed, x: 'day', y: 'visits' })],
+ * })
+ * ```
+ */
 export const basisClosed: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[]) =>
     points[2]
-      ? `${write('M', means(points)[0]!)}${spline(around(points))}Z`
+      ? `${write('M', ...means(points.slice(0, 3)))}${spline(around(points))}Z`
       : `${straight(points)}Z`,
   {
     ends: (points: readonly Point[]) =>
-      points[2] ? [means(points)[0]!, ...means(around(points))] : points,
+      points[2]
+        ? [...means(points.slice(0, 3)), ...means(around(points))]
+        : points,
     isWhole: true,
   },
 )
 
-/** Draws a smooth line without its two ends. Two points have no line. */
+/**
+ * Draws a smooth line without its two ends. Two points have no line.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *     { day: 'Thu', visits: 1420 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.basisOpen, x: 'day', y: 'visits' })],
+ * })
+ * ```
+ */
 export const basisOpen: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[]) =>
-    points[2] ? write('M', means(points)[0]!) + spline(points.slice(1)) : '',
+    points[2]
+      ? write('M', ...means(points.slice(0, 3))) + spline(points.slice(1))
+      : '',
   { ends: means, isWhole: true },
 )
 
-/** Draws a line that is level at each point. */
+/**
+ * Draws a line that is level at each point.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *     { month: 'Mar', revenue: 52300 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.bumpX, x: 'month', y: 'revenue' })],
+ * })
+ * ```
+ */
 export const bumpX: Curve = /*#__PURE__*/ bump(true)
-/** Draws a line that is upright at each point. */
+
+/**
+ * Draws a line that is upright at each point. It suits a chart with
+ * `Axes.level`.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   axes: Axes.level(),
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *     { month: 'Mar', revenue: 52300 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.bumpY, x: 'revenue', y: 'month' })],
+ * })
+ * ```
+ */
 export const bumpY: Curve = /*#__PURE__*/ bump(false)
 
 /**
  * Draws a smooth line through the points. It can pass a peak of the data, and
- * `Curve.monotone` does not. `tension` goes from 0 to 1, and a line with 1 is
+ * `Curve.monotone` does not.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.cardinal(0.5), x: 'day', y: 'visits' })],
+ * })
+ * ```
+ *
+ * @param tension - How tight the line is, from 0 to 1. A line with 1 is
  * straight.
+ * @returns A curve for `curve` of a line or of an area.
  */
 export function cardinal(tension = 0): Curve {
   return (points) => {
@@ -130,41 +335,85 @@ export function cardinal(tension = 0): Curve {
       x + share * (to[0] - from[0]),
       y + share * (to[1] - from[1]),
     ]
-    return points
-      .map((to, i) => {
-        const from = points[i - 1]
-        if (!from) return write('M', to)
-        const a = pull(from, points[i - 2] ?? to, to)
-        return write('C', a, pull(to, points[i + 1] ?? from, from), to)
-      })
-      .join('')
+    return join(points, (from, to, i) =>
+      write(
+        'C',
+        pull(from, points[i - 2] ?? to, to),
+        pull(to, points[i + 1] ?? from, from),
+        to,
+      ),
+    )
   }
 }
 
 /**
  * Joins the points with straight lines, and the last one with the first one.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.straightClosed, x: 'day', y: 'visits' })],
+ * })
+ * ```
  */
 export const straightClosed: Curve = /*#__PURE__*/ Object.assign(
   (points: readonly Point[]) => `${straight(points)}Z`,
   { isWhole: true },
 )
 
-/** Draws a smooth line through the points. It can pass a peak of the data. */
+/**
+ * Draws a smooth line through the points, without a sudden change of its bend.
+ * It can pass a peak of the data.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Curve, Line } from '@wevm/sanguine'
+ *
+ * Chart.toSvg({
+ *   data: [
+ *     { day: 'Mon', visits: 1204 },
+ *     { day: 'Tue', visits: 1377 },
+ *     { day: 'Wed', visits: 1291 },
+ *   ],
+ *   marks: [Line.create({ curve: Curve.natural, x: 'day', y: 'visits' })],
+ * })
+ * ```
+ */
 export const natural: Curve = /*#__PURE__*/ Object.assign(drawNatural, {
   isWhole: true,
 })
 
-/** Two points at one position have no slope. */
-function ratio(over: number, under: number) {
+/** Starts at the first point, and draws one command to each next point. */
+function join(
+  points: readonly Point[],
+  draw: (from: Point, to: Point, i: number) => string,
+): string {
+  return points
+    .map((to, i) => {
+      const from = points[i - 1]
+      return from ? draw(from, to, i) : write('M', to)
+    })
+    .join('')
+}
+
+/** Returns a quotient. Two points at one position have no slope. */
+function ratio(over: number, under: number): number {
   return under && over / under
 }
 
 /** Draws steps. `share` is the place of each step between two points. */
 function stepAt(share: number): Curve {
-  const ends: Curve['ends'] = (points, isUpright) => [
-    points[0]!,
-    ...points.slice(1).flatMap((to, i): readonly Point[] => {
-      const from = points[i]!
+  const ends = (points: readonly Point[], isUpright: boolean) => [
+    ...points.flatMap((to, i): readonly Point[] => {
+      const from = points[i - 1]
+      if (!from) return [to]
       const [x, y] = between(from, to, share)
       return isUpright
         ? [
@@ -176,7 +425,7 @@ function stepAt(share: number): Curve {
             [x, to[1]],
           ]
     }),
-    points.at(-1)!,
+    ...points.slice(-1),
   ]
   return Object.assign(
     (points: readonly Point[], isUpright: boolean) =>
@@ -186,56 +435,72 @@ function stepAt(share: number): Curve {
 }
 
 /**
- * Returns the place that a point pulls the line to, between its two neighbors.
+ * Returns the place that each point with two neighbors pulls the line to. The
+ * list has two places fewer than points.
  */
-function mean(a: Point, b: Point, c: Point): Point {
-  return [(a[0] + 4 * b[0] + c[0]) / 6, (a[1] + 4 * b[1] + c[1]) / 6]
+function means(points: readonly Point[]): readonly Point[] {
+  return points.flatMap((to, i) => {
+    const [from, middle] = [points[i - 2], points[i - 1]]
+    return from && middle ? [meanOf(from, middle, to)] : []
+  })
 }
 
-/** Returns the place of each point with two neighbors. */
-function means(points: readonly Point[]): readonly Point[] {
-  return points.slice(2).map((to, i) => mean(points[i]!, points[i + 1]!, to))
+function meanOf(a: Point, b: Point, c: Point): Point {
+  return [(a[0] + 4 * b[0] + c[0]) / 6, (a[1] + 4 * b[1] + c[1]) / 6]
 }
 
 /** Joins the places of the points after the first one. */
 function spline(points: readonly Point[]): string {
-  return means(points)
+  return points
     .map((to, i) => {
-      const [from, next] = [points[i]!, points[i + 1]!]
+      const [from, middle] = [points[i - 2], points[i - 1]]
+      if (!from || !middle) return ''
       return write(
         'C',
-        between(from, next, 1 / 3),
-        between(from, next, 2 / 3),
-        to,
+        between(from, middle, 1 / 3),
+        between(from, middle, 2 / 3),
+        meanOf(from, middle, to),
       )
     })
     .join('')
 }
 
 /** Repeats the last point, so that the line reaches it. */
-function reach(points: readonly Point[]) {
-  return [...points, points.at(-1)!]
+function reach(points: readonly Point[]): readonly Point[] {
+  return [...points, ...points.slice(-1)]
 }
+
 /** Repeats the first points after the last one. */
-function around(points: readonly Point[]) {
+function around(points: readonly Point[]): readonly Point[] {
   return [...points.slice(1), ...points.slice(0, 3)]
 }
-function first(points: readonly Point[]): Point {
-  return between(points[0]!, points[1]!, 1 / 6)
+
+/** Returns the first point, and the place where the smooth line starts. */
+function startOf(points: readonly Point[]): readonly Point[] {
+  const [from, to] = points
+  return from && to ? [from, between(from, to, 1 / 6)] : points
 }
 
 function bump(isLevel: boolean): Curve {
   return (points) =>
-    points
-      .map((to, i) => {
-        const from = points[i - 1]
-        if (!from) return write('M', to)
-        const [x, y] = between(from, to, 0.5)
-        return isLevel
-          ? write('C', [x, from[1]], [x, to[1]], to)
-          : write('C', [from[0], y], [to[0], y], to)
-      })
-      .join('')
+    join(points, (from, to) => {
+      const [x, y] = between(from, to, 0.5)
+      return isLevel
+        ? write('C', [x, from[1]], [x, to[1]], to)
+        : write('C', [from[0], y], [to[0], y], to)
+    })
+}
+
+function drawNatural(points: readonly Point[]): string {
+  // Two points have no bend.
+  if (!points[2]) return straight(points)
+  const across = controlsOf(points.map(([x]) => x))
+  const down = controlsOf(points.map(([, y]) => y))
+  return join(points, (from, to, i) => {
+    const [x1, x2] = across[i - 1] ?? [from[0], to[0]]
+    const [y1, y2] = down[i - 1] ?? [from[1], to[1]]
+    return write('C', [x1, y1], [x2, y2], to)
+  })
 }
 
 /**
@@ -246,38 +511,31 @@ function bump(isLevel: boolean): Curve {
 function controlsOf(
   values: readonly number[],
 ): readonly (readonly [number, number])[] {
-  const last = values.length - 2
-  /** The factors of the diagonal, and the right sides. */
-  const under = [2]
-  const right = [values[0]! + 2 * values[1]!]
-  for (let i = 1; i <= last; i++) {
-    const [side, middle, own, next] = i < last ? [1, 4, 4, 2] : [2, 7, 8, 1]
-    const share = side! / under[i - 1]!
-    under[i] = middle! - share
-    right[i] =
-      own! * values[i]! + next! * values[i + 1]! - share * right[i - 1]!
+  /** The factor of the diagonal and the right side of each equation. */
+  const rows: [under: number, right: number][] = []
+  let [under, right] = [1, 0]
+  for (const [i, value] of values.entries()) {
+    const after = values[i + 1]
+    if (after === undefined) break
+    let [side, middle, own, next] = [1, 4, 4, 2]
+    if (!i) [side, middle, own] = [0, 2, 1]
+    else if (values[i + 2] === undefined)
+      [side, middle, own, next] = [2, 7, 8, 1]
+    const share = side / under
+    under = middle - share
+    right = own * value + next * after - share * right
+    rows.push([under, right])
   }
-  // Each right side becomes the first control point.
-  right[last]! /= under[last]!
-  for (let i = last - 1; i >= 0; i--)
-    right[i] = (right[i]! - right[i + 1]!) / under[i]!
-  return right.map((a, i) => [
-    a,
-    i < last ? 2 * values[i + 1]! - right[i + 1]! : (values[i + 1]! + a) / 2,
-  ])
-}
-
-function drawNatural(points: readonly Point[]): string {
-  // Two points have no bend.
-  if (!points[2]) return straight(points)
-  const [xs, ys] = [0, 1].map((axis) =>
-    controlsOf(points.map((point) => point[axis]!)),
-  )
-  return points
-    .map((to, i) => {
-      if (!i) return write('M', to)
-      const at = (end: 0 | 1): Point => [xs![i - 1]![end], ys![i - 1]![end]]
-      return write('C', at(0), at(1), to)
+  // From the last equation on, each one gives the first control point.
+  let next: number | undefined
+  return rows
+    .reverse()
+    .map(([under, right], i): [number, number] => {
+      const value = values.at(-1 - i) ?? 0
+      const start = (right - (next ?? 0)) / under
+      const end = next === undefined ? (value + start) / 2 : 2 * value - next
+      next = start
+      return [start, end]
     })
-    .join('')
+    .reverse()
 }
