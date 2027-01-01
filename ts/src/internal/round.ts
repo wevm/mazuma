@@ -11,6 +11,7 @@ import type * as Look from '../Look.js'
 import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
 import { formatOf, haloOf, typeOf } from './beside.js'
+import { drawCard } from './card.js'
 import type { Circle, Slice } from './circle.js'
 import { sizesOf } from './frame.js'
 import { placeHeader } from './header.js'
@@ -191,12 +192,8 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
     if (!scene.round) answer(scene)
   })
   return () => {
-    if (theme.drawCard) return theme.drawCard(scene)
-    const { height } = scene
-    scene.shapes.push([
-      'rect',
-      { x: 0, y: 0, width, height, rx: 0, fill: theme.background },
-    ])
+    const draw = theme.drawCard ?? drawCard
+    draw(scene)
   }
 }
 

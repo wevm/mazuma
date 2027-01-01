@@ -6,10 +6,16 @@ import {
   ChartFile,
   Control,
   Drill,
+  Events,
   Explore,
   Keys,
   Label,
+  Linked,
   Mark,
+  Motion,
+  Names,
+  Panel,
+  RuleCursor,
   Tooltip,
   Treemap,
 } from '@wevm/sanguine'
@@ -180,7 +186,8 @@ const data = [
   { month: 'Mar', sales: 6 },
 ]
 const marks = [Bar.create({ x: 'month', y: 'sales' })]
-const picture = () => Reader.find('main>div>svg')
+// A chart that ended leaves its picture without an element around it.
+const picture = () => Reader.find('main>svg, main>div>svg:last-child')
 
 const cases = Object.entries(parts).flatMap(([name, { make }]) =>
   (['light', 'dark'] as const).map((scheme) => ({ make, name, scheme })),
@@ -222,6 +229,47 @@ test('a chart follows the width of its element, and stops after its end', async 
   element.style.width = '200px'
   await Reader.wait(100)
   expect(picture().getAttribute('width')).toBe('500')
+})
+
+test('a chart without marks is an empty card until its marks arrive', async () => {
+  const element = Reader.addElement()
+  const chart = Chart.mount(element, {
+    data: [],
+    marks: [],
+    parts: [
+      Panel.create(),
+      RuleCursor.create(),
+      Names.create(),
+      Linked.create('empty'),
+      Events.create(),
+      Keys.create(),
+      Motion.create(),
+    ],
+  })
+  Reader.onClose(chart.destroy)
+  await commands.point('main>div', 0.5, 0.5)
+  Reader.find<HTMLElement>('input').focus()
+  Reader.press('ArrowRight')
+  expect(picture().querySelectorAll('rect')).toHaveLength(1)
+  expect(Reader.find('main title').textContent).toBe('Chart without data')
+  chart.update({ data, marks })
+  await expect.poll(() => picture().querySelectorAll('path').length).toBe(3)
+  chart.update({ data: [], marks: [] })
+  await expect.poll(() => picture().querySelectorAll('path').length).toBe(0)
+})
+
+test('a chart starts again in the element of one that ended', () => {
+  const element = Reader.addElement()
+  for (const start of [Chart.mount, Chart.hydrate, Chart.mount] as const) {
+    start(element, { data, marks }).destroy()
+    expect(element.querySelectorAll('svg')).toHaveLength(1)
+    expect(picture().querySelectorAll('path')).toHaveLength(3)
+  }
+  const chart = Chart.hydrate(element, { data, marks })
+  Reader.onClose(chart.destroy)
+  chart.update({ data: data.slice(0, 2), marks })
+  expect(element.querySelectorAll('svg')).toHaveLength(1)
+  expect(picture().querySelectorAll('path')).toHaveLength(2)
 })
 
 test('new data draws at once', () => {

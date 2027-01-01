@@ -6,8 +6,8 @@ import { markerOf } from './internal/marker.js'
 import { loops } from './internal/polarLines.js'
 
 /**
- * Draws one line for each series of a chart with `axes: Axes.polar()`, as in a
- * radar.
+ * Draws one line for each series around a circle, as in a radar. Without `axes`,
+ * the mark brings the ones of `Axes.polar()`.
  *
  * @example
  * ```ts

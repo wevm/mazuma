@@ -12,4 +12,29 @@ describe('layout', () => {
       'Revenue, chart without data',
     ])
   })
+
+  test('a chart without marks and without axes is an empty card', () => {
+    const { height, shapes, title } = Chart.layout({
+      data: [],
+      marks: [],
+      width: 400,
+    })
+    expect({ height, shapes, title }).toEqual({
+      height: 240,
+      shapes: [
+        [
+          'rect',
+          {
+            fill: ['#ffffff', '#1c1c1e'],
+            height: 240,
+            rx: 0,
+            width: 400,
+            x: 0,
+            y: 0,
+          },
+        ],
+      ],
+      title: 'Chart without data',
+    })
+  })
 })

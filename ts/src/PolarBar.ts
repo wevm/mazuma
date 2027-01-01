@@ -2,6 +2,7 @@
  * @module Bars on polar axes: rings that grow around the circle, or slices that
  * grow outward.
  */
+import * as Axes from './Axes.js'
 import type * as Axis from './Axis.js'
 import type * as Bar from './Bar.js'
 import type * as Format from './Format.js'
@@ -34,9 +35,9 @@ export type Label = (
 type Bars = readonly [near: number, width: number, step: number]
 
 /**
- * Draws one bar for each value of a chart with `axes: Axes.polar()`. The names
- * around the circle give slices that grow outward. With `angle: 'y'`, the bars
- * are rings.
+ * Draws one bar for each value around a circle. The names give slices that grow
+ * outward. With `axes: Axes.polar({}, { angle: 'y' })`, the bars are rings.
+ * Without `axes`, the mark brings the ones of `Axes.polar()`.
  *
  * @example
  * ```ts
@@ -58,6 +59,7 @@ type Bars = readonly [near: number, width: number, step: number]
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
+    if (!scene.polar) Object.assign(scene, Axes.polar())
     const source = read(scene, options)
     const [base, , entries] = source
     const disc = Round.open(scene)

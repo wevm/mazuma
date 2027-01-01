@@ -19,6 +19,7 @@ export const base = [
   'Chart',
   'Scale',
   'Theme',
+  'internal/card',
   'internal/dom',
   'internal/entries',
   'internal/header',

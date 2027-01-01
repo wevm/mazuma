@@ -1,4 +1,5 @@
 /** @module Draws lines and areas around a circle. */
+import * as Axes from '../Axes.js'
 import * as Curve from '../Curve.js'
 import type * as Mark from '../Mark.js'
 import type * as PolarLine from '../PolarLine.js'
@@ -24,6 +25,7 @@ export function loops(
   hasEdge = true,
 ): Mark.Mark {
   return (scene) => {
+    if (!scene.polar) Object.assign(scene, Axes.polar())
     const disc = Round.open(scene)
     const [source, groupsOf] = Lines.read(scene, options, isArea)
     if (options.format) disc.formats.set(source, options.format)

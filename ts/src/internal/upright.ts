@@ -6,6 +6,7 @@ import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
+import { drawCard } from './card.js'
 import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import * as Text from './text.js'
@@ -26,7 +27,7 @@ export function upright(
   scene: Scene.Scene,
   heading: Chart.Heading,
 ): () => void {
-  const { hang, shapes, theme, width } = scene
+  const { hang, theme, width } = scene
   // This frame has the axes `x` and `y` alone. `Axes.create` brings the others.
   const { x: base, y: values } = scene.tracks as Record<'x' | 'y', Axis.Track>
   const top = placeHeader(scene, heading, pad, 22, [17, 22], [13, 18])
@@ -47,17 +48,7 @@ export function upright(
   values.range = [down + top, top]
   legend?.(top)
   return () => {
-    shapes.push([
-      'rect',
-      {
-        x: 0,
-        y: 0,
-        width,
-        height: scene.height,
-        rx: 0,
-        fill: theme.background,
-      },
-    ])
+    drawCard(scene)
     writeNames(scene, base)
     const { grid = true, hidden } = values
     /** The top of the last label. */

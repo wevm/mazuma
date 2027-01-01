@@ -354,7 +354,8 @@ test('new data keeps the position, and the end removes the panel', async () => {
   })
   expect(words()).toBe('Jan\n$7')
   chart.destroy()
-  expect(Reader.find(root).children).toHaveLength(1)
+  expect(Reader.find('main').children).toHaveLength(1)
+  expect(Reader.find('main>svg>title').textContent).toContain('Revenue')
 })
 
 test('new data without the chosen value shows every value at its position', () => {

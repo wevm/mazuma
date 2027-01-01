@@ -6,6 +6,7 @@ import { loops } from './internal/polarLines.js'
 
 /**
  * Fills the inside of each line, or the space between two of them in a stack.
+ * Without `axes`, the mark brings the ones of `Axes.polar()`.
  *
  * @example
  * ```ts

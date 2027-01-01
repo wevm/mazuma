@@ -7,7 +7,7 @@ const bar = "Bar.create({ x: 'month', y: 'revenue' })"
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_250,
+    budget: 7_280,
     code: bundleOf({
       marks: [bar, "Dot.create({ x: 'month', y: 'revenue' })"],
     }),
@@ -15,7 +15,7 @@ export const cases: readonly Case[] = [
     name: 'bars with dots, a tooltip, and keys',
   },
   {
-    budget: 9_290,
+    budget: 9_310,
     code: bundleOf({
       chart: 'axes: Axes.create({ x: { scale: Scale.linear } }),',
       marks: ["Dot.create({ x: 'orders', y: 'revenue' })"],

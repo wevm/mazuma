@@ -2,6 +2,7 @@
 import type * as Chart from '../Chart.js'
 import type * as Scene from '../Scene.js'
 import * as Theme from '../Theme.js'
+import { drawCard } from './card.js'
 import * as Numbers from './numbers.js'
 import { entriesOf } from './scene.js'
 
@@ -19,6 +20,7 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
     hang: 0,
     lasts: new Map(),
     names: new Map(),
+    plot: [0, 0, 0, 0],
     series: [],
     shapes: [],
     sources: [],
@@ -30,6 +32,7 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
   const drawings = marks.map((mark) => mark(scene))
   for (const track of Object.values(scene.tracks)) track.scale.fit(track, scene)
   scene.title = describe(scene)
+  scene.frame ??= drawCard
   scene.frame(scene, chart)()
   for (const draw of drawings) draw()
   scene.settle?.()

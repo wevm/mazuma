@@ -1,5 +1,5 @@
 // What a part reads from charts without straight axes, without a page.
-import { Axes, Chart, PolarBar, PolarLine } from '@wevm/sanguine'
+import { Axes, Chart, PolarArea, PolarBar, PolarLine } from '@wevm/sanguine'
 import type { Mark, Scene } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 
@@ -26,6 +26,19 @@ function readStops(isSingle: boolean): readonly string[] {
     return `${title}: ${readings.map(({ row, text }) => `${text} of row ${row}`).join(', ')}`
   })
 }
+
+test.for([
+  ['areas', PolarArea.create],
+  ['bars', PolarBar.create],
+  ['lines', PolarLine.create],
+] as const)('%s around a circle bring their axes', ([, create]) => {
+  const chart = { data, marks: [create({ x: 'month', y: 'sales' })] }
+  const axes = { y: { ticks: 2 } }
+  expect(Chart.toSvg(chart)).toBe(Chart.toSvg({ ...chart, axes: Axes.polar() }))
+  expect(Chart.toSvg({ ...chart, axes })).toBe(
+    Chart.toSvg({ ...chart, axes: Axes.polar(axes) }),
+  )
+})
 
 test('the values of one position answer together', () => {
   expect(readStops(false)).toEqual([

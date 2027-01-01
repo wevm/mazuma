@@ -189,7 +189,7 @@ test('the component brings no picture of a server and no unused part to a browse
     'Line',
   ])
     expect(modules).not.toContain(name)
-  expect(gzip).toBeLessThanOrEqual(5_840)
+  expect(gzip).toBeLessThanOrEqual(5_900)
   expect(
     measure('Bar, Chart, useActive, usePlot, useScale, useSeries, useZoom')
       .gzip - gzip,

@@ -241,12 +241,8 @@ export function mount(host: HTMLElement, chart: Chart): mount.View {
   const stage = {
     destroy() {
       observer.disconnect()
-      // The listeners of the parts stay with the old element, and they find
-      // another picture there.
-      const rest = document.createElement('div')
-      root.replaceWith(rest)
-      rest.append(root.lastChild ?? '')
-      root.append(Dom.draw(stage.scene))
+      // The listeners of the parts stay with the old element and its picture.
+      root.replaceWith(Dom.draw(stage.scene))
     },
     draw(next = chart) {
       stage.scene = place((chart = next), root.clientWidth || 640)
@@ -270,7 +266,8 @@ export function mount(host: HTMLElement, chart: Chart): mount.View {
     })
   })
   observer.observe(root)
-  return { destroy: () => stage.destroy(), update: (next) => stage.draw(next) }
+  // The parts wrapped both functions at their start.
+  return { destroy: stage.destroy, update: stage.draw }
 }
 
 export declare namespace mount {
@@ -310,6 +307,9 @@ export declare namespace mount {
  * @returns Functions that draw new data, and that remove the listeners.
  */
 export function hydrate(host: HTMLElement, chart: Chart): mount.View {
+  // A picture alone has no element for the parts, as after the end of a chart
+  // from `Chart.mount`.
+  if (host.firstElementChild?.tagName === 'svg') host.replaceChildren()
   const root = (host.firstElementChild ??
     host.appendChild(document.createElement('div'))) as HTMLElement
   const width = () => root.clientWidth || 640

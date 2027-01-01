@@ -233,7 +233,7 @@ export const cases: readonly Case[] = [
     name: 'a flow with labels, a tooltip, and keys',
   },
   {
-    budget: 10_340,
+    budget: 10_350,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
       marks: ["PolarLine.create({ x: 'month', y: 'revenue' })"],
@@ -263,7 +263,7 @@ export const cases: readonly Case[] = [
     name: 'a radar with a tooltip and with keys',
   },
   {
-    budget: 10_220,
+    budget: 10_240,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
       marks: ["PolarBar.create({ x: 'month', y: 'revenue' })"],
@@ -285,7 +285,7 @@ export const cases: readonly Case[] = [
     name: 'a rose with a tooltip and with keys',
   },
   {
-    budget: 11_400,
+    budget: 11_420,
     code: bundleOf({
       chart: "axes: Axes.polar({}, { angle: 'y' }),",
       marks: [

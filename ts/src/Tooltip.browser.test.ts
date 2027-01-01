@@ -166,8 +166,9 @@ test('an update keeps the active position, and the end removes the listeners', a
   chart.update({ data: next, marks: [Bar.create({ x, y: 'orders' })] })
   expect(words()).toBe('Feb\norders  18')
   chart.destroy()
-  await point(0.1)
-  expect(Reader.find('main>div').children).toHaveLength(1)
+  await commands.point('main>svg', 0.1, 0.5)
+  expect(Reader.find('main').children).toHaveLength(1)
+  expect(opacities()).toEqual(['', '', ''])
 })
 
 test.for(['hydrate', 'mount'] as const)(
@@ -179,10 +180,11 @@ test.for(['hydrate', 'mount'] as const)(
     await expect.poll(opacities).toEqual(['0.32', '1', '0.32'])
     chart.destroy()
     chart.destroy()
+    const rest = opacities()
     // The next touch ends the last one, and the pointer lies on another bar.
-    await commands.tap('main>div', 0.1, 0.5)
-    await point(0.9)
+    await commands.tap('main>:first-child', 0.1, 0.5)
+    await commands.point('main>:first-child', 0.9, 0.5)
     await Reader.wait(50)
-    expect(opacities()).toEqual(['0.32', '1', '0.32'])
+    expect(opacities()).toEqual(rest)
   },
 )

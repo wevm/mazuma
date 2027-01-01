@@ -66,8 +66,9 @@ export const kinds: Readonly<
   },
 }
 
+/** Returns the picture, also the one that a chart leaves at its end. */
 export const pictureIn = (host: Element) =>
-  host.querySelector<SVGSVGElement>(':scope>div>svg:last-child')!
+  host.querySelector<SVGSVGElement>(':scope>svg,:scope>div>svg:last-child')!
 
 /** Shows a chart that moves, and collects what it says about its motion. */
 export function show(

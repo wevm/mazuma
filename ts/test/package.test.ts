@@ -98,7 +98,7 @@ test('a picture as text has no code for a page', () => {
   )
   const text = Sizes.base.filter((name) => name !== 'internal/dom')
   expect(modules).toEqual([...text, 'internal/svg'].sort())
-  expect(gzip).toBeLessThanOrEqual(4_740)
+  expect(gzip).toBeLessThanOrEqual(4_800)
 })
 
 test('an import without a use adds no code', () => {
@@ -116,5 +116,5 @@ test('the component for React adds no picture of the server to a browser', () =>
     'react/jsx-runtime',
   ])
   expect(modules).not.toContain('internal/svg')
-  expect(gzip).toBeLessThanOrEqual(5_800)
+  expect(gzip).toBeLessThanOrEqual(5_870)
 })

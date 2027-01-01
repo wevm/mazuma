@@ -45,7 +45,7 @@ The names of the types are the ones that an app imports. Each proof uses the pub
 | A label | `Label.Label`: `(scene, source, preset) => (entries) => void`. The first call reserves space, and the second one writes to `scene.texts`. Bars call it once, and a line calls it for the entries of each series. `preset` is the place on a mark without a direction | `Label.ts`, `extend.test.ts` |
 | The place of words | `Label.Place`: `write` adds the words, and `isFixed` keeps them where they are | `Label.place` |
 | Labels of an axis | `Axis.Labels` and `Axis.Title` state their space, and then they draw | `Axis.ts` |
-| Charts without straight axes | A mark sets `scene.frame`, or an app passes `axes: { frame }`. The frame sets `scene.plot`, and returns the function that draws the card. `internal/round.ts` has the frame of every round mark. A mark with straight axes sets `scene.frame ??= upright` | `Funnel.ts`, `extend.test.ts` |
+| Charts without straight axes | A mark sets `scene.frame`, or an app passes `axes: { frame }`. The frame sets `scene.plot`, and returns the function that draws the card. Without a mark, `internal/card.ts` is the frame. `internal/round.ts` has the frame of every round mark. A mark with straight axes sets `scene.frame ??= upright` | `Funnel.ts`, `extend.test.ts` |
 | A legend | `Legend.Legend`: the first call reserves space, and the second one draws | `Legend.ts` |
 | A tooltip | `Chart.Part`: `(stage) => (() => void) \| void`. It sets `stage.positions` and `stage.select`. The returned function runs after each drawing | `Tooltip.ts`, `Panel.ts`, `extend.browser.test.ts` |
 | A pointer in two directions | `scene.find` returns the place in `stage.positions` below a point | `internal/round.ts` |
