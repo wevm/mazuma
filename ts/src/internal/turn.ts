@@ -167,7 +167,10 @@ function isSlice(form: Form): boolean {
   return kind === 'bar' && !!entry?.slice
 }
 
-/** Gives a slice its angles and its radii as numbers. */
+/**
+ * Gives a slice its angles and its radii as numbers. A needle draws itself, so
+ * its shape turns around the center.
+ */
 function toSlice(form: Form, slice: Slice): Form {
   const { center, end, inner, outer, start } = slice
   const to = [start, end, inner, outer, ...center, 1]
@@ -179,7 +182,12 @@ function toSlice(form: Form, slice: Slice): Form {
     to,
     write(element, [start = 0, end = 0, inner = 0, outer = 0, x = 0, y = 0]) {
       const own = { center: [x, y] as const, end, inner, outer, start }
-      element.setAttribute('d', slice.write?.(own) ?? '')
+      if (slice.write) element.setAttribute('d', slice.write(own))
+      else
+        element.setAttribute(
+          'transform',
+          `rotate(${[slice.end - end, x, y].map(Numbers.px).join(' ')})`,
+        )
     },
   }
 }
@@ -239,10 +247,10 @@ function toLink(form: Form, width: number): Form {
 
 /**
  * Returns the name of a value. The mark, the name of its part, or the field
- * `key` tells it.
+ * `key` tells it. A needle has no row.
  */
 function nameOf(entry: Scene.Entry, key: Key | undefined): string {
-  const { field, id, index = 0, mark, row } = entry
+  const { field, id, index = 0, mark, row = {} } = entry
   if (id) return id.join(' ')
   let own: unknown
   if (typeof key === 'function') own = key(row, index)

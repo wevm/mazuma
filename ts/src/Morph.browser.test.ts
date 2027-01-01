@@ -4,6 +4,7 @@ import {
   Funnel,
   Label,
   Morph,
+  Needle,
   PolarArea,
   Treemap,
 } from '@wevm/sanguine'
@@ -223,6 +224,42 @@ test('a stage of a funnel and a node of a treemap move to their new size', () =>
     expect(isNear(middle, before)).toBe(false)
     expect(isNear(middle, read())).toBe(false)
   }
+})
+
+test('a needle turns around its center to a new value', () => {
+  const make = (value: number): Chart.Chart => {
+    const half = { end: 0, start: 180 }
+    return {
+      data: [
+        { fees: 40, way: 'Card' },
+        { fees: 60, way: 'Bank' },
+      ],
+      marks: [
+        Arc.create({ ...half, inner: 0.6, names: 'way', value: 'fees' }),
+        Needle.create({ ...half, value }),
+      ],
+    }
+  }
+  const { at, host, isMoving, update } = Page.pause(make(0), {
+    key: 'way',
+    turn: Morph.round,
+  })
+  const tip = () => {
+    const needle = pathsOf(host).at(-1)!
+    const end = /L(\S+) (\S+)Z/.exec(needle.getAttribute('d')!)!
+    const point = new DOMPoint(Number(end[1]), Number(end[2]))
+    return point.matrixTransform(needle.getCTM()!)
+  }
+  const left = tip()
+  update(make(100))
+  at(100)
+  expect(isMoving()).toBe(true)
+  const middle = tip()
+  at(1e4)
+  const radius = (tip().x - left.x) / 2
+  const far = Math.hypot(middle.x - left.x - radius, middle.y - left.y)
+  expect(far).toBeCloseTo(radius, 0)
+  expect(middle.y).toBeLessThan(left.y - 20)
 })
 
 test('a chart without the part for circles stands still', () => {
