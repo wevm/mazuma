@@ -79,6 +79,8 @@ export const join: Morph.Lines['join'] = (form, old, next, last) => {
   // area can then differ.
   if (isArea && ahead.some((step, i) => !step !== !back[i])) return undefined
   const { aim, from, text, to } = write(ahead, back, isLevel)
+  // A line without a length on the base axis has no pieces.
+  if (!text) return undefined
   return {
     aim: [...aim, ...boxes, shadeOf(old.aim)],
     form,

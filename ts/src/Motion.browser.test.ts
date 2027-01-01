@@ -6,6 +6,7 @@ import {
   Marks,
   Morph,
   Parts,
+  Scale,
   Summary,
   Theme,
 } from 'mazuma'
@@ -743,6 +744,26 @@ describe('a line whose rows change', () => {
   const toChart = (...sales: readonly number[]): Chart.Chart => ({
     ...toBars(toSales(...sales)),
     marks: [Marks.line({ points: true, x: 'month', y: 'sales' })],
+  })
+
+  test('a line without a length on the base axis keeps its numbers', () => {
+    const toPoints = (...at: readonly number[]): Chart.Chart => ({
+      axes: { x: { domain: [0, 1e6], scale: Scale.linear } },
+      data: at.map((x, i) => ({ x, y: i })),
+      marks: [Marks.line({ x: 'x', y: 'y' })],
+    })
+    const { at, host, update } = Page.pause(toPoints(1, 2, 3), {
+      morph: Morph.lines,
+    })
+    update(toPoints(1, 2, 3, 4))
+    for (const time of [0, 100, 250]) {
+      at(time)
+      expect(Page.pictureIn(host).outerHTML).not.toContain('NaN')
+    }
+    at(1e4)
+    expect(Page.pictureIn(host).outerHTML).toBe(
+      Page.draw(host, toPoints(1, 2, 3, 4)),
+    )
   })
 
   test('a new point appears with its line, also without the option `morph`', () => {
