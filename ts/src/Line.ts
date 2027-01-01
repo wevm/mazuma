@@ -15,8 +15,8 @@ export function create(options: create.Options): Mark.Mark {
     const known = scene.series.length
     const [source, groupsOf] = Lines.read(scene, options, false)
     // A series that another mark began keeps its box in the legend.
-    for (const series of groupsOf().keys())
-      if (series >= known) scene.series[series]!.symbol ??= markerOf(series)
+    for (const [i, series] of scene.series.entries())
+      if (i >= known) series.symbol ??= markerOf(i)
     const writeLabels = options.label?.(scene, source)
     return () => {
       for (const [series, whole] of groupsOf()) {

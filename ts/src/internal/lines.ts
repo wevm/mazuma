@@ -9,13 +9,15 @@ import * as Marker from '../Marker.js'
 import * as Scale from '../Scale.js'
 import type * as Scene from '../Scene.js'
 import type * as Stack from '../Stack.js'
+import type * as Theme from '../Theme.js'
 import { ends, free } from './ends.js'
 import * as Entries from './entries.js'
 import { markerOf } from './marker.js'
 import * as Numbers from './numbers.js'
+import { fade } from './paint.js'
 import type { Point } from './path.js'
 import { holds } from './scene.js'
-import * as Track_ from './track.js'
+import * as Track from './track.js'
 
 export type Options = Entries.Options & {
   /** Joins the points on both sides of a missing value. */
@@ -53,9 +55,8 @@ export function read(
   const source = Entries.read(scene, options, Scale.band, true)
   const [base, values, all] = source
   const mark = scene.sources.length
-  const isStacked = stack?.holds(isArea && typeof fill === 'string')
-  if (isStacked)
-    for (const entry of all) entry.stack = stack!.place(entry, mark)
+  const isStacked = stack && stack.holds(isArea && typeof fill === 'string')
+  if (isStacked) for (const entry of all) entry.stack = stack.place(entry, mark)
   if (connect && isStacked) source[4] = all
   const known = (source[2] = all.filter(isKnown))
   source[3] = all.map(({ at }) => at)
@@ -70,10 +71,11 @@ export function read(
       for (const entry of known)
         [entry.first, entry.from] = [entry.from, entry.to]
   }
-  if (isStacked) stack!.settle(scene, source)
+  if (isStacked) stack.settle(scene, source)
   values.ends ??= ends
   base.inset ??= inset
-  source.runsOf = () => groupsOf(all, !!connect)
+  source.runsOf = () => groupsOf(all, connect)
+  // A later step can put another function in its place, but it never removes it.
   return [source, () => source.runsOf!()]
 }
 
@@ -123,13 +125,9 @@ export function pointOf(
   const { isLevel } = scene
   const [base, values] = source
   const { from, isRange, to } = entry
-  const end = isEnd
-    ? to
-    : isRange
-      ? from
-      : Numbers.clamp(from, values.lo, values.hi)
-  const at = Numbers.clamp(Track_.px(base, entry.at), -far, far)
-  const value = Numbers.clamp(Track_.px(values, end), -far, far)
+  const start = isRange ? from : Numbers.clamp(from, values.lo, values.hi)
+  const at = Numbers.clamp(Track.px(base, entry.at), -far, far)
+  const value = Numbers.clamp(Track.px(values, isEnd ? to : start), -far, far)
   return isLevel ? [value, at] : [at, value]
 }
 
@@ -156,6 +154,30 @@ export function addPath(
   if (d) shapes.push(shape)
 }
 
+/** Returns the series of a run. */
+export function seriesOf(scene: Scene.Scene, series: number): Scene.Series {
+  // The values add their series when a mark reads them.
+  return scene.series[series]!
+}
+
+/**
+ * Returns the attributes of the inside of an area. `isStacked` states that
+ * another area lies on it.
+ */
+export function bodyOf(
+  scene: Scene.Scene,
+  options: Options,
+  series: number,
+  isStacked: boolean,
+): Scene.Attributes {
+  const { look = scene.look } = options
+  const { fill } = seriesOf(scene, series)
+  if (look) return look.area(scene, series, isStacked)
+  return isStacked
+    ? { 'stroke-width': 1, stroke: scene.theme.background, fill }
+    : { fill: fade(fill, 0.16) }
+}
+
 /**
  * Returns the attributes of a line with its points, or of the edge of an area.
  */
@@ -166,7 +188,7 @@ export function penOf(
   points?: readonly Point[],
 ): Scene.Attributes {
   const { look = scene.look } = options
-  const { fill } = scene.series[series]!
+  const { fill } = seriesOf(scene, series)
   if (look) return look.line(scene, fill, points)
   return {
     'stroke-width': 2,
@@ -175,6 +197,22 @@ export function penOf(
     'stroke-linejoin': 'round',
     'stroke-linecap': 'round',
   }
+}
+
+/**
+ * Returns the attributes of a point. An edge in the color of the card separates
+ * it from its line.
+ */
+export function dotOf(
+  scene: Scene.Scene,
+  options: Options,
+  fill: Theme.Paint,
+  diameter: number,
+): Scene.Attributes {
+  const { look = scene.look } = options
+  const edge =
+    diameter < 5 ? {} : { 'stroke-width': 1, stroke: scene.theme.background }
+  return look?.dot(scene, fill, diameter) ?? { ...edge, fill }
 }
 
 /**
@@ -189,9 +227,9 @@ export function addPoints(
   isArea: boolean,
   all = runs,
 ): void {
-  const { look = scene.look, points: shown } = options
+  const { points: shown } = options
   const { shapes, theme } = scene
-  const { fill, hue = series } = scene.series[series]!
+  const { fill, hue = series } = seriesOf(scene, series)
   const { size = 8 } = theme.sizes?.dot ?? {}
   const mark = (
     entry: Scene.Entry,
@@ -199,18 +237,15 @@ export function addPoints(
     symbol = Marker.circle,
   ) => {
     const { box } = entry
-    const point: Point = [box![0], box![1]]
-    if (!holds(scene, point)) return
-    const edge =
-      diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
-    const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
-    const shape = symbol(...point, diameter, style)
+    if (!box || !holds(scene, box.slice(0, 2))) return
+    const [x, y] = box
+    const shape = symbol(x, y, diameter, dotOf(scene, options, fill, diameter))
     shape[4] = [entry]
     shapes.push(shape)
   }
   // A lone point has no line, and a small dot keeps it visible.
   const lone = (theme.sizes?.line?.width ?? 2) * 2
-  for (const run of runs) if (run[0] && !run[1]) mark(run[0], lone)
+  for (const [first, second] of runs) if (first && !second) mark(first, lone)
   if (shown === false || (isArea && !shown)) return
   const known = all.flat()
   for (const entry of shown ? known : known.slice(-1))
@@ -224,13 +259,13 @@ function isKnown(entry: Scene.Entry) {
 
 function groupsOf(
   all: readonly Scene.Entry[],
-  isJoined: boolean,
+  isJoined?: boolean,
 ): Scene.Groups {
   const groups = new Map<number, Scene.Entry[][]>()
   for (const entry of all) {
     const own = groups.get(entry.series) ?? [[]]
     groups.set(entry.series, own)
-    if (isKnown(entry)) own.at(-1)!.push(entry)
+    if (isKnown(entry)) own.at(-1)?.push(entry)
     else if (!isJoined) own.push([])
   }
   return groups

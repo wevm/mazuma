@@ -11,7 +11,7 @@ export type Corners = readonly (readonly [
 
 /**
  * Returns the place of each name on a loop. A corner that the loop lacks lies
- * on the side between its neighbors.
+ * on the side between its neighbors. `all` holds the name of every corner.
  */
 export function spread(
   all: readonly string[],
@@ -19,20 +19,20 @@ export function spread(
 ): readonly (readonly number[])[] {
   const places = new Map(corners)
   /** Finds the nearest corner of the loop in one direction. */
-  const find = (from: number, step: number) => {
-    for (let far = 0; far < all.length; far++) {
-      const point = places.get(
-        all[(from + step * far + all.length) % all.length]!,
-      )
+  const find = (from: number, step: -1 | 1) => {
+    for (const far of all.keys()) {
+      // A place below zero counts from the end.
+      const name = all.at((from + step * far) % all.length) ?? ''
+      const point = places.get(name)
       if (point) return { far, point }
     }
-    return { far: 0, point: corners[0]![1] }
+    return { far: 0, point: [] }
   }
   return all.map((_, i) => {
     const [left, right] = [find(i, -1), find(i, 1)]
     const share = left.far / (left.far + right.far || 1)
     return left.point.map(
-      (value, side) => value + (right.point[side]! - value) * share,
+      (value, side) => value + ((right.point[side] ?? value) - value) * share,
     )
   })
 }
@@ -46,9 +46,8 @@ export function join(
   news: readonly string[],
 ): readonly string[] {
   const all = [...news]
-  olds.forEach((name, i) => {
+  for (const [i, name] of olds.entries())
     if (!news.includes(name))
       all.splice(all.indexOf(olds[i - 1] ?? '') + 1, 0, name)
-  })
   return all
 }
