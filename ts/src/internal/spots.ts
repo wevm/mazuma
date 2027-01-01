@@ -9,7 +9,7 @@ import type * as Scene from '../Scene.js'
 import { dataOf, ends } from './ends.js'
 import * as Entries from './entries.js'
 import { isMeasure } from './scene.js'
-import * as Track_ from './track.js'
+import * as Track from './track.js'
 import { upright } from './upright.js'
 import { measure } from './values.js'
 
@@ -44,8 +44,8 @@ export type Spot = {
 }
 
 /** The items of a mark, its two axes, and whether every place is a constant. */
-export type Reading = readonly [
-  spots: readonly Spot[],
+export type Reading<spot = Spot> = readonly [
+  spots: readonly spot[],
   across: Axis.Track,
   down: Axis.Track,
   isFixed: boolean,
@@ -83,31 +83,11 @@ export function read(
       named.includes(way) ? Scale.band : measure,
     ),
   ) as [Axis.Track, Axis.Track]
-  const spots = (isFixed ? [data[0] ?? {}] : data).flatMap(
-    (row): readonly Spot[] => {
-      const endsOf = (
-        track: Axis.Track,
-        one?: Channel,
-        first = one,
-        last = one,
-      ): Scene.Pair | undefined => {
-        if (first === undefined) return [-Infinity, Infinity]
-        const ends = [first, last].map((channel) => {
-          if (typeof channel === 'string') return find(track, row[channel])
-          return find(
-            track,
-            typeof channel === 'object' ? channel.value : channel,
-          )
-        })
-        return ends.includes(undefined) ? undefined : (ends as [number, number])
-      }
-      const [level, upright] = [
-        endsOf(across, x, x1, x2),
-        endsOf(down, y, y1, y2),
-      ]
-      return level && upright ? [{ row, x: level, y: upright }] : []
-    },
-  )
+  const spots = (isFixed ? [data[0] ?? {}] : data).flatMap((row) => {
+    const level = pairOf(across, row, x, x1, x2)
+    const upright = pairOf(down, row, y, y1, y2)
+    return level && upright ? [{ row, x: level, y: upright }] : []
+  })
   scene.itemCount = (scene.itemCount ?? 0) + spots.length
   if (scene.itemCount) scene.items = `with ${scene.itemCount} items`
   for (const [track, ends] of [
@@ -126,29 +106,26 @@ export function read(
 }
 
 /**
- * Reads a mark once for each step through its lists, and calls `add` with the
- * items of a step.
+ * Reads a mark once for each step through its lists. Each item has the number
+ * of its step.
  */
 export function readLists(
   scene: Scene.Scene,
   options: Lists,
-  add: (spots: readonly Spot[], step: number) => void,
   named?: string,
   isCell?: boolean,
-): Reading {
-  const { x, y } = options
-  const lists = [[x].flat(), [y].flat()] as const
-  let reading!: Reading
-  for (
-    let step = 0;
-    step < Math.max(...lists.map((list) => list.length));
-    step++
-  ) {
+): Reading<readonly [spot: Spot, step: number]> {
+  const lists = [[options.x].flat(), [options.y].flat()]
+  const readAt = (step: number) => {
     const [x, y] = lists.map((list) => list[Math.min(step, list.length - 1)])
-    reading = read(scene, { ...options, x, y }, named, isCell)
-    add(reading[0], step)
+    return read(scene, { ...options, x, y }, named, isCell)
   }
-  return reading
+  const [first, across, down, isFixed] = readAt(0)
+  const spots = first.map((spot): readonly [Spot, number] => [spot, 0])
+  const count = Math.max(...lists.map((list) => list.length))
+  for (let step = 1; step < count; step++)
+    for (const spot of readAt(step)[0]) spots.push([spot, step])
+  return [spots, across, down, isFixed]
 }
 
 /** Returns the pixels of two ends. `start` and `length` belong to the plot. */
@@ -160,7 +137,7 @@ export function pixelsOf(
 ): Scene.Pair {
   const [from, to] = pair
   return Number.isFinite(from)
-    ? [Track_.px(track, from), Track_.px(track, to)]
+    ? [Track.px(track, from), Track.px(track, to)]
     : [start, start + length]
 }
 
@@ -196,6 +173,33 @@ export function boxOf(
   const [near, width] = cut(across, x, left, wide, more[0])
   const [above, height] = cut(down, y, top, high, more[1])
   return width < 0 || height < 0 ? undefined : [near, above, width, height]
+}
+
+/**
+ * Returns the two ends of an item on an axis, or nothing for a row without one
+ * of them. An item without a channel reaches from edge to edge.
+ */
+function pairOf(
+  track: Axis.Track,
+  row: Chart.Row,
+  one?: Channel,
+  first = one,
+  last = one,
+): Scene.Pair | undefined {
+  if (first === undefined) return [-Infinity, Infinity]
+  const [from, to] = [first, last].map((channel) =>
+    find(track, cellOf(row, channel)),
+  )
+  return from === undefined || to === undefined ? undefined : [from, to]
+}
+
+/** Returns what a channel means for a row: one of its cells, or a constant. */
+export function cellOf(
+  row: Chart.Row,
+  channel: Channel | undefined,
+): Chart.Value | undefined {
+  if (typeof channel === 'string') return row[channel]
+  return typeof channel === 'object' ? channel.value : channel
 }
 
 /** Returns the position of a value. A scale without a reader takes numbers. */

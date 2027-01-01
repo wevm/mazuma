@@ -51,8 +51,8 @@ export function create(options: create.Options): Mark.Mark {
       )
       // A small gap separates the cells of a grid. A range keeps its exact
       // ends.
-      const gapOf = (side: number, length: number) =>
-        sides[side]!.isRange ? 0 : Math.min(sizes?.cell?.gap ?? 2, length * 0.2)
+      const gapOf = ({ isRange }: (typeof sides)[number], length: number) =>
+        isRange ? 0 : Math.min(sizes?.cell?.gap ?? 2, length * 0.2)
       for (const item of items) {
         const place = {
           x: fill(across, item.spot.x),
@@ -61,7 +61,7 @@ export function create(options: create.Options): Mark.Mark {
         const found = Spots.boxOf(scene, place, across, down, halves)
         if (!found) continue
         const [x, y, width, height] = found
-        const [wide, high] = [gapOf(0, width), gapOf(1, height)]
+        const [wide, high] = [gapOf(sides[0], width), gapOf(sides[1], height)]
         item.box = [x + wide / 2, y + high / 2, width - wide, height - high]
         const { series, share } = item
         const color = paint(item, fade(quiet, 0.14))
@@ -98,6 +98,7 @@ function fill(track: Axis.Track, pair: Scene.Pair): Scene.Pair {
   return [Math.min(from, to) - half, Math.max(from, to) + half]
 }
 
+/** Returns the rectangle of a cell. */
 function draw(
   scene: Scene.Scene,
   item: Items.Item,
@@ -105,16 +106,12 @@ function draw(
   color: Theme.Paint,
   look: Look.Look | undefined,
 ): Scene.Shape {
-  const { series, share } = item
+  const { series } = item
   // Only an author adds a line around a cell. An item without a series has
   // none.
   const pen =
     series >= 0 && look?.isOutlined ? look.edge(scene, series) : undefined
-  let fill: Scene.Attributes[string] = color
-  // A point without a size has the color of the mark, and no line.
-  if (look && series < 0) ({ fill } = look.symbol(scene, color, 0))
-  else if (look && share !== undefined) ({ fill } = look.dot(scene, color, 0))
-  else if (look) fill = look.body(scene, series)
+  const fill = look ? bodyOf(scene, item, color, look) : color
   const [x, y, width, height] = inset(
     box,
     pen?.['stroke-width'] as number | undefined,
@@ -125,4 +122,18 @@ function draw(
     box[3] / 2,
   )
   return ['rect', { x, y, width, height, rx, ...pen, fill }]
+}
+
+/** Returns the color of a cell in a look. */
+function bodyOf(
+  scene: Scene.Scene,
+  item: Items.Item,
+  color: Theme.Paint,
+  look: Look.Look,
+): Scene.Attributes[string] {
+  const { series, share } = item
+  // A point without a size has the color of the mark, and no line.
+  if (series < 0) return look.symbol(scene, color, 0)['fill']
+  if (share !== undefined) return look.dot(scene, color, 0)['fill']
+  return look.body(scene, series)
 }

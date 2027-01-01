@@ -1,8 +1,8 @@
 /** @module Dots, as in a scatter chart. */
+import type * as Chart from './Chart.js'
 import type * as Mark from './Mark.js'
 import * as Marker from './Marker.js'
 import type * as Scale from './Scale.js'
-import type * as Scene from './Scene.js'
 import * as Items from './internal/items.js'
 import { entriesOf, holds, isMeasure } from './internal/scene.js'
 import type { Channel } from './internal/spots.js'
@@ -29,10 +29,8 @@ export function create(options: create.Options): Mark.Mark {
       if (!base.scale.isBand && !base.scale.unit && isMeasure(scene, base))
         scene.find ??= find
       for (const item of items) {
-        const [x, y] = [
-          Track.px(across, item.spot.x[0]),
-          Track.px(down, item.spot.y[0]),
-        ]
+        const x = Track.px(across, item.spot.x[0])
+        const y = Track.px(down, item.spot.y[0])
         if (!holds(scene, [x, y])) continue
         const diameter = sizeOf(item) ?? theme.sizes?.dot?.size ?? 8
         const fill = paint(item, theme.label)
@@ -65,11 +63,16 @@ export declare namespace create {
 }
 
 /** Returns the position of the dot below a pointer, or of the nearest one. */
-const find: NonNullable<Scene.Scene['find']> = ({ positions, scene }, x, y) => {
+function find(
+  stage: Pick<Chart.Stage, 'positions' | 'scene'>,
+  x: number,
+  y: number,
+): number {
+  const { positions, scene } = stage
   let [place, least] = [0, Infinity]
   for (const { at, box, kind } of entriesOf(scene)) {
-    if (kind !== 'dot') continue
-    const [left, top, size] = box!
+    if (kind !== 'dot' || !box) continue
+    const [left, top, size] = box
     const far = Math.hypot(left + size / 2 - x, top + size / 2 - y)
     // The last dot below the pointer lies on top, and a reader sees it there.
     const distance = far <= size / 2 ? 0 : far

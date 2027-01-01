@@ -53,115 +53,127 @@ export function read(
   scene: Scene.Scene,
   options: Options,
   dot?: Marker.Marker,
-) {
-  const {
-    names,
-    series: all,
-    sources: { length: mark },
-    theme: { series: palette },
-  } = scene
-  const {
-    data = scene.data,
-    fill,
-    isUpright = !scene.isLevel,
-    look,
-    name: own,
-    x,
-    y,
-  } = options
-  // A cell has the names of its fields on both axes.
-  const isField = (channel: unknown) =>
-    typeof channel === 'string' || Array.isArray(channel)
-  const preset = scene.isLevel ? 'y' : 'x'
-  const named = dot
-    ? preset
-    : (['x', 'y'] as const)
-        .filter((way) => way === preset || isField(options[way]))
-        .join('')
-  const spots: (readonly [spot: Spots.Spot, step: number])[] = []
-  const add = (own: readonly Spots.Spot[], step: number) => {
-    for (const spot of own) spots.push([spot, step])
-  }
-  const [, across, down, isFixed] = Spots.readLists(
+): read.ReturnType {
+  const { data = scene.data, fill, isUpright = !scene.isLevel, label } = options
+  const { series: all } = scene
+  // The base axis has names, and the fields of a cell name the other axis too.
+  const [other] = [options[scene.isLevel ? 'x' : 'y']].flat()
+  const named = !dot && nameOf(other) !== undefined ? 'xy' : undefined
+  const [spots, across, down, isFixed] = Spots.readLists(
     scene,
     options,
-    add,
     named,
     !dot,
   )
   const [base, values] = isUpright ? [across, down] : [down, across]
-  const list = [isUpright ? y : x].flat()
-  const color = typeof fill === 'object' ? fill : undefined
-  const isSplit = typeof fill === 'string'
+  const list = [options[isUpright ? 'y' : 'x']].flat()
   const scale = typeof fill === 'function' ? fill(data) : undefined
-  // Rows of its own keep a mark without a name apart from the others.
-  const owner =
-    isSplit ||
-    (own !== undefined && !list[1]) ||
-    !options.data ||
-    `-${names.size}`
+  const seriesOf = adder(scene, options, list.length > 1, scale, dot)
+  // A mark at a fixed place explains the data, so it has the color of the text.
+  const isPlain = isFixed && !fill
   const fields = [fieldOf(options, 'x'), fieldOf(options, 'y')] as const
-
-  const seriesOf = (row: Chart.Row, field: string | undefined) => {
-    // A mark at a fixed place explains the data, so it has the color of the
-    // text.
-    if (isFixed && !fill) return -1
-    const title =
-      (list[1] ? (field ?? own) : (own ?? field)) ?? (dot ? 'dot' : 'cell')
-    const name = isSplit ? Numbers.text(row[fill]) : (scale?.field ?? title)
-    const place = Track.place(names, `${isSplit || color}${name}${owner}`)
-    all[place] ??= {
-      dot,
-      fill: color ?? palette[place % palette.length]!,
-      look,
-      name,
-    }
-    all[place].scale ??= scale
-    return place
-  }
   const items = spots.map(([spot, step]): Item => {
     const { row, x, y } = spot
     const field = nameOf(list[step])
     const share = scale?.shareOf(row)
+    const hasSeries = !isPlain && (!scale || share !== undefined)
+    const place = [middleOf(across, x), middleOf(down, y)] as const
     // The color of a cell is its value, and a dot has the one on its axis.
-    const [measured] = values.scale.isBand ? [] : isUpright ? y : x
+    const [end] = isUpright ? y : x
+    const measured = values.scale.isBand ? undefined : end
     const cell = scale && !dot ? row[scale.field] : measured
     const value = Number.isFinite(cell) ? (cell as number) : NaN
-    const place = [middleOf(across, x), middleOf(down, y)] as const
     return {
       at: place[isUpright ? 0 : 1],
       field: field ?? '',
       fields,
       from: 0,
       kind: dot ? 'dot' : 'cell',
-      mark,
+      mark: scene.sources.length,
       place,
       row,
-      series: scale && share === undefined ? -1 : seriesOf(row, field),
+      series: hasSeries ? seriesOf(row, field) : -1,
       share,
       spot,
       to: value,
       value,
     }
   })
-  if (!isFixed)
-    runLate(scene, () => show(scene, [base, values, items], isUpright, data))
-  const writeLabels = options.label?.(
-    scene,
-    [base, values, items],
-    dot ? 'top' : 'center',
-  )
-  /**
-   * Returns the color of an item. `preset` is the one of an item without a
-   * series.
-   */
-  const paint = ({ series, share }: Item, preset: Theme.Paint) => {
-    const own = all[series]?.fill ?? preset
-    return share === undefined ? own : scale!.paint(scene, own, share)
+  const source: Scene.Source = [base, values, items]
+  if (!isFixed) runLate(scene, () => show(scene, source, isUpright, data))
+  return {
+    across,
+    base,
+    down,
+    isFixed,
+    items,
+    paint({ series, share }, preset) {
+      const own = all[series]?.fill ?? preset
+      return scale && share !== undefined ? scale.paint(scene, own, share) : own
+    },
+    writeLabels: label?.(scene, source, dot ? 'top' : 'center'),
   }
-  return { across, base, down, isFixed, items, paint, writeLabels }
 }
 
+export declare namespace read {
+  type ReturnType = {
+    readonly across: Axis.Track
+    /** The axis with the positions: `across` or `down`. */
+    readonly base: Axis.Track
+    readonly down: Axis.Track
+    /** Whether every place is a constant. */
+    readonly isFixed: boolean
+    readonly items: readonly Item[]
+    /**
+     * Returns the color of an item. `preset` is the one of an item without a
+     * series.
+     */
+    readonly paint: (item: Item, preset: Theme.Paint) => Theme.Paint
+    readonly writeLabels:
+      | ((entries?: readonly Scene.Entry[]) => void)
+      | undefined
+  }
+}
+
+/**
+ * Returns a function that finds the series of an item, and adds the series when
+ * it is new. `hasFields` states that each field of a list makes one.
+ */
+function adder(
+  scene: Scene.Scene,
+  options: Options,
+  hasFields: boolean,
+  scale: Scale.Shades | undefined,
+  dot: Marker.Marker | undefined,
+) {
+  const {
+    names,
+    series: all,
+    theme: { label, series: palette },
+  } = scene
+  const { data, fill, look, name: own } = options
+  const color = typeof fill === 'object' ? fill : undefined
+  const isSplit = typeof fill === 'string'
+  // Rows of its own keep a mark without a name apart from the others.
+  const owner =
+    isSplit || (own !== undefined && !hasFields) || !data || `-${names.size}`
+  return (row: Chart.Row, field: string | undefined): number => {
+    const title = hasFields ? (field ?? own) : (own ?? field)
+    const usual = scale?.field ?? title ?? (dot ? 'dot' : 'cell')
+    const name = isSplit ? Numbers.text(row[fill]) : usual
+    const place = Track.place(names, `${isSplit || color}${name}${owner}`)
+    const series = (all[place] ??= {
+      dot,
+      fill: color ?? palette[place % palette.length] ?? label,
+      look,
+      name,
+    })
+    series.scale ??= scale
+    return place
+  }
+}
+
+/** Returns the field of a channel, or nothing for a constant. */
 function nameOf(channel: unknown) {
   return typeof channel === 'string' ? channel : undefined
 }
