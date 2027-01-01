@@ -7,6 +7,22 @@ import * as Track from './internal/track.js'
 /**
  * Shows a panel on top of the card with the active values, and makes the other
  * bars pale.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   parts: [Tooltip.create(), Keys.create()],
+ * })
+ * ```
+ *
+ * @returns A part for `parts` of a chart. It comes before `Keys.create()`.
  */
 export function create(): Chart.Part {
   return (stage) => {
@@ -17,52 +33,47 @@ export function create(): Chart.Part {
     root.prepend(panel)
 
     stage.select = (index) => {
-      // A chart of words alone has no source.
-      const { isLevel, series, sources, width } = stage.scene
-      const at = stage.positions[(active = index)]
-      const lines: string[] = []
+      const { isLevel, series, sources, theme, width } = stage.scene
+      const at = stage.positions[(active = index)] ?? NaN
+      let lines = ''
       for (const [, { format = Numbers.plain }, entries] of sources)
         for (const entry of entries) {
           if (entry.shape)
             (
               (root.lastChild as Element).children[entry.shape] as SVGElement
             ).style.cssText =
-              `transition:opacity .2s;opacity:${entry.at === (at ?? entry.at) ? 1 : 0.32}`
+              // Without a position, the distance is NaN, and no bar is pale.
+              `transition:opacity .2s;opacity:${entry.at - at ? 0.32 : 1}`
           // A dot or a cell without a number has its place alone.
           if (entry.at === at && entry.value === entry.value)
-            lines.push(
-              `${series[entry.series]?.name ?? ''}  ${format(entry.value)}`,
-            )
+            lines += `\n${series[entry.series]?.name}  ${format(entry.value)}`
         }
-      panel.style.opacity = lines[0] ? '1' : '0'
-      if (!lines[0]) return ''
+      if (!lines) {
+        panel.style.opacity = '0'
+        return ''
+      }
 
+      // The lines come from a source, and the first one names the position.
       const [base] = sources[0]!
-      panel.textContent = [base.scale.name(base, at!), ...lines].join('\n')
       // The panel moves along its own width, so it never leaves the card. Level
       // bars start on the left, and the panel lies on the right.
-      const x = isLevel ? width : Track.px(base, at!)
-      panel.style.translate = `calc(${x}px - 100% * ${x / width})`
-      return panel.textContent
+      const x = isLevel ? width : Track.px(base, at)
+      panel.style.cssText =
+        'position:absolute;pointer-events:none;transition:opacity .2s;' +
+        'opacity:1;white-space:pre;padding:8px 12px;' +
+        `font:13px/18px ${theme.font};color:light-dark(${theme.background});` +
+        `background:light-dark(${theme.label});` +
+        `translate:calc(${x}px - 100% * ${x / width})`
+      return (panel.textContent = base.scale.name(base, at) + lines)
     }
 
-    root.onpointermove = root.onpointerdown = ({ offsetX, offsetY }) => {
-      const { isLevel, sources } = stage.scene
-      const far = (i: number) =>
-        Math.abs(
-          Track.px(sources[0]![0], stage.positions[i]!) -
-            (isLevel ? offsetY : offsetX),
-        )
-      stage.select!(
+    root.onpointermove = root.onpointerdown = ({ offsetX, offsetY }) =>
+      stage.select?.(
         stage.scene.find?.(stage, offsetX, offsetY) ??
-          stage.positions.reduce(
-            (near, _, i) => (far(i) < far(near) ? i : near),
-            0,
-          ),
+          nearestOf(stage, offsetX, offsetY),
       )
-    }
     root.onpointerleave = ({ pointerType }) => {
-      const leave = () => stage.select!(-1)
+      const leave = () => stage.select?.(-1)
       // A finger leaves the screen, and the value stays to read it until the
       // next touch.
       if (pointerType === 'touch')
@@ -71,15 +82,20 @@ export function create(): Chart.Part {
     }
 
     return () => {
-      const { background, font, label } = stage.scene.theme
       stage.positions = [
         ...new Set(entriesOf(stage.scene).map(({ at }) => at)),
       ].sort((a, b) => a - b)
-      panel.style.cssText =
-        'position:absolute;pointer-events:none;transition:opacity .2s;' +
-        'white-space:pre;padding:8px 12px;' +
-        `font:13px/18px ${font};color:light-dark(${background});background:light-dark(${label})`
-      stage.select!(active)
+      stage.select?.(active)
     }
   }
+}
+
+/** Returns the place of the position that is nearest to a pointer. */
+function nearestOf(stage: Chart.Stage, x: number, y: number): number {
+  const { isLevel, sources } = stage.scene
+  const far = stage.positions.map((at) =>
+    // A position comes from a source.
+    Math.abs(Track.px(sources[0]![0], at) - (isLevel ? y : x)),
+  )
+  return far.indexOf(far.reduce((a, b) => Math.min(a, b), Infinity))
 }

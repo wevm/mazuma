@@ -17,16 +17,14 @@ export function placeHeader(
   large: Theme.Type,
   small: Theme.Type,
 ): number {
-  const { theme, width } = scene
-  const { label, quiet } = theme
-  const { subtitle, summary, title } = heading
+  const { label, quiet } = scene.theme
   let y = pad
   const push: Summary.Push = (text, type, fill) => {
     if (!text) return
     const [size, line] = type
     Text.write(
       scene,
-      Text.fit(text, type, width - pad * 2),
+      Text.fit(text, type, scene.width - pad * 2),
       pad,
       y + line / 2 + size * 0.35,
       type,
@@ -34,9 +32,9 @@ export function placeHeader(
     )
     y += line
   }
-  const show = summary?.(scene)
-  push(title, large, show ? quiet : label)
+  const show = heading.summary?.(scene)
+  push(heading.title, large, show ? quiet : label)
   const caption = show?.(push)
-  push(subtitle || caption, small, quiet)
+  push(heading.subtitle || caption, small, quiet)
   return y + (y > pad ? below : 0)
 }

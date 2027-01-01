@@ -114,12 +114,14 @@ export function read(
           `${isField || own !== undefined || !options.data || sources.length}`,
       )
       series[place] ??= {
+        // The remainder is a place in the palette.
         fill: isField || !fill ? palette[place % palette.length]! : fill,
         look,
         name,
       }
       entries.push({ at, field: `${field}`, row, series: place, ...ends })
     }
-  // The rows tell the place of an entry in the data.
+  // The rows tell the place of an entry in the data. The new length of the list
+  // is the place after the source.
   return sources[sources.push([base, values, entries, , , data]) - 1]!
 }

@@ -30,7 +30,8 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
   const drawings = marks.map((mark) => mark(scene))
   for (const track of Object.values(scene.tracks)) track.scale.fit(track, scene)
   scene.title = describe(scene)
-  for (const draw of [scene.frame(scene, chart), ...drawings]) draw()
+  scene.frame(scene, chart)()
+  for (const draw of drawings) draw()
   scene.settle?.()
   scene.shapes.push(...scene.texts)
   return scene
@@ -40,16 +41,17 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
 function describe(scene: Scene.Scene): string {
   const { kind, series, sources, title } = scene
   const subject = title ? title + ', ' + kind!.toLowerCase() : kind
+  const source = sources.find(([, , entries]) => entries[0])
+  if (!source) return `${subject} ${scene.items ?? 'without data'}`
+  const [base, { format = Numbers.plain }] = source
   const all = entriesOf(scene)
-  if (!all[0]) return `${subject} ${scene.items ?? 'without data'}`
-  const [base, { format = Numbers.plain }] = sources.find(
-    ([, , entries]) => entries[0],
-  )!
-  const sorted = all.map((entry) => entry.value).sort((a, b) => a - b)
-  const nameOf = (entry: Scene.Entry) => base.scale.name(base, entry.at)
+  const values = all.map((entry) => entry.value)
   return (
     `${subject} with ${series.length} series, ` +
-    `${nameOf(all[0])} to ${nameOf(all.at(-1)!)}, ` +
-    `values from ${format(sorted[0]!)} to ${format(sorted.at(-1)!)}`
+    // The source has an entry, so the list has a first and a last one.
+    `${base.scale.name(base, all[0]!.at)} to ` +
+    `${base.scale.name(base, all.at(-1)!.at)}, ` +
+    `values from ${format(values.reduce((a, b) => Math.min(a, b)))} ` +
+    `to ${format(values.reduce((a, b) => Math.max(a, b)))}`
   )
 }

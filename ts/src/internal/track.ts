@@ -3,8 +3,9 @@ import type * as Axis from '../Axis.js'
 
 /** Returns the place of a name, and adds it when it is new. */
 export function place(names: Map<string, number>, name: string): number {
-  if (!names.has(name)) names.set(name, names.size)
-  return names.get(name)!
+  const at = names.get(name) ?? names.size
+  names.set(name, at)
+  return at
 }
 
 /** Returns every label that needs space, with the ones from before a range. */

@@ -16,11 +16,11 @@ export function create(): Chart.Part {
       'position:absolute;pointer-events:none;width:100%;opacity:0'
     root.prepend(input)
     input.oninput = input.onfocus = () => {
-      input.ariaValueText = stage.select!(Number(input.value))
+      input.ariaValueText = stage.select?.(Number(input.value)) ?? null
     }
-    input.onblur = () => stage.select!(-1)
+    input.onblur = () => stage.select?.(-1)
     input.onkeydown = (event) => {
-      if (event.key === 'Escape') stage.select!(-1)
+      if (event.key === 'Escape') stage.select?.(-1)
       stage.scene.press?.(event)
     }
     return () => {

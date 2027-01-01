@@ -26,29 +26,25 @@ export function upright(
   scene: Scene.Scene,
   heading: Chart.Heading,
 ): () => void {
-  const {
-    hang,
-    shapes,
-    theme,
-    tracks: { x: base, y: values },
-    width,
-  } = scene
+  const { hang, shapes, theme, width } = scene
+  // This frame has the axes `x` and `y` alone. `Axes.create` brings the others.
+  const { x: base, y: values } = scene.tracks as Record<'x' | 'y', Axis.Track>
   const top = placeHeader(scene, heading, pad, 22, [17, 22], [13, 18])
   const legend = heading.legend?.(scene)
   // Value labels at the end of the plot lie next to the most recent values.
   const across = Math.max(
-    width - pad * 2 - (Math.max(-gap, ...widthsOf(values!)) + gap),
+    width - pad * 2 - (Math.max(-gap, ...widthsOf(values)) + gap),
     0,
   )
   const rest =
-    top + ((widthsOf(base!).length && line + gap) + pad + scene.below + hang)
+    top + ((widthsOf(base).length && line + gap) + pad + scene.below + hang)
   scene.height ??= Math.max(width * 0.6, rest + 160)
   // A chart without enough space has an empty plot.
   const down = Math.max(scene.height - rest, 0)
   scene.plot = [pad, top, across, down]
-  base!.range = [pad, pad + across]
-  base!.inset?.(base!)
-  values!.range = [down + top, top]
+  base.range = [pad, pad + across]
+  base.inset?.(base)
+  values.range = [down + top, top]
   legend?.(top)
   return () => {
     shapes.push([
@@ -62,12 +58,12 @@ export function upright(
         fill: theme.background,
       },
     ])
-    writeNames(scene, base!)
-    const { grid = true, hidden } = values!
+    writeNames(scene, base)
+    const { grid = true, hidden } = values
     /** The top of the last label. */
     let last = Infinity
-    for (const [text, value] of values!.labels) {
-      const y = Track.px(values!, value)
+    for (const [text, value] of values.labels) {
+      const y = Track.px(values, value)
       if (grid || (!value && !hidden))
         rule(
           scene,
@@ -154,7 +150,7 @@ function writeNames(scene: Scene.Scene, track: Axis.Track): void {
     // The place among all names decides, so a range does not change it.
     if (hidden || value % step) continue
     let most = across
-    if (step < 2 && isShort)
+    if (isShort && !step)
       most = Math.min(at + band / 2, edge) - Math.max(at - band / 2, pad) - 4
     else {
       const half = Text.width(name, type) / 2

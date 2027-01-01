@@ -45,13 +45,12 @@ export const measure = { fit } as Scale.Scale
  */
 function choose(track: Axis.Track, lo: number, hi: number): Grid {
   const { ticks = 3 } = track
+  // One of the longest steps always fits, and no score is below the first one.
   let best!: Grid
-  // No score is below the first one.
   let most!: number
   const base = Numbers.decade((hi - lo) / ticks) - 1
-  // Many ticks can need a longer step, because no chart shows more than 12 of
-  // them.
-  for (let exponent = base; exponent < base + (best ? 3 : 5); exponent++)
+  // Many ticks need the longest steps, because no axis shows more than 12.
+  for (let exponent = base; exponent < base + 5; exponent++)
     // Steps that a reader can add without effort, with the cost of each one.
     for (const [step, cost] of [
       [1, 0],
@@ -88,8 +87,8 @@ function fit(track: Axis.Track, scene: Scene.Scene): void {
   ]
   const [at, first, last] = choose(track, lo, hi)
   // An own range can set the domain, so it comes first.
-  const [start, end] = track.domain ?? []
-  track.lo = start ?? at(first)
-  track.hi = end ?? at(last)
+  const { domain } = track
+  track.lo = domain?.[0] ?? at(first)
+  track.hi = domain?.[1] ?? at(last)
   label(track)
 }

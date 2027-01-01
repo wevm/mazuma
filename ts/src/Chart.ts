@@ -183,16 +183,16 @@ export type Part = (stage: Stage) => (() => void) | void
  */
 export function mount(host: HTMLElement, chart: Chart): mount.View {
   const root = document.createElement('div')
-  let frame: number | undefined
+  let frame = 0
   const stage = {
     destroy() {
       observer.disconnect()
-      cancelAnimationFrame(frame!)
-      root.replaceChildren(root.lastChild!)
+      cancelAnimationFrame(frame)
+      root.replaceChildren(root.lastChild ?? '')
     },
     draw(next = chart) {
       stage.scene = place((chart = next), root.clientWidth || 640)
-      root.lastChild!.replaceWith(Dom.draw(stage.scene))
+      root.lastChild?.replaceWith(Dom.draw(stage.scene))
       for (const refresh of parts ?? []) refresh?.()
     },
     root,
