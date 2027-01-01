@@ -117,7 +117,9 @@ describe.each(Browsers.names)('%s', (browser) => {
     const count = () =>
       page.evaluate(
         () =>
-          (globalThis as unknown as { first: Element[] }).first.filter(
+          (
+            globalThis as unknown as { readonly first: readonly Element[] }
+          ).first.filter(
             (picture) =>
               picture.isConnected &&
               picture.parentElement?.lastChild === picture,

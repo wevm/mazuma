@@ -141,7 +141,11 @@ function mapAxes<end>(
 
 /** Describes the range of a chart for charts with other data. */
 function edgesOf(scene: Scene.Scene, visible: Chart.Visible): Edges {
-  return mapAxes(scene, (way, { full: [first, last], track }) => {
+  return mapAxes(scene, (way, axis) => {
+    const {
+      full: [first, last],
+      track,
+    } = axis
     const names = namesOf(track)
     return visible[way]?.map((value) => ({
       name: names?.[Math.round(value)],
