@@ -12,7 +12,34 @@ export declare namespace Styled {
   }
 }
 
-/** Paints each shape of the marks inside it with the result of a function. */
+/**
+ * Paints each shape of the marks inside it with the result of a function.
+ *
+ * @example
+ * ```tsx
+ * import { Bar, Chart, Styled } from '@wevm/sanguine/react'
+ *
+ * export function Profit() {
+ *   return (
+ *     <Chart
+ *       data={[
+ *         { month: 'Jan', profit: 12 },
+ *         { month: 'Feb', profit: -5 },
+ *       ]}
+ *     >
+ *       <Styled
+ *         by={({ value = 0 }) =>
+ *           value < 0 ? { fill: ['#e5484d', '#ff9592'] } : undefined
+ *         }
+ *       >
+ *         <Bar x="month" y="profit" />
+ *       </Styled>
+ *     </Chart>
+ *   )
+ * }
+ * // The bar of February is red.
+ * ```
+ */
 export const Styled = /*#__PURE__*/ asMark(
   ({ by, children }: Styled.Props): Mark.Mark =>
     (scene) => {

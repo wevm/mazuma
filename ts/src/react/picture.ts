@@ -8,7 +8,11 @@ import type * as Browser from './picture.browser.js'
 import { slotsOf } from './shaped.js'
 import { toText } from './toText.js'
 
-/** Draws a chart as HTML, with the elements of the app inside. */
+/**
+ * Draws a chart as HTML, with the elements of the app inside.
+ *
+ * @internal
+ */
 export const picture: typeof Browser.picture = (chart: Chart.Chart) => {
   const scene = Chart.layout(chart)
   const slots = new Map(

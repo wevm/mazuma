@@ -17,26 +17,37 @@ type Drawing = Children & {
   readonly turn: number
 }
 
-/** Reads the props. The chart stays when nothing in it changed. */
-function open(props: Chart.Props, last: Drawing | null): Drawing {
-  const { chart, children, className: _, id: __, style: ___, ...own } = props
-  const found = read(children)
-  const source = [chart, own, found.marks]
-  const isKept = !last || areSame(found.parts, last.parts)
-  const turn = (last?.turn ?? 0) + (isKept ? 0 : 1)
-  if (last && isSame(source, last.source)) return { ...last, ...found, turn }
-  const marks = [...(own.marks ?? chart?.marks ?? []), ...marksOf(found.marks)]
-  return {
-    ...found,
-    chart: { data: [], ...chart, ...own, marks },
-    source,
-    turn,
-  }
-}
-
 /**
  * Draws a chart in a `div`, and follows its width. The marks lie in the order
- * of the children.
+ * of the children. A server draws the first picture, and the browser takes it
+ * over.
+ *
+ * @example
+ * ```tsx
+ * import { Format } from '@wevm/sanguine'
+ * import { Bar, Chart, Keys, Tooltip } from '@wevm/sanguine/react'
+ *
+ * export function Revenue() {
+ *   return (
+ *     <Chart
+ *       axes={{ y: { format: Format.number('$') } }}
+ *       data={[
+ *         { month: 'Jan', revenue: 41200 },
+ *         { month: 'Feb', revenue: 38900 },
+ *       ]}
+ *       title="Revenue"
+ *     >
+ *       <Bar x="month" y="revenue" />
+ *       <Tooltip />
+ *       <Keys />
+ *     </Chart>
+ *   )
+ * }
+ * ```
+ *
+ * @param props - The options of a chart, and the marks and the parts as
+ * children.
+ * @returns The element with the picture, and with the elements on top of it.
  */
 export function Chart(props: Chart.Props): React.ReactElement {
   const { className, id, style } = props
@@ -46,28 +57,26 @@ export function Chart(props: Chart.Props): React.ReactElement {
   const shown = React.useRef<Chart_.Chart>(undefined)
   const view = React.useRef<Chart_.mount.View>(null)
   const drawing = (last.current = open(props, last.current))
-  const { chart, layers, turn } = drawing
+  const { chart, layers, parts, turn } = drawing
 
   useDrawing(() => {
-    const { chart, parts } = last.current!
     // The picture on the page can show an older chart. The next effect then
     // draws the new one.
     shown.current ??= chart
     const own = parts.map(({ make }, i) =>
-      make(live(() => last.current!.parts[i]?.props ?? {}) as never),
+      make(live(() => last.current?.parts[i]?.props ?? {}) as never),
     )
     const tell: Chart_.Part = (stage) => follow(stage, show)
     const all = [...(chart.parts ?? []), ...own, tell]
-    view.current = Chart_.hydrate(host.current!, {
-      ...shown.current,
-      parts: all,
-    })
-    return view.current.destroy
+    view.current =
+      host.current &&
+      Chart_.hydrate(host.current, { ...shown.current, parts: all })
+    return view.current?.destroy
   }, [turn])
   useDrawing(() => {
     if (shown.current === chart) return
     shown.current = chart
-    view.current!.update(chart)
+    view.current?.update(chart)
   }, [chart])
 
   return (
@@ -103,9 +112,29 @@ export declare namespace Chart {
      * chart.
      */
     readonly children?: React.ReactNode | undefined
+    /** The class of the element. */
     readonly className?: string | undefined
+    /** The identifier of the element. */
     readonly id?: string | undefined
+    /** The style of the element. */
     readonly style?: React.CSSProperties | undefined
+  }
+}
+
+/** Reads the props. The chart stays when nothing in it changed. */
+function open(props: Chart.Props, last: Drawing | null): Drawing {
+  const { chart, children, className: _, id: __, style: ___, ...own } = props
+  const found = read(children)
+  const source = [chart, own, found.marks]
+  const isKept = !last || areSame(found.parts, last.parts)
+  const turn = (last?.turn ?? 0) + (isKept ? 0 : 1)
+  if (last && isSame(source, last.source)) return { ...last, ...found, turn }
+  const marks = [...(own.marks ?? chart?.marks ?? []), ...marksOf(found.marks)]
+  return {
+    ...found,
+    chart: { data: [], ...chart, ...own, marks },
+    source,
+    turn,
   }
 }
 

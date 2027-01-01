@@ -15,17 +15,25 @@ const kept = new Set(
   ].flatMap((names) => names.split(' ')),
 )
 
-function escape(text: string) {
+/** Writes the letters of a text that have a meaning in SVG in another way. */
+function escape(text: string): string {
   return text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('"', '&quot;')
 }
 
-function hyphenate(name: string) {
+/** Writes the name of a property in CSS. An own property keeps its letters. */
+function hyphenate(name: string): string {
   return name.startsWith('--')
     ? name
     : name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+}
+
+/** Returns the name that an attribute of React has in SVG. */
+function nameOf(name: string): string {
+  if (name === 'className') return 'class'
+  return kept.has(name) ? name : hyphenate(name)
 }
 
 type Props = { readonly [name: string]: unknown }
@@ -44,9 +52,7 @@ function writeProps(props: Props): string {
         .join(';')
       return ` style="${escape(text)}"`
     }
-    const own =
-      name === 'className' ? 'class' : kept.has(name) ? name : hyphenate(name)
-    return ` ${own}="${value === true ? '' : escape(String(value))}"`
+    return ` ${nameOf(name)}="${value === true ? '' : escape(String(value))}"`
   })
   return parts.join('')
 }
@@ -68,7 +74,11 @@ function open(type: unknown, props: Props): React.ReactNode {
   return props['children'] as React.ReactNode
 }
 
-/** Writes a node and everything inside it. */
+/**
+ * Writes a node and everything inside it.
+ *
+ * @internal
+ */
 export function toText(node: React.ReactNode): string {
   const parts: string[] = []
   // The next node is the last one. A function in the list writes text without

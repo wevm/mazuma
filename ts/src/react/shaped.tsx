@@ -16,7 +16,11 @@ type Slots = Map<
   { readonly group?: Element | undefined; readonly node: React.ReactNode }
 >
 
-/** Returns the elements of a scene. */
+/**
+ * Returns the elements of a scene.
+ *
+ * @internal
+ */
 export function slotsOf(
   scene: Scene.Scene & { slots?: Slots | undefined },
 ): Slots {
@@ -48,18 +52,44 @@ function Fill(): React.ReactNode {
   useDrawing(() => {
     if (!picture) return
     // The elements of a server make space for the ones that respond.
-    for (const { group } of slots) group!.replaceChildren()
+    for (const { group } of slots) group?.replaceChildren()
     setReady(picture)
   }, [picture])
   if (!picture || picture !== ready) return null
-  return slots.map(({ group, node, place }) =>
-    Dom.createPortal(node, group!, `${place}`),
+  return slots.map(
+    ({ group, node, place }) =>
+      group && Dom.createPortal(node, group, `${place}`),
   )
 }
 
 /**
  * Draws elements of an app in place of the shapes of a mark. They can have
  * state and events.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Line, Shaped } from '@wevm/sanguine/react'
+ *
+ * export function Visits() {
+ *   return (
+ *     <Chart
+ *       data={[
+ *         { day: 'Mon', visits: 1204 },
+ *         { day: 'Tue', visits: 1377 },
+ *       ]}
+ *     >
+ *       <Shaped
+ *         by={({ datum, x, y }) =>
+ *           datum && <circle cx={x} cy={y} fill="gold" r={7} />
+ *         }
+ *       >
+ *         <Line points x="day" y="visits" />
+ *       </Shaped>
+ *     </Chart>
+ *   )
+ * }
+ * // Each point is a gold circle, and the line stays as it is.
+ * ```
  */
 export const Shaped = /*#__PURE__*/ asMark(
   ({ by, children }: Shaped.Props): Mark.Mark =>
