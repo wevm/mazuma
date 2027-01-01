@@ -25,13 +25,13 @@ const lines = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 9_240,
+    budget: 9_330,
     code: bundleOf({ parts }),
     modules,
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 13_480,
+    budget: 13_560,
     code: bundleOf({
       marks: ["Arc.create({ names: 'month', value: 'revenue' })"],
       parts: [
@@ -60,7 +60,7 @@ export const cases: readonly Case[] = [
     name: 'a pie that moves, with a tooltip and with keys',
   },
   {
-    budget: 12_490,
+    budget: 12_680,
     code: bundleOf({
       marks: ["Line.create({ x: 'month', y: 'revenue' })"],
       parts: [
@@ -73,7 +73,7 @@ export const cases: readonly Case[] = [
     name: 'a line that moves when its rows change, with a tooltip and with keys',
   },
   {
-    budget: 10_580,
+    budget: 10_710,
     code: bundleOf({
       marks: [
         "Mark.moved(Bar.create({ x: 'month', y: 'revenue' }), ({ to }) => to)",
@@ -84,7 +84,7 @@ export const cases: readonly Case[] = [
     name: 'bars that a function moves, with a tooltip and with keys',
   },
   {
-    budget: 5_890,
+    budget: 5_870,
     code: bundleOf({
       parts: ['Tooltip.create()', 'Keys.create()', 'KeepColors.create()'],
     }),

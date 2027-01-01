@@ -5,13 +5,13 @@ const parts = ['Keys', 'Tooltip']
 
 export const cases: readonly Case[] = [
   {
-    budget: 5_310,
+    budget: 5_280,
     code: bundleOf({ start: 'hydrate' }),
     modules: parts,
     name: 'a bar chart that takes over the picture of a server',
   },
   {
-    budget: 5_960,
+    budget: 5_930,
     code: bundleOf({
       marks: [`Mark.styled(${bars}, () => ({ opacity: 0.5 }))`],
     }),
@@ -19,7 +19,7 @@ export const cases: readonly Case[] = [
     name: 'bars with a paint from a function',
   },
   {
-    budget: 5_740,
+    budget: 5_710,
     code: bundleOf({
       marks: [`Mark.shaped(${bars}, () => ['circle', { r: 4 }])`],
     }),
@@ -27,7 +27,7 @@ export const cases: readonly Case[] = [
     name: 'bars with own shapes',
   },
   {
-    budget: 5_470,
+    budget: 5_450,
     code: bundleOf({ more: 'globalThis.scaleOf = Scene.scaleOf' }),
     modules: ['Scene', ...parts],
     name: 'the scales of a drawn chart',

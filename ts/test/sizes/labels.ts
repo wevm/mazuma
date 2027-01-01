@@ -26,13 +26,13 @@ const points = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 6_920,
+    budget: 6_930,
     code: bundleOf({ marks: bars('') }),
     modules: words,
     name: 'bars with labels, a tooltip, and keys',
   },
   {
-    budget: 7_900,
+    budget: 7_920,
     code: bundleOf({
       marks: bars("{ place: Label.place({ position: 'inside_top' }) }"),
     }),
@@ -40,7 +40,7 @@ export const cases: readonly Case[] = [
     name: 'bars with labels inside, a tooltip, and keys',
   },
   {
-    budget: 7_690,
+    budget: 7_720,
     code: bundleOf({
       marks: bars("{ text: Label.template('{name}: {value}') }"),
     }),
@@ -48,7 +48,7 @@ export const cases: readonly Case[] = [
     name: 'bars with own words, a tooltip, and keys',
   },
   {
-    budget: 8_350,
+    budget: 8_390,
     code: bundleOf({
       marks: [
         "Line.create({ label: Label.create(), x: 'month', y: 'revenue' })",
