@@ -155,7 +155,9 @@ export declare namespace create {
 function isFrame(scene: Scene.Scene) {
   const { zoom } = scene
   return !!(
-    zoom as { readonly view?: { readonly player?: object } } | undefined
+    zoom as
+      | { readonly view?: { readonly player?: object | undefined } | undefined }
+      | undefined
   )?.view?.player
 }
 

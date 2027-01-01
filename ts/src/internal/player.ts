@@ -19,7 +19,7 @@ export type Picture = {
   readonly element: Element
   readonly forms: readonly Identity.Form[]
   /** The time of its last frame in milliseconds. */
-  readonly last?: number
+  readonly last?: number | undefined
   readonly scene: Scene.Scene
 }
 

@@ -191,7 +191,7 @@ export declare namespace address {
   }
 }
 
-type Node = { readonly children?: readonly Node[] | null }
+type Node = { readonly children?: readonly Node[] | null | undefined }
 type File = {
   readonly data?: unknown
   readonly marks: readonly (Readonly<Record<string, unknown>> & {
@@ -261,7 +261,9 @@ function countOf(file: File): number {
     else if (type === 'tree')
       total += countNodes(data as Node | readonly Node[])
     else if (type === 'flow' && !Array.isArray(data)) {
-      type Lists = { readonly [name in 'links' | 'nodes']?: readonly unknown[] }
+      type Lists = {
+        readonly [name in 'links' | 'nodes']?: readonly unknown[] | undefined
+      }
       const { links = [], nodes = [] } = data as Lists
       total += links.length + nodes.length
     } else {

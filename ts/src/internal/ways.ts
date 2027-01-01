@@ -42,7 +42,7 @@ export type Side = {
 }
 
 /** The way of a line with other points, and the attributes that hold them. */
-export type Joined = Omit<Way, 'now'> & { readonly text?: string }
+export type Joined = Omit<Way, 'now'> & { readonly text?: string | undefined }
 
 /** The ways of all shapes, and the old shapes without a new one. */
 export type Found = {

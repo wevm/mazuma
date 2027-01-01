@@ -14,13 +14,13 @@ export type Kept = {
   /**
    * The parts of the scene that a frame changes, with their values before it.
    */
-  before?: readonly (readonly [part: object, copy: object])[]
+  before?: readonly (readonly [part: object, copy: object])[] | undefined
   /** The chart of the application. */
-  chart?: Chart.Chart
-  draws?: readonly (() => void)[]
-  scene?: Scene.Scene
+  chart?: Chart.Chart | undefined
+  draws?: readonly (() => void)[] | undefined
+  scene?: Scene.Scene | undefined
   /** The sentence that says what the chart holds. */
-  title?: string
+  title?: string | undefined
 }
 
 /**

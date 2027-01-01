@@ -20,7 +20,7 @@ export declare namespace bundle {
   type Options =
     | {
         readonly code: string
-        readonly later?: readonly string[]
+        readonly later?: readonly string[] | undefined
         readonly name: string
       }
     | { readonly file: string; readonly name: string }

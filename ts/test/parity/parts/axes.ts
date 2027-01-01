@@ -71,7 +71,7 @@ export const make: Generator = (random) => {
     data,
     marks,
   } = chart as {
-    axes?: Readonly<Record<string, Json>>
+    axes?: Readonly<Record<string, Json>> | undefined
     data: readonly Json[]
     marks: readonly Json[]
   }

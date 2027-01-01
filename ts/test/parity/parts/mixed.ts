@@ -17,7 +17,7 @@ export const make: Generator = (random) => {
     marks: [first],
     ...frame
   } = random.pick([makeBars, makeLines])(random) as {
-    axes?: Json
+    axes?: Json | undefined
     data: readonly Json[]
     marks: readonly Json[]
   }

@@ -400,7 +400,9 @@ function isRound(chart: { readonly [key: string]: Json }): boolean {
   if (chart['coordinates']) return true
   const marks = Array.isArray(chart['marks']) ? chart['marks'] : []
   return marks.some((mark) =>
-    roundKinds.includes((mark as { type?: Json } | null)?.type ?? null),
+    roundKinds.includes(
+      (mark as { type?: Json | undefined } | null)?.type ?? null,
+    ),
   )
 }
 

@@ -14,7 +14,7 @@ export type Part = {
    * The shared charts of `test/charts.json` that this part draws, with the
    * parts before it.
    */
-  readonly cases?: readonly string[]
+  readonly cases?: readonly string[] | undefined
   readonly make: Generator
 }
 

@@ -22,7 +22,7 @@ export const plotMin = 16
 export function check(chart: Chart.Chart, file: object): Chart.Chart {
   type Own = { readonly tick_step?: unknown; readonly ticks?: unknown }
   const { axes: options = {} } = file as {
-    readonly axes?: Readonly<Record<string, Own>>
+    readonly axes?: Readonly<Record<string, Own>> | undefined
   }
   const axes = Object.entries(chart.axes ?? {}).map(([name, own]) => {
     const axis = own as Axis.Axis

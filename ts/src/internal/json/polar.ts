@@ -246,8 +246,8 @@ function read(
       angle,
       isLevel,
       isSingle:
-        (own.value['tooltip'] as { mode?: string } | undefined)?.mode ===
-        'mark',
+        (own.value['tooltip'] as { mode?: string | undefined } | undefined)
+          ?.mode === 'mark',
       labelAngle: Reader.number(inside, 'label_angle', -720, 720),
       margin: Axes.marginOf(own),
     }),

@@ -50,9 +50,12 @@ export function pack(): string {
     run(path.join(folder, 'node_modules/.bin/zile'), ['publish:prepare'])
   } catch (error) {
     // The compiler reports its mistakes there.
-    throw new Error(`Zile failed. ${(error as { stdout?: string }).stdout}`, {
-      cause: error,
-    })
+    throw new Error(
+      `Zile failed. ${(error as { stdout?: string | undefined }).stdout}`,
+      {
+        cause: error,
+      },
+    )
   }
   const file = run('npm', [
     'pack',

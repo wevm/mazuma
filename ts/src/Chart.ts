@@ -102,14 +102,14 @@ export type Visible = {
   /** Whether a gesture, or the motion after it, moves the range. */
   readonly isMoving: boolean
   readonly isZoomed: boolean
-  readonly x?: readonly [from: number, to: number]
-  readonly y?: readonly [from: number, to: number]
+  readonly x?: readonly [from: number, to: number] | undefined
+  readonly y?: readonly [from: number, to: number] | undefined
 }
 
 /** A chart on the page. The parts for a reader share it. */
 export type Stage = {
   /** Returns the active position. The function `Panel.create` sets it. */
-  active?: () => Active | undefined
+  active?: (() => Active | undefined) | undefined
   /** Leaves the picture alone. A part wraps it to remove its own listeners. */
   destroy: () => void
   /**
@@ -123,11 +123,11 @@ export type Stage = {
    * the seconds of the way. The function `Panel.create` sets it. Without it,
    * such a part selects the position again.
    */
-  follow?: (seconds?: number) => void
+  follow?: ((seconds?: number) => void) | undefined
   /**
    * Whether a server drew the picture that is on the page when the parts start.
    */
-  readonly isDrawn?: boolean
+  readonly isDrawn?: boolean | undefined
   /** The distinct positions on the base axis, in order. The tooltip sets it. */
   positions: readonly number[]
   /**
@@ -138,7 +138,7 @@ export type Stage = {
   readonly root: HTMLElement
   scene: Scene.Scene
   /** The values at each position. The function `Panel.create` sets it. */
-  stops?: readonly Scene.Stop[]
+  stops?: readonly Scene.Stop[] | undefined
   /** Returns where a key leads, for a panel with keys of its own. */
   step?:
     | ((
@@ -151,19 +151,21 @@ export type Stage = {
    * it. A wrapper passes every argument on. `row` is one value of the position,
    * for a tooltip that marks it.
    */
-  select?: (index: number, row?: number) => string
+  select?: ((index: number, row?: number) => string) | undefined
   /**
    * Moves to a range, or shows all the data with `null`. It returns the visible
    * range, also without an argument. `isMoving` states that another chart moves
    * this one: the chart then jumps, and it waits for the next range. The
    * function `Explore.create` sets it.
    */
-  zoom?: (range?: Range | null, isMoving?: boolean) => Visible | undefined
+  zoom?:
+    | ((range?: Range | null, isMoving?: boolean) => Visible | undefined)
+    | undefined
   /**
    * Hears each range that the reader or the application chooses, and none that
    * another chart sends. A part wraps it.
    */
-  zoomed?: (visible: Visible) => void
+  zoomed?: ((visible: Visible) => void) | undefined
 }
 
 /**

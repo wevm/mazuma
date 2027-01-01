@@ -40,7 +40,7 @@ export declare namespace Motion {
      * The option `key` of `Motion.create`. React keeps the name `key` for
      * itself.
      */
-    readonly rowKey?: Motion_.create.Options['key']
+    readonly rowKey?: Motion_.create.Options['key'] | undefined
   }
 }
 

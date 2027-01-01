@@ -87,14 +87,14 @@ export type Appearance = keyof typeof appearances
 /** Draws a chart file as SVG. */
 export const render = (
   chart: Chart,
-  options: { readonly appearance?: Appearance } = {},
+  options: { readonly appearance?: Appearance | undefined } = {},
 ): string => call(chart, outputs.svg, appearances[options.appearance ?? 'auto'])
 
 export type Scene = {
   readonly axes: readonly {
     readonly domain: readonly [number, number]
     readonly name: string
-    readonly names?: readonly string[]
+    readonly names?: readonly string[] | undefined
     readonly range: readonly [number, number]
     readonly ticks: readonly number[]
     readonly type: string
@@ -126,12 +126,14 @@ export type Tooltip = {
   readonly band: number
   readonly cursor: 'band' | 'cross' | 'none' | 'rule'
   /** How a pointer finds a stop around a circle. */
-  readonly round?: {
-    readonly aim: string
-    readonly center: readonly number[]
-    readonly chain: 0 | 1
-    readonly rings?: readonly number[]
-  }
+  readonly round?:
+    | {
+        readonly aim: string
+        readonly center: readonly number[]
+        readonly chain: 0 | 1
+        readonly rings?: readonly number[] | undefined
+      }
+    | undefined
   readonly shared: 0 | 1
   readonly stops: readonly (readonly [
     x: number,

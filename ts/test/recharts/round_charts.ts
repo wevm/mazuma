@@ -9,23 +9,23 @@ type Row = Readonly<Record<string, unknown>>
  * there.
  */
 export type Shape = {
-  readonly anchor?: string
-  readonly at?: readonly [number, number]
-  readonly circle?: readonly number[]
-  readonly d?: string
-  readonly fill?: string
-  readonly fill_opacity?: number
-  readonly line?: readonly number[]
-  readonly middle?: readonly [number, number]
+  readonly anchor?: string | undefined
+  readonly at?: readonly [number, number] | undefined
+  readonly circle?: readonly number[] | undefined
+  readonly d?: string | undefined
+  readonly fill?: string | undefined
+  readonly fill_opacity?: number | undefined
+  readonly line?: readonly number[] | undefined
+  readonly middle?: readonly [number, number] | undefined
   /** The classes of the element and of the ones around it. */
   readonly of: string
-  readonly rect?: readonly number[]
-  readonly opacity?: number
-  readonly stroke?: string
-  readonly stroke_opacity?: number
-  readonly stroke_width?: number
-  readonly text?: string
-  readonly transform?: string
+  readonly rect?: readonly number[] | undefined
+  readonly opacity?: number | undefined
+  readonly stroke?: string | undefined
+  readonly stroke_opacity?: number | undefined
+  readonly stroke_width?: number | undefined
+  readonly text?: string | undefined
+  readonly transform?: string | undefined
 }
 
 /**
@@ -49,7 +49,7 @@ export type Click = {
 }
 
 export type Recorded = {
-  readonly clicks?: readonly Click[]
+  readonly clicks?: readonly Click[] | undefined
   /** The data of the chart, or of each of its marks. */
   readonly data: readonly (readonly Row[] | Row)[]
   readonly height: number

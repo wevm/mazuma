@@ -12,15 +12,14 @@ export type Curve = {
    * Returns the ends of the parts of the outline. Without it, they are the
    * points.
    */
-  readonly ends?: (
-    points: readonly Point[],
-    isUpright: boolean,
-  ) => readonly Point[]
+  readonly ends?:
+    | ((points: readonly Point[], isUpright: boolean) => readonly Point[])
+    | undefined
   /**
    * Whether one point changes the whole line. A part of the line then needs
    * every point.
    */
-  readonly isWhole?: boolean
+  readonly isWhole?: boolean | undefined
 }
 
 /** Joins the points with straight lines. */

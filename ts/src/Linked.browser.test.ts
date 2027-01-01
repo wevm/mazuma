@@ -147,9 +147,9 @@ test('a chart with a plain tooltip follows too', () => {
 const zooming = () => {
   type Ends = Partial<Record<'x' | 'y', readonly number[]>>
   type Zooming = {
-    scene: { zoom?: object; tracks: object }
-    zoom?: (range: Ends, isMoving: boolean) => void
-    zoomed?: (visible: Ends & { isMoving: boolean }) => void
+    scene: { zoom?: object | undefined; tracks: object }
+    zoom?: ((range: Ends, isMoving: boolean) => void) | undefined
+    zoomed?: ((visible: Ends & { isMoving: boolean }) => void) | undefined
   }
   let stage: Zooming
   const seen: Ends[] = []

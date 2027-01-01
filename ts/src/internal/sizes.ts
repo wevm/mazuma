@@ -19,7 +19,7 @@ type Full = {
     readonly background: Theme.Paint
     readonly edge: number
     readonly highlight: Theme.Paint
-    readonly radius?: number
+    readonly radius?: number | undefined
     readonly shadow: number
   }
   readonly tooltipText: Theme.Type

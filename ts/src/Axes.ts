@@ -26,8 +26,8 @@ export type Frame = (scene: Scene.Scene, heading: Chart.Heading) => () => void
  */
 export type Axes = {
   readonly [name: `${'x' | 'y'}${string}`]: Axis.Axis | undefined
-  readonly frame?: Frame
-  readonly isLevel?: boolean
+  readonly frame?: Frame | undefined
+  readonly isLevel?: boolean | undefined
   readonly margin?: Axis.Sides | undefined
 }
 

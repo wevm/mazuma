@@ -327,7 +327,7 @@ function drags(isPan: boolean): Control {
       | {
           at: Point
           goal: readonly Scene.Pair[]
-          isMoved?: boolean
+          isMoved?: boolean | undefined
           isPan: boolean
         }
       | undefined

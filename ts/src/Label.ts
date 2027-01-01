@@ -51,7 +51,7 @@ export type Words = {
   /** The position on the base axis, such as the name of a month. */
   readonly category: string
   /** The value on its axes. A rule has none. */
-  readonly entry?: Scene.Entry
+  readonly entry?: Scene.Entry | undefined
   /** Writes a number as the axis does, or with the format of the label. */
   readonly format: Format.Format
   /** The name of the series. */

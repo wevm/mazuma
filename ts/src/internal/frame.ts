@@ -152,7 +152,7 @@ export function inCase(
   }
 }
 
-const none: Axis.Sides & { readonly least?: number } = {
+const none: Axis.Sides & { readonly least?: number | undefined } = {
   bottom: 0,
   left: 0,
   right: 0,

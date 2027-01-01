@@ -21,42 +21,44 @@ type Placed = { readonly row: number; readonly value: unknown }
 
 /** One recorded mark. A field that the kind does not use is missing. */
 export type Mark = {
-  readonly baseLinePath?: string
+  readonly baseLinePath?: string | undefined
   readonly baseValue?: string | undefined
-  readonly barSize?: number | null
-  readonly connectNulls?: boolean
+  readonly barSize?: number | null | undefined
+  readonly connectNulls?: boolean | undefined
   readonly curve?: unknown
-  readonly data?: readonly Row[]
-  readonly dataKey?: string | null
+  readonly data?: readonly Row[] | undefined
+  readonly dataKey?: string | null | undefined
   /** The direction of an error bar. */
-  readonly direction?: 'x' | 'y'
-  readonly geometry?: Readonly<Record<string, unknown>>
+  readonly direction?: 'x' | 'y' | undefined
+  readonly geometry?: Readonly<Record<string, unknown>> | undefined
   readonly kind: string
-  readonly line?: string
-  readonly maxBarSize?: number | null
-  readonly minPointSize?: number
-  readonly path?: string
-  readonly points?: readonly (
-    | (Partial<Placed & Point> & { readonly size?: number })
-    | null
-  )[]
-  readonly props?: Readonly<Record<string, unknown>>
-  readonly rects?: readonly (Placed & Rect)[]
-  readonly rowOffset?: number
+  readonly line?: string | undefined
+  readonly maxBarSize?: number | null | undefined
+  readonly minPointSize?: number | undefined
+  readonly path?: string | undefined
+  readonly points?:
+    | readonly (
+        | (Partial<Placed & Point> & { readonly size?: number | undefined })
+        | null
+      )[]
+    | undefined
+  readonly props?: Readonly<Record<string, unknown>> | undefined
+  readonly rects?: readonly (Placed & Rect)[] | undefined
+  readonly rowOffset?: number | undefined
   /**
    * The lines of an error bar: the two short ones at its ends, and the long
    * one.
    */
-  readonly segments?: readonly Readonly<
-    Record<'x1' | 'x2' | 'y1' | 'y2', number>
-  >[]
-  readonly stackId?: string | null
-  readonly symbol?: string
-  readonly values?: readonly unknown[]
+  readonly segments?:
+    | readonly Readonly<Record<'x1' | 'x2' | 'y1' | 'y2', number>>[]
+    | undefined
+  readonly stackId?: string | null | undefined
+  readonly symbol?: string | undefined
+  readonly values?: readonly unknown[] | undefined
   /** Half of the length of the short lines of an error bar. */
-  readonly width?: number
-  readonly xAxisId?: number | string
-  readonly yAxisId?: number | string
+  readonly width?: number | undefined
+  readonly xAxisId?: number | string | undefined
+  readonly yAxisId?: number | string | undefined
 }
 
 export type Chart = {

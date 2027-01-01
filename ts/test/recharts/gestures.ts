@@ -19,7 +19,7 @@ type Row = Readonly<Record<string, number | string>>
 export type Zoomed = {
   readonly isMoving: boolean
   readonly isZoomed: boolean
-  readonly x?: readonly [number, number]
+  readonly x?: readonly [number, number] | undefined
 }
 
 /** A chart after a gesture. */
@@ -47,7 +47,7 @@ type Gesture =
       /**
        * The part of the brush below the pointer. A drag in the plot has none.
        */
-      readonly part?: string
+      readonly part?: string | undefined
       readonly to: Point
     }
   | { readonly handle: number; readonly key: string; readonly kind: 'key' }
@@ -58,7 +58,7 @@ type Point = readonly [x: number, y: number]
 
 export type Step = {
   readonly charts: readonly State[]
-  readonly gesture?: Gesture
+  readonly gesture?: Gesture | undefined
 }
 
 type Recording = {
@@ -121,8 +121,8 @@ type Example = {
     rows: readonly Row[],
     isZoomed: boolean,
   ) => NonNullable<Chart['axes']>
-  readonly sync?: Chart['sync']
-  readonly zoom?: Chart['zoom']
+  readonly sync?: Chart['sync'] | undefined
+  readonly zoom?: Chart['zoom'] | undefined
 }
 
 const plain = { grid: false, hidden: true, padding: 0 } as const

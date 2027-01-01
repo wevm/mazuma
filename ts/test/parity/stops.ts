@@ -69,9 +69,9 @@ function readTypescript(chart: Json, isShared: boolean) {
   const scene = place(own, own.width ?? 640)
   const { shapes } = scene
   const { axis, cursor, order } = (chart['tooltip'] ?? {}) as {
-    readonly axis?: string
-    readonly cursor?: string | false
-    readonly order?: string
+    readonly axis?: string | undefined
+    readonly cursor?: string | false | undefined
+    readonly order?: string | undefined
   }
   const { round } = scene
   const marks = (chart['marks'] as readonly Json[]).filter(isRead)

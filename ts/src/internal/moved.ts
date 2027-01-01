@@ -11,7 +11,7 @@ import type { Start, Way } from './ways.js'
 const shapesMax = 8
 
 /** A shape that remembers which mark drew it. */
-export type Own = Scene.Shape & { mover?: number }
+export type Own = Scene.Shape & { mover?: number | undefined }
 
 /** Returns the way of a shape that follows a function. */
 export function drive(

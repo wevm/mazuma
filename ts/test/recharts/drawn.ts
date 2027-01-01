@@ -12,7 +12,9 @@ export type Drawn = {
   readonly from: number
   readonly height: number
   readonly inner: number
-  readonly motion?: { readonly isEntry: boolean; readonly progress: number }
+  readonly motion?:
+    | { readonly isEntry: boolean; readonly progress: number }
+    | undefined
   readonly outer: number
   readonly row: number
   readonly start: number
@@ -29,8 +31,8 @@ export type Drawn = {
 export type Moved = {
   readonly diameter: number
   readonly height: number
-  readonly opacity?: number
-  readonly points?: readonly Point[]
+  readonly opacity?: number | undefined
+  readonly points?: readonly Point[] | undefined
   readonly width: number
   readonly x: number
   readonly y: number
@@ -40,7 +42,7 @@ export type Moved = {
 export type Moment = {
   readonly center: Point
   readonly count: number
-  readonly from?: Moved
+  readonly from?: Moved | undefined
   readonly index: number
   readonly isEntry: boolean
   readonly plot: {
@@ -50,5 +52,5 @@ export type Moment = {
     readonly y: number
   }
   readonly progress: number
-  readonly to?: Moved
+  readonly to?: Moved | undefined
 }

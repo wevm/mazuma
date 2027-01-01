@@ -80,7 +80,7 @@ export function create(options: create.Options = {}): create.Reader {
       event.preventDefault()
     })
     for (const [name, run] of Object.entries(on))
-      listen(name, (event) => run(read(stage, event), event as never))
+      listen(name, (event) => run?.(read(stage, event), event as never))
   }
   return Object.assign(part, {
     active: () => own?.active?.(),
@@ -96,10 +96,9 @@ export declare namespace create {
      */
     readonly on?:
       | {
-          readonly [name in keyof Events]?: (
-            pointed: Pointed,
-            event: Events[name],
-          ) => void
+          readonly [name in keyof Events]?:
+            | ((pointed: Pointed, event: Events[name]) => void)
+            | undefined
         }
       | undefined
     /** Runs on a click, a tap, Enter, or Space at an active position. */

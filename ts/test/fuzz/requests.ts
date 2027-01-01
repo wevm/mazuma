@@ -11,10 +11,10 @@ import type { Random } from './random.js'
  * connection as Latin-1.
  */
 export type Input = {
-  readonly body?: string
+  readonly body?: string | undefined
   readonly method: string
   readonly path: string
-  readonly raw?: string
+  readonly raw?: string | undefined
 }
 
 export type Reply = {

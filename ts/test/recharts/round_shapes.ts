@@ -7,7 +7,7 @@ import type { Shape } from './round_charts.js'
 type Mark = {
   readonly outline: Outline.Outline
   /** The width of a link. Its outline is the line in its middle. */
-  readonly width?: number
+  readonly width?: number | undefined
 }
 
 /** Shapes that show no value, or that the application of the example draws. */

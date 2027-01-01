@@ -151,7 +151,8 @@ test('a function moves the line of a name below the others, as in Recharts', asy
           path.getAttribute('stroke')!.match(/(#\w{6})(\w\w)?/) ?? []
         const own = file.marks.findIndex((mark, i) => {
           const { color } =
-            (mark as { stroke?: { color?: string } }).stroke ?? {}
+            (mark as { stroke?: { color?: string | undefined } | undefined })
+              .stroke ?? {}
           return (color?.toLowerCase() ?? colors[i]) === light
         })
         const opacity = Number(

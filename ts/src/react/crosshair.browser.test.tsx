@@ -40,7 +40,7 @@ const y = { ...axes['y'], ticks: Events.ticks }
 test.each<
   [
     string,
-    React.ReactElement<{ chart: { width?: number } }>,
+    React.ReactElement<{ chart: { width?: number | undefined } }>,
     readonly Events.Cross[],
   ]
 >([

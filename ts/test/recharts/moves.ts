@@ -13,22 +13,22 @@ import * as Round from './round_charts.js'
  * an outline.
  */
 export type Shape = {
-  readonly at?: readonly number[]
-  readonly d?: string
+  readonly at?: readonly number[] | undefined
+  readonly d?: string | undefined
   readonly kind: string
-  readonly opacity?: number
-  readonly rect?: readonly number[]
+  readonly opacity?: number | undefined
+  readonly rect?: readonly number[] | undefined
   /** The width that CSS gives the shape, as a share of its own width. */
-  readonly scale?: number
+  readonly scale?: number | undefined
   /** The visible share of a line that enters. */
-  readonly share?: number
+  readonly share?: number | undefined
 }
 
 export type Frame = {
-  readonly ms?: number
+  readonly ms?: number | undefined
   readonly shapes: readonly Shape[]
   /** The place of the page as a share of the way to scroll. */
-  readonly share?: number
+  readonly share?: number | undefined
 }
 
 export type Recording = {
@@ -46,15 +46,15 @@ type Marks = Record<string, unknown>[]
 
 /** The options of a motion, with the names of the curves. */
 export type Motion = {
-  readonly curve?: 'ease' | 'linear'
-  readonly enter?: number
-  readonly key?: () => string
-  readonly update?: number
+  readonly curve?: 'ease' | 'linear' | undefined
+  readonly enter?: number | undefined
+  readonly key?: (() => string) | undefined
+  readonly update?: number | undefined
 }
 
 type Example = {
   /** Adds what the example does to its marks. */
-  readonly dress?: (marks: Marks) => void
+  readonly dress?: ((marks: Marks) => void) | undefined
   readonly motion: Motion
 }
 

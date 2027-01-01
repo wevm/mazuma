@@ -185,7 +185,10 @@ export function toOptions({
  * Makes a chart of an example of Recharts. A function of a mark wraps it here.
  */
 export function fromExample({ marks, ...file }: File): Chart.Chart {
-  type Own = Record<string, unknown> & { motion?: never; shape?: unknown }
+  type Own = Record<string, unknown> & {
+    motion?: never | undefined
+    shape?: unknown
+  }
   const all = marks.map((mark) => {
     const { motion, shape, ...own } = mark as unknown as Own
     const {

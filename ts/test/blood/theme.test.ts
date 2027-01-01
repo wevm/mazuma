@@ -21,7 +21,7 @@ type Look = {
   readonly name: string
   /** The number of colors for series. */
   readonly series: number
-  readonly theme?: Theme
+  readonly theme?: Theme | undefined
 }
 const looks: readonly Look[] = [
   { name: 'the default theme', series: 5 },

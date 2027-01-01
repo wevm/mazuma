@@ -60,18 +60,17 @@ export type Scale = {
   /**
    * Whether the axis names its positions. Names read down, and numbers grow up.
    */
-  readonly isBand?: boolean
+  readonly isBand?: boolean | undefined
   /** The length of an axis without data. @default 1 */
-  readonly unit?: number
+  readonly unit?: number | undefined
   /** Returns the labels of other values than the ones that `fit` chose. */
-  readonly label?: (
-    track: Axis.Track,
-    values: readonly number[],
-  ) => Axis.Track['labels']
+  readonly label?:
+    | ((track: Axis.Track, values: readonly number[]) => Axis.Track['labels'])
+    | undefined
   /** Returns the words for a position. */
   readonly name: (track: Axis.Track, at: number) => string
   /** The scale that this one checks or changes. */
-  readonly origin?: Scale
+  readonly origin?: Scale | undefined
   /** Returns the position of a cell, or `undefined` for a cell without one. */
   readonly read: (track: Axis.Track, cell: unknown) => number | undefined
 }

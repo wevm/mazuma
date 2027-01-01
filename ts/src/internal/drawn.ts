@@ -26,10 +26,12 @@ export type Moment = {
  * one, and draws it.
  */
 export type Own = Scene.Shape & {
-  readonly own?: {
-    readonly base: Scene.Shape
-    readonly draw: (moment: Moment) => Scene.Shape | undefined
-  }
+  readonly own?:
+    | {
+        readonly base: Scene.Shape
+        readonly draw: (moment: Moment) => Scene.Shape | undefined
+      }
+    | undefined
 }
 
 /**

@@ -107,9 +107,13 @@ function file() {
 function readFile(): WebAssembly.Module | undefined {
   const url = file()
   const { process } = globalThis as {
-    readonly process?: {
-      getBuiltinModule?: (name: string) => typeof import('node:fs')
-    }
+    readonly process?:
+      | {
+          getBuiltinModule?:
+            | ((name: string) => typeof import('node:fs'))
+            | undefined
+        }
+      | undefined
   }
   const fs =
     url.protocol === 'file:'

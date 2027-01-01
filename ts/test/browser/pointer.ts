@@ -28,7 +28,7 @@ export const drag = (
   selector: string,
   from: Point,
   to: Point,
-  options: { hold?: boolean } = {},
+  options: { hold?: boolean | undefined } = {},
 ) =>
   commands.mouse(selector, [
     ['move', ...from],

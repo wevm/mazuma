@@ -25,7 +25,7 @@ import type { Wheel } from './wheel.js'
 /** One part of a whole. */
 export type Part = {
   /** Its row of the data. */
-  readonly cells?: Chart.Row
+  readonly cells?: Chart.Row | undefined
   readonly name: string
   /** Its place in the data, from 0. */
   readonly row: number
@@ -54,13 +54,13 @@ export type Group = {
 /** What the round marks of one chart share. */
 export type Disc = {
   /** Returns the space of a circle, without the labels around it. */
-  area?: (plot: Scene.Rect) => Scene.Rect
+  area?: ((plot: Scene.Rect) => Scene.Rect) | undefined
   /** The center and the largest radius of the circles. */
-  center?: readonly [x: number, y: number, radius: number]
+  center?: readonly [x: number, y: number, radius: number] | undefined
   /** The circle of the first mark with one. */
-  circle?: Circle
+  circle?: Circle | undefined
   /** The open branch of a tree. */
-  drill?: Drill.Drill
+  drill?: Drill.Drill | undefined
   /** The first slice of the first pie. */
   first?: Slice | undefined
   /**
@@ -72,33 +72,33 @@ export type Disc = {
   /** The height of each mark, for the width of the plot. */
   heights: ((width: number) => number)[]
   /** Whether the last item meets the first one. */
-  isChain?: boolean
+  isChain?: boolean | undefined
   /**
    * Whether the other shapes stay as they are while one is active, as in a
    * treemap.
    */
-  isPlain?: boolean
+  isPlain?: boolean | undefined
   /** Whether the first pie has a hole with space for the key number. */
-  isOpen?: boolean
+  isOpen?: boolean | undefined
   /**
    * Whether a reader points at one value, and not at each one of an angle or of
    * a radius.
    */
   isSingle?: boolean | undefined
   /** Whether a pie has no labels, so that a legend names its slices. */
-  isUnnamed?: boolean
+  isUnnamed?: boolean | undefined
   /** Lines below every mark. */
   readonly lines: Scene.Shape[]
   /** The width of the words beside a circle. */
-  side?: number
+  side?: number | undefined
   /** The sum of the first pie with values. */
-  total?: number
+  total?: number | undefined
   /** The axes that name bars, in a chart with polar axes. */
-  bars?: Set<Axis.Track>
+  bars?: Set<Axis.Track> | undefined
   /** The polar axes in pixels. */
-  wheel?: Wheel
+  wheel?: Wheel | undefined
   /** The parts that the key number counts. */
-  whole?: Scene.Source
+  whole?: Scene.Source | undefined
 }
 
 /** The options of every round mark. */
@@ -370,7 +370,7 @@ export function percentOf(share: number): string {
 /** A line of a label. */
 export type Line = {
   /** Whether the line steps back, such as the name below a number. */
-  readonly isQuiet?: boolean
+  readonly isQuiet?: boolean | undefined
   readonly text: string
   readonly type: Theme.Type
 }

@@ -18,7 +18,7 @@ export type Axis = {
   /** Writes the values, such as `Format.number('$,.2f')`. */
   format?: Format.Format | undefined
   /** The options that the function `Axes.create` adds. */
-  readonly extra?: Extra
+  readonly extra?: Extra | undefined
   readonly grid?: boolean | undefined
   readonly hidden?: boolean | undefined
   /** How the axis reads its values. Without it, the mark decides. */
@@ -63,12 +63,12 @@ export type Ends = (
 /** The options of an axis, and what the marks and the scale add to them. */
 export type Track = Omit<Axis, 'scale'> & {
   /** The space of one position, in units of the axis. @default 1 */
-  band?: number
+  band?: number | undefined
   /**
    * The positions of cells between the names. Each one takes the space of a
    * bar.
    */
-  cells?: readonly number[]
+  cells?: readonly number[] | undefined
   /**
    * Moves a value to a space where the axis is straight. A scale can replace
    * it.
@@ -78,7 +78,7 @@ export type Track = Omit<Axis, 'scale'> & {
    * The smallest distance of two positions in units of the data, when `band`
    * differs from it.
    */
-  gap?: number
+  gap?: number | undefined
   /**
    * Cuts the box of a bar at the edges of the plot, and returns whether nothing
    * is left. Only an axis that shows a part of its values has it. The function
@@ -86,7 +86,7 @@ export type Track = Omit<Axis, 'scale'> & {
    */
   cut?: ((entry: Scene.Entry) => boolean) | undefined
   /** Positions that decide the ticks as all of them do. A gesture sets them. */
-  few?: readonly number[]
+  few?: readonly number[] | undefined
   /**
    * Returns the range before the ends take round values. Without it, the range
    * is the bars.
@@ -96,12 +96,12 @@ export type Track = Omit<Axis, 'scale'> & {
    * The places of the marks, from 0, that need no zero: lines, and values with
    * two ends.
    */
-  free?: Set<number>
+  free?: Set<number> | undefined
   hi: number
   /** Moves the two ends away from the edges of the plot. */
   inset?: ((track: Track) => void) | undefined
   /** Whether whole numbers on the axis look like years. */
-  isYears?: boolean
+  isYears?: boolean | undefined
   /** The labels with their values. */
   labels: (readonly [text: string, at: number])[]
   lo: number
@@ -112,12 +112,12 @@ export type Track = Omit<Axis, 'scale'> & {
    * line needs it for its width. Bars have space of their own, so they set it
    * to 0.
    */
-  pad?: number
+  pad?: number | undefined
   /**
    * Values of marks without an entry, such as a rule. The range of the axis
    * holds them.
    */
-  points?: number[]
+  points?: number[] | undefined
   /** The pixels of the two ends. */
   range: readonly [from: number, to: number]
   readonly scale: Scale.Scale
@@ -125,19 +125,18 @@ export type Track = Omit<Axis, 'scale'> & {
    * Returns the range of an axis with shares from 0 to 1. A stack of the whole
    * axis sets it.
    */
-  share?: (
-    least: number,
-    most: number,
-  ) => readonly [least: number, most: number]
+  share?:
+    | ((least: number, most: number) => readonly [least: number, most: number])
+    | undefined
   /** The names of the bars beside each other. */
   readonly slots: Map<string, number>
   /**
    * Moves a value back from the space of `bend`. Only a scale that bends its
    * values sets it.
    */
-  straighten?: (value: number) => number
+  straighten?: ((value: number) => number) | undefined
   /** The distance between two bars in pixels. */
-  step?: number
+  step?: number | undefined
   /** The axis before a range changed it. Its labels keep their space. */
   whole?: Track | undefined
 }
@@ -160,7 +159,7 @@ export type Seat = {
   /**
    * Whether it is the first such axis, or an upright one. It has a grid then.
    */
-  readonly isFirst?: boolean
+  readonly isFirst?: boolean | undefined
   readonly name: string
   /** The distance from the plot to this axis. */
   offset: number
@@ -179,7 +178,7 @@ export type Labels = (
   /**
    * Returns the space past the left and the right side that turned labels need.
    */
-  readonly reach?: () => readonly [left: number, right: number]
+  readonly reach?: (() => readonly [left: number, right: number]) | undefined
   /** Returns the space beside the plot. `width` is the one of the plot. */
   readonly space: (width: number) => number
 }
@@ -193,10 +192,10 @@ export type Title = {
     readonly draw: () => void
     readonly space: number
     /** The space above the plot. */
-    readonly top?: number
+    readonly top?: number | undefined
   }
   /** The words of the title. A tooltip names the values of a dot with them. */
-  readonly text?: string
+  readonly text?: string | undefined
 }
 
 /**

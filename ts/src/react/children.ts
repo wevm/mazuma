@@ -11,8 +11,8 @@ type Props = { readonly [key: string]: unknown }
 export type Stand<props> = ((props: props) => null) & {
   /** Draws elements that the part needs on top of the chart. */
   readonly layer?: React.ComponentType | undefined
-  readonly mark?: (props: props) => Mark.Mark
-  readonly part?: (props: props) => Chart.Part
+  readonly mark?: ((props: props) => Mark.Mark) | undefined
+  readonly part?: ((props: props) => Chart.Part) | undefined
 }
 
 /** A part of the children, before the chart starts it. */

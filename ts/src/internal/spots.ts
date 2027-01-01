@@ -18,7 +18,7 @@ export type Channel = number | string | { readonly value: number | string }
 
 export type Options = {
   /** Other axes than `x` and `y`, such as `{ y: 'y2' }`. */
-  readonly axis?: Entries.Options['axis']
+  readonly axis?: Entries.Options['axis'] | undefined
   /** Rows for this mark alone. */
   readonly data?: readonly Chart.Row[] | undefined
   readonly x?: Channel | undefined

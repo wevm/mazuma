@@ -17,19 +17,19 @@ type Case = Call & {
    * `svg` holds them.
    */
   readonly expect: {
-    readonly allow?: string
-    readonly cache?: 'forever' | 'never'
+    readonly allow?: string | undefined
+    readonly cache?: 'forever' | 'never' | undefined
     /** A part of the message. */
-    readonly message?: string
-    readonly place?: string
+    readonly message?: string | undefined
+    readonly place?: string | undefined
     readonly status: number
-    readonly svg?: string
+    readonly svg?: string | undefined
   }
   /**
    * The HTTP layer of a host refuses the request before the chart server reads
    * all of it. The status is then the same, and the text is not.
    */
-  readonly isRefusedEarly?: true
+  readonly isRefusedEarly?: true | undefined
   readonly title: string
 }
 

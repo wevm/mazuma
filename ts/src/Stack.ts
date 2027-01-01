@@ -13,17 +13,16 @@ export type Pile = readonly Scene.Entry[]
 /** How a stack adds up. */
 export type Offset = {
   /** Whether each stack fills the whole axis, with shares from 0 to 1. */
-  readonly isPercent?: boolean
+  readonly isPercent?: boolean | undefined
   /** Whether values below zero grow down. */
-  readonly isSigned?: boolean
+  readonly isSigned?: boolean | undefined
   /**
    * Returns the distance that each pile moves. The piles of one stack are in
    * the order of their positions, and `tops` holds their ends.
    */
-  readonly move?: (
-    piles: readonly Pile[],
-    tops: readonly number[],
-  ) => readonly number[]
+  readonly move?:
+    | ((piles: readonly Pile[], tops: readonly number[]) => readonly number[])
+    | undefined
 }
 
 /** Which values add up, and how. */

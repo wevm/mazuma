@@ -44,5 +44,8 @@ export class Refusal extends Error {
 }
 
 export declare namespace Refusal {
-  type Options = { readonly allow?: string; readonly path?: string }
+  type Options = {
+    readonly allow?: string | undefined
+    readonly path?: string | undefined
+  }
 }

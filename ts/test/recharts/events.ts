@@ -31,7 +31,7 @@ export function read(name: keyof typeof recorded) {
  */
 export const calls = recorded.AreaChart__AreaChartWithCustomEvents
   .steps as unknown as readonly {
-  readonly at?: Place
+  readonly at?: Place | undefined
   readonly calls: readonly {
     readonly points: readonly Place[]
     readonly row: number | null
@@ -69,17 +69,14 @@ export const labels = recorded.ComposedChart__TargetPriceChart
  * The lines and the words of a crosshair, for a pointer and for two fingers.
  */
 export type Cross = {
-  readonly at?: Place | null
-  readonly cross?: string | null
-  readonly crosses?: readonly string[]
-  readonly lines?: readonly (readonly [
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-  ])[]
-  readonly texts?: readonly Text[]
-  readonly touches?: readonly Place[]
+  readonly at?: Place | null | undefined
+  readonly cross?: string | null | undefined
+  readonly crosses?: readonly string[] | undefined
+  readonly lines?:
+    | readonly (readonly [x1: number, y1: number, x2: number, y2: number])[]
+    | undefined
+  readonly texts?: readonly Text[] | undefined
+  readonly touches?: readonly Place[] | undefined
 }
 
 export const crosses = {
@@ -97,11 +94,11 @@ export const ticks =
 /** What a reader did in a legend, and the paint of each series after it. */
 export type Named = {
   readonly do: 'click' | 'move'
-  readonly fill?: Readonly<Record<string, string>>
+  readonly fill?: Readonly<Record<string, string>> | undefined
   /** The series that lies below the others. */
-  readonly lowest?: string
+  readonly lowest?: string | undefined
   readonly name: string | null
-  readonly opacity?: Readonly<Record<string, number>>
+  readonly opacity?: Readonly<Record<string, number>> | undefined
 }
 
 export const legends = {

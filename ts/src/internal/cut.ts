@@ -17,10 +17,10 @@ export type View = {
   /** The handles of the brush, when they have other places than the range. */
   readonly handles?: Scene.Pair | undefined
   /** Draws one frame of a moving chart. A long line then has fewer points. */
-  readonly player?: Player
+  readonly player?: Player | undefined
   readonly range?: Chart.Range | undefined
   /** The ends of other axes on the way to new ones, by their names. */
-  readonly shown?: Readonly<Record<string, Scene.Pair>>
+  readonly shown?: Readonly<Record<string, Scene.Pair>> | undefined
 }
 
 /**
@@ -114,7 +114,7 @@ export function endsOf(
 ): Ends | undefined {
   return Array.isArray(range)
     ? (range as Ends)
-    : (range as { x?: Ends } | undefined)?.[name[0] as 'x']
+    : (range as { x?: Ends | undefined } | undefined)?.[name[0] as 'x']
 }
 
 /**

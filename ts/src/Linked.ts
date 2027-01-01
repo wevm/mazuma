@@ -6,9 +6,9 @@ import { baseOf, namesOf, rowsOf, toNumber } from './internal/match.js'
 type Message = {
   readonly from: Chart.Stage
   readonly group: string
-  readonly isMoving?: boolean
+  readonly isMoving?: boolean | undefined
   readonly position?: Match.Position | undefined
-  readonly range?: Partial<Record<string, readonly Match.Edge[]>>
+  readonly range?: Partial<Record<string, readonly Match.Edge[]>> | undefined
 }
 
 /** The name of the event on the document. */

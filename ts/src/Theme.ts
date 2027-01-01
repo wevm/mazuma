@@ -39,77 +39,109 @@ export type Type = readonly [
 ]
 
 export type Sizes = {
-  readonly area?: { readonly fade?: number; readonly opacity?: number }
+  readonly area?:
+    | {
+        readonly fade?: number | undefined
+        readonly opacity?: number | undefined
+      }
+    | undefined
   /** The labels and the titles of the axes. */
-  readonly axis?: Type
-  readonly bar?: {
-    readonly edge?: number
-    readonly groupGap?: number
-    readonly groupShare?: number
-    readonly maxWidth?: number
-    readonly opacity?: number
-    readonly radius?: number
-    readonly share?: number
-    readonly stackGap?: number
-  }
-  readonly caption?: Type
-  readonly card?: { readonly edge?: number; readonly radius?: number }
-  readonly cell?: { readonly gap?: number }
-  readonly dot?: {
-    readonly edge?: number
-    readonly hollow?: boolean
-    readonly size?: number
-  }
-  readonly grid?: { readonly dash?: Look.Dash; readonly width?: number }
+  readonly axis?: Type | undefined
+  readonly bar?:
+    | {
+        readonly edge?: number | undefined
+        readonly groupGap?: number | undefined
+        readonly groupShare?: number | undefined
+        readonly maxWidth?: number | undefined
+        readonly opacity?: number | undefined
+        readonly radius?: number | undefined
+        readonly share?: number | undefined
+        readonly stackGap?: number | undefined
+      }
+    | undefined
+  readonly caption?: Type | undefined
+  readonly card?:
+    | {
+        readonly edge?: number | undefined
+        readonly radius?: number | undefined
+      }
+    | undefined
+  readonly cell?: { readonly gap?: number | undefined } | undefined
+  readonly dot?:
+    | {
+        readonly edge?: number | undefined
+        readonly hollow?: boolean | undefined
+        readonly size?: number | undefined
+      }
+    | undefined
+  readonly grid?:
+    | {
+        readonly dash?: Look.Dash | undefined
+        readonly width?: number | undefined
+      }
+    | undefined
   /**
    * What a tooltip does to the marks: two shares from 0 to 1, and the width of
    * its line.
    */
-  readonly hover?: {
-    readonly dim?: number
-    readonly line?: number
-    readonly veil?: number
-  }
+  readonly hover?:
+    | {
+        readonly dim?: number | undefined
+        readonly line?: number | undefined
+        readonly veil?: number | undefined
+      }
+    | undefined
   /** The values beside the marks, and the words beside a rule. */
-  readonly label?: Type
-  readonly legend?: Type
-  readonly line?: { readonly width?: number }
+  readonly label?: Type | undefined
+  readonly legend?: Type | undefined
+  readonly line?: { readonly width?: number | undefined } | undefined
   /** The times to settle in seconds. */
-  readonly motion?: {
-    readonly enter?: number
-    readonly fade?: number
-    readonly key?: number
-    readonly pointer?: number
-    readonly update?: number
-  }
+  readonly motion?:
+    | {
+        readonly enter?: number | undefined
+        readonly fade?: number | undefined
+        readonly key?: number | undefined
+        readonly pointer?: number | undefined
+        readonly update?: number | undefined
+      }
+    | undefined
   /** The pattern of each color in the palette. */
   readonly patterns?: readonly (Texture.Texture | undefined)[] | undefined
-  readonly rule?: { readonly dash?: Look.Dash; readonly width?: number }
-  readonly space?: {
-    readonly header?: number
-    /** The space before the first point of a line, and after the last one. */
-    readonly inset?: number
-    /** The space beside the labels of an axis. */
-    readonly label?: number
-    readonly legend?: number
-    readonly padding?: number
-    /** The height of one name beside level bars. */
-    readonly row?: number
-    readonly swatch?: number
-  }
-  readonly summary?: Type
-  readonly title?: Type
-  readonly tooltip?: {
-    readonly background?: Paint
-    readonly edge?: number
-    readonly highlight?: Paint
-    /** The corners. Without them, the tooltip has the ones of the card. */
-    readonly radius?: number
-    /** The strength of the shadow, from 0 to 1. */
-    readonly shadow?: number
-  }
-  readonly tooltipText?: Type
-  readonly tooltipTitle?: Type
+  readonly rule?:
+    | {
+        readonly dash?: Look.Dash | undefined
+        readonly width?: number | undefined
+      }
+    | undefined
+  readonly space?:
+    | {
+        readonly header?: number | undefined
+        /** The space before the first point of a line, and after the last one. */
+        readonly inset?: number | undefined
+        /** The space beside the labels of an axis. */
+        readonly label?: number | undefined
+        readonly legend?: number | undefined
+        readonly padding?: number | undefined
+        /** The height of one name beside level bars. */
+        readonly row?: number | undefined
+        readonly swatch?: number | undefined
+      }
+    | undefined
+  readonly summary?: Type | undefined
+  readonly title?: Type | undefined
+  readonly tooltip?:
+    | {
+        readonly background?: Paint | undefined
+        readonly edge?: number | undefined
+        readonly highlight?: Paint | undefined
+        /** The corners. Without them, the tooltip has the ones of the card. */
+        readonly radius?: number | undefined
+        /** The strength of the shadow, from 0 to 1. */
+        readonly shadow?: number | undefined
+      }
+    | undefined
+  readonly tooltipText?: Type | undefined
+  readonly tooltipTitle?: Type | undefined
 }
 
 /**
@@ -122,15 +154,17 @@ export type Theme = {
   readonly baseline: Paint
   readonly font: string
   /** Draws the card of an own theme, with its corners and its line. */
-  readonly drawCard?: (scene: Scene.Scene) => void
+  readonly drawCard?: ((scene: Scene.Scene) => void) | undefined
   /** Places the header and the axes with the sizes of an own theme. */
-  readonly frame?: Axes.Frame
+  readonly frame?: Axes.Frame | undefined
   readonly grid: Paint
   /** Changes the letters of the header. */
-  readonly inCase?: (
-    heading: Chart.Heading,
-    sizes: Pick<Sizes, 'caption' | 'title'>,
-  ) => Chart.Heading
+  readonly inCase?:
+    | ((
+        heading: Chart.Heading,
+        sizes: Pick<Sizes, 'caption' | 'title'>,
+      ) => Chart.Heading)
+    | undefined
   /** The strongest text. */
   readonly label: Paint
   /**
@@ -139,12 +173,12 @@ export type Theme = {
    */
   readonly numbers?: string | undefined
   /** Paints the marks without a paint of their own. */
-  readonly look?: Look.Look
+  readonly look?: Look.Look | undefined
   /** Text that steps back, such as the labels of an axis. */
   readonly quiet: Paint
   readonly series: readonly Paint[]
   /** The sizes of an own theme. */
-  readonly sizes?: Sizes
+  readonly sizes?: Sizes | undefined
 }
 
 /**
@@ -285,12 +319,14 @@ export declare namespace create {
           readonly series?: readonly Color[] | undefined
         }
       | undefined
-    readonly fonts?: {
-      readonly [name in 'number' | 'text' | 'title']?: Font | undefined
-    }
+    readonly fonts?:
+      | {
+          readonly [name in 'number' | 'text' | 'title']?: Font | undefined
+        }
+      | undefined
     /** The pattern of each color in `colors.series`. */
     readonly patterns?: readonly (Texture.Texture | undefined)[] | undefined
-    readonly text?: { readonly [kind in Kind]?: Words | undefined }
+    readonly text?: { readonly [kind in Kind]?: Words | undefined } | undefined
   }
 }
 

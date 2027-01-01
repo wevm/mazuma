@@ -43,11 +43,11 @@ export type Options = Events.create.Options & {
   /**
    * Runs when a reader points at a name in the legend, leaves it, or clicks it.
    */
-  readonly onLegend?: Names.create.Options['run']
+  readonly onLegend?: Names.create.Options['run'] | undefined
   /** Receives the start and the end of each motion. */
-  readonly onMotion?: Motion.create.Options['onMotion']
+  readonly onMotion?: Motion.create.Options['onMotion'] | undefined
   /** Hears each new range of a chart that zooms. */
-  readonly onZoom?: Explore.create.Options['onZoom']
+  readonly onZoom?: Explore.create.Options['onZoom'] | undefined
 }
 
 /** One kind of mark. */
@@ -56,17 +56,17 @@ export type Kind = {
    * Whether a mark without a range names each number of its fields, as a
    * heatmap does.
    */
-  readonly isGrid?: boolean
+  readonly isGrid?: boolean | undefined
   /**
    * Whether a mark with numbers on its base axis names each of them, as in one
    * bar for a year.
    */
-  readonly isNamed?: boolean
+  readonly isNamed?: boolean | undefined
   /**
    * Whether the mark has one value at each position, as areas, bars, and lines
    * do.
    */
-  readonly isSeries?: boolean
+  readonly isSeries?: boolean | undefined
   /** The keys of the mark, beside the ones of every mark. */
   readonly keys: string
   readonly read: (found: Found, context: Context) => Mark.Mark
@@ -78,38 +78,44 @@ export type Kind = {
  */
 export type Registration = {
   /** Whether its options need the frame of `Axes.create`. */
-  readonly needsFrame?: (own: Reader, found: readonly Found[]) => boolean
-  readonly chart?: {
-    readonly keys?: string
-    readonly read: (
-      own: Reader,
-      chart: Chart.Chart,
-      context: Context,
-    ) => Partial<Chart.Chart>
-  }
+  readonly needsFrame?:
+    | ((own: Reader, found: readonly Found[]) => boolean)
+    | undefined
+  readonly chart?:
+    | {
+        readonly keys?: string | undefined
+        readonly read: (
+          own: Reader,
+          chart: Chart.Chart,
+          context: Context,
+        ) => Partial<Chart.Chart>
+      }
+    | undefined
   /** Reads a whole file in another way, such as one without straight axes. */
-  readonly file?: {
-    readonly claims: (file: Json | null) => boolean
-    /** The keys of such a file, beside the ones of every chart. */
-    readonly keys?: string
-    /**
-     * Returns the marks. `finish` changes what the other keys of the file made.
-     */
-    readonly read: (
-      own: Reader,
-      theme: Theme.Theme,
-      scales: Readonly<Record<string, Scale.Scale>>,
-    ) => {
-      readonly chart: Pick<Chart.Chart, 'axes' | 'data' | 'marks'>
-      readonly finish: (chart: Chart.Chart) => Partial<Chart.Chart>
-    }
-  }
-  readonly marks?: Readonly<Record<string, Kind>>
+  readonly file?:
+    | {
+        readonly claims: (file: Json | null) => boolean
+        /** The keys of such a file, beside the ones of every chart. */
+        readonly keys?: string | undefined
+        /**
+         * Returns the marks. `finish` changes what the other keys of the file made.
+         */
+        readonly read: (
+          own: Reader,
+          theme: Theme.Theme,
+          scales: Readonly<Record<string, Scale.Scale>>,
+        ) => {
+          readonly chart: Pick<Chart.Chart, 'axes' | 'data' | 'marks'>
+          readonly finish: (chart: Chart.Chart) => Partial<Chart.Chart>
+        }
+      }
+    | undefined
+  readonly marks?: Readonly<Record<string, Kind>> | undefined
   /**
    * The scales by the name of their type. A scale with options reads them from
    * its axis.
    */
-  readonly scales?: Readonly<
-    Record<string, Scale.Scale | ((own: Reader) => Scale.Scale)>
-  >
+  readonly scales?:
+    | Readonly<Record<string, Scale.Scale | ((own: Reader) => Scale.Scale)>>
+    | undefined
 }

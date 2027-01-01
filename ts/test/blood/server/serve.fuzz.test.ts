@@ -34,7 +34,9 @@ async function answer(input: Requests.Input): Promise<string | null> {
     drawn += 1
     return Svg.check(native.body)
   }
-  const problem: { readonly message?: string } = JSON.parse(native.body)
+  const problem: { readonly message?: string | undefined } = JSON.parse(
+    native.body,
+  )
   return problem.message ? null : 'a refusal without a message'
 }
 

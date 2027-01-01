@@ -137,8 +137,8 @@ export function paint(name: string, chart: Chart, recorded: Recorded): Chart {
   })
   const hide = (axis: object = {}) => ({ ...axis, grid: false, hidden: true })
   const { x, y } = (chart['axes'] ?? {}) as {
-    readonly x?: object
-    readonly y?: object
+    readonly x?: object | undefined
+    readonly y?: object | undefined
   }
   return { ...chart, axes: { x: hide(x), y: hide(y) }, marks } as Chart
 }

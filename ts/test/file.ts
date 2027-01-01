@@ -7,7 +7,9 @@ export type Row = Readonly<Record<string, unknown>>
 export type Mark = Readonly<Record<string, unknown>> & { readonly type: string }
 
 export type Theme = Readonly<Record<string, unknown>> & {
-  readonly colors?: { readonly series?: readonly string[] }
+  readonly colors?:
+    | { readonly series?: readonly string[] | undefined }
+    | undefined
 }
 
 /** `docs/chart.md` describes every key. */

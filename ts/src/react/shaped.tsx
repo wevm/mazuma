@@ -17,7 +17,9 @@ type Slots = Map<
 >
 
 /** Returns the elements of a scene. */
-export function slotsOf(scene: Scene.Scene & { slots?: Slots }): Slots {
+export function slotsOf(
+  scene: Scene.Scene & { slots?: Slots | undefined },
+): Slots {
   return (scene.slots ??= new Map())
 }
 

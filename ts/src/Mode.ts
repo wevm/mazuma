@@ -51,24 +51,30 @@ export type Mode = {
    * Whether each position holds several values, and its points lie on their
    * lines.
    */
-  readonly isShared?: boolean
+  readonly isShared?: boolean | undefined
   /** Adds more to the copies of the active marks. */
-  readonly lift?: (board: Board, readings: readonly Scene.Reading[]) => void
+  readonly lift?:
+    | ((board: Board, readings: readonly Scene.Reading[]) => void)
+    | undefined
   readonly place: (
     board: Board,
     stop: Scene.Stop,
     readings: readonly Scene.Reading[],
   ) => Goal
   /** Returns the usual sign of a chart. */
-  readonly signOf?: (
-    scene: Scene.Scene,
-    stops: readonly Scene.Stop[],
-  ) => Cursor.Cursor | undefined
+  readonly signOf?:
+    | ((
+        scene: Scene.Scene,
+        stops: readonly Scene.Stop[],
+      ) => Cursor.Cursor | undefined)
+    | undefined
   /**
    * Returns where a key leads. Without it, the keys follow the positions and
    * their values.
    */
-  readonly step?: (board: Board, key: string) => Target | undefined
+  readonly step?:
+    | ((board: Board, key: string) => Target | undefined)
+    | undefined
   readonly stops: (
     scene: Scene.Scene,
     options: Stops.Options,

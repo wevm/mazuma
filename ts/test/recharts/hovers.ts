@@ -12,9 +12,9 @@ import * as Moves from './moves.js'
  * has a text.
  */
 export type Hover = {
-  readonly text?: string
-  readonly title?: string
-  readonly values?: readonly string[]
+  readonly text?: string | undefined
+  readonly title?: string | undefined
+  readonly values?: readonly string[] | undefined
   readonly x: number
   readonly y: number
 }

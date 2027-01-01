@@ -75,7 +75,7 @@ export type Form = {
   /** Where the numbers would come to rest by their speed. */
   aim: readonly number[]
   /** The element on the page. */
-  readonly element?: SVGElement
+  readonly element?: SVGElement | undefined
   /** The values that it shows. */
   readonly entries: readonly Scene.Entry[]
   readonly keys: readonly string[]
@@ -87,7 +87,7 @@ export type Form = {
   /** The numbers on the page. */
   now: readonly number[]
   /** The element, or the nested document that cuts it. */
-  readonly outer?: SVGElement
+  readonly outer?: SVGElement | undefined
   readonly shape: Scene.Shape
   readonly tag: string
   /** The attributes with their numbers. */

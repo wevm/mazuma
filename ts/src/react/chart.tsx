@@ -102,7 +102,7 @@ export declare namespace Chart {
      * Marks, parts such as `<Tooltip>`, and elements that lie on top of the
      * chart.
      */
-    readonly children?: React.ReactNode
+    readonly children?: React.ReactNode | undefined
     readonly className?: string | undefined
     readonly id?: string | undefined
     readonly style?: React.CSSProperties | undefined

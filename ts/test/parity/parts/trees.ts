@@ -12,7 +12,7 @@ import {
 } from '../values.js'
 import { toCircle, toOptions, toRound } from './pies.js'
 
-type Node = { children?: Node[]; [key: string]: unknown }
+type Node = { children?: Node[] | undefined; [key: string]: unknown }
 
 /** Returns nested data, and every node of it with its way from the root. */
 function toTree(random: Random) {

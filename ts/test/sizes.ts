@@ -34,13 +34,13 @@ export const base = [
 export declare namespace bundleOf {
   type Options = {
     /** The options of the chart beside its data, its marks, and its parts. */
-    readonly chart?: string
-    readonly marks?: readonly string[]
+    readonly chart?: string | undefined
+    readonly marks?: readonly string[] | undefined
     /** Code after the chart. */
-    readonly more?: string
-    readonly parts?: readonly string[]
+    readonly more?: string | undefined
+    readonly parts?: readonly string[] | undefined
     /** What draws the chart. */
-    readonly start?: 'hydrate' | 'mount'
+    readonly start?: 'hydrate' | 'mount' | undefined
   }
 }
 

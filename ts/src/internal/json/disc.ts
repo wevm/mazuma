@@ -34,7 +34,7 @@ export type Kind = {
 export function refuseValues(reader: Reader.Reader): void {
   const { place, value } = reader
   const { gradient } = (value['fill'] ?? {}) as {
-    readonly gradient?: { readonly space?: unknown }
+    readonly gradient?: { readonly space?: unknown } | undefined
   }
   if (gradient?.space === 'data')
     throw new Reader.FileError(

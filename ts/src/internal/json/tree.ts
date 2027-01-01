@@ -127,7 +127,7 @@ function checkRoot(
   own: Reader.Reader,
 ): void {
   let branch = (Array.isArray(data) ? { children: data } : data) as {
-    children?: readonly Json[]
+    children?: readonly Json[] | undefined
   }
   for (const place of root) {
     branch = (branch.children?.[place] ?? {}) as typeof branch

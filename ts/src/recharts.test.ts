@@ -142,7 +142,7 @@ test.each(['TreeMap__BundleSizeTreemap', 'TreeMap__NestedTreemap'])(
     const [recorded] = Recordings.readRound(name)
     const [chart] = Round.convert(name, recorded!)
     const root = recorded!.data[0] as {
-      readonly children?: readonly { readonly name: string }[]
+      readonly children?: readonly { readonly name: string }[] | undefined
     }
     const branches =
       root.children ??
