@@ -236,7 +236,7 @@ pub fn ticks(lo: f64, hi: f64, count: u64, least: f64) -> Vec<f64> {
             for i in 0..1000 {
                 let time = (first + i.to_f64()) * length
                 if time > hi { break }
-                found.push(time)
+                if time >= lo { found.push(time) }
             }
         }
         .Days(length) => { push_days(mut found, lo, hi, length) }
@@ -257,7 +257,8 @@ priv fn push_days(mut found: Vec<f64>, lo: f64, hi: f64, length: i64) {
         let at = parts(time)
         let is_step = (at.day - 1) % length == 0
         let is_near_end = length > 2 && is_long && at.day > 28 || length == 14 && at.day > 15
-        if is_step && !is_near_end { found.push(time) }
+        // A short axis can start after midnight by less than the rounding above.
+        if time >= lo && is_step && !is_near_end { found.push(time) }
         day += 1.0
     }
 }
