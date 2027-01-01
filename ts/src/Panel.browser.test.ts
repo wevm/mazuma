@@ -10,6 +10,7 @@ import {
   Line,
   Order,
   Panel,
+  RuleCursor,
   Scale,
   Target,
 } from '@wevm/sanguine'
@@ -335,6 +336,17 @@ test('new data without the chosen value shows every value at its position', () =
   })
   expect(words()).toBe('Tue\n48')
   expect(chart.active()).toMatchObject({ index: 1, row: undefined })
+})
+
+test('a rule beside a panel keeps the value that a reader chose', () => {
+  const reader = Events.create()
+  const view = Chart.mount(Reader.addElement(), {
+    ...visits,
+    parts: [Panel.create(), RuleCursor.create(), reader],
+  })
+  Reader.onClose(view.destroy)
+  reader.select(1, 1)
+  expect(reader.active()?.row).toBe(1)
 })
 
 test('a chart file picks the panel that its marks need', async () => {

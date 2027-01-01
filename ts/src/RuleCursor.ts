@@ -33,10 +33,10 @@ export function create(): Chart.Part {
   return (stage) => {
     const { select } = stage
     let sign: Element | undefined
-    stage.select = (index) => {
+    stage.select = (...target) => {
       sign?.remove()
-      sign = draw(stage, index)
-      return select?.(index) ?? ''
+      sign = draw(stage, target[0])
+      return select?.(...target) ?? ''
     }
   }
 }
