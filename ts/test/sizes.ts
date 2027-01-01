@@ -11,6 +11,10 @@ export type Case = {
 
 /** The modules that draw bars on a page. */
 export const base = [
+  'Bar',
+  'Chart',
+  'Scale',
+  'Theme',
   'internal/dom',
   'internal/entries',
   'internal/header',
@@ -21,34 +25,40 @@ export const base = [
   'internal/track',
   'internal/upright',
   'internal/values',
-  'marks/bar',
-  'mount',
-  'scales/band',
-  'theme',
 ]
 
 export declare namespace bundleOf {
   type Options = {
     /** The options of the chart beside its data, its marks, and its parts. */
     readonly chart?: string
-    readonly imports?: readonly string[]
     readonly marks?: readonly string[]
+    /** Code after the chart. */
+    readonly more?: string
     readonly parts?: readonly string[]
+    /** What draws the chart. */
+    readonly start?: 'hydrate' | 'mount'
   }
 }
 
 /** Writes an app with one chart. Without options, it has bars with a tooltip and with keys. */
 export function bundleOf(options: bundleOf.Options = {}): string {
-  const { chart = '', imports = [], parts = ['tooltip', 'keys'] } = options
-  const { marks = ["bar({ x: 'month', y: 'revenue' })"] } = options
+  const { chart = '', more = '', start = 'mount' } = options
+  const { marks = ["Bar.create({ x: 'month', y: 'revenue' })"] } = options
+  const { parts = ['Tooltip.create()', 'Keys.create()'] } = options
   const data =
     "[{ month: 'Jan', revenue: 41200 }, { month: 'Feb', revenue: 38900 }]"
-  const kinds = marks.map((mark) => mark.split('(')[0]!)
-  const names = new Set(['mount', ...imports, ...parts, ...kinds])
-  const calls = parts.map((part) => `${part}()`).join(', ')
-  return `import { ${[...names].sort().join(', ')} } from '@wevm/sanguine'
-    const marks = [${marks.join(', ')}]
-    mount(document.body, { ${chart} data: ${data}, marks, parts: [${calls}] })`
+  return withImports(`const marks = [${marks.join(', ')}]
+    Chart.${start}(document.body, { ${chart} data: ${data}, marks, parts: [${parts.join(', ')}] })
+    ${more}`)
+}
+
+/** Adds an import from its own path for each module that some code names. */
+export function withImports(code: string): string {
+  const names = new Set(code.match(/\b[A-Z]\w+(?=\.[a-z])/g))
+  const imports = [...names]
+    .sort()
+    .map((name) => `import * as ${name} from '@wevm/sanguine/${name}'`)
+  return `${imports.join('\n')}\n${code}`
 }
 
 const files = import.meta.glob<{ readonly cases: readonly Case[] }>(

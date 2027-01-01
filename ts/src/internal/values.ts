@@ -1,6 +1,8 @@
 /** @module An axis that measures values, with round numbers at its ends. */
+import type * as Axis from '../Axis.js'
+import type * as Scale from '../Scale.js'
+import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
-import type { Scale, Scene, Track } from './types.js'
 
 /**
  * Round values at equal distance. `at` returns a multiple of the step, as the double nearest to the
@@ -14,12 +16,32 @@ type Grid = readonly [
   places: number,
 ]
 
+/** Labels the round values between the two ends of an axis. */
+export function label(
+  track: Axis.Track,
+  format = track.format ?? Numbers.plain,
+): void {
+  const { hi, lo } = track
+  if (lo >= hi) {
+    // No value lies in the domain. An axis far from all of them leaves the plot empty.
+    track.lo = 1e30
+    track.hi = 2e30
+    return
+  }
+  const [at, , , places] = choose(track, lo, hi)
+  for (let i = Math.ceil(lo / at(1) - 1e-9); i <= hi / at(1) + 1e-9; i++)
+    track.labels.push([format(at(i), places, true), at(i)])
+}
+
+/** The scale of an axis that measures, when the chart has no other. */
+export const measure = { fit } as Scale.Scale
+
 /**
  * Returns the best grid for a range for an axis. The search scores the coverage, the
  * density, and the simplicity of each one, as in Talbot, Lin, and Hanrahan, "An Extension of
  * Wilkinson's Algorithm", 2010.
  */
-function choose(track: Track, lo: number, hi: number): Grid {
+function choose(track: Axis.Track, lo: number, hi: number): Grid {
   const { ticks = 3 } = track
   let best!: Grid
   // No score is below the first one.
@@ -52,25 +74,8 @@ function choose(track: Track, lo: number, hi: number): Grid {
   return best
 }
 
-/** Labels the round values between the two ends of an axis. */
-export function label(
-  track: Track,
-  format = track.format ?? Numbers.plain,
-): void {
-  const { hi, lo } = track
-  if (lo >= hi) {
-    // No value lies in the domain. An axis far from all of them leaves the plot empty.
-    track.lo = 1e30
-    track.hi = 2e30
-    return
-  }
-  const [at, , , places] = choose(track, lo, hi)
-  for (let i = Math.ceil(lo / at(1) - 1e-9); i <= hi / at(1) + 1e-9; i++)
-    track.labels.push([format(at(i), places, true), at(i)])
-}
-
 /** Decides the ends of an axis that measures. Bars start at zero, so their range holds it. */
-function fit(track: Track, scene: Scene): void {
+function fit(track: Axis.Track, scene: Scene.Scene): void {
   const [lo, hi] = track.ends?.(scene, track) ?? [
     track.lo,
     track.hi || Number(!track.lo),
@@ -82,6 +87,3 @@ function fit(track: Track, scene: Scene): void {
   track.hi = end ?? at(last)
   label(track)
 }
-
-/** The scale of an axis that measures, when the chart has no other. */
-export const measure = { fit } as Scale

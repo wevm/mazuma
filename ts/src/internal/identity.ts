@@ -1,18 +1,19 @@
 /** @module Shapes with names and numbers, so that two drawings of a chart can pair them. */
+import type * as Chart from '../Chart.js'
+import type * as Scene from '../Scene.js'
 import type { Own } from './drawn.js'
 import * as Numbers from './numbers.js'
 import { entriesOf } from './scene.js'
-import type { Entry, Rect, Row, Scene, Shape } from './types.js'
 
 /** The field that names a row, or a function that does from the row and its place in the data. */
-export type Key = string | ((row: Row, index: number) => number | string)
+export type Key = string | ((row: Chart.Row, index: number) => number | string)
 
 /**
  * Names each value. Without `key`, the position on the base axis names a row. A cell between names
  * also has the one of the other axis. A dot of a scatter chart has no name, and its values stand
  * for it.
  */
-export function name(scene: Scene, key?: Key): void {
+export function name(scene: Scene.Scene, key?: Key): void {
   const { data: rows, series, shapes, sources } = scene
   for (const [
     base,
@@ -66,7 +67,7 @@ export type Form = {
   /** The element on the page. */
   readonly element?: SVGElement
   /** The values that it shows. */
-  readonly entries: readonly Entry[]
+  readonly entries: readonly Scene.Entry[]
   readonly keys: readonly string[]
   readonly kind: Kind
   /** No other shape of the drawing has this name. */
@@ -77,7 +78,7 @@ export type Form = {
   now: readonly number[]
   /** The element, or the nested document that cuts it. */
   readonly outer?: SVGElement
-  readonly shape: Shape
+  readonly shape: Scene.Shape
   readonly tag: string
   /** The attributes with their numbers. */
   text: string
@@ -94,9 +95,9 @@ const number = /-?[\d.]+(?:e-?\d+)?/g
 /** Reads the place and the size of a shape. */
 export function read(
   name: string,
-  shape: Shape,
+  shape: Scene.Shape,
   kind: Kind = 'other',
-  entries: readonly Entry[] = [],
+  entries: readonly Scene.Entry[] = [],
   outer?: SVGElement,
 ): Form {
   const [tag, attributes] = shape
@@ -146,11 +147,11 @@ export function put(form: Form, now: readonly number[]): void {
   const parts = text.replace(number, () => Numbers.px(now[i++]!)).split('|')
   for (const [k, key] of keys.entries()) element!.setAttribute(key, parts[k]!)
   for (const entry of entries)
-    entry.box = now.slice(i, (i += 4)) as unknown as Rect
+    entry.box = now.slice(i, (i += 4)) as unknown as Scene.Rect
 }
 
 /** Reads the shapes of a scene. Two drawings name the same thing alike, also when it moved. */
-export function open(scene: Scene, picture?: Element): readonly Form[] {
+export function open(scene: Scene.Scene, picture?: Element): readonly Form[] {
   const {
     shapes,
     theme: { baseline, grid },
@@ -169,7 +170,7 @@ export function open(scene: Scene, picture?: Element): readonly Form[] {
     // A range hides some values of a line, and they can have no place.
     const entries = values.filter(({ box }) => box)
     // A nested document cuts a line, and the line is inside it.
-    const given: Own = outer[0] === 'svg' ? (inside![0] as Shape) : outer
+    const given: Own = outer[0] === 'svg' ? (inside![0] as Scene.Shape) : outer
     // The numbers of an own shape are the ones of the shape that it replaces.
     const shape = given.own?.base ?? given
     const [tag, { fill, stroke, style }, content] = shape

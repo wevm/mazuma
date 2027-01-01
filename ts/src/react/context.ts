@@ -1,15 +1,15 @@
 /** @module The drawn chart for the components inside `<Chart>`. */
 import * as React from 'react'
-import type { Stage } from '../chart.js'
-import type { Scene } from '../internal/types.js'
+import type * as Chart from '../Chart.js'
+import type * as Scene from '../Scene.js'
 
 /** The chart around a component. */
 export type State = {
   /** The active position, or -1. */
   readonly index: number
-  readonly scene: Scene
+  readonly scene: Scene.Scene
   /** The chart on the page. A server has none, and neither has the first render in a browser. */
-  readonly stage?: Stage | undefined
+  readonly stage?: Chart.Stage | undefined
 }
 
 // React 18 warns about layout effects during a server render, and a server runs no effect.

@@ -1,7 +1,10 @@
 /** @module Words beside a mark: their type, their place, and their paint. */
+import type * as Axis from '../Axis.js'
+import type * as Format from '../Format.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import * as Numbers from './numbers.js'
 import * as Text from './text.js'
-import type { Attributes, Rect, Scene, Shape, Track } from './types.js'
 
 /** The point of a text on the card. */
 export type Spot = {
@@ -17,7 +20,7 @@ export type Spot = {
 export type Side = readonly [across: number, down: number]
 
 /** Returns the type of the words beside the marks. */
-export function typeOf(scene: Scene): Text.Type {
+export function typeOf(scene: Scene.Scene): Theme.Type {
   const {
     theme: { sizes },
   } = scene
@@ -25,13 +28,13 @@ export function typeOf(scene: Scene): Text.Type {
 }
 
 /** Returns the height of a capital letter. */
-export function riseOf(type: Text.Type): number {
+export function riseOf(type: Theme.Type): number {
   const [size] = type
   return size * 0.7
 }
 
 /** Returns the format for values of an axis. The pattern of shares and dates writes no value. */
-export function formatOf(track: Track): Numbers.Format {
+export function formatOf(track: Axis.Track): Format.Format {
   const { format, scale, share } = track
   return (
     (!share && !scale.unit && format) ||
@@ -44,9 +47,9 @@ export function formatOf(track: Track): Numbers.Format {
 
 /** Returns the place of a text at one side of a box, or in its middle. */
 export function beside(
-  box: Rect,
+  box: Scene.Rect,
   side: Side,
-  type: Text.Type,
+  type: Theme.Type,
   isInside = false,
 ): Spot {
   const [x, y, wide, high] = box
@@ -64,7 +67,7 @@ export function beside(
 }
 
 /** Returns a line in the color of the card around the letters. It separates them from the marks. */
-export function haloOf(scene: Scene): Attributes {
+export function haloOf(scene: Scene.Scene): Scene.Attributes {
   const {
     theme: { background, label },
   } = scene
@@ -79,11 +82,11 @@ export function haloOf(scene: Scene): Attributes {
 
 /** Adds a text, and returns its shape. */
 export function add(
-  scene: Scene,
+  scene: Scene.Scene,
   text: string,
   spot: Pick<Spot, 'anchor' | 'x' | 'y'>,
   style = haloOf(scene),
-): Shape {
+): Scene.Shape {
   const { anchor, x, y } = spot
   const own = anchor === 'start' ? undefined : anchor
   Text.write(scene, text, x, y, typeOf(scene), { 'text-anchor': own, ...style })

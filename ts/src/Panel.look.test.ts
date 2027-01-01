@@ -1,0 +1,101 @@
+import * as esbuild from 'esbuild'
+import { describe, expect } from 'vite-plus/test'
+import * as Browsers from '../test/browsers.js'
+import * as Charts from '../test/charts.js'
+import * as Fonts from '../test/fonts.js'
+import { app } from '../test/package.js'
+
+const { test } = Browsers
+
+const style = `${Fonts.rules()}main *{font-family:Test!important}`
+
+/** Writes a page with a chart file. */
+function toPage(name: string) {
+  const { width, ...chart } = Charts.read(Charts.pick([name])[0]!)
+  const { outputFiles } = esbuild.buildSync({
+    bundle: true,
+    format: 'esm',
+    stdin: {
+      contents: `import { Chart, ChartFile } from '@wevm/sanguine'
+        Chart.mount(document.querySelector('main'), ChartFile.parse(${JSON.stringify(chart)}))`,
+      resolveDir: app,
+    },
+    write: false,
+  })
+  // A chart on a page has the width of its element.
+  const limit = width ? `main{max-width:${width}px}` : ''
+  return {
+    body: '<main></main>',
+    script: outputFiles[0]!.text,
+    style: style + limit,
+  }
+}
+
+const names = [
+  'daily',
+  'donut',
+  'flow',
+  'funnel',
+  'heatmap',
+  'level',
+  'lines',
+  'monthly',
+  'radar',
+  'rings',
+  'rose',
+  'scatter',
+  'stacked',
+  'sunburst',
+  'treemap',
+  'two-axes',
+]
+const cases = names.flatMap((name) => {
+  const isFluid = !Charts.read(Charts.pick([name])[0]!).width
+  const widths = isFluid ? [688, 390] : [688]
+  return widths.map((width) => ({
+    file: `${width > 400 ? 'desktop' : 'phone'}-${name}`,
+    name,
+    width,
+  }))
+})
+const own = ['own-donut', 'own-theme'].map((name) => ({
+  file: `desktop-${name}`,
+  name,
+  width: 688,
+}))
+
+describe.concurrent.each([...cases, ...own])(
+  '$file',
+  ({ file, name, width }) => {
+    test.for(['light', 'dark'] as const)(
+      'it has its look in %s',
+      async (look, { visit }) => {
+        const { page } = await visit('chromium', toPage(name), {
+          colorScheme: look,
+          deviceScaleFactor: 2,
+          reducedMotion: 'reduce',
+          viewport: { height: 600, width },
+        })
+        // The panel can be the first text in a font, and its width decides its place.
+        await Fonts.load(page)
+        const box = (await page.locator('main>div').boundingBox())!
+        await page.mouse.move(
+          box.x + box.width * 0.42,
+          box.y + box.height * 0.6,
+        )
+        await page.waitForFunction(
+          () => document.querySelector('main>div>div')!.textContent,
+        )
+        await page.evaluate(() =>
+          Promise.allSettled(
+            document.getAnimations().map((animation) => animation.finished),
+          ),
+        )
+        const image = await page.screenshot({
+          clip: { height: box.height + 48, width, x: 0, y: 0 },
+        })
+        expect(image).toMatchImage(`${file}-${look}`)
+      },
+    )
+  },
+)

@@ -1,19 +1,20 @@
 /** @module The values of a chart with polar axes, for a reader who points at them. */
-import type { Stage } from '../chart.js'
-import type { Point } from '../curve.js'
+import type * as Chart from '../Chart.js'
+import type * as Format from '../Format.js'
+import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
+import type { Point } from './path.js'
 import { placesOf } from './places.js'
 import { runLate } from './scene.js'
-import type { Entry, Reading, Round, Scene, Source, Stop } from './types.js'
 
 /** Lets a reader point at every value of the nearest angle, or of the nearest radius. */
-export function answer(scene: Scene): void {
+export function answer(scene: Scene.Scene): void {
   if (scene.round) return
   const { disc, sources } = scene
   const { bars, center = [0, 0, 0], isSingle, wheel } = disc!
   const base = sources[0]![0]
   const aim = isSingle ? 'shape' : base === wheel!.angle ? 'angle' : 'radius'
-  const round: Round = {
+  const round: Scene.Round = {
     aim,
     center,
     hasRule: aim === 'angle' && !bars,
@@ -31,7 +32,7 @@ export function answer(scene: Scene): void {
         const key = isSingle ? value : value.entry.at
         groups.set(key, [...(groups.get(key) ?? []), value])
       }
-    const stops = [...groups.values()].map((group): Stop => {
+    const stops = [...groups.values()].map((group): Scene.Stop => {
       const [
         {
           entry: { at, box },
@@ -57,16 +58,16 @@ export function answer(scene: Scene): void {
 
 /** A value with its words. */
 type Value = {
-  readonly entry: Entry
+  readonly entry: Scene.Entry
   /** Writes a sum of values. */
-  readonly format: Numbers.Format
-  readonly read: () => Reading
+  readonly format: Format.Format
+  readonly read: () => Scene.Reading
   /** The name of its stack. */
   readonly stack: string | undefined
 }
 
 /** Returns the values of a mark. They share their decimals. */
-function valuesOf(scene: Scene, source: Source): readonly Value[] {
+function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
   const [
     base,
     { format: usual, scale, share },
@@ -122,7 +123,7 @@ function valuesOf(scene: Scene, source: Source): readonly Value[] {
 }
 
 /** Returns the position with the nearest angle, or with the nearest radius. */
-function find(stage: Stage, x: number, y: number): number {
+function find(stage: Chart.Stage, x: number, y: number): number {
   const { positions, scene } = stage
   const {
     aim,

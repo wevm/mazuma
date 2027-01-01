@@ -8,11 +8,11 @@ const parts = [
   'internal/paint',
   'internal/places',
   'internal/spots',
-  'keys',
-  'label',
-  'marks/text',
-  'place',
-  'tooltip',
+  'Keys',
+  'internal/label',
+  'Words',
+  'Label',
+  'Tooltip',
 ]
 
 export const cases: readonly Case[] = [
@@ -20,8 +20,8 @@ export const cases: readonly Case[] = [
     budget: 9_290,
     code: bundleOf({
       marks: [
-        "bar({ x: 'month', y: 'revenue' })",
-        "text({ position: 'top', x: 'month', y: 'revenue' })",
+        "Bar.create({ x: 'month', y: 'revenue' })",
+        "Words.create({ position: 'top', x: 'month', y: 'revenue' })",
       ],
     }),
     modules: parts,

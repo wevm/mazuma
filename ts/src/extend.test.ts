@@ -1,16 +1,6 @@
 // Each test adds something from outside, with the types that the parts of the library use.
-
-import {
-  bar,
-  type Entry,
-  type Frame,
-  type Label,
-  line,
-  type Mark,
-  render,
-  type Scale,
-  type Scene,
-} from '@wevm/sanguine'
+import { Bar, Chart, Line } from '@wevm/sanguine'
+import type { Axes, Label, Mark, Scale, Scene } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { render as draw } from '../test/oracle.js'
 
@@ -22,7 +12,7 @@ const data = [
 
 test('a scale that bends its values draws the axis of the core', () => {
   const bend = (value: number) => Math.sign(value) * Math.sqrt(Math.abs(value))
-  const root: Scale = {
+  const root: Scale.Scale = {
     fit(track) {
       const ticks = [4, 5, 6, 7, 8, 9]
       const labels = ticks.map((value) => [`${value}`, value] as const)
@@ -34,20 +24,20 @@ test('a scale that bends its values draws the axis of the core', () => {
   const chart = {
     axes: { y: { scale: root } },
     data,
-    marks: [line({ x: 'month', y: 'sales' })],
+    marks: [Line.create({ x: 'month', y: 'sales' })],
   }
   const axes = { y: { exponent: 0.5, type: 'power' as const } }
   const marks = [{ type: 'line' as const, x: 'month', y: 'sales' }]
-  expect(render(chart)).toBe(draw({ axes, data, marks }))
+  expect(Chart.toSvg(chart)).toBe(draw({ axes, data, marks }))
 })
 
 test('a frame places marks without straight axes', () => {
-  const frame: Frame = (scene) => {
+  const frame: Axes.Frame = (scene) => {
     scene.height ??= scene.width
     scene.plot = [0, 0, scene.width, scene.height]
     return () => {}
   }
-  const ring: Mark = (scene) => {
+  const ring: Mark.Mark = (scene) => {
     scene.kind ??= 'Ring chart'
     scene.items = 'with 3 rings'
     return () => {
@@ -60,39 +50,48 @@ test('a frame places marks without straight axes', () => {
         ])
     }
   }
-  const svg = render({ axes: { frame }, data, marks: [ring], width: 200 })
+  const svg = Chart.toSvg({ axes: { frame }, data, marks: [ring], width: 200 })
   expect(svg).toContain('<title>Ring chart with 3 rings</title>')
   expect(svg.match(/<circle cx="100" cy="100" r="(\d+)"/g)).toHaveLength(3)
   expect(svg).not.toContain('<text')
 })
 
-test.for([bar, line])('a label lies where a function puts it', (mark) => {
-  const inside: Label =
-    (scene, [, , entries]) =>
-    () => {
-      for (const { box, value } of entries) {
-        const [x, y] = box!
-        scene.texts.push([
-          'text',
-          { x: x + 4, y: y + 12, 'font-size': 11 },
-          `${value}`,
-        ])
+test.for([Bar.create, Line.create])(
+  'a label lies where a function puts it',
+  (mark) => {
+    const inside: Label.Label =
+      (scene, [, , entries]) =>
+      () => {
+        for (const { box, value } of entries) {
+          const [x, y] = box!
+          scene.texts.push([
+            'text',
+            { x: x + 4, y: y + 12, 'font-size': 11 },
+            `${value}`,
+          ])
+        }
       }
-    }
-  const marks = [mark({ label: inside, x: 'month', y: 'sales' })]
-  const svg = render({ data, marks })
-  const plain = render({ data, marks: [mark({ x: 'month', y: 'sales' })] })
-  const found = [...svg.matchAll(/font-size="11">(\d)</g)]
-  expect(found.map(([, text]) => text)).toEqual(['4', '9', '6'])
-  // Such a label takes no space from the marks.
-  expect(svg.match(/<path[^>]*>/g)).toEqual(plain.match(/<path[^>]*>/g))
-})
+    const marks = [mark({ label: inside, x: 'month', y: 'sales' })]
+    const svg = Chart.toSvg({ data, marks })
+    const plain = Chart.toSvg({
+      data,
+      marks: [mark({ x: 'month', y: 'sales' })],
+    })
+    const found = [...svg.matchAll(/font-size="11">(\d)</g)]
+    expect(found.map(([, text]) => text)).toEqual(['4', '9', '6'])
+    // Such a label takes no space from the marks.
+    expect(svg.match(/<path[^>]*>/g)).toEqual(plain.match(/<path[^>]*>/g))
+  },
+)
 
 test('a look draws the bars in another way', () => {
   const pin = {
-    bars(scene: Scene, [base, values, entries]: Parameters<Label>[1]) {
+    bars(
+      scene: Scene.Scene,
+      [base, values, entries]: Parameters<Label.Label>[1],
+    ) {
       const [low, high] = values.range
-      for (const entry of entries as readonly Entry[]) {
+      for (const entry of entries as readonly Scene.Entry[]) {
         const share = (entry.at - base.lo) / (base.hi - base.lo)
         const x = base.range[0] + (base.range[1] - base.range[0]) * share
         const y =
@@ -106,8 +105,8 @@ test('a look draws the bars in another way', () => {
       }
     },
   }
-  const marks = [bar({ look: pin as never, x: 'month', y: 'sales' })]
-  const svg = render({ data, marks })
+  const marks = [Bar.create({ look: pin as never, x: 'month', y: 'sales' })]
+  const svg = Chart.toSvg({ data, marks })
   expect(svg.match(/<circle/g)).toHaveLength(3)
   expect(svg).not.toContain('<path')
 })

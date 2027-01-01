@@ -1,6 +1,7 @@
 /** @module Reads marks and parts from the children of a chart. */
 import * as React from 'react'
-import type { Mark, Part } from '../chart.js'
+import type * as Chart from '../Chart.js'
+import type * as Mark from '../Mark.js'
 
 type Props = { readonly [key: string]: unknown }
 
@@ -8,13 +9,13 @@ type Props = { readonly [key: string]: unknown }
 export type Stand<props> = ((props: props) => null) & {
   /** Draws elements that the part needs on top of the chart. */
   readonly layer?: React.ComponentType | undefined
-  readonly mark?: (props: props) => Mark
-  readonly part?: (props: props) => Part
+  readonly mark?: (props: props) => Mark.Mark
+  readonly part?: (props: props) => Chart.Part
 }
 
 /** A part of the children, before the chart starts it. */
 export type Found = {
-  readonly make: (props: Props) => Part
+  readonly make: (props: Props) => Chart.Part
   readonly props: Props
 }
 
@@ -25,16 +26,18 @@ export type Children = {
   readonly parts: readonly Found[]
 }
 
-/** Makes a component from the function of a mark, such as `asMark(bar)`. */
+/** Makes a component from the function of a mark, such as `asMark(Bar.create)`. */
 export function asMark<props>(
-  mark: (props: props) => Mark,
+  mark: (props: props) => Mark.Mark,
   layer?: React.ComponentType,
 ): Stand<props> {
   return Object.assign(() => null, { layer, mark })
 }
 
-/** Makes a component from the function of a part, such as `asPart(tooltip)`. */
-export function asPart<props>(part: (props: props) => Part): Stand<props> {
+/** Makes a component from the function of a part, such as `asPart(Tooltip.create)`. */
+export function asPart<props>(
+  part: (props: props) => Chart.Part,
+): Stand<props> {
   return Object.assign(() => null, { part })
 }
 
@@ -64,7 +67,7 @@ export function read(children: React.ReactNode): Children {
 }
 
 /** Returns the marks that children stand for. */
-export function marksOf(marks: Children['marks']): readonly Mark[] {
+export function marksOf(marks: Children['marks']): readonly Mark.Mark[] {
   return marks.map(({ props, type }) =>
     (type as unknown as Stand<Props>).mark!(props),
   )

@@ -1,76 +1,85 @@
 // Moves charts in a page, and reads what their frames show.
-
 import * as Sanguine from '@wevm/sanguine'
-import { type Chart, motion, mount, type Moving, tooltip } from '@wevm/sanguine'
-import { fromJson } from '@wevm/sanguine/json'
+import { Chart, ChartFile, Motion, Tooltip } from '@wevm/sanguine'
 import type { Chart as File } from '../file.js'
 import * as Moves from '../recharts/moves.js'
-import { kinds as all, type Row } from './changes.js'
+import { kinds as all } from './changes.js'
+import type { Row } from './changes.js'
 import * as Reader from './reader.js'
 
 /** Turns rows into a chart of each kind that this package draws. */
-export const kinds: Readonly<Record<string, (rows: readonly Row[]) => Chart>> =
-  {
-    ...Object.fromEntries(
-      [
-        'areas',
-        'bars',
-        'flow',
-        'funnel',
-        'gauge',
-        'groups',
-        'level',
-        'mixed',
-        'pie',
-        'radar',
-        'rings',
-        'rose',
-        'round',
-        'step',
-        'sunburst',
-        'time',
-        'treemap',
-        ...('dot' in Sanguine ? ['circles', 'heat'] : []),
-      ].map((name) => [
-        name,
-        (rows: readonly Row[]) => fromJson(all[name]!(rows)),
-      ]),
-    ),
-    shape: (data) => {
-      const by = ({ height, width, x, y }: Sanguine.Drawn): Sanguine.Shape => {
-        const [cx, cy] = [x + width / 2, y + height / 2]
-        return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
-      }
-      return {
-        data,
-        marks: [Sanguine.shaped(Sanguine.bar({ x: 'name', y: 'value' }), by)],
-      }
-    },
-    line: (data) => {
-      const own: File = {
-        data,
-        marks: [
-          { points: true, type: 'line', x: 'name', y: ['value', 'other'] },
-        ],
-      }
-      return fromJson(own)
-    },
-  }
+export const kinds: Readonly<
+  Record<string, (rows: readonly Row[]) => Chart.Chart>
+> = {
+  ...Object.fromEntries(
+    [
+      'areas',
+      'bars',
+      'flow',
+      'funnel',
+      'gauge',
+      'groups',
+      'level',
+      'mixed',
+      'pie',
+      'radar',
+      'rings',
+      'rose',
+      'round',
+      'step',
+      'sunburst',
+      'time',
+      'treemap',
+      'circles',
+      'heat',
+    ].map((name) => [
+      name,
+      (rows: readonly Row[]) => ChartFile.parse(all[name]!(rows)),
+    ]),
+  ),
+  shape: (data) => {
+    const by = ({
+      height,
+      width,
+      x,
+      y,
+    }: Sanguine.Mark.Drawn): Sanguine.Scene.Shape => {
+      const [cx, cy] = [x + width / 2, y + height / 2]
+      return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
+    }
+    return {
+      data,
+      marks: [
+        Sanguine.Mark.shaped(
+          Sanguine.Bar.create({ x: 'name', y: 'value' }),
+          by,
+        ),
+      ],
+    }
+  },
+  line: (data) => {
+    const own: File = {
+      data,
+      marks: [{ points: true, type: 'line', x: 'name', y: ['value', 'other'] }],
+    }
+    return ChartFile.parse(own)
+  },
+}
 
 export const pictureIn = (host: Element) =>
   host.querySelector<SVGSVGElement>(':scope>div>svg:last-child')!
 
 /** Shows a chart that moves, and collects what it says about its motion. */
 export function show(
-  chart: Chart,
-  options: motion.Options = {},
+  chart: Chart.Chart,
+  options: Motion.create.Options = {},
   host = Reader.addElement(),
-  others: readonly Sanguine.Part[] = [tooltip()],
+  others: readonly Sanguine.Chart.Part[] = [Tooltip.create()],
 ) {
-  const events: Moving[] = []
-  const onMotion = (moving: Moving) => void events.push(moving)
-  const parts = [...others, motion({ ...options, onMotion })]
-  const view = mount(host, { ...chart, parts })
+  const events: Motion.Moving[] = []
+  const onMotion = (moving: Motion.Moving) => void events.push(moving)
+  const parts = [...others, Motion.create({ ...options, onMotion })]
+  const view = Chart.mount(host, { ...chart, parts })
   Reader.onClose(view.destroy)
   return { events, host, isMoving: () => !!events.at(-1)?.isMoving, view }
 }
@@ -80,9 +89,9 @@ export function show(
  * milliseconds after the last change.
  */
 export function pause(
-  chart: Chart,
-  options?: motion.Options,
-  others?: readonly Sanguine.Part[],
+  chart: Chart.Chart,
+  options?: Motion.create.Options,
+  others?: readonly Sanguine.Chart.Part[],
 ) {
   const time = Moves.drive()
   Reader.onClose(time.stop)
@@ -93,7 +102,7 @@ export function pause(
     ...own,
     at: (milliseconds: number) => time.at(start + milliseconds),
     /** Draws new data after a number of milliseconds of the last motion. */
-    update(next: Chart, after = 1e4) {
+    update(next: Chart.Chart, after = 1e4) {
       start += after
       time.at(start)
       const before = pictureIn(own.host).cloneNode(true) as SVGSVGElement
@@ -106,11 +115,11 @@ export function pause(
 }
 
 /** Returns the picture of a chart that never moved, at the width of an element. */
-export function draw(host: HTMLElement, chart: Chart): string {
+export function draw(host: HTMLElement, chart: Chart.Chart): string {
   const element = document.createElement('div')
   element.style.cssText = `position:absolute;visibility:hidden;width:${host.clientWidth}px`
   document.body.append(element)
-  const still = mount(element, { ...chart, parts: [tooltip()] })
+  const still = Chart.mount(element, { ...chart, parts: [Tooltip.create()] })
   const picture = pictureIn(element).outerHTML
   still.destroy()
   element.remove()
@@ -154,36 +163,36 @@ export function toOptions({
   enter,
   key,
   update,
-}: Moves.Motion): motion.Options {
+}: Moves.Motion): Motion.create.Options {
   const linear = (time: number) => time
   return {
-    curve: curve === 'linear' ? linear : Sanguine.ease,
+    curve: curve === 'linear' ? linear : Sanguine.Ease.ease,
     enter,
-    key: key as motion.Options['key'],
-    morph: Sanguine.morph,
-    turn: Sanguine.turn,
+    key: key as Motion.create.Options['key'],
+    morph: Sanguine.Morph.lines,
+    turn: Sanguine.Morph.round,
     update,
   }
 }
 
 /** Makes a chart of an example of Recharts. A function of a mark wraps it here. */
-export function fromExample({ marks, ...file }: File): Chart {
+export function fromExample({ marks, ...file }: File): Chart.Chart {
   type Own = Record<string, unknown> & { motion?: never; shape?: unknown }
   const all = marks.map((mark) => {
     const { motion, shape, ...own } = mark as unknown as Own
     const {
       marks: [first],
       ...chart
-    } = fromJson({ ...file, marks: [own] })
+    } = ChartFile.parse({ ...file, marks: [own] })
     // One example makes its line visible while it enters.
     const fade = ({
       isEntry,
       progress,
       to,
-    }: Sanguine.Moment<Sanguine.Moved.Line>) =>
+    }: Sanguine.Mark.Moment<Sanguine.Mark.Moved.Line>) =>
       isEntry && to ? { ...to, opacity: progress } : undefined
     const move = motion ?? (shape ? (fade as never) : undefined)
-    return { chart, mark: move ? Sanguine.moved(first!, move) : first! }
+    return { chart, mark: move ? Sanguine.Mark.moved(first!, move) : first! }
   })
   return { ...all[0]!.chart, marks: all.map(({ mark }) => mark) }
 }

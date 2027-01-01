@@ -8,6 +8,54 @@ import type { Form } from './identity.js'
 
 type Pairs = Map<Form, Form>
 
+/** Separates the slices that change their order from their old shapes, and returns them. */
+export function part(
+  slices: readonly Form[],
+  olds: readonly Form[],
+  pairs: Pairs,
+): readonly Form[] {
+  return [...new Set(slices.map(markOf))].flatMap((mark) => {
+    const next = sort(slices, mark)
+    const kept = findKept(next, pairs, sort(olds, mark))
+    const free = next.filter((form) => pairs.has(form) && !kept.has(form))
+    for (const form of free) pairs.delete(form)
+    return free
+  })
+}
+
+/** Returns the angles where slices enter and leave, beside the ones that stay. */
+export function open(
+  slices: readonly Form[],
+  olds: readonly Form[],
+  pairs: ReadonlyMap<Form, Form>,
+) {
+  const sources = new Map([...pairs].map(([next, old]) => [old, next]))
+  return {
+    /** A slice opens where the next slice that stays was, after all the slices that leave there. */
+    enter(form: Form, key: 'aim' | 'now'): number {
+      const own = sort(slices, markOf(form))
+      const next = own
+        .slice(own.indexOf(form))
+        .find((other) => pairs.has(other))
+      const last = sort(olds, markOf(form)).at(-1)
+      return (
+        (next ? pairs.get(next)![key][0] : last?.[key][1]) ?? own[0]!.now[0]!
+      )
+    },
+    /** A slice closes where the last slice that stays ends. */
+    leave(form: Form): number {
+      const all = sort(olds, markOf(form))
+      const last = all
+        .slice(0, all.indexOf(form))
+        .findLast((other) => sources.has(other))
+      const [first] = sort(slices, markOf(form))
+      return (
+        (last ? sources.get(last)!.now[1] : first?.now[0]) ?? all[0]!.now[0]!
+      )
+    },
+  }
+}
+
 function markOf(form: Form) {
   const {
     entries: [entry],
@@ -57,52 +105,4 @@ function findKept(
   )
   for (; at >= 0; at = best[at]!.last) kept.add(all[at]!)
   return kept
-}
-
-/** Separates the slices that change their order from their old shapes, and returns them. */
-export function part(
-  slices: readonly Form[],
-  olds: readonly Form[],
-  pairs: Pairs,
-): readonly Form[] {
-  return [...new Set(slices.map(markOf))].flatMap((mark) => {
-    const next = sort(slices, mark)
-    const kept = findKept(next, pairs, sort(olds, mark))
-    const free = next.filter((form) => pairs.has(form) && !kept.has(form))
-    for (const form of free) pairs.delete(form)
-    return free
-  })
-}
-
-/** Returns the angles where slices enter and leave, beside the ones that stay. */
-export function open(
-  slices: readonly Form[],
-  olds: readonly Form[],
-  pairs: ReadonlyMap<Form, Form>,
-) {
-  const sources = new Map([...pairs].map(([next, old]) => [old, next]))
-  return {
-    /** A slice opens where the next slice that stays was, after all the slices that leave there. */
-    enter(form: Form, key: 'aim' | 'now'): number {
-      const own = sort(slices, markOf(form))
-      const next = own
-        .slice(own.indexOf(form))
-        .find((other) => pairs.has(other))
-      const last = sort(olds, markOf(form)).at(-1)
-      return (
-        (next ? pairs.get(next)![key][0] : last?.[key][1]) ?? own[0]!.now[0]!
-      )
-    },
-    /** A slice closes where the last slice that stays ends. */
-    leave(form: Form): number {
-      const all = sort(olds, markOf(form))
-      const last = all
-        .slice(0, all.indexOf(form))
-        .findLast((other) => sources.has(other))
-      const [first] = sort(slices, markOf(form))
-      return (
-        (last ? sources.get(last)!.now[1] : first?.now[0]) ?? all[0]!.now[0]!
-      )
-    },
-  }
 }

@@ -83,13 +83,13 @@ The [npm package](ts/README.md) draws the same charts as the command line. A sec
 
 ```tsx
 // Draw the revenue of each month, with a tooltip.
-import { number } from '@wevm/sanguine'
+import { Format } from '@wevm/sanguine'
 import { Bar, Chart, Tooltip } from '@wevm/sanguine/react'
 
 export function Revenue() {
   return (
     <Chart
-      axes={{ y: { format: number('$') } }}
+      axes={{ y: { format: Format.number('$') } }}
       data={[
         { month: 'Jan', revenue: 41200 },
         { month: 'Feb', revenue: 38900 },
@@ -110,17 +110,17 @@ A server can draw this chart into its HTML. The browser then takes over the pict
 
 ```js
 // Draw the same chart in the element with the id "revenue".
-import { bar, mount, number, tooltip } from '@wevm/sanguine'
+import { Bar, Chart, Format, Tooltip } from '@wevm/sanguine'
 
-mount(document.querySelector('#revenue'), {
-  axes: { y: { format: number('$') } },
+Chart.mount(document.querySelector('#revenue'), {
+  axes: { y: { format: Format.number('$') } },
   data: [
     { month: 'Jan', revenue: 41200 },
     { month: 'Feb', revenue: 38900 },
     { month: 'Mar', revenue: 52300 },
   ],
-  marks: [bar({ x: 'month', y: 'revenue' })],
-  parts: [tooltip()],
+  marks: [Bar.create({ x: 'month', y: 'revenue' })],
+  parts: [Tooltip.create()],
   title: 'Revenue',
 })
 ```

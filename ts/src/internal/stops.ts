@@ -1,33 +1,21 @@
 /** @module The positions that a reader can choose, with their words. */
+import type * as Axis from '../Axis.js'
+import type * as Format from '../Format.js'
+import type * as Order from '../Order.js'
+import type * as Scene from '../Scene.js'
+import type * as Target from '../Target.js'
 import { extentOf } from './extent.js'
 import * as Numbers from './numbers.js'
 import { placesOf } from './places.js'
 import * as Track from './track.js'
-import type { Entry, Reading, Rect, Scene, Source, Stop } from './types.js'
 
 /** The format of each mark with data. A mark without one has the format of its axis. */
-export type Formats = readonly (Numbers.Format | undefined)[]
-
-/** Compares two values of one position, as in `Array.sort`. */
-export type Order = (a: Named, b: Named) => number
-
-export type Named = { readonly name: string; readonly value: number }
-
-/** Moves the values of the other axes to the axis of one mark. */
-export type Join = {
-  /** The name of the axis. */
-  readonly axis: string
-  /** Returns a function that moves one value. A row without a position leaves. */
-  readonly move: (
-    base: Track.Track,
-    sources: readonly Source[],
-  ) => (found: Found) => Found | undefined
-}
+export type Formats = readonly (Format.Format | undefined)[]
 
 export type Options = {
   readonly formats?: Formats | undefined
-  readonly join?: Join | undefined
-  readonly order?: Order | undefined
+  readonly join?: Target.Join | undefined
+  readonly order?: Order.Order | undefined
 }
 
 /** A value with its place, before it joins the others at its position. */
@@ -35,13 +23,13 @@ export type Found = {
   /** The pixel on the base axis. */
   readonly along: number
   readonly at: number
-  readonly box: Rect | undefined
-  readonly entry: Entry
+  readonly box: Scene.Rect | undefined
+  readonly entry: Scene.Entry
   readonly isLevel: boolean
   /** Returns the value for a tooltip. */
-  readonly read: () => Reading
+  readonly read: () => Scene.Reading
   readonly shape: number | undefined
-  readonly source: Source
+  readonly source: Scene.Source
   /** The name of its stack. */
   readonly stack: string | undefined
   readonly title: () => string
@@ -51,19 +39,19 @@ export type Found = {
 }
 
 /** Returns whether a mark has bars. The other marks keep a list of positions. */
-export function hasBars(source: Source): boolean {
+export function hasBars(source: Scene.Source): boolean {
   const [, , , positions] = source
   return !positions
 }
 
 /** Returns whether bars alone hold the data. A veil then covers the bars at other positions. */
-export function isVeiled(scene: Scene): boolean {
+export function isVeiled(scene: Scene.Scene): boolean {
   const { sources } = scene
   return sources.every(hasBars)
 }
 
 /** Returns the plot with the labels of its values. A veil then never cuts a label. */
-export function veilOf(scene: Scene): Rect {
+export function veilOf(scene: Scene.Scene): Scene.Rect {
   const {
     plot: [x, y, width, height],
     texts,
@@ -81,7 +69,7 @@ export function veilOf(scene: Scene): Rect {
 }
 
 /** Returns the words for a position on any axis. */
-export function wordOf(track: Track.Track, at: number): string {
+export function wordOf(track: Axis.Track, at: number): string {
   const { format = Numbers.plain, scale } = track
   // A cell without a field on an axis spans the plot.
   if (!Number.isFinite(at)) return ''
@@ -89,17 +77,107 @@ export function wordOf(track: Track.Track, at: number): string {
 }
 
 /** Returns whether an axis runs from top to bottom. Two marks with dots can have two directions. */
-export function isUpright(scene: Scene, track?: Track.Track): boolean {
+export function isUpright(scene: Scene.Scene, track?: Axis.Track): boolean {
   const { tracks } = scene
   return Object.keys(tracks).some(
     (name) => tracks[name] === track && name >= 'y',
   )
 }
 
+/** Returns the axis with the positions. The first mark decides, or the author. */
+export function baseOf(
+  scene: Scene.Scene,
+  options: Options,
+): Axis.Track | undefined {
+  const { join } = options
+  return join ? scene.tracks[join.axis] : sourcesOf(scene)[0]?.[0]
+}
+
+/** Returns every value in the plot, in the order of the marks. */
+export function list(
+  scene: Scene.Scene,
+  formats: Formats = [],
+): readonly Found[] {
+  return sourcesOf(scene).flatMap((source, i) =>
+    find(scene, source, formats[i]),
+  )
+}
+
+/** Joins the values at one position, and sorts the positions. Two axes meet at one pixel. */
+export function stopsOf(
+  scene: Scene.Scene,
+  options: Options = {},
+): readonly Scene.Stop[] {
+  const { formats, join, order } = options
+  const {
+    isLevel,
+    plot: [left, top, across, down],
+    series,
+  } = scene
+  const sources = sourcesOf(scene)
+  const all = list(scene, formats)
+  const base = baseOf(scene, options)
+  const main = sources.find((source) => source[0] === base)
+  const move = join?.move(base!, sources) ?? ((own: Found) => own)
+  const groups = new Map<number, Found[]>()
+  for (const own of all.flatMap(
+    (own) => (own.isLevel === !!isLevel && move(own)) || [],
+  )) {
+    const key = Math.round(own.along * 100)
+    if (!groups.get(key)?.push(own)) groups.set(key, [own])
+  }
+  const inside = (at: number, start: number, length: number) =>
+    base && 'cut' in base ? Numbers.clamp(at, start, start + length) : at
+  const nameOf = ({ entry, value }: Found) => ({
+    name: series[entry.series]?.name ?? '',
+    value,
+  })
+  return [...groups.values()]
+    .sort(([a], [b]) => a!.along - b!.along)
+    .map((group): Scene.Stop => {
+      if (order) group.sort((a, b) => order(nameOf(a), nameOf(b)))
+      const [
+        {
+          along,
+          at,
+          source: [first],
+          stack,
+          title,
+          x,
+          y,
+        },
+      ] = group as [Found]
+      const [, values] = main!
+      const isStack =
+        !!group[1] &&
+        !!stack &&
+        group.every((own) => own.stack === stack && own.source[0] === first)
+      const hasTotal = isStack && !values.share
+      return {
+        at,
+        count: group.length,
+        hasTotal,
+        read() {
+          const readings = group.map((own) => own.read())
+          // The words have the order of the parts, from the top of the stack.
+          if (isStack && !isLevel && !order) readings.reverse()
+          const sum = readings.reduce((sum, { value }) => sum + value, 0)
+          const total = hasTotal
+            ? (values.format ?? Numbers.plain)(sum)
+            : undefined
+          return { readings, title: title(), total }
+        },
+        // A bar at the edge of a range has its middle past the plot.
+        x: isLevel ? x : inside(along, left, across),
+        y: isLevel ? inside(along, top, down) : y,
+      }
+    })
+}
+
 /** Returns the marks with data in their order. A dot joins the scene when it is drawn. */
-function sourcesOf(scene: Scene): readonly Source[] {
+function sourcesOf(scene: Scene.Scene): readonly Scene.Source[] {
   const { sources } = scene
-  const rankOf = (source: Source) => {
+  const rankOf = (source: Scene.Source) => {
     const [first] = source[6] ?? source[2]
     return first?.kind ? first.mark! - 0.5 : sources.indexOf(source)
   }
@@ -108,9 +186,9 @@ function sourcesOf(scene: Scene): readonly Source[] {
 
 /** Returns the values of a mark that lie in the plot. */
 function find(
-  scene: Scene,
-  source: Source,
-  own?: Numbers.Format,
+  scene: Scene.Scene,
+  source: Scene.Source,
+  own?: Format.Format,
 ): readonly Found[] {
   const {
     plot: [left, top, across, down],
@@ -164,7 +242,7 @@ function find(
       x: kind ? x : Numbers.clamp(x, left, left + across),
       y: kind ? y : Numbers.clamp(y, top, top + down),
     }
-    const read = (): Reading => {
+    const read = (): Scene.Reading => {
       // A value that a range hides counts too, so the decimals stay the same.
       places ??= all.reduce(
         (most, { value }) => Math.max(most, placesOf(value || 0)),
@@ -195,88 +273,4 @@ function find(
     const stack = isRange ? undefined : (entry.stack ?? names[slot!])
     return { along, at, entry, isLevel, read, source, stack, title, ...point }
   })
-}
-
-/** Returns the axis with the positions. The first mark decides, or the author. */
-export function baseOf(
-  scene: Scene,
-  options: Options,
-): Track.Track | undefined {
-  const { join } = options
-  return join ? scene.tracks[join.axis] : sourcesOf(scene)[0]?.[0]
-}
-
-/** Returns every value in the plot, in the order of the marks. */
-export function list(scene: Scene, formats: Formats = []): readonly Found[] {
-  return sourcesOf(scene).flatMap((source, i) =>
-    find(scene, source, formats[i]),
-  )
-}
-
-/** Joins the values at one position, and sorts the positions. Two axes meet at one pixel. */
-export function stopsOf(scene: Scene, options: Options = {}): readonly Stop[] {
-  const { formats, join, order } = options
-  const {
-    isLevel,
-    plot: [left, top, across, down],
-    series,
-  } = scene
-  const sources = sourcesOf(scene)
-  const all = list(scene, formats)
-  const base = baseOf(scene, options)
-  const main = sources.find((source) => source[0] === base)
-  const move = join?.move(base!, sources) ?? ((own: Found) => own)
-  const groups = new Map<number, Found[]>()
-  for (const own of all.flatMap(
-    (own) => (own.isLevel === !!isLevel && move(own)) || [],
-  )) {
-    const key = Math.round(own.along * 100)
-    if (!groups.get(key)?.push(own)) groups.set(key, [own])
-  }
-  const inside = (at: number, start: number, length: number) =>
-    base && 'cut' in base ? Numbers.clamp(at, start, start + length) : at
-  const nameOf = ({ entry, value }: Found) => ({
-    name: series[entry.series]?.name ?? '',
-    value,
-  })
-  return [...groups.values()]
-    .sort(([a], [b]) => a!.along - b!.along)
-    .map((group): Stop => {
-      if (order) group.sort((a, b) => order(nameOf(a), nameOf(b)))
-      const [
-        {
-          along,
-          at,
-          source: [first],
-          stack,
-          title,
-          x,
-          y,
-        },
-      ] = group as [Found]
-      const [, values] = main!
-      const isStack =
-        !!group[1] &&
-        !!stack &&
-        group.every((own) => own.stack === stack && own.source[0] === first)
-      const hasTotal = isStack && !values.share
-      return {
-        at,
-        count: group.length,
-        hasTotal,
-        read() {
-          const readings = group.map((own) => own.read())
-          // The words have the order of the parts, from the top of the stack.
-          if (isStack && !isLevel && !order) readings.reverse()
-          const sum = readings.reduce((sum, { value }) => sum + value, 0)
-          const total = hasTotal
-            ? (values.format ?? Numbers.plain)(sum)
-            : undefined
-          return { readings, title: title(), total }
-        },
-        // A bar at the edge of a range has its middle past the plot.
-        x: isLevel ? x : inside(along, left, across),
-        y: isLevel ? inside(along, top, down) : y,
-      }
-    })
 }

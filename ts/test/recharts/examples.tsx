@@ -1,18 +1,18 @@
 // The examples of Recharts whose code reads the pointer, for the TypeScript package.
-
-import { type Chart as Format, events, type Pointed } from '@wevm/sanguine'
-import { asPart, Chart, usePlot, useScale } from '@wevm/sanguine/react'
+import { Events as Events_ } from '@wevm/sanguine'
+import type { Chart as Chart_ } from '@wevm/sanguine'
+import { Chart, asPart, usePlot, useScale } from '@wevm/sanguine/react'
 import * as React from 'react'
 
 type Point = readonly [x: number, y: number]
-type On = NonNullable<events.Options['on']>
+type On = NonNullable<Events_.create.Options['on']>
 
-const Events = asPart(events)
+const Events = asPart(Events_.create)
 
 /** Follows the pointer, or each finger. */
 function usePoints() {
   const [points, setPoints] = React.useState<readonly Point[]>([])
-  const follow = ({ points }: Pointed) => setPoints(points)
+  const follow = ({ points }: Events_.Pointed) => setPoints(points)
   const leave = () => setPoints([])
   const on: On = {
     mouseleave: leave,
@@ -24,7 +24,7 @@ function usePoints() {
 }
 
 function Layer(props: {
-  readonly chart: Format
+  readonly chart: Chart_.Chart
   readonly children: React.ReactNode
 }) {
   const { height, width } = props.chart
@@ -40,7 +40,7 @@ function Layer(props: {
 }
 
 /** Writes the place of the pointer in pixels. */
-export function Pixels({ chart }: { readonly chart: Format }) {
+export function Pixels({ chart }: { readonly chart: Chart_.Chart }) {
   const [points, on] = usePoints()
   const { height = 0, width = 0 } = chart
   return (
@@ -89,7 +89,7 @@ function Lines({
 
 /** Moves a crosshair from value to value, or from tick to tick. */
 export function Snaps(props: {
-  readonly chart: Format
+  readonly chart: Chart_.Chart
   readonly to: 'data' | 'ticks'
 }) {
   const { chart, to } = props

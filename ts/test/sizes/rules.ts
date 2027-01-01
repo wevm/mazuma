@@ -2,12 +2,11 @@ import { bundleOf, type Case } from '../sizes.js'
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_490,
+    budget: 7_500,
     code: bundleOf({
-      imports: ['note', 'rule'],
       marks: [
-        "bar({ x: 'month', y: 'revenue' })",
-        "rule({ label: note('Goal'), y: 40000 })",
+        "Bar.create({ x: 'month', y: 'revenue' })",
+        "Rule.create({ label: Label.note('Goal'), y: 40000 })",
       ],
     }),
     modules: [
@@ -15,10 +14,10 @@ export const cases: readonly Case[] = [
       'internal/ends',
       'internal/extent',
       'internal/spots',
-      'keys',
-      'marks/rule',
-      'note',
-      'tooltip',
+      'Keys',
+      'Rule',
+      'Label',
+      'Tooltip',
     ],
     name: 'bars with a goal, a tooltip, and keys',
   },

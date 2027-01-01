@@ -1,7 +1,5 @@
 // Compares the places of every mark and of every label with the recordings of Recharts.
-
-import { render } from '@wevm/sanguine'
-import { fromJson } from '@wevm/sanguine/json'
+import { Chart, ChartFile } from '@wevm/sanguine'
 import { describe, expect, test } from 'vite-plus/test'
 import { render as core } from '../test/oracle.js'
 import { convert } from '../test/recharts/convert.js'
@@ -17,7 +15,9 @@ const limit = 1
 
 /** Draws a chart file. It has the bytes of the core too, so both of them pass or fail together. */
 function draw(file: unknown): string {
-  const svg = render(fromJson(file as object), { appearance: 'light' })
+  const svg = Chart.toSvg(ChartFile.parse(file as object), {
+    appearance: 'light',
+  })
   expect(svg).toBe(core(file as never, { appearance: 'light' }))
   return svg
 }

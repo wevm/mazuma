@@ -1,21 +1,24 @@
 import { bundleOf, type Case } from '../sizes.js'
 
 const modules = [
-  '-marks/bar',
-  'curve',
+  '-Bar',
+  'Curve',
+  'internal/path',
   'internal/ends',
   'internal/lines',
   'internal/paint',
-  'internal/symbol',
-  'marks/area',
-  'stack',
+  'Marker',
+  'internal/outline',
+  'internal/marker',
+  'Area',
+  'Stack',
 ]
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_260,
+    budget: 7_250,
     code: bundleOf({
-      marks: ["area({ x: 'month', y: 'revenue' })"],
+      marks: ["Area.create({ x: 'month', y: 'revenue' })"],
       parts: [],
     }),
     modules,

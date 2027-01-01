@@ -7,7 +7,7 @@ import { packed } from './test/package.js'
 // package lie in `src/`, and the ones of the core and of the command line in `test/blood/`.
 const browser = ['src/**/*.browser.test.{ts,tsx}']
 const server = [
-  'src/handler.test.ts',
+  'src/server/hosts.test.ts',
   'test/blood/cli/serve.test.ts',
   'test/blood/server/**/*.test.ts',
 ]

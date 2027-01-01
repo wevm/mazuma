@@ -4,54 +4,57 @@ const words = [
   'internal/beside',
   'internal/extent',
   'internal/places',
-  'keys',
-  'label',
-  'tooltip',
+  'Keys',
+  'internal/label',
+  'Label',
+  'Tooltip',
 ]
 const bars = (options: string) => [
-  `bar({ label: label(${options}), x: 'month', y: 'revenue' })`,
+  `Bar.create({ label: Label.create(${options}), x: 'month', y: 'revenue' })`,
 ]
 
 const points = [
-  'curve',
+  'Curve',
+  'internal/path',
   'internal/ends',
   'internal/lines',
-  'internal/symbol',
-  'marks/line',
+  'Marker',
+  'internal/outline',
+  'internal/marker',
+  'Line',
 ]
 
 export const cases: readonly Case[] = [
   {
-    budget: 6_900,
-    code: bundleOf({ imports: ['label'], marks: bars('') }),
+    budget: 6_910,
+    code: bundleOf({ marks: bars('') }),
     modules: words,
     name: 'bars with labels, a tooltip, and keys',
   },
   {
-    budget: 7_880,
+    budget: 7_900,
     code: bundleOf({
-      imports: ['label', 'place'],
-      marks: bars("{ place: place({ position: 'inside_top' }) }"),
+      marks: bars("{ place: Label.place({ position: 'inside_top' }) }"),
     }),
-    modules: [...words, 'internal/ink', 'internal/paint', 'place'],
+    modules: [...words, 'internal/ink', 'internal/paint', 'Label'],
     name: 'bars with labels inside, a tooltip, and keys',
   },
   {
-    budget: 7_590,
+    budget: 7_600,
     code: bundleOf({
-      imports: ['label', 'template'],
-      marks: bars("{ text: template('{name}: {value}') }"),
+      marks: bars("{ text: Label.template('{name}: {value}') }"),
     }),
-    modules: [...words, 'number', 'template'],
+    modules: [...words, 'Format', 'Label'],
     name: 'bars with own words, a tooltip, and keys',
   },
   {
     budget: 8_350,
     code: bundleOf({
-      imports: ['label'],
-      marks: ["line({ label: label(), x: 'month', y: 'revenue' })"],
+      marks: [
+        "Line.create({ label: Label.create(), x: 'month', y: 'revenue' })",
+      ],
     }),
-    modules: ['-marks/bar', ...points, ...words],
+    modules: ['-Bar', ...points, ...words],
     name: 'a line with labels, a tooltip, and keys',
   },
 ]

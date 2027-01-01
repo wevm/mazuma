@@ -1,14 +1,7 @@
 /** @module Text in the system font: its width, and its place in the picture. */
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { px } from './numbers.js'
-import type { Attributes, Letters, Scene, Type } from './types.js'
-
-export type { Letters, Type } from './types.js'
-
-/** Reads a table with two digits in base 36 for each letter from the space to the tilde. */
-function read(table: string): Letters {
-  return (code) =>
-    parseInt(table.slice(code * 2 - 64, code * 2 - 62), 36) || 680
-}
 
 /**
  * Widths of San Francisco from the space to the tilde. A browser on macOS measured them at 11
@@ -27,17 +20,8 @@ export const semibold = /*#__PURE__*/ read(
     'esas78ashk',
 )
 
-/** Returns the width of one letter. Letters outside the table are squares, or as wide as an A. */
-function advance(letter: string, letters: Letters): number {
-  const code = letter.codePointAt(0)!
-  if (code < 32) return 0
-  return (code < 0x1e00 ? code >= 0x1100 : code >= 0x2e80)
-    ? 1050
-    : letters(code)
-}
-
 /** Returns the width of a line in pixels. */
-export function width(line: string, type: Type): number {
+export function width(line: string, type: Theme.Type): number {
   const [size, , letters = regular] = type
   let total = 0
   for (const letter of line) total += advance(letter, letters)
@@ -45,7 +29,7 @@ export function width(line: string, type: Type): number {
 }
 
 /** Returns the line, or as much of it as fits with an ellipsis. */
-export function fit(line: string, type: Type, limit: number): string {
+export function fit(line: string, type: Theme.Type, limit: number): string {
   const [size, , letters = regular] = type
   let used = 0
   let start = ''
@@ -62,7 +46,7 @@ export function fit(line: string, type: Type, limit: number): string {
 export function shorten(
   line: string,
   tail: string,
-  type: Type,
+  type: Theme.Type,
   limit: number,
 ): string {
   return fit(line, type, Math.max(limit - width(tail, type), 1)) + tail
@@ -71,7 +55,7 @@ export function shorten(
 /** Returns the lines of a text that continues below when it is too wide. A word stays whole. */
 export function wrap(
   text: string,
-  type: Type,
+  type: Theme.Type,
   limit: number,
 ): readonly string[] {
   const lines: string[] = []
@@ -94,18 +78,32 @@ export function turn(angle: number, x: number, y: number): string {
 
 /** Adds a text to the picture. */
 export function write(
-  scene: Scene,
+  scene: Scene.Scene,
   text: string,
   x: number,
   y: number,
-  type: Type,
-  more: Attributes,
+  type: Theme.Type,
+  more: Scene.Attributes,
 ): void {
-  const { texts } = scene
-  texts.push([
+  scene.texts.push([
     'text',
     { x, y, 'font-size': type[0], ...type[3], ...more },
     text,
     type,
   ])
+}
+
+/** Reads a table with two digits in base 36 for each letter from the space to the tilde. */
+function read(table: string): Theme.Letters {
+  return (code) =>
+    parseInt(table.slice(code * 2 - 64, code * 2 - 62), 36) || 680
+}
+
+/** Returns the width of one letter. Letters outside the table are squares, or as wide as an A. */
+function advance(letter: string, letters: Theme.Letters): number {
+  const code = letter.codePointAt(0)!
+  if (code < 32) return 0
+  return (code < 0x1e00 ? code >= 0x1100 : code >= 0x2e80)
+    ? 1050
+    : letters(code)
 }

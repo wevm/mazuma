@@ -1,6 +1,7 @@
 /** @module The color of words on a mark. */
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { mix } from './paint.js'
-import type { Paint, Scene } from './types.js'
 
 /**
  * Returns black or white, whichever is easier to read on the shapes of a series. `own` is the color
@@ -8,10 +9,10 @@ import type { Paint, Scene } from './types.js'
  * then need a line around them.
  */
 export function inkOf(
-  scene: Scene,
+  scene: Scene.Scene,
   series: number,
-  own?: Paint,
-): Paint | undefined {
+  own?: Theme.Paint,
+): Theme.Paint | undefined {
   const { fill, look = scene.look } = scene.series[series] ?? {}
   const { background, sizes } = scene.theme
   if (!fill || (look && !look.isFlat(scene, series))) return undefined
@@ -33,5 +34,5 @@ export function inkOf(
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179
       ? '#000000'
       : '#ffffff'
-  }) as unknown as Paint
+  }) as unknown as Theme.Paint
 }

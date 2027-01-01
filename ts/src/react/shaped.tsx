@@ -1,9 +1,9 @@
 /** @module Elements of an app in place of the shapes of a mark. */
 import * as React from 'react'
 import * as Dom from 'react-dom'
-import type { Mark } from '../chart.js'
-import { type Drawn, each } from '../internal/drawn.js'
-import type { Scene } from '../internal/types.js'
+import type * as Mark from '../Mark.js'
+import type * as Scene from '../Scene.js'
+import { each } from '../internal/drawn.js'
 import { asMark, marksOf, read } from './children.js'
 import { useChart, useDrawing } from './context.js'
 
@@ -17,14 +17,14 @@ type Slots = Map<
 >
 
 /** Returns the elements of a scene. */
-export function slotsOf(scene: Scene & { slots?: Slots }): Slots {
+export function slotsOf(scene: Scene.Scene & { slots?: Slots }): Slots {
   return (scene.slots ??= new Map())
 }
 
 export declare namespace Shaped {
   type Props = {
     /** Returns an element of SVG in place of a shape. The shape stays without a result. */
-    readonly by: (drawn: Drawn) => React.ReactNode
+    readonly by: (drawn: Mark.Drawn) => React.ReactNode
     /** The marks that change. */
     readonly children: React.ReactNode
   }
@@ -54,7 +54,7 @@ function Fill(): React.ReactNode {
 
 /** Draws elements of an app in place of the shapes of a mark. They can have state and events. */
 export const Shaped = /*#__PURE__*/ asMark(
-  ({ by, children }: Shaped.Props): Mark =>
+  ({ by, children }: Shaped.Props): Mark.Mark =>
     (scene) => {
       const drawings = marksOf(read(children).marks).map((mark) => {
         const own = each(

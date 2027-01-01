@@ -1,5 +1,5 @@
 /** @module The visible range of the chart, for a component inside `<Chart>`. */
-import type { Range, Visible } from '../chart.js'
+import type * as Chart from '../Chart.js'
 import { useChart } from './context.js'
 
 /**
@@ -7,8 +7,8 @@ import { useChart } from './context.js'
  * The range is `undefined` for a chart without a part that zooms.
  */
 export function useZoom(): readonly [
-  visible: Visible | undefined,
-  zoom: (range: Range | null) => void,
+  visible: Chart.Visible | undefined,
+  zoom: (range: Chart.Range | null) => void,
 ] {
   const { stage } = useChart()
   return [stage?.zoom?.(), (range) => stage?.zoom?.(range)]

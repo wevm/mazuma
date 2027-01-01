@@ -1,21 +1,9 @@
 // Compares what a reader can point at. The core writes it as JSON.
-
-import {
-  around,
-  bandCursor,
-  byName,
-  byValue,
-  follow,
-  lineCursor,
-  number,
-  shared,
-  single,
-} from '@wevm/sanguine'
+import { ChartFile, Cursor, Format, Mode, Order, Target } from '@wevm/sanguine'
 import { place } from '@wevm/sanguine/internal/layout'
 import * as Numbers from '@wevm/sanguine/internal/numbers'
 import * as Stops from '@wevm/sanguine/internal/stops'
 import * as Track from '@wevm/sanguine/internal/track'
-import { fromJson } from '@wevm/sanguine/json'
 import type { Chart } from '../file.js'
 import { CoreError, tooltip } from '../oracle.js'
 import { refused } from './oracle.js'
@@ -65,7 +53,7 @@ function readBlood(chart: Json) {
 }
 
 const nameOf = (sign: unknown) =>
-  sign === bandCursor ? 'band' : sign === lineCursor ? 'rule' : 'none'
+  sign === Cursor.band ? 'band' : sign === Cursor.line ? 'rule' : 'none'
 
 /** Returns whether a tooltip reads a mark. */
 const isRead = ({ type, x, x1, x2, y, y1, y2 }: Json) =>
@@ -74,7 +62,7 @@ const isRead = ({ type, x, x1, x2, y, y1, y2 }: Json) =>
   [x, x1, x2, y, y1, y2].flat().some((channel) => typeof channel === 'string')
 
 function readTypescript(chart: Json, isShared: boolean) {
-  const own = fromJson(chart)
+  const own = ChartFile.parse(chart)
   const scene = place(own, own.width ?? 640)
   const { shapes } = scene
   const { axis, cursor, order } = (chart['tooltip'] ?? {}) as {
@@ -84,13 +72,13 @@ function readTypescript(chart: Json, isShared: boolean) {
   }
   const { round } = scene
   const marks = (chart['marks'] as readonly Json[]).filter(isRead)
-  const mode = round ? around : isShared ? shared : single
+  const mode = round ? Mode.around : isShared ? Mode.shared : Mode.single
   const stops = mode.stops(scene, {
     formats: marks.map(({ format }) =>
-      format === undefined ? undefined : number(format as string),
+      format === undefined ? undefined : Format.number(format as string),
     ),
-    join: axis === undefined ? undefined : follow(axis),
-    order: order && (order === 'name' ? byName : byValue),
+    join: axis === undefined ? undefined : Target.follow(axis),
+    order: order && (order === 'name' ? Order.byName : Order.byValue),
   } as never)
   // The servers of a page lie among the shapes.
   const toPlace = (at = 0) =>
@@ -102,7 +90,7 @@ function readTypescript(chart: Json, isShared: boolean) {
     ? round.hasRule
       ? 'rule'
       : 'none'
-    : nameOf(isShared && shared.signOf!(scene, stops))
+    : nameOf(isShared && Mode.shared.signOf!(scene, stops))
   return {
     band: round
       ? 0

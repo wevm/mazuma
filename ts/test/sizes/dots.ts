@@ -1,32 +1,33 @@
 import { bundleOf, type Case } from '../sizes.js'
 
-const items = ['internal/ends', 'internal/items', 'internal/spots', 'marks/dot']
-const reader = ['keys', 'tooltip']
-const frame = ['axes', 'internal/frame', 'internal/paint']
-const bar = "bar({ x: 'month', y: 'revenue' })"
+const items = ['internal/ends', 'internal/items', 'internal/spots', 'Dot']
+const reader = ['Keys', 'Tooltip']
+const frame = ['Axes', 'internal/frame', 'internal/paint']
+const bar = "Bar.create({ x: 'month', y: 'revenue' })"
 
 export const cases: readonly Case[] = [
   {
     budget: 7_300,
-    code: bundleOf({ marks: [bar, "dot({ x: 'month', y: 'revenue' })"] }),
-    modules: [...items, 'internal/symbol', ...reader],
+    code: bundleOf({
+      marks: [bar, "Dot.create({ x: 'month', y: 'revenue' })"],
+    }),
+    modules: [...items, 'Marker', ...reader],
     name: 'bars with dots, a tooltip, and keys',
   },
   {
-    budget: 9_410,
+    budget: 9_300,
     code: bundleOf({
-      chart: 'axes: axes({ x: { scale: linear } }),',
-      imports: ['axes', 'linear'],
-      marks: ["dot({ x: 'orders', y: 'revenue' })"],
+      chart: 'axes: Axes.create({ x: { scale: Scale.linear } }),',
+      marks: ["Dot.create({ x: 'orders', y: 'revenue' })"],
     }),
     modules: [
-      '-marks/bar',
+      '-Bar',
       ...frame,
       ...items,
       'internal/places',
-      'internal/symbol',
+      'Marker',
       ...reader,
-      'scales/linear',
+      'Scale',
     ],
     name: 'a scatter chart with a tooltip and with keys',
   },

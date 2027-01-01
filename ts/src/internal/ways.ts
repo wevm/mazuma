@@ -1,9 +1,11 @@
 /** @module Finds the way of each shape: from an old place, or from where it enters or leaves. */
+import type * as Morph from '../Morph.js'
+import type * as Scene from '../Scene.js'
 import * as Ghost from './ghost.js'
-import { type Form, isLike, type Key, open } from './identity.js'
-import { everyOf } from './scene.js'
+import { isLike, open } from './identity.js'
+import type { Form, Key } from './identity.js'
 import type * as Progress from './progress.js'
-import type { Rect, Scene } from './types.js'
+import { everyOf } from './scene.js'
 
 /** The numbers of a shape on their way. */
 export type Way = Progress.Way & {
@@ -28,99 +30,34 @@ export type Start = {
 /** The shapes of a drawing, with their places on the axes of the other one. */
 export type Side = {
   /** The box of each value on the other axes. */
-  readonly boxes: ReadonlyMap<string, Rect>
+  readonly boxes: ReadonlyMap<string, Scene.Rect>
   readonly ghosts: ReadonlyMap<string, Form>
-  readonly scene: Scene
+  readonly scene: Scene.Scene
 }
 
 /** The way of a line with other points, and the attributes that hold them. */
-type Joined = Omit<Way, 'now'> & { readonly text?: string }
+export type Joined = Omit<Way, 'now'> & { readonly text?: string }
 
-/** Moves lines whose rows change. */
-export type Morph = {
-  /** Joins two lines. It returns nothing for rows in another order, because they tangle a line. */
-  readonly join: (
-    form: Form,
-    old: Form,
-    next: Side,
-    last: Side,
-  ) => Joined | undefined
-  /** Moves a point to its line. */
-  readonly ride: (way: Way, line: Way, isLevel?: boolean) => void
-}
-
-/** Moves charts without straight axes. The function `turn` has another way for each shape. */
-export type Turn = {
-  /** Returns the ways of all shapes, and the old shapes without a new one. */
-  readonly find: (
-    forms: readonly Form[],
-    scene: Scene,
-    olds: readonly Form[],
-    last?: Scene,
-  ) => ReturnType<typeof find>
-  /** Reads the shapes of a scene, with a name for each of them. */
-  readonly open: (scene: Scene, picture?: Element, key?: Key) => readonly Form[]
+/** The ways of all shapes, and the old shapes without a new one. */
+export type Found = {
+  readonly gone: Form[]
+  /** The old shape of each new one. */
+  readonly pairs: ReadonlyMap<Form, Form>
+  readonly ways: Way[]
 }
 
 /** The largest distance between a label and its place on the axis, in pixels. */
 const near = 12
 
-function cast(scene: Scene, other: Scene | undefined, key?: Key): Side {
-  const ghost = Ghost.draw(scene, key, other)
-  return {
-    boxes: new Map(
-      everyOf(ghost).flatMap(({ box, id }) => (box ? [[`${id}`, box]] : [])),
-    ),
-    ghosts: new Map(open(ghost).map((form) => [form.name, form])),
-    scene,
-  }
-}
-
-/** Returns the numbers of a shape before it enters, or after it leaves. */
-function outside(form: Form, side: Side): readonly number[] {
-  const { boxes, ghosts } = side
-  const {
-    entries: [entry],
-    keys,
-    kind,
-    name,
-    now,
-    tag,
-  } = form
-  // A point without a size has all of its numbers in its center.
-  if (kind === 'point') {
-    const box = boxes.get(`${entry!.id}`) ?? entry!.box!
-    const middle = (i: number) => box[i]! + box[i + 2]! / 2
-    return [
-      ...now.slice(0, -5).map((_, i) => (keys[i] === 'r' ? 0 : middle(i % 2))),
-      ...box,
-      0,
-    ]
-  }
-  const ghost = ghosts.get(name)
-  // Two sets of labels on one axis take turns, because they can lie on each other.
-  const shade =
-    kind === 'bar' && tag === 'path'
-      ? 1
-      : kind === 'tick' && tag === 'text'
-        ? -1
-        : 0
-  return [...(isLike(form, ghost) ? ghost : form).now.slice(0, -1), shade]
-}
-
 /** Returns the ways of all shapes, and the old shapes without a new one. */
 export function find(
   forms: readonly Form[],
-  scene: Scene,
+  scene: Scene.Scene,
   olds: readonly Form[],
-  last?: Scene,
+  last?: Scene.Scene,
   key?: Key,
-  morph?: Morph,
-): {
-  readonly gone: Form[]
-  readonly pairs: ReadonlyMap<Form, Form>
-  readonly ways: Way[]
-} {
+  morph?: Morph.Lines,
+): Found {
   const enter = cast(scene, last, key)
   const leave = last && cast(last, scene, key)
   const free = new Map(olds.map((form) => [form.name, form]))
@@ -182,12 +119,6 @@ export function find(
   return { gone, pairs, ways }
 }
 
-/** Whether both shapes show the same rows. */
-function isSame(...forms: readonly [Form, Form]) {
-  const [a, b] = forms.map(({ entries }) => entries.map(({ id }) => id).join())
-  return a === b
-}
-
 /** Whether a shape is a line, or a point on it. */
 export function isLine(form: Form): boolean {
   const {
@@ -195,4 +126,57 @@ export function isLine(form: Form): boolean {
     kind,
   } = form
   return kind === 'line' || (kind === 'point' && !entry!.shape)
+}
+
+function cast(
+  scene: Scene.Scene,
+  other: Scene.Scene | undefined,
+  key?: Key,
+): Side {
+  const ghost = Ghost.draw(scene, key, other)
+  return {
+    boxes: new Map(
+      everyOf(ghost).flatMap(({ box, id }) => (box ? [[`${id}`, box]] : [])),
+    ),
+    ghosts: new Map(open(ghost).map((form) => [form.name, form])),
+    scene,
+  }
+}
+
+/** Returns the numbers of a shape before it enters, or after it leaves. */
+function outside(form: Form, side: Side): readonly number[] {
+  const { boxes, ghosts } = side
+  const {
+    entries: [entry],
+    keys,
+    kind,
+    name,
+    now,
+    tag,
+  } = form
+  // A point without a size has all of its numbers in its center.
+  if (kind === 'point') {
+    const box = boxes.get(`${entry!.id}`) ?? entry!.box!
+    const middle = (i: number) => box[i]! + box[i + 2]! / 2
+    return [
+      ...now.slice(0, -5).map((_, i) => (keys[i] === 'r' ? 0 : middle(i % 2))),
+      ...box,
+      0,
+    ]
+  }
+  const ghost = ghosts.get(name)
+  // Two sets of labels on one axis take turns, because they can lie on each other.
+  const shade =
+    kind === 'bar' && tag === 'path'
+      ? 1
+      : kind === 'tick' && tag === 'text'
+        ? -1
+        : 0
+  return [...(isLike(form, ghost) ? ghost : form).now.slice(0, -1), shade]
+}
+
+/** Whether both shapes show the same rows. */
+function isSame(...forms: readonly [Form, Form]) {
+  const [a, b] = forms.map(({ entries }) => entries.map(({ id }) => id).join())
+  return a === b
 }

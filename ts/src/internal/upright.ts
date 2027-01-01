@@ -1,53 +1,25 @@
 /** @module The usual frame: a level base axis below the plot, and the values on the right. */
+import type * as Axis from '../Axis.js'
+import type * as Chart from '../Chart.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
-import type { Heading, Paint, Scene } from './types.js'
 
 /** The space between the card and its content, and between the plot and its labels. */
 const pad = 20
 const gap = 8
 
 /** The labels of an axis: their size, and the height of their line. */
-const type: Text.Type = [11, 13]
+const type: Theme.Type = [11, 13]
 const [size, line] = type
 
-/** Returns the widths of the labels of an axis. */
-function widthsOf(track: Track.Track): readonly number[] {
-  const { hidden, labels } = track
-  return hidden ? [] : labels.map(([text]) => Text.width(text, type))
-}
-
-/** Adds a line across the plot. */
-function rule(
-  scene: Scene,
-  stroke: Paint,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-): void {
-  const { shapes } = scene
-  shapes.push(['line', { x1, y1, x2, y2, 'stroke-width': 1, stroke }])
-}
-
-/** Adds a label. */
-function write(
-  scene: Scene,
-  text: string,
-  x: number,
-  y: number,
-  anchor?: string,
-): void {
-  Text.write(scene, text, x, y, type, {
-    'text-anchor': anchor,
-    style: 'font-variant-numeric: tabular-nums',
-    fill: scene.theme.quiet,
-  })
-}
-
-export function upright(scene: Scene, heading: Heading): () => void {
+export function upright(
+  scene: Scene.Scene,
+  heading: Chart.Heading,
+): () => void {
   const {
     hang,
     shapes,
@@ -106,8 +78,42 @@ export function upright(scene: Scene, heading: Heading): () => void {
   }
 }
 
+/** Returns the widths of the labels of an axis. */
+function widthsOf(track: Axis.Track): readonly number[] {
+  return track.hidden
+    ? []
+    : track.labels.map(([text]) => Text.width(text, type))
+}
+
+/** Adds a line across the plot. */
+function rule(
+  scene: Scene.Scene,
+  stroke: Theme.Paint,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): void {
+  scene.shapes.push(['line', { x1, y1, x2, y2, 'stroke-width': 1, stroke }])
+}
+
+/** Adds a label. */
+function write(
+  scene: Scene.Scene,
+  text: string,
+  x: number,
+  y: number,
+  anchor?: string,
+): void {
+  Text.write(scene, text, x, y, type, {
+    'text-anchor': anchor,
+    style: 'font-variant-numeric: tabular-nums',
+    fill: scene.theme.quiet,
+  })
+}
+
 /** Places the labels of the base axis: names, dates, or numbers. */
-function writeNames(scene: Scene, track: Track.Track): void {
+function writeNames(scene: Scene.Scene, track: Axis.Track): void {
   const {
     hang,
     plot: [, y, across, down],

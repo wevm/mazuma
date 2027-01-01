@@ -1,9 +1,28 @@
 /** @module Reads nested data for a treemap and for a sunburst. */
+import type * as Chart from '../Chart.js'
+import type * as Drill from '../Drill.js'
+import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
 import * as Round from './round.js'
-import type { Drill, Node, Row, Scene } from './types.js'
 
-export type { Drill, Node }
+/** A node on its way to a shape. */
+export type Node = {
+  readonly children: Node[]
+  readonly depth: number
+  /** The words that decide its color, when a field does. */
+  readonly group: string
+  readonly name: string
+  readonly parent: Node | undefined
+  /** Its place among its siblings. */
+  readonly place: number
+  /** Its place in the order of the data, from 0. */
+  readonly row: number
+  /** Its object in the data. */
+  readonly cells: Chart.Row
+  readonly series: number
+  /** Its value, or the sum of its children. */
+  value: number
+}
 
 /** Nested data. Each object can hold `children`. */
 export type Json = { readonly [field: string]: unknown }
@@ -13,8 +32,8 @@ export type Options = Omit<Round.Options, 'data'> & {
   readonly data: Json | readonly Json[]
   /** The number of levels to show. Without it, a chart shows all of them. */
   readonly depth?: number | undefined
-  /** Opens branches, such as `drill()`. */
-  readonly drill?: Drill | undefined
+  /** Opens branches, such as `Drill.create()`. */
+  readonly drill?: Drill.Drill | undefined
   /** Pixels between two nodes. */
   readonly gap?: number | undefined
   /** The field with the names. @default 'name' */
@@ -37,7 +56,7 @@ const branchesMax = 256
 
 /** Reads every node, and names the series. A node comes before its children. */
 export function read(
-  scene: Scene,
+  scene: Scene.Scene,
   options: Options,
   kind: string,
   isOpen: boolean,
@@ -79,7 +98,7 @@ export function read(
     // Every branch of the root has a color, and its nodes share it.
     const isPlain = !parent || (!fill && parent.parent)
     const node: Node = {
-      cells: cell as Row,
+      cells: cell as Chart.Row,
       children: [],
       depth: parent ? parent.depth + 1 : 0,
       group,

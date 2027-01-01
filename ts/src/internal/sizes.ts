@@ -1,5 +1,6 @@
 /** @module The sizes of a tooltip in the default theme. */
-import type { Paint, Scene, Sizes, Type } from './types.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 
 type Full = {
   readonly card: { readonly radius: number }
@@ -15,14 +16,14 @@ type Full = {
   }
   readonly space: { readonly padding: number }
   readonly tooltip: {
-    readonly background: Paint
+    readonly background: Theme.Paint
     readonly edge: number
-    readonly highlight: Paint
+    readonly highlight: Theme.Paint
     readonly radius?: number
     readonly shadow: number
   }
-  readonly tooltipText: Type
-  readonly tooltipTitle: Type
+  readonly tooltipText: Theme.Type
+  readonly tooltipTitle: Theme.Type
 }
 
 const preset: Full = {
@@ -41,8 +42,8 @@ const preset: Full = {
 }
 
 /** Returns the sizes of one kind. An own theme changes a part of them. */
-export function sizeOf<kind extends keyof Full & keyof Sizes>(
-  scene: Scene,
+export function sizeOf<kind extends keyof Full & keyof Theme.Sizes>(
+  scene: Scene.Scene,
   kind: kind,
 ): Full[kind] {
   const {
@@ -53,3 +54,5 @@ export function sizeOf<kind extends keyof Full & keyof Sizes>(
     Array.isArray(usual) ? (own ?? usual) : { ...usual, ...(own as object) }
   ) as Full[kind]
 }
+/** The space on both sides of the words. */
+export const funnelSpace = 28

@@ -1,25 +1,13 @@
 // Shows charts that zoom, and reads their ranges.
-
 import {
-  type Axes,
-  brush,
-  type Chart,
-  type Control,
-  drag,
-  explore,
-  keys,
-  line,
-  mount,
-  type Part,
-  pinch,
-  resetButton,
-  shortcuts,
-  type Stage,
-  time,
-  tooltip,
-  type Visible,
-  wheel,
-  zoom,
+  Axes,
+  Chart,
+  Control,
+  Explore,
+  Keys,
+  Line,
+  Scale,
+  Tooltip,
 } from '@wevm/sanguine'
 import type { Random } from '../fuzz/random.js'
 import * as Pointer from './pointer.js'
@@ -36,9 +24,9 @@ export const days = {
     sales: Math.round(300 + 200 * Math.sin(i / 15) + 30 * Math.sin(i * 1.7)),
   })),
   height: 320,
-  marks: [line({ x: 'day', y: 'sales' })],
+  marks: [Line.create({ x: 'day', y: 'sales' })],
   title: 'Sales',
-} satisfies Chart
+} satisfies Chart.Chart
 
 /** The values of 30 weeks. */
 export const weeks = Array.from({ length: 30 }, (_, i) => ({
@@ -47,49 +35,56 @@ export const weeks = Array.from({ length: 30 }, (_, i) => ({
 }))
 
 /** Every way to change a range. */
-export const controls: readonly Control[] = [
-  drag,
-  pinch,
-  wheel,
-  shortcuts,
-  resetButton(),
+export const controls: readonly Control.Control[] = [
+  Control.drag,
+  Control.pinch,
+  Control.wheel,
+  Control.shortcuts,
+  Control.resetButton(),
 ]
 
 /** Returns the axes of `days` with a range. */
-export const over = (options: zoom.Options = {}): Axes =>
-  zoom({ brush, ...options }, { x: { scale: time } })
+export const over = (options: Axes.zoom.Options = {}): Axes.Axes =>
+  Axes.zoom({ brush: Control.brush, ...options }, { x: { scale: Scale.time } })
 
 export type Shown = {
-  readonly chart: mount.View
+  readonly chart: Chart.mount.View
   /** What the chart told the application, in order. */
-  readonly events: readonly Visible[]
+  readonly events: readonly Chart.Visible[]
   /** The selector of the chart. */
   readonly root: string
-  readonly stage: Stage
+  readonly stage: Chart.Stage
 }
 
 /** Shows a chart with a tooltip, with keys, and with controls. It leaves after the test. */
 export function show(
-  chart: Chart,
+  chart: Chart.Chart,
   id = 'chart',
-  own: readonly Control[] = controls,
+  own: readonly Control.Control[] = controls,
 ): Shown {
   const element = Reader.addElement()
   element.id = id
-  const events: Visible[] = []
-  let stage!: Stage
-  const find: Part = (own) => {
+  const events: Chart.Visible[] = []
+  let stage!: Chart.Stage
+  const find: Chart.Part = (own) => {
     stage = own
   }
-  const onZoom = (visible: Visible) => events.push(visible)
-  const parts = [tooltip(), explore(own, { onZoom }), keys(), find]
-  const view = mount(element, { ...chart, parts })
+  const onZoom = (visible: Chart.Visible) => events.push(visible)
+  const parts = [
+    Tooltip.create(),
+    Explore.create(own, { onZoom }),
+    Keys.create(),
+    find,
+  ]
+  const view = Chart.mount(element, { ...chart, parts })
   Reader.onClose(view.destroy)
   return { chart: view, events, root: `#${id}>div`, stage }
 }
 
 /** Waits until a chart stands still, and returns its range. */
-export async function rest({ stage }: Pick<Shown, 'stage'>): Promise<Visible> {
+export async function rest({
+  stage,
+}: Pick<Shown, 'stage'>): Promise<Chart.Visible> {
   for (let frame = 0; frame < 300; frame++) {
     await Reader.nextFrame()
     const visible = stage.zoom!()

@@ -1,7 +1,8 @@
 /** @module The space of a text on the card. */
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { runLate } from './scene.js'
 import * as Text from './text.js'
-import type { Scene, Shape } from './types.js'
 
 export type Extent = {
   readonly left: number
@@ -11,7 +12,7 @@ export type Extent = {
 }
 
 /** Returns the space of a text. `type` measures its letters. */
-export function extentOf(shape: Shape, type: Text.Type): Extent {
+export function extentOf(shape: Scene.Shape, type: Theme.Type): Extent {
   const [, attributes, text] = shape
   const {
     'text-anchor': anchor,
@@ -25,8 +26,37 @@ export function extentOf(shape: Shape, type: Text.Type): Extent {
   return { left, low, right: left + width, top: low - type[0] * 0.75 }
 }
 
+/** Returns the labels that can leave. After every mark, `settle` decides which of them stay. */
+export function optionalOf(scene: Scene.Scene): Set<Scene.Shape> {
+  return (scene.optional ??= (runLate(scene, () => settle(scene)), new Set()))
+}
+
+/** Adds a text, and moves it when it would leave the card. */
+export function writeInside(
+  scene: Scene.Scene,
+  text: string,
+  x: number,
+  y: number,
+  type: Theme.Type,
+  more: Scene.Shape[1],
+): void {
+  Text.write(scene, text, x, y, type, more)
+  keepInside(scene, scene.texts.at(-1)!)
+}
+
+/** Moves a text that would leave the card. */
+export function keepInside(scene: Scene.Scene, text: Scene.Shape): void {
+  const { width } = scene
+  const { left, right, top } = extentOf(text, text[3]!)
+  move(
+    text,
+    Math.max(2 - left, 0) || Math.min(width - 2 - right, 0),
+    Math.max(-top, 0),
+  )
+}
+
 /** Returns whether two texts lie on each other, or too close beside each other. */
-export function covers(a: Extent, b: Extent): boolean {
+function covers(a: Extent, b: Extent): boolean {
   return (
     a.left < b.right + 2 &&
     b.left < a.right + 2 &&
@@ -35,16 +65,11 @@ export function covers(a: Extent, b: Extent): boolean {
   )
 }
 
-/** Returns the labels that can leave. After every mark, `settle` decides which of them stay. */
-export function optionalOf(scene: Scene): Set<Shape> {
-  return (scene.optional ??= (runLate(scene, () => settle(scene)), new Set()))
-}
-
 /**
  * Moves the optional labels onto the card, and leaves out each one that would cover another text.
  * Every other text stays.
  */
-function settle(scene: Scene): void {
+function settle(scene: Scene.Scene): void {
   const { height, optional, texts, width } = scene
   // A turned text takes no space here, and a sample of the legend is no text.
   const taken = texts
@@ -71,31 +96,7 @@ function settle(scene: Scene): void {
   texts.splice(0, texts.length, ...kept)
 }
 
-/** Adds a text, and moves it when it would leave the card. */
-export function writeInside(
-  scene: Scene,
-  text: string,
-  x: number,
-  y: number,
-  type: Text.Type,
-  more: Shape[1],
-): void {
-  Text.write(scene, text, x, y, type, more)
-  keepInside(scene, scene.texts.at(-1)!)
-}
-
-/** Moves a text that would leave the card. */
-export function keepInside(scene: Scene, text: Shape): void {
-  const { width } = scene
-  const { left, right, top } = extentOf(text, text[3]!)
-  move(
-    text,
-    Math.max(2 - left, 0) || Math.min(width - 2 - right, 0),
-    Math.max(-top, 0),
-  )
-}
-
-function move(shape: Shape, across: number, down = 0): void {
+function move(shape: Scene.Shape, across: number, down = 0): void {
   const [, place] = shape
   place['x'] = (place['x'] as number) + across
   place['y'] = (place['y'] as number) + down

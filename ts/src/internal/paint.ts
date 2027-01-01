@@ -1,12 +1,13 @@
 /** @module Changes of a color, and of the box that a line around it needs. */
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { clamp } from './numbers.js'
-import type { Paint, Rect } from './types.js'
 
 /** Returns a color with two opacities. The digits of a page repeat them. */
 export function solve(
-  paint: Paint,
+  paint: Theme.Paint,
   ...opacities: readonly [number, number]
-): Paint {
+): Theme.Paint {
   const [light, dark] = paint
   const [day, night] = [light, dark].map((color, i) => {
     const alpha = Math.round(clamp(opacities[i]!, 0, 1) * 255)
@@ -30,19 +31,19 @@ export function mix(under: string, over: string, share: number): string {
 }
 
 /** Returns a color with a share of its opacity. */
-export function veil(paint: Paint, share: number): Paint {
+export function veil(paint: Theme.Paint, share: number): Theme.Paint {
   return share === 1
     ? paint
     : solve(paint, (paint[2] ?? 1) * share, (paint[3] ?? 1) * share)
 }
 
 /** Returns a pale form of a color. A dark card needs more of it. */
-export function fade(paint: Paint, opacity: number): Paint {
+export function fade(paint: Theme.Paint, opacity: number): Theme.Paint {
   return solve(paint, opacity, Math.min(opacity * 1.4, 1))
 }
 
 /** Moves the outline of a shape inward, so that its line stays inside the shape. */
-export function inset(box: Rect, wide = 0): Rect {
+export function inset(box: Scene.Rect, wide = 0): Scene.Rect {
   const [x, y, width, height] = box
   const half = Math.min(wide, width, height) / 2
   return [x + half, y + half, width - half * 2, height - half * 2]

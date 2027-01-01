@@ -2,12 +2,14 @@
  * @module Moves the range of a chart on a page. The chart draws each frame, because its labels and
  * its other axes depend on the range.
  */
-import type { Range, Stage, Visible } from '../chart.js'
-import { endsOf, settle, straighten, type View, zoomingOf } from './cut.js'
+import type * as Chart from '../Chart.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
+import { endsOf, settle, straighten, zoomingOf } from './cut.js'
+import type { View } from './cut.js'
 import * as Numbers from './numbers.js'
 import { play, thin } from './play.js'
 import * as Spans from './spans.js'
-import type { Paint, Pair, Zoomed } from './types.js'
 
 /**
  * What moves the range. Each range counts in units of its axis, in the space where the axis is
@@ -18,14 +20,14 @@ export type Explorer = {
   active?: number | undefined
   row?: number | undefined
   /** The axes of the last drawing. An axis with one position has no range. */
-  axes: readonly Zoomed[]
+  axes: readonly Scene.Zoomed[]
   /** The ranges of this gesture. The application knows them, and can send them back late. */
   echoes: string[]
   frame: number
   /** The ranges at the end of the way. */
-  goal: readonly Pair[]
+  goal: readonly Scene.Pair[]
   /** Where the handles of the brush are, when the range snaps to other places. */
-  handles?: Pair | undefined
+  handles?: Scene.Pair | undefined
   /** Whether the picture is a frame, and not yet the last one. */
   isBusy: boolean
   /** Whether another chart moves this one. */
@@ -37,36 +39,26 @@ export type Explorer = {
   /** The element that holds the controls. */
   readonly layer: HTMLElement
   /** The ranges on the page. */
-  position: readonly Pair[]
+  position: readonly Scene.Pair[]
   /** The range that the application asked for. */
   preset?: string | undefined
   /** The rate of the springs, in radians for each second. */
   rate: number
-  readonly onZoom?: ((visible: Visible) => void) | undefined
+  readonly onZoom?: ((visible: Chart.Visible) => void) | undefined
   /** The last range that the application knows. */
   said: string
   /** The ends of the other axes on the page. */
-  shown: Readonly<Record<string, Pair>>
+  shown: Readonly<Record<string, Scene.Pair>>
   speed: readonly (readonly [number, number])[]
-  readonly stage: Stage
+  readonly stage: Chart.Stage
   timer?: ReturnType<typeof setTimeout> | undefined
   view?: View | undefined
   /** Speaks to a screen reader. */
   readonly voice: HTMLElement
 }
 
-/**
- * Changes the range in one way, such as `wheel`. It returns a function that runs after each
- * drawing.
- */
-export type Control = (explorer: Explorer) => (() => void) | void
-
 /** The number of ranges that an application can send back late. */
 const echoesMax = 32
-
-function isStill() {
-  return matchMedia('(prefers-reduced-motion:reduce)').matches
-}
 
 /** Returns the seconds that a motion after a pointer or after a key takes. */
 export function timeOf(
@@ -78,7 +70,7 @@ export function timeOf(
 }
 
 /** Returns a color for the style of an element. */
-export function colorOf(paint: Paint): string {
+export function colorOf(paint: Theme.Paint): string {
   const [light, dark] = paint
   return `light-dark(${light},${dark})`
 }
@@ -113,7 +105,10 @@ export function on<name extends keyof HTMLElementEventMap>(
 }
 
 /** Returns whether the chart is already on its way to these ranges. */
-export function isGoal(explorer: Explorer, ranges: readonly Pair[]): boolean {
+export function isGoal(
+  explorer: Explorer,
+  ranges: readonly Scene.Pair[],
+): boolean {
   const { axes, goal } = explorer
   return axes.every(({ full }, i) =>
     ranges[i]!.every((end, k) => Spans.isNear(end, goal[i]![k]!, full)),
@@ -131,9 +126,9 @@ export function isWhole(explorer: Explorer): boolean {
 /** Moves to new ranges. `seconds` is the time of the way, and 0 jumps. */
 export function move(
   explorer: Explorer,
-  goal: readonly Pair[],
+  goal: readonly Scene.Pair[],
   seconds = 0,
-  handles?: Pair,
+  handles?: Scene.Pair,
 ): void {
   const { axes, stage } = explorer
   explorer.isFollowing = false
@@ -159,15 +154,6 @@ export function reset(explorer: Explorer, seconds = timeOf(explorer)): void {
   )
 }
 
-/** Puts the ranges at their goal. */
-function rest(explorer: Explorer, goal: readonly Pair[]) {
-  return Object.assign(explorer, {
-    goal,
-    position: goal,
-    speed: goal.map(() => [0, 0]),
-  })
-}
-
 /** Keeps the frames simple until `release`. */
 export function hold(explorer: Explorer): void {
   clearTimeout(explorer.timer)
@@ -180,6 +166,124 @@ export function release(explorer: Explorer, delay = 0): void {
   explorer.isHeld = delay > 0
   if (delay) explorer.timer = setTimeout(() => release(explorer), delay)
   else if (explorer.isBusy) wake(explorer)
+}
+
+/** Returns the visible part of the chart, or `undefined` for a chart without zoom. */
+export function describe(explorer: Explorer): Chart.Visible | undefined {
+  const { isBusy, position, stage } = explorer
+  if (!stage.scene.zoom) return undefined
+  return {
+    ...valuesOf(explorer, position),
+    isMoving: isBusy,
+    isZoomed: !isWhole(explorer),
+  }
+}
+
+/** Tells a screen reader about the range at the end of the way. */
+export function say(explorer: Explorer): void {
+  const { axes, goal, voice } = explorer
+  const ranges = axes.map((axis, i) =>
+    goal[i]!.map((end) => Spans.nameOf(axis, end)).join(' – '),
+  )
+  voice.textContent = ranges.join(', ')
+}
+
+/** Reads the axes of a new drawing. The range of the reader stays when the data changes. */
+export function renew(explorer: Explorer): void {
+  const {
+    axes: before,
+    frame,
+    goal,
+    isBusy,
+    position,
+    stage: { scene },
+    view,
+  } = explorer
+  const zoom = zoomingOf(scene)
+  const axes = (zoom?.axes ?? [])
+    .filter(({ full: [first, last] }) => last > first)
+    .map((own) => Spans.straightOf(own))
+  const ranges = axes.map(({ range }) => range)
+  explorer.axes = axes
+  if (zoom?.view === view) {
+    // At rest, the chart decides. It can move the ends to rows.
+    if (!isBusy) rest(explorer, ranges)
+    return
+  }
+  const preset = JSON.stringify(zoom?.options.range)
+  const isNew = preset !== explorer.preset && !isEcho(explorer, ranges)
+  explorer.preset = preset
+  // A handle has no place on another axis.
+  if (String(axes[0]?.full) !== String(before[0]?.full))
+    explorer.handles = undefined
+  const namesOf = (all: readonly Scene.Zoomed[]) =>
+    all.map(({ name }) => name).join()
+  const isKnown = namesOf(axes) === namesOf(before)
+  if (isNew || !view || !isKnown || !axes[0]) {
+    if (isBusy) cancelAnimationFrame(frame)
+    Object.assign(explorer, {
+      frame: 0,
+      handles: undefined,
+      isBusy: false,
+      view: zoom?.view,
+    })
+    rest(explorer, ranges)
+    return
+  }
+  const keep = (all: readonly Scene.Pair[]) =>
+    all.map((ends, i) => {
+      // An end of the data stays the end of the data.
+      const own = ends.map((end, k) =>
+        end === before[i]!.full[k] ? axes[i]!.full[k]! : end,
+      )
+      return Spans.fit(axes[i]!, own as unknown as Scene.Pair)
+    })
+  Object.assign(explorer, { goal: keep(goal), position: keep(position) })
+  draw(explorer)
+}
+
+/** Moves to a range of the application, or of another chart. */
+export function seek(
+  explorer: Explorer,
+  range: Chart.Range | null,
+  isMoving?: boolean,
+): void {
+  const {
+    stage: { scene },
+  } = explorer
+  const own = (scene.zoom?.axes ?? []).filter(
+    ({ full: [first, last] }) => last > first,
+  )
+  const goal = own.map((axis, i): Scene.Pair => {
+    const ends = endsOf(range, axis.name)
+    // An axis that the range leaves out stays.
+    if (range && !ends) return explorer.goal[i]!
+    return Spans.straightOf({
+      ...axis,
+      range: settle(scene, axis, false, ends),
+    }).range
+  })
+  if (isMoving === undefined) {
+    if (!isEcho(explorer, goal)) move(explorer, goal, timeOf(explorer))
+    return
+  }
+  move(explorer, goal)
+  explorer.isFollowing = true
+  // The other chart can leave the page in the middle of a gesture, so the wait has an end.
+  if (explorer.isBusy) release(explorer, isMoving ? 300 : 0)
+}
+
+function isStill() {
+  return matchMedia('(prefers-reduced-motion:reduce)').matches
+}
+
+/** Puts the ranges at their goal. */
+function rest(explorer: Explorer, goal: readonly Scene.Pair[]) {
+  return Object.assign(explorer, {
+    goal,
+    position: goal,
+    speed: goal.map(() => [0, 0]),
+  })
 }
 
 function wake(explorer: Explorer): void {
@@ -271,7 +375,7 @@ function follow(explorer: Explorer, seconds: number): boolean {
           return end
         isMoving = true
         return at + (end - at) * share
-      }) as unknown as Pair,
+      }) as unknown as Scene.Pair,
     ]),
   )
   return isMoving
@@ -280,8 +384,8 @@ function follow(explorer: Explorer, seconds: number): boolean {
 /** Returns ranges as an application reads them. */
 function valuesOf(
   explorer: Explorer,
-  ends: readonly Pair[],
-): Pick<Visible, 'x' | 'y'> {
+  ends: readonly Scene.Pair[],
+): Pick<Chart.Visible, 'x' | 'y'> {
   const { axes, stage } = explorer
   const { snap } = zoomingOf(stage.scene)!.options
   return Object.fromEntries(
@@ -292,26 +396,6 @@ function valuesOf(
       ),
     ]),
   )
-}
-
-/** Returns the visible part of the chart, or `undefined` for a chart without zoom. */
-export function describe(explorer: Explorer): Visible | undefined {
-  const { isBusy, position, stage } = explorer
-  if (!stage.scene.zoom) return undefined
-  return {
-    ...valuesOf(explorer, position),
-    isMoving: isBusy,
-    isZoomed: !isWhole(explorer),
-  }
-}
-
-/** Tells a screen reader about the range at the end of the way. */
-export function say(explorer: Explorer): void {
-  const { axes, goal, voice } = explorer
-  const ranges = axes.map((axis, i) =>
-    goal[i]!.map((end) => Spans.nameOf(axis, end)).join(' – '),
-  )
-  voice.textContent = ranges.join(', ')
 }
 
 /** Tells the application and the linked charts about a new range. */
@@ -328,93 +412,9 @@ function tell(explorer: Explorer): void {
 }
 
 /** Returns whether the application sends back a range of this gesture. */
-export function isEcho(explorer: Explorer, ends: readonly Pair[]): boolean {
+function isEcho(explorer: Explorer, ends: readonly Scene.Pair[]): boolean {
   return (
     explorer.isBusy &&
     explorer.echoes.includes(JSON.stringify(valuesOf(explorer, ends)))
   )
-}
-
-/** Reads the axes of a new drawing. The range of the reader stays when the data changes. */
-export function renew(explorer: Explorer): void {
-  const {
-    axes: before,
-    frame,
-    goal,
-    isBusy,
-    position,
-    stage: { scene },
-    view,
-  } = explorer
-  const zoom = zoomingOf(scene)
-  const axes = (zoom?.axes ?? [])
-    .filter(({ full: [first, last] }) => last > first)
-    .map((own) => Spans.straightOf(own))
-  const ranges = axes.map(({ range }) => range)
-  explorer.axes = axes
-  if (zoom?.view === view) {
-    // At rest, the chart decides. It can move the ends to rows.
-    if (!isBusy) rest(explorer, ranges)
-    return
-  }
-  const preset = JSON.stringify(zoom?.options.range)
-  const isNew = preset !== explorer.preset && !isEcho(explorer, ranges)
-  explorer.preset = preset
-  // A handle has no place on another axis.
-  if (String(axes[0]?.full) !== String(before[0]?.full))
-    explorer.handles = undefined
-  const namesOf = (all: readonly Zoomed[]) => all.map(({ name }) => name).join()
-  const isKnown = namesOf(axes) === namesOf(before)
-  if (isNew || !view || !isKnown || !axes[0]) {
-    if (isBusy) cancelAnimationFrame(frame)
-    Object.assign(explorer, {
-      frame: 0,
-      handles: undefined,
-      isBusy: false,
-      view: zoom?.view,
-    })
-    rest(explorer, ranges)
-    return
-  }
-  const keep = (all: readonly Pair[]) =>
-    all.map((ends, i) => {
-      // An end of the data stays the end of the data.
-      const own = ends.map((end, k) =>
-        end === before[i]!.full[k] ? axes[i]!.full[k]! : end,
-      )
-      return Spans.fit(axes[i]!, own as unknown as Pair)
-    })
-  Object.assign(explorer, { goal: keep(goal), position: keep(position) })
-  draw(explorer)
-}
-
-/** Moves to a range of the application, or of another chart. */
-export function seek(
-  explorer: Explorer,
-  range: Range | null,
-  isMoving?: boolean,
-): void {
-  const {
-    stage: { scene },
-  } = explorer
-  const own = (scene.zoom?.axes ?? []).filter(
-    ({ full: [first, last] }) => last > first,
-  )
-  const goal = own.map((axis, i): Pair => {
-    const ends = endsOf(range, axis.name)
-    // An axis that the range leaves out stays.
-    if (range && !ends) return explorer.goal[i]!
-    return Spans.straightOf({
-      ...axis,
-      range: settle(scene, axis, false, ends),
-    }).range
-  })
-  if (isMoving === undefined) {
-    if (!isEcho(explorer, goal)) move(explorer, goal, timeOf(explorer))
-    return
-  }
-  move(explorer, goal)
-  explorer.isFollowing = true
-  // The other chart can leave the page in the middle of a gesture, so the wait has an end.
-  if (explorer.isBusy) release(explorer, isMoving ? 300 : 0)
 }

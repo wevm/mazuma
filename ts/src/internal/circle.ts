@@ -2,11 +2,34 @@
  * @module Points, arcs, and slices around a center. Angles are degrees, and they grow against the
  * clock from the right.
  */
-import type { Point } from '../curve.js'
+import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
-import type { Circle, Rect, Scene, Slice } from './types.js'
+import type { Point } from './path.js'
 
-export type { Circle, Slice }
+/** The part of a circle that a mark fills. */
+export type Circle = {
+  /** Two shares of the plot, such as `[0.5, 1]`. Without it, the part fills the plot. */
+  readonly center?: readonly [x: number, y: number] | undefined
+  /** Degrees against the clock from the right. @default a whole circle after `start` */
+  readonly end?: number | undefined
+  /** The hole, as a share of the radius. @default 0 */
+  readonly inner?: number | undefined
+  /** The rim, as a share of the radius. @default 1 */
+  readonly outer?: number | undefined
+  /** @default 90 */
+  readonly start?: number | undefined
+}
+
+/** A part of a ring in pixels. */
+export type Slice = {
+  readonly center: Point
+  readonly end: number
+  readonly inner: number
+  readonly outer: number
+  readonly start: number
+  /** Writes the outline of a slice with the same gap and the same corners. A motion calls it. */
+  readonly write?: ((slice: Slice) => string) | undefined
+}
 
 /** A sweep above this angle is a whole ring. */
 export const full = 359.99
@@ -107,7 +130,7 @@ export type Touch = {
   readonly turn: number
 }
 
-/** Rounds the corners of a slice. The function `corners` makes it. */
+/** Rounds the corners of a slice. The function `Look.corners` makes it. */
 export type Corners = {
   /** The radius of the author in pixels. Without it, the corners follow the theme. */
   readonly own?: number | undefined
@@ -127,7 +150,7 @@ export type Corners = {
   ) => string
   /** Returns the radius that fits beside an arc. */
   readonly fit: (
-    scene: Scene,
+    scene: Scene.Scene,
     slice: Slice,
     radius: number,
     half: number,
@@ -141,7 +164,7 @@ export type Corners = {
  * by half of it, so the space has one width near the center and at the rim.
  */
 export function outline(
-  scene: Scene,
+  scene: Scene.Scene,
   slice: Slice,
   gap = 0,
   corners?: Corners,
@@ -195,23 +218,6 @@ export function outline(
   return `${rim}${write('L', polar(center, far, (start + end) / 2))}Z`
 }
 
-/** Returns the sides of a part of the unit circle with its center: left, right, low, and high. */
-function boundsOf(circle: Circle): readonly [number, number, number, number] {
-  const angles = [...endsOf(circle)]
-  const [least, most] = [Math.min(...angles), Math.max(...angles)]
-  // The circle is widest and highest at each quarter that the part covers.
-  for (let angle = Math.ceil(least / 90) * 90; angle < most; angle += 90)
-    angles.push(angle)
-  const points = angles.map((angle) => polar([0, 0], 1, angle))
-  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => -y)]
-  return [
-    Math.min(0, ...xs),
-    Math.max(0, ...xs),
-    Math.min(0, ...ys),
-    Math.max(0, ...ys),
-  ]
-}
-
 /** Returns the height of a part of a circle, as a share of its width. */
 export function flatness(circle: Circle): number {
   const [left, right, low, high] = boundsOf(circle)
@@ -225,7 +231,7 @@ export function riseOf(circle: Circle): number {
 }
 
 /** Returns the center of a circle, and the radius that its shares count from. */
-export function fit(circle: Circle, box: Rect): readonly [Point, number] {
+export function fit(circle: Circle, box: Scene.Rect): readonly [Point, number] {
   const [x, y, width, height] = box
   if (circle.center) {
     const [across, down] = circle.center
@@ -301,4 +307,21 @@ export function holds(
 /** Returns a turn between -90 and 90 degrees, so that letters never stand on their heads. */
 export function upright(turn: number): number {
   return turn - Math.sign(turn) * Math.round(Math.abs(turn) / 180) * 180
+}
+
+/** Returns the sides of a part of the unit circle with its center: left, right, low, and high. */
+function boundsOf(circle: Circle): readonly [number, number, number, number] {
+  const angles = [...endsOf(circle)]
+  const [least, most] = [Math.min(...angles), Math.max(...angles)]
+  // The circle is widest and highest at each quarter that the part covers.
+  for (let angle = Math.ceil(least / 90) * 90; angle < most; angle += 90)
+    angles.push(angle)
+  const points = angles.map((angle) => polar([0, 0], 1, angle))
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => -y)]
+  return [
+    Math.min(0, ...xs),
+    Math.max(0, ...xs),
+    Math.min(0, ...ys),
+    Math.max(0, ...ys),
+  ]
 }

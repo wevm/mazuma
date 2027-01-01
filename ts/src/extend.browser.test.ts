@@ -1,29 +1,19 @@
 // Each test adds a part to a chart on a page, as the parts for motion, zoom, and events do.
-
-import {
-  band,
-  bar,
-  type Chart,
-  mount,
-  type Part,
-  type Scale,
-  type Stage,
-  tooltip,
-} from '@wevm/sanguine'
+import { Bar, Chart, Scale, Tooltip } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
-import * as Identity from '../src/internal/identity.js'
 import * as Reader from '../test/browser/reader.js'
+import * as Identity from './internal/identity.js'
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
 const make = (values: readonly number[]) => ({
   data: values.map((sales, i) => ({ month: months[i], sales })),
-  marks: [bar({ x: 'month', y: 'sales' })],
+  marks: [Bar.create({ x: 'month', y: 'sales' })],
 })
 const values = [4, 9, 6, 7, 3, 8]
 
-function show(chart: Chart) {
-  const view = mount(Reader.addElement(), chart)
+function show(chart: Chart.Chart) {
+  const view = Chart.mount(Reader.addElement(), chart)
   Reader.onClose(view.destroy)
   return view
 }
@@ -33,7 +23,7 @@ const texts = () =>
   )
 
 test('an own tooltip takes the place of the plain one', async () => {
-  const own: Part = (stage) => {
+  const own: Chart.Part = (stage) => {
     const { root } = stage
     const panel = document.createElement('output')
     root.prepend(panel)
@@ -61,7 +51,7 @@ test('an own tooltip takes the place of the plain one', async () => {
 test('a part hears each new position, and moves the reader to one', async () => {
   const heard: (string | undefined)[] = []
   let select = (_: number) => {}
-  const events: Part = (stage) => {
+  const events: Chart.Part = (stage) => {
     const { select: next } = stage
     select = (index) => void stage.select!(index)
     stage.select = (index) => {
@@ -69,7 +59,7 @@ test('a part hears each new position, and moves the reader to one', async () => 
       return next!(index)
     }
   }
-  show({ ...make(values), parts: [tooltip(), events] })
+  show({ ...make(values), parts: [Tooltip.create(), events] })
   heard.length = 0
   select(2)
   expect(heard).toEqual(['Mar'])
@@ -79,8 +69,8 @@ test('a part hears each new position, and moves the reader to one', async () => 
 
 test('two charts share their position through one value', () => {
   /** Makes a part that every chart of a group takes. */
-  const link = (): Part => {
-    const stages: Stage[] = []
+  const link = (): Chart.Part => {
+    const stages: Chart.Stage[] = []
     let isMoving = false
     return (stage) => {
       const { select } = stage
@@ -97,8 +87,8 @@ test('two charts share their position through one value', () => {
     }
   }
   const group = link()
-  show({ ...make(values), parts: [tooltip(), group] })
-  show({ ...make([1, 2, 3, 4, 5, 6]), parts: [tooltip(), group] })
+  show({ ...make(values), parts: [Tooltip.create(), group] })
+  show({ ...make([1, 2, 3, 4, 5, 6]), parts: [Tooltip.create(), group] })
   const move = new PointerEvent('pointermove', { clientX: 30 })
   Reader.find('main:first-of-type>div').dispatchEvent(move)
   const panels = [...document.querySelectorAll<HTMLElement>('main>div>div')]
@@ -110,7 +100,7 @@ test('two charts share their position through one value', () => {
 
 test('a part pairs the shapes of two drawings, and moves them from their old place', async () => {
   const moved: string[] = []
-  const motion: Part = (stage) => {
+  const motion: Chart.Part = (stage) => {
     let last = new Map<string, DOMRect>()
     return () => {
       const next = new Map<string, DOMRect>()
@@ -142,7 +132,7 @@ test('a part pairs the shapes of two drawings, and moves them from their old pla
 
 test('a part changes each chart before its drawing, and removes its listeners at the end', () => {
   let count = 0
-  const limit: Part = (stage) => {
+  const limit: Chart.Part = (stage) => {
     const { destroy, draw } = stage
     stage.draw = (chart) =>
       draw(chart && { ...chart, data: chart.data.slice(0, 2) })
@@ -151,7 +141,10 @@ test('a part changes each chart before its drawing, and removes its listeners at
       destroy()
     }
   }
-  const view = mount(Reader.addElement(), { ...make(values), parts: [limit] })
+  const view = Chart.mount(Reader.addElement(), {
+    ...make(values),
+    parts: [limit],
+  })
   expect(texts().slice(0, 3)).toEqual(['Jan', 'Feb', '0'])
   view.update(make([5, 6, 7]))
   expect(texts().slice(0, 3)).toEqual(['Jan', 'Feb', '0'])
@@ -161,7 +154,7 @@ test('a part changes each chart before its drawing, and removes its listeners at
 
 test('a part shows a range of an axis, and draws a frame for each step', () => {
   /** Shows the names from one place to another. */
-  const cut = (scale: Scale, from: number, to: number): Scale => ({
+  const cut = (scale: Scale.Scale, from: number, to: number): Scale.Scale => ({
     ...scale,
     fit(track, scene) {
       scale.fit(track, scene)
@@ -173,9 +166,12 @@ test('a part shows a range of an axis, and draws a frame for each step', () => {
   })
   let zoom = (_from: number, _to: number) => {}
   const chart = make(values)
-  const part: Part = (stage) => {
+  const part: Chart.Part = (stage) => {
     zoom = (from, to) =>
-      stage.draw({ ...chart, axes: { x: { scale: cut(band, from, to) } } })
+      stage.draw({
+        ...chart,
+        axes: { x: { scale: cut(Scale.band, from, to) } },
+      })
   }
   show({ ...chart, parts: [part] })
   expect(texts().slice(0, 6)).toEqual(months)

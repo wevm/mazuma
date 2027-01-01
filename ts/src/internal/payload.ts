@@ -1,9 +1,5 @@
 /** @module A chart inside an address: JSON, compressed with zlib, and then written as base64url. */
-import { limits, Refusal } from './refusal.js'
-
-function damaged() {
-  return new Refusal(400, 'the payload of the address is damaged')
-}
+import { Refusal, limits } from './refusal.js'
 
 export function refuseSize(): Refusal {
   return new Refusal(
@@ -35,24 +31,6 @@ export async function read(
     at += part.length
   }
   return bytes
-}
-
-/**
- * Returns bytes in small parts, with the checksum in the last one. A damaged part then does not
- * hide that the parts before it are above the limit.
- */
-function streamOf(
-  bytes: Uint8Array<ArrayBuffer>,
-): ReadableStream<Uint8Array<ArrayBuffer>> {
-  let at = 0
-  return new ReadableStream({
-    pull(controller) {
-      const end = Math.max(bytes.length - 4, at + 1)
-      if (at < bytes.length)
-        controller.enqueue(bytes.slice(at, (at = Math.min(at + 64, end))))
-      else controller.close()
-    },
-  })
 }
 
 /** Compresses the text of a chart for an address. */
@@ -87,6 +65,28 @@ export async function unpack(
   })
   if (text.length > limits.chart) throw refuseSize()
   return text
+}
+
+function damaged() {
+  return new Refusal(400, 'the payload of the address is damaged')
+}
+
+/**
+ * Returns bytes in small parts, with the checksum in the last one. A damaged part then does not
+ * hide that the parts before it are above the limit.
+ */
+function streamOf(
+  bytes: Uint8Array<ArrayBuffer>,
+): ReadableStream<Uint8Array<ArrayBuffer>> {
+  let at = 0
+  return new ReadableStream({
+    pull(controller) {
+      const end = Math.max(bytes.length - 4, at + 1)
+      if (at < bytes.length)
+        controller.enqueue(bytes.slice(at, (at = Math.min(at + 64, end))))
+      else controller.close()
+    },
+  })
 }
 
 /** Reads base64url without padding. */

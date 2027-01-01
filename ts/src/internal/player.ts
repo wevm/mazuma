@@ -1,10 +1,12 @@
 /** @module Runs the frames of a motion, from one picture to the next one. */
+import type * as Morph from '../Morph.js'
+import type * as Motion from '../Motion.js'
+import type * as Scene from '../Scene.js'
 import { make } from './dom.js'
 import type { Moment, Own } from './drawn.js'
 import * as Identity from './identity.js'
 import * as Numbers from './numbers.js'
 import * as Progress from './progress.js'
-import type { Scene } from './types.js'
 import * as Ways from './ways.js'
 
 /** The space around the plot where a mark is visible, in pixels. */
@@ -18,15 +20,15 @@ export type Picture = {
   readonly forms: readonly Identity.Form[]
   /** The time of its last frame in milliseconds. */
   readonly last?: number
-  readonly scene: Scene
+  readonly scene: Scene.Scene
 }
 
 /** Reads the shapes of a picture. Its height and the window over its lines move as they do. */
 export function open(
-  scene: Scene,
+  scene: Scene.Scene,
   element: Element,
   key?: Identity.Key,
-  turn?: Ways.Turn,
+  turn?: Morph.Round,
 ): Picture {
   const {
     height,
@@ -73,34 +75,6 @@ export function open(
     ],
     scene,
   }
-}
-
-/**
- * Moves the progress of a motion in place of the time. It receives a function that shows a share of
- * the motion, from 0 to 1, and it returns a function that removes its listeners.
- */
-export type Clock = (show: (share: number) => void) => () => void
-
-/** Draws an own shape again. A shape without content belongs to React, and React fills it. */
-function redraw(
-  form: Identity.Form,
-  moment: Omit<Moment, 'attributes' | 'element'>,
-): void {
-  const { element, keys, shape } = form
-  // A shape that stands still has no numbers of its own.
-  const attributes = Object.fromEntries(
-    keys.flatMap((key) => {
-      const text = element!.getAttribute(key)
-      return text === null ? [] : [[key, key === 'd' ? text : Number(text)]]
-    }),
-  )
-  const next = (shape as Own).own!.draw({
-    ...moment,
-    attributes,
-    element: element!,
-  })
-  if (typeof next?.[2] === 'object')
-    element!.replaceChildren(...next[2].map(make))
 }
 
 /**
@@ -211,18 +185,40 @@ export function play(options: play.Options): (() => Picture) | undefined {
 
 export declare namespace play {
   type Options = {
-    readonly clock?: Clock | undefined
+    readonly clock?: Motion.Clock | undefined
     readonly curve?: ((time: number) => number) | undefined
     readonly delay?: number | undefined
     /** Runs after each frame, when the values have their places. */
     readonly follow: () => void
     readonly key?: Identity.Key | undefined
-    readonly morph?: Ways.Morph | undefined
+    readonly morph?: Morph.Lines | undefined
     readonly next: Picture
     readonly old: Picture | undefined
     readonly seconds: number
     /** Draws the end. */
     readonly settle: () => void
-    readonly turn?: Ways.Turn | undefined
+    readonly turn?: Morph.Round | undefined
   }
+}
+
+/** Draws an own shape again. A shape without content belongs to React, and React fills it. */
+function redraw(
+  form: Identity.Form,
+  moment: Omit<Moment, 'attributes' | 'element'>,
+): void {
+  const { element, keys, shape } = form
+  // A shape that stands still has no numbers of its own.
+  const attributes = Object.fromEntries(
+    keys.flatMap((key) => {
+      const text = element!.getAttribute(key)
+      return text === null ? [] : [[key, key === 'd' ? text : Number(text)]]
+    }),
+  )
+  const next = (shape as Own).own!.draw({
+    ...moment,
+    attributes,
+    element: element!,
+  })
+  if (typeof next?.[2] === 'object')
+    element!.replaceChildren(...next[2].map(make))
 }

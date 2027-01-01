@@ -5,14 +5,14 @@ const { name } = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 
 /** The parts of the usual charts. Their targets are close to the sizes of today. */
 const parts = [
-  'arc',
-  'bar',
-  'hydrate',
-  'keys',
-  'line',
-  'mount',
-  'render',
-  'tooltip',
+  'Arc.create',
+  'Bar.create',
+  'Chart.hydrate',
+  'Chart.mount',
+  'Chart.toSvg',
+  'Keys.create',
+  'Line.create',
+  'Tooltip.create',
 ]
 
 export default {

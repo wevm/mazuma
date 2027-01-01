@@ -1,10 +1,8 @@
 // A Worker with the handler in TypeScript, and an application with its own charts below /charts.
-
-import { bar } from '@wevm/sanguine'
-import { image } from '@wevm/sanguine/image'
+import { Bar, ChartFile } from '@wevm/sanguine'
+import { Picture } from '@wevm/sanguine/image'
 import module from '@wevm/sanguine/image.wasm'
-import { fromJson } from '@wevm/sanguine/json'
-import { type Handler as Types, Handler } from '@wevm/sanguine/server'
+import { Handler } from '@wevm/sanguine/server'
 import { Hono } from 'hono'
 
 const sales = [
@@ -12,17 +10,17 @@ const sales = [
   { month: 'Feb', revenue: 38900, year: 2025 },
   { month: 'Jan', revenue: 52300, year: 2026 },
 ]
-const marks = [bar({ x: 'month', y: 'revenue' })]
+const marks = [Bar.create({ x: 'month', y: 'revenue' })]
 
 // A Worker cannot compile the library for pictures at runtime.
-const draw: Types.Image = (chart, options) =>
-  image(chart, { ...options, module })
+const draw: Handler.Image = (chart, options) =>
+  Picture.toBytes(chart, { ...options, module })
 
 const plain = Handler.create({ image: draw })
 const named = Handler.create({
   charts: {
     broken: () =>
-      fromJson({
+      ChartFile.parse({
         data: sales,
         marks: [{ type: 'bar', x: 'month', y: 'profit' }],
       }),

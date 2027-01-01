@@ -2,19 +2,18 @@ import { bundleOf, type Case } from '../sizes.js'
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_750,
+    budget: 7_730,
     code: bundleOf({
-      chart: 'axes: level(),',
-      imports: ['level'],
-      marks: ["bar({ x: 'revenue', y: 'month' })"],
+      chart: 'axes: Axes.level(),',
+      marks: ["Bar.create({ x: 'revenue', y: 'month' })"],
     }),
     modules: [
-      'axes',
+      'Axes',
       'internal/frame',
       'internal/paint',
-      'keys',
-      'level',
-      'tooltip',
+      'Keys',
+      'Axes',
+      'Tooltip',
     ],
     name: 'level bars with a tooltip and with keys',
   },

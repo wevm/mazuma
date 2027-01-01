@@ -1,25 +1,20 @@
 /** @module The frame with every option: any side, several axes, titles, and an own theme. */
+import type * as Axis from '../Axis.js'
+import type * as Chart from '../Chart.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { placeHeader } from './header.js'
 import * as Numbers from './numbers.js'
 import { inset } from './paint.js'
 import { isMeasure } from './scene.js'
 import * as Text from './text.js'
 import * as Track from './track.js'
-import type {
-  Heading,
-  Labels,
-  Scene,
-  Seat,
-  Shape,
-  Sides,
-  Sizes,
-} from './types.js'
 
 /** The largest width of a name beside the plot, in rows. */
 const rowsMax = 7
 
 /** Returns the sizes that an own theme can change. */
-export function sizesOf(scene: Scene) {
+export function sizesOf(scene: Scene.Scene) {
   const {
     theme: { sizes },
   } = scene
@@ -40,115 +35,8 @@ const opposite = {
   top: 'bottom',
 } as const
 
-/** Finds the side of each axis, in the order of their first use. */
-function seatsOf(scene: Scene): readonly Seat[] {
-  const seats: Seat[] = []
-  for (const [name, track] of scene.order?.(scene) ??
-    Object.entries(scene.tracks)) {
-    const isLevel = name < 'y'
-    const { isBand } = track.scale
-    const first = seats.find((seat) => seat.isLevel === isLevel)
-    // Value labels at the end of the plot lie next to the most recent values.
-    const preset = isLevel ? 'bottom' : isBand ? 'left' : 'right'
-    const { extra = {} } = track
-    const side = extra.side ?? (first ? opposite[first.side] : preset)
-    const isExact = !isBand && isMeasure(scene, track)
-    // One grid is enough for marks that grow in both directions.
-    const isFirst = isExact && !(isLevel && seats.some((seat) => seat.isExact))
-    seats.push({
-      extra,
-      isExact,
-      isFirst,
-      isLevel,
-      name,
-      offset: 0,
-      side,
-      space: 0,
-      track,
-    })
-  }
-  return seats
-}
-
-/** Returns the width of the longest label. */
-function widest(labels: Track.Track['labels'], type: Text.Type) {
-  return labels.reduce(
-    (most, [text]) => Math.max(most, Text.width(text, type)),
-    0,
-  )
-}
-
-/** Returns half of each outer label of a level axis with values. They lie past its ends. */
-function overhang(
-  seats: readonly Seat[],
-  type: Text.Type,
-  hasRange: boolean,
-): [left: number, right: number] {
-  let [left, right] = [0, 0]
-  for (const {
-    extra: { reverse },
-    isExact,
-    isLevel,
-    track,
-  } of seats) {
-    const { hidden, labels } = track
-    if (!isLevel || !isExact || hidden || !labels[0]) continue
-    const ends = [labels[0], labels.at(-1)!].map(
-      ([text]) => Text.width(text, type) / 2,
-    )
-    // Any label of a range can reach an end, and the plot must not move when it does.
-    if (hasRange) ends.fill(widest(Track.keptOf(track), type) / 2)
-    if (reverse) ends.reverse()
-    left = Math.max(left, ends[0]!)
-    right = Math.max(right, ends[1]!)
-  }
-  return [left, right]
-}
-
-/** Returns a height for a chart without one. Names beside the plot need one row each. */
-function natural(
-  seats: readonly Seat[],
-  row: number,
-  width: number,
-  rest: number,
-): number {
-  const rows = seats.map(({ isLevel, track: { names, scale, slots } }) =>
-    isLevel || !scale.isBand
-      ? 0
-      : names.size * Math.sqrt(slots.size || 1) * row,
-  )
-  const most = Math.max(...rows)
-  return Math.min(
-    most ? Math.max(most, 80) + rest : Math.max(width * 0.6, rest + 160),
-    4096,
-  )
-}
-
-/** Decides the pixels of the two ends of an axis. */
-function setRange(scene: Scene, seat: Seat): void {
-  const {
-    plot: [x, y, across, down],
-  } = scene
-  const { extra, isLevel, track } = seat
-  const {
-    pad = 0,
-    scale: { isBand },
-  } = track
-  const { padding = pad, reverse } = extra
-  let [first, last] = [padding].flat() as [number, number?]
-  last ??= first
-  const [start, length] = isLevel ? [x, across] : [y, down]
-  if (first + last > length - 1) first = last = 0
-  // Values grow up, and names read down.
-  const ends: [number, number] =
-    isLevel || isBand
-      ? [start + first, start + length - last]
-      : [start + length - first, start + last]
-  track.range = reverse ? [ends[1], ends[0]] : ends
-}
-
 /** Places the header, the legend, and the axes. It returns the function that draws the axes. */
-export function frame(scene: Scene, heading: Heading): () => void {
+export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
   const { margin, width } = scene
   if (scene.measures) {
     scene.hang = 0
@@ -235,16 +123,16 @@ export function frame(scene: Scene, heading: Heading): () => void {
 
 /** Changes the letters of the header, when the theme asks for it. */
 export function inCase(
-  heading: Heading,
-  types: Pick<Sizes, 'caption' | 'title'>,
-): Heading {
+  heading: Chart.Heading,
+  types: Pick<Theme.Sizes, 'caption' | 'title'>,
+): Chart.Heading {
   const { caption, title } = types
-  const [toTitle, toCaption] = ([title, caption] as readonly Text.Type[]).map(
+  const [toTitle, toCaption] = ([title, caption] as readonly Theme.Type[]).map(
     ([, , , , toCase]) =>
       (text?: string) =>
         text && toCase ? toCase(text) : text,
   )
-  const summary: Heading['summary'] = (scene) => {
+  const summary: Chart.Heading['summary'] = (scene) => {
     const show = heading.summary?.(scene)
     return show && ((push) => toCaption!(show(push))!)
   }
@@ -256,14 +144,14 @@ export function inCase(
   }
 }
 
-const none: Sides & { readonly least?: number } = {
+const none: Axis.Sides & { readonly least?: number } = {
   bottom: 0,
   left: 0,
   right: 0,
   top: 0,
 }
 
-export function drawCard(scene: Scene): void {
+export function drawCard(scene: Scene.Scene): void {
   const { height, shapes, theme, width } = scene
   const { edge = 0, radius = 0 } = theme.sizes?.card ?? {}
   const [x, y, wide, high] = inset([0, 0, width, height], edge)
@@ -272,41 +160,13 @@ export function drawCard(scene: Scene): void {
   shapes.push(['rect', { ...box, ...pen, fill: theme.background }])
 }
 
-/** Draws the gridlines of an axis, and its line at zero. */
-function drawLines(scene: Scene, seat: Seat): void {
-  const { isExact, isFirst, isLevel, name, track } = seat
-  const {
-    plot: [x, y, across, down],
-    shapes,
-    theme,
-  } = scene
-  const { dash, width = 1 } = theme.sizes?.grid ?? {}
-  // A second axis has other values, and its lines would mix with those of the first.
-  const { grid = isFirst && !name[1], hidden, labels } = track
-  for (const [, value] of labels) {
-    const at = Track.px(track, value)
-    // The zero of a time is a day in 1970.
-    const isZero = !value && isExact && !track.scale.unit
-    if (!grid && !(isZero && !name[1] && !hidden)) continue
-    const line = isLevel
-      ? { x1: at, y1: y, x2: at, y2: y + down }
-      : { x1: x, y1: at, x2: x + across, y2: at }
-    const dashes = dash && !isZero ? dash.map(Numbers.px).join(' ') : undefined
-    const pen = { 'stroke-width': width, 'stroke-dasharray': dashes }
-    shapes.push([
-      'line',
-      { ...line, ...pen, stroke: isZero ? theme.baseline : theme.grid },
-    ])
-  }
-}
-
 /** Adds a label. `style` turns it, or moves its anchor. */
 export function writeLabel(
-  scene: Scene,
+  scene: Scene.Scene,
   text: string,
   x: number,
   y: number,
-  style: Shape[1],
+  style: Scene.Shape[1],
 ): void {
   const more = {
     ...style,
@@ -320,7 +180,7 @@ export function writeLabel(
  * Returns the place of a label beside its axis. For a level axis, it is the height of the letters.
  * For another one, it is the left or the right end of the text.
  */
-export function besideOf(scene: Scene, seat: Seat): number {
+export function besideOf(scene: Scene.Scene, seat: Axis.Seat): number {
   const { offset, side } = seat
   const {
     plot: [x, y, across, down],
@@ -339,7 +199,7 @@ export function besideOf(scene: Scene, seat: Seat): number {
  * The labels without options. A short list of names shortens each of them, and a long one leaves
  * some out.
  */
-const plainLabels: Labels = (scene, seat) => {
+const plainLabels: Axis.Labels = (scene, seat) => {
   const { isExact, isLevel, side, track } = seat
   const { axis, label, padding: pad, row } = sizesOf(scene)
   const {
@@ -410,6 +270,141 @@ const plainLabels: Labels = (scene, seat) => {
       const most = widest(kept, axis)
       return (isLevel ? line : isBand ? Math.min(most, limit) : most) + label
     },
+  }
+}
+
+/** Finds the side of each axis, in the order of their first use. */
+function seatsOf(scene: Scene.Scene): readonly Axis.Seat[] {
+  const seats: Axis.Seat[] = []
+  for (const [name, track] of scene.order?.(scene) ??
+    Object.entries(scene.tracks)) {
+    const isLevel = name < 'y'
+    const { isBand } = track.scale
+    const first = seats.find((seat) => seat.isLevel === isLevel)
+    // Value labels at the end of the plot lie next to the most recent values.
+    const preset = isLevel ? 'bottom' : isBand ? 'left' : 'right'
+    const { extra = {} } = track
+    const side = extra.side ?? (first ? opposite[first.side] : preset)
+    const isExact = !isBand && isMeasure(scene, track)
+    // One grid is enough for marks that grow in both directions.
+    const isFirst = isExact && !(isLevel && seats.some((seat) => seat.isExact))
+    seats.push({
+      extra,
+      isExact,
+      isFirst,
+      isLevel,
+      name,
+      offset: 0,
+      side,
+      space: 0,
+      track,
+    })
+  }
+  return seats
+}
+
+/** Returns the width of the longest label. */
+function widest(labels: Axis.Track['labels'], type: Theme.Type) {
+  return labels.reduce(
+    (most, [text]) => Math.max(most, Text.width(text, type)),
+    0,
+  )
+}
+
+/** Returns half of each outer label of a level axis with values. They lie past its ends. */
+function overhang(
+  seats: readonly Axis.Seat[],
+  type: Theme.Type,
+  hasRange: boolean,
+): [left: number, right: number] {
+  let [left, right] = [0, 0]
+  for (const {
+    extra: { reverse },
+    isExact,
+    isLevel,
+    track,
+  } of seats) {
+    const { hidden, labels } = track
+    if (!isLevel || !isExact || hidden || !labels[0]) continue
+    const ends = [labels[0], labels.at(-1)!].map(
+      ([text]) => Text.width(text, type) / 2,
+    )
+    // Any label of a range can reach an end, and the plot must not move when it does.
+    if (hasRange) ends.fill(widest(Track.keptOf(track), type) / 2)
+    if (reverse) ends.reverse()
+    left = Math.max(left, ends[0]!)
+    right = Math.max(right, ends[1]!)
+  }
+  return [left, right]
+}
+
+/** Returns a height for a chart without one. Names beside the plot need one row each. */
+function natural(
+  seats: readonly Axis.Seat[],
+  row: number,
+  width: number,
+  rest: number,
+): number {
+  const rows = seats.map(({ isLevel, track: { names, scale, slots } }) =>
+    isLevel || !scale.isBand
+      ? 0
+      : names.size * Math.sqrt(slots.size || 1) * row,
+  )
+  const most = Math.max(...rows)
+  return Math.min(
+    most ? Math.max(most, 80) + rest : Math.max(width * 0.6, rest + 160),
+    4096,
+  )
+}
+
+/** Decides the pixels of the two ends of an axis. */
+function setRange(scene: Scene.Scene, seat: Axis.Seat): void {
+  const {
+    plot: [x, y, across, down],
+  } = scene
+  const { extra, isLevel, track } = seat
+  const {
+    pad = 0,
+    scale: { isBand },
+  } = track
+  const { padding = pad, reverse } = extra
+  let [first, last] = [padding].flat() as [number, number?]
+  last ??= first
+  const [start, length] = isLevel ? [x, across] : [y, down]
+  if (first + last > length - 1) first = last = 0
+  // Values grow up, and names read down.
+  const ends: [number, number] =
+    isLevel || isBand
+      ? [start + first, start + length - last]
+      : [start + length - first, start + last]
+  track.range = reverse ? [ends[1], ends[0]] : ends
+}
+
+/** Draws the gridlines of an axis, and its line at zero. */
+function drawLines(scene: Scene.Scene, seat: Axis.Seat): void {
+  const { isExact, isFirst, isLevel, name, track } = seat
+  const {
+    plot: [x, y, across, down],
+    shapes,
+    theme,
+  } = scene
+  const { dash, width = 1 } = theme.sizes?.grid ?? {}
+  // A second axis has other values, and its lines would mix with those of the first.
+  const { grid = isFirst && !name[1], hidden, labels } = track
+  for (const [, value] of labels) {
+    const at = Track.px(track, value)
+    // The zero of a time is a day in 1970.
+    const isZero = !value && isExact && !track.scale.unit
+    if (!grid && !(isZero && !name[1] && !hidden)) continue
+    const line = isLevel
+      ? { x1: at, y1: y, x2: at, y2: y + down }
+      : { x1: x, y1: at, x2: x + across, y2: at }
+    const dashes = dash && !isZero ? dash.map(Numbers.px).join(' ') : undefined
+    const pen = { 'stroke-width': width, 'stroke-dasharray': dashes }
+    shapes.push([
+      'line',
+      { ...line, ...pen, stroke: isZero ? theme.baseline : theme.grid },
+    ])
   }
 }
 

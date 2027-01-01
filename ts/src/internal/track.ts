@@ -1,7 +1,5 @@
 /** @module One axis in use, with the range of its data. */
-import type { Track } from './types.js'
-
-export type { Track }
+import type * as Axis from '../Axis.js'
 
 /** Returns the place of a name, and adds it when it is new. */
 export function place(names: Map<string, number>, name: string): number {
@@ -10,7 +8,7 @@ export function place(names: Map<string, number>, name: string): number {
 }
 
 /** Returns every label that needs space, with the ones from before a range. */
-export function keptOf(track: Track): Track['labels'] {
+export function keptOf(track: Axis.Track): Axis.Track['labels'] {
   const { labels, whole } = track
   return whole ? [...labels, ...whole.labels] : labels
 }
@@ -23,7 +21,7 @@ export function doubled(step: number): number {
 }
 
 /** Returns the pixel of a value. A value outside the domain has a pixel outside the plot. */
-export function px(track: Track, value: number): number {
+export function px(track: Axis.Track, value: number): number {
   const {
     bend,
     hi,
@@ -34,7 +32,7 @@ export function px(track: Track, value: number): number {
 }
 
 /** Returns the space of one position in pixels. */
-export function bandOf(track: Track): number {
+export function bandOf(track: Axis.Track): number {
   const {
     band = 1,
     hi,

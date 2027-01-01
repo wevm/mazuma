@@ -1,8 +1,7 @@
 // Compares the paint of the examples of Recharts with the pictures of their recordings.
-
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { render } from '@wevm/sanguine'
+import { Chart } from '@wevm/sanguine'
 import { describe, expect } from 'vite-plus/test'
 import * as Browsers from '../test/browsers.js'
 import type { Chart as File } from '../test/file.js'
@@ -65,7 +64,7 @@ describe.concurrent('paint', () => {
         viewport: { height: 900, width: 900 },
       })
       const file = make()
-      const svg = render(read(file), { appearance: 'light' })
+      const svg = Chart.toSvg(read(file), { appearance: 'light' })
       // The core draws the same picture, unless a function of the example paints a mark.
       const isPlain = file.marks.every(
         (mark) => !mark['shape'] && !mark['style'],

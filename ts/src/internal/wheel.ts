@@ -1,10 +1,16 @@
 /** @module An angle and a radius in place of two straight axes. */
+import type * as Axis from '../Axis.js'
 import * as Circle from './circle.js'
 import * as Numbers from './numbers.js'
 import * as Track from './track.js'
-import type { Wheel } from './types.js'
 
-export type { Wheel }
+/** How values become places on a circle. */
+export type Wheel = Circle.Slice & {
+  readonly angle: Axis.Track
+  /** The axes that name bars. A line alone starts at the first end of an open circle. */
+  readonly bars: ReadonlySet<Axis.Track>
+  readonly radius: Axis.Track
+}
 
 /** Returns whether the circle closes, so that the first name follows the last one. */
 export function isWhole(wheel: Wheel): boolean {
@@ -19,7 +25,7 @@ export function wayOf(wheel: Wheel): number {
 }
 
 /** Returns the space of one position: degrees around the circle, or pixels along the radius. */
-export function bandOf(wheel: Wheel, track: Track.Track): number {
+export function bandOf(wheel: Wheel, track: Axis.Track): number {
   const { angle, bars, end, inner, outer, start } = wheel
   const isAngle = track === angle
   const length = isAngle ? Math.abs(end - start) : outer - inner
@@ -34,7 +40,7 @@ export function bandOf(wheel: Wheel, track: Track.Track): number {
 /** Returns the angle of a value, or its distance from the center. */
 export function placeOf(
   wheel: Wheel,
-  track: Track.Track,
+  track: Axis.Track,
   value: number,
 ): number {
   const { angle, end, inner, outer, start } = wheel

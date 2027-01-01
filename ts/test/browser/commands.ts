@@ -122,11 +122,13 @@ const renderImage: BrowserCommand<[Chart, 'png' | 'webp']> = async (
   file,
   format,
 ) => {
-  const place = pathToFileURL(path.join(Package.library, 'dist/image.js')).href
+  const place = pathToFileURL(
+    path.join(Package.library, 'dist/image/index.js'),
+  ).href
   const library: Library = Package.isSource
     ? ((await project.vite.ssrLoadModule(`${Package.name}/image`)) as Library)
     : await import(place)
-  return [...library.image(JSON.stringify(file), { format })]
+  return [...library.Picture.toBytes(JSON.stringify(file), { format })]
 }
 
 const reset: BrowserCommand<[]> = async ({ page }) => {

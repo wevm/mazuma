@@ -2,6 +2,8 @@ import * as childProcess from 'node:child_process'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { expect, test } from 'vite-plus/test'
+import * as Exports from '../scripts/exports.js'
+import * as Bundle from './bundle.js'
 import * as Bytes from './bytes.js'
 import * as Package from './package.js'
 import * as Sizes from './sizes.js'
@@ -32,6 +34,15 @@ test('the package holds each module with its source, and nothing from the tests'
     'utf8',
   )
   expect(manifest, 'a tool for the tests').not.toContain('evDependencies')
+})
+
+test('the package has a path for each public module, and the index names them', () => {
+  const read = (file: string) =>
+    fs.readFileSync(path.join(Package.folder, file), 'utf8')
+  const { exports } = JSON.parse(read('package.json'))
+  const hint = 'run `bun run build:exports`'
+  expect(exports, hint).toEqual(Exports.toExports())
+  expect(read('src/index.ts'), hint).toBe(Exports.toIndex())
 })
 
 test(
@@ -65,34 +76,40 @@ test.for(Sizes.cases)(
       .map((name) => name.slice(1))
     const base = Sizes.base.filter((name) => !without.includes(name))
     const more = item.modules.filter((name) => !name.startsWith('-'))
-    expect(modules).toEqual([...base, ...more].sort())
+    expect(modules).toEqual([...new Set([...base, ...more])].sort())
     expect(gzip).toBeLessThanOrEqual(item.budget)
   },
 )
 
+test('Vite keeps the limit through the index too', async () => {
+  const code = Sizes.bundleOf().replace(/^import \* as (\w+).*$/gm, '$1,')
+  const names = code.split('const marks')[0]!
+  const { code: bundled } = await Bundle.bundle({
+    code: `import { ${names} } from '@wevm/sanguine'\n${code.slice(names.length)}`,
+    name: 'index',
+  })
+  expect(Bytes.sizeOf(bundled)).toBeLessThanOrEqual(Bytes.limit)
+})
+
 test('a picture as text has no code for a page', () => {
-  const { gzip, modules } =
-    Bytes.measure(`import { bar, render } from '@wevm/sanguine'
-    const marks = [bar({ x: 'month', y: 'revenue' })]
-    globalThis.picture = render({ data: [{ month: 'Jan', revenue: 41200 }], marks })`)
-  const text = Sizes.base.filter(
-    (name) => name !== 'internal/dom' && name !== 'mount',
+  const { gzip, modules } = Bytes.measure(
+    Sizes.withImports(`const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+    globalThis.picture = Chart.toSvg({ data: [{ month: 'Jan', revenue: 41200 }], marks })`),
   )
-  expect(modules).toEqual([...text, 'internal/svg', 'render'].sort())
+  const text = Sizes.base.filter((name) => name !== 'internal/dom')
+  expect(modules).toEqual([...text, 'internal/svg'].sort())
   expect(gzip).toBeLessThanOrEqual(4_740)
 })
 
 test('an import without a use adds no code', () => {
-  const { code } = Bytes.measure(
-    "import * as Sanguine from '@wevm/sanguine'\nimport '@wevm/sanguine/json'",
-  )
+  const { code } = Bytes.measure("import * as Sanguine from '@wevm/sanguine'")
   expect(code).toBe('')
 })
 
 test('the component for React adds no picture of the server to a browser', () => {
-  const chart = `import { bar } from '@wevm/sanguine'
+  const chart = `import * as Bar from '@wevm/sanguine/Bar'
     import { Chart } from '@wevm/sanguine/react'
-    globalThis.app = [Chart, bar]`
+    globalThis.app = [Chart, Bar.create]`
   const { gzip, modules } = Bytes.measure(chart, [
     'react',
     'react-dom',

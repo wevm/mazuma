@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 // Shows the examples of Recharts that move, with the same data, plot, duration, and easing.
-
-import type { motion } from '@wevm/sanguine'
+import type { Motion as Motion_ } from '@wevm/sanguine'
 import type { Chart } from '../file.js'
 import * as Convert from './convert.js'
 import type { Drawn, Moment, Moved, Point } from './drawn.js'
@@ -237,7 +236,7 @@ export const examples: Readonly<Record<string, Example>> = {
 /** Uses the place of the page as the time, as the example with a scrolling page does. */
 export function fromScroll(
   finish: number,
-): NonNullable<motion.Options['clock']> {
+): NonNullable<Motion_.create.Options['clock']> {
   return (show) => {
     // The time of Recharts starts with the first event, and not at the top of the page.
     let first: number | undefined

@@ -1,11 +1,10 @@
 // The handler in TypeScript behind the HTTP server of Node.
-
 import * as http from 'node:http'
 import { Readable } from 'node:stream'
-import { image } from '@wevm/sanguine/image'
+import { Picture } from '@wevm/sanguine/image'
 import { Handler } from '@wevm/sanguine/server'
 
-const { fetch } = Handler.create({ image })
+const { fetch } = Handler.create({ image: Picture.toBytes })
 
 const server = http.createServer(async (message, response) => {
   const hasBody = message.method !== 'GET' && message.method !== 'HEAD'

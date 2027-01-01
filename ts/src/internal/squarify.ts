@@ -1,5 +1,5 @@
 /** @module Divides a rectangle among sizes. */
-import type { Rect } from './types.js'
+import type * as Scene from '../Scene.js'
 
 /**
  * Divides a rectangle among sizes, in their order. Each row takes sizes as long as its worst ratio
@@ -8,10 +8,10 @@ import type { Rect } from './types.js'
  */
 export function squarify(
   sizes: readonly number[],
-  area: Rect,
+  area: Scene.Rect,
   aspect: number,
-): readonly Rect[] {
-  const boxes: Rect[] = []
+): readonly Scene.Rect[] {
+  const boxes: Scene.Rect[] = []
   let total = sizes.reduce((sum, size) => sum + size, 0)
   let [x, y, width, height] = area
   let unit = (width * height) / total

@@ -1,34 +1,18 @@
 /** @module The look of a panel, and the words in it. */
-import type { Active } from '../chart.js'
-import type { Board } from '../mode.js'
+import type * as Chart from '../Chart.js'
+import type * as Mode from '../Mode.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { make } from './dom.js'
 import { sizeOf } from './sizes.js'
-import type {
-  Attributes,
-  Paint,
-  Reading,
-  Scene,
-  Series,
-  Shape,
-  Type,
-} from './types.js'
 
 /** Returns a color for CSS. */
-export function colorOf(paint: Paint): string {
+export function colorOf(paint: Theme.Paint): string {
   return `light-dark(${paint.slice(0, 2)})`
 }
 
-/** Returns the font of a text for CSS. */
-function fontOf(scene: Scene, type: Type) {
-  const { theme } = scene
-  const [size, line, , style = {}] = type
-  const { 'font-family': family = theme.font, 'font-weight': weight = 400 } =
-    style
-  return `font:${weight} ${size}px/${line}px ${family};`
-}
-
 /** Gives the panel the look of the theme. */
-export function dress(board: Board): void {
+export function dress(board: Mode.Board): void {
   const {
     isCallout,
     layer,
@@ -64,9 +48,9 @@ export function dress(board: Board): void {
 
 /** Writes the values. One is large, a few stand side by side, and others make a list. */
 export function write(
-  board: Board,
-  active: Active,
-  readings: readonly Reading[],
+  board: Mode.Board,
+  active: Chart.Active,
+  readings: readonly Scene.Reading[],
 ): void {
   const {
     isCallout,
@@ -143,7 +127,10 @@ export function write(
 }
 
 /** Returns the point of a series. A series without a symbol has a box. */
-export function sampleOf(series: Series, more?: Attributes): Shape {
+export function sampleOf(
+  series: Scene.Series,
+  more?: Scene.Attributes,
+): Scene.Shape {
   const { fill, symbol } = series
   const side = 8.86
   const style = { ...more, fill }
@@ -153,4 +140,13 @@ export function sampleOf(series: Series, more?: Attributes): Shape {
       { x: -side / 2, y: -side / 2, width: side, height: side, ...style },
     ]
   )
+}
+
+/** Returns the font of a text for CSS. */
+function fontOf(scene: Scene.Scene, type: Theme.Type) {
+  const { theme } = scene
+  const [size, line, , style = {}] = type
+  const { 'font-family': family = theme.font, 'font-weight': weight = 400 } =
+    style
+  return `font:${weight} ${size}px/${line}px ${family};`
 }

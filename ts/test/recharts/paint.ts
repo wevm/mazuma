@@ -1,24 +1,15 @@
 // Makes charts of the TypeScript package from examples whose marks hold functions.
-
-import {
-  type Chart,
-  type Drawn,
-  layered,
-  type Mark,
-  type Shape,
-  shaped,
-  styled,
-} from '@wevm/sanguine'
-import { fromJson } from '@wevm/sanguine/json'
+import { ChartFile, Mark } from '@wevm/sanguine'
+import type { Chart, Scene } from '@wevm/sanguine'
 import type { Chart as File } from '../file.js'
 
 type Json = Readonly<Record<string, unknown>>
-type Styled = Parameters<typeof styled>[1]
+type Styled = Parameters<typeof Mark.styled>[1]
 
 /** Reads elements from the text of an SVG. The examples write no text between two tags. */
-export function parse(text: string): readonly Shape[] {
-  const root: Shape[] = []
-  const open: Shape[][] = [root]
+export function parse(text: string): readonly Scene.Shape[] {
+  const root: Scene.Shape[] = []
+  const open: Scene.Shape[][] = [root]
   for (const [, end, name = '', rest = '', isClosed] of text.matchAll(
     /<(\/?)([\w-]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g,
   )) {
@@ -32,7 +23,7 @@ export function parse(text: string): readonly Shape[] {
         value,
       ]),
     )
-    const inside: Shape[] = []
+    const inside: Scene.Shape[] = []
     open.at(-1)!.push([name, attributes, inside])
     if (!isClosed) open.push(inside)
   }
@@ -40,7 +31,7 @@ export function parse(text: string): readonly Shape[] {
 }
 
 /** Describes a shape as the other package does. Its dots and its slices have their middle in x. */
-function describe(drawn: Drawn, type: string) {
+function describe(drawn: Mark.Drawn, type: string) {
   const { center, end = 0, height, outer = 0, type: tag, width } = drawn
   const isPoint = type === 'dot' || (tag !== 'path' && !width)
   const kind = isPoint
@@ -67,10 +58,10 @@ function describe(drawn: Drawn, type: string) {
 }
 
 /** Puts the functions of a mark around it. */
-function wrap(mark: Mark, { shape, style, type }: Json): Mark {
+function wrap(mark: Mark.Mark, { shape, style, type }: Json): Mark.Mark {
   let own = mark
   if (style)
-    own = styled(own, (drawn) => {
+    own = Mark.styled(own, (drawn) => {
       const paint = (style as (drawn: object) => Json | undefined)(
         describe(drawn, type as string),
       )
@@ -82,7 +73,7 @@ function wrap(mark: Mark, { shape, style, type }: Json): Mark {
       return { ...rest, fillOpacity, strokeWidth } as ReturnType<Styled>
     })
   if (!shape) return own
-  return shaped(own, (drawn) => {
+  return Mark.shaped(own, (drawn) => {
     const text = (shape as (drawn: object) => string | null)(
       describe(drawn, type as string),
     )
@@ -93,14 +84,14 @@ function wrap(mark: Mark, { shape, style, type }: Json): Mark {
 }
 
 /** Reads the marks one by one, and the axes together. A file cannot hold the functions. */
-export function read(file: File): Chart {
+export function read(file: File): Chart.Chart {
   const marks = file.marks as unknown as readonly Json[]
   const bare = marks.map(
     ({ layer: _, motion: __, shape: ___, style: ____, ...own }) => own,
   )
-  const chart = fromJson({ ...file, marks: bare })
+  const chart = ChartFile.parse({ ...file, marks: bare })
   const all = bare.map((mark, i) => {
-    const [own] = fromJson({ ...file, marks: [mark] }).marks
+    const [own] = ChartFile.parse({ ...file, marks: [mark] }).marks
     const isFixed = !['x', 'y', 'value'].some(
       (key) => typeof mark[key] === 'string',
     )
@@ -117,5 +108,5 @@ export function read(file: File): Chart {
     layer: ranks.indexOf(own),
     mark: own.mark,
   }))
-  return { ...chart, marks: [layered(...layers)] }
+  return { ...chart, marks: [Mark.layered(...layers)] }
 }

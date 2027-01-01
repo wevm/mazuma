@@ -1,9 +1,10 @@
-import type { Paint } from '@wevm/sanguine'
+import type { Theme as Theme_ } from '@wevm/sanguine'
 import { place } from '@wevm/sanguine/internal/layout'
 import { sizeOf } from '@wevm/sanguine/internal/sizes'
 import { expect, test } from 'vite-plus/test'
 import * as Color from '../color.js'
-import { type Chart, open, type Theme } from '../file.js'
+import { open } from '../file.js'
+import type { Chart, Theme } from '../file.js'
 import { render } from '../oracle.js'
 import * as Themes from '../themes.js'
 
@@ -159,7 +160,7 @@ test.each(cases)(
     const marks: Chart['marks'] = [{ type: 'bar', x: 'month', y: 'sales' }]
     // The panel of the package shows these colors, also the ones of an own theme.
     const scene = place(open({ data, marks, theme }), 640)
-    const read = (paint: Paint) => paint[appearance === 'light' ? 0 : 1]
+    const read = (paint: Theme_.Paint) => paint[appearance === 'light' ? 0 : 1]
     const { background } = sizeOf(scene, 'tooltip')
     for (const name of ['label', 'quiet'] as const)
       expect(

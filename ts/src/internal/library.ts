@@ -11,25 +11,6 @@ export class LibraryError extends Error {
   override readonly name = 'LibraryError'
 }
 
-function file() {
-  return new URL('../image.wasm', import.meta.url)
-}
-
-/** Reads the library from the disk of Node, Bun, or Deno. A browser has none. */
-function readFile(): WebAssembly.Module | undefined {
-  const url = file()
-  const { process } = globalThis as {
-    readonly process?: {
-      getBuiltinModule?: (name: string) => typeof import('node:fs')
-    }
-  }
-  const fs =
-    url.protocol === 'file:'
-      ? process?.getBuiltinModule?.('node:fs')
-      : undefined
-  return fs && new WebAssembly.Module(fs.readFileSync(url))
-}
-
 let shared: WebAssembly.Module | undefined
 
 /** Loads the library once for the process. A failed load does not stop a later one. */
@@ -106,4 +87,23 @@ export function call(
   } catch (cause) {
     throw new LibraryError('The picture library stopped.', { cause })
   }
+}
+
+function file() {
+  return new URL('../image.wasm', import.meta.url)
+}
+
+/** Reads the library from the disk of Node, Bun, or Deno. A browser has none. */
+function readFile(): WebAssembly.Module | undefined {
+  const url = file()
+  const { process } = globalThis as {
+    readonly process?: {
+      getBuiltinModule?: (name: string) => typeof import('node:fs')
+    }
+  }
+  const fs =
+    url.protocol === 'file:'
+      ? process?.getBuiltinModule?.('node:fs')
+      : undefined
+  return fs && new WebAssembly.Module(fs.readFileSync(url))
 }

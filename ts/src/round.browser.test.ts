@@ -1,13 +1,4 @@
-import {
-  type Chart,
-  events,
-  linked,
-  mount,
-  type Pointed,
-  type Stage,
-  styled,
-} from '@wevm/sanguine'
-import { fromJson } from '@wevm/sanguine/json'
+import { Chart, ChartFile, Events, Linked, Mark } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Charts from '../test/browser/charts.js'
@@ -19,20 +10,23 @@ import { fees, modules, people } from '../test/examples.js'
 /** Shows a chart file at rest, and returns the part that reads it. */
 function show(
   file: object,
-  options: events.Options = {},
+  options: Events.create.Options = {},
   host: HTMLElement = Reader.addElement(),
 ) {
-  const reader = events(options)
-  const chart: Chart = fromJson({
+  const reader = Events.create(options)
+  const chart: Chart.Chart = ChartFile.parse({
     ...file,
     theme: { motion: { enter_s: 0, update_s: 0 } },
   })
   if (chart.width) host.style.width = `${chart.width}px`
-  let stage!: Stage
-  const spy = (own: Stage) => {
+  let stage!: Chart.Stage
+  const spy = (own: Chart.Stage) => {
     stage = own
   }
-  const view = mount(host, { ...chart, parts: [...chart.parts!, reader, spy] })
+  const view = Chart.mount(host, {
+    ...chart,
+    parts: [...chart.parts!, reader, spy],
+  })
   Reader.onClose(view.destroy)
   return { ...reader, stage, view }
 }
@@ -141,7 +135,7 @@ test('a slice, a ring, a corner of a radar, and a dot answer alone', async () =>
 })
 
 test('a click on a slice names its mark, and the hole of the ring has none', async () => {
-  const found: (Pointed.Mark | undefined)[] = []
+  const found: (Events.Pointed.Mark | undefined)[] = []
   show(fees, { on: { click: ({ mark }) => void found.push(mark) } })
   await click(0.7, 0.6)
   await click(0.5, 0.55)
@@ -170,11 +164,14 @@ test('a name in the legend makes the other slices pale', async () => {
 
 test('a ring and bars of one group share their row', async () => {
   const make = (file: object) => {
-    const chart = fromJson({ ...file, theme: { motion: { enter_s: 0 } } })
-    const reader = events()
-    const view = mount(Reader.addElement(), {
+    const chart = ChartFile.parse({
+      ...file,
+      theme: { motion: { enter_s: 0 } },
+    })
+    const reader = Events.create()
+    const view = Chart.mount(Reader.addElement(), {
       ...chart,
-      parts: [...chart.parts!, reader, linked('fees')],
+      parts: [...chart.parts!, reader, Linked.create('fees')],
     })
     Reader.onClose(view.destroy)
     return reader
@@ -213,17 +210,17 @@ test('a click opens the branch that Recharts opens', async () => {
 test('a click fades the other rings, and a second click ends this', async () => {
   const name = 'RadialBarChart__RadialBarChartClickToFocusLegendExample'
   const { chart: file, recorded } = Recordings.read(name)
-  const chart = fromJson(file)
+  const chart = ChartFile.parse(file)
   let focus: string | undefined
-  const paint = (): Chart => ({
+  const paint = (): Chart.Chart => ({
     ...chart,
     marks: chart.marks.map((mark) =>
-      styled(mark, ({ datum }) => ({
+      Mark.styled(mark, ({ datum }) => ({
         opacity: focus && focus !== datum?.['label'] ? 0.2 : 1,
       })),
     ),
   })
-  const reader = events({
+  const reader = Events.create({
     onClick({ title }) {
       focus = focus === title ? undefined : title
       view.update(paint())
@@ -232,7 +229,7 @@ test('a click fades the other rings, and a second click ends this', async () => 
   const host = Reader.addElement()
   host.style.width = `${recorded.width}px`
   const parts = chart.parts!.slice(0, 2)
-  const view = mount(host, { ...paint(), parts: [...parts, reader] })
+  const view = Chart.mount(host, { ...paint(), parts: [...parts, reader] })
   Reader.onClose(view.destroy)
   /** Returns the opacity in the color of each ring. */
   const opacities = () =>

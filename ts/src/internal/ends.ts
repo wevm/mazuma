@@ -1,7 +1,8 @@
 /** @module The range of an axis that holds more than bars. */
+import type * as Axis from '../Axis.js'
+import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
 import { positionsOf } from './scene.js'
-import type { Scene, Track } from './types.js'
 
 /** Returns the smallest and the largest number. A list can be too long for `Math.min`. */
 export function rangeOf(
@@ -31,7 +32,7 @@ export function stepsOf(width: number): number {
 }
 
 /** Returns whether an axis runs from left to right. */
-export function isLevel(scene: Scene, track: Track): boolean {
+export function isLevel(scene: Scene.Scene, track: Axis.Track): boolean {
   const { tracks } = scene
   return Object.entries(tracks).some(
     ([name, own]) => own === track && name < 'y',
@@ -40,8 +41,8 @@ export function isLevel(scene: Scene, track: Track): boolean {
 
 /** Returns the range of the data on an axis. */
 export function dataOf(
-  scene: Scene,
-  track: Track,
+  scene: Scene.Scene,
+  track: Axis.Track,
 ): readonly [least: number, most: number] {
   const ends = scene.sources.flatMap(([, values, entries]) =>
     values === track ? entries.flatMap(({ from, to }) => [from, to]) : [],
@@ -54,7 +55,7 @@ export function dataOf(
 }
 
 /** Lets a mark leave zero out of its axis. */
-export function free(track: Track, mark: number): unknown {
+export function free(track: Axis.Track, mark: number): unknown {
   return (track.free ??= new Set()).add(mark)
 }
 
@@ -63,8 +64,8 @@ export function free(track: Track, mark: number): unknown {
  * in their place.
  */
 export function ends(
-  scene: Scene,
-  track: Track,
+  scene: Scene.Scene,
+  track: Axis.Track,
   hasZero?: boolean,
 ): readonly [least: number, most: number] {
   const isMeasured = scene.sources.some(

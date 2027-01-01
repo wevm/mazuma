@@ -1,16 +1,6 @@
 // Marks that leave a chart stay on their way when another change arrives.
-
-import {
-  arc,
-  bar,
-  type Chart,
-  dot,
-  funnel,
-  linear,
-  type Moment,
-  moved,
-  turn,
-} from '@wevm/sanguine'
+import { Arc, Bar, Dot, Funnel, Mark, Morph, Scale } from '@wevm/sanguine'
+import type { Chart } from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
 
@@ -28,27 +18,33 @@ const grow = (data: Rows, by: number) =>
   data.map((row) => ({ ...row, value: row.value + by }))
 
 /** Fades the old shape out and the new one in. */
-const fade = ({ from, progress, to }: Moment) => [
+const fade = ({ from, progress, to }: Mark.Moment) => [
   ...(from ? [{ ...from, opacity: 1 - progress }] : []),
   ...(to ? [{ ...to, opacity: progress }] : []),
 ]
 
 const names = { x: 'name', y: 'value' }
 const places = { x: 'at', y: 'value' }
-const axes = { x: { scale: linear } }
-const kinds: Readonly<Record<string, (data: Rows) => Chart>> = {
-  bars: (data) => ({ data, marks: [bar(names)] }),
-  'bars of a function': (data) => ({ data, marks: [moved(bar(names), fade)] }),
-  dots: (data) => ({ axes, data, marks: [dot(places)] }),
+const axes = { x: { scale: Scale.linear } }
+const kinds: Readonly<Record<string, (data: Rows) => Chart.Chart>> = {
+  bars: (data) => ({ data, marks: [Bar.create(names)] }),
+  'bars of a function': (data) => ({
+    data,
+    marks: [Mark.moved(Bar.create(names), fade)],
+  }),
+  dots: (data) => ({ axes, data, marks: [Dot.create(places)] }),
   'dots of a function': (data) => ({
     axes,
     data,
-    marks: [moved(dot(places), fade)],
+    marks: [Mark.moved(Dot.create(places), fade)],
   }),
-  slices: (data) => ({ data, marks: [arc({ names: 'name', value: 'value' })] }),
+  slices: (data) => ({
+    data,
+    marks: [Arc.create({ names: 'name', value: 'value' })],
+  }),
   stages: (data) => ({
     data,
-    marks: [funnel({ names: 'name', value: 'value' })],
+    marks: [Funnel.create({ names: 'name', value: 'value' })],
   }),
 }
 
@@ -89,7 +85,7 @@ test.each(Object.entries(kinds))(
   '%s that leave stay on their way when another change arrives',
   (_, toChart) => {
     const { at, host, isMoving, update } = Page.pause(toChart(rows), {
-      turn,
+      turn: Morph.round,
       update: 1,
     })
     at(1e4)

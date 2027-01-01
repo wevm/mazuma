@@ -1,6 +1,5 @@
 // A chart as an application writes it. The server and the browser render the same component.
-
-import { note, number } from '@wevm/sanguine'
+import { Format, Label } from '@wevm/sanguine'
 import {
   Bar,
   Chart,
@@ -52,9 +51,13 @@ export function Revenue() {
   const [hasTooltip, setHasTooltip] = React.useState(true)
   return (
     <>
-      <Chart axes={{ y: { format: number('$') } }} data={data} title="Revenue">
+      <Chart
+        axes={{ y: { format: Format.number('$') } }}
+        data={data}
+        title="Revenue"
+      >
         <Bar x="month" y="revenue" />
-        <Rule label={note('Goal')} y={50000} />
+        <Rule label={Label.note('Goal')} y={50000} />
         {hasTooltip && <Tooltip />}
         <Marker />
         <Names />

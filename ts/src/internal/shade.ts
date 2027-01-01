@@ -1,9 +1,14 @@
 /** @module A shade of a color between the card and the color itself. */
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import { mix } from './paint.js'
-import type { Paint, Scene } from './types.js'
 
 /** Returns a shade from 0 to 1. The palest one stays visible, and each of them is solid. */
-export function shadeOf(scene: Scene, own: number, shade: number): Paint {
+export function shadeOf(
+  scene: Scene.Scene,
+  own: number,
+  shade: number,
+): Theme.Paint {
   const {
     series,
     theme: { background },
@@ -14,5 +19,5 @@ export function shadeOf(scene: Scene, own: number, shade: number): Paint {
       series[own]!.fill[at] as string,
       0.12 + shade * 0.88,
     ),
-  ) as unknown as Paint
+  ) as unknown as Theme.Paint
 }

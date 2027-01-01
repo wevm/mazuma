@@ -1,7 +1,6 @@
 // Charts as their files hold them. The command line reads the same format.
-
-import type { Chart as Drawable } from '@wevm/sanguine'
-import { fromJson } from '@wevm/sanguine/json'
+import { ChartFile } from '@wevm/sanguine'
+import type { Chart as Chart_ } from '@wevm/sanguine'
 
 export type Row = Readonly<Record<string, unknown>>
 
@@ -20,5 +19,5 @@ export type Chart = Readonly<Record<string, unknown>> & {
 }
 
 /** Reads a chart as a file holds it, so without the functions of an application. It stands still. */
-export const open = (file: object): Drawable =>
-  fromJson(JSON.stringify(file), { motion: false })
+export const open = (file: object): Chart_.Chart =>
+  ChartFile.parse(JSON.stringify(file), { motion: false })

@@ -1,40 +1,31 @@
 /** @module What lines and areas share: their values, the gaps between them, and their points. */
-import * as Curves from '../curve.js'
-import { band } from '../scales/band.js'
-import type { Label } from '../label.js'
-import type { Stack } from '../stack.js'
+import type * as Axis from '../Axis.js'
+import type * as Curve from '../Curve.js'
+import type * as Label from '../Label.js'
+import * as Marker from '../Marker.js'
+import * as Scale from '../Scale.js'
+import type * as Scene from '../Scene.js'
+import type * as Stack from '../Stack.js'
 import { ends, free } from './ends.js'
 import * as Entries from './entries.js'
+import { markerOf } from './marker.js'
 import * as Numbers from './numbers.js'
+import type { Point } from './path.js'
 import { holds } from './scene.js'
-import { circle, symbolOf } from './symbol.js'
 import * as Track_ from './track.js'
-import type {
-  Attributes,
-  Entry,
-  Groups,
-  Runs,
-  Scene,
-  Shape,
-  Shown,
-  Source,
-  Track,
-} from './types.js'
 
 export type Options = Entries.Options & {
   /** Joins the points on both sides of a missing value. */
   readonly connect?: boolean | undefined
-  /** The way from point to point. @default monotone */
-  readonly curve?: Curves.Curve | undefined
-  /** Writes the values beside the points, such as `label()`. */
-  readonly label?: Label | undefined
+  /** The way from point to point. @default Curve.monotone */
+  readonly curve?: Curve.Curve | undefined
+  /** Writes the values beside the points, such as `Label.create()`. */
+  readonly label?: Label.Label | undefined
   /** `true` marks each point, and `false` none. Without it, the last point of a line has a mark. */
   readonly points?: boolean | undefined
-  /** How the parts of one position add up, such as `together`. */
-  readonly stack?: Stack | undefined
+  /** How the parts of one position add up, such as `Stack.together`. */
+  readonly stack?: Stack.Stack | undefined
 }
-
-export { holds }
 
 /** The largest distance of a point from the chart. SVG readers use single precision. */
 const far = 5e5
@@ -44,12 +35,12 @@ const far = 5e5
  * stack in the options. The runs of its series are known after every mark.
  */
 export function read(
-  scene: Scene,
+  scene: Scene.Scene,
   options: Options,
   isArea: boolean,
-): readonly [source: Source, groupsOf: () => Groups] {
+): readonly [source: Scene.Source, groupsOf: () => Scene.Groups] {
   const { connect, fill, stack } = options
-  const source = Entries.read(scene, options, band, true)
+  const source = Entries.read(scene, options, Scale.band, true)
   const [base, values, all] = source
   const mark = scene.sources.length
   const isStacked = stack?.holds(isArea && typeof fill === 'string')
@@ -77,12 +68,12 @@ export function read(
 
 /** Returns what a range shows of the runs. Without one, it is every run. */
 export function shownOf(
-  scene: Scene,
-  source: Source,
-  all: Runs,
+  scene: Scene.Scene,
+  source: Scene.Source,
+  all: Scene.Runs,
   options: Options,
-  curve: Curves.Curve,
-): Shown {
+  curve: Curve.Curve,
+): Scene.Shown {
   const { label } = options
   return (
     scene.trim?.(
@@ -95,36 +86,12 @@ export function shownOf(
   )
 }
 
-function isKnown(entry: Entry) {
-  const { value } = entry
-  return Number.isFinite(value)
-}
-
-function groupsOf(all: readonly Entry[], isJoined: boolean): Groups {
-  const groups = new Map<number, Entry[][]>()
-  for (const entry of all) {
-    const own = groups.get(entry.series) ?? [[]]
-    groups.set(entry.series, own)
-    if (isKnown(entry)) own.at(-1)!.push(entry)
-    else if (!isJoined) own.push([])
-  }
-  return groups
-}
-
-/** Moves the ends of a base axis away from the edges of the plot. */
-function inset(track: Track): void {
-  const [from, to] = track.range
-  const inset = Math.sign(to - from) * (track.pad ?? 0)
-  if (Math.abs(to - from) - 1 >= Math.abs(inset) * 2)
-    track.range = [from + inset, to - inset]
-}
-
 /** Places the ends of a run, and keeps each one for the reader of the chart. */
 export function pointsOf(
-  scene: Scene,
-  source: Source,
-  run: readonly Entry[],
-): Curves.Point[] {
+  scene: Scene.Scene,
+  source: Scene.Source,
+  run: readonly Scene.Entry[],
+): Point[] {
   return run.map((entry) => {
     const point = pointOf(scene, source, entry, true)
     entry.box = [...point, 0, 0]
@@ -134,11 +101,11 @@ export function pointsOf(
 
 /** Returns the place of one end of a value. The base of an area stops at the edge of the plot. */
 export function pointOf(
-  scene: Scene,
-  source: Source,
-  entry: Entry,
+  scene: Scene.Scene,
+  source: Scene.Source,
+  entry: Scene.Entry,
   isEnd: boolean,
-): Curves.Point {
+): Point {
   const { isLevel } = scene
   const [base, values] = source
   const { from, isRange, to } = entry
@@ -157,17 +124,17 @@ export function pointOf(
  * `runs` holds the values behind the path, also the ones that a range hides.
  */
 export function addPath(
-  scene: Scene,
+  scene: Scene.Scene,
   isWhole: boolean,
   d: string,
-  style: Attributes,
-  runs: Runs,
+  style: Scene.Attributes,
+  runs: Scene.Runs,
 ): void {
   const { plot, shapes } = scene
   const [x, y, width, height] = scene.window?.(style) ?? plot
-  const path: Shape = ['path', { d, ...style }]
+  const path: Scene.Shape = ['path', { d, ...style }]
   const viewBox = [x, y, width, height].map(Numbers.px).join(' ')
-  const shape: Shape = isWhole
+  const shape: Scene.Shape = isWhole
     ? path
     : ['svg', { x, y, width, height, viewBox }, [path]]
   shape[4] = runs.flat()
@@ -176,11 +143,11 @@ export function addPath(
 
 /** Returns the attributes of a line with its points, or of the edge of an area. */
 export function penOf(
-  scene: Scene,
+  scene: Scene.Scene,
   options: Options,
   series: number,
-  points?: readonly Curves.Point[],
-): Attributes {
+  points?: readonly Point[],
+): Scene.Attributes {
   const { look = scene.look } = options
   const { fill } = scene.series[series]!
   if (look) return look.line(scene, fill, points)
@@ -198,10 +165,10 @@ export function penOf(
  * `all` holds the runs before a range cut them.
  */
 export function addPoints(
-  scene: Scene,
+  scene: Scene.Scene,
   options: Options,
   series: number,
-  runs: Runs,
+  runs: Scene.Runs,
   isArea: boolean,
   all = runs,
 ): void {
@@ -209,9 +176,13 @@ export function addPoints(
   const { shapes, theme } = scene
   const { fill, hue = series } = scene.series[series]!
   const { size = 8 } = theme.sizes?.dot ?? {}
-  const mark = (entry: Entry, diameter: number, symbol = circle) => {
+  const mark = (
+    entry: Scene.Entry,
+    diameter: number,
+    symbol = Marker.circle,
+  ) => {
     const { box } = entry
-    const point: Curves.Point = [box![0], box![1]]
+    const point: Point = [box![0], box![1]]
     if (!holds(scene, point)) return
     const edge =
       diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
@@ -226,5 +197,32 @@ export function addPoints(
   if (shown === false || (isArea && !shown)) return
   const known = all.flat()
   for (const entry of shown ? known : known.slice(-1))
-    mark(entry, shown ? size * 0.8 : size, symbolOf(hue))
+    mark(entry, shown ? size * 0.8 : size, markerOf(hue))
+}
+
+function isKnown(entry: Scene.Entry) {
+  const { value } = entry
+  return Number.isFinite(value)
+}
+
+function groupsOf(
+  all: readonly Scene.Entry[],
+  isJoined: boolean,
+): Scene.Groups {
+  const groups = new Map<number, Scene.Entry[][]>()
+  for (const entry of all) {
+    const own = groups.get(entry.series) ?? [[]]
+    groups.set(entry.series, own)
+    if (isKnown(entry)) own.at(-1)!.push(entry)
+    else if (!isJoined) own.push([])
+  }
+  return groups
+}
+
+/** Moves the ends of a base axis away from the edges of the plot. */
+function inset(track: Axis.Track): void {
+  const [from, to] = track.range
+  const inset = Math.sign(to - from) * (track.pad ?? 0)
+  if (Math.abs(to - from) - 1 >= Math.abs(inset) * 2)
+    track.range = [from + inset, to - inset]
 }

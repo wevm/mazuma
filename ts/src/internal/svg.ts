@@ -1,9 +1,8 @@
 /** @module A scene as SVG text. The output holds no scripts and no external references. */
+import type * as Chart from '../Chart.js'
+import type * as Scene from '../Scene.js'
+import type * as Theme from '../Theme.js'
 import * as Numbers from './numbers.js'
-import type { Paint, Scene, Shape } from './types.js'
-
-/** The surroundings that the colors suit. With `auto`, the setting of the reader decides. */
-export type Appearance = 'auto' | 'dark' | 'light'
 
 const entities: Readonly<Record<string, string>> = {
   '"': '&quot;',
@@ -20,37 +19,18 @@ export function escape(text: string): string {
   )
 }
 
-/** Returns a color without its opacity. */
-function colorOf(color: string) {
-  return color.slice(0, 7).toUpperCase()
-}
-
-/** Returns the word for a property in the name of its opacity. */
-function kindOf(property: string) {
-  return property.replace('-color', '')
-}
-
-/** Names the class for a dark color. Charts on one page share their classes. */
-function classOf(property: string, paint: Paint) {
-  const [, dark, , opacity = 1] = paint
-  return `sg-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
-}
-
-function ruleOf(property: string, paint: Paint) {
-  const [, dark, , opacity = 1] = paint
-  const pale = `${kindOf(property)}-opacity: ${Numbers.px(opacity)}`
-  return ` .${classOf(property, paint)} { ${property}: ${colorOf(dark)}; ${pale} }`
-}
-
 /** Writes a scene as one document. */
-export function write(scene: Scene, appearance: Appearance = 'auto'): string {
+export function write(
+  scene: Scene.Scene,
+  appearance: Chart.Appearance = 'auto',
+): string {
   const { height, shapes, theme, title, width, writeServers } = scene
   const isAuto = appearance === 'auto'
   const place = appearance === 'dark' ? 1 : 0
   const rules = new Set<string>()
   // Many shapes share a color, and its class and its rules take long to write.
   const classes = new Map<string, string>()
-  const find = (key: string, paint: Paint): string => {
+  const find = (key: string, paint: Theme.Paint): string => {
     const id = key + paint.join()
     let name = classes.get(id)
     if (name) return name
@@ -62,7 +42,7 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
   }
 
   /** Writes the start of an element. A color needs an opacity and a class beside it. */
-  const open = ([name, attributes]: Shape) => {
+  const open = ([name, attributes]: Scene.Shape) => {
     const colors: string[] = []
     let text = `<${name}`
     for (const key in attributes) {
@@ -78,13 +58,13 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
     }
     // The rules have one order, and the classes have the order of the attributes.
     for (const key of ['fill', 'stroke', 'stop-color'])
-      if (colors.includes(key)) find(key, attributes[key] as Paint)
+      if (colors.includes(key)) find(key, attributes[key] as Theme.Paint)
     if (!isAuto || !colors[0]) return text
-    const names = colors.map((key) => find(key, attributes[key] as Paint))
+    const names = colors.map((key) => find(key, attributes[key] as Theme.Paint))
     return `${text} class="${names.join(' ')}"`
   }
 
-  const element = (shape: Shape): string => {
+  const element = (shape: Scene.Shape): string => {
     const [name, , content] = shape
     const inside =
       typeof content === 'object' ? content.map(element).join('') : content
@@ -109,4 +89,26 @@ export function write(scene: Scene, appearance: Appearance = 'auto'): string {
   const style = `<style>@media (prefers-color-scheme: dark) {${[...rules].join('')} }</style>\n`
   const head = `${root}>\n<title>${escape(title)}</title>\n${isAuto ? style : ''}`
   return `${head}${servers}${shown}</svg>\n`
+}
+
+/** Returns a color without its opacity. */
+function colorOf(color: string) {
+  return color.slice(0, 7).toUpperCase()
+}
+
+/** Returns the word for a property in the name of its opacity. */
+function kindOf(property: string) {
+  return property.replace('-color', '')
+}
+
+/** Names the class for a dark color. Charts on one page share their classes. */
+function classOf(property: string, paint: Theme.Paint) {
+  const [, dark, , opacity = 1] = paint
+  return `sg-${kindOf(property)}-${colorOf(dark).slice(1)}-${Math.floor(opacity * 1000 + 0.5)}`
+}
+
+function ruleOf(property: string, paint: Theme.Paint) {
+  const [, dark, , opacity = 1] = paint
+  const pale = `${kindOf(property)}-opacity: ${Numbers.px(opacity)}`
+  return ` .${classOf(property, paint)} { ${property}: ${colorOf(dark)}; ${pale} }`
 }

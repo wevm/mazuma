@@ -1,6 +1,7 @@
 /** @module Axes where equal distances are not equal numbers. */
+import type * as Axis from '../Axis.js'
+import type * as Scene from '../Scene.js'
 import { gapOf, isMeasure, positionsOf } from './scene.js'
-import type { Scene, Track } from './types.js'
 
 /** Moves a value to a space where the axis is straight, or back. */
 export type Bend = (value: number) => number
@@ -24,8 +25,8 @@ export function raise(value: number, exponent: number): number {
  * half of their space from the outside, and the space of one position follows the straight axis.
  */
 export function setEnds(
-  track: Track,
-  scene: Scene,
+  track: Axis.Track,
+  scene: Scene.Scene,
   range: readonly [least: number, most: number],
 ): void {
   const [lo, hi] = range

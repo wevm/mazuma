@@ -1,8 +1,6 @@
 // Draws a chart with both implementations, and compares the two texts. This file runs in Node and
 // in a page.
-
-import { render } from '@wevm/sanguine'
-import { fromJson } from '@wevm/sanguine/json'
+import { Chart, ChartFile } from '@wevm/sanguine'
 import { CoreError, render as draw } from '../oracle.js'
 import type { Json } from './values.js'
 
@@ -40,7 +38,7 @@ export function compare(
   }
   let typescript: string
   try {
-    typescript = render(fromJson(chart), { appearance })
+    typescript = Chart.toSvg(ChartFile.parse(chart), { appearance })
   } catch (error) {
     typescript = String((error as Error).stack)
   }

@@ -1,8 +1,8 @@
 /** @module The next mark in a direction, and the free space beside a mark. */
-import type { Board } from '../mode.js'
+import type * as Mode from '../Mode.js'
+import type * as Scene from '../Scene.js'
 import * as Numbers from './numbers.js'
 import { nearest } from './pointer.js'
-import type { Reading, Stop } from './types.js'
 
 type Place = readonly [left: number, top: number]
 
@@ -13,7 +13,7 @@ const most = 48
 
 /** Returns the next stop in one direction. A near one aside is better than a far one ahead. */
 export function neighbor(
-  stops: readonly Stop[],
+  stops: readonly Scene.Stop[],
   at: number,
   dx: number,
   dy: number,
@@ -28,40 +28,15 @@ export function neighbor(
   return far[best] === Infinity ? at : best
 }
 
-/** Returns places that the active marks fill. */
-function sample(board: Board, readings: readonly Reading[]): readonly Place[] {
-  const {
-    stage: { root },
-  } = board
-  const picture = root.lastElementChild as SVGSVGElement
-  return readings.flatMap(({ shape, x, y }) => {
-    const points: Place[] = [[x, y]]
-    if (!shape) return points
-    const mark = picture.children[shape] as SVGGeometryElement
-    const box = mark.getBBox()
-    const point = picture.createSVGPoint()
-    const [columns, rows] = [box.width, box.height].map((size) =>
-      Numbers.clamp(Math.ceil(size / 3), 1, most),
-    ) as [number, number]
-    for (let row = 0; row <= rows; row++)
-      for (let column = 0; column <= columns; column++) {
-        point.x = box.x + (box.width * column) / columns
-        point.y = box.y + (box.height * row) / rows
-        if (mark.isPointInFill?.(point) ?? true) points.push([point.x, point.y])
-      }
-    return points
-  })
-}
-
 /**
  * Finds a place in the card for the panel: a side of the active marks, or else the nearest place
  * that covers none of them. Without such a place, it covers as little as possible. `isRight` tells
  * which side has more space, and `first` is the place beside the rim of a circle.
  */
 export function roomOf(
-  board: Board,
-  stop: Stop,
-  readings: readonly Reading[],
+  board: Mode.Board,
+  stop: Scene.Stop,
+  readings: readonly Scene.Reading[],
   isRight: boolean,
   first?: Place,
 ): Place {
@@ -111,4 +86,32 @@ export function roomOf(
     Math.hypot(left + wide / 2 - x, top + high / 2 - y)
   const places = [...near, ...others.sort((a, b) => far(a) - far(b))]
   return places[nearest(places, count)]!
+}
+
+/** Returns places that the active marks fill. */
+function sample(
+  board: Mode.Board,
+  readings: readonly Scene.Reading[],
+): readonly Place[] {
+  const {
+    stage: { root },
+  } = board
+  const picture = root.lastElementChild as SVGSVGElement
+  return readings.flatMap(({ shape, x, y }) => {
+    const points: Place[] = [[x, y]]
+    if (!shape) return points
+    const mark = picture.children[shape] as SVGGeometryElement
+    const box = mark.getBBox()
+    const point = picture.createSVGPoint()
+    const [columns, rows] = [box.width, box.height].map((size) =>
+      Numbers.clamp(Math.ceil(size / 3), 1, most),
+    ) as [number, number]
+    for (let row = 0; row <= rows; row++)
+      for (let column = 0; column <= columns; column++) {
+        point.x = box.x + (box.width * column) / columns
+        point.y = box.y + (box.height * row) / rows
+        if (mark.isPointInFill?.(point) ?? true) points.push([point.x, point.y])
+      }
+    return points
+  })
 }

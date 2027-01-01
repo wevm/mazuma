@@ -13,13 +13,13 @@ const drawings = 200
 
 /** Returns code that draws a chart, and a function that makes the next one. */
 const toCode = (type: string, axis: string) => `
-import { ${type}, band, keys, mount, ruleCursor, time, tooltip } from '${Package.name}'
-const parts = [tooltip(), ${type === 'line' ? 'ruleCursor(), ' : ''}keys()]
-const marks = [${type}({ x: 'at', y: 'value' })]
-const axes = { x: { scale: ${axis === 'time' ? 'time' : 'band'} } }
+import { ${type}, Chart, Keys, RuleCursor, Scale, Tooltip } from '${Package.name}'
+const parts = [Tooltip.create(), ${type === 'Line' ? 'RuleCursor.create(), ' : ''}Keys.create()]
+const marks = [${type}.create({ x: 'at', y: 'value' })]
+const axes = { x: { scale: Scale.${axis === 'time' ? 'time' : 'band'} } }
 const toChart = (turn) => ({ axes, data: toData(turn), marks, parts })
 const start = performance.now()
-const chart = mount(document.getElementById('chart'), toChart(0))`
+const chart = Chart.mount(document.getElementById('chart'), toChart(0))`
 
 /** Bundles a page with one chart of `count` values. */
 async function toPage(
@@ -100,9 +100,9 @@ console.log(
 )
 console.log('chart             first         page          redraw')
 for (const [type, axis, count] of [
-  ['bar', 'category', 12],
-  ['line', 'time', 100],
-  ['line', 'time', 1_000],
+  ['Bar', 'category', 12],
+  ['Line', 'time', 100],
+  ['Line', 'time', 1_000],
 ] as const) {
   const address = site.add(await toPage(type, axis, count))
   const { firsts, redraws, wholes } = await measure(browser, address)

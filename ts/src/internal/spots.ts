@@ -1,14 +1,14 @@
 /** @module Reads the marks that place items on two axes: cells, dots, rules, and texts. */
-import { band } from '../scales/band.js'
+import type * as Axis from '../Axis.js'
+import type * as Chart from '../Chart.js'
+import * as Scale from '../Scale.js'
+import type * as Scene from '../Scene.js'
 import { dataOf, ends } from './ends.js'
 import * as Entries from './entries.js'
 import { isMeasure } from './scene.js'
 import * as Track_ from './track.js'
-import type { Ends, Pair, Rect, Row, Scene, Track } from './types.js'
 import { upright } from './upright.js'
 import { measure } from './values.js'
-
-export type { Pair } from './types.js'
 
 /** A field, a number, or a fixed name or date. */
 export type Channel = number | string | { readonly value: number | string }
@@ -17,7 +17,7 @@ export type Options = {
   /** Other axes than `x` and `y`, such as `{ y: 'y2' }`. */
   readonly axis?: Entries.Options['axis']
   /** Rows for this mark alone. */
-  readonly data?: readonly Row[] | undefined
+  readonly data?: readonly Chart.Row[] | undefined
   readonly x?: Channel | undefined
   readonly x1?: Channel | undefined
   readonly x2?: Channel | undefined
@@ -33,30 +33,24 @@ export type Lists = Omit<Options, 'x' | 'y'> & {
 }
 
 export type Spot = {
-  readonly row: Row
-  readonly x: Pair
-  readonly y: Pair
+  readonly row: Chart.Row
+  readonly x: Scene.Pair
+  readonly y: Scene.Pair
 }
 
 /** The items of a mark, its two axes, and whether every place is a constant. */
 export type Reading = readonly [
   spots: readonly Spot[],
-  across: Track,
-  down: Track,
+  across: Axis.Track,
+  down: Axis.Track,
   isFixed: boolean,
 ]
 
 /** Returns the range of an axis with items. An axis with dates or with positions follows them. */
-const rangeOf: Ends = (scene, track) =>
+const rangeOf: Axis.Ends = (scene, track) =>
   isMeasure(scene, track) && !track.scale.unit
     ? ends(scene, track)
     : dataOf(scene, track)
-
-/** Returns the position of a value. A scale without a reader takes numbers. */
-function find(track: Track, cell: unknown): number | undefined {
-  if (track.scale.read) return track.scale.read(track, cell)
-  return Number.isFinite(cell) ? (cell as number) : undefined
-}
 
 /**
  * Reads the place of each item. A mark at a fixed place has one item. `named` holds the letters of
@@ -64,7 +58,7 @@ function find(track: Track, cell: unknown): number | undefined {
  * name.
  */
 export function read(
-  scene: Scene,
+  scene: Scene.Scene,
   options: Options,
   named = scene.isLevel ? 'y' : 'x',
   isCell = false,
@@ -78,17 +72,17 @@ export function read(
     Entries.trackOf(
       scene,
       axis?.[way] ?? way,
-      named.includes(way) ? band : measure,
+      named.includes(way) ? Scale.band : measure,
     ),
-  ) as [Track, Track]
+  ) as [Axis.Track, Axis.Track]
   const spots = (isFixed ? [data[0] ?? {}] : data).flatMap(
     (row): readonly Spot[] => {
       const endsOf = (
-        track: Track,
+        track: Axis.Track,
         one?: Channel,
         first = one,
         last = one,
-      ): Pair | undefined => {
+      ): Scene.Pair | undefined => {
         if (first === undefined) return [-Infinity, Infinity]
         const ends = [first, last].map((channel) => {
           if (typeof channel === 'string') return find(track, row[channel])
@@ -125,7 +119,7 @@ export function read(
 
 /** Reads a mark once for each step through its lists, and calls `add` with the items of a step. */
 export function readLists(
-  scene: Scene,
+  scene: Scene.Scene,
   options: Lists,
   add: (spots: readonly Spot[], step: number) => void,
   named?: string,
@@ -148,11 +142,11 @@ export function readLists(
 
 /** Returns the pixels of two ends. `start` and `length` belong to the plot. */
 export function pixelsOf(
-  track: Track,
-  pair: Pair,
+  track: Axis.Track,
+  pair: Scene.Pair,
   start: number,
   length: number,
-): Pair {
+): Scene.Pair {
   const [from, to] = pair
   return Number.isFinite(from)
     ? [Track_.px(track, from), Track_.px(track, to)]
@@ -164,19 +158,19 @@ export function pixelsOf(
  * reaches past its place on each axis.
  */
 export function boxOf(
-  scene: Scene,
+  scene: Scene.Scene,
   spot: Pick<Spot, 'x' | 'y'>,
-  across: Track,
-  down: Track,
+  across: Axis.Track,
+  down: Axis.Track,
   more: readonly number[] = [],
-): Rect | undefined {
+): Scene.Rect | undefined {
   const {
     plot: [left, top, wide, high],
   } = scene
   const { x, y } = spot
   const cut = (
-    track: Track,
-    pair: Pair,
+    track: Axis.Track,
+    pair: Scene.Pair,
     start: number,
     length: number,
     half = 0,
@@ -191,4 +185,10 @@ export function boxOf(
   const [near, width] = cut(across, x, left, wide, more[0])
   const [above, height] = cut(down, y, top, high, more[1])
   return width < 0 || height < 0 ? undefined : [near, above, width, height]
+}
+
+/** Returns the position of a value. A scale without a reader takes numbers. */
+function find(track: Axis.Track, cell: unknown): number | undefined {
+  if (track.scale.read) return track.scale.read(track, cell)
+  return Number.isFinite(cell) ? (cell as number) : undefined
 }

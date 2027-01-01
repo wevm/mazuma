@@ -1,0 +1,121 @@
+/** @module Charts without straight axes in chart files. */
+import * as Axis from '../../Axis.js'
+import type * as Chart from '../../Chart.js'
+import * as Mark from '../../Mark.js'
+import * as Scale from '../../Scale.js'
+import * as Summary from '../../Summary.js'
+import { arc, needle } from './arc.js'
+import * as Axes from './axes.js'
+import { refuseZoom } from './disc.js'
+import type { Context, Kind } from './disc.js'
+import { flow } from './flow.js'
+import { funnel } from './funnel.js'
+import { legend } from './legend.js'
+import * as Marks from './marks.js'
+import * as Reader from './reader.js'
+import type { Registration } from './registry.js'
+import * as Rows from './rows.js'
+import { tree } from './tree.js'
+import { wordsOf } from './words.js'
+
+const kinds: Readonly<Record<string, Kind>> = {
+  arc,
+  flow,
+  funnel,
+  needle,
+  tree,
+}
+
+/** The keys of every round mark. */
+const common =
+  'dash data ends fill fill_opacity format label layer name names opacity stroke stroke_width type'
+
+export const round: Registration = {
+  file: {
+    claims: (file) =>
+      Array.isArray(file?.['marks']) &&
+      file['marks'].some((mark) => Object.hasOwn(kinds, Reader.kindOf(mark))),
+    keys: 'coordinates',
+    read(own, theme) {
+      const { data, legend: names, marks } = own.value
+      const parts: Chart.Part[] = []
+      const dataOf: Context['data'] = ({ place, value }) => {
+        if (value['data'] !== undefined) return [value['data'], place('data')]
+        if (data === undefined)
+          throw new Reader.FileError('data', 'a chart needs data')
+        return [data, 'data']
+      }
+      // Every mark without own data reads the same table.
+      let table: readonly Chart.Row[] | undefined
+      const rows = ({ value }: Reader.Reader) => {
+        if (value['data'] !== undefined) return Rows.open(value['data'])
+        return (table ??= data === undefined ? Rows.absent : Rows.open(data))
+      }
+      const found = (marks as readonly unknown[]).map((mark, i) =>
+        markOf(mark, `marks[${i}]`, { data: dataOf, parts, rows, theme }),
+      )
+      if (table === Rows.absent)
+        throw new Reader.FileError('data', 'a chart needs data')
+      refuseZoom(own)
+      for (const axis of Axes.open(own).values()) Axes.read(axis, Scale.linear)
+      const margin = Axes.marginOf(own)
+      return {
+        chart: {
+          axes: margin === undefined ? undefined : { margin: marginOf(margin) },
+          data: Array.isArray(data) ? (data as readonly Chart.Row[]) : [],
+          marks: found[1] ? [Mark.layered(...found)] : [found[0]!.mark],
+        },
+        finish({ legend: shown, parts: others = [], summary }) {
+          const none = { ...own, value: { ...own.value, legend: false } }
+          const { legend: hidden } = legend.chart!.read(
+            none,
+            {} as Chart.Chart,
+            {} as never,
+          )
+          // A legend names what the labels of a pie do not.
+          const isAuto = names === undefined || names === true
+          return {
+            legend: isAuto ? Axis.unlabeled(shown!, hidden) : shown,
+            parts: [...others, ...parts],
+            summary: summary && Summary.centered(summary),
+          }
+        },
+      }
+    },
+  },
+}
+
+/** Reads a mark with its layer. */
+function markOf(
+  mark: unknown,
+  path: string,
+  shared: Context,
+): Mark.layered.Layer {
+  const type = Reader.kindOf(mark)
+  if (type === 'text') return wordsOf(mark, path, shared.theme)
+  const kind = Object.hasOwn(kinds, type) ? kinds[type]! : undefined
+  if (!kind) {
+    const list = 'arc, flow, funnel, needle, text, or tree'
+    const reason = `'${type}' does not fit beside round marks, use ${list}`
+    throw new Reader.FileError(`${path}.type`, reason)
+  }
+  Marks.refuseCode(mark as Reader.Json, path)
+  const own = Reader.open(mark, path, `${common} ${kind.keys}`)
+  Reader.text(own, 'names')
+  const layer = Reader.number(own, 'layer', -1e6, 1e6)
+  const read = kind.read(own, shared)
+  return {
+    layer,
+    mark: Reader.placed(path, (scene) => {
+      const draw = read(scene)
+      return draw && Reader.placed(path, draw)
+    }),
+  }
+}
+
+function marginOf(margin: NonNullable<ReturnType<typeof Axes.marginOf>>) {
+  const none = { bottom: 0, left: 0, right: 0, top: 0 }
+  return typeof margin === 'number'
+    ? { bottom: margin, left: margin, right: margin, top: margin }
+    : { ...none, ...margin }
+}

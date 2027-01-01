@@ -2,22 +2,15 @@
 import { picture } from '#picture'
 import * as React from 'react'
 import * as Dom from 'react-dom'
-import type * as Sanguine from '../chart.js'
-import { hydrate } from '../hydrate.js'
-import { layout } from '../layout.js'
-import type { mount } from '../mount.js'
-import {
-  areSame,
-  type Children,
-  isSame,
-  live,
-  marksOf,
-  read,
-} from './children.js'
-import { Context, type State, useDrawing } from './context.js'
+import * as Chart_ from '../Chart.js'
+import { areSame, isSame, live, marksOf, read } from './children.js'
+import type { Children } from './children.js'
+import { Context, useDrawing } from './context.js'
+import type { State } from './context.js'
+
 /** The chart of the last render. */
 type Drawing = Children & {
-  readonly chart: Sanguine.Chart
+  readonly chart: Chart_.Chart
   /** What the chart comes from. */
   readonly source: unknown
   /** The number of times that the parts changed. */
@@ -47,8 +40,8 @@ export function Chart(props: Chart.Props): React.ReactElement {
   const host = React.useRef<HTMLDivElement>(null)
   const last = React.useRef<Drawing>(null)
   const show = React.useRef<(state: State) => void>(undefined)
-  const shown = React.useRef<Sanguine.Chart>(undefined)
-  const view = React.useRef<mount.View>(null)
+  const shown = React.useRef<Chart_.Chart>(undefined)
+  const view = React.useRef<Chart_.mount.View>(null)
   const drawing = (last.current = open(props, last.current))
   const { chart, layers, turn } = drawing
 
@@ -59,9 +52,12 @@ export function Chart(props: Chart.Props): React.ReactElement {
     const own = parts.map(({ make }, i) =>
       make(live(() => last.current!.parts[i]?.props ?? {}) as never),
     )
-    const tell: Sanguine.Part = (stage) => follow(stage, show)
+    const tell: Chart_.Part = (stage) => follow(stage, show)
     const all = [...(chart.parts ?? []), ...own, tell]
-    view.current = hydrate(host.current!, { ...shown.current, parts: all })
+    view.current = Chart_.hydrate(host.current!, {
+      ...shown.current,
+      parts: all,
+    })
     return view.current.destroy
   }, [turn])
   useDrawing(() => {
@@ -92,9 +88,9 @@ export function Chart(props: Chart.Props): React.ReactElement {
 }
 
 export declare namespace Chart {
-  type Props = Partial<Sanguine.Chart> & {
+  type Props = Partial<Chart_.Chart> & {
     /** A whole chart. The other props replace its options, and the children add to it. */
-    readonly chart?: Sanguine.Chart | undefined
+    readonly chart?: Chart_.Chart | undefined
     /** Marks, parts such as `<Tooltip>`, and elements that lie on top of the chart. */
     readonly children?: React.ReactNode
     readonly className?: string | undefined
@@ -105,7 +101,7 @@ export declare namespace Chart {
 
 /** Tells the elements on top about each drawing, and about the active position. */
 function follow(
-  stage: Sanguine.Stage,
+  stage: Chart_.Stage,
   show: React.RefObject<((state: State) => void) | undefined>,
 ): () => void {
   const { follow, select } = stage
@@ -129,14 +125,14 @@ function follow(
 
 /** Holds the elements on top. They render again alone, without the chart. */
 function Layers(props: {
-  readonly chart: Sanguine.Chart
+  readonly chart: Chart_.Chart
   readonly children: React.ReactNode
   readonly show: React.RefObject<((state: State) => void) | undefined>
 }): React.ReactElement {
   const { chart, children, show } = props
   const [state, setState] = React.useState<State>(() => ({
     index: -1,
-    scene: layout(chart),
+    scene: Chart_.layout(chart),
   }))
   useDrawing(() => {
     show.current = setState

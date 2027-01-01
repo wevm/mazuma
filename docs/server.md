@@ -8,12 +8,12 @@ The server returns charts as SVG, PNG, or WebP images. It runs inside a web appl
 
 ```ts
 // Serve charts from a Cloudflare Worker.
-import { image } from '@wevm/sanguine/image'
+import { Picture } from '@wevm/sanguine/image'
 import module from '@wevm/sanguine/image.wasm'
 import { Handler } from '@wevm/sanguine/server'
 
 export default Handler.create({
-  image: (chart, options) => image(chart, { ...options, module }),
+  image: (chart, options) => Picture.toBytes(chart, { ...options, module }),
 })
 ```
 
@@ -25,9 +25,9 @@ An application can name its own charts. Each name has a function that loads the 
 
 ```ts
 // Draw the sales of one year at /charts/sales.svg?year=2026.
-import { Hono } from 'hono'
-import { bar } from '@wevm/sanguine'
+import { Bar } from '@wevm/sanguine'
 import { Handler } from '@wevm/sanguine/server'
+import { Hono } from 'hono'
 
 const sales = [
   { month: 'Jan', revenue: 41200, year: 2025 },
@@ -39,7 +39,7 @@ const charts = Handler.create({
       const year = Number(new URL(request.url).searchParams.get('year'))
       return {
         data: sales.filter((sale) => sale.year === year),
-        marks: [bar({ x: 'month', y: 'revenue' })],
+        marks: [Bar.create({ x: 'month', y: 'revenue' })],
       }
     },
   },
@@ -49,7 +49,7 @@ app.get('/charts/*', (c) => charts.fetch(c.req.raw))
 export default app
 ```
 
-A name holds letters, digits, and `- . _ ~`. The limits below apply to requests, and not to named charts. A mistake in a named chart rejects with a `FileError`. The application then decides the reply.
+A name holds letters, digits, and `- . _ ~`. The limits below apply to requests, and not to named charts. A mistake in a named chart rejects with a `ChartFile.FileError`. The application then decides the reply.
 
 ## Command Line
 
@@ -96,7 +96,10 @@ The query `source` and the queries of an application can stand beside them. An S
 import { Handler } from '@wevm/sanguine/server'
 
 const image = await Handler.address(
-  { data: [{ month: 'Jan', revenue: 41200 }], marks: [{ type: 'bar', x: 'month', y: 'revenue' }] },
+  {
+    data: [{ month: 'Jan', revenue: 41200 }],
+    marks: [{ type: 'bar', x: 'month', y: 'revenue' }],
+  },
   { base: 'https://example.com/charts', format: 'png', isPreview: true },
 )
 console.log(`<meta property="og:image" content="${image}">`)
@@ -118,7 +121,10 @@ import { Handler } from '@wevm/sanguine/server'
 
 console.log(
   await Handler.address(
-    { data: [{ month: 'Jan', revenue: 41200 }], marks: [{ type: 'bar', x: 'month', y: 'revenue' }] },
+    {
+      data: [{ month: 'Jan', revenue: 41200 }],
+      marks: [{ type: 'bar', x: 'month', y: 'revenue' }],
+    },
     { base: 'https://example.com/charts' },
   ),
 )
@@ -189,14 +195,14 @@ An error is JSON. `path` names the place in the chart. Other mistakes have an em
 
 ```ts
 // Keep an image in every cache for five minutes.
-import { bar } from '@wevm/sanguine'
+import { Bar } from '@wevm/sanguine'
 import { Handler } from '@wevm/sanguine/server'
 
 const data = [{ month: 'Jan', visits: 1840 }]
 export default Handler.create({
   charts: {
     visits: {
-      draw: () => ({ data, marks: [bar({ x: 'month', y: 'visits' })] }),
+      draw: () => ({ data, marks: [Bar.create({ x: 'month', y: 'visits' })] }),
       maxAge: 300,
     },
   },

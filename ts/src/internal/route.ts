@@ -1,6 +1,6 @@
 /** @module What an address asks for: a chart, a kind of image, and the look of a picture. */
 import { isPayload } from './payload.js'
-import { limits, Refusal } from './refusal.js'
+import { Refusal, limits } from './refusal.js'
 
 /** The formats of a picture. */
 export type Format = 'png' | 'webp'
@@ -40,18 +40,27 @@ export function find(address: string, hasPictures: boolean): Route {
   }
 }
 
-function refuse() {
-  return new Refusal(
-    404,
-    'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
-  )
-}
-
 /** Returns the payload of an address. A name that is no payload is an unknown address. */
 export function payloadOf(route: Route): string {
   const { name } = route
   if (!isPayload(name)) throw refuse()
   return name
+}
+
+/** Returns the value of a key. Forms and scripts write the same encoding. */
+export function valueOf(query: string, key: string): string | undefined {
+  for (const field of query.split('&')) {
+    const [name, value] = field.split(/=(.*)/s, 2).map(decode)
+    if (name === key) return value ?? ''
+  }
+  return undefined
+}
+
+function refuse() {
+  return new Refusal(
+    404,
+    'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
+  )
 }
 
 /** Reads the options of a picture. Other keys change nothing. */
@@ -71,15 +80,6 @@ function read(format: Format, query: string): Want {
     isPreview: valueOf(query, 'preview') !== undefined,
     scale,
   }
-}
-
-/** Returns the value of a key. Forms and scripts write the same encoding. */
-export function valueOf(query: string, key: string): string | undefined {
-  for (const field of query.split('&')) {
-    const [name, value] = field.split(/=(.*)/s, 2).map(decode)
-    if (name === key) return value ?? ''
-  }
-  return undefined
 }
 
 function decode(text: string): string {

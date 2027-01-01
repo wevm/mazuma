@@ -27,14 +27,6 @@ export function parse(text: string): number | undefined {
   return Date.parse(local + `${fraction}000`.slice(0, 4) + zone)
 }
 
-/** The standard fixes this text, such as `Wed, 30 Dec 2026 10:15:00 GMT`. */
-function monthOf(at: Date) {
-  return at.toUTCString().slice(8, 11)
-}
-function dayOf(at: Date) {
-  return `${monthOf(at)} ${at.getUTCDate()}`
-}
-
 /** Names a moment, such as `Dec 30, 2026`. A time of the day follows when it is not midnight. */
 export function nameOf(time: number): string {
   const at = whole(time)
@@ -108,4 +100,12 @@ export function labels(times: readonly number[]): readonly string[] {
     if (step >= day || (i && isNew(10))) return dayOf(at)
     return text.slice(11, step < 6e4 ? 19 : 16)
   })
+}
+
+/** The standard fixes this text, such as `Wed, 30 Dec 2026 10:15:00 GMT`. */
+function monthOf(at: Date) {
+  return at.toUTCString().slice(8, 11)
+}
+function dayOf(at: Date) {
+  return `${monthOf(at)} ${at.getUTCDate()}`
 }

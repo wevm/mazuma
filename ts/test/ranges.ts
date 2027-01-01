@@ -10,10 +10,12 @@ import * as Site from './site.js'
 const steps = 120
 
 /** Returns code that draws `data` with the range `range` and with a brush. */
-const toCode = (axis: string) => `mount(document.getElementById('chart'), {
-  axes: zoom({ brush, range }, { x: { scale: ${axis} } }),
-  data, height: 400, marks: [line({ x: 'at', y: 'value' })],
-  parts: [tooltip(), ruleCursor(), explore([]), keys()],
+const toCode = (
+  axis: string,
+) => `Chart.mount(document.getElementById('chart'), {
+  axes: Axes.zoom({ brush: Control.brush, range }, { x: { scale: Scale.${axis} } }),
+  data, height: 400, marks: [Line.create({ x: 'at', y: 'value' })],
+  parts: [Tooltip.create(), RuleCursor.create(), Explore.create([]), Keys.create()],
 })`
 
 /** Records the time of each frame in milliseconds, with its layout. */
@@ -35,7 +37,7 @@ async function toPage(
   count: number,
   share: number,
 ): Promise<Site.Page> {
-  const code = `import { brush, explore, keys, line, linear, mount, ruleCursor, time, tooltip, zoom }
+  const code = `import { Axes, Chart, Control, Explore, Keys, Line, RuleCursor, Scale, Tooltip }
   from '${Package.name}'
 const data = Array.from({ length: ${count} }, (_, i) => ({
   at: ${axis === 'time'} ? new Date(Date.UTC(2020, 0, 1) + i * 36e5).toISOString() : i,

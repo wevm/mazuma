@@ -16,14 +16,20 @@ type Draw = (file: unknown, turn: number) => string
 /** Reads the compiled modules of a build. */
 async function read(folder: string): Promise<Draw> {
   const load = (file: string) => import(path.resolve(folder, 'dist', file))
-  const { render, renderHtml } = await load('index.js')
-  const { fromJson } = await load('json.js')
+  const library = await load('index.js')
+  // TEMPORARY: a build from before the namespaces.
+  const isOld = 'render' in library
+  const parse = isOld
+    ? (await load('json.js')).fromJson
+    : library.ChartFile.parse
+  const toSvg = isOld ? library.render : library.Chart.toSvg
+  const toHtml = isOld ? library.renderHtml : library.Chart.toHtml
   return (file, turn) => {
     try {
-      const chart = fromJson(file)
-      if (turn % 4 === 3) return renderHtml(chart)
+      const chart = parse(file)
+      if (turn % 4 === 3) return toHtml(chart)
       const appearance = ['auto', 'light', 'dark'][turn % 4]
-      return render(chart, { appearance })
+      return toSvg(chart, { appearance })
     } catch (error) {
       return String(error)
     }

@@ -136,9 +136,6 @@
 
 [The guide of `ts/`](ts/AGENTS.md) holds the rules of the chart engine.
 
-> [!NOTE]
-> The code follows these rules step by step. Its public names are still free functions, such as `bar`, and its files have `snake_case` names. The package has no subpath for each module yet. New code uses the names of the files around it until the rename.
-
 ### Compiler
 
 - **Treat strict compiler settings as design constraints.** Keep `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, and `verbatimModuleSyntax` on. The checks for absent returns, overrides, and cases that fall through also stay on.
@@ -165,7 +162,7 @@
 - **Export functions as declarations, not constants.** Write `export function create(options: create.Options): Mark`. An arrow function is for a callback or for a returned function.
 - **Public functions take one options object.** What the function works on comes first, and `options` comes last. Default it in the signature: `options: create.Options = {}`.
 - **Internal functions may take plain arguments.** Three arguments are the usual limit. Use more when an options object makes the chart in the size budget larger.
-- **Destructure in the body, not signature.** Write `const { inner = 0, label } = options` as the first line. The signature then shows types alone.
+- **Destructure in the body, not signature.** Write `const { inner = 0, label } = options` as the first line. A callback can destructure in place, because its types come from its caller.
 - **Function types live beside their function.** Put them in a `declare namespace` with the name of the function, directly below it. Its members are `Options`, `ReturnType`, and `ErrorType`.
 - **Prefer early returns over nested ternaries.** Use an immediately invoked function when a value needs three or more branches. A ternary with two short branches is fine.
 - **Omit braces around a single statement.** This holds for `if`, `for`, and `while`. A body with a second line or a comment inside takes braces.
@@ -183,7 +180,7 @@
 - **A public module is one namespace.** It holds the functions, types, constants, and errors of one concept. It has no default export.
 - **The index only names the modules.** Each line is `export * as Bar from './Bar.js'`. A flat `export *` mixes the names of two concepts.
 - **Each public module has a subpath.** `@wevm/sanguine/Bar` and `Bar` from the index are the same module. A script writes `exports` in `package.json` from the files.
-- **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import modules as namespaces, such as `import * as Scene`.
+- **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import public modules as namespaces, such as `import * as Scale`. A file of `internal/` can give single names.
 - **Read a module from the top.** Public functions come first, private functions follow, and errors come last. A constant stands above its first use.
 
 ### Tree Shaking
@@ -319,7 +316,7 @@
 - **The tools for tests in Blood live in `src/testing/`.** It is the package `sanguine.testing`. Only `test_deps` name it, so no build contains it.
 - **Each test project has one CI job.** `ts/vite.config.ts` puts each file into `core`, `server`, `typescript`, or `typescript-browser`. The first two hold `ts/test/blood/`, and `server` also holds `ts/src/handler.test.ts`. The job TypeScript runs the last two.
 - **The oracle lives in `src/abi/`.** It is the core as one WebAssembly library with one function, and only the tests load it. It returns a picture, the scene, or what a tooltip shows. `src/host/` is the package `sanguine.host`: it writes the JSON, the mistakes, and the buffers of the two WebAssembly libraries.
-- **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers, and `src/cli/serve.blood` is its host. `ts/src/handler.ts` has the same rules for a web application.
+- **The chart server lives in `src/server/`.** It is the `sanguine.server` package. It owns the addresses, limits, and headers, and `src/cli/serve.blood` is its host. `ts/src/server/Handler.ts` has the same rules for a web application.
 - **The pixels live in `src/image/`.** It is the `sanguine.image` package. It paints the scene of a chart, and it writes PNG and WebP files. The command line, the server, and `src/image/abi/` hold it, and the core does not. `shapes.blood` reads the shapes of a host that places its charts itself. `ts/scripts/generate_font.ts` copies the letters of Inter into `letters.blood`. `ts/test/blood/image/picture.test.ts` compares each shared chart with the drawing of Chromium.
 - **The preview in a terminal lives in `src/cli/preview.blood`.** It finds what the terminal can show. `src/image/blocks.blood` draws the chart with letters and blocks for the other terminals.
 - **The npm package lives in `ts/`.** It draws charts in TypeScript, without WebAssembly. Each part of a chart is a value that an app imports, and no module knows every part except `json.ts`. [Its guide](ts/AGENTS.md) states how to add a part. `ts/test/sizes/` holds a size budget and the list of modules for each kind of chart.
