@@ -3,13 +3,30 @@
  * picture.
  */
 
+/** What the library exports. */
 type Exports = {
+  readonly __wasm_call_ctors?: (() => void) | undefined
   readonly blood_alloc: (bytes: number, align: number) => number
-  readonly blood_free: (pointer: number, bytes: number) => void
   readonly memory: WebAssembly.Memory
-} & Readonly<Record<string, (...args: readonly number[]) => number>>
+} & Readonly<Record<Paint, (...args: readonly number[]) => number>>
 
-/** The picture library did not load, or it stopped. */
+/** Paints the text of a chart file, or the shapes of a drawn chart. */
+type Paint = 'sanguine_image' | 'sanguine_paint'
+
+/**
+ * The picture library did not load, or it stopped.
+ *
+ * @example
+ * ```ts
+ * import { Picture } from '@wevm/sanguine/image'
+ *
+ * await Picture.load('/files/image.wasm').catch((error) => {
+ *   if (error instanceof Picture.LibraryError) return error.source
+ *   throw error
+ * })
+ * // '/files/image.wasm'
+ * ```
+ */
 export class LibraryError extends Error {
   override readonly name = 'Picture.LibraryError'
   /** The address of the library, when it did not load. */
@@ -32,8 +49,31 @@ export declare namespace LibraryError {
 let shared: WebAssembly.Module | undefined
 
 /**
- * Loads the library once for the process. A failed load does not stop a later
+ * Loads the library once for the process. A browser needs it before the first
+ * picture, and Node, Bun, and Deno do not. A failed load does not stop a later
  * one.
+ *
+ * @example
+ * ```ts
+ * import { Bar } from '@wevm/sanguine'
+ * import { Picture } from '@wevm/sanguine/image'
+ *
+ * await Picture.load()
+ * const bytes = Picture.toBytes({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ *
+ * URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
+ * // 'blob:https://example.com/…'
+ * ```
+ *
+ * @param source - The address of `image.wasm`, or the compiled library. Without
+ * it, the file lies beside this module.
+ * @returns A promise that ends when `Picture.toBytes` can draw.
  */
 export async function load(
   source: WebAssembly.Module | string | URL = file(),
@@ -72,7 +112,7 @@ const grow = 2
  * never shrinks.
  */
 export function call(
-  name: string,
+  name: Paint,
   text: string,
   numbers: readonly number[],
   module?: WebAssembly.Module,
@@ -85,28 +125,22 @@ export function call(
         '`module`.',
     })
   const {
+    __wasm_call_ctors: start,
     blood_alloc: allocate,
+    [name]: paint,
     memory,
-    ...exports
   } = new WebAssembly.Instance(own).exports as unknown as Exports
-  exports['__wasm_call_ctors']?.()
+  start?.()
   const input = new TextEncoder().encode(text)
-  const start = allocate(input.length, align)
-  new Uint8Array(memory.buffer, start).set(input)
+  const place = allocate(input.length, align)
+  new Uint8Array(memory.buffer, place).set(input)
   const size = allocate(4, align)
   try {
     // The library returns the size that it needs. The second call then has
     // enough space.
     for (let room = 1 << 20; ;) {
       const out = allocate(room, align)
-      const status = exports[name]!(
-        start,
-        input.length,
-        ...numbers,
-        out,
-        room,
-        size,
-      )
+      const status = paint(place, input.length, ...numbers, out, room, size)
       const length = new DataView(memory.buffer).getUint32(size, true)
       if (status !== grow)
         return {
@@ -120,7 +154,8 @@ export function call(
   }
 }
 
-function file() {
+/** Returns the address of the library beside this module. */
+function file(): URL {
   return new URL('../image.wasm', import.meta.url)
 }
 

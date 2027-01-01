@@ -34,6 +34,7 @@ export class Refusal extends Error {
   readonly allow: string | undefined
   /** The place in the chart, such as `marks[0].y`. */
   readonly path: string
+  /** The status of the reply, such as 404. */
   readonly status: number
   constructor(options: Refusal.Options) {
     const { allow, message, path = '', status } = options

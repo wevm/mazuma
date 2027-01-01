@@ -71,7 +71,8 @@ export function valueOf(query: string, key: string): string | undefined {
   return undefined
 }
 
-function refuse() {
+/** Refuses an address without a chart. */
+function refuse(): Refusal {
   return new Refusal({
     message:
       'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
@@ -101,6 +102,7 @@ function read(format: Format, query: string): Want {
   }
 }
 
+/** Reads a key or a value of the query. */
 function decode(text: string): string {
   try {
     return decodeURIComponent(text.replaceAll('+', ' '))

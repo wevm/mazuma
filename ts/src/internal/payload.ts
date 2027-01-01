@@ -4,6 +4,7 @@
  */
 import { Refusal, limits } from './refusal.js'
 
+/** Refuses a chart that is too large for an address. */
 export function refuseSize(): Refusal {
   return new Refusal({
     message: `a chart in an address holds ${limits.chart} bytes or fewer`,
@@ -29,7 +30,7 @@ export async function read(
     length += value.length
   }
   // The rest of the stream stays unread, and its error counts no more.
-  if (length > limit) reader!.cancel().catch(() => {})
+  if (length > limit) reader?.cancel().catch(() => {})
   const bytes = new Uint8Array(length)
   let at = 0
   for (const part of parts) {
@@ -76,7 +77,7 @@ export async function unpack(
   return text
 }
 
-function damaged() {
+function damaged(): Refusal {
   return new Refusal({
     message: 'the payload of the address is damaged',
     status: 400,

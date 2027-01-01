@@ -4,6 +4,7 @@
  */
 import type * as Chart from '../Chart.js'
 import * as ChartFile from '../ChartFile.js'
+import type * as Scene from '../Scene.js'
 import * as Broken from '../internal/json/broken.js'
 import * as Limits from '../internal/json/limits.js'
 import { FileError } from '../internal/json/reader.js'
@@ -20,10 +21,12 @@ export type Draw = (request: Request) => Chart.Chart | Promise<Chart.Chart>
 export type Named =
   | Draw
   | {
+      /** Makes the chart. */
       readonly draw: Draw
       /**
        * Seconds that every cache can keep the image, and share it between
-       * readers. Without it, no cache keeps the image.
+       * readers. With 0, no cache keeps the image.
+       * @default 0
        */
       readonly maxAge?: number | undefined
     }
@@ -37,10 +40,13 @@ export type Image = (
   options: Omit<Route.Want, 'isPreview'>,
 ) => Uint8Array<ArrayBuffer>
 
+/** What answers the requests for charts. */
 export type Handler = {
   /** Answers one request. The last part of the path names the chart. */
   readonly fetch: (request: Request) => Promise<Response>
 }
+
+/** The values of `cache-control`. */
 const caches = {
   /**
    * A chart in an address never changes. One year is the most that HTTP has.
@@ -53,6 +59,33 @@ const caches = {
  * Makes a handler for charts. It opens no address from a request. A mistake in
  * a request becomes a reply, and a mistake in a chart of the application
  * rejects.
+ *
+ * @example
+ * ```ts
+ * import { Bar } from '@wevm/sanguine'
+ * import { Picture } from '@wevm/sanguine/image'
+ * import { Handler } from '@wevm/sanguine/server'
+ *
+ * const { fetch } = Handler.create({
+ *   charts: {
+ *     revenue: () => ({
+ *       data: [
+ *         { month: 'Jan', revenue: 41200 },
+ *         { month: 'Feb', revenue: 38900 },
+ *       ],
+ *       marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *     }),
+ *   },
+ *   image: Picture.toBytes,
+ * })
+ *
+ * const reply = await fetch(new Request('https://example.com/revenue.png'))
+ * reply.headers.get('content-type')
+ * // 'image/png'
+ * ```
+ *
+ * @param options - The charts of the application, and what paints a picture.
+ * @returns A handler for each request, as Bun, Deno, and a Worker take it.
  */
 export function create(options: create.Options = {}): Handler {
   const { image } = options
@@ -136,6 +169,24 @@ export declare namespace create {
  * Returns the address of an image that holds a whole chart file. It rejects
  * with a `ChartFile.FileError` for a chart that the server refuses, or that
  * does not fit in an address.
+ *
+ * @example
+ * ```ts
+ * import { Handler } from '@wevm/sanguine/server'
+ *
+ * await Handler.address(
+ *   {
+ *     data: [{ month: 'Jan', revenue: 41200 }],
+ *     marks: [{ type: 'bar', x: 'month', y: 'revenue' }],
+ *   },
+ *   { base: 'https://example.com/charts', format: 'png' },
+ * )
+ * // 'https://example.com/charts/eJw9y0EKgCAQQNG7_LWLilZzhK4QLiYSgtDCLBLx7kFE-_cK…'
+ * ```
+ *
+ * @param file - A chart file as an object. An address holds no functions.
+ * @param options - The handler, and the kind and the look of the image.
+ * @returns The address of the image.
  */
 export async function address(
   file: object,
@@ -329,7 +380,9 @@ function drawChart(
   image: Image | undefined,
   file?: object,
 ): Uint8Array<ArrayBuffer> {
-  if (!want) return new TextEncoder().encode(Svg.write(arrange(chart)))
+  // The handler takes the address of a picture only with `image`.
+  if (!want || !image)
+    return new TextEncoder().encode(Svg.write(arrange(chart)))
   const { isPreview, ...options } = want
   let size: Pick<Chart.Chart, 'height' | 'width'> = {}
   if (isPreview) {
@@ -343,10 +396,9 @@ function drawChart(
   }
   const own = { ...chart, ...size }
   const { height, width } = arrange(own)
-  const [across, down] = [width, height].map((side) =>
-    Math.max(Math.round(side * options.scale), 1),
-  ) as [number, number]
-  const count = across * down
+  const pixelsOf = (side: number) =>
+    Math.max(Math.round(side * options.scale), 1)
+  const count = pixelsOf(width) * pixelsOf(height)
   if (count > limits.pixels) {
     const sizes = `${count} pixels, and the most is ${limits.pixels}`
     throw new FileError({
@@ -354,14 +406,14 @@ function drawChart(
       reason: `the picture has ${sizes}, use a lower scale or size`,
     })
   }
-  return image!(file ? JSON.stringify({ ...file, ...size }) : own, options)
+  return image(file ? JSON.stringify({ ...file, ...size }) : own, options)
 }
 
 /**
  * Places a chart. A picture without space for the marks shows nothing, so it is
  * a mistake.
  */
-function arrange(chart: Chart.Chart) {
+function arrange(chart: Chart.Chart): Scene.Scene {
   const scene = place(chart, chart.width ?? 640)
   const [, , width, height] = scene.plot
   if (width < Limits.plotMin)
@@ -377,6 +429,7 @@ function arrange(chart: Chart.Chart) {
   return scene
 }
 
+/** Makes a reply that is safe on any page. */
 function toResponse(
   status: number,
   body: Uint8Array<ArrayBuffer>,
@@ -397,7 +450,12 @@ function toResponse(
   })
 }
 
-function toImage(body: Uint8Array<ArrayBuffer>, want: Want, cache: string) {
+/** Turns an image into a reply. */
+function toImage(
+  body: Uint8Array<ArrayBuffer>,
+  want: Want,
+  cache: string,
+): Response {
   return toResponse(200, body, {
     'cache-control': cache,
     'content-type': `image/${want?.format ?? 'svg+xml'}`,

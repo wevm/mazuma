@@ -70,8 +70,28 @@ type Body = Pick<Chart.Chart, 'axes' | 'data' | 'marks'>
 /**
  * Reads a chart file, and picks the parts that it needs. The columns of the
  * data decide between names, numbers, and dates, unless the file states the
- * type of an axis. `options` holds the functions of an application, because a
- * file cannot hold them.
+ * type of an axis.
+ *
+ * @example
+ * ```ts
+ * import { Chart, ChartFile } from '@wevm/sanguine'
+ *
+ * const chart = ChartFile.parse({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [{ type: 'bar', x: 'month', y: 'revenue' }],
+ *   title: 'Revenue',
+ * })
+ *
+ * Chart.toSvg(chart)
+ * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
+ * ```
+ *
+ * @param file - The text of a chart file, or the object in it.
+ * @param options - The functions of an application. A file cannot hold them.
+ * @returns A chart for `Chart.mount`, `Chart.toSvg`, or `Chart.toHtml`.
  */
 export function parse(
   file: object | string,
@@ -129,7 +149,9 @@ function marksOf(own: Reader.Reader): readonly Reader.Json[] {
   return marks
 }
 
-/** Reads the other keys of a file. A part can change what the last one added. */
+/**
+ * Reads the other keys of a file. A part can change what the last one added.
+ */
 function extend(
   own: Reader.Reader,
   chart: Chart.Chart,

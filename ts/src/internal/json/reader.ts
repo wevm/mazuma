@@ -16,6 +16,21 @@ export type Reader = {
 /**
  * A chart file with a mistake, or with an option that this version does not
  * draw.
+ *
+ * @example
+ * ```ts
+ * import { ChartFile } from '@wevm/sanguine'
+ *
+ * try {
+ *   ChartFile.parse({
+ *     data: [{ month: 'Jan', revenue: 41200 }],
+ *     marks: [{ type: 'bar', x: 'month', y: 'sales' }],
+ *   })
+ * } catch (error) {
+ *   if (error instanceof ChartFile.FileError) console.log(error.message)
+ *   // "marks[0].y: no column 'sales', the data has: month, revenue"
+ * }
+ * ```
  */
 export class FileError extends Error {
   override readonly name = 'ChartFile.FileError'

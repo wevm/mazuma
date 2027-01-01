@@ -18,6 +18,28 @@ export { LibraryError, load } from '../internal/library.js'
  *
  * The letters are those of Inter. A character that Inter does not have, such as
  * a Chinese one or an emoji, becomes an empty box.
+ *
+ * @example
+ * ```ts
+ * import * as fs from 'node:fs'
+ * import { Bar } from '@wevm/sanguine'
+ * import { Picture } from '@wevm/sanguine/image'
+ *
+ * const bytes = Picture.toBytes({
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ * })
+ *
+ * fs.writeFileSync('revenue.png', bytes)
+ * // A PNG with 1,280 by 768 pixels.
+ * ```
+ *
+ * @param chart - A chart, or the text of a chart file.
+ * @param options - The colors, the format, and the size of the picture.
+ * @returns The bytes of a PNG or of a WebP file.
  */
 export function toBytes(
   chart: Chart.Chart | string,
@@ -71,16 +93,11 @@ export declare namespace toBytes {
 function write(scene: Scene.Scene): string {
   const { height, shapes, width } = scene
   // The library knows no group, and a group of this package has no attributes.
-  const bare = ([
-    name,
-    attributes,
-    content,
-  ]: Scene.Shape): readonly Scene.Shape[] => {
-    const inside =
-      typeof content === 'object' ? content.flatMap(bare) : content!
-    return name === 'g'
-      ? (inside as readonly Scene.Shape[])
-      : [[name, attributes, inside]]
+  const bare = (shape: Scene.Shape): readonly Scene.Shape[] => {
+    const [name, attributes, content] = shape
+    if (typeof content !== 'object') return [[name, attributes, content]]
+    const inside = content.flatMap(bare)
+    return name === 'g' ? inside : [[name, attributes, inside]]
   }
   return JSON.stringify({ height, shapes: shapes.flatMap(bare), width })
 }
