@@ -39,8 +39,8 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
 
 /** Returns one sentence that says what the chart holds. */
 function describe(scene: Scene.Scene): string {
-  const { kind, series, sources, title } = scene
-  const subject = title ? title + ', ' + kind!.toLowerCase() : kind
+  const { kind = 'Chart', series, sources, title } = scene
+  const subject = title ? title + ', ' + kind.toLowerCase() : kind
   const source = sources.find(([, , entries]) => entries[0])
   if (!source) return `${subject} ${scene.items ?? 'without data'}`
   const [base, { format = Numbers.plain }] = source
