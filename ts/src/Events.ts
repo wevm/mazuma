@@ -46,9 +46,9 @@ type Events = HTMLElementEventMap
  *
  * @example
  * ```ts
- * import { Bar, Chart, Events, Panel } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
- * const events = Events.create({
+ * const events = Parts.events({
  *   onClick: ({ title }) => location.assign(`/months/${title}`),
  * })
  * Chart.mount(document.body, {
@@ -56,8 +56,8 @@ type Events = HTMLElementEventMap
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Panel.create(), events],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.panel(), events],
  * })
  *
  * events.select(1)

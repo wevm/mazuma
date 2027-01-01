@@ -11,7 +11,7 @@ import * as Round from './internal/round.js'
  *
  * @example
  * ```ts
- * import { Arc, Chart, Needle } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const gauge = { end: 0, start: 180 }
  * const data = [
@@ -19,8 +19,8 @@ import * as Round from './internal/round.js'
  *   { level: 'High', share: 40 },
  * ]
  * const marks = [
- *   Arc.create({ ...gauge, inner: 0.7, names: 'level', value: 'share' }),
- *   Needle.create({ ...gauge, value: 42 }),
+ *   Marks.arc({ ...gauge, inner: 0.7, names: 'level', value: 'share' }),
+ *   Marks.needle({ ...gauge, value: 42 }),
  * ]
  *
  * Chart.toSvg({ data, marks })

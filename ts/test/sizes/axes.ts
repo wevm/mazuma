@@ -5,7 +5,7 @@ export const cases: readonly Case[] = [
     budget: 7_780,
     code: bundleOf({
       chart: 'axes: Axes.level(),',
-      marks: ["Bar.create({ x: 'revenue', y: 'month' })"],
+      marks: ["Marks.bar({ x: 'revenue', y: 'month' })"],
     }),
     modules: [
       'Axes',

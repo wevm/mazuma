@@ -1,6 +1,6 @@
 // A Worker with the handler in TypeScript, and an application with its own
 // charts below /charts.
-import { Bar, ChartFile } from 'mazuma'
+import { ChartFile, Marks } from 'mazuma'
 import { Picture } from 'mazuma/image'
 import module from 'mazuma/image.wasm'
 import { Handler } from 'mazuma/server'
@@ -11,7 +11,7 @@ const sales = [
   { month: 'Feb', revenue: 38900, year: 2025 },
   { month: 'Jan', revenue: 52300, year: 2026 },
 ]
-const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+const marks = [Marks.bar({ x: 'month', y: 'revenue' })]
 
 // A Worker cannot compile the library for pictures at runtime.
 const draw: Handler.Image = (chart, options) =>

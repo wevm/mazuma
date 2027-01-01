@@ -2,6 +2,7 @@
 import * as Axes from '../../Axes.js'
 import * as Axis from '../../Axis.js'
 import type * as Chart from '../../Chart.js'
+import * as Ends from '../../Ends.js'
 import * as Format from '../../Format.js'
 import type * as Mark from '../../Mark.js'
 import * as Scale from '../../Scale.js'
@@ -402,7 +403,7 @@ function domainOf(
   const [first = null, second = null] = changes
   return {
     domain: [lo, hi],
-    ends: first || second ? Axis.stretch(first, second, next) : next,
+    ends: first || second ? Ends.stretch(first, second, next) : next,
   }
 }
 
@@ -420,11 +421,11 @@ function changeOf(
 }
 
 /** Reads whether an axis holds zero. Without the key, its marks decide. */
-function zeroOf(own: Reader.Reader, scale: Scale.Scale): Axis.Ends | undefined {
+function zeroOf(own: Reader.Reader, scale: Scale.Scale): Ends.Ends | undefined {
   const zero = Reader.flag(own, 'zero')
   // The zero of a time is a day in 1970, so dates never need it.
   if (zero === undefined || scale === Scale.time) return undefined
-  return zero ? Axis.fromZero : Axis.free
+  return zero ? Ends.fromZero : Ends.free
 }
 
 function paddingOf(own: Reader.Reader): Options['padding'] {

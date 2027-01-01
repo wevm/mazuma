@@ -1,4 +1,4 @@
-import { Axes, Cell, Chart, Keys, Legend, Scale, Tooltip } from 'mazuma'
+import { Axes, Chart, Fill, Legend, Marks, Parts } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'
@@ -13,10 +13,8 @@ test('the cells of the column at the pointer show their numbers', async () => {
     { calls: 41, day: 'Tue', hour: '8:00' },
     { calls: null, day: 'Tue', hour: '9:00' },
   ]
-  const marks = [
-    Cell.create({ fill: Scale.color('calls'), x: 'hour', y: 'day' }),
-  ]
-  const parts = [Tooltip.create(), Keys.create()]
+  const marks = [Marks.cell({ fill: Fill.scale('calls'), x: 'hour', y: 'day' })]
+  const parts = [Parts.tooltip(), Parts.keys()]
   const chart = {
     axes: Axes.create(),
     data,
@@ -38,9 +36,9 @@ test('a cell over two names shows its number and the first name of its middle', 
     { calls: 9, from: 'Wed', to: 'Wed' },
   ]
   const marks = [
-    Cell.create({ fill: Scale.color('calls'), x1: 'from', x2: 'to' }),
+    Marks.cell({ fill: Fill.scale('calls'), x1: 'from', x2: 'to' }),
   ]
-  const chart = { data, marks, parts: [Tooltip.create(), Keys.create()] }
+  const chart = { data, marks, parts: [Parts.tooltip(), Parts.keys()] }
   Reader.onClose(Chart.mount(Reader.addElement(), chart).destroy)
   await commands.point('main>div', 0.2, 0.5)
   await expect.poll(words).toBe('Mon\ncalls  7')

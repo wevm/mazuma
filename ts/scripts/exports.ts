@@ -10,6 +10,20 @@ const manifest = path.join(folder, 'package.json')
 const index = path.join(source, 'index.ts')
 
 /**
+ * The modules that `Marks` and `Parts` give out, such as `Bar.ts` as
+ * `Marks.bar`. An app has one name for a thing, so these have no entry.
+ */
+const given = new Set(
+  ['Marks', 'Parts'].flatMap((name) =>
+    [
+      ...fs
+        .readFileSync(path.join(source, `${name}.ts`), 'utf8')
+        .matchAll(/from '\.\/(\w+)\.js'/g),
+    ].map(([, module]) => module),
+  ),
+)
+
+/**
  * Returns the names of the public modules in a folder. Only they start with a
  * capital letter.
  */
@@ -18,6 +32,7 @@ function modulesOf(place: string): readonly string[] {
     .readdirSync(path.join(source, place))
     .filter((file) => /^[A-Z]\w*\.ts$/.test(file))
     .map((file) => path.basename(file, '.ts'))
+    .filter((name) => !given.has(name))
     .sort()
 }
 

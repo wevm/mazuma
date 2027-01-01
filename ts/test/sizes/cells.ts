@@ -6,12 +6,13 @@ export const cases: readonly Case[] = [
     code: bundleOf({
       chart: 'axes: Axes.create(), legend: Legend.ramp(),',
       marks: [
-        "Cell.create({ fill: Scale.color('revenue'), x: 'month', y: 'day' })",
+        "Marks.cell({ fill: Fill.scale('revenue'), x: 'month', y: 'day' })",
       ],
     }),
     modules: [
       '-Bar',
       'Axes',
+      'Fill',
       'Scale',
       'internal/ends',
       'internal/frame',

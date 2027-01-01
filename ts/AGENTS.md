@@ -9,7 +9,7 @@ The rules of the [repository](../AGENTS.md) hold here too. This guide states how
 - **A chart passes through three functions.** `internal/layout.ts` calls each mark with the scene. It fits the scales, and then it calls the frame. Last, it draws.
 - **A mark reads first and draws later.** It adds its values to `scene.sources`, and it returns a function. This function runs when the axes have their pixels, and it adds shapes to `scene.shapes`.
 - **Two frames place the axes.** `internal/upright.ts` is small, and every chart has it. `internal/frame.ts` holds each option, and `axes`, `level`, or `theme` bring it.
-- **Each public module is one namespace.** The files in `src/` with a capital letter are the public modules, and each one has a path in `package.json`. `src/internal/` holds what no app imports, and its files have names such as `polarGrid.ts`.
+- **Each public module is one namespace.** The files in `src/` with a capital letter are the public modules, and each one has a path in `package.json`. The single marks and parts have none: `Marks.ts` and `Parts.ts` give them out. `src/internal/` holds what no app imports, and its files have names such as `polarGrid.ts`.
 - **A type lives in the module of its concept.** `Scale.Scale` is in `Scale.ts`, and `Scene.ts` holds what the parts of one drawing share. The modules import the types of each other, and no import with code goes around in a circle.
 - **The usual chart pays for no other part.** A shared module has a hook, such as `track.ends` or `options.look?.bars`. A rare part sets the hook, and it brings the code.
 
@@ -18,7 +18,7 @@ The rules of the [repository](../AGENTS.md) hold here too. This guide states how
 A part needs new files, and one line in two or three lists. Two engineers then never edit one function. `Rule` is the example here.
 
 1. Write `src/Rule.ts`. Start with `/** @module … */`, and export `create` with its options in a namespace below it.
-2. Run `bun run build:exports`. It adds the module to `src/index.ts` and to `package.json`, and a test compares both.
+2. Add one line to `src/Marks.ts` or to `src/Parts.ts`, such as `export { create as rule } from './Rule.js'`. For another public module, run `bun run build:exports`. It adds the module to `src/index.ts` and to `package.json`, and a test compares both.
 3. Write `src/internal/json/rule.ts` with a `Registration`, and add its name to `parts` in `src/ChartFile.ts`.
 4. Write `test/parity/parts/rules.ts`. It exports `part` with a generator and with the names of the shared charts in `test/charts.json` that it draws.
 5. Write `test/sizes/rules.ts`. It exports `cases` with a budget and with the modules of each bundle.
@@ -36,7 +36,7 @@ The names of the types are the ones that an app imports. Each proof uses the pub
 
 | Extension | Contract | Proof |
 |---|---|---|
-| A mark | `Mark.Mark`: `(scene) => () => void`. `internal/entries.ts` reads fields and series | `Rule.ts`, `Area.ts` |
+| A mark | `Marks.Mark`: `(scene) => () => void`. `internal/entries.ts` reads fields and series | `Rule.ts`, `Area.ts` |
 | Items on two axes | `read` in `internal/spots.ts` finds the places of a mark, and `internal/items.ts` adds series, colors, and values. A mark without a value for each position stays out of `scene.sources` until the end of the drawing | `Dot.ts`, `Cell.ts`, `Rule.ts` |
 | A scale | `Scale.Scale`: `fit` sets `lo`, `hi`, and `labels` of a track. A scale that bends its values also sets `bend`. Every other number stays in the units of the data | `extend.test.ts`, compared with the core |
 | A curve | `Curve.Curve` returns the path of one run. `ends` names the ends of its parts, when they are not the points | `Curve.basis` |
@@ -55,9 +55,9 @@ The names of the types are the ones that an app imports. Each proof uses the pub
 | Another chart in place of each new one | A part that wraps `stage.draw`. A wrapped `stage.destroy` removes the listeners outside the element | `extend.browser.test.ts` |
 | Motion | `name` and `open` in `internal/identity.ts` name each shape. A part keeps the shapes of the last drawing, and pairs them. A mark sets `entry.shape`, or the last item of the `Shape`, so that a shape follows its value | `Motion.ts`, `extend.browser.test.ts` |
 | Motion without straight axes | `internal/turn.ts` names each shape with `open`, and `find` returns the ways. `Round.show` gives a shape its value, and `entry.slice` holds the angles. `Round.claim` gives the words of a value the same entry, so that they turn with it. `write` of a `Form` puts numbers that are no attributes on the page | `Morph.browser.test.ts` |
-| Zoom | `Control.Control`: `(explorer) => (() => void) \| void`. It calls `move` of `internal/explorer.ts`, and `internal/spans.ts` computes the ranges. `scene.zoom` holds the ranges, and `stage.zoom` moves them | `Control.ts`, `internal/brush.ts` |
+| Zoom | `Controls.Control`: `(explorer) => (() => void) \| void`. It calls `move` of `internal/explorer.ts`, and `internal/spans.ts` computes the ranges. `scene.zoom` holds the ranges, and `stage.zoom` moves them | `Controls.ts`, `internal/brush.ts` |
 | A range of an axis | `internal/cut.ts` changes the axes before the frame places them. It sets `track.cut` for bars, `track.whole` for the space of the labels, and `scene.trim` for lines | `Axes.zoom`, `extend.browser.test.ts` |
-| A mark around another one | `each` in `internal/drawn.ts` runs a function for each shape of a mark, and replaces it | `Mark.styled`, `Mark.shaped` |
+| A mark around another one | `each` in `internal/drawn.ts` runs a function for each shape of a mark, and replaces it | `Marks.styled`, `Marks.shaped` |
 | A picture from a server | `isDrawn` of the stage states that the page shows the picture already. Then no part moves it at the start | `Chart.hydrate` |
 | A child of `<Chart>` | `asMark` and `asPart` in `react/children.ts` make a component from a function. `layer` draws on top of the chart | `react/shaped.tsx` |
 | A picture as pixels | `image/Picture.ts` sends the shapes to `src/image/shapes.blood`. It knows `circle`, `line`, `path`, `rect`, `svg`, `text`, and the two paints in `defs` | `image/Picture.test.ts` |

@@ -1,4 +1,4 @@
-import { Chart, Events } from 'mazuma'
+import { Chart, Parts } from 'mazuma'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import { commands, page, userEvent } from 'vite-plus/test/browser'
 import * as Charts from '../test/browser/charts.js'
@@ -11,7 +11,7 @@ import { open } from '../test/file.js'
 function show(chart: Chart.Chart) {
   const host = Reader.addElement()
   host.style.width = `${chart.width ?? 640}px`
-  const reader = Events.create()
+  const reader = Parts.events()
   const view = Chart.mount(host, { ...chart, parts: [...chart.parts!, reader] })
   Reader.onClose(view.destroy)
   return reader

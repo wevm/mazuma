@@ -27,7 +27,7 @@ export type Curve = {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -35,7 +35,7 @@ export type Curve = {
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.straight, x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ curve: Curve.straight, x: 'day', y: 'visits' })],
  * })
  * ```
  *
@@ -53,7 +53,7 @@ export function straight(points: readonly Point[]): string {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -61,7 +61,7 @@ export function straight(points: readonly Point[]): string {
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.monotone, x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ curve: Curve.monotone, x: 'day', y: 'visits' })],
  * })
  * ```
  *
@@ -120,7 +120,7 @@ export function monotone(points: readonly Point[], isUpright: boolean): string {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -128,7 +128,7 @@ export function monotone(points: readonly Point[], isUpright: boolean): string {
  *     { hour: '10:00', online: 348 },
  *     { hour: '11:00', online: 305 },
  *   ],
- *   marks: [Line.create({ curve: Curve.step, x: 'hour', y: 'online' })],
+ *   marks: [Marks.line({ curve: Curve.step, x: 'hour', y: 'online' })],
  * })
  * ```
  */
@@ -139,7 +139,7 @@ export const step: Curve = /*#__PURE__*/ stepAt(0.5)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -147,7 +147,7 @@ export const step: Curve = /*#__PURE__*/ stepAt(0.5)
  *     { hour: '10:00', online: 348 },
  *     { hour: '11:00', online: 305 },
  *   ],
- *   marks: [Line.create({ curve: Curve.stepAfter, x: 'hour', y: 'online' })],
+ *   marks: [Marks.line({ curve: Curve.stepAfter, x: 'hour', y: 'online' })],
  * })
  * ```
  */
@@ -159,7 +159,7 @@ export const stepAfter: Curve = /*#__PURE__*/ stepAt(1)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -167,7 +167,7 @@ export const stepAfter: Curve = /*#__PURE__*/ stepAt(1)
  *     { hour: '10:00', online: 348 },
  *     { hour: '11:00', online: 305 },
  *   ],
- *   marks: [Line.create({ curve: Curve.stepBefore, x: 'hour', y: 'online' })],
+ *   marks: [Marks.line({ curve: Curve.stepBefore, x: 'hour', y: 'online' })],
  * })
  * ```
  */
@@ -178,7 +178,7 @@ export const stepBefore: Curve = /*#__PURE__*/ stepAt(0)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -186,7 +186,7 @@ export const stepBefore: Curve = /*#__PURE__*/ stepAt(0)
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.basis, x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ curve: Curve.basis, x: 'day', y: 'visits' })],
  * })
  * ```
  */
@@ -211,7 +211,7 @@ export const basis: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -219,7 +219,7 @@ export const basis: Curve = /*#__PURE__*/ Object.assign(
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.basisClosed, x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ curve: Curve.basisClosed, x: 'day', y: 'visits' })],
  * })
  * ```
  */
@@ -242,7 +242,7 @@ export const basisClosed: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -251,7 +251,7 @@ export const basisClosed: Curve = /*#__PURE__*/ Object.assign(
  *     { day: 'Wed', visits: 1291 },
  *     { day: 'Thu', visits: 1420 },
  *   ],
- *   marks: [Line.create({ curve: Curve.basisOpen, x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ curve: Curve.basisOpen, x: 'day', y: 'visits' })],
  * })
  * ```
  */
@@ -268,7 +268,7 @@ export const basisOpen: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -276,7 +276,7 @@ export const basisOpen: Curve = /*#__PURE__*/ Object.assign(
  *     { month: 'Feb', revenue: 38900 },
  *     { month: 'Mar', revenue: 52300 },
  *   ],
- *   marks: [Line.create({ curve: Curve.bumpX, x: 'month', y: 'revenue' })],
+ *   marks: [Marks.line({ curve: Curve.bumpX, x: 'month', y: 'revenue' })],
  * })
  * ```
  */
@@ -288,7 +288,7 @@ export const bumpX: Curve = /*#__PURE__*/ bump(true)
  *
  * @example
  * ```ts
- * import { Axes, Chart, Curve, Line } from 'mazuma'
+ * import { Axes, Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.level(),
@@ -297,7 +297,7 @@ export const bumpX: Curve = /*#__PURE__*/ bump(true)
  *     { month: 'Feb', revenue: 38900 },
  *     { month: 'Mar', revenue: 52300 },
  *   ],
- *   marks: [Line.create({ curve: Curve.bumpY, x: 'revenue', y: 'month' })],
+ *   marks: [Marks.line({ curve: Curve.bumpY, x: 'revenue', y: 'month' })],
  * })
  * ```
  */
@@ -309,7 +309,7 @@ export const bumpY: Curve = /*#__PURE__*/ bump(false)
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -317,9 +317,7 @@ export const bumpY: Curve = /*#__PURE__*/ bump(false)
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [
- *     Line.create({ curve: Curve.cardinal(0.5), x: 'day', y: 'visits' }),
- *   ],
+ *   marks: [Marks.line({ curve: Curve.cardinal(0.5), x: 'day', y: 'visits' })],
  * })
  * ```
  *
@@ -353,7 +351,7 @@ export function cardinal(tension = 0): Curve {
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -362,7 +360,7 @@ export function cardinal(tension = 0): Curve {
  *     { day: 'Wed', visits: 1291 },
  *   ],
  *   marks: [
- *     Line.create({ curve: Curve.straightClosed, x: 'day', y: 'visits' }),
+ *     Marks.line({ curve: Curve.straightClosed, x: 'day', y: 'visits' }),
  *   ],
  * })
  * ```
@@ -378,7 +376,7 @@ export const straightClosed: Curve = /*#__PURE__*/ Object.assign(
  *
  * @example
  * ```ts
- * import { Chart, Curve, Line } from 'mazuma'
+ * import { Chart, Curve, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -386,7 +384,7 @@ export const straightClosed: Curve = /*#__PURE__*/ Object.assign(
  *     { day: 'Tue', visits: 1377 },
  *     { day: 'Wed', visits: 1291 },
  *   ],
- *   marks: [Line.create({ curve: Curve.natural, x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ curve: Curve.natural, x: 'day', y: 'visits' })],
  * })
  * ```
  */

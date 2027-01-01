@@ -28,14 +28,14 @@ export type Summary = (
  *
  * @example
  * ```ts
- * import { Arc, Chart, Summary } from 'mazuma'
+ * import { Chart, Marks, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
  *     { fees: 41200, method: 'Card' },
  *     { fees: 18900, method: 'Bank' },
  *   ],
- *   marks: [Arc.create({ inner: 0.62, names: 'method', value: 'fees' })],
+ *   marks: [Marks.arc({ inner: 0.62, names: 'method', value: 'fees' })],
  *   summary: Summary.centered(Summary.total),
  *   title: 'Fees',
  * })
@@ -92,14 +92,14 @@ export function centered(summary: Summary): Summary {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Summary } from 'mazuma'
+ * import { Chart, Marks, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   summary: Summary.average,
  *   title: 'Revenue',
  * })
@@ -117,14 +117,14 @@ export const average: Summary = /*#__PURE__*/ show('Average', (scene) => {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Summary } from 'mazuma'
+ * import { Chart, Marks, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   summary: Summary.last,
  *   title: 'Revenue',
  * })
@@ -140,14 +140,14 @@ export const last: Summary = /*#__PURE__*/ show(undefined, (scene) => {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Summary } from 'mazuma'
+ * import { Chart, Marks, Summary } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   summary: Summary.total,
  *   title: 'Revenue',
  * })

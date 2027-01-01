@@ -93,7 +93,7 @@ test('Vite keeps the limit through the index too', async () => {
 
 test('a picture as text has no code for a page', () => {
   const { gzip, modules } = Bytes.measure(
-    Sizes.withImports(`const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+    Sizes.withImports(`const marks = [Marks.bar({ x: 'month', y: 'revenue' })]
     globalThis.picture = Chart.toSvg({ data: [{ month: 'Jan', revenue: 41200 }], marks })`),
   )
   const text = Sizes.base.filter((name) => name !== 'internal/dom')
@@ -107,9 +107,9 @@ test('an import without a use adds no code', () => {
 })
 
 test('the component for React adds no picture of the server to a browser', () => {
-  const chart = `import * as Bar from 'mazuma/Bar'
+  const chart = `import * as Marks from 'mazuma/Marks'
     import { Chart } from 'mazuma/react'
-    globalThis.app = [Chart, Bar.create]`
+    globalThis.app = [Chart, Marks.bar]`
   const { gzip, modules } = Bytes.measure(chart, [
     'react',
     'react-dom',

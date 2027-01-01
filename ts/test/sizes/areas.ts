@@ -11,14 +11,15 @@ const modules = [
   'internal/outline',
   'internal/marker',
   'Area',
+  'Offset',
   'Stack',
 ]
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_340,
+    budget: 7_350,
     code: bundleOf({
-      marks: ["Area.create({ x: 'month', y: 'revenue' })"],
+      marks: ["Marks.area({ x: 'month', y: 'revenue' })"],
       parts: [],
     }),
     modules,

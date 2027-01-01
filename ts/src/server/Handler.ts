@@ -62,7 +62,7 @@ const caches = {
  *
  * @example
  * ```ts
- * import { Bar } from 'mazuma'
+ * import { Marks } from 'mazuma'
  * import { Picture } from 'mazuma/image'
  * import { Handler } from 'mazuma/server'
  *
@@ -73,7 +73,7 @@ const caches = {
  *         { month: 'Jan', revenue: 41200 },
  *         { month: 'Feb', revenue: 38900 },
  *       ],
- *       marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *       marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *     }),
  *   },
  *   image: Picture.toBytes,

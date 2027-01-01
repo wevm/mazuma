@@ -52,15 +52,15 @@ export type Match = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Linked, Match, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Match, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Tooltip.create(), Linked.create('year', { match: Match.byRow })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.tooltip(), Parts.linked('year', { match: Match.byRow })],
  * })
  * // The second row of each chart in the group is active at the same time.
  * ```
@@ -81,7 +81,7 @@ export const byRow: Match = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Linked, Match, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Match, Parts } from 'mazuma'
  *
  * const match = Match.byPosition
  * Chart.mount(document.body, {
@@ -89,8 +89,8 @@ export const byRow: Match = {
  *     { revenue: 41200, team: 'Core' },
  *     { revenue: 38900, team: 'Growth' },
  *   ],
- *   marks: [Bar.create({ x: 'team', y: 'revenue' })],
- *   parts: [Tooltip.create(), Linked.create('teams', { match })],
+ *   marks: [Marks.bar({ x: 'team', y: 'revenue' })],
+ *   parts: [Parts.tooltip(), Parts.linked('teams', { match })],
  * })
  * // 'Growth' is active in each chart that has this name, in any order.
  * ```
@@ -118,7 +118,7 @@ export const byPosition: Match = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Linked, Match, Scale, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Match, Parts, Scale } from 'mazuma'
  *
  * const day = 86_400_000
  * Chart.mount(document.body, {
@@ -127,10 +127,10 @@ export const byPosition: Match = {
  *     { date: '2026-12-01', visits: 1204 },
  *     { date: '2026-12-08', visits: 1377 },
  *   ],
- *   marks: [Line.create({ x: 'date', y: 'visits' })],
+ *   marks: [Marks.line({ x: 'date', y: 'visits' })],
  *   parts: [
- *     Tooltip.create(),
- *     Linked.create('december', { match: Match.nearest(3 * day) }),
+ *     Parts.tooltip(),
+ *     Parts.linked('december', { match: Match.nearest(3 * day) }),
  *   ],
  * })
  * // 'Dec 6' of another chart is two days from 'Dec 8', so it is active here.
@@ -138,7 +138,7 @@ export const byPosition: Match = {
  *
  * @param most - The largest distance in units of the axis. A date counts in
  * milliseconds. Without it, every position has a nearest one.
- * @returns A match for `Linked.create`.
+ * @returns A match for `Parts.linked`.
  */
 export function nearest(most = Infinity): Match {
   return {

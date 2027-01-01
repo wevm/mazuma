@@ -1,6 +1,6 @@
 /** @module What cells and dots share in chart files. */
 import type * as Chart from '../../Chart.js'
-import * as Scale from '../../Scale.js'
+import * as Fill from '../../Fill.js'
 import type { Options } from '../items.js'
 import type { Lists } from '../spots.js'
 import { labelOf } from './labels.js'
@@ -31,7 +31,7 @@ export function optionsOf(found: Found, context: Context): Options {
     data: rows === undefined ? undefined : data,
     fill:
       typeof fill === 'string' && isNumeric(data, fill)
-        ? Scale.color(fill)
+        ? Fill.scale(fill)
         : fillOf(own, theme),
     isUpright,
     label: labelOf(own, data),

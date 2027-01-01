@@ -17,9 +17,9 @@ const toCode = (chart: string, controls: readonly string[]) =>
   bundleOf({
     chart,
     parts: [
-      'Tooltip.create()',
-      `Explore.create([${controls.join(', ')}])`,
-      'Keys.create()',
+      'Parts.tooltip()',
+      `Parts.explore([${controls.join(', ')}])`,
+      'Parts.keys()',
     ],
   })
 
@@ -31,12 +31,12 @@ const caseOf = (
 ): Case => ({
   budget,
   code: toCode(range, [control]),
-  modules: [...moved, 'Control', ...modules],
+  modules: [...moved, 'Controls', ...modules],
   name: `bars with a range and with ${control}`,
 })
 
-const brush = 'axes: Axes.zoom({ brush: Control.brush }),'
-const brushed = [...moved, 'Control', 'internal/brush', 'internal/paint']
+const brush = 'axes: Axes.zoom({ brush: Axes.brush }),'
+const brushed = [...moved, 'internal/brush', 'internal/paint']
 
 export const cases: readonly Case[] = [
   {
@@ -46,31 +46,31 @@ export const cases: readonly Case[] = [
     name: 'bars with a range, a tooltip, and keys',
   },
   {
-    budget: 10_860,
+    budget: 10_880,
     code: toCode(range, []),
     modules: moved,
     name: 'bars with a range that an app moves',
   },
-  caseOf('Control.drag', 12_010, ['internal/paint']),
-  caseOf('Control.pinch', 11_450),
-  caseOf('Control.shortcuts', 11_520),
-  caseOf('Control.wheel', 11_330),
+  caseOf('Controls.drag', 12_040, ['internal/paint']),
+  caseOf('Controls.pinch', 11_480),
+  caseOf('Controls.shortcuts', 11_540),
+  caseOf('Controls.wheel', 11_370),
   {
-    budget: 12_630,
+    budget: 12_670,
     code: toCode(brush, []),
     modules: brushed,
     name: 'bars with a brush',
   },
   {
-    budget: 14_570,
+    budget: 14_630,
     code: toCode(brush, [
-      'Control.drag',
-      'Control.pinch',
-      'Control.shortcuts',
-      'Control.wheel',
-      'Control.resetButton()',
+      'Controls.drag',
+      'Controls.pinch',
+      'Controls.shortcuts',
+      'Controls.wheel',
+      'Controls.resetButton()',
     ]),
-    modules: brushed,
+    modules: [...brushed, 'Controls'],
     name: 'bars with a brush and with every control',
   },
 ]

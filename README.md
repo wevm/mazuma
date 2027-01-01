@@ -110,7 +110,7 @@ A server can draw this chart into its HTML. The browser then takes over the pict
 
 ```js
 // Draw the same chart in the element with the id "revenue".
-import { Bar, Chart, Format, Tooltip } from 'mazuma'
+import { Chart, Format, Marks, Parts } from 'mazuma'
 
 Chart.mount(document.querySelector('#revenue'), {
   axes: { y: { format: Format.number('$') } },
@@ -119,13 +119,13 @@ Chart.mount(document.querySelector('#revenue'), {
     { month: 'Feb', revenue: 38900 },
     { month: 'Mar', revenue: 52300 },
   ],
-  marks: [Bar.create({ x: 'month', y: 'revenue' })],
-  parts: [Tooltip.create()],
+  marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+  parts: [Parts.tooltip()],
   title: 'Revenue',
 })
 ```
 
-In a build or on a server, `render` takes the same chart and returns the SVG as text.
+In a build or on a server, `Chart.toSvg` takes the same chart and returns the SVG as text.
 
 ### Server
 

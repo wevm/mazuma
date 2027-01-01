@@ -22,7 +22,7 @@ const toCase = (
 })
 
 export const cases: readonly Case[] = [
-  toCase('Scale.linear', [], 5_860),
-  toCase('Scale.log', ['internal/bent', 'Scale'], 6_440),
-  toCase('Scale.power()', ['internal/bent', 'Scale'], 6_150),
+  toCase('Scale.linear', [], 5_890),
+  toCase('Scale.log', ['internal/bent', 'Scale'], 6_470),
+  toCase('Scale.power()', ['internal/bent', 'Scale'], 6_190),
 ]

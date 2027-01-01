@@ -1,13 +1,4 @@
-import {
-  Arc,
-  Axes,
-  Funnel,
-  Label,
-  Morph,
-  Needle,
-  PolarArea,
-  Treemap,
-} from 'mazuma'
+import { Axes, Label, Marks, Morph } from 'mazuma'
 import type { Chart } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
@@ -21,7 +12,7 @@ const names = ['Card', 'Bank', 'Cash', 'Wallet', 'Check', 'Wire', 'Gift']
 const toPie = (data: readonly Row[], keys: object = {}): Chart.Chart => ({
   data,
   height: 300,
-  marks: [Arc.create({ gap: 0, names: 'way', value: 'fees', ...keys })],
+  marks: [Marks.arc({ gap: 0, names: 'way', value: 'fees', ...keys })],
   width: 400,
 })
 
@@ -85,7 +76,7 @@ describe('a ring', () => {
             ]
       }
       const { at, host, update } = Page.pause(toPie(make(), more), {
-        turn: Morph.round,
+        morph: Morph.round,
         update: 1,
       })
       at(1e4)
@@ -112,7 +103,7 @@ describe('a ring', () => {
       fees.map((fees, i) => ({ fees, way: names[i]! }))
     const more = { label: Label.arc() }
     const { at, host, update } = Page.pause(toPie(rows(10, 90), more), {
-      turn: Morph.round,
+      morph: Morph.round,
       update: 1,
     })
     at(1e4)
@@ -146,11 +137,11 @@ test('a radar keeps its points on its loop when rows leave and arrive', () => {
   const make = (rows: readonly Row[]): Chart.Chart => ({
     axes: Axes.polar(),
     data: rows,
-    marks: [PolarArea.create({ points: true, x: 'way', y: 'fees' })],
+    marks: [Marks.polarArea({ points: true, x: 'way', y: 'fees' })],
   })
   const all = [40, 80, 60, 90, 70].map((fees, i) => ({ fees, way: names[i]! }))
   const { at, host, update } = Page.pause(make(all), {
-    turn: Morph.round,
+    morph: Morph.round,
     update: 1,
   })
   /** Returns the largest distance of a point from the loop. */
@@ -191,17 +182,17 @@ test('a stage of a funnel and a node of a treemap move to their new size', () =>
   for (const make of [
     (first: number): Chart.Chart => ({
       data: data(first),
-      marks: [Funnel.create({ names: 'way', value: 'fees' })],
+      marks: [Marks.funnel({ names: 'way', value: 'fees' })],
     }),
     (first: number): Chart.Chart => ({
       data: [],
       marks: [
-        Treemap.create({ data: data(first), names: 'way', value: 'fees' }),
+        Marks.treemap({ data: data(first), names: 'way', value: 'fees' }),
       ],
     }),
   ]) {
     const { at, host, isMoving, update } = Page.pause(make(100), {
-      turn: Morph.round,
+      morph: Morph.round,
     })
     at(1e4)
     const read = () => {
@@ -235,14 +226,14 @@ test('a needle turns around its center to a new value', () => {
         { fees: 60, way: 'Bank' },
       ],
       marks: [
-        Arc.create({ ...half, inner: 0.6, names: 'way', value: 'fees' }),
-        Needle.create({ ...half, value }),
+        Marks.arc({ ...half, inner: 0.6, names: 'way', value: 'fees' }),
+        Marks.needle({ ...half, value }),
       ],
     }
   }
   const { at, host, isMoving, update } = Page.pause(make(0), {
     key: 'way',
-    turn: Morph.round,
+    morph: Morph.round,
   })
   const tip = () => {
     const needle = pathsOf(host).at(-1)!

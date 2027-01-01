@@ -9,20 +9,20 @@ import * as Numbers from './internal/numbers.js'
 import { stepsOf } from './internal/pointer.js'
 
 /**
- * Takes the place of `Keys.create` for a chart with a panel. The arrows of the
+ * Takes the place of `Parts.keys` for a chart with a panel. The arrows of the
  * other direction choose one value of a position, and a screen reader reads it.
  *
  * @example
  * ```ts
- * import { Arrows, Chart, Line, Panel } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { day: 'Mon', direct: 12, search: 30 },
  *     { day: 'Tue', direct: 48, search: 22 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
- *   parts: [Panel.create(), Arrows.create()],
+ *   marks: [Marks.line({ x: 'day', y: ['direct', 'search'] })],
+ *   parts: [Parts.panel(), Parts.arrows()],
  * })
  * // The right arrow moves to 'Tue', and the down arrow to 'direct 48'.
  * ```

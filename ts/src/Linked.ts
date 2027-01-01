@@ -26,20 +26,20 @@ const event = 'mazuma:linked'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Line, Linked, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * const data = [
  *   { orders: 412, refunds: 9, week: 'W1' },
  *   { orders: 389, refunds: 14, week: 'W2' },
  * ]
  * for (const mark of [
- *   Bar.create({ x: 'week', y: 'orders' }),
- *   Line.create({ x: 'week', y: 'refunds' }),
+ *   Marks.bar({ x: 'week', y: 'orders' }),
+ *   Marks.line({ x: 'week', y: 'refunds' }),
  * ])
  *   Chart.mount(document.body.appendChild(document.createElement('div')), {
  *     data,
  *     marks: [mark],
- *     parts: [Tooltip.create(), Linked.create('sales')],
+ *     parts: [Parts.tooltip(), Parts.linked('sales')],
  *   })
  * // A pointer on 'W2' of one chart shows 'W2' in both.
  * ```

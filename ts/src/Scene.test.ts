@@ -1,4 +1,4 @@
-import { Bar, Chart, ChartFile, Line, Scale, Scene } from 'mazuma'
+import { Chart, ChartFile, Marks, Scale, Scene } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Charts from '../test/charts.js'
 import * as Oracle from '../test/oracle.js'
@@ -77,7 +77,7 @@ test('a scale finds the values of the data, and refuses an unknown name', () => 
   ]
   const scene = Chart.layout({
     data,
-    marks: [Bar.create({ x: 'month', y: 'sales' })],
+    marks: [Marks.bar({ x: 'month', y: 'sales' })],
     width: 400,
   })
   const [x, y] = [Scene.scaleOf(scene, 'x')!, Scene.scaleOf(scene, 'y')!]
@@ -90,7 +90,7 @@ test('a scale finds the values of the data, and refuses an unknown name', () => 
   const days = [{ at: 1, sales: 4 }]
   const scale = {
     axes: { x: { scale: Scale.linear } },
-    marks: [Line.create({ x: 'at', y: 'sales' })],
+    marks: [Marks.line({ x: 'at', y: 'sales' })],
   }
   expect(
     Scene.scaleOf(Chart.layout({ ...scale, data: days }), 'x')!.snap(9),

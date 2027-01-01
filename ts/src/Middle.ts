@@ -10,15 +10,15 @@ import * as Text from './internal/text.js'
  *
  * @example
  * ```ts
- * import { Arc, Chart, Middle } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const data = [
  *   { revenue: 41200, state: 'Reached' },
  *   { revenue: 22200, state: 'Open' },
  * ]
  * const marks = [
- *   Arc.create({ inner: 0.7, names: 'state', value: 'revenue' }),
- *   Middle.create('65%'),
+ *   Marks.arc({ inner: 0.7, names: 'state', value: 'revenue' }),
+ *   Marks.middle('65%'),
  * ]
  *
  * Chart.toSvg({ data, marks })

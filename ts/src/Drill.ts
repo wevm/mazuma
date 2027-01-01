@@ -25,14 +25,14 @@ export type Drill = {
  *
  * @example
  * ```ts
- * import { Drill, Tooltip, Treemap } from 'mazuma'
+ * import { Marks, Parts } from 'mazuma'
  *
  * const data = { children: [{ name: 'dom', value: 130 }], name: 'app' }
- * const drill = Drill.create()
+ * const drill = Parts.drill()
  * const chart = {
  *   data: [],
- *   marks: [Treemap.create({ data, drill })],
- *   parts: [Tooltip.create(), drill],
+ *   marks: [Marks.treemap({ data, drill })],
+ *   parts: [Parts.tooltip(), drill],
  * }
  * ```
  *

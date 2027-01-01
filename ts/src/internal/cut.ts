@@ -25,7 +25,7 @@ export type View = {
 }
 
 /**
- * What draws the frames of a gesture. Only the part `Explore.create` brings it.
+ * What draws the frames of a gesture. Only the part `Parts.explore` brings it.
  */
 export type Player = {
   /** Draws one frame from the last whole drawing. */
@@ -568,7 +568,7 @@ function place(
       ({ track: { extra, scale } }) => scale.isBand && !extra?.labels,
     )
     for (const { name, track } of bands) space(scene, name, track)
-    draw()
+    draw?.()
     for (const { track } of bands) track.band = 1
   }
 }

@@ -1,5 +1,5 @@
 /** @module The names and the colors of the series. */
-import type * as Scale from './Scale.js'
+import type * as Fill from './Fill.js'
 import type * as Scene from './Scene.js'
 import type * as Theme from './Theme.js'
 import { markerOf } from './internal/marker.js'
@@ -20,7 +20,7 @@ export type Legend = (scene: Scene.Scene) => ((top: number) => void) | void
  *
  * @example
  * ```ts
- * import { Chart, Legend, Line } from 'mazuma'
+ * import { Chart, Legend, Marks } from 'mazuma'
  *
  * // The sixth line has a pale form of the first color.
  * Chart.toSvg({
@@ -29,7 +29,7 @@ export type Legend = (scene: Scene.Scene) => ((top: number) => void) | void
  *     { a: 6, b: 8, c: 4, d: 7, e: 5, f: 9, week: 'W2' },
  *   ],
  *   legend: Legend.tint,
- *   marks: [Line.create({ x: 'week', y: ['a', 'b', 'c', 'd', 'e', 'f'] })],
+ *   marks: [Marks.line({ x: 'week', y: ['a', 'b', 'c', 'd', 'e', 'f'] })],
  * })
  * ```
  *
@@ -52,7 +52,7 @@ export function tint(scene: Scene.Scene): void {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Legend } from 'mazuma'
+ * import { Chart, Legend, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -60,7 +60,7 @@ export function tint(scene: Scene.Scene): void {
  *     { method: 'Card', month: 'Jan', orders: 412 },
  *   ],
  *   legend: Legend.named(['Card', 'Bank'], Legend.create()),
- *   marks: [Bar.create({ fill: 'method', x: 'month', y: 'orders' })],
+ *   marks: [Marks.bar({ fill: 'method', x: 'month', y: 'orders' })],
  * })
  * ```
  *
@@ -114,7 +114,7 @@ const row = 22
  *
  * @example
  * ```ts
- * import { Bar, Chart, Legend } from 'mazuma'
+ * import { Chart, Legend, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -122,7 +122,7 @@ const row = 22
  *     { bank: 240, card: 530, month: 'Feb' },
  *   ],
  *   legend: Legend.create(),
- *   marks: [Bar.create({ x: 'month', y: ['card', 'bank'] })],
+ *   marks: [Marks.bar({ x: 'month', y: ['card', 'bank'] })],
  * })
  * ```
  *
@@ -215,7 +215,7 @@ const shares = [0, 0.25, 0.5, 0.75, 1]
  *
  * @example
  * ```ts
- * import { Axes, Cell, Chart, Legend, Scale } from 'mazuma'
+ * import { Axes, Chart, Fill, Legend, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create(),
@@ -224,7 +224,7 @@ const shares = [0, 0.25, 0.5, 0.75, 1]
  *     { calls: 61, day: 'Mon', hour: '9:00' },
  *   ],
  *   legend: Legend.ramp(),
- *   marks: [Cell.create({ fill: Scale.color('calls'), x: 'hour', y: 'day' })],
+ *   marks: [Marks.cell({ fill: Fill.scale('calls'), x: 'hour', y: 'day' })],
  * })
  * ```
  *
@@ -245,7 +245,7 @@ export function ramp(options: create.Options = {}): Legend {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label, Legend } from 'mazuma'
+ * import { Chart, Label, Legend, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -254,7 +254,7 @@ export function ramp(options: create.Options = {}): Legend {
  *   ],
  *   legend: Legend.unlabeled(Legend.create()),
  *   marks: [
- *     Arc.create({ label: Label.arc(), names: 'method', value: 'share' }),
+ *     Marks.arc({ label: Label.arc(), names: 'method', value: 'share' }),
  *   ],
  *   width: 160,
  * })
@@ -315,7 +315,7 @@ function sampleOf(
 function colorsOf(
   scene: Scene.Scene,
   series: Scene.Series,
-  shades: Scale.Shades,
+  shades: Fill.Shades,
 ): NonNullable<Scene.Series['sample']> {
   const { ends, paint } = shades
   const { quiet, sizes } = scene.theme

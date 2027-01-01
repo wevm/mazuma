@@ -1,6 +1,6 @@
 import { bundleOf, type Case } from '../sizes.js'
 
-const parts = ['Tooltip.create()', 'Keys.create()', 'Motion.create()']
+const parts = ['Parts.tooltip()', 'Parts.keys()', 'Parts.motion()']
 const modules = [
   'internal/ghost',
   'internal/identity',
@@ -25,19 +25,19 @@ const lines = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 9_370,
+    budget: 9_390,
     code: bundleOf({ parts }),
     modules,
     name: 'bars that move, with a tooltip and with keys',
   },
   {
-    budget: 13_580,
+    budget: 13_570,
     code: bundleOf({
-      marks: ["Arc.create({ names: 'month', value: 'revenue' })"],
+      marks: ["Marks.arc({ names: 'month', value: 'revenue' })"],
       parts: [
-        'Tooltip.create()',
-        'Keys.create()',
-        'Motion.create({ turn: Morph.round })',
+        'Parts.tooltip()',
+        'Parts.keys()',
+        'Parts.motion({ morph: Morph.round })',
       ],
     }),
     modules: [
@@ -62,21 +62,21 @@ export const cases: readonly Case[] = [
   {
     budget: 12_710,
     code: bundleOf({
-      marks: ["Line.create({ x: 'month', y: 'revenue' })"],
+      marks: ["Marks.line({ x: 'month', y: 'revenue' })"],
       parts: [
-        'Tooltip.create()',
-        'Keys.create()',
-        'Motion.create({ morph: Morph.lines })',
+        'Parts.tooltip()',
+        'Parts.keys()',
+        'Parts.motion({ morph: Morph.lines })',
       ],
     }),
     modules: [...modules, ...lines, 'internal/morph', 'Morph'],
     name: 'a line that moves when its rows change, with a tooltip and with keys',
   },
   {
-    budget: 10_760,
+    budget: 10_780,
     code: bundleOf({
       marks: [
-        "Mark.moved(Bar.create({ x: 'month', y: 'revenue' }), ({ to }) => to)",
+        "Marks.moved(Marks.bar({ x: 'month', y: 'revenue' }), ({ to }) => to)",
       ],
       parts,
     }),
@@ -84,9 +84,9 @@ export const cases: readonly Case[] = [
     name: 'bars that a function moves, with a tooltip and with keys',
   },
   {
-    budget: 5_910,
+    budget: 5_920,
     code: bundleOf({
-      parts: ['Tooltip.create()', 'Keys.create()', 'KeepColors.create()'],
+      parts: ['Parts.tooltip()', 'Parts.keys()', 'Parts.keepColors()'],
     }),
     modules: [
       'Marker',

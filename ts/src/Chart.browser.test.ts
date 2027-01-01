@@ -1,24 +1,5 @@
 import * as Mazuma from 'mazuma'
-import {
-  Axes,
-  Bar,
-  Chart,
-  ChartFile,
-  Control,
-  Drill,
-  Events,
-  Explore,
-  Keys,
-  Label,
-  Linked,
-  Mark,
-  Motion,
-  Names,
-  Panel,
-  RuleCursor,
-  Tooltip,
-  Treemap,
-} from 'mazuma'
+import { Axes, Chart, ChartFile, Controls, Label, Marks, Parts } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Picture from '../test/browser/picture.js'
@@ -33,8 +14,8 @@ const make = (sales: number): Chart.Chart => ({
     { month: 'Jan', sales },
     { month: 'Feb', sales: 2 },
   ],
-  marks: [Bar.create({ x: 'month', y: 'sales' })],
-  parts: [Tooltip.create(), Keys.create()],
+  marks: [Marks.bar({ x: 'month', y: 'sales' })],
+  parts: [Parts.tooltip(), Parts.keys()],
 })
 
 /** Adds an element as wide as the picture of a server. */
@@ -76,7 +57,7 @@ test('the picture of a server has the elements and the colors of a browser', () 
   const chart = {
     data: make(4).data,
     marks: [
-      Mark.styled(Bar.create({ x: 'month', y: 'sales' }), () => ({
+      Marks.styled(Marks.bar({ x: 'month', y: 'sales' }), () => ({
         opacity: 0.5,
       })),
     ],
@@ -127,10 +108,10 @@ test('an end leaves the picture alone', async () => {
 })
 
 test('a tree from a server opens a branch with a click', async () => {
-  const toChart = (open = Drill.create()): Chart.Chart => ({
+  const toChart = (open = Parts.drill()): Chart.Chart => ({
     data: [],
     marks: [
-      Treemap.create({
+      Marks.treemap({
         data: {
           children: [
             { children: [{ name: 'dom', value: 60 }], name: 'react' },
@@ -142,7 +123,7 @@ test('a tree from a server opens a branch with a click', async () => {
         label: Label.treemap(),
       }),
     ],
-    parts: [Tooltip.create(), open],
+    parts: [Parts.tooltip(), open],
   })
   const element = addElement(Chart.toHtml(toChart()))
   Reader.onClose(Chart.hydrate(element, toChart()).destroy)
@@ -159,13 +140,13 @@ test('a chart from a server zooms with its first gesture', async () => {
   const chart: Chart.Chart = {
     axes: Axes.zoom({}),
     data: Range.weeks,
-    marks: [Bar.create({ x: 'week', y: 'orders' })],
+    marks: [Marks.bar({ x: 'week', y: 'orders' })],
     parts: [
-      Tooltip.create(),
-      Explore.create([Control.wheel], {
+      Parts.tooltip(),
+      Parts.explore([Controls.wheel], {
         onZoom: (visible) => seen.push(visible),
       }),
-      Keys.create(),
+      Parts.keys(),
     ],
   }
   const element = addElement(Chart.toHtml(chart))
@@ -185,7 +166,7 @@ const data = [
   { month: 'Feb', sales: 9 },
   { month: 'Mar', sales: 6 },
 ]
-const marks = [Bar.create({ x: 'month', y: 'sales' })]
+const marks = [Marks.bar({ x: 'month', y: 'sales' })]
 // A chart that ended leaves its picture without an element around it.
 const picture = () => Reader.find('main>svg, main>div>svg:last-child')
 
@@ -237,13 +218,13 @@ test('a chart without marks is an empty card until its marks arrive', async () =
     data: [],
     marks: [],
     parts: [
-      Panel.create(),
-      RuleCursor.create(),
-      Names.create(),
-      Linked.create('empty'),
-      Events.create(),
-      Keys.create(),
-      Motion.create(),
+      Parts.panel(),
+      Parts.ruleCursor(),
+      Parts.names(),
+      Parts.linked('empty'),
+      Parts.events(),
+      Parts.keys(),
+      Parts.motion(),
     ],
   })
   Reader.onClose(chart.destroy)

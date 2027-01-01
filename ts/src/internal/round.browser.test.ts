@@ -1,25 +1,9 @@
-import {
-  Arc,
-  Axes,
-  Chart,
-  Drill,
-  Flow,
-  Funnel,
-  Keys,
-  Label,
-  Needle,
-  PolarBar,
-  PolarLine,
-  Sunburst,
-  Tooltip,
-  Treemap,
-} from 'mazuma'
-import type { Mark } from 'mazuma'
+import { Axes, Chart, Label, Marks, Parts } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Reader from '../../test/browser/reader.js'
 
-const parts = [Tooltip.create(), Keys.create()]
+const parts = [Parts.tooltip(), Parts.keys()]
 const data = [
   { fees: 50, method: 'Card' },
   { fees: 30, method: 'Bank' },
@@ -86,32 +70,32 @@ const texts = () => shapes('text').map((text) => text.textContent)
 
 const kinds: readonly (readonly [
   name: string,
-  mark: Mark.Mark,
+  mark: Marks.Mark,
   titles: readonly string[],
 ])[] = [
   [
     'a pie',
-    Arc.create({ names: 'method', value: 'fees' }),
+    Marks.arc({ names: 'method', value: 'fees' }),
     ['Card', 'Bank', 'Cash'],
   ],
   [
     'a funnel',
-    Funnel.create({ names: 'method', value: 'fees' }),
+    Marks.funnel({ names: 'method', value: 'fees' }),
     ['Card', 'Bank', 'Cash'],
   ],
   [
     'a treemap',
-    Treemap.create({ data: modules }),
+    Marks.treemap({ data: modules }),
     ['react', 'dom', 'core', 'charts', 'scale', 'paint'],
   ],
   [
     'a sunburst',
-    Sunburst.create({ data: modules }),
+    Marks.sunburst({ data: modules }),
     ['react', 'dom', 'core', 'charts', 'scale', 'paint'],
   ],
   [
     'a flow',
-    Flow.create({ data: links }),
+    Marks.flow({ data: links }),
     [
       'Card → Accepted',
       'Bank → Accepted',
@@ -160,7 +144,7 @@ test.for(kinds)(
 )
 
 test('the slice below the pointer answers, and not the one with the nearest middle', async () => {
-  show({ marks: [Arc.create({ inner: 0.2, names: 'method', value: 'fees' })] })
+  show({ marks: [Marks.arc({ inner: 0.2, names: 'method', value: 'fees' })] })
   const [ring] = shapes('path')
   // The first slice fills the right half of the circle, and its edge lies near
   // the last slice.
@@ -176,7 +160,7 @@ test('the slice below the pointer answers, and not the one with the nearest midd
 })
 
 test('a link answers along its line alone', async () => {
-  show({ marks: [Flow.create({ data: links, label: Label.flow() })] })
+  show({ marks: [Marks.flow({ data: links, label: Label.flow() })] })
   const [link] = shapes('path')
   await point(link!)
   await expect.poll(words).toBe('Card → Accepted\nValue  40')
@@ -186,8 +170,8 @@ test('a needle has no value of its own, and the gauge answers', async () => {
   const circle = { end: 0, start: 180 }
   show({
     marks: [
-      Arc.create({ ...circle, inner: 0.5, names: 'method', value: 'fees' }),
-      Needle.create({ ...circle, value: 70 }),
+      Marks.arc({ ...circle, inner: 0.5, names: 'method', value: 'fees' }),
+      Marks.needle({ ...circle, value: 70 }),
     ],
   })
   await userEvent.tab()
@@ -205,7 +189,7 @@ test('the nearest angle of a radar and the nearest ring answer with every value'
   const radar = show({
     axes: Axes.polar(),
     data: skills,
-    marks: [PolarLine.create({ x: 'skill', y: ['a', 'b'] })],
+    marks: [Marks.polarLine({ x: 'skill', y: ['a', 'b'] })],
   })
   for (const [left, top, title] of [
     [0.5, 0.05, 'Speed\na  80\nb  60'],
@@ -221,7 +205,7 @@ test('the nearest angle of a radar and the nearest ring answer with every value'
 
   show({
     axes: Axes.polar({}, { angle: 'y' }),
-    marks: [PolarBar.create({ x: 'method', y: 'fees' })],
+    marks: [Marks.polarBar({ x: 'method', y: 'fees' })],
   })
   const rings = shapes('path[fill]:not([fill=none])')
   await point(rings.at(-1)!, 0.02, 0.15)
@@ -231,10 +215,10 @@ test('the nearest angle of a radar and the nearest ring answer with every value'
 })
 
 test('a click and Enter open a branch, and its name and Backspace lead back', async () => {
-  const open = Drill.create()
+  const open = Parts.drill()
   show({
-    marks: [Treemap.create({ data: modules, drill: open })],
-    parts: [Tooltip.create(), open, Keys.create()],
+    marks: [Marks.treemap({ data: modules, drill: open })],
+    parts: [Parts.tooltip(), open, Parts.keys()],
   })
   expect(texts()).toEqual(['app', 'react', 'charts'])
   const first = texts()
@@ -252,11 +236,11 @@ test('a click and Enter open a branch, and its name and Backspace lead back', as
 
 test('new data closes the open branch', async () => {
   const chart = () => {
-    const open = Drill.create([1])
+    const open = Parts.drill([1])
     return {
       data: [],
-      marks: [Sunburst.create({ data: modules, drill: open })],
-      parts: [Tooltip.create(), open],
+      marks: [Marks.sunburst({ data: modules, drill: open })],
+      parts: [Parts.tooltip(), open],
     }
   }
   const view = show(chart())
@@ -264,7 +248,7 @@ test('new data closes the open branch', async () => {
   view.update({
     data: [],
     height: 300,
-    marks: [Sunburst.create({ data: modules })],
+    marks: [Marks.sunburst({ data: modules })],
   })
   expect(texts()).toEqual([])
 })

@@ -27,7 +27,7 @@ export declare namespace Middle {
 
 /**
  * Draws a slice of a circle for each row, as a pie or a ring. The props are
- * the options of `Arc.create`.
+ * the options of `Marks.arc`.
  *
  * @example
  * ```tsx
@@ -51,7 +51,7 @@ export declare namespace Middle {
 export const Arc = /*#__PURE__*/ asMark(Arc_.create)
 
 /**
- * Fills the space below a line. The props are the options of `Area.create`.
+ * Fills the space below a line. The props are the options of `Marks.area`.
  *
  * @example
  * ```tsx
@@ -74,7 +74,7 @@ export const Arc = /*#__PURE__*/ asMark(Arc_.create)
 export const Area = /*#__PURE__*/ asMark(Area_.create)
 
 /**
- * Draws a bar for each value. The props are the options of `Bar.create`.
+ * Draws a bar for each value. The props are the options of `Marks.bar`.
  *
  * @example
  * ```tsx
@@ -98,11 +98,11 @@ export const Bar = /*#__PURE__*/ asMark(Bar_.create)
 
 /**
  * Draws a cell for each row, as in a heatmap. The props are the options of
- * `Cell.create`.
+ * `Marks.cell`.
  *
  * @example
  * ```tsx
- * import { Axes, Scale } from 'mazuma'
+ * import { Axes, Fill } from 'mazuma'
  * import { Cell, Chart } from 'mazuma/react'
  *
  * export function Calls() {
@@ -115,7 +115,7 @@ export const Bar = /*#__PURE__*/ asMark(Bar_.create)
  *         { calls: 7, day: 'Tue', hour: '9 am' },
  *       ]}
  *     >
- *       <Cell fill={Scale.color('calls')} x="hour" y="day" />
+ *       <Cell fill={Fill.scale('calls')} x="hour" y="day" />
  *     </Chart>
  *   )
  * }
@@ -125,7 +125,7 @@ export const Cell = /*#__PURE__*/ asMark(Cell_.create)
 
 /**
  * Draws a dot for each row, as in a scatter chart. The props are the options
- * of `Dot.create`.
+ * of `Marks.dot`.
  *
  * @example
  * ```tsx
@@ -152,7 +152,7 @@ export const Dot = /*#__PURE__*/ asMark(Dot_.create)
 
 /**
  * Draws amounts that move between nodes. The props are the options of
- * `Flow.create`.
+ * `Marks.flow`.
  *
  * @example
  * ```tsx
@@ -178,7 +178,7 @@ export const Flow = /*#__PURE__*/ asMark(Flow_.create)
 
 /**
  * Draws the stages of a process, each as wide as its value. The props are the
- * options of `Funnel.create`.
+ * options of `Marks.funnel`.
  *
  * @example
  * ```tsx
@@ -203,7 +203,7 @@ export const Flow = /*#__PURE__*/ asMark(Flow_.create)
 export const Funnel = /*#__PURE__*/ asMark(Funnel_.create)
 
 /**
- * Draws a line through the values. The props are the options of `Line.create`.
+ * Draws a line through the values. The props are the options of `Marks.line`.
  *
  * @example
  * ```tsx
@@ -227,7 +227,7 @@ export const Line = /*#__PURE__*/ asMark(Line_.create)
 
 /**
  * Writes words in the middle of a ring. The props are `text` and the options
- * of `Middle.create`.
+ * of `Marks.middle`.
  *
  * @example
  * ```tsx
@@ -254,7 +254,7 @@ export const Middle = /*#__PURE__*/ asMark(
 )
 
 /**
- * Draws the needle of a gauge. The props are the options of `Needle.create`.
+ * Draws the needle of a gauge. The props are the options of `Marks.needle`.
  *
  * @example
  * ```tsx
@@ -279,7 +279,7 @@ export const Needle = /*#__PURE__*/ asMark(Needle_.create)
 
 /**
  * Fills the space inside a loop, as in a radar. The props are the options of
- * `PolarArea.create`.
+ * `Marks.polarArea`.
  *
  * @example
  * ```tsx
@@ -306,7 +306,7 @@ export const PolarArea = /*#__PURE__*/ asMark(PolarArea_.create)
 
 /**
  * Draws bars around a center, as in a rose. The props are the options of
- * `PolarBar.create`.
+ * `Marks.polarBar`.
  *
  * @example
  * ```tsx
@@ -333,7 +333,7 @@ export const PolarBar = /*#__PURE__*/ asMark(PolarBar_.create)
 
 /**
  * Draws a loop through the values, as in a radar. The props are the options of
- * `PolarLine.create`.
+ * `Marks.polarLine`.
  *
  * @example
  * ```tsx
@@ -360,7 +360,7 @@ export const PolarLine = /*#__PURE__*/ asMark(PolarLine_.create)
 
 /**
  * Draws a line at a value, such as a goal. The props are the options of
- * `Rule.create`.
+ * `Marks.rule`.
  *
  * @example
  * ```tsx
@@ -386,7 +386,7 @@ export const Rule = /*#__PURE__*/ asMark(Rule_.create)
 
 /**
  * Draws a tree as rings around a center. The props are the options of
- * `Sunburst.create`.
+ * `Marks.sunburst`.
  *
  * @example
  * ```tsx
@@ -415,7 +415,7 @@ export const Sunburst = /*#__PURE__*/ asMark(Sunburst_.create)
 
 /**
  * Draws a tree as boxes inside each other. The props are the options of
- * `Treemap.create`.
+ * `Marks.treemap`.
  *
  * @example
  * ```tsx
@@ -444,7 +444,7 @@ export const Treemap = /*#__PURE__*/ asMark(Treemap_.create)
 
 /**
  * Writes words at the places of the data. The props are the options of
- * `Words.create`.
+ * `Marks.words`.
  *
  * @example
  * ```tsx

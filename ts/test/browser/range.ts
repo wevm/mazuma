@@ -1,14 +1,5 @@
 // Shows charts that zoom, and reads their ranges.
-import {
-  Axes,
-  Chart,
-  Control,
-  Explore,
-  Keys,
-  Line,
-  Scale,
-  Tooltip,
-} from 'mazuma'
+import { Axes, Chart, Controls, Marks, Parts, Scale } from 'mazuma'
 import type { Random } from '../fuzz/random.js'
 import * as Pointer from './pointer.js'
 import * as Reader from './reader.js'
@@ -24,7 +15,7 @@ export const days = {
     sales: Math.round(300 + 200 * Math.sin(i / 15) + 30 * Math.sin(i * 1.7)),
   })),
   height: 320,
-  marks: [Line.create({ x: 'day', y: 'sales' })],
+  marks: [Marks.line({ x: 'day', y: 'sales' })],
   title: 'Sales',
 } satisfies Chart.Chart
 
@@ -35,17 +26,17 @@ export const weeks = Array.from({ length: 30 }, (_, i) => ({
 }))
 
 /** Every way to change a range. */
-export const controls: readonly Control.Control[] = [
-  Control.drag,
-  Control.pinch,
-  Control.wheel,
-  Control.shortcuts,
-  Control.resetButton(),
+export const controls: readonly Controls.Control[] = [
+  Controls.drag,
+  Controls.pinch,
+  Controls.wheel,
+  Controls.shortcuts,
+  Controls.resetButton(),
 ]
 
 /** Returns the axes of `days` with a range. */
 export const over = (options: Axes.zoom.Options = {}): Axes.Axes =>
-  Axes.zoom({ brush: Control.brush, ...options }, { x: { scale: Scale.time } })
+  Axes.zoom({ brush: Axes.brush, ...options }, { x: { scale: Scale.time } })
 
 export type Shown = {
   readonly chart: Chart.mount.View
@@ -63,7 +54,7 @@ export type Shown = {
 export function show(
   chart: Chart.Chart,
   id = 'chart',
-  own: readonly Control.Control[] = controls,
+  own: readonly Controls.Control[] = controls,
 ): Shown {
   const element = Reader.addElement()
   element.id = id
@@ -74,9 +65,9 @@ export function show(
   }
   const onZoom = (visible: Chart.Visible) => events.push(visible)
   const parts = [
-    Tooltip.create(),
-    Explore.create(own, { onZoom }),
-    Keys.create(),
+    Parts.tooltip(),
+    Parts.explore(own, { onZoom }),
+    Parts.keys(),
     find,
   ]
   const view = Chart.mount(element, { ...chart, parts })

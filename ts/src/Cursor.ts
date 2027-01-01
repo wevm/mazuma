@@ -5,7 +5,7 @@ import { sizeOf } from './internal/sizes.js'
 import * as Track from './internal/track.js'
 
 /**
- * Draws a sign at the active position. The function `Panel.create` calls it in
+ * Draws a sign at the active position. The function `Parts.panel` calls it in
  * each frame of its way.
  */
 export type Cursor = (at: Cursor.At) => Scene.Shape
@@ -30,15 +30,15 @@ export declare namespace Cursor {
  *
  * @example
  * ```ts
- * import { Chart, Cursor, Line, Panel } from 'mazuma'
+ * import { Chart, Cursor, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { day: 'Mon', visits: 1204 },
  *     { day: 'Tue', visits: 1377 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: 'visits' })],
- *   parts: [Panel.create({ cursor: Cursor.band })],
+ *   marks: [Marks.line({ x: 'day', y: 'visits' })],
+ *   parts: [Parts.panel({ cursor: Cursor.band })],
  * })
  * ```
  *
@@ -66,15 +66,15 @@ export function band(at: Cursor.At): Scene.Shape {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Cursor, Panel } from 'mazuma'
+ * import { Chart, Cursor, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Panel.create({ cursor: Cursor.line })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.panel({ cursor: Cursor.line })],
  * })
  * ```
  */
@@ -85,7 +85,7 @@ export const line: Cursor = /*#__PURE__*/ lineOf(false)
  *
  * @example
  * ```ts
- * import { Axes, Chart, Cursor, Dot, Mode, Panel, Scale } from 'mazuma'
+ * import { Axes, Chart, Cursor, Marks, Mode, Parts, Scale } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -93,8 +93,8 @@ export const line: Cursor = /*#__PURE__*/ lineOf(false)
  *     { price: 45, weight: 84 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ x: 'weight', y: 'price' })],
- *   parts: [Panel.create({ cursor: Cursor.cross, mode: Mode.single })],
+ *   marks: [Marks.dot({ x: 'weight', y: 'price' })],
+ *   parts: [Parts.panel({ cursor: Cursor.cross, mode: Mode.single })],
  * })
  * ```
  */

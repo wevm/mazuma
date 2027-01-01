@@ -1,22 +1,18 @@
 import {
-  Arrows,
   Axes,
-  Bar,
   Chart,
   ChartFile,
-  Control,
+  Controls,
   Cursor,
-  Events,
-  Explore,
   Format,
-  Line,
+  Join,
+  Marks,
   Mode,
   Order,
-  Panel,
-  RuleCursor,
+  Parts,
   Scale,
   Target,
-  Tooltip,
+  Trigger,
 } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
@@ -29,25 +25,25 @@ import { open } from '../test/file.js'
 /** Shows a chart, and returns the part that reads it. */
 function show(
   chart: Omit<Chart.Chart, 'parts'>,
-  options: Panel.create.Options = {},
+  options: Parts.panel.Options = {},
 ) {
-  const reader = Events.create()
+  const reader = Parts.events()
   const host = Reader.addElement()
   const view = Chart.mount(host, {
     ...chart,
-    parts: [Panel.create(options), Arrows.create(), reader],
+    parts: [Parts.panel(options), Parts.arrows(), reader],
   })
   Reader.onClose(view.destroy)
   return { ...view, ...reader, host }
 }
 const visits = {
   data: Examples.visits.data as Chart.Chart['data'],
-  marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
+  marks: [Marks.line({ x: 'day', y: ['direct', 'search'] })],
 }
 const revenue = {
   axes: { y: { format: Format.number('$') } },
   data: Examples.revenue.data as Chart.Chart['data'],
-  marks: [Bar.create({ x: 'month', y: 'revenue' })],
+  marks: [Marks.bar({ x: 'month', y: 'revenue' })],
   title: 'Revenue',
 }
 
@@ -97,7 +93,7 @@ test('a chart that leaves while its panel glides stops without an error', async 
   const chart = { ...visits, width: 640 }
   const host = Reader.addElement()
   host.innerHTML = Chart.toHtml(chart)
-  const view = Chart.hydrate(host, { ...chart, parts: [Panel.create()] })
+  const view = Chart.hydrate(host, { ...chart, parts: [Parts.panel()] })
   jump(0.1)
   await Reader.wait(50)
   jump(0.9)
@@ -169,7 +165,7 @@ test('the points of a panel stay in place when a zoom closes it', async () => {
   const view = Chart.mount(host, {
     ...visits,
     axes: Axes.zoom(),
-    parts: [Panel.create(), Explore.create([Control.wheel])],
+    parts: [Parts.panel(), Parts.explore([Controls.wheel])],
   })
   Reader.onClose(view.destroy)
   const placesOf = () =>
@@ -216,7 +212,7 @@ test('the values at one position have the order that the author chose', async ()
 
 describe('a panel with a trigger', () => {
   test('a click opens the panel, and it stays until another click', async () => {
-    const chart = show(visits, { trigger: Target.click })
+    const chart = show(visits, { trigger: Trigger.click })
     await Pointer.move(root, [200, 150])
     await Reader.wait(50)
     expect(chart.active()).toBeUndefined()
@@ -274,11 +270,11 @@ test('a panel follows one axis, and a line on another axis keeps its points', as
         { day: 'Wed', price: 5, share: 100, sold: 28 },
       ],
       marks: [
-        Line.create({ x: 'day', y: 'sold' }),
-        Line.create({ axis: { x: 'x2' }, x: 'share', y: 'price' }),
+        Marks.line({ x: 'day', y: 'sold' }),
+        Marks.line({ axis: { x: 'x2' }, x: 'share', y: 'price' }),
       ],
     },
-    { join: Target.follow('x') },
+    { join: Join.follow('x') },
   )
   await commands.point(root, 0.5, 0.5)
   await expect.poll(() => chart.active()?.title).toBe('Tue')
@@ -365,7 +361,7 @@ test('new data without the chosen value shows every value at its position', () =
   expect(chart.active()?.item.name).toBe('search')
   chart.update({
     ...visits,
-    marks: [Line.create({ x: 'day', y: 'direct' })],
+    marks: [Marks.line({ x: 'day', y: 'direct' })],
   })
   expect(words()).toBe('Tue\n48')
   expect(chart.active()).toMatchObject({ index: 1, row: undefined })
@@ -413,10 +409,10 @@ test('a panel for straight axes finds the slice below a pointer', async () => {
 
 test.for(Charts.names)('a rule leaves the picture of a %s alone', (name) => {
   const host = Reader.addElement()
-  const reader = Events.create()
+  const reader = Parts.events()
   const view = Chart.mount(host, {
     ...open(Charts.read(name)),
-    parts: [Tooltip.create(), RuleCursor.create(), reader],
+    parts: [Parts.tooltip(), Parts.ruleCursor(), reader],
   })
   Reader.onClose(view.destroy)
   const count = host.querySelector('svg')!.childElementCount
@@ -426,10 +422,10 @@ test.for(Charts.names)('a rule leaves the picture of a %s alone', (name) => {
 })
 
 test('a rule beside a panel keeps the value that a reader chose', () => {
-  const reader = Events.create()
+  const reader = Parts.events()
   const view = Chart.mount(Reader.addElement(), {
     ...visits,
-    parts: [Panel.create(), RuleCursor.create(), reader],
+    parts: [Parts.panel(), Parts.ruleCursor(), reader],
   })
   Reader.onClose(view.destroy)
   reader.select(1, 1)

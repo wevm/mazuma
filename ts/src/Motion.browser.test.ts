@@ -1,19 +1,12 @@
 import {
   Axes,
-  Bar,
-  Cell,
   Chart,
   ChartFile,
-  KeepColors,
   Label,
-  Line,
-  Mark,
+  Marks,
   Morph,
-  Motion,
-  Panel,
-  RuleCursor,
+  Parts,
   Summary,
-  Tooltip,
 } from 'mazuma'
 import { describe, expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
@@ -40,7 +33,7 @@ const toSales = (...sales: readonly number[]): readonly Sale[] =>
 const toBars = (data: readonly Sale[]): Chart.Chart => ({
   axes: { y: { domain: [0, 100] } },
   data,
-  marks: [Bar.create({ label: Label.create(), x: 'month', y: 'sales' })],
+  marks: [Marks.bar({ label: Label.create(), x: 'month', y: 'sales' })],
 })
 
 /** Returns the boxes of the bars in the order of the picture. */
@@ -87,7 +80,7 @@ describe('the marks of a new chart', () => {
       axes: Axes.level(),
       data: toSales(40, 80),
       height: 200,
-      marks: [Bar.create({ x: 'sales', y: 'month' })],
+      marks: [Marks.bar({ x: 'sales', y: 'month' })],
       title: 'Sales',
     }
     const { at, host } = Page.pause(chart)
@@ -108,7 +101,7 @@ describe('the marks of a new chart', () => {
   })
 
   test('a window shows a line from its start to its end', () => {
-    const marks = [Line.create({ x: 'month', y: 'sales' })]
+    const marks = [Marks.line({ x: 'month', y: 'sales' })]
     const { at, host } = Page.pause({ data: toSales(4, 8, 2, 6), marks })
     const picture = Page.pictureIn(host)
     const width = () =>
@@ -160,7 +153,7 @@ describe('a chart that stands still', () => {
     }))
     const make = (rows: typeof data) => ({
       data: rows,
-      marks: [Line.create({ x: 'at', y: 'value' })],
+      marks: [Marks.line({ x: 'at', y: 'value' })],
     })
     const { events, view } = Page.show(make(data), { morph: Morph.lines })
     view.update(make(data.slice(0, 500)))
@@ -267,15 +260,15 @@ describe('the parts of a reader', () => {
   test('the tooltip has the new value at once, and its point stays on the line', () => {
     const make = (...sales: readonly number[]): Chart.Chart => ({
       ...toBars(toSales(...sales)),
-      marks: [Line.create({ x: 'month', y: 'sales' })],
+      marks: [Marks.line({ x: 'month', y: 'sales' })],
     })
     let select = (_: number) => {}
     const spy: Chart.Part = (stage) => {
       select = (index) => void stage.select!(index)
     }
     const { at, host, update } = Page.pause(make(10, 90, 40), {}, [
-      Tooltip.create(),
-      RuleCursor.create(),
+      Parts.tooltip(),
+      Parts.ruleCursor(),
       spy,
     ])
     at(1e4)
@@ -302,12 +295,12 @@ describe('the parts of a reader', () => {
   test('a name keeps its color when another one leaves and comes back', () => {
     const make = (...kinds: readonly string[]): Chart.Chart => ({
       data: kinds.map((kind) => ({ kind, month: 'Jan', sales: 4 })),
-      marks: [Bar.create({ fill: 'kind', x: 'month', y: 'sales' })],
+      marks: [Marks.bar({ fill: 'kind', x: 'month', y: 'sales' })],
     })
     const host = Reader.addElement()
     const view = Chart.mount(host, {
       ...make('Card', 'Bank', 'Cash'),
-      parts: [KeepColors.create()],
+      parts: [Parts.keepColors()],
     })
     Reader.onClose(view.destroy)
     const colors = () =>
@@ -328,12 +321,12 @@ describe('the parts of a reader', () => {
 
 describe('the function that moves a mark', () => {
   test('a function moves the marks in place of the chart', () => {
-    const moments: Mark.Moment[] = []
+    const moments: Marks.Moment[] = []
     const make = (...sales: readonly number[]): Chart.Chart => ({
       axes: { y: { domain: [0, 100] } },
       data: toSales(...sales),
       marks: [
-        Mark.moved(Bar.create({ x: 'month', y: 'sales' }), (moment) => {
+        Marks.moved(Marks.bar({ x: 'month', y: 'sales' }), (moment) => {
           moments.push(moment)
           // An old bar leaves, and a new one takes its place.
           const { from, progress, to } = moment
@@ -393,14 +386,14 @@ describe('the parts beside a motion', () => {
   test('the panel glides with the marks, and its point stays on the line', () => {
     const make = (...sales: readonly number[]): Chart.Chart => ({
       ...toBars(toSales(...sales)),
-      marks: [Line.create({ x: 'month', y: 'sales' })],
+      marks: [Marks.line({ x: 'month', y: 'sales' })],
     })
     let own!: Chart.Stage
     const spy: Chart.Part = (stage) => {
       own = stage
     }
     const { at, host, update } = Page.pause(make(10, 90, 40), {}, [
-      Panel.create(),
+      Parts.panel(),
       spy,
     ])
     at(1e4)
@@ -443,20 +436,20 @@ describe('the parts beside a motion', () => {
       zoom: {},
     })
     let own!: Chart.Stage
-    const events: Motion.Moving[] = []
+    const events: Parts.Moving[] = []
     const spy: Chart.Part = (stage) => {
       own = stage
     }
     const host = Reader.addElement()
     const open = (file: object): Chart.Chart => {
       const chart = ChartFile.parse(file)
-      const onMotion = (moving: Motion.Moving) => void events.push(moving)
+      const onMotion = (moving: Parts.Moving) => void events.push(moving)
       return {
         ...chart,
         parts: [
           ...chart.parts!.slice(0, -1),
           spy,
-          Motion.create({ onMotion, update: 1 }),
+          Parts.motion({ onMotion, update: 1 }),
         ],
       }
     }
@@ -485,10 +478,10 @@ describe('the parts beside a motion', () => {
       const host = Reader.addElement()
       host.innerHTML = Chart.toHtml({ ...chart, width: 500 })
       host.style.width = `${width}px`
-      const events: Motion.Moving[] = []
+      const events: Parts.Moving[] = []
       const parts = [
-        Tooltip.create(),
-        Motion.create({ onMotion: (moving) => void events.push(moving) }),
+        Parts.tooltip(),
+        Parts.motion({ onMotion: (moving) => void events.push(moving) }),
       ]
       const view = Chart.hydrate(host, { ...chart, parts })
       Reader.onClose(view.destroy)
@@ -537,8 +530,8 @@ test('a line over a heatmap moves with its cells', () => {
       { count: i + 1, day: `Day ${i}`, hour: '10 h', peak: null },
     ]),
     marks: [
-      Cell.create({ fill: 'count', x: 'day', y: 'hour' }),
-      Line.create({ x: 'day', y: 'peak' }),
+      Marks.cell({ fill: 'count', x: 'day', y: 'hour' }),
+      Marks.line({ x: 'day', y: 'peak' }),
     ],
   })
   const { at, host, update } = Page.pause(make(0, 1), { morph: Morph.lines })
@@ -578,7 +571,7 @@ describe('new data in the middle of a motion', () => {
   test('a row that comes in the middle of a motion joins the line', () => {
     const make = (...sales: readonly number[]) => ({
       ...toBars(toSales(...sales)),
-      marks: [Line.create({ x: 'month', y: 'sales' })],
+      marks: [Marks.line({ x: 'month', y: 'sales' })],
     })
     const { at, host, update } = Page.pause(make(10, 10, 10), {
       morph: Morph.lines,
@@ -655,7 +648,7 @@ describe('the options of an application', () => {
     }
     const { host, view } = Page.show(toBars(toSales(40, 80)), {
       clock,
-      curve: (time) => time,
+      ease: (time) => time,
     })
     expect(heights(host)).toEqual([0, 0])
     show(1)
@@ -684,14 +677,14 @@ describe('the options of an application', () => {
 
   test('an application can end a motion when it starts', () => {
     const host = Reader.addElement()
-    const events: Motion.Moving[] = []
-    const onMotion = (moving: Motion.Moving) => {
+    const events: Parts.Moving[] = []
+    const onMotion = (moving: Parts.Moving) => {
       events.push(moving)
       if (events.length === 3) view.update(toBars(toSales(10, 20)))
     }
     const view = Chart.mount(host, {
       ...toBars(toSales(40, 80)),
-      parts: [Tooltip.create(), Motion.create({ enter: false, onMotion })],
+      parts: [Parts.tooltip(), Parts.motion({ enter: false, onMotion })],
     })
     Reader.onClose(view.destroy)
     view.update(toBars(toSales(80, 40)))
@@ -724,7 +717,7 @@ function measure(before: Element, after: Element): number {
 describe('a line whose rows change', () => {
   const toChart = (...sales: readonly number[]): Chart.Chart => ({
     ...toBars(toSales(...sales)),
-    marks: [Line.create({ points: true, x: 'month', y: 'sales' })],
+    marks: [Marks.line({ points: true, x: 'month', y: 'sales' })],
   })
 
   test('a new point appears with its line, also without the option `morph`', () => {
@@ -746,8 +739,8 @@ describe('a line whose rows change', () => {
     const toMoved = (data: readonly Sale[]): Chart.Chart => ({
       ...toBars(data),
       marks: [
-        Mark.moved<Mark.Moved.Line>(
-          Line.create({ points: true, x: 'month', y: 'sales' }),
+        Marks.moved<Marks.Moved.Line>(
+          Marks.line({ points: true, x: 'month', y: 'sales' }),
           ({ progress, to }) => {
             // The points keep the motion of the chart.
             if (!to || !('points' in to)) return undefined
@@ -863,8 +856,7 @@ describe('random changes of the data', () => {
       const toChart = Page.kinds[kind]!
       let rows = Changes.begin(random)
       const { at, host, isMoving, update } = Page.pause(toChart(rows), {
-        morph: Morph.lines,
-        turn: Morph.round,
+        morph: { ...Morph.lines, ...Morph.round },
       })
       for (let turn = 0; turn < 40; turn++) {
         const where = `seed ${seed}, turn ${turn}`
@@ -907,8 +899,7 @@ describe('random charts', () => {
       const random = Random.create(seed)
       const makers = Object.values(parts).map(({ make }) => make)
       const { at, host, isMoving, update } = Page.pause(toBars(toSales(4)), {
-        morph: Morph.lines,
-        turn: Morph.round,
+        morph: { ...Morph.lines, ...Morph.round },
       })
       for (let run = 0; run < runs; run++) {
         const { make } = parts[part]!

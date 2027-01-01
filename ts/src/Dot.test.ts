@@ -1,15 +1,16 @@
 // Charts from code have the bytes of the same chart files in the core.
 import {
   Axes,
-  Bar,
   Chart,
   ChartFile,
-  Dot,
+  Fill,
   Label,
   Legend,
   Look,
   Marker,
+  Marks,
   Scale,
+  Size,
 } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import type { Chart as File } from '../test/file.js'
@@ -29,8 +30,8 @@ test.for<readonly [title: string, chart: Chart.Chart, file: File]>([
       axes: scatter,
       data: products,
       marks: [
-        Dot.create({
-          size: Scale.size('votes', [4, 30]),
+        Marks.dot({
+          size: Size.scale('votes', [4, 30]),
           x: 'weight',
           y: 'price',
         }),
@@ -56,12 +57,12 @@ test.for<readonly [title: string, chart: Chart.Chart, file: File]>([
       data: products,
       legend: Legend.ramp(),
       marks: [
-        Dot.create({
-          fill: Scale.color('votes'),
+        Marks.dot({
+          fill: Fill.scale('votes'),
           label: Label.create(),
           look: Look.create({ opacity: 0.5 }),
           size: 12,
-          symbol: Marker.plus,
+          marker: Marker.plus,
           x: 'weight',
           y: 'price',
         }),
@@ -90,8 +91,8 @@ test.for<readonly [title: string, chart: Chart.Chart, file: File]>([
       data: products.slice(0, 2),
       legend: Legend.ramp(),
       marks: [
-        Bar.create({ x: 'price', y: 'kind' }),
-        Dot.create({ x: 'weight', y: 'kind' }),
+        Marks.bar({ x: 'price', y: 'kind' }),
+        Marks.dot({ x: 'weight', y: 'kind' }),
       ],
     },
     {

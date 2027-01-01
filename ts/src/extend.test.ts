@@ -1,7 +1,7 @@
 // Each test adds something from outside, with the types that the parts of the
 // library use.
-import { Bar, Chart, Line } from 'mazuma'
-import type { Axes, Label, Mark, Scale, Scene } from 'mazuma'
+import { Chart, Marks } from 'mazuma'
+import type { Axes, Label, Scale, Scene } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { render as draw } from '../test/oracle.js'
 
@@ -25,7 +25,7 @@ test('a scale that bends its values draws the axis of the core', () => {
   const chart = {
     axes: { y: { scale: root } },
     data,
-    marks: [Line.create({ x: 'month', y: 'sales' })],
+    marks: [Marks.line({ x: 'month', y: 'sales' })],
   }
   const axes = { y: { exponent: 0.5, type: 'power' as const } }
   const marks = [{ type: 'line' as const, x: 'month', y: 'sales' }]
@@ -38,7 +38,7 @@ test('a frame places marks without straight axes', () => {
     scene.plot = [0, 0, scene.width, scene.height]
     return () => {}
   }
-  const ring: Mark.Mark = (scene) => {
+  const ring: Marks.Mark = (scene) => {
     scene.kind ??= 'Ring chart'
     scene.items = 'with 3 rings'
     return () => {
@@ -57,7 +57,7 @@ test('a frame places marks without straight axes', () => {
   expect(svg).not.toContain('<text')
 })
 
-test.for([Bar.create, Line.create])(
+test.for([Marks.bar, Marks.line])(
   'a label lies where a function puts it',
   (mark) => {
     const inside: Label.Label =
@@ -106,7 +106,7 @@ test('a look draws the bars in another way', () => {
       }
     },
   }
-  const marks = [Bar.create({ look: pin as never, x: 'month', y: 'sales' })]
+  const marks = [Marks.bar({ look: pin as never, x: 'month', y: 'sales' })]
   const svg = Chart.toSvg({ data, marks })
   expect(svg.match(/<circle/g)).toHaveLength(3)
   expect(svg).not.toContain('<path')

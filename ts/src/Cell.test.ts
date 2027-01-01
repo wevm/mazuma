@@ -1,5 +1,5 @@
 // Charts from code have the bytes of the same chart files in the core.
-import { Axes, Cell, Chart, Label, Legend, Line, Scale } from 'mazuma'
+import { Axes, Chart, Fill, Label, Legend, Marks, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import type { Chart as File } from '../test/file.js'
 import { render as draw } from '../test/oracle.js'
@@ -23,8 +23,8 @@ test.for<readonly [title: string, chart: Chart.Chart, file: File]>([
       data: calls,
       legend: Legend.ramp(),
       marks: [
-        Cell.create({
-          fill: Scale.color('calls'),
+        Marks.cell({
+          fill: Fill.scale('calls'),
           label: Label.create(),
           x: 'day',
           y: 'hour',
@@ -44,8 +44,8 @@ test.for<readonly [title: string, chart: Chart.Chart, file: File]>([
       data: products,
       legend: Legend.ramp(),
       marks: [
-        Cell.create({ y1: 40, y2: 60 }),
-        Line.create({ x: 'kind', y: 'price' }),
+        Marks.cell({ y1: 40, y2: 60 }),
+        Marks.line({ x: 'kind', y: 'price' }),
       ],
     },
     {

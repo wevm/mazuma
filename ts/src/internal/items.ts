@@ -4,10 +4,10 @@
  */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
+import type * as Fill from '../Fill.js'
 import type * as Label from '../Label.js'
 import type * as Look from '../Look.js'
 import type * as Marker from '../Marker.js'
-import type * as Scale from '../Scale.js'
 import type * as Scene from '../Scene.js'
 import type * as Theme from '../Theme.js'
 import * as Numbers from './numbers.js'
@@ -19,10 +19,10 @@ import * as Track from './track.js'
 export type Options = Spots.Lists & {
   /**
    * A field that makes one series of each of its values, or a color.
-   * `Scale.color('calls')` colors each item by its number. Without it, each
+   * `Fill.scale('calls')` colors each item by its number. Without it, each
    * field has a color of the theme.
    */
-  readonly fill?: Scale.Color | Theme.Paint | string | undefined
+  readonly fill?: Fill.Scale | Theme.Paint | string | undefined
   /**
    * Whether `y` holds the values. Without it, the direction of the chart
    * decides.
@@ -149,7 +149,7 @@ function seriesFinder(
   scene: Scene.Scene,
   options: Options,
   hasFields: boolean,
-  scale: Scale.Shades | undefined,
+  scale: Fill.Shades | undefined,
   dot: Marker.Marker | undefined,
 ) {
   const {

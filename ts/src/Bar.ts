@@ -15,13 +15,13 @@ import { upright } from './internal/upright.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
  *   { month: 'Feb', revenue: 38900 },
  * ]
- * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+ * const marks = [Marks.bar({ x: 'month', y: 'revenue' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
@@ -34,10 +34,10 @@ import { upright } from './internal/upright.js'
  * stack. `Stack.apart` places them beside each other.
  *
  * ```ts
- * import { Bar, Stack } from 'mazuma'
+ * import { Marks, Stack } from 'mazuma'
  *
- * const stacked = Bar.create({ fill: 'method', x: 'month', y: 'revenue' })
- * const beside = Bar.create({
+ * const stacked = Marks.bar({ fill: 'method', x: 'month', y: 'revenue' })
+ * const beside = Marks.bar({
  *   fill: 'method',
  *   stack: Stack.apart,
  *   x: 'month',

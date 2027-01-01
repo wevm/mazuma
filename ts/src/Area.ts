@@ -13,14 +13,14 @@ import { upright } from './internal/upright.js'
  *
  * @example
  * ```ts
- * import { Area, Chart } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', visits: 1204 },
  *   { month: 'Feb', visits: 1377 },
  *   { month: 'Mar', visits: 1291 },
  * ]
- * const marks = [Area.create({ x: 'month', y: 'visits' })]
+ * const marks = [Marks.area({ x: 'month', y: 'visits' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'

@@ -10,19 +10,19 @@ import * as Track from './internal/track.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Keys, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Tooltip.create(), Keys.create()],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.tooltip(), Parts.keys()],
  * })
  * ```
  *
- * @returns A part for `parts` of a chart. It comes before `Keys.create()`.
+ * @returns A part for `parts` of a chart. It comes before `Parts.keys()`.
  */
 export function create(): Chart.Part {
   return (stage) => {

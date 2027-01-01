@@ -1,19 +1,18 @@
 // The examples of Recharts whose code reads the pointer, for the TypeScript
 // package.
-import { Events as Events_ } from 'mazuma'
-import type { Chart as Chart_ } from 'mazuma'
+import { Parts, type Chart as Chart_ } from 'mazuma'
 import { Chart, asPart, usePlot, useScale } from 'mazuma/react'
 import * as React from 'react'
 
 type Point = readonly [x: number, y: number]
-type On = NonNullable<Events_.create.Options['on']>
+type On = NonNullable<Parts.events.Options['on']>
 
-const Events = asPart(Events_.create)
+const Events = asPart(Parts.events)
 
 /** Follows the pointer, or each finger. */
 function usePoints() {
   const [points, setPoints] = React.useState<readonly Point[]>([])
-  const follow = ({ points }: Events_.Pointed) => setPoints(points)
+  const follow = ({ points }: Parts.Pointed) => setPoints(points)
   const leave = () => setPoints([])
   const on: On = {
     mouseleave: leave,

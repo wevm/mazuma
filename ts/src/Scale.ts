@@ -1,11 +1,6 @@
-/**
- * @module How an axis reads its values, and how a number becomes a color or a
- * size.
- */
+/** @module How an axis reads its values, and where it writes them. */
 import type * as Axis from './Axis.js'
-import type * as Chart from './Chart.js'
 import type * as Scene from './Scene.js'
-import type * as Theme from './Theme.js'
 import { raise, setEnds } from './internal/bent.js'
 import type { Bend } from './internal/bent.js'
 import * as Dates from './internal/dates.js'
@@ -18,41 +13,10 @@ import {
   widen,
 } from './internal/ends.js'
 import * as Numbers from './internal/numbers.js'
-import { mix } from './internal/paint.js'
 import { placesOf } from './internal/places.js'
 import { gapOf, isMeasure, positionsOf } from './internal/scene.js'
 import * as Track from './internal/track.js'
 import * as Values from './internal/values.js'
-
-/**
- * The colors of the items of a mark, from the smallest number to the largest
- * one.
- */
-export type Shades = {
-  /** The smallest and the largest number. */
-  readonly ends: readonly [least: number, most: number]
-  /** The field with the numbers. It names the series. */
-  readonly field: string
-  /** Returns the color at a share of the scale, from 0 to 1. */
-  readonly paint: (
-    scene: Scene.Scene,
-    paint: Theme.Paint,
-    share: number,
-  ) => Theme.Paint
-  /** Returns the share of a row, or nothing for a row without a number. */
-  readonly shareOf: (row: Chart.Row) => number | undefined
-}
-
-/** Colors each item by its number, such as `Scale.color('calls')`. */
-export type Color = (rows: readonly Chart.Row[]) => Shades
-
-/**
- * Finds the diameter of each dot in pixels, such as `Scale.size('votes')`. It
- * also names the number behind the diameter for a tooltip.
- */
-export type Size = (
-  items: readonly Scene.Entry[],
-) => (item: Scene.Entry) => number
 
 /** How an axis reads its values, and where it writes them. */
 export type Scale = {
@@ -77,59 +41,12 @@ export type Scale = {
 }
 
 /**
- * Colors cells and dots by the numbers of a field. The smallest number is
- * almost as pale as the card, and the largest one has the whole color of the
- * series. A row without a number is gray.
- *
- * @example
- * ```ts
- * import { Axes, Cell, Chart, Scale } from 'mazuma'
- *
- * Chart.toSvg({
- *   axes: Axes.create(),
- *   data: [
- *     { calls: 48, day: 'Mon', hour: '8:00' },
- *     { calls: 61, day: 'Mon', hour: '9:00' },
- *   ],
- *   marks: [Cell.create({ fill: Scale.color('calls'), x: 'hour', y: 'day' })],
- * })
- * ```
- *
- * @param field - The field with the numbers.
- * @returns A color for `fill` of a cell or of a dot.
- */
-export function color(field: string): Color {
-  return (rows) => {
-    const numbers = rows
-      .map((row) => row[field])
-      .filter(Number.isFinite) as number[]
-    const ends = rangeOf(numbers)
-    const [least, most] = ends
-    return {
-      ends,
-      field,
-      paint({ theme: { background } }, [light, dark], share) {
-        const strength = 0.12 + Numbers.clamp(share, 0, 1) * 0.88
-        return [
-          mix(background[0], light, strength),
-          mix(background[1], dark, strength),
-        ]
-      },
-      shareOf({ [field]: value }) {
-        if (!Number.isFinite(value)) return undefined
-        return most > least ? ((value as number) - least) / (most - least) : 1
-      },
-    }
-  }
-}
-
-/**
  * Gives each name the same space, in the order of the data. Dates and numbers
  * are names here too. The base axis of a mark has this scale without a choice.
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from 'mazuma'
+ * import { Chart, Marks, Scale } from 'mazuma'
  *
  * // The years are names, so they have equal distances.
  * Chart.toSvg({
@@ -139,7 +56,7 @@ export function color(field: string): Color {
  *     { members: 340, year: 2024 },
  *     { members: 410, year: 2026 },
  *   ],
- *   marks: [Line.create({ x: 'year', y: 'members' })],
+ *   marks: [Marks.line({ x: 'year', y: 'members' })],
  * })
  * ```
  */
@@ -164,7 +81,7 @@ export const band: Scale = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from 'mazuma'
+ * import { Chart, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { x: { scale: Scale.linear } },
@@ -173,7 +90,7 @@ export const band: Scale = {
  *     { members: 340, year: 2024 },
  *     { members: 410, year: 2026 },
  *   ],
- *   marks: [Line.create({ x: 'year', y: 'members' })],
+ *   marks: [Marks.line({ x: 'year', y: 'members' })],
  * })
  * ```
  */
@@ -224,7 +141,7 @@ const straighten: Bend = (value) =>
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from 'mazuma'
+ * import { Chart, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { y: { scale: Scale.log } },
@@ -233,7 +150,7 @@ const straighten: Bend = (value) =>
  *     { users: 1200, week: 'W2' },
  *     { users: 15000, week: 'W3' },
  *   ],
- *   marks: [Line.create({ x: 'week', y: 'users' })],
+ *   marks: [Marks.line({ x: 'week', y: 'users' })],
  * })
  * ```
  */
@@ -294,7 +211,7 @@ export const log: Scale = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Scale } from 'mazuma'
+ * import { Chart, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { y: { scale: Scale.power(0.5) } },
@@ -302,7 +219,7 @@ export const log: Scale = {
  *     { country: 'Norway', people: 5 },
  *     { country: 'Brazil', people: 212 },
  *   ],
- *   marks: [Bar.create({ x: 'country', y: 'people' })],
+ *   marks: [Marks.bar({ x: 'country', y: 'people' })],
  * })
  * ```
  *
@@ -336,7 +253,7 @@ export function power(exponent = 0.5): Scale {
  *
  * @example
  * ```ts
- * import { Chart, Line, Scale } from 'mazuma'
+ * import { Chart, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { x: { scale: Scale.time } },
@@ -345,7 +262,7 @@ export function power(exponent = 0.5): Scale {
  *     { day: '2026-12-02', visits: 1377 },
  *     { day: '2026-12-30', visits: 1291 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ x: 'day', y: 'visits' })],
  * })
  * ```
  */
@@ -382,51 +299,6 @@ export const time: Scale = {
     return Number.isFinite(cell) ? (cell as number) : undefined
   },
   unit: Dates.day,
-}
-
-/**
- * Finds the size of each dot from the numbers of a field. The area grows with
- * the number, because readers compare areas. A row without a number counts as
- * 0.
- *
- * @example
- * ```ts
- * import { Axes, Chart, Dot, Scale } from 'mazuma'
- *
- * Chart.toSvg({
- *   axes: Axes.create({ x: { scale: Scale.linear } }),
- *   data: [
- *     { price: 45, votes: 78, weight: 84 },
- *     { price: 48, votes: 145, weight: 57 },
- *   ],
- *   marks: [
- *     Dot.create({ size: Scale.size('votes'), x: 'weight', y: 'price' }),
- *   ],
- * })
- * ```
- *
- * @param field - The field with the numbers.
- * @param range - The diameters of the smallest and of the largest number in
- * pixels.
- * @returns A size for `size` of a dot.
- */
-export function size(
-  field: string,
-  range: readonly [small: number, large: number] = [6, 40],
-): Size {
-  const [small, large] = range
-  return (items) => {
-    for (const item of items) {
-      const [x, y] = item.fields ?? ['', '']
-      item.fields = [x, y, field]
-      item.size = (item.row[field] ?? 0) as number
-    }
-    const [least, most] = rangeOf(items.map(({ size = 0 }) => size))
-    return ({ size = 0 }) => {
-      const share = most > least ? (size - least) / (most - least) : 1
-      return Math.sqrt(small * small + (large * large - small * small) * share)
-    }
-  }
 }
 
 /** Writes the labels of numbers, for every scale that places numbers. */
@@ -499,13 +371,13 @@ function datesOf(
  *
  * @example
  * ```ts
- * import { Bar, Chart, Scale } from 'mazuma'
+ * import { Chart, Marks, Scale } from 'mazuma'
  *
  * try {
  *   Chart.toSvg({
  *     axes: { y: { scale: Scale.log } },
  *     data: [{ users: 90, week: 'W1' }],
- *     marks: [Bar.create({ x: 'week', y: 'users' })],
+ *     marks: [Marks.bar({ x: 'week', y: 'users' })],
  *   })
  * } catch (error) {
  *   if (error instanceof Scale.LogRangeError) console.log(error.message)

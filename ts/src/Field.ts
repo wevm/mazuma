@@ -28,14 +28,14 @@ export type Range = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Field } from 'mazuma'
+ * import { Chart, Field, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
  *     { high: 9, low: 2, month: 'Jan' },
  *     { high: 12, low: 4, month: 'Feb' },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: Field.range('low', 'high') })],
+ *   marks: [Marks.bar({ x: 'month', y: Field.range('low', 'high') })],
  * })
  * ```
  *

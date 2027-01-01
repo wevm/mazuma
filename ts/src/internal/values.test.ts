@@ -1,4 +1,4 @@
-import { Area, Axes, Bar, Chart, Dot, Label, Line, Rule, Stack } from 'mazuma'
+import { Axes, Chart, Label, Marks, Stack } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [
@@ -7,12 +7,12 @@ const data = [
 ]
 const place = { x: 'month', y: 'sales' }
 const upright = {
-  area: Area.create({ ...place, label: Label.create() }),
-  bar: Bar.create({ ...place, label: Label.create() }),
-  dot: Dot.create({ ...place, label: Label.create() }),
-  line: Line.create({ ...place, label: Label.create() }),
-  rule: Rule.create({ label: Label.note('Goal'), y: 5 }),
-  stack: Area.create({ ...place, stack: Stack.together }),
+  area: Marks.area({ ...place, label: Label.create() }),
+  bar: Marks.bar({ ...place, label: Label.create() }),
+  dot: Marks.dot({ ...place, label: Label.create() }),
+  line: Marks.line({ ...place, label: Label.create() }),
+  rule: Marks.rule({ label: Label.note('Goal'), y: 5 }),
+  stack: Marks.area({ ...place, stack: Stack.together }),
 }
 
 const outline = /viewBox="[\d.]+ ([\d.]+) [\d.]+ ([\d.]+)"><path d="([^"]+)"/g
@@ -54,7 +54,7 @@ test.for([
 )
 
 test('level bars beside their domain leave the plot empty too', () => {
-  const marks = [Bar.create({ x: 'sales', y: 'month' })]
+  const marks = [Marks.bar({ x: 'sales', y: 'month' })]
   const svg = Chart.toSvg({
     axes: Axes.level({ x: { domain: [null, 0] } }),
     data,

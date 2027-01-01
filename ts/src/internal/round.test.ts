@@ -1,6 +1,6 @@
 // What a part reads from charts without straight axes, without a page.
-import { Axes, Chart, PolarArea, PolarBar, PolarLine } from 'mazuma'
-import type { Mark, Scene } from 'mazuma'
+import { Axes, Chart, Marks } from 'mazuma'
+import type { Scene } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [
@@ -11,11 +11,11 @@ const data = [
 /** Returns the values that a reader meets, with one text for each stop. */
 function readStops(isSingle: boolean): readonly string[] {
   let seen: Scene.Scene | undefined
-  const spy: Mark.Mark = (scene) => {
+  const spy: Marks.Mark = (scene) => {
     seen = scene
     return () => {}
   }
-  const bars = ['sales', 'cost'].map((y) => PolarBar.create({ x: 'month', y }))
+  const bars = ['sales', 'cost'].map((y) => Marks.polarBar({ x: 'month', y }))
   Chart.toSvg({
     axes: Axes.polar({}, { isSingle }),
     data,
@@ -28,9 +28,9 @@ function readStops(isSingle: boolean): readonly string[] {
 }
 
 test.for([
-  ['areas', PolarArea.create],
-  ['bars', PolarBar.create],
-  ['lines', PolarLine.create],
+  ['areas', Marks.polarArea],
+  ['bars', Marks.polarBar],
+  ['lines', Marks.polarLine],
 ] as const)('%s around a circle bring their axes', ([, create]) => {
   const chart = { data, marks: [create({ x: 'month', y: 'sales' })] }
   const axes = { y: { ticks: 2 } }
@@ -58,14 +58,14 @@ test('each value answers alone when a chart asks for it', () => {
 
 test('the shapes of a radar tell which values they show', () => {
   let seen: Scene.Scene | undefined
-  const spy: Mark.Mark = (scene) => {
+  const spy: Marks.Mark = (scene) => {
     seen = scene
     return () => {}
   }
   Chart.toSvg({
     axes: Axes.polar({}),
     data,
-    marks: [PolarLine.create({ x: 'month', y: 'sales' }), spy],
+    marks: [Marks.polarLine({ x: 'month', y: 'sales' }), spy],
   })
   const shown = seen!.shapes.map(([, , , , entries]) =>
     entries?.map(({ value }) => value),

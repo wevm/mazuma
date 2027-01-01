@@ -2,7 +2,7 @@
 import type * as Chart from './Chart.js'
 import type * as Mark from './Mark.js'
 import * as Marker from './Marker.js'
-import type * as Scale from './Scale.js'
+import type * as Size from './Size.js'
 import * as Items from './internal/items.js'
 import { entriesOf, holds, isMeasure } from './internal/scene.js'
 import type { Channel } from './internal/spots.js'
@@ -14,7 +14,7 @@ import * as Track from './internal/track.js'
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Scale } from 'mazuma'
+ * import { Axes, Chart, Marks, Scale, Size } from 'mazuma'
  *
  * const axes = Axes.create({ x: { scale: Scale.linear } })
  * const data = [
@@ -23,7 +23,7 @@ import * as Track from './internal/track.js'
  *   { price: 78, votes: 142, weight: 94 },
  * ]
  * const marks = [
- *   Dot.create({ size: Scale.size('votes'), x: 'weight', y: 'price' }),
+ *   Marks.dot({ size: Size.scale('votes'), x: 'weight', y: 'price' }),
  * ]
  *
  * Chart.toSvg({ axes, data, marks })
@@ -35,12 +35,12 @@ import * as Track from './internal/track.js'
  */
 export function create(options: create.Options): Mark.Mark {
   return (scene) => {
-    const { look = scene.look, size, symbol = Marker.circle } = options
+    const { look = scene.look, marker = Marker.circle, size } = options
     scene.kind ??= 'Dot chart'
     const { across, base, down, items, paint, writeLabels } = Items.read(
       scene,
       options,
-      symbol,
+      marker,
     )
     const sizeOf = typeof size === 'function' ? size(items) : () => size
     return () => {
@@ -60,7 +60,7 @@ export function create(options: create.Options): Mark.Mark {
           diameter < 5 ? {} : { 'stroke-width': 1, stroke: theme.background }
         const style = look?.dot(scene, fill, diameter) ?? { ...edge, fill }
         item.box = [x - diameter / 2, y - diameter / 2, diameter, diameter]
-        const shape = symbol(x, y, diameter, style)
+        const shape = marker(x, y, diameter, style)
         shape[4] = [item]
         item.shape = shapes.push(shape)
       }
@@ -71,13 +71,13 @@ export function create(options: create.Options): Mark.Mark {
 
 export declare namespace create {
   type Options = Omit<Items.Options, 'x' | 'y'> & {
-    /** The diameter in pixels, or `Scale.size('votes')`. @default 8 */
-    readonly size?: Scale.Size | number | undefined
     /**
-     * The shape, such as `Marker.diamond` or `Marker.star`.
+     * The shape of each dot, such as `Marker.diamond` or `Marker.star`.
      * @default Marker.circle
      */
-    readonly symbol?: Marker.Marker | undefined
+    readonly marker?: Marker.Marker | undefined
+    /** The diameter in pixels, or `Size.scale('votes')`. @default 8 */
+    readonly size?: Size.Scale | number | undefined
     /** The field of the axis from left to right, or a list of fields. */
     readonly x: Channel | readonly string[]
     /** The field of the other axis, or a list of fields. */

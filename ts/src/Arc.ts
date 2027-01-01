@@ -29,7 +29,7 @@ export type Label = (
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },
@@ -37,7 +37,7 @@ export type Label = (
  * ]
  * const label = Label.arc()
  * const marks = [
- *   Arc.create({ inner: 0.6, label, names: 'method', value: 'revenue' }),
+ *   Marks.arc({ inner: 0.6, label, names: 'method', value: 'revenue' }),
  * ]
  *
  * Chart.toSvg({ data, marks })

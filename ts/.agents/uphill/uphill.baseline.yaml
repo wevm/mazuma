@@ -16,12 +16,12 @@ style:
     scripts/generate_font.ts: { baseline: fail }
     scripts/woff2.ts: { baseline: fail }
     src/Axis.ts: { baseline: fail }
+    src/Fill.ts: { baseline: fail }
     src/Flow.ts: { baseline: fail }
     src/Linked.browser.test.ts: { baseline: fail }
     src/Look.ts: { baseline: fail }
     src/Mode.ts: { baseline: fail }
     src/Names.ts: { baseline: fail }
-    src/Scale.ts: { baseline: fail }
     src/Scene.ts: { baseline: fail }
     src/Stack.ts: { baseline: fail }
     src/internal/around.ts: { baseline: fail }
@@ -63,13 +63,14 @@ style:
     "*": { baseline: pass }
   optional-options:
     "*": { baseline: pass }
-    src/Control.browser.test.ts: { baseline: fail }
+    src/Controls.browser.test.ts: { baseline: fail }
     src/server/Handler.test.ts: { baseline: fail }
     test/browser/motion.ts: { baseline: fail }
   option-names:
     "*": { baseline: pass }
   destructured-parameters:
     "*": { baseline: pass }
+    scripts/exports.ts: { baseline: fail }
     scripts/generate_font.ts: { baseline: fail }
     scripts/woff2.ts: { baseline: fail }
     src/Arc.ts: { baseline: fail }
@@ -80,8 +81,8 @@ style:
     src/Chart.browser.test.ts: { baseline: fail }
     src/ChartFile.test.ts: { baseline: fail }
     src/ChartFile.ts: { baseline: fail }
-    src/Control.browser.test.ts: { baseline: fail }
-    src/Control.ts: { baseline: fail }
+    src/Controls.browser.test.ts: { baseline: fail }
+    src/Controls.ts: { baseline: fail }
     src/Cursor.ts: { baseline: fail }
     src/Curve.ts: { baseline: fail }
     src/Dot.test.ts: { baseline: fail }
@@ -90,7 +91,9 @@ style:
     src/Events.ts: { baseline: fail }
     src/Explore.browser.test.ts: { baseline: fail }
     src/Field.ts: { baseline: fail }
+    src/Fill.ts: { baseline: fail }
     src/Flow.ts: { baseline: fail }
+    src/Join.ts: { baseline: fail }
     src/Label.test.ts: { baseline: fail }
     src/Label.ts: { baseline: fail }
     src/Legend.ts: { baseline: fail }
@@ -106,6 +109,7 @@ style:
     src/Motion.browser.test.ts: { baseline: fail }
     src/Motion.recharts.browser.test.ts: { baseline: fail }
     src/Names.browser.test.ts: { baseline: fail }
+    src/Offset.ts: { baseline: fail }
     src/Panel.browser.test.ts: { baseline: fail }
     src/Panel.look.test.ts: { baseline: fail }
     src/Panel.test.ts: { baseline: fail }
@@ -114,9 +118,9 @@ style:
     src/Scale.ts: { baseline: fail }
     src/Scene.test.ts: { baseline: fail }
     src/Scene.ts: { baseline: fail }
+    src/Size.ts: { baseline: fail }
     src/Stack.ts: { baseline: fail }
     src/Summary.ts: { baseline: fail }
-    src/Target.ts: { baseline: fail }
     src/Texture.ts: { baseline: fail }
     src/Theme.ts: { baseline: fail }
     src/Tooltip.ts: { baseline: fail }
@@ -262,7 +266,7 @@ style:
     "*": { baseline: pass }
   immediate-returns:
     "*": { baseline: pass }
-    src/Control.browser.test.ts: { baseline: fail }
+    src/Controls.browser.test.ts: { baseline: fail }
     src/Drill.ts: { baseline: fail }
   let-across-try:
     "*": { baseline: pass }
@@ -345,6 +349,8 @@ architecture:
   flat-reexports:
     "*": { baseline: pass }
     src/ChartFile.ts: { baseline: fail }
+    src/Marks.ts: { baseline: fail }
+    src/Parts.ts: { baseline: fail }
     src/image/Picture.ts: { baseline: fail }
     src/react/index.ts: { baseline: fail }
   dynamic-imports:
@@ -383,193 +389,194 @@ architecture:
 
 documentation:
   module-docs:
-    "*": { baseline: fail }
-    ".agents/uphill/typescript/config.ts": { baseline: pass }
-    scripts/woff2.ts: { baseline: pass }
-    src/Arc.ts: { baseline: pass }
-    src/Area.ts: { baseline: pass }
-    src/Arrows.ts: { baseline: pass }
-    src/Axes.ts: { baseline: pass }
-    src/Axis.ts: { baseline: pass }
-    src/Bar.ts: { baseline: pass }
-    src/Cell.ts: { baseline: pass }
-    src/Chart.ts: { baseline: pass }
-    src/ChartFile.ts: { baseline: pass }
-    src/Control.ts: { baseline: pass }
-    src/Cursor.ts: { baseline: pass }
-    src/Curve.ts: { baseline: pass }
-    src/Dot.ts: { baseline: pass }
-    src/Drill.ts: { baseline: pass }
-    src/Ease.ts: { baseline: pass }
-    src/Events.ts: { baseline: pass }
-    src/Explore.ts: { baseline: pass }
-    src/Field.ts: { baseline: pass }
-    src/Flow.ts: { baseline: pass }
-    src/Format.ts: { baseline: pass }
-    src/Funnel.ts: { baseline: pass }
-    src/KeepColors.ts: { baseline: pass }
-    src/Keys.ts: { baseline: pass }
-    src/Label.ts: { baseline: pass }
-    src/Legend.ts: { baseline: pass }
-    src/Line.ts: { baseline: pass }
-    src/Linked.ts: { baseline: pass }
-    src/Look.ts: { baseline: pass }
-    src/Mark.ts: { baseline: pass }
-    src/Marker.ts: { baseline: pass }
-    src/Match.ts: { baseline: pass }
-    src/Middle.ts: { baseline: pass }
-    src/Mode.ts: { baseline: pass }
-    src/Morph.ts: { baseline: pass }
-    src/Motion.ts: { baseline: pass }
-    src/Names.ts: { baseline: pass }
-    src/Needle.ts: { baseline: pass }
-    src/Order.ts: { baseline: pass }
-    src/Panel.ts: { baseline: pass }
-    src/PolarArea.ts: { baseline: pass }
-    src/PolarBar.ts: { baseline: pass }
-    src/PolarLine.ts: { baseline: pass }
-    src/Rule.ts: { baseline: pass }
-    src/RuleCursor.ts: { baseline: pass }
-    src/Scale.ts: { baseline: pass }
-    src/Scene.ts: { baseline: pass }
-    src/Stack.ts: { baseline: pass }
-    src/Summary.ts: { baseline: pass }
-    src/Sunburst.ts: { baseline: pass }
-    src/Target.ts: { baseline: pass }
-    src/Texture.ts: { baseline: pass }
-    src/Theme.ts: { baseline: pass }
-    src/Tooltip.ts: { baseline: pass }
-    src/Treemap.ts: { baseline: pass }
-    src/Words.ts: { baseline: pass }
-    src/image/Picture.ts: { baseline: pass }
-    src/image/index.ts: { baseline: pass }
-    src/index.ts: { baseline: pass }
-    src/internal/arcLabel.ts: { baseline: pass }
-    src/internal/around.ts: { baseline: pass }
-    src/internal/bent.ts: { baseline: pass }
-    src/internal/beside.ts: { baseline: pass }
-    src/internal/brush.ts: { baseline: pass }
-    src/internal/card.ts: { baseline: pass }
-    src/internal/circle.ts: { baseline: pass }
-    src/internal/cut.ts: { baseline: pass }
-    src/internal/dates.ts: { baseline: pass }
-    src/internal/defs.ts: { baseline: pass }
-    src/internal/dom.ts: { baseline: pass }
-    src/internal/drawn.ts: { baseline: pass }
-    src/internal/ends.ts: { baseline: pass }
-    src/internal/entries.ts: { baseline: pass }
-    src/internal/explorer.ts: { baseline: pass }
-    src/internal/extent.ts: { baseline: pass }
-    src/internal/frame.ts: { baseline: pass }
-    src/internal/ghost.ts: { baseline: pass }
-    src/internal/header.ts: { baseline: pass }
-    src/internal/identity.ts: { baseline: pass }
-    src/internal/ink.ts: { baseline: pass }
-    src/internal/items.ts: { baseline: pass }
-    src/internal/json/arc.ts: { baseline: pass }
-    src/internal/json/area.ts: { baseline: pass }
-    src/internal/json/axes.ts: { baseline: pass }
-    src/internal/json/bar.ts: { baseline: pass }
-    src/internal/json/broken.ts: { baseline: pass }
-    src/internal/json/cell.ts: { baseline: pass }
-    src/internal/json/disc.ts: { baseline: pass }
-    src/internal/json/dot.ts: { baseline: pass }
-    src/internal/json/flow.ts: { baseline: pass }
-    src/internal/json/funnel.ts: { baseline: pass }
-    src/internal/json/labels.ts: { baseline: pass }
-    src/internal/json/legend.ts: { baseline: pass }
-    src/internal/json/limits.ts: { baseline: pass }
-    src/internal/json/line.ts: { baseline: pass }
-    src/internal/json/linear.ts: { baseline: pass }
-    src/internal/json/lines.ts: { baseline: pass }
-    src/internal/json/log.ts: { baseline: pass }
-    src/internal/json/marks.ts: { baseline: pass }
-    src/internal/json/motion.ts: { baseline: pass }
-    src/internal/json/paints.ts: { baseline: pass }
-    src/internal/json/polar.ts: { baseline: pass }
-    src/internal/json/power.ts: { baseline: pass }
-    src/internal/json/reader.ts: { baseline: pass }
-    src/internal/json/registry.ts: { baseline: pass }
-    src/internal/json/round.ts: { baseline: pass }
-    src/internal/json/rows.ts: { baseline: pass }
-    src/internal/json/rule.ts: { baseline: pass }
-    src/internal/json/spots.ts: { baseline: pass }
-    src/internal/json/stacks.ts: { baseline: pass }
-    src/internal/json/summary.ts: { baseline: pass }
-    src/internal/json/text.ts: { baseline: pass }
-    src/internal/json/theme.ts: { baseline: pass }
-    src/internal/json/time.ts: { baseline: pass }
-    src/internal/json/tooltip.ts: { baseline: pass }
-    src/internal/json/tree.ts: { baseline: pass }
-    src/internal/json/ways.ts: { baseline: pass }
-    src/internal/json/words.ts: { baseline: pass }
-    src/internal/json/zoom.ts: { baseline: pass }
-    src/internal/label.ts: { baseline: pass }
-    src/internal/labels.ts: { baseline: pass }
-    src/internal/layout.ts: { baseline: pass }
-    src/internal/library.ts: { baseline: pass }
-    src/internal/lines.ts: { baseline: pass }
-    src/internal/loops.ts: { baseline: pass }
-    src/internal/marker.ts: { baseline: pass }
-    src/internal/markup.ts: { baseline: pass }
-    src/internal/match.ts: { baseline: pass }
-    src/internal/morph.ts: { baseline: pass }
-    src/internal/moved.ts: { baseline: pass }
-    src/internal/numbers.ts: { baseline: pass }
-    src/internal/outline.ts: { baseline: pass }
-    src/internal/owner.ts: { baseline: pass }
-    src/internal/paint.ts: { baseline: pass }
-    src/internal/path.ts: { baseline: pass }
-    src/internal/payload.ts: { baseline: pass }
-    src/internal/places.ts: { baseline: pass }
-    src/internal/play.ts: { baseline: pass }
-    src/internal/player.ts: { baseline: pass }
-    src/internal/pointer.ts: { baseline: pass }
-    src/internal/polarGrid.ts: { baseline: pass }
-    src/internal/polarLines.ts: { baseline: pass }
-    src/internal/progress.ts: { baseline: pass }
-    src/internal/refusal.ts: { baseline: pass }
-    src/internal/rings.ts: { baseline: pass }
-    src/internal/room.ts: { baseline: pass }
-    src/internal/round.ts: { baseline: pass }
-    src/internal/route.ts: { baseline: pass }
-    src/internal/scene.ts: { baseline: pass }
-    src/internal/shade.ts: { baseline: pass }
-    src/internal/sizes.ts: { baseline: pass }
-    src/internal/spans.ts: { baseline: pass }
-    src/internal/spots.ts: { baseline: pass }
-    src/internal/spring.ts: { baseline: pass }
-    src/internal/squarify.ts: { baseline: pass }
-    src/internal/stops.ts: { baseline: pass }
-    src/internal/surface.ts: { baseline: pass }
-    src/internal/svg.ts: { baseline: pass }
-    src/internal/text.ts: { baseline: pass }
-    src/internal/tint.ts: { baseline: pass }
-    src/internal/track.ts: { baseline: pass }
-    src/internal/trail.ts: { baseline: pass }
-    src/internal/tree.ts: { baseline: pass }
-    src/internal/turn.ts: { baseline: pass }
-    src/internal/upright.ts: { baseline: pass }
-    src/internal/values.ts: { baseline: pass }
-    src/internal/ways.ts: { baseline: pass }
-    src/internal/wheel.ts: { baseline: pass }
-    src/react/active.ts: { baseline: pass }
-    src/react/chart.tsx: { baseline: pass }
-    src/react/children.ts: { baseline: pass }
-    src/react/context.ts: { baseline: pass }
-    src/react/marks.ts: { baseline: pass }
-    src/react/parts.ts: { baseline: pass }
-    src/react/picture.browser.ts: { baseline: pass }
-    src/react/picture.ts: { baseline: pass }
-    src/react/plot.ts: { baseline: pass }
-    src/react/scale.ts: { baseline: pass }
-    src/react/series.ts: { baseline: pass }
-    src/react/shaped.tsx: { baseline: pass }
-    src/react/styled.ts: { baseline: pass }
-    src/react/toText.ts: { baseline: pass }
-    src/react/zoom.ts: { baseline: pass }
-    src/server/Handler.ts: { baseline: pass }
-    src/server/index.ts: { baseline: pass }
+    "*": { baseline: pass }
+    scripts/blood.ts: { baseline: fail }
+    scripts/exports.ts: { baseline: fail }
+    scripts/generate_font.ts: { baseline: fail }
+    src/Cell.browser.test.ts: { baseline: fail }
+    src/Cell.test.ts: { baseline: fail }
+    src/Chart.browser.test.ts: { baseline: fail }
+    src/Chart.test.ts: { baseline: fail }
+    src/ChartFile.test.ts: { baseline: fail }
+    src/Controls.browser.test.ts: { baseline: fail }
+    src/Dot.browser.test.ts: { baseline: fail }
+    src/Dot.test.ts: { baseline: fail }
+    src/Events.browser.test.ts: { baseline: fail }
+    src/Explore.browser.test.ts: { baseline: fail }
+    src/Flow.test.ts: { baseline: fail }
+    src/Format.test.ts: { baseline: fail }
+    src/Label.test.ts: { baseline: fail }
+    src/Linked.browser.test.ts: { baseline: fail }
+    src/Mark.test.ts: { baseline: fail }
+    src/Mode.browser.test.ts: { baseline: fail }
+    src/Morph.browser.test.ts: { baseline: fail }
+    src/Motion.browser.test.ts: { baseline: fail }
+    src/Motion.recharts.browser.test.ts: { baseline: fail }
+    src/Names.browser.test.ts: { baseline: fail }
+    src/Panel.browser.test.ts: { baseline: fail }
+    src/Panel.look.test.ts: { baseline: fail }
+    src/Panel.recharts.browser.test.ts: { baseline: fail }
+    src/Panel.test.ts: { baseline: fail }
+    src/Scale.test.ts: { baseline: fail }
+    src/Scene.test.ts: { baseline: fail }
+    src/Tooltip.browser.test.ts: { baseline: fail }
+    src/extend.browser.test.ts: { baseline: fail }
+    src/extend.test.ts: { baseline: fail }
+    src/image/Picture.browser.test.ts: { baseline: fail }
+    src/image/Picture.test.ts: { baseline: fail }
+    src/internal/json/labels.test.ts: { baseline: fail }
+    src/internal/json/paints.test.ts: { baseline: fail }
+    src/internal/json/round.test.ts: { baseline: fail }
+    src/internal/round.browser.test.ts: { baseline: fail }
+    src/internal/round.test.ts: { baseline: fail }
+    src/internal/values.test.ts: { baseline: fail }
+    src/leave.browser.test.ts: { baseline: fail }
+    src/react/crosshair.browser.test.tsx: { baseline: fail }
+    src/react/index.browser.test.tsx: { baseline: fail }
+    src/react/index.test.tsx: { baseline: fail }
+    src/react/index.ts: { baseline: fail }
+    src/recharts.paint.test.ts: { baseline: fail }
+    src/recharts.test.ts: { baseline: fail }
+    src/render.browser.test.ts: { baseline: fail }
+    src/render.fuzz.test.ts: { baseline: fail }
+    src/round.browser.test.ts: { baseline: fail }
+    src/server/Handler.test.ts: { baseline: fail }
+    src/server/hosts.test.ts: { baseline: fail }
+    test/blood/cli/draw.fuzz.test.ts: { baseline: fail }
+    test/blood/cli/draw.test.ts: { baseline: fail }
+    test/blood/cli/serve.test.ts: { baseline: fail }
+    test/blood/image/picture.test.ts: { baseline: fail }
+    test/blood/layout.test.ts: { baseline: fail }
+    test/blood/reader.test.ts: { baseline: fail }
+    test/blood/round/layout.test.ts: { baseline: fail }
+    test/blood/server/picture.test.ts: { baseline: fail }
+    test/blood/server/reply.test.ts: { baseline: fail }
+    test/blood/server/serve.fuzz.test.ts: { baseline: fail }
+    test/blood/server/serve.test.ts: { baseline: fail }
+    test/blood/theme.test.ts: { baseline: fail }
+    test/browser/changes.ts: { baseline: fail }
+    test/browser/charts.ts: { baseline: fail }
+    test/browser/commands.ts: { baseline: fail }
+    test/browser/marks.ts: { baseline: fail }
+    test/browser/motion.ts: { baseline: fail }
+    test/browser/picture.ts: { baseline: fail }
+    test/browser/pointer.ts: { baseline: fail }
+    test/browser/range.ts: { baseline: fail }
+    test/browser/reader.ts: { baseline: fail }
+    test/browser/recordings.ts: { baseline: fail }
+    test/browser/setup.ts: { baseline: fail }
+    test/browsers.ts: { baseline: fail }
+    test/bundle.ts: { baseline: fail }
+    test/bytes.ts: { baseline: fail }
+    test/charts.ts: { baseline: fail }
+    test/color.test.ts: { baseline: fail }
+    test/color.ts: { baseline: fail }
+    test/command.ts: { baseline: fail }
+    test/compare.ts: { baseline: fail }
+    test/examples.ts: { baseline: fail }
+    test/file.ts: { baseline: fail }
+    test/fonts.ts: { baseline: fail }
+    test/fuzz/charts.ts: { baseline: fail }
+    test/fuzz/command.ts: { baseline: fail }
+    test/fuzz/random.ts: { baseline: fail }
+    test/fuzz/requests.ts: { baseline: fail }
+    test/fuzz/search.ts: { baseline: fail }
+    test/fuzz/svg.ts: { baseline: fail }
+    test/global_setup.ts: { baseline: fail }
+    test/images.ts: { baseline: fail }
+    test/oracle.ts: { baseline: fail }
+    test/package.test.ts: { baseline: fail }
+    test/package.ts: { baseline: fail }
+    test/parity/oracle.ts: { baseline: fail }
+    test/parity/parts.ts: { baseline: fail }
+    test/parity/parts/areas.ts: { baseline: fail }
+    test/parity/parts/axes.ts: { baseline: fail }
+    test/parity/parts/bars.ts: { baseline: fail }
+    test/parity/parts/cells.ts: { baseline: fail }
+    test/parity/parts/curves.ts: { baseline: fail }
+    test/parity/parts/dots.ts: { baseline: fail }
+    test/parity/parts/flows.ts: { baseline: fail }
+    test/parity/parts/funnels.ts: { baseline: fail }
+    test/parity/parts/gradients.ts: { baseline: fail }
+    test/parity/parts/labels.ts: { baseline: fail }
+    test/parity/parts/lines.ts: { baseline: fail }
+    test/parity/parts/look.ts: { baseline: fail }
+    test/parity/parts/mixed.ts: { baseline: fail }
+    test/parity/parts/pies.ts: { baseline: fail }
+    test/parity/parts/polar.ts: { baseline: fail }
+    test/parity/parts/rules.ts: { baseline: fail }
+    test/parity/parts/scales.ts: { baseline: fail }
+    test/parity/parts/series.ts: { baseline: fail }
+    test/parity/parts/spans.ts: { baseline: fail }
+    test/parity/parts/stacks.ts: { baseline: fail }
+    test/parity/parts/texts.ts: { baseline: fail }
+    test/parity/parts/theme.ts: { baseline: fail }
+    test/parity/parts/times.ts: { baseline: fail }
+    test/parity/parts/tooltips.ts: { baseline: fail }
+    test/parity/parts/trees.ts: { baseline: fail }
+    test/parity/parts/ways.ts: { baseline: fail }
+    test/parity/parts/zoom.ts: { baseline: fail }
+    test/parity/shrink.ts: { baseline: fail }
+    test/parity/stops.ts: { baseline: fail }
+    test/parity/values.ts: { baseline: fail }
+    test/pictures.ts: { baseline: fail }
+    test/png.ts: { baseline: fail }
+    test/ranges.ts: { baseline: fail }
+    test/react/client.tsx: { baseline: fail }
+    test/react/goals.tsx: { baseline: fail }
+    test/react/revenue.tsx: { baseline: fail }
+    test/react/shares.tsx: { baseline: fail }
+    test/recharts/convert.ts: { baseline: fail }
+    test/recharts/drawn.ts: { baseline: fail }
+    test/recharts/events.ts: { baseline: fail }
+    test/recharts/examples.tsx: { baseline: fail }
+    test/recharts/gestures.ts: { baseline: fail }
+    test/recharts/hovers.ts: { baseline: fail }
+    test/recharts/moves.ts: { baseline: fail }
+    test/recharts/outline.ts: { baseline: fail }
+    test/recharts/paint.ts: { baseline: fail }
+    test/recharts/recordings.ts: { baseline: fail }
+    test/recharts/repaint.ts: { baseline: fail }
+    test/recharts/round_charts.ts: { baseline: fail }
+    test/recharts/round_paint.ts: { baseline: fail }
+    test/recharts/round_shapes.ts: { baseline: fail }
+    test/recharts/shapes.ts: { baseline: fail }
+    test/recharts/still.ts: { baseline: fail }
+    test/samples.test.ts: { baseline: fail }
+    test/server/apps/bun.ts: { baseline: fail }
+    test/server/apps/node.ts: { baseline: fail }
+    test/server/apps/wasm.d.ts: { baseline: fail }
+    test/server/apps/worker.ts: { baseline: fail }
+    test/server/client.ts: { baseline: fail }
+    test/server/hosts.ts: { baseline: fail }
+    test/server/messages.ts: { baseline: fail }
+    test/server/send.ts: { baseline: fail }
+    test/setup.ts: { baseline: fail }
+    test/site.ts: { baseline: fail }
+    test/sizes.ts: { baseline: fail }
+    test/sizes/areas.ts: { baseline: fail }
+    test/sizes/axes.ts: { baseline: fail }
+    test/sizes/bars.ts: { baseline: fail }
+    test/sizes/cells.ts: { baseline: fail }
+    test/sizes/curves.ts: { baseline: fail }
+    test/sizes/dots.ts: { baseline: fail }
+    test/sizes/gradients.ts: { baseline: fail }
+    test/sizes/host.ts: { baseline: fail }
+    test/sizes/labels.ts: { baseline: fail }
+    test/sizes/lines.ts: { baseline: fail }
+    test/sizes/look.ts: { baseline: fail }
+    test/sizes/motion.ts: { baseline: fail }
+    test/sizes/panel.ts: { baseline: fail }
+    test/sizes/round.ts: { baseline: fail }
+    test/sizes/rules.ts: { baseline: fail }
+    test/sizes/scales.ts: { baseline: fail }
+    test/sizes/stacks.ts: { baseline: fail }
+    test/sizes/texts.ts: { baseline: fail }
+    test/sizes/theme.ts: { baseline: fail }
+    test/sizes/zoom.ts: { baseline: fail }
+    test/speed.ts: { baseline: fail }
+    test/themes.ts: { baseline: fail }
+    vite.config.ts: { baseline: fail }
   export-docs:
     "*": { baseline: pass }
     ".agents/uphill/typescript/config.ts": { baseline: fail }
@@ -596,11 +603,13 @@ documentation:
     src/Linked.ts: { baseline: fail }
     src/Look.ts: { baseline: fail }
     src/Mark.ts: { baseline: fail }
+    src/Marks.ts: { baseline: fail }
     src/Middle.ts: { baseline: fail }
     src/Motion.ts: { baseline: fail }
     src/Names.ts: { baseline: fail }
     src/Needle.ts: { baseline: fail }
     src/Panel.ts: { baseline: fail }
+    src/Parts.ts: { baseline: fail }
     src/PolarArea.ts: { baseline: fail }
     src/PolarBar.ts: { baseline: fail }
     src/PolarLine.ts: { baseline: fail }
@@ -796,46 +805,46 @@ footprint:
     "*:ChartFile*": { target: 92kB }
     "*/react": { target: 48kB }
     "*/server*": { target: 96kB }
-    mazuma: { baseline: 97323B, target: 100kB }
-    mazuma/image: { baseline: 2297B }
-    "mazuma/image:Picture": { baseline: 2297B }
+    mazuma: { baseline: 96880B, target: 100kB }
+    mazuma/image: { baseline: 2290B }
+    "mazuma/image:Picture": { baseline: 2290B }
     "mazuma/image:Picture.LibraryError": { baseline: 144B }
     "mazuma/image:Picture.load": { baseline: 359B }
-    "mazuma/image:Picture.toBytes": { baseline: 2023B }
-    mazuma/react: { baseline: 48292B }
-    "mazuma/react:Arc": { baseline: 5205B }
-    "mazuma/react:Area": { baseline: 6680B }
+    "mazuma/image:Picture.toBytes": { baseline: 2015B }
+    mazuma/react: { baseline: 48370B }
+    "mazuma/react:Arc": { baseline: 5196B }
+    "mazuma/react:Area": { baseline: 6673B }
     "mazuma/react:Arrows": { baseline: 1336B }
-    "mazuma/react:Bar": { baseline: 3816B }
-    "mazuma/react:Cell": { baseline: 5832B }
-    "mazuma/react:Chart": { baseline: 6807B }
-    "mazuma/react:Dot": { baseline: 5158B }
+    "mazuma/react:Bar": { baseline: 3809B }
+    "mazuma/react:Cell": { baseline: 5824B }
+    "mazuma/react:Chart": { baseline: 6798B }
+    "mazuma/react:Dot": { baseline: 5143B }
     "mazuma/react:Drill": { baseline: 640B }
     "mazuma/react:Events": { baseline: 1473B }
     "mazuma/react:Explore": { baseline: 4182B }
-    "mazuma/react:Flow": { baseline: 5104B }
-    "mazuma/react:Funnel": { baseline: 4067B }
+    "mazuma/react:Flow": { baseline: 5099B }
+    "mazuma/react:Funnel": { baseline: 4059B }
     "mazuma/react:KeepColors": { baseline: 1520B }
     "mazuma/react:Keys": { baseline: 872B }
-    "mazuma/react:Line": { baseline: 5356B }
+    "mazuma/react:Line": { baseline: 5348B }
     "mazuma/react:Linked": { baseline: 1580B }
-    "mazuma/react:Middle": { baseline: 3281B }
+    "mazuma/react:Middle": { baseline: 3273B }
     "mazuma/react:MissingChartError": { baseline: 1103B }
-    "mazuma/react:Motion": { baseline: 6092B }
+    "mazuma/react:Motion": { baseline: 6088B }
     "mazuma/react:Names": { baseline: 1810B }
-    "mazuma/react:Needle": { baseline: 3768B }
-    "mazuma/react:Panel": { baseline: 8019B }
-    "mazuma/react:PolarArea": { baseline: 9810B }
-    "mazuma/react:PolarBar": { baseline: 8817B }
-    "mazuma/react:PolarLine": { baseline: 8988B }
-    "mazuma/react:Rule": { baseline: 4652B }
+    "mazuma/react:Needle": { baseline: 3758B }
+    "mazuma/react:Panel": { baseline: 8016B }
+    "mazuma/react:PolarArea": { baseline: 9803B }
+    "mazuma/react:PolarBar": { baseline: 8807B }
+    "mazuma/react:PolarLine": { baseline: 8978B }
+    "mazuma/react:Rule": { baseline: 4645B }
     "mazuma/react:RuleCursor": { baseline: 1249B }
     "mazuma/react:Shaped": { baseline: 5095B }
     "mazuma/react:Styled": { baseline: 3265B }
-    "mazuma/react:Sunburst": { baseline: 5599B }
+    "mazuma/react:Sunburst": { baseline: 5591B }
     "mazuma/react:Tooltip": { baseline: 1749B }
-    "mazuma/react:Treemap": { baseline: 5403B }
-    "mazuma/react:Words": { baseline: 7174B }
+    "mazuma/react:Treemap": { baseline: 5394B }
+    "mazuma/react:Words": { baseline: 7167B }
     "mazuma/react:asMark": { baseline: 625B }
     "mazuma/react:asPart": { baseline: 619B }
     "mazuma/react:useActive": { baseline: 1859B }
@@ -844,48 +853,35 @@ footprint:
     "mazuma/react:useScale": { baseline: 1603B }
     "mazuma/react:useSeries": { baseline: 1202B }
     "mazuma/react:useZoom": { baseline: 1177B }
-    mazuma/server: { baseline: 95384B }
-    "mazuma/server:Handler": { baseline: 95384B }
-    "mazuma/server:Handler.address": { baseline: 92999B }
-    "mazuma/server:Handler.create": { baseline: 95110B }
-    "mazuma:Arc": { baseline: 4792B }
-    "mazuma:Arc.create": { baseline: 4660B }
-    "mazuma:Area": { baseline: 6249B }
-    "mazuma:Area.create": { baseline: 6131B }
-    "mazuma:Arrows": { baseline: 929B }
-    "mazuma:Arrows.create": { baseline: 785B }
-    "mazuma:Axes": { baseline: 10863B }
-    "mazuma:Axes.create": { baseline: 3527B }
-    "mazuma:Axes.level": { baseline: 3653B }
-    "mazuma:Axes.polar": { baseline: 5166B }
-    "mazuma:Axes.zoom": { baseline: 4473B }
-    "mazuma:Axis": { baseline: 4493B }
-    "mazuma:Axis.free": { baseline: 537B }
-    "mazuma:Axis.fromZero": { baseline: 537B }
-    "mazuma:Axis.labels": { baseline: 3377B }
-    "mazuma:Axis.stretch": { baseline: 643B }
-    "mazuma:Axis.title": { baseline: 1118B }
-    "mazuma:Bar": { baseline: 3386B }
-    "mazuma:Bar.create": { baseline: 3249B }
-    "mazuma:Cell": { baseline: 5401B }
-    "mazuma:Cell.create": { baseline: 5271B }
-    "mazuma:Chart": { baseline: 3049B }
-    "mazuma:Chart.hydrate": { baseline: 1838B }
-    "mazuma:Chart.layout": { baseline: 1189B }
-    "mazuma:Chart.mount": { baseline: 1626B }
-    "mazuma:Chart.toHtml": { baseline: 1562B }
-    "mazuma:Chart.toSvg": { baseline: 2040B }
-    "mazuma:ChartFile": { baseline: 90777B }
+    mazuma/server: { baseline: 95796B }
+    "mazuma/server:Handler": { baseline: 95796B }
+    "mazuma/server:Handler.address": { baseline: 93381B }
+    "mazuma/server:Handler.create": { baseline: 95515B }
+    "mazuma:Axes": { baseline: 14518B }
+    "mazuma:Axes.brush": { baseline: 4525B }
+    "mazuma:Axes.create": { baseline: 3520B }
+    "mazuma:Axes.level": { baseline: 3649B }
+    "mazuma:Axes.polar": { baseline: 5162B }
+    "mazuma:Axes.zoom": { baseline: 4459B }
+    "mazuma:Axis": { baseline: 3946B }
+    "mazuma:Axis.labels": { baseline: 3374B }
+    "mazuma:Axis.title": { baseline: 1115B }
+    "mazuma:Chart": { baseline: 3045B }
+    "mazuma:Chart.hydrate": { baseline: 1830B }
+    "mazuma:Chart.layout": { baseline: 1179B }
+    "mazuma:Chart.mount": { baseline: 1620B }
+    "mazuma:Chart.toHtml": { baseline: 1555B }
+    "mazuma:Chart.toSvg": { baseline: 2034B }
+    "mazuma:ChartFile": { baseline: 90708B }
     "mazuma:ChartFile.FileError": { baseline: 149B }
-    "mazuma:ChartFile.parse": { baseline: 90746B }
-    "mazuma:Control": { baseline: 6817B }
-    "mazuma:Control.brush": { baseline: 4524B }
-    "mazuma:Control.drag": { baseline: 3608B }
-    "mazuma:Control.pan": { baseline: 3608B }
-    "mazuma:Control.pinch": { baseline: 2890B }
-    "mazuma:Control.resetButton": { baseline: 3121B }
-    "mazuma:Control.shortcuts": { baseline: 3299B }
-    "mazuma:Control.wheel": { baseline: 2764B }
+    "mazuma:ChartFile.parse": { baseline: 90660B }
+    "mazuma:Controls": { baseline: 5331B }
+    "mazuma:Controls.drag": { baseline: 3614B }
+    "mazuma:Controls.pan": { baseline: 3615B }
+    "mazuma:Controls.pinch": { baseline: 2888B }
+    "mazuma:Controls.resetButton": { baseline: 3123B }
+    "mazuma:Controls.shortcuts": { baseline: 3297B }
+    "mazuma:Controls.wheel": { baseline: 2758B }
     "mazuma:Cursor": { baseline: 778B }
     "mazuma:Cursor.band": { baseline: 467B }
     "mazuma:Cursor.cross": { baseline: 474B }
@@ -904,66 +900,48 @@ footprint:
     "mazuma:Curve.stepBefore": { baseline: 333B }
     "mazuma:Curve.straight": { baseline: 165B }
     "mazuma:Curve.straightClosed": { baseline: 213B }
-    "mazuma:Dot": { baseline: 4736B }
-    "mazuma:Dot.create": { baseline: 4610B }
-    "mazuma:Drill": { baseline: 1507B }
-    "mazuma:Drill.create": { baseline: 1353B }
     "mazuma:Ease": { baseline: 398B }
     "mazuma:Ease.bezier": { baseline: 163B }
     "mazuma:Ease.ease": { baseline: 190B }
     "mazuma:Ease.easeIn": { baseline: 189B }
     "mazuma:Ease.easeInOut": { baseline: 191B }
     "mazuma:Ease.easeOut": { baseline: 189B }
-    "mazuma:Events": { baseline: 1082B }
-    "mazuma:Events.create": { baseline: 934B }
-    "mazuma:Explore": { baseline: 3775B }
-    "mazuma:Explore.create": { baseline: 3637B }
+    "mazuma:Ends": { baseline: 832B }
+    "mazuma:Ends.free": { baseline: 537B }
+    "mazuma:Ends.fromZero": { baseline: 537B }
+    "mazuma:Ends.stretch": { baseline: 643B }
     "mazuma:Field": { baseline: 1188B }
     "mazuma:Field.range": { baseline: 1058B }
-    "mazuma:Flow": { baseline: 4699B }
-    "mazuma:Flow.CycleError": { baseline: 150B }
-    "mazuma:Flow.create": { baseline: 4569B }
+    "mazuma:Fill": { baseline: 547B }
+    "mazuma:Fill.scale": { baseline: 395B }
     "mazuma:Format": { baseline: 1307B }
     "mazuma:Format.InvalidPatternError": { baseline: 159B }
     "mazuma:Format.date": { baseline: 603B }
     "mazuma:Format.number": { baseline: 776B }
-    "mazuma:Funnel": { baseline: 3655B }
-    "mazuma:Funnel.create": { baseline: 3527B }
-    "mazuma:KeepColors": { baseline: 1124B }
-    "mazuma:KeepColors.create": { baseline: 980B }
-    "mazuma:Keys": { baseline: 470B }
-    "mazuma:Keys.create": { baseline: 314B }
+    "mazuma:Join": { baseline: 520B }
+    "mazuma:Join.follow": { baseline: 352B }
     "mazuma:Label": { baseline: 9749B }
-    "mazuma:Label.arc": { baseline: 4417B }
-    "mazuma:Label.arcInside": { baseline: 2466B }
-    "mazuma:Label.create": { baseline: 2685B }
-    "mazuma:Label.flow": { baseline: 2302B }
-    "mazuma:Label.funnel": { baseline: 3322B }
+    "mazuma:Label.arc": { baseline: 4418B }
+    "mazuma:Label.arcInside": { baseline: 2458B }
+    "mazuma:Label.create": { baseline: 2678B }
+    "mazuma:Label.flow": { baseline: 2307B }
+    "mazuma:Label.funnel": { baseline: 3324B }
     "mazuma:Label.funnelInside": { baseline: 2147B }
-    "mazuma:Label.note": { baseline: 1605B }
+    "mazuma:Label.note": { baseline: 1602B }
     "mazuma:Label.place": { baseline: 2418B }
-    "mazuma:Label.polar": { baseline: 2338B }
-    "mazuma:Label.sunburst": { baseline: 2144B }
+    "mazuma:Label.polar": { baseline: 2328B }
+    "mazuma:Label.sunburst": { baseline: 2142B }
     "mazuma:Label.template": { baseline: 1278B }
-    "mazuma:Label.treemap": { baseline: 1811B }
-    "mazuma:Legend": { baseline: 2770B }
-    "mazuma:Legend.create": { baseline: 1564B }
-    "mazuma:Legend.named": { baseline: 857B }
-    "mazuma:Legend.ramp": { baseline: 2102B }
+    "mazuma:Label.treemap": { baseline: 1809B }
+    "mazuma:Legend": { baseline: 2767B }
+    "mazuma:Legend.create": { baseline: 1558B }
+    "mazuma:Legend.named": { baseline: 858B }
+    "mazuma:Legend.ramp": { baseline: 2.1kB }
     "mazuma:Legend.tint": { baseline: 345B }
     "mazuma:Legend.unlabeled": { baseline: 378B }
-    "mazuma:Line": { baseline: 4927B }
-    "mazuma:Line.create": { baseline: 4796B }
-    "mazuma:Linked": { baseline: 1172B }
-    "mazuma:Linked.create": { baseline: 1009B }
-    "mazuma:Look": { baseline: 3502B }
+    "mazuma:Look": { baseline: 3490B }
     "mazuma:Look.corners": { baseline: 697B }
-    "mazuma:Look.create": { baseline: 2845B }
-    "mazuma:Mark": { baseline: 2938B }
-    "mazuma:Mark.layered": { baseline: 149B }
-    "mazuma:Mark.moved": { baseline: 1849B }
-    "mazuma:Mark.shaped": { baseline: 760B }
-    "mazuma:Mark.styled": { baseline: 1010B }
+    "mazuma:Look.create": { baseline: 2838B }
     "mazuma:Marker": { baseline: 804B }
     "mazuma:Marker.circle": { baseline: 100B }
     "mazuma:Marker.diamond": { baseline: 286B }
@@ -972,91 +950,100 @@ footprint:
     "mazuma:Marker.star": { baseline: 346B }
     "mazuma:Marker.triangle": { baseline: 285B }
     "mazuma:Marker.wye": { baseline: 359B }
+    "mazuma:Marks": { baseline: 26204B }
+    "mazuma:Marks.CycleError": { baseline: 152B }
+    "mazuma:Marks.arc": { baseline: 4665B }
+    "mazuma:Marks.area": { baseline: 6120B }
+    "mazuma:Marks.bar": { baseline: 3233B }
+    "mazuma:Marks.cell": { baseline: 5263B }
+    "mazuma:Marks.dot": { baseline: 4583B }
+    "mazuma:Marks.flow": { baseline: 4561B }
+    "mazuma:Marks.funnel": { baseline: 3522B }
+    "mazuma:Marks.layered": { baseline: 149B }
+    "mazuma:Marks.line": { baseline: 4782B }
+    "mazuma:Marks.middle": { baseline: 2712B }
+    "mazuma:Marks.moved": { baseline: 1849B }
+    "mazuma:Marks.needle": { baseline: 3217B }
+    "mazuma:Marks.polarArea": { baseline: 9204B }
+    "mazuma:Marks.polarBar": { baseline: 8237B }
+    "mazuma:Marks.polarLine": { baseline: 8391B }
+    "mazuma:Marks.rule": { baseline: 4092B }
+    "mazuma:Marks.shaped": { baseline: 760B }
+    "mazuma:Marks.styled": { baseline: 1010B }
+    "mazuma:Marks.sunburst": { baseline: 5048B }
+    "mazuma:Marks.treemap": { baseline: 4854B }
+    "mazuma:Marks.words": { baseline: 6593B }
     "mazuma:Match": { baseline: 839B }
     "mazuma:Match.byPosition": { baseline: 336B }
     "mazuma:Match.byRow": { baseline: 319B }
     "mazuma:Match.nearest": { baseline: 500B }
-    "mazuma:Middle": { baseline: 2860B }
-    "mazuma:Middle.create": { baseline: 2720B }
-    "mazuma:Mode": { baseline: 5484B }
+    "mazuma:Mode": { baseline: 5488B }
     "mazuma:Mode.around": { baseline: 2209B }
-    "mazuma:Mode.shared": { baseline: 3050B }
-    "mazuma:Mode.single": { baseline: 4331B }
+    "mazuma:Mode.shared": { baseline: 3053B }
+    "mazuma:Mode.single": { baseline: 4340B }
     "mazuma:Morph": { baseline: 5571B }
     "mazuma:Morph.lines": { baseline: 2201B }
     "mazuma:Morph.round": { baseline: 3549B }
-    "mazuma:Motion": { baseline: 5678B }
-    "mazuma:Motion.create": { baseline: 5543B }
-    "mazuma:Names": { baseline: 1402B }
-    "mazuma:Names.create": { baseline: 1252B }
-    "mazuma:Needle": { baseline: 3347B }
-    "mazuma:Needle.create": { baseline: 3218B }
+    "mazuma:Offset": { baseline: 468B }
+    "mazuma:Offset.center": { baseline: 72B }
+    "mazuma:Offset.percent": { baseline: 70B }
+    "mazuma:Offset.sign": { baseline: 57B }
+    "mazuma:Offset.wiggle": { baseline: 238B }
+    "mazuma:Offset.zero": { baseline: 46B }
     "mazuma:Order": { baseline: 286B }
     "mazuma:Order.byName": { baseline: 95B }
     "mazuma:Order.byValue": { baseline: 79B }
-    "mazuma:Panel": { baseline: 7607B }
-    "mazuma:Panel.create": { baseline: 7484B }
-    "mazuma:PolarArea": { baseline: 9372B }
-    "mazuma:PolarArea.create": { baseline: 9250B }
-    "mazuma:PolarBar": { baseline: 8388B }
-    "mazuma:PolarBar.create": { baseline: 8261B }
-    "mazuma:PolarLine": { baseline: 8557B }
-    "mazuma:PolarLine.create": { baseline: 8419B }
-    "mazuma:Rule": { baseline: 4230B }
-    "mazuma:Rule.create": { baseline: 4099B }
-    "mazuma:RuleCursor": { baseline: 845B }
-    "mazuma:RuleCursor.create": { baseline: 692B }
-    "mazuma:Scale": { baseline: 4237B }
+    "mazuma:Parts": { baseline: 19909B }
+    "mazuma:Parts.arrows": { baseline: 785B }
+    "mazuma:Parts.drill": { baseline: 1350B }
+    "mazuma:Parts.events": { baseline: 934B }
+    "mazuma:Parts.explore": { baseline: 3644B }
+    "mazuma:Parts.keepColors": { baseline: 980B }
+    "mazuma:Parts.keys": { baseline: 314B }
+    "mazuma:Parts.linked": { baseline: 1009B }
+    "mazuma:Parts.motion": { baseline: 5537B }
+    "mazuma:Parts.names": { baseline: 1252B }
+    "mazuma:Parts.panel": { baseline: 7481B }
+    "mazuma:Parts.ruleCursor": { baseline: 692B }
+    "mazuma:Parts.tooltip": { baseline: 1185B }
+    "mazuma:Scale": { baseline: 3919B }
     "mazuma:Scale.LogRangeError": { baseline: 191B }
     "mazuma:Scale.band": { baseline: 228B }
-    "mazuma:Scale.color": { baseline: 392B }
-    "mazuma:Scale.linear": { baseline: 1568B }
+    "mazuma:Scale.linear": { baseline: 1570B }
     "mazuma:Scale.log": { baseline: 1854B }
     "mazuma:Scale.power": { baseline: 1857B }
-    "mazuma:Scale.size": { baseline: 255B }
     "mazuma:Scale.time": { baseline: 1702B }
     "mazuma:Scene": { baseline: 686B }
     "mazuma:Scene.scaleOf": { baseline: 522B }
-    "mazuma:Stack": { baseline: 2192B }
+    "mazuma:Size": { baseline: 416B }
+    "mazuma:Size.scale": { baseline: 255B }
+    "mazuma:Stack": { baseline: 2024B }
     "mazuma:Stack.apart": { baseline: 1864B }
-    "mazuma:Stack.center": { baseline: 72B }
     "mazuma:Stack.create": { baseline: 1845B }
-    "mazuma:Stack.percent": { baseline: 70B }
-    "mazuma:Stack.sign": { baseline: 57B }
     "mazuma:Stack.together": { baseline: 1866B }
-    "mazuma:Stack.wiggle": { baseline: 238B }
-    "mazuma:Stack.zero": { baseline: 46B }
-    "mazuma:Summary": { baseline: 2137B }
-    "mazuma:Summary.average": { baseline: 948B }
+    "mazuma:Summary": { baseline: 2136B }
+    "mazuma:Summary.average": { baseline: 951B }
     "mazuma:Summary.centered": { baseline: 1152B }
-    "mazuma:Summary.last": { baseline: 924B }
-    "mazuma:Summary.total": { baseline: 906B }
-    "mazuma:Sunburst": { baseline: 5188B }
-    "mazuma:Sunburst.create": { baseline: 5050B }
-    "mazuma:Target": { baseline: 914B }
-    "mazuma:Target.click": { baseline: 122B }
-    "mazuma:Target.follow": { baseline: 352B }
+    "mazuma:Summary.last": { baseline: 925B }
+    "mazuma:Summary.total": { baseline: 907B }
+    "mazuma:Target": { baseline: 603B }
     "mazuma:Target.inPlot": { baseline: 216B }
     "mazuma:Target.onMark": { baseline: 321B }
-    "mazuma:Texture": { baseline: 1746B }
+    "mazuma:Texture": { baseline: 1751B }
     "mazuma:Texture.checkers": { baseline: 75B }
     "mazuma:Texture.cross": { baseline: 84B }
     "mazuma:Texture.diagonal": { baseline: 97B }
     "mazuma:Texture.dots": { baseline: 82B }
-    "mazuma:Texture.gradient": { baseline: 1255B }
+    "mazuma:Texture.gradient": { baseline: 1257B }
     "mazuma:Texture.grid": { baseline: 79B }
     "mazuma:Texture.pattern": { baseline: 835B }
     "mazuma:Texture.stripes": { baseline: 77B }
     "mazuma:Texture.waves": { baseline: 78B }
-    "mazuma:Theme": { baseline: 7054B }
-    "mazuma:Theme.create": { baseline: 6919B }
+    "mazuma:Theme": { baseline: 7047B }
+    "mazuma:Theme.create": { baseline: 6915B }
     "mazuma:Theme.preset": { baseline: 294B }
-    "mazuma:Tooltip": { baseline: 1337B }
-    "mazuma:Tooltip.create": { baseline: 1185B }
-    "mazuma:Treemap": { baseline: 4981B }
-    "mazuma:Treemap.create": { baseline: 4848B }
-    "mazuma:Words": { baseline: 6741B }
-    "mazuma:Words.create": { baseline: 6603B }
+    "mazuma:Trigger": { baseline: 287B }
+    "mazuma:Trigger.click": { baseline: 122B }
   tree-shaking:
     "*": { baseline: pass }
   hot-entry-size:
@@ -1069,13 +1056,8 @@ footprint:
     "*:Chart.mount": { target: 1.6kB }
     "*:Chart.toSvg": { target: 2kB }
     "*:Tooltip.create": { target: 1.3kB }
-    "mazuma/react:Bar": { baseline: 3816B }
-    "mazuma/react:Chart": { baseline: 6807B }
-    "mazuma:Arc.create": { baseline: 4660B }
-    "mazuma:Bar.create": { baseline: 3249B }
-    "mazuma:Chart.hydrate": { baseline: 1838B }
-    "mazuma:Chart.mount": { baseline: 1626B }
-    "mazuma:Chart.toSvg": { baseline: 2040B }
-    "mazuma:Keys.create": { baseline: 314B }
-    "mazuma:Line.create": { baseline: 4796B }
-    "mazuma:Tooltip.create": { baseline: 1185B }
+    "mazuma/react:Bar": { baseline: 3809B }
+    "mazuma/react:Chart": { baseline: 6798B }
+    "mazuma:Chart.hydrate": { baseline: 1830B }
+    "mazuma:Chart.mount": { baseline: 1620B }
+    "mazuma:Chart.toSvg": { baseline: 2034B }

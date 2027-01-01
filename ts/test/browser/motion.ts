@@ -1,6 +1,6 @@
 // Moves charts in a page, and reads what their frames show.
 import * as Mazuma from 'mazuma'
-import { Chart, ChartFile, Motion, Tooltip } from 'mazuma'
+import { Chart, ChartFile, Parts } from 'mazuma'
 import type { Chart as File } from '../file.js'
 import * as Moves from '../recharts/moves.js'
 import { kinds as all } from './changes.js'
@@ -43,14 +43,14 @@ export const kinds: Readonly<
       width,
       x,
       y,
-    }: Mazuma.Mark.Drawn): Mazuma.Scene.Shape => {
+    }: Mazuma.Marks.Drawn): Mazuma.Scene.Shape => {
       const [cx, cy] = [x + width / 2, y + height / 2]
       return ['ellipse', { cx, cy, rx: 4, ry: height / 2 }]
     }
     return {
       data,
       marks: [
-        Mazuma.Mark.shaped(Mazuma.Bar.create({ x: 'name', y: 'value' }), by),
+        Mazuma.Marks.shaped(Mazuma.Marks.bar({ x: 'name', y: 'value' }), by),
       ],
     }
   },
@@ -70,13 +70,13 @@ export const pictureIn = (host: Element) =>
 /** Shows a chart that moves, and collects what it says about its motion. */
 export function show(
   chart: Chart.Chart,
-  options: Motion.create.Options = {},
+  options: Parts.motion.Options = {},
   host = Reader.addElement(),
-  others: readonly Mazuma.Chart.Part[] = [Tooltip.create()],
+  others: readonly Mazuma.Chart.Part[] = [Parts.tooltip()],
 ) {
-  const events: Motion.Moving[] = []
-  const onMotion = (moving: Motion.Moving) => void events.push(moving)
-  const parts = [...others, Motion.create({ ...options, onMotion })]
+  const events: Parts.Moving[] = []
+  const onMotion = (moving: Parts.Moving) => void events.push(moving)
+  const parts = [...others, Parts.motion({ ...options, onMotion })]
   const view = Chart.mount(host, { ...chart, parts })
   Reader.onClose(view.destroy)
   return { events, host, isMoving: () => !!events.at(-1)?.isMoving, view }
@@ -88,7 +88,7 @@ export function show(
  */
 export function pause(
   chart: Chart.Chart,
-  options?: Motion.create.Options,
+  options?: Parts.motion.Options,
   others?: readonly Mazuma.Chart.Part[],
 ) {
   const time = Moves.drive()
@@ -119,7 +119,7 @@ export function draw(host: HTMLElement, chart: Chart.Chart): string {
   const element = document.createElement('div')
   element.style.cssText = `position:absolute;visibility:hidden;width:${host.clientWidth}px`
   document.body.append(element)
-  const still = Chart.mount(element, { ...chart, parts: [Tooltip.create()] })
+  const still = Chart.mount(element, { ...chart, parts: [Parts.tooltip()] })
   const picture = pictureIn(element).outerHTML
   still.destroy()
   element.remove()
@@ -167,14 +167,13 @@ export function toOptions({
   enter,
   key,
   update,
-}: Moves.Motion): Motion.create.Options {
+}: Moves.Motion): Parts.motion.Options {
   const linear = (time: number) => time
   return {
-    curve: curve === 'linear' ? linear : Mazuma.Ease.ease,
+    ease: curve === 'linear' ? linear : Mazuma.Ease.ease,
     enter,
-    key: key as Motion.create.Options['key'],
-    morph: Mazuma.Morph.lines,
-    turn: Mazuma.Morph.round,
+    key: key as Parts.motion.Options['key'],
+    morph: { ...Mazuma.Morph.lines, ...Mazuma.Morph.round },
     update,
   }
 }
@@ -198,10 +197,10 @@ export function fromExample({ marks, ...file }: File): Chart.Chart {
       isEntry,
       progress,
       to,
-    }: Mazuma.Mark.Moment<Mazuma.Mark.Moved.Line>) =>
+    }: Mazuma.Marks.Moment<Mazuma.Marks.Moved.Line>) =>
       isEntry && to ? { ...to, opacity: progress } : undefined
     const move = motion ?? (shape ? (fade as never) : undefined)
-    return { chart, mark: move ? Mazuma.Mark.moved(first!, move) : first! }
+    return { chart, mark: move ? Mazuma.Marks.moved(first!, move) : first! }
   })
   return { ...all[0]!.chart, marks: all.map(({ mark }) => mark) }
 }

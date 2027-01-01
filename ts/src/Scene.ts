@@ -6,10 +6,10 @@ import type * as Axes from './Axes.js'
 import type * as Axis from './Axis.js'
 import type * as Chart from './Chart.js'
 import type * as Curve from './Curve.js'
+import type * as Fill from './Fill.js'
 import type * as Look from './Look.js'
 import type * as Marker from './Marker.js'
-import type * as Scale from './Scale.js'
-import type * as Stack from './Stack.js'
+import type * as Offset from './Offset.js'
 import type * as Theme from './Theme.js'
 import type { Slice } from './internal/circle.js'
 import type { Disc } from './internal/round.js'
@@ -311,7 +311,7 @@ export type Series = {
       }
     | undefined
   /** Its colors. The function `Legend.ramp` shows them in the legend. */
-  scale?: Scale.Shades | undefined
+  scale?: Fill.Shades | undefined
   /** Draws the sample in the legend. Without it, the legend shows a box. */
   symbol?: Marker.Marker | undefined
 }
@@ -371,7 +371,7 @@ export type Scene = {
   kind?: string | undefined
   /**
    * Take the place of the motion for some of the marks. The function
-   * `Mark.moved` adds one.
+   * `Marks.moved` adds one.
    */
   drives?: ((start: unknown) => void)[] | undefined
   /** The end of each stack, by its slot, its position, and its sign. */
@@ -415,7 +415,7 @@ export type Scene = {
    * shared one.
    */
   offsets?:
-    | Map<number, Stack.Offset & { readonly stack?: string | undefined }>
+    | Map<number, Offset.Offset & { readonly stack?: string | undefined }>
     | undefined
   /** The area of the marks. */
   plot: Rect
@@ -512,14 +512,14 @@ export type AxisScale = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Scene } from 'mazuma'
+ * import { Chart, Marks, Scene } from 'mazuma'
  *
  * const scene = Chart.layout({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  * const months = Scene.scaleOf(scene, 'x')
  * months?.ticks

@@ -1,15 +1,4 @@
-import {
-  Area,
-  Bar,
-  Chart,
-  ChartFile,
-  Events as Events_,
-  Keys,
-  Line,
-  Mark,
-  Panel,
-  Tooltip,
-} from 'mazuma'
+import { Chart, ChartFile, Marks, Parts } from 'mazuma'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import { commands, page, userEvent } from 'vite-plus/test/browser'
 import * as Pointer from '../test/browser/pointer.js'
@@ -20,11 +9,11 @@ import * as Events from '../test/recharts/events.js'
 const root = 'main>div'
 
 /** Shows a chart in its own width, with a part that listens. */
-function show(chart: Chart.Chart, options: Events_.create.Options = {}) {
+function show(chart: Chart.Chart, options: Parts.events.Options = {}) {
   const host = Reader.addElement()
   host.style.width = `${chart.width ?? 640}px`
-  const reader = Events_.create(options)
-  const parts = [...(chart.parts ?? [Panel.create()]), reader]
+  const reader = Parts.events(options)
+  const parts = [...(chart.parts ?? [Parts.panel()]), reader]
   const view = Chart.mount(host, { ...chart, parts })
   Reader.onClose(view.destroy)
   return { ...view, ...reader }
@@ -53,11 +42,11 @@ afterAll(() => page.viewport(688, 800))
 test('each event tells what Recharts tells', async () => {
   const { chart } = Events.read('AreaChart__AreaChartWithCustomEvents')
   const seen: {
-    points: Events_.Pointed['points']
+    points: Parts.Pointed['points']
     title: string | null
     type: string
   }[] = []
-  const note = ({ active, points }: Events_.Pointed, event: Event) =>
+  const note = ({ active, points }: Parts.Pointed, event: Event) =>
     seen.push({ points, title: active?.title ?? null, type: event.type })
   const names = [
     'click',
@@ -195,16 +184,16 @@ const chart: Chart.Chart = {
   data,
   height: 300,
   marks: [
-    Mark.layered(
-      { layer: 0, mark: Bar.create({ x: 'month', y: ['sales', 'cost'] }) },
-      { layer: -1, mark: Area.create({ x: 'month', y: 'target' }) },
+    Marks.layered(
+      { layer: 0, mark: Marks.bar({ x: 'month', y: ['sales', 'cost'] }) },
+      { layer: -1, mark: Marks.area({ x: 'month', y: 'target' }) },
     ),
   ],
   width: 600,
 }
 
 test('each shape has its mark, its series, and its row', async () => {
-  const marks: Events_.Pointed['mark'][] = []
+  const marks: Parts.Pointed['mark'][] = []
   show(chart, { on: { pointerdown: ({ mark }) => marks.push(mark) } })
   // The area lies below the bars, and its two shapes come first in the picture.
   const [area, , ...bars] = document.querySelectorAll<SVGGraphicsElement>(
@@ -234,7 +223,7 @@ test('new data needs no new listener, and the end stops each function', async ()
   const hovers: (string | undefined)[] = []
   const own = {
     data,
-    marks: [Bar.create({ x: 'month', y: 'sales' })],
+    marks: [Marks.bar({ x: 'month', y: 'sales' })],
     width: 600,
   }
   const view = show(own, {
@@ -262,8 +251,8 @@ test('a click, Enter, and Space open the active position', async () => {
   const { active, select } = show(
     {
       data: Examples.visits.data as Chart.Chart['data'],
-      marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
-      parts: [Tooltip.create(), Keys.create()],
+      marks: [Marks.line({ x: 'day', y: ['direct', 'search'] })],
+      parts: [Parts.tooltip(), Parts.keys()],
     },
     { onClick: ({ title }, event) => seen.push(`${title} ${event.type}`) },
   )
@@ -276,8 +265,8 @@ test('a click, Enter, and Space open the active position', async () => {
   const rich = show(
     {
       data,
-      marks: [Bar.create({ x: 'month', y: 'sales' })],
-      parts: [Panel.create(), Keys.create()],
+      marks: [Marks.bar({ x: 'month', y: 'sales' })],
+      parts: [Parts.panel(), Parts.keys()],
     },
     { onClick: ({ title }, event) => seen.push(`${title} ${event.type}`) },
   )

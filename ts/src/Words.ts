@@ -12,15 +12,15 @@ import * as Spots from './internal/spots.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Words } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
  *   { month: 'Feb', revenue: 38900 },
  * ]
  * const marks = [
- *   Bar.create({ x: 'month', y: 'revenue' }),
- *   Words.create({ at: 'max', position: 'top', x: 'month', y: 'revenue' }),
+ *   Marks.bar({ x: 'month', y: 'revenue' }),
+ *   Marks.words({ at: 'max', position: 'top', x: 'month', y: 'revenue' }),
  * ]
  *
  * Chart.toSvg({ data, marks })

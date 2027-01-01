@@ -1,5 +1,5 @@
 // Marks that leave a chart stay on their way when another change arrives.
-import { Arc, Bar, Dot, Funnel, Mark, Morph, Scale } from 'mazuma'
+import { Marks, Morph, Scale } from 'mazuma'
 import type { Chart } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Page from '../test/browser/motion.js'
@@ -18,7 +18,7 @@ const grow = (data: Rows, by: number) =>
   data.map((row) => ({ ...row, value: row.value + by }))
 
 /** Fades the old shape out and the new one in. */
-const fade = ({ from, progress, to }: Mark.Moment) => [
+const fade = ({ from, progress, to }: Marks.Moment) => [
   ...(from ? [{ ...from, opacity: 1 - progress }] : []),
   ...(to ? [{ ...to, opacity: progress }] : []),
 ]
@@ -27,24 +27,24 @@ const names = { x: 'name', y: 'value' }
 const places = { x: 'at', y: 'value' }
 const axes = { x: { scale: Scale.linear } }
 const kinds: Readonly<Record<string, (data: Rows) => Chart.Chart>> = {
-  bars: (data) => ({ data, marks: [Bar.create(names)] }),
+  bars: (data) => ({ data, marks: [Marks.bar(names)] }),
   'bars of a function': (data) => ({
     data,
-    marks: [Mark.moved(Bar.create(names), fade)],
+    marks: [Marks.moved(Marks.bar(names), fade)],
   }),
-  dots: (data) => ({ axes, data, marks: [Dot.create(places)] }),
+  dots: (data) => ({ axes, data, marks: [Marks.dot(places)] }),
   'dots of a function': (data) => ({
     axes,
     data,
-    marks: [Mark.moved(Dot.create(places), fade)],
+    marks: [Marks.moved(Marks.dot(places), fade)],
   }),
   slices: (data) => ({
     data,
-    marks: [Arc.create({ names: 'name', value: 'value' })],
+    marks: [Marks.arc({ names: 'name', value: 'value' })],
   }),
   stages: (data) => ({
     data,
-    marks: [Funnel.create({ names: 'name', value: 'value' })],
+    marks: [Marks.funnel({ names: 'name', value: 'value' })],
   }),
 }
 
@@ -88,7 +88,7 @@ test.each(Object.entries(kinds))(
   '%s that leave stay on their way when another change arrives',
   (_, toChart) => {
     const { at, host, isMoving, update } = Page.pause(toChart(rows), {
-      turn: Morph.round,
+      morph: Morph.round,
       update: 1,
     })
     at(1e4)

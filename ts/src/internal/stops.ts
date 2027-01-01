@@ -1,9 +1,9 @@
 /** @module The positions that a reader can choose, with their words. */
 import type * as Axis from '../Axis.js'
 import type * as Format from '../Format.js'
+import type * as Join from '../Join.js'
 import type * as Order from '../Order.js'
 import type * as Scene from '../Scene.js'
-import type * as Target from '../Target.js'
 import { extentOf } from './extent.js'
 import * as Numbers from './numbers.js'
 import { placesOf } from './places.js'
@@ -22,8 +22,8 @@ export type Options = {
    * format of the axis writes them.
    */
   readonly formats?: Formats | undefined
-  /** Moves the values of two axes together, such as `Target.follow('x')`. */
-  readonly join?: Target.Join | undefined
+  /** Moves the values of two axes together, such as `Join.follow('x')`. */
+  readonly join?: Join.Join | undefined
   /**
    * Sorts the values of a position, such as `Order.byValue`. Without it, they
    * have the order of the marks.

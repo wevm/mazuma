@@ -14,7 +14,7 @@ import { veil } from './internal/paint.js'
 import type { Start } from './internal/ways.js'
 
 /**
- * A layer of a chart. `Bar.create` and `Line.create` make one. It reads the
+ * A layer of a chart. `Marks.bar` and `Marks.line` make one. It reads the
  * rows, and tells the axes what it needs. It returns a function that adds the
  * shapes, after the axes have their pixels.
  */
@@ -27,7 +27,7 @@ export type Mark = (scene: Scene.Scene) => () => void
  *
  * @example
  * ```ts
- * import { Bar, Chart, Line, Mark } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * // The line has the first color, and it lies above the bars.
  * Chart.toSvg({
@@ -36,9 +36,9 @@ export type Mark = (scene: Scene.Scene) => () => void
  *     { goal: 42000, month: 'Feb', revenue: 38900 },
  *   ],
  *   marks: [
- *     Mark.layered(
- *       { layer: 1, mark: Line.create({ x: 'month', y: 'goal' }) },
- *       { mark: Bar.create({ x: 'month', y: 'revenue' }) },
+ *     Marks.layered(
+ *       { layer: 1, mark: Marks.line({ x: 'month', y: 'goal' }) },
+ *       { mark: Marks.bar({ x: 'month', y: 'revenue' }) },
  *     ),
  *   ],
  * })
@@ -64,7 +64,7 @@ export declare namespace layered {
   type Layer = {
     /** A mark with a larger number lies above the others. @default 0 */
     readonly layer?: number | undefined
-    /** The mark, such as `Bar.create({ x: 'month', y: 'revenue' })`. */
+    /** The mark, such as `Marks.bar({ x: 'month', y: 'revenue' })`. */
     readonly mark: Mark
   }
 }
@@ -191,9 +191,9 @@ export type Moment<shape extends Moved = Moved.Bar> = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Mark, Motion } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
- * const bars = Bar.create({ x: 'month', y: 'rain' })
+ * const bars = Marks.bar({ x: 'month', y: 'rain' })
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', rain: 48 },
@@ -201,11 +201,11 @@ export type Moment<shape extends Moved = Moved.Bar> = {
  *   ],
  *   marks: [
  *     // Each new bar becomes visible in its place.
- *     Mark.moved(bars, ({ from, progress, to }) =>
+ *     Marks.moved(bars, ({ from, progress, to }) =>
  *       to && !from ? { ...to, opacity: progress } : undefined,
  *     ),
  *   ],
- *   parts: [Motion.create()],
+ *   parts: [Parts.motion()],
  * })
  * ```
  *
@@ -242,11 +242,11 @@ export function moved<shape extends Moved = Moved.Bar>(
  *
  * @example
  * ```ts
- * import { Bar, Mark } from 'mazuma'
+ * import { Marks } from 'mazuma'
  *
  * // A circle at the corner of each bar.
- * const bars = Bar.create({ x: 'month', y: 'revenue' })
- * const dots = Mark.shaped(bars, ({ x, y }) => [
+ * const bars = Marks.bar({ x: 'month', y: 'revenue' })
+ * const dots = Marks.shaped(bars, ({ x, y }) => [
  *   'circle',
  *   { cx: x, cy: y, r: 4 },
  * ])
@@ -283,12 +283,12 @@ type Color = Theme.Paint | string
  *
  * @example
  * ```ts
- * import { Bar, Mark } from 'mazuma'
+ * import { Marks } from 'mazuma'
  *
  * // Each loss is red.
- * const bars = Bar.create({ x: 'month', y: 'profit' })
+ * const bars = Marks.bar({ x: 'month', y: 'profit' })
  * const marks = [
- *   Mark.styled(bars, ({ value = 0 }) => (value < 0 ? { fill: 'red' } : {})),
+ *   Marks.styled(bars, ({ value = 0 }) => (value < 0 ? { fill: 'red' } : {})),
  * ]
  * ```
  *

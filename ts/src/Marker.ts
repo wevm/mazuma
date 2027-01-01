@@ -19,7 +19,7 @@ export type Marker = (
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -28,7 +28,7 @@ export type Marker = (
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.circle, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.circle, x: 'weight', y: 'price' })],
  * })
  * ```
  *
@@ -52,7 +52,7 @@ export function circle(
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -61,7 +61,7 @@ export function circle(
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.square, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.square, x: 'weight', y: 'price' })],
  * })
  * ```
  */
@@ -80,7 +80,7 @@ export const square: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -89,7 +89,7 @@ export const square: Marker = /*#__PURE__*/ outline((area) => {
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.diamond, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.diamond, x: 'weight', y: 'price' })],
  * })
  * ```
  */
@@ -109,7 +109,7 @@ export const diamond: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -118,7 +118,7 @@ export const diamond: Marker = /*#__PURE__*/ outline((area) => {
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.triangle, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.triangle, x: 'weight', y: 'price' })],
  * })
  * ```
  */
@@ -137,7 +137,7 @@ export const triangle: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -146,7 +146,7 @@ export const triangle: Marker = /*#__PURE__*/ outline((area) => {
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.plus, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.plus, x: 'weight', y: 'price' })],
  * })
  * ```
  */
@@ -174,7 +174,7 @@ export const plus: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -183,7 +183,7 @@ export const plus: Marker = /*#__PURE__*/ outline((area) => {
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.star, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.star, x: 'weight', y: 'price' })],
  * })
  * ```
  */
@@ -203,7 +203,7 @@ export const star: Marker = /*#__PURE__*/ outline((area) => {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Marker, Scale } from 'mazuma'
+ * import { Axes, Chart, Marker, Marks, Scale } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -212,7 +212,7 @@ export const star: Marker = /*#__PURE__*/ outline((area) => {
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ symbol: Marker.wye, x: 'weight', y: 'price' })],
+ *   marks: [Marks.dot({ marker: Marker.wye, x: 'weight', y: 'price' })],
  * })
  * ```
  */

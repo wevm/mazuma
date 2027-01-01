@@ -25,7 +25,7 @@ type Piece = readonly [node: Tree.Node, slice: Circle.Slice, level: number]
  *
  * @example
  * ```ts
- * import { Chart, Label, Sunburst } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const files = {
  *   children: [
@@ -39,7 +39,7 @@ type Piece = readonly [node: Tree.Node, slice: Circle.Slice, level: number]
  *     { name: 'server', value: 90 },
  *   ],
  * }
- * const marks = [Sunburst.create({ data: files, label: Label.sunburst() })]
+ * const marks = [Marks.sunburst({ data: files, label: Label.sunburst() })]
  *
  * Chart.toSvg({ data: [], marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'

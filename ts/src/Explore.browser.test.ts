@@ -1,23 +1,17 @@
 // The gestures, the keys, and the brush have the results that they have in the
 // core.
 import {
-  Area,
   Axes,
-  Bar,
-  Cell,
   Chart,
   ChartFile,
-  Control,
   Curve,
-  Dot,
+  Fill,
   Label,
-  Line,
   Look,
+  Marks,
   Scale,
   Texture,
-  Words,
 } from 'mazuma'
-import type { Mark } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Pointer from '../test/browser/pointer.js'
@@ -33,10 +27,10 @@ const line = (options: Axes.zoom.Options = {}): Chart.Chart => ({
   axes: over(options),
 })
 const bars = (options: Axes.zoom.Options = {}): Chart.Chart => ({
-  axes: Axes.zoom({ brush: Control.brush, ...options }),
+  axes: Axes.zoom({ brush: Axes.brush, ...options }),
   data: weeks,
   height: 320,
-  marks: [Bar.create({ x: 'week', y: 'orders' })],
+  marks: [Marks.bar({ x: 'week', y: 'orders' })],
   title: 'Orders',
 })
 
@@ -489,7 +483,7 @@ test('another chart moves this one at once, and the wait for it has an end', asy
 
 test('a mark that adds its values while it draws adds them once in each frame', async () => {
   // Points and cells do so, because a line below them decides the base axis.
-  const late: Mark.Mark = (scene) => () => {
+  const late: Marks.Mark = (scene) => () => {
     const [base, values] = scene.sources[0]!
     scene.sources.push([base, values, []])
   }
@@ -524,13 +518,13 @@ test('a frame of a gesture has the shapes of a drawing with its range', async ()
   })
   type Case = readonly [
     axes: Chart.Chart['axes'],
-    mark: Mark.Mark,
+    mark: Marks.Mark,
     x: readonly [number, number],
   ]
   const charts: Readonly<Record<string, Case>> = {
     area: [
       Axes.create(),
-      Area.create({
+      Marks.area({
         ...names,
         curve: Curve.basis,
         label: Label.create(),
@@ -540,24 +534,24 @@ test('a frame of a gesture has the shapes of a drawing with its range', async ()
     ],
     cell: [
       Axes.create(),
-      Cell.create({ fill: Scale.color('calls'), x: 'name' }),
+      Marks.cell({ fill: Fill.scale('calls'), x: 'name' }),
       [2, 7],
     ],
     dot: [
       Axes.create(scales),
-      Dot.create({
+      Marks.dot({
         ...place,
-        fill: Scale.color('calls'),
+        fill: Fill.scale('calls'),
         label: Label.create(),
       }),
       [1.5, 8.2],
     ],
     log: [
       Axes.create({ x: { scale: Scale.linear }, y: { scale: Scale.log } }),
-      Line.create({ ...place, curve: Curve.natural }),
+      Marks.line({ ...place, curve: Curve.natural }),
       [1.5, 8.2],
     ],
-    text: [Axes.create(scales), Words.create(place), [1.5, 8.2]],
+    text: [Axes.create(scales), Marks.words(place), [1.5, 8.2]],
   }
   for (const [name, [own, mark, x]] of Object.entries(charts)) {
     const chart = { data: rows, height: 320, marks: [mark], width: 640 }

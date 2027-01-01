@@ -3,7 +3,7 @@
  */
 import * as Arrows_ from '../Arrows.js'
 import type * as Chart from '../Chart.js'
-import type * as Control from '../Control.js'
+import type * as Controls from '../Controls.js'
 import type * as Drill_ from '../Drill.js'
 import * as Events_ from '../Events.js'
 import * as Explore_ from '../Explore.js'
@@ -21,9 +21,9 @@ export declare namespace Explore {
   type Props = Explore_.create.Options & {
     /**
      * What a reader can do, such as
-     * `[Control.drag, Control.pinch, Control.wheel]`.
+     * `[Controls.drag, Controls.pinch, Controls.wheel]`.
      */
-    readonly controls?: readonly Control.Control[] | undefined
+    readonly controls?: readonly Controls.Control[] | undefined
   }
 }
 
@@ -37,7 +37,7 @@ export declare namespace Linked {
 export declare namespace Motion {
   type Props = Omit<Motion_.create.Options, 'key'> & {
     /**
-     * The option `key` of `Motion.create`. React keeps the name `key` for
+     * The option `key` of `Parts.motion`. React keeps the name `key` for
      * itself.
      */
     readonly rowKey?: Motion_.create.Options['key'] | undefined
@@ -72,17 +72,17 @@ export const Arrows = /*#__PURE__*/ asPart<object>(Arrows_.create)
 
 /**
  * Lets a reader open the branches of a tree. `by` is the object from
- * `Drill.create()` that the mark also has. An app keeps it between two
+ * `Parts.drill()` that the mark also has. An app keeps it between two
  * renders.
  *
  * @example
  * ```tsx
- * import { Drill as Drills } from 'mazuma'
+ * import { Parts } from 'mazuma'
  * import { Chart, Drill, Tooltip, Treemap } from 'mazuma/react'
  * import * as React from 'react'
  *
  * export function Packages() {
- *   const [drill] = React.useState(() => Drills.create())
+ *   const [drill] = React.useState(() => Parts.drill())
  *   return (
  *     <Chart>
  *       <Treemap
@@ -108,7 +108,7 @@ export const Drill = /*#__PURE__*/ asPart(
 
 /**
  * Tells an app about the events of a chart. It follows `<Panel>`. The props
- * are the options of `Events.create`.
+ * are the options of `Parts.events`.
  *
  * @example
  * ```tsx
@@ -140,7 +140,7 @@ export const Events = /*#__PURE__*/ asPart(Events_.create)
  *
  * @example
  * ```tsx
- * import { Axes, Control } from 'mazuma'
+ * import { Axes, Controls } from 'mazuma'
  * import { Chart, Explore, Line, Tooltip } from 'mazuma/react'
  *
  * export function Visits() {
@@ -155,7 +155,7 @@ export const Events = /*#__PURE__*/ asPart(Events_.create)
  *     >
  *       <Line x="day" y="visits" />
  *       <Tooltip />
- *       <Explore controls={[Control.drag, Control.pinch, Control.wheel]} />
+ *       <Explore controls={[Controls.drag, Controls.pinch, Controls.wheel]} />
  *     </Chart>
  *   )
  * }
@@ -217,7 +217,7 @@ export const Keys = /*#__PURE__*/ asPart<object>(Keys_.create)
 
 /**
  * Shares the position and the range with the charts of a group. It follows the
- * other parts. The props are `group` and the options of `Linked.create`.
+ * other parts. The props are `group` and the options of `Parts.linked`.
  *
  * @example
  * ```tsx
@@ -245,7 +245,7 @@ export const Linked = /*#__PURE__*/ asPart(
 
 /**
  * Moves the marks to new data. It follows `<Explore>`. The props are `rowKey`
- * and the options of `Motion.create`.
+ * and the options of `Parts.motion`.
  *
  * @example
  * ```tsx
@@ -273,7 +273,7 @@ export const Motion = /*#__PURE__*/ asPart(
 
 /**
  * Lets a reader choose a series in the legend. The props are the options of
- * `Names.create`.
+ * `Parts.names`.
  *
  * @example
  * ```tsx
@@ -301,7 +301,7 @@ export const Names = /*#__PURE__*/ asPart(Names_.create)
 
 /**
  * Shows the values at a position in a panel that glides. The props are the
- * options of `Panel.create`.
+ * options of `Parts.panel`.
  *
  * @example
  * ```tsx

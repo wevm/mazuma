@@ -1,16 +1,4 @@
-import {
-  Bar,
-  Cell,
-  Chart,
-  ChartFile,
-  Dot,
-  Line,
-  Look,
-  Mark,
-  Rule,
-  Scale,
-  Texture,
-} from 'mazuma'
+import { Chart, ChartFile, Fill, Look, Marks, Texture } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Charts from '../test/charts.js'
 
@@ -23,7 +11,7 @@ const fields = { x: 'month', y: 'profit' }
 
 test('a function paints single bars for light and for dark pages', () => {
   const marks = [
-    Mark.styled(Bar.create(fields), ({ value }) => {
+    Marks.styled(Marks.bar(fields), ({ value }) => {
       if (value! < 0) return { fill: ['#e5484d', '#ff9592'], opacity: 0.5 }
       return value === 9
         ? { dash: [4, 3], stroke: 'black', strokeWidth: 2 }
@@ -31,7 +19,7 @@ test('a function paints single bars for light and for dark pages', () => {
     }),
   ]
   const own = Chart.toSvg({ data, marks })
-  const plain = Chart.toSvg({ data, marks: [Bar.create(fields)] })
+  const plain = Chart.toSvg({ data, marks: [Marks.bar(fields)] })
   const bars = (svg: string) =>
     svg.split('\n').filter((row) => row.startsWith('<path'))
   expect(bars(own)[0]).toBe(bars(plain)[0])
@@ -48,7 +36,7 @@ test('a function paints single bars for light and for dark pages', () => {
 
 test('a function draws own shapes, and the library escapes their texts', () => {
   const marks = [
-    Mark.shaped(Bar.create(fields), ({ datum, x, y }) =>
+    Marks.shaped(Marks.bar(fields), ({ datum, x, y }) =>
       datum!['month'] === 'Mar'
         ? [
             ['circle', { cx: x, cy: y, r: 4 }],
@@ -64,8 +52,8 @@ test('a function draws own shapes, and the library escapes their texts', () => {
 })
 
 test('a function receives the value, the geometry, and the name of each shape', () => {
-  const found: Mark.Drawn[] = []
-  const keep = (drawn: Mark.Drawn) => {
+  const found: Marks.Drawn[] = []
+  const keep = (drawn: Marks.Drawn) => {
     found.push(drawn)
     return undefined
   }
@@ -77,13 +65,13 @@ test('a function receives the value, the geometry, and the name of each shape', 
     axes: { y: { domain: [0, 10] } },
     data,
     marks: [
-      Mark.styled(Bar.create({ ...fields, look: texture }), keep),
+      Marks.styled(Marks.bar({ ...fields, look: texture }), keep),
       // The second series has another symbol than a circle.
-      Mark.styled(
-        Line.create({ ...fields, name: 'Trend', points: true }),
+      Marks.styled(
+        Marks.line({ ...fields, name: 'Trend', points: true }),
         keep,
       ),
-      Mark.styled(Rule.create({ y: 10 }), keep),
+      Marks.styled(Marks.rule({ y: 10 }), keep),
     ],
   })
   // The bar below zero lies outside the axis, and so does one point of the
@@ -104,11 +92,11 @@ test('a function receives the value, the geometry, and the name of each shape', 
 
 test('a function receives the row of each dot and of each cell', () => {
   const rows = [...data, { month: 'Apr', profit: null }]
-  const read = (mark: Mark.Mark) => {
-    const found: Mark.Drawn[] = []
+  const read = (mark: Marks.Mark) => {
+    const found: Marks.Drawn[] = []
     Chart.toSvg({
       data: rows,
-      marks: [Mark.styled(mark, (drawn) => void found.push(drawn))],
+      marks: [Marks.styled(mark, (drawn) => void found.push(drawn))],
     })
     return found.map(({ datum, name, type, value }) => [
       type,
@@ -117,13 +105,13 @@ test('a function receives the row of each dot and of each cell', () => {
       datum!['month'],
     ])
   }
-  expect(read(Dot.create(fields))).toEqual([
+  expect(read(Marks.dot(fields))).toEqual([
     ['circle', 'profit', 12, 'Jan'],
     ['circle', 'profit', -5, 'Feb'],
     ['circle', 'profit', 9, 'Mar'],
   ])
   // A cell without a number has a place, and it belongs to no series.
-  const shades = read(Cell.create({ fill: Scale.color('profit'), x: 'month' }))
+  const shades = read(Marks.cell({ fill: Fill.scale('profit'), x: 'month' }))
   expect(shades.map(([type, name, , month]) => [type, name, month])).toEqual([
     ['rect', 'profit', 'Jan'],
     ['rect', 'profit', 'Feb'],
@@ -137,8 +125,8 @@ test.for(Charts.cases)(
   (item) => {
     const chart = ChartFile.parse(Charts.read(item))
     const marks = chart.marks.map((mark) =>
-      Mark.styled(
-        Mark.shaped(mark, () => undefined),
+      Marks.styled(
+        Marks.shaped(mark, () => undefined),
         () => undefined,
       ),
     )

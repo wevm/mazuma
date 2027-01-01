@@ -1,7 +1,7 @@
 /** @module Zoom in chart files. */
 import * as Axes from '../../Axes.js'
 import type * as Chart from '../../Chart.js'
-import * as Control from '../../Control.js'
+import * as Controls from '../../Controls.js'
 import * as Explore from '../../Explore.js'
 import * as Scale from '../../Scale.js'
 import * as Dates from '../dates.js'
@@ -37,7 +37,7 @@ export const zoom: Registration = {
         })
       const options = {
         axis,
-        brush: hasBrush ? Control.brush : undefined,
+        brush: hasBrush ? Axes.brush : undefined,
         range: rangeOf(own, axis, found, axes),
         refit: Reader.flag(own, 'refit'),
         snap: Reader.flag(own, 'snap'),
@@ -76,10 +76,10 @@ function baseOf(found: readonly Found[], axes: Axes.Axes): 'xy' | Way {
 function controlsOf(own: Reader.Reader) {
   const isPan = Reader.name(own, 'drag', ['pan', 'select']) === 'pan'
   const gestures = {
-    drag: isPan ? Control.pan : Control.drag,
-    keys: Control.shortcuts,
-    pinch: Control.pinch,
-    wheel: Control.wheel,
+    drag: isPan ? Controls.pan : Controls.drag,
+    keys: Controls.shortcuts,
+    pinch: Controls.pinch,
+    wheel: Controls.wheel,
   }
   const { by = Object.keys(gestures), reset } = own.value
   const isKnown = (name: unknown) =>
@@ -97,7 +97,7 @@ function controlsOf(own: Reader.Reader) {
   const words = typeof reset === 'string' ? reset : undefined
   const hasButton =
     words === undefined ? Reader.flag(own, 'reset') !== false : words !== ''
-  return hasButton ? [...controls, Control.resetButton(words)] : controls
+  return hasButton ? [...controls, Controls.resetButton(words)] : controls
 }
 
 /** Reads the range, and checks it against the axes that zoom. */

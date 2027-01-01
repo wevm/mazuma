@@ -32,7 +32,7 @@ export function open(
   scene: Scene.Scene,
   element: Element,
   key?: Identity.Key,
-  turn?: Morph.Round,
+  morph?: Morph.Morph,
 ): Picture {
   const {
     height,
@@ -63,8 +63,8 @@ export function open(
         area,
       ),
       read('size', ['svg', { height }], element as SVGElement),
-      ...(scene.disc && turn
-        ? turn.open(scene, element, key)
+      ...(scene.disc && morph?.open
+        ? morph.open(scene, element, key)
         : Identity.open(scene, element)),
     ],
     scene,
@@ -77,18 +77,9 @@ export function open(
  * speed. Without a shape that moves, it returns nothing.
  */
 export function play(options: play.Options): (() => Picture) | undefined {
-  const {
-    clock,
-    curve,
-    delay = 0,
-    follow,
-    next,
-    old,
-    seconds,
-    settle,
-  } = options
+  const { clock, ease, delay = 0, follow, next, old, seconds, settle } = options
   const { forms, scene } = next
-  const spring = Progress.create(seconds, curve)
+  const spring = Progress.create(seconds, ease)
   const found = start(options, spring)
   if (!found) return undefined
   const { gone, ways } = found
@@ -145,18 +136,17 @@ export function play(options: play.Options): (() => Picture) | undefined {
 export declare namespace play {
   type Options = {
     readonly clock?: Motion.Clock | undefined
-    readonly curve?: ((time: number) => number) | undefined
     readonly delay?: number | undefined
+    readonly ease?: ((time: number) => number) | undefined
     /** Runs after each frame, when the values have their places. */
     readonly follow: () => void
     readonly key?: Identity.Key | undefined
-    readonly morph?: Morph.Lines | undefined
+    readonly morph?: Morph.Morph | undefined
     readonly next: Picture
     readonly old: Picture | undefined
     readonly seconds: number
     /** Draws the end. */
     readonly settle: () => void
-    readonly turn?: Morph.Round | undefined
   }
 }
 
@@ -168,9 +158,9 @@ function start(
   options: play.Options,
   spring: Progress.Progress,
 ): Ways.Found | undefined {
-  const { key, morph, next, old, turn } = options
+  const { key, morph, next, old } = options
   const { clip, element, forms, scene } = next
-  const find = (scene.disc && turn?.find) || Ways.find
+  const find = (scene.disc && morph?.find) || Ways.find
   const olds = old?.forms ?? []
   const found = find(forms, scene, olds, old?.scene, key, morph)
   const { gone, pairs, ways } = found

@@ -10,7 +10,7 @@ const words = [
   'Tooltip',
 ]
 const bars = (options: string) => [
-  `Bar.create({ label: Label.create(${options}), x: 'month', y: 'revenue' })`,
+  `Marks.bar({ label: Label.create(${options}), x: 'month', y: 'revenue' })`,
 ]
 
 const points = [
@@ -26,13 +26,13 @@ const points = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 6_950,
+    budget: 6_940,
     code: bundleOf({ marks: bars('') }),
     modules: words,
     name: 'bars with labels, a tooltip, and keys',
   },
   {
-    budget: 7_940,
+    budget: 7_910,
     code: bundleOf({
       marks: bars("{ place: Label.place({ position: 'inside_top' }) }"),
     }),
@@ -40,7 +40,7 @@ export const cases: readonly Case[] = [
     name: 'bars with labels inside, a tooltip, and keys',
   },
   {
-    budget: 7_730,
+    budget: 7_720,
     code: bundleOf({
       marks: bars("{ text: Label.template('{name}: {value}') }"),
     }),
@@ -48,10 +48,10 @@ export const cases: readonly Case[] = [
     name: 'bars with own words, a tooltip, and keys',
   },
   {
-    budget: 8_400,
+    budget: 8_390,
     code: bundleOf({
       marks: [
-        "Line.create({ label: Label.create(), x: 'month', y: 'revenue' })",
+        "Marks.line({ label: Label.create(), x: 'month', y: 'revenue' })",
       ],
     }),
     modules: ['-Bar', ...points, ...words],

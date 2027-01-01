@@ -1,5 +1,5 @@
 // Compares what a reader can point at. The core writes it as JSON.
-import { ChartFile, Cursor, Format, Mode, Order, Target } from 'mazuma'
+import { ChartFile, Cursor, Format, Join, Mode, Order } from 'mazuma'
 import { place } from 'mazuma/internal/layout'
 import * as Numbers from 'mazuma/internal/numbers'
 import * as Stops from 'mazuma/internal/stops'
@@ -80,7 +80,7 @@ function readTypescript(chart: Json, isShared: boolean) {
     formats: marks.map(({ format }) =>
       format === undefined ? undefined : Format.number(format as string),
     ),
-    join: axis === undefined ? undefined : Target.follow(axis),
+    join: axis === undefined ? undefined : Join.follow(axis),
     order: order && (order === 'name' ? Order.byName : Order.byValue),
   } as never)
   // The servers of a page lie among the shapes.

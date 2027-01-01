@@ -1,7 +1,7 @@
 /** @module Dots in chart files. */
 import * as Dot from '../../Dot.js'
 import * as Marker from '../../Marker.js'
-import * as Scale from '../../Scale.js'
+import * as Size from '../../Size.js'
 import * as Marks from './marks.js'
 import * as Reader from './reader.js'
 import type { Found, Registration } from './registry.js'
@@ -37,8 +37,8 @@ export const dot: Registration = {
         } = Spots.optionsOf(found, context)
         return Dot.create({
           ...options,
+          marker: Reader.choice(own, 'symbol', symbols, shapes),
           size: sizeOf(found),
-          symbol: Reader.choice(own, 'symbol', symbols, shapes),
           // The check of the cells comes later, and it asks for both places.
           x: places ?? first,
           y: values ?? second,
@@ -64,7 +64,7 @@ function sizeOf(found: Found) {
     throw new Reader.FileError({ path: own.place('size_range'), reason })
   if (typeof size === 'string') {
     Rows.checkCells(data, size, own.path)
-    return Scale.size(size, ends)
+    return Size.scale(size, ends)
   }
   // A fixed text is no size.
   return typeof size === 'number' ? size : undefined

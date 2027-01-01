@@ -17,9 +17,8 @@ export const motion: Registration = {
           ...parts,
           KeepColors.create(),
           Motion.create({
-            morph: Morph.lines,
+            morph: { ...Morph.lines, ...Morph.round },
             onMotion,
-            turn: Morph.round,
             ...motion,
           }),
         ],

@@ -1,11 +1,11 @@
 // Makes charts of the TypeScript package from examples whose marks hold
 // functions.
-import { ChartFile, Mark } from 'mazuma'
+import { ChartFile, Marks } from 'mazuma'
 import type { Chart, Scene } from 'mazuma'
 import type { Chart as File } from '../file.js'
 
 type Json = Readonly<Record<string, unknown>>
-type Styled = Parameters<typeof Mark.styled>[1]
+type Styled = Parameters<typeof Marks.styled>[1]
 
 /**
  * Reads elements from the text of an SVG. The examples write no text between
@@ -38,7 +38,7 @@ export function parse(text: string): readonly Scene.Shape[] {
  * Describes a shape as the other package does. Its dots and its slices have
  * their middle in x.
  */
-function describe(drawn: Mark.Drawn, type: string) {
+function describe(drawn: Marks.Drawn, type: string) {
   const { center, end = 0, height, outer = 0, type: tag, width } = drawn
   const isPoint = type === 'dot' || (tag !== 'path' && !width)
   const kind = isPoint
@@ -65,10 +65,10 @@ function describe(drawn: Mark.Drawn, type: string) {
 }
 
 /** Puts the functions of a mark around it. */
-function wrap(mark: Mark.Mark, { shape, style, type }: Json): Mark.Mark {
+function wrap(mark: Marks.Mark, { shape, style, type }: Json): Marks.Mark {
   let own = mark
   if (style)
-    own = Mark.styled(own, (drawn) => {
+    own = Marks.styled(own, (drawn) => {
       const paint = (style as (drawn: object) => Json | undefined)(
         describe(drawn, type as string),
       )
@@ -80,7 +80,7 @@ function wrap(mark: Mark.Mark, { shape, style, type }: Json): Mark.Mark {
       return { ...rest, fillOpacity, strokeWidth } as ReturnType<Styled>
     })
   if (!shape) return own
-  return Mark.shaped(own, (drawn) => {
+  return Marks.shaped(own, (drawn) => {
     const text = (shape as (drawn: object) => string | null)(
       describe(drawn, type as string),
     )
@@ -119,5 +119,5 @@ export function read(file: File): Chart.Chart {
     layer: ranks.indexOf(own),
     mark: own.mark,
   }))
-  return { ...chart, marks: [Mark.layered(...layers)] }
+  return { ...chart, marks: [Marks.layered(...layers)] }
 }

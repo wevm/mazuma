@@ -42,7 +42,7 @@ export type Label = (
  *
  * @example
  * ```ts
- * import { Chart, Funnel, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { people: 4210, stage: 'Visited' },
@@ -50,7 +50,7 @@ export type Label = (
  *   { people: 640, stage: 'Paid' },
  * ]
  * const marks = [
- *   Funnel.create({ label: Label.funnel(), names: 'stage', value: 'people' }),
+ *   Marks.funnel({ label: Label.funnel(), names: 'stage', value: 'people' }),
  * ]
  *
  * Chart.toSvg({ data, marks })

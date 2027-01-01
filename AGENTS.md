@@ -169,17 +169,20 @@
 
 ### Names
 
-- **Case shows the kind of name.** A public module and its file use `PascalCase`, such as `Bar.ts`. Functions, variables, constants, and files in `internal/` use `camelCase`.
+- **Case shows the kind of name.** A public module and its file use `PascalCase`, such as `Scale.ts`. Functions, variables, constants, and files in `internal/` use `camelCase`.
 - **Verbs state the direction of work.** `create` makes a value from options, `from*` reads another form, and `to*` writes one. `is*` returns a boolean, and `assert*` throws.
-- **Names stay short inside their module.** Write `Bar.create`, not `Bar.createBar`. Write `options`, not `barOptions`.
+- **Names stay short inside their module.** Write `Marks.bar`, not `Marks.createBar`. Write `options`, not `barOptions`.
+- **Values take the name of their property.** The value for an option comes from a namespace with the name of this option. Write `Marks.bar` for `marks`, `Parts.motion` for `parts`, and `Curve.step` for `curve`. A reader types the option, and the editor then lists every choice.
+- **A single value can live with its owner.** An option of an axis, a label, or a look with one value of ours has it in this namespace, under the name of the option. Write `title: Axis.title('Revenue')` and `place: Label.place({ position: 'inside_top' })`.
 - **No module takes a global name.** Write `Words`, not `Text`, and `Marker`, not `Symbol`. An editor would otherwise offer the global of the browser first.
 
 ### Files
 
 - **All TypeScript and JavaScript lives in `ts/`.** The package, its tests, the tests of the command line, and every script are there. The root has no `package.json`, no lock file, and no `node_modules`. The metrics in `.agents/uphill/packs/` are the exception, because Uphill runs them, and they need no package.
 - **A public module is one namespace.** It holds the functions, types, constants, and errors of one concept. It has no default export.
-- **The index only names the modules.** Each line is `export * as Bar from './Bar.js'`. A flat `export *` mixes the names of two concepts.
-- **Each public module has a subpath.** `mazuma/Bar` and `Bar` from the index are the same module. A script writes `exports` in `package.json` from the files.
+- **The index only names the modules.** Each line is `export * as Scale from './Scale.js'`. A flat `export *` mixes the names of two concepts.
+- **Each public module has a subpath.** `mazuma/Scale` and `Scale` from the index are the same module. A script writes `exports` in `package.json` from the files.
+- **Marks and parts have one public name.** `Bar.ts` holds one mark, and `Marks.ts` gives it out as `Marks.bar` with its comment and its options. The index and the subpaths leave out `Bar`.
 - **Imports state their file and purpose.** Include the `.js` extension, and use `import type` for types. Import public modules as namespaces, such as `import * as Scale`. A file of `internal/` can give single names.
 - **Read a module from the top.** Public functions come first, private functions follow, and errors come last. A constant stands above its first use.
 
@@ -188,7 +191,7 @@
 - **Each thing has its own binding.** An object with every default is one value, and a bundler keeps all of it. Export single constants and functions instead.
 - **Mark calls at module scope pure.** Write `/*#__PURE__*/` before each call that makes a constant. Use no static class field, because it stays in every bundle.
 - **An option takes values, not flags.** `curve: Curve.step` brings its own code. `curve: 'step'` would bring the code of every curve.
-- **Some bundlers keep a whole namespace.** esbuild 0.28 keeps every function of a module that comes through the index. It drops the unused ones after `import * as Bar from 'mazuma/Bar'`.
+- **Some bundlers keep a whole namespace.** esbuild 0.28 keeps every function of a module that comes through the index. It drops the unused ones after `import * as Marks from 'mazuma/Marks'`.
 - **Measure each change to shared code.** A chart with bars, a tooltip, and keys has 5,120 bytes at most. Never shorten a public name to save bytes.
 
 ### Errors

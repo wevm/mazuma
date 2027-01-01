@@ -35,15 +35,15 @@ export type Line = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Label, Rule } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
  *   { month: 'Feb', revenue: 38900 },
  * ]
  * const marks = [
- *   Bar.create({ x: 'month', y: 'revenue' }),
- *   Rule.create({ label: Label.note('Goal'), y: 40000 }),
+ *   Marks.bar({ x: 'month', y: 'revenue' }),
+ *   Marks.rule({ label: Label.note('Goal'), y: 40000 }),
  * ]
  *
  * Chart.toSvg({ data, marks })

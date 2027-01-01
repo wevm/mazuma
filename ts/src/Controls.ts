@@ -1,8 +1,6 @@
 /** @module What a reader does to change the range of a chart that zooms. */
 import type * as Scene from './Scene.js'
-import { hold, place } from './internal/brush.js'
 import { nearest, straighten, zoomingOf } from './internal/cut.js'
-import type { Placer } from './internal/cut.js'
 import * as Explorer from './internal/explorer.js'
 import * as Numbers from './internal/numbers.js'
 import { fade } from './internal/paint.js'
@@ -10,41 +8,10 @@ import * as Spans from './internal/spans.js'
 import * as Track from './internal/track.js'
 
 /**
- * Changes the range in one way, such as `Control.wheel`. It can return a
+ * Changes the range in one way, such as `Controls.wheel`. It can return a
  * function that runs after each drawing.
  */
 export type Control = (explorer: Explorer.Explorer) => (() => void) | void
-
-/** Draws the whole axis below the plot, and lets a reader move the range. */
-export type Brush = Placer & {
-  /**
-   * Moves the range with the handles, with the part between them, and with
-   * keys.
-   */
-  readonly hold: Control
-}
-
-/**
- * Shows the whole axis below the plot, with a window over the visible part. The
- * part `Explore.create` lets a reader move it. A picture shows it too.
- *
- * @example
- * ```ts
- * import { Axes, Bar, Chart, Control, Explore } from 'mazuma'
- *
- * Chart.mount(document.body, {
- *   axes: Axes.zoom({ brush: Control.brush, range: ['Feb', 'Mar'] }),
- *   data: [
- *     { month: 'Jan', orders: 120 },
- *     { month: 'Feb', orders: 98 },
- *     { month: 'Mar', orders: 143 },
- *   ],
- *   marks: [Bar.create({ x: 'month', y: 'orders' })],
- *   parts: [Explore.create([])],
- * })
- * ```
- */
-export const brush: Brush = { hold, place }
 
 /** A drag starts after this distance in pixels. A click has a shorter one. */
 const slop = 4
@@ -57,7 +24,7 @@ type Point = Spans.Point
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
+ * import { Axes, Chart, Controls, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -66,8 +33,8 @@ type Point = Spans.Point
  *     { month: 'Feb', orders: 98 },
  *     { month: 'Mar', orders: 143 },
  *   ],
- *   marks: [Line.create({ x: 'month', y: 'orders' })],
- *   parts: [Explore.create([Control.drag])],
+ *   marks: [Marks.line({ x: 'month', y: 'orders' })],
+ *   parts: [Parts.explore([Controls.drag])],
  * })
  * ```
  */
@@ -79,7 +46,7 @@ export const drag: Control = /*#__PURE__*/ drags(false)
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
+ * import { Axes, Chart, Controls, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -88,8 +55,8 @@ export const drag: Control = /*#__PURE__*/ drags(false)
  *     { month: 'Feb', orders: 98 },
  *     { month: 'Mar', orders: 143 },
  *   ],
- *   marks: [Line.create({ x: 'month', y: 'orders' })],
- *   parts: [Explore.create([Control.pan])],
+ *   marks: [Marks.line({ x: 'month', y: 'orders' })],
+ *   parts: [Parts.explore([Controls.pan])],
  * })
  * ```
  */
@@ -118,7 +85,7 @@ type Squeeze = Event & {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Control, Explore, Line } from 'mazuma'
+ * import { Axes, Chart, Controls, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -127,12 +94,12 @@ type Squeeze = Event & {
  *     { month: 'Feb', orders: 98 },
  *     { month: 'Mar', orders: 143 },
  *   ],
- *   marks: [Line.create({ x: 'month', y: 'orders' })],
- *   parts: [Explore.create([Control.pinch])],
+ *   marks: [Marks.line({ x: 'month', y: 'orders' })],
+ *   parts: [Parts.explore([Controls.pinch])],
  * })
  * ```
  *
- * @param explorer - The range of the chart. `Explore.create` passes it.
+ * @param explorer - The range of the chart. `Parts.explore` passes it.
  * @returns Nothing, because this control draws nothing.
  */
 export function pinch(explorer: Explorer.Explorer): (() => void) | void {
@@ -194,7 +161,7 @@ export function pinch(explorer: Explorer.Explorer): (() => void) | void {
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart, Control, Explore } from 'mazuma'
+ * import { Axes, Chart, Controls, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -203,13 +170,13 @@ export function pinch(explorer: Explorer.Explorer): (() => void) | void {
  *     { month: 'Feb', orders: 98 },
  *     { month: 'Mar', orders: 143 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'orders' })],
- *   parts: [Explore.create([Control.drag, Control.resetButton('All')])],
+ *   marks: [Marks.bar({ x: 'month', y: 'orders' })],
+ *   parts: [Parts.explore([Controls.drag, Controls.resetButton('All')])],
  * })
  * ```
  *
  * @param words - The words on the button. Without them, it says `Reset`.
- * @returns A control for `Explore.create`.
+ * @returns A control for `Parts.explore`.
  */
 export function resetButton(words = 'Reset'): Control {
   return (explorer) => {
@@ -262,19 +229,11 @@ const ways: Readonly<Record<string, Spans.Point>> = {
 /**
  * Enlarges the range around the active value with `+`, and makes it longer with
  * `-`. An arrow with Shift moves it, and `0` shows all the data. It needs the
- * part `Keys.create`.
+ * part `Parts.keys`.
  *
  * @example
  * ```ts
- * import {
- *   Axes,
- *   Bar,
- *   Chart,
- *   Control,
- *   Explore,
- *   Keys,
- *   Tooltip,
- * } from 'mazuma'
+ * import { Axes, Chart, Controls, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -283,16 +242,16 @@ const ways: Readonly<Record<string, Spans.Point>> = {
  *     { month: 'Feb', orders: 98 },
  *     { month: 'Mar', orders: 143 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'orders' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'orders' })],
  *   parts: [
- *     Tooltip.create(),
- *     Explore.create([Control.shortcuts]),
- *     Keys.create(),
+ *     Parts.tooltip(),
+ *     Parts.explore([Controls.shortcuts]),
+ *     Parts.keys(),
  *   ],
  * })
  * ```
  *
- * @param explorer - The range of the chart. `Explore.create` passes it.
+ * @param explorer - The range of the chart. `Parts.explore` passes it.
  * @returns Nothing, because this control draws nothing.
  */
 export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
@@ -353,7 +312,7 @@ const pause = 200
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart, Control, Explore } from 'mazuma'
+ * import { Axes, Chart, Controls, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
@@ -362,12 +321,12 @@ const pause = 200
  *     { month: 'Feb', orders: 98 },
  *     { month: 'Mar', orders: 143 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'orders' })],
- *   parts: [Explore.create([Control.wheel])],
+ *   marks: [Marks.bar({ x: 'month', y: 'orders' })],
+ *   parts: [Parts.explore([Controls.wheel])],
  * })
  * ```
  *
- * @param explorer - The range of the chart. `Explore.create` passes it.
+ * @param explorer - The range of the chart. `Parts.explore` passes it.
  * @returns Nothing, because this control draws nothing.
  */
 export function wheel(explorer: Explorer.Explorer): (() => void) | void {

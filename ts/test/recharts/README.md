@@ -166,10 +166,10 @@ This list compares the exports and the public props of Recharts 3.11.3 with Mazu
 | `accessibilityLayer` | On in each chart |
 | `ZIndexLayer`, `zIndex` | `layer` |
 | `RechartsThemeProvider`, the themes, gradients, and patterns | `theme`, `gradient`, `pattern` |
-| `isAnimationActive`, `animationBegin`, `animationDuration`, `animationEasing`, `animateNewValues` | `motion` with `delay`, `enter`, `update`, and `curve` |
+| `isAnimationActive`, `animationBegin`, `animationDuration`, `animationEasing`, `animateNewValues` | `motion` with `delay`, `ease`, `enter`, and `update` |
 | `onAnimationStart`, `onAnimationEnd` | `onMotion` |
 | `useXAxisInverseDataSnapScale`, `useXAxisInverseTickSnapScale`, and the ones of the y axis | `snap` of `useScale` |
-| `matchByDataKey`, a match by index, an easing function, `animationInterpolateFn`, `AnimationControllerProvider` | `motion.key`, `motion.curve`, `moved`, `motion.clock` |
+| `matchByDataKey`, a match by index, an easing function, `animationInterpolateFn`, `AnimationControllerProvider` | `motion.key`, `motion.ease`, `moved`, `motion.clock` |
 | `useActiveTooltipLabel`, `useActiveTooltipDataPoints`, `useActiveTooltipCoordinate`, `useIsTooltipActive` | `useActive` |
 | `useXAxisScale`, `useYAxisScale`, their inverse, and the ticks | `useScale` with `px`, `invert`, and `ticks` |
 | `usePlotArea`, `useOffset` | `usePlot` |

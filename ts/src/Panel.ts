@@ -7,6 +7,7 @@ import type * as Cursor from './Cursor.js'
 import * as Mode from './Mode.js'
 import type * as Scene from './Scene.js'
 import type * as Target from './Target.js'
+import type * as Trigger from './Trigger.js'
 import { make } from './internal/dom.js'
 import { placeOf, shapeOf } from './internal/pointer.js'
 import { sizeOf } from './internal/sizes.js'
@@ -21,15 +22,15 @@ import { trail } from './internal/trail.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, Keys, Panel } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', online: 412, store: 230 },
  *     { month: 'Feb', online: 389, store: 251 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: ['online', 'store'] })],
- *   parts: [Panel.create(), Keys.create()],
+ *   marks: [Marks.bar({ x: 'month', y: ['online', 'store'] })],
+ *   parts: [Parts.panel(), Parts.keys()],
  * })
  * // A pointer on 'Feb' shows 'online 389' and 'store 251'.
  * ```
@@ -40,16 +41,16 @@ import { trail } from './internal/trail.js'
  * `content` returns an element or a text in place of the values.
  *
  * ```ts
- * import { Bar, Chart, Panel } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   parts: [
- *     Panel.create({
+ *     Parts.panel({
  *       content: ({ item, title }) => `${title}: ${item.value / 1000}K`,
  *     }),
  *   ],
@@ -161,10 +162,10 @@ export declare namespace create {
     /** What answers a pointer. Without it, the whole card does. */
     readonly target?: Target.Reach | undefined
     /**
-     * `Target.click` opens the panel with a click. Without it, the panel
+     * `Trigger.click` opens the panel with a click. Without it, the panel
      * follows the pointer.
      */
-    readonly trigger?: Target.Trigger | undefined
+    readonly trigger?: Trigger.Trigger | undefined
   }
 }
 

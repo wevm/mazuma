@@ -37,7 +37,7 @@ type Tile = readonly [
  *
  * @example
  * ```ts
- * import { Chart, Label, Treemap } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const files = {
  *   children: [
@@ -51,7 +51,7 @@ type Tile = readonly [
  *     { name: 'server', value: 90 },
  *   ],
  * }
- * const marks = [Treemap.create({ data: files, label: Label.treemap() })]
+ * const marks = [Marks.treemap({ data: files, label: Label.treemap() })]
  *
  * Chart.toSvg({ data: [], marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'

@@ -22,7 +22,7 @@ export { LibraryError, load } from '../internal/library.js'
  * @example
  * ```ts
  * import * as fs from 'node:fs'
- * import { Bar } from 'mazuma'
+ * import { Marks } from 'mazuma'
  * import { Picture } from 'mazuma/image'
  *
  * const bytes = Picture.toBytes({
@@ -30,7 +30,7 @@ export { LibraryError, load } from '../internal/library.js'
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  *
  * fs.writeFileSync('revenue.png', bytes)

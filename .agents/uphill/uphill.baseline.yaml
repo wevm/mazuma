@@ -147,18 +147,21 @@ correctness:
     ts/src/Cell.ts: { baseline: 0 }
     ts/src/Chart.ts: { baseline: 0 }
     ts/src/ChartFile.ts: { baseline: 0 }
-    ts/src/Control.ts: { baseline: 0 }
+    ts/src/Controls.ts: { baseline: 0 }
     ts/src/Cursor.ts: { baseline: 0 }
     ts/src/Curve.ts: { baseline: 0 }
     ts/src/Dot.ts: { baseline: 0 }
     ts/src/Drill.ts: { baseline: 0 }
     ts/src/Ease.ts: { baseline: 0 }
+    ts/src/Ends.ts: { baseline: 0 }
     ts/src/Events.ts: { baseline: 0 }
     ts/src/Explore.ts: { baseline: 0 }
     ts/src/Field.ts: { baseline: 0 }
+    ts/src/Fill.ts: { baseline: 0 }
     ts/src/Flow.ts: { baseline: 0 }
     ts/src/Format.ts: { baseline: 0 }
     ts/src/Funnel.ts: { baseline: 0 }
+    ts/src/Join.ts: { baseline: 0 }
     ts/src/KeepColors.ts: { baseline: 0 }
     ts/src/Keys.ts: { baseline: 0 }
     ts/src/Label.ts: { baseline: 0 }
@@ -174,6 +177,7 @@ correctness:
     ts/src/Motion.ts: { baseline: 0 }
     ts/src/Names.ts: { baseline: 0 }
     ts/src/Needle.ts: { baseline: 0 }
+    ts/src/Offset.ts: { baseline: 0 }
     ts/src/Order.ts: { baseline: 0 }
     ts/src/Panel.ts: { baseline: 0 }
     ts/src/PolarArea.ts: { baseline: 0 }
@@ -183,6 +187,7 @@ correctness:
     ts/src/RuleCursor.ts: { baseline: 0 }
     ts/src/Scale.ts: { baseline: 0 }
     ts/src/Scene.ts: { baseline: 0 }
+    ts/src/Size.ts: { baseline: 0 }
     ts/src/Stack.ts: { baseline: 0 }
     ts/src/Summary.ts: { baseline: 0 }
     ts/src/Sunburst.ts: { baseline: 0 }
@@ -191,6 +196,7 @@ correctness:
     ts/src/Theme.ts: { baseline: 0 }
     ts/src/Tooltip.ts: { baseline: 0 }
     ts/src/Treemap.ts: { baseline: 0 }
+    ts/src/Trigger.ts: { baseline: 0 }
     ts/src/Words.ts: { baseline: 0 }
     ts/src/image/Picture.ts: { baseline: 0 }
     ts/src/internal/arcLabel.ts: { baseline: 0 }
@@ -330,11 +336,14 @@ architecture:
     ts/src/Axis.ts: { baseline: fail }
     ts/src/Bar.ts: { baseline: fail }
     ts/src/Chart.ts: { baseline: fail }
-    ts/src/Control.ts: { baseline: fail }
+    ts/src/Controls.ts: { baseline: fail }
     ts/src/Drill.ts: { baseline: fail }
+    ts/src/Ends.ts: { baseline: fail }
     ts/src/Field.ts: { baseline: fail }
+    ts/src/Fill.ts: { baseline: fail }
     ts/src/Flow.ts: { baseline: fail }
     ts/src/Funnel.ts: { baseline: fail }
+    ts/src/Join.ts: { baseline: fail }
     ts/src/Label.ts: { baseline: fail }
     ts/src/Legend.ts: { baseline: fail }
     ts/src/Look.ts: { baseline: fail }
@@ -343,6 +352,7 @@ architecture:
     ts/src/Mode.ts: { baseline: fail }
     ts/src/Morph.ts: { baseline: fail }
     ts/src/Motion.ts: { baseline: fail }
+    ts/src/Offset.ts: { baseline: fail }
     ts/src/PolarBar.ts: { baseline: fail }
     ts/src/PolarLine.ts: { baseline: fail }
     ts/src/Rule.ts: { baseline: fail }
@@ -351,7 +361,6 @@ architecture:
     ts/src/Stack.ts: { baseline: fail }
     ts/src/Summary.ts: { baseline: fail }
     ts/src/Sunburst.ts: { baseline: fail }
-    ts/src/Target.ts: { baseline: fail }
     ts/src/Texture.ts: { baseline: fail }
     ts/src/Theme.ts: { baseline: fail }
     ts/src/Treemap.ts: { baseline: fail }
@@ -416,7 +425,7 @@ architecture:
     ts/scripts/woff2.ts: { baseline: skip }
     ts/src/Chart.ts: { baseline: skip }
     ts/src/ChartFile.ts: { baseline: skip }
-    ts/src/Control.ts: { baseline: skip }
+    ts/src/Controls.ts: { baseline: skip }
     ts/src/Curve.ts: { baseline: skip }
     ts/src/Drill.ts: { baseline: skip }
     ts/src/Flow.ts: { baseline: skip }
@@ -476,7 +485,7 @@ architecture:
     ts/src/Axes.ts: { baseline: fail }
     ts/src/Axis.ts: { baseline: fail }
     ts/src/Chart.ts: { baseline: skip }
-    ts/src/Control.ts: { baseline: skip }
+    ts/src/Controls.ts: { baseline: skip }
     ts/src/Drill.ts: { baseline: fail }
     ts/src/Events.ts: { baseline: skip }
     ts/src/Explore.ts: { baseline: skip }
@@ -496,7 +505,7 @@ architecture:
     ts/src/Rule.ts: { baseline: skip }
     ts/src/Scale.ts: { baseline: fail }
     ts/src/Scene.ts: { baseline: fail }
-    ts/src/Stack.ts: { baseline: fail }
+    ts/src/Stack.ts: { baseline: skip }
     ts/src/Texture.ts: { baseline: skip }
     ts/src/Theme.ts: { baseline: fail }
     ts/src/image/Picture.ts: { baseline: skip }
@@ -536,7 +545,7 @@ architecture:
     ts/src/Axes.ts: { baseline: skip }
     ts/src/Axis.ts: { baseline: skip }
     ts/src/Chart.ts: { baseline: skip }
-    ts/src/Control.ts: { baseline: skip }
+    ts/src/Controls.ts: { baseline: skip }
     ts/src/Events.ts: { baseline: skip }
     ts/src/Explore.ts: { baseline: skip }
     ts/src/Field.ts: { baseline: skip }

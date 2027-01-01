@@ -1,13 +1,11 @@
 import {
   Axes,
-  Bar as Bar_,
   Chart as Chart_,
-  Control,
-  Drill as Drill_,
-  Keys as Keys_,
+  Controls,
   Label,
+  Marks,
   Mode,
-  Tooltip as Tooltip_,
+  Parts,
 } from 'mazuma'
 import {
   Arc,
@@ -40,10 +38,10 @@ import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../../test/browser/reader.js'
 
-const parts = [Tooltip_.create(), Keys_.create()]
+const parts = [Parts.tooltip(), Parts.keys()]
 const make = (sales: number) => ({
   data: [{ month: 'Jan', sales }],
-  marks: [Bar_.create({ x: 'month', y: 'sales' })],
+  marks: [Marks.bar({ x: 'month', y: 'sales' })],
   parts,
 })
 const title = () => Reader.find('main title').textContent
@@ -129,7 +127,7 @@ test('the callback of a part sees the last state of the app', async () => {
 
 test('a component on top moves the chart, and an own mark is a child', async () => {
   const Total = asMark(({ field }: { readonly field: string }) =>
-    Bar_.create({ x: 'month', y: field }),
+    Marks.bar({ x: 'month', y: field }),
   )
   function Buttons() {
     const { stage } = useChart()
@@ -181,7 +179,7 @@ test('a reader moves the range of a component, and a new render keeps it', async
           <Bar x="month" y="sales" />
           <Tooltip />
           <Explore
-            controls={[Control.shortcuts]}
+            controls={[Controls.shortcuts]}
             onZoom={({ x }) =>
               heard.push(`${count} ${x!.map(Math.round).join('-')}`)
             }
@@ -284,7 +282,7 @@ test('a branch of a tree opens in a component, and the values of a panel reach a
     return <output>{useActive()?.title ?? 'none'}</output>
   }
   function App() {
-    const [open] = React.useState(() => Drill_.create())
+    const [open] = React.useState(() => Parts.drill())
     return (
       <Chart height={240}>
         <Treemap data={data} drill={open} label={Label.treemap()} />

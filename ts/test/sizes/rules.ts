@@ -5,8 +5,8 @@ export const cases: readonly Case[] = [
     budget: 7_530,
     code: bundleOf({
       marks: [
-        "Bar.create({ x: 'month', y: 'revenue' })",
-        "Rule.create({ label: Label.note('Goal'), y: 40000 })",
+        "Marks.bar({ x: 'month', y: 'revenue' })",
+        "Marks.rule({ label: Label.note('Goal'), y: 40000 })",
       ],
     }),
     modules: [

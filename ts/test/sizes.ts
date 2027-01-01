@@ -51,8 +51,8 @@ export declare namespace bundleOf {
  */
 export function bundleOf(options: bundleOf.Options = {}): string {
   const { chart = '', more = '', start = 'mount' } = options
-  const { marks = ["Bar.create({ x: 'month', y: 'revenue' })"] } = options
-  const { parts = ['Tooltip.create()', 'Keys.create()'] } = options
+  const { marks = ["Marks.bar({ x: 'month', y: 'revenue' })"] } = options
+  const { parts = ['Parts.tooltip()', 'Parts.keys()'] } = options
   const data =
     "[{ month: 'Jan', revenue: 41200 }, { month: 'Feb', revenue: 38900 }]"
   return withImports(`const marks = [${marks.join(', ')}]

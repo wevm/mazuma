@@ -1,15 +1,4 @@
-import {
-  Axes,
-  Bar,
-  Chart,
-  Format,
-  Keys,
-  Legend,
-  Line,
-  RuleCursor,
-  Scale,
-  Tooltip,
-} from 'mazuma'
+import { Axes, Chart, Format, Legend, Marks, Parts, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'
@@ -21,7 +10,7 @@ const data = [
 ]
 const x = 'month'
 const y = ['orders', 'refunds']
-const parts = [Tooltip.create(), Keys.create()]
+const parts = [Parts.tooltip(), Parts.keys()]
 
 function show(chart: Omit<Chart.Chart, 'data'>) {
   const view = Chart.mount(Reader.addElement(), { data, ...chart })
@@ -43,7 +32,7 @@ test('the nearest bar answers the pointer, and the other bars become pale', asyn
   show({
     parts,
     axes: { y: { format: Format.number('$') } },
-    marks: [Bar.create({ x, y: 'orders' })],
+    marks: [Marks.bar({ x, y: 'orders' })],
   })
   await point(0.5)
   await expect.poll(words).toBe('Feb\norders  $9')
@@ -56,7 +45,7 @@ test('the nearest bar answers the pointer, and the other bars become pale', asyn
 })
 
 test('the panel stays on the card at each position', async () => {
-  show({ parts, marks: [Bar.create({ x, y })], title: 'Orders' })
+  show({ parts, marks: [Marks.bar({ x, y })], title: 'Orders' })
   await userEvent.tab()
   for (const _ of data) {
     const [card, own] = ['main>div', 'main>div>div'].map((selector) =>
@@ -70,7 +59,7 @@ test('the panel stays on the card at each position', async () => {
 })
 
 test('a touch shows a value until the next touch beside the chart', async () => {
-  show({ parts, marks: [Bar.create({ x, y: 'orders' })] })
+  show({ parts, marks: [Marks.bar({ x, y: 'orders' })] })
   Reader.addElement().style.height = '100px'
   await commands.tap('main>div', 0.5, 0.5)
   await expect.poll(words).toBe('Feb\norders  9')
@@ -81,7 +70,7 @@ test('a touch shows a value until the next touch beside the chart', async () => 
 })
 
 test('the keys move through the bars, and a screen reader has the values', async () => {
-  show({ parts, marks: [Bar.create({ x, y: 'orders' })], title: 'Orders' })
+  show({ parts, marks: [Marks.bar({ x, y: 'orders' })], title: 'Orders' })
   // The browser puts a new slider in its middle.
   await userEvent.tab()
   expect(document.activeElement).toBe(slider())
@@ -107,7 +96,7 @@ test('level bars answer the height of the pointer, and the arrow down goes down'
   show({
     parts,
     axes: Axes.level(),
-    marks: [Bar.create({ x: 'orders', y: 'month' })],
+    marks: [Marks.bar({ x: 'orders', y: 'month' })],
   })
   await point(0.5, 0.2)
   await expect.poll(words).toBe('Jan\norders  4')
@@ -121,9 +110,9 @@ test('level bars answer the height of the pointer, and the arrow down goes down'
 test('lines show a rule and a point for each series at the active date', async () => {
   show({
     axes: { x: { scale: Scale.time } },
-    parts: [Tooltip.create(), RuleCursor.create(), Keys.create()],
+    parts: [Parts.tooltip(), Parts.ruleCursor(), Parts.keys()],
     legend: Legend.create(),
-    marks: [Line.create({ x: 'day', y })],
+    marks: [Marks.line({ x: 'day', y })],
   })
   await point(0.5)
   await expect.poll(words).toBe('Dec 2, 2026\norders  9\nrefunds  2')
@@ -144,10 +133,10 @@ test('each value has the format of its axis, and the rule runs through the middl
       y2: { format: Format.number('.0%') },
     }),
     marks: [
-      Bar.create({ x, y: 'orders' }),
-      Line.create({ axis: { y: 'y2' }, x, y: 'share' }),
+      Marks.bar({ x, y: 'orders' }),
+      Marks.line({ axis: { y: 'y2' }, x, y: 'share' }),
     ],
-    parts: [Tooltip.create(), RuleCursor.create()],
+    parts: [Parts.tooltip(), Parts.ruleCursor()],
   })
   await point(0.5)
   await expect.poll(words).toBe('Feb\norders  $9\nshare  20%')
@@ -159,11 +148,11 @@ test('each value has the format of its axis, and the rule runs through the middl
 })
 
 test('an update keeps the active position, and the end removes the listeners', async () => {
-  const chart = show({ parts, marks: [Bar.create({ x, y: 'orders' })] })
+  const chart = show({ parts, marks: [Marks.bar({ x, y: 'orders' })] })
   await point(0.5)
   await expect.poll(words).toBe('Feb\norders  9')
   const next = data.map((row) => ({ ...row, orders: row.orders * 2 }))
-  chart.update({ data: next, marks: [Bar.create({ x, y: 'orders' })] })
+  chart.update({ data: next, marks: [Marks.bar({ x, y: 'orders' })] })
   expect(words()).toBe('Feb\norders  18')
   chart.destroy()
   await commands.point('main>svg', 0.1, 0.5)
@@ -174,7 +163,7 @@ test('an update keeps the active position, and the end removes the listeners', a
 test.for(['hydrate', 'mount'] as const)(
   'after the end of %s, no pointer changes the picture',
   async (start) => {
-    const marks = [Bar.create({ x, y: 'orders' })]
+    const marks = [Marks.bar({ x, y: 'orders' })]
     const chart = Chart[start](Reader.addElement(), { data, marks, parts })
     await commands.tap('main>div', 0.5, 0.5)
     await expect.poll(opacities).toEqual(['0.32', '1', '0.32'])

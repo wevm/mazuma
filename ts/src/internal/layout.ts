@@ -33,7 +33,7 @@ export function place(chart: Chart.Chart, width: number): Scene.Scene {
   for (const track of Object.values(scene.tracks)) track.scale.fit(track, scene)
   scene.title = describe(scene)
   scene.frame ??= drawCard
-  scene.frame(scene, chart)()
+  scene.frame(scene, chart)?.()
   for (const draw of drawings) draw()
   scene.settle?.()
   scene.shapes.push(...scene.texts)

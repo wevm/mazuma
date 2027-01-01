@@ -1,20 +1,21 @@
 /** @module Stacks in chart files. */
+import * as Offset from '../../Offset.js'
 import * as Stack from '../../Stack.js'
 import * as Reader from './reader.js'
 
 const offsets = {
-  center: Stack.center,
-  percent: Stack.percent,
-  sign: Stack.sign,
-  wiggle: Stack.wiggle,
-  zero: Stack.zero,
+  center: Offset.center,
+  percent: Offset.percent,
+  sign: Offset.sign,
+  wiggle: Offset.wiggle,
+  zero: Offset.zero,
 }
 
 /**
  * Reads where a stack starts. Every mark knows the key, and those without a
  * stack ignore it.
  */
-export function offsetOf(own: Reader.Reader): Stack.Offset | undefined {
+export function offsetOf(own: Reader.Reader): Offset.Offset | undefined {
   return Reader.choice(
     own,
     'offset',

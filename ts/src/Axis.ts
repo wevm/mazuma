@@ -1,14 +1,13 @@
 /** @module What one axis shows: its title, its labels, and its range. */
+import type * as Ends from './Ends.js'
 import type * as Format from './Format.js'
 import type * as Scale from './Scale.js'
 import type * as Scene from './Scene.js'
 import type * as Theme from './Theme.js'
-import { dataOf, ends } from './internal/ends.js'
 import { writeInside } from './internal/extent.js'
 import { sizesOf } from './internal/frame.js'
 import { draw, reachOf, setLabels, spaceOf } from './internal/labels.js'
 import type { Job } from './internal/labels.js'
-import { isMeasure } from './internal/scene.js'
 import * as Text from './internal/text.js'
 
 /** The options that every frame reads. */
@@ -59,12 +58,6 @@ export type Extra = {
   readonly title?: Title | undefined
 }
 
-/** Returns the range of an axis, before its ends take round values. */
-export type Ends = (
-  scene: Scene.Scene,
-  track: Track,
-) => readonly [least: number, most: number]
-
 /** The options of an axis, and what the marks and the scale add to them. */
 export type Track = Omit<Axis, 'scale'> & {
   /** The space of one position, in units of the axis. @default 1 */
@@ -96,7 +89,7 @@ export type Track = Omit<Axis, 'scale'> & {
    * Returns the range before the ends take round values. Without it, the range
    * is the bars.
    */
-  ends?: Ends | undefined
+  ends?: Ends.Ends | undefined
   /**
    * The places of the marks, from 0, that need no zero: lines, and values with
    * two ends.
@@ -223,7 +216,7 @@ export type Title = {
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart } from 'mazuma'
+ * import { Axes, Axis, Chart, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ y: { title: Axis.title('Revenue') } }),
@@ -231,7 +224,7 @@ export type Title = {
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  * ```
  *
@@ -296,111 +289,12 @@ export declare namespace title {
 }
 
 /**
- * Lets the axis follow the data, also below bars.
- *
- * @example
- * ```ts
- * import { Axes, Axis, Bar, Chart } from 'mazuma'
- *
- * Chart.toSvg({
- *   axes: Axes.create({ y: { ends: Axis.free } }),
- *   data: [
- *     { month: 'Jan', revenue: 41200 },
- *     { month: 'Feb', revenue: 38900 },
- *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- * })
- * ```
- *
- * @param scene - The chart on its way to a picture.
- * @param track - The axis with its data.
- * @returns The range, before its ends take round values.
- */
-export function free(
-  scene: Scene.Scene,
-  track: Track,
-): readonly [least: number, most: number] {
-  return ends(scene, track, false)
-}
-
-/**
- * Lets the axis start at zero, also below a line.
- *
- * @example
- * ```ts
- * import { Axes, Axis, Chart, Line } from 'mazuma'
- *
- * Chart.toSvg({
- *   axes: Axes.create({ y: { ends: Axis.fromZero } }),
- *   data: [
- *     { month: 'Jan', revenue: 41200 },
- *     { month: 'Feb', revenue: 38900 },
- *   ],
- *   marks: [Line.create({ x: 'month', y: 'revenue' })],
- * })
- * ```
- *
- * @param scene - The chart on its way to a picture.
- * @param track - The axis with its data.
- * @returns The range, before its ends take round values.
- */
-export function fromZero(
-  scene: Scene.Scene,
-  track: Track,
-): readonly [least: number, most: number] {
-  return ends(scene, track, true)
-}
-
-/**
- * Changes one end or both ends of the data, and keeps them without rounding.
- *
- * @example
- * ```ts
- * import { Axes, Axis, Chart, Line } from 'mazuma'
- *
- * // Leave a tenth of the largest value free above the line.
- * Chart.toSvg({
- *   axes: Axes.create({
- *     y: { ends: Axis.stretch(null, (most) => most * 1.1) },
- *   }),
- *   data: [
- *     { month: 'Jan', revenue: 41200 },
- *     { month: 'Feb', revenue: 38900 },
- *   ],
- *   marks: [Line.create({ x: 'month', y: 'revenue' })],
- * })
- * ```
- *
- * @param low - Returns the first end from the smallest value. `null` leaves it
- * to the axis.
- * @param high - Returns the last end from the largest value. `null` leaves it
- * to the axis.
- * @param next - What decides the other ends, such as `Axis.free`.
- * @returns A range for `ends` of an axis.
- */
-export function stretch(
-  low: ((least: number) => number) | null,
-  high: ((most: number) => number) | null,
-  next?: Ends,
-): Ends {
-  return (scene, track) => {
-    let [least, most] = dataOf(scene, track)
-    if (least > most) [least, most] = [0, track.scale.unit ?? 1]
-    const own = [low?.(least), high?.(most)]
-    const [lo = own[0], hi = own[1]] = track.domain ?? []
-    track.domain = [lo ?? own[0] ?? null, hi ?? own[1] ?? null]
-    // An axis with positions alone follows them, and it needs no zero.
-    return (next ?? (isMeasure(scene, track) ? ends : dataOf))(scene, track)
-  }
-}
-
-/**
  * Changes the labels of an axis: their angle, their lines, and the values that
  * have one.
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart } from 'mazuma'
+ * import { Axes, Axis, Chart, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({ x: { labels: Axis.labels({ rotate: -45 }) } }),
@@ -408,7 +302,7 @@ export function stretch(
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  * ```
  *

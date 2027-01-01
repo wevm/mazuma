@@ -94,14 +94,14 @@ export type Place = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Format, Label } from 'mazuma'
+ * import { Chart, Format, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
  *   { month: 'Feb', revenue: 38900 },
  * ]
  * const label = Label.create({ format: Format.number('$,') })
- * const marks = [Bar.create({ label, x: 'month', y: 'revenue' })]
+ * const marks = [Marks.bar({ label, x: 'month', y: 'revenue' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
@@ -151,21 +151,21 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },
  *   { method: 'Bank', revenue: 18900 },
  * ]
  * const label = Label.arcInside()
- * const marks = [Arc.create({ label, names: 'method', value: 'revenue' })]
+ * const marks = [Marks.arc({ label, names: 'method', value: 'revenue' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'
  * ```
  *
  * @param options - The words, and their place.
- * @returns A label for `label` of `Arc.create`.
+ * @returns A label for `label` of `Marks.arc`.
  */
 export function arcInside(options: arcInside.Options = {}): Arc.Label {
   const { dx = 0, dy = 0, isCentered, text } = options
@@ -213,21 +213,21 @@ export declare namespace arcInside {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },
  *   { method: 'Bank', revenue: 18900 },
  * ]
  * const label = Label.arc({ text: ({ category }) => category })
- * const marks = [Arc.create({ label, names: 'method', value: 'revenue' })]
+ * const marks = [Marks.arc({ label, names: 'method', value: 'revenue' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'
  * ```
  *
  * @param options - The words, and their distance from the rim.
- * @returns A label for `label` of `Arc.create`.
+ * @returns A label for `label` of `Marks.arc`.
  */
 export function arc(options: arc.Options = {}): Arc.Label {
   return (scene, parts, mark) => {
@@ -302,21 +302,21 @@ export declare namespace arc {
  *
  * @example
  * ```ts
- * import { Chart, Flow, Format, Label } from 'mazuma'
+ * import { Chart, Format, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { source: 'Card', target: 'Settled', value: 420 },
  *   { source: 'Card', target: 'Refunded', value: 35 },
  * ]
  * const format = Format.number('$,')
- * const marks = [Flow.create({ format, label: Label.flow() })]
+ * const marks = [Marks.flow({ format, label: Label.flow() })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" …'
  * ```
  *
  * @param options - The words, and their distance from the nodes.
- * @returns A label for `label` of `Flow.create`.
+ * @returns A label for `label` of `Marks.flow`.
  */
 export function flow(options: flow.Options = {}): Flow.Label {
   const { dx = 0, dy = 0, offset = 6, text } = options
@@ -382,7 +382,7 @@ export declare namespace flow {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
@@ -391,7 +391,7 @@ export declare namespace flow {
  * const label = Label.create({
  *   place: Label.place({ position: 'inside_top' }),
  * })
- * const marks = [Bar.create({ label, x: 'month', y: 'revenue' })]
+ * const marks = [Marks.bar({ label, x: 'month', y: 'revenue' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" …'
@@ -487,21 +487,21 @@ export declare namespace place {
  *
  * @example
  * ```ts
- * import { Chart, Funnel, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { people: 4210, stage: 'Visited' },
  *   { people: 1830, stage: 'Signed up' },
  * ]
  * const label = Label.funnelInside()
- * const marks = [Funnel.create({ label, names: 'stage', value: 'people' })]
+ * const marks = [Marks.funnel({ label, names: 'stage', value: 'people' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="144" …'
  * ```
  *
  * @param options - The words, and their side.
- * @returns A label for `label` of `Funnel.create`.
+ * @returns A label for `label` of `Marks.funnel`.
  */
 export function funnelInside(options: funnelInside.Options = {}): Funnel.Label {
   return (scene, _, mark) => ({
@@ -567,21 +567,21 @@ export declare namespace funnelInside {
  *
  * @example
  * ```ts
- * import { Chart, Funnel, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { people: 4210, stage: 'Visited' },
  *   { people: 1830, stage: 'Signed up' },
  * ]
  * const label = Label.funnel()
- * const marks = [Funnel.create({ label, names: 'stage', value: 'people' })]
+ * const marks = [Marks.funnel({ label, names: 'stage', value: 'people' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="144" …'
  * ```
  *
  * @param options - The words, and their place.
- * @returns A label for `label` of `Funnel.create`.
+ * @returns A label for `label` of `Marks.funnel`.
  */
 export function funnel(options: funnel.Options = {}): Funnel.Label {
   const { dx = 0, dy = 0, text } = options
@@ -640,21 +640,21 @@ export declare namespace funnel {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Label, PolarBar } from 'mazuma'
+ * import { Axes, Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
  *   { month: 'Feb', revenue: 38900 },
  * ]
  * const label = Label.polar()
- * const marks = [PolarBar.create({ label, x: 'month', y: 'revenue' })]
+ * const marks = [Marks.polarBar({ label, x: 'month', y: 'revenue' })]
  *
  * Chart.toSvg({ axes: Axes.polar(), data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" …'
  * ```
  *
  * @param options - The words, and their place.
- * @returns A label for `label` of `PolarBar.create`.
+ * @returns A label for `label` of `Marks.polarBar`.
  */
 export function polar(options: polar.Options = {}): PolarBar.Label {
   return (scene, source) => {
@@ -724,7 +724,7 @@ export declare namespace polar {
  *
  * @example
  * ```ts
- * import { Chart, Label, Sunburst } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const files = {
  *   children: [
@@ -732,14 +732,14 @@ export declare namespace polar {
  *     { name: 'events', value: 45 },
  *   ],
  * }
- * const marks = [Sunburst.create({ data: files, label: Label.sunburst() })]
+ * const marks = [Marks.sunburst({ data: files, label: Label.sunburst() })]
  *
  * Chart.toSvg({ data: [], marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'
  * ```
  *
  * @param options - The words, and their place.
- * @returns A label for `label` of `Sunburst.create`.
+ * @returns A label for `label` of `Marks.sunburst`.
  */
 export function sunburst(options: sunburst.Options = {}): Sunburst.Label {
   const { text } = options
@@ -778,7 +778,7 @@ export declare namespace sunburst {
  *
  * @example
  * ```ts
- * import { Chart, Label, Treemap } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const files = {
  *   children: [
@@ -786,14 +786,14 @@ export declare namespace sunburst {
  *     { name: 'events', value: 45 },
  *   ],
  * }
- * const marks = [Treemap.create({ data: files, label: Label.treemap() })]
+ * const marks = [Marks.treemap({ data: files, label: Label.treemap() })]
  *
  * Chart.toSvg({ data: [], marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" …'
  * ```
  *
  * @param options - The words, and their place.
- * @returns A label for `label` of `Treemap.create`.
+ * @returns A label for `label` of `Marks.treemap`.
  */
 export function treemap(options: treemap.Options = {}): Treemap.Label {
   const { dx = 0, dy = 0, text } = options
@@ -845,15 +845,15 @@ export declare namespace treemap {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Label, Rule } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { month: 'Jan', revenue: 41200 },
  *   { month: 'Feb', revenue: 38900 },
  * ]
  * const marks = [
- *   Bar.create({ x: 'month', y: 'revenue' }),
- *   Rule.create({ label: Label.note('Goal'), y: 40000 }),
+ *   Marks.bar({ x: 'month', y: 'revenue' }),
+ *   Marks.rule({ label: Label.note('Goal'), y: 40000 }),
  * ]
  *
  * Chart.toSvg({ data, marks })
@@ -863,7 +863,7 @@ export declare namespace treemap {
  * @param words - The words, or a function that returns them. Without it, the
  *   label is the value of the rule.
  * @param options - The format of the value, and the place of the words.
- * @returns A label for `label` of `Rule.create`.
+ * @returns A label for `label` of `Marks.rule`.
  */
 export function note(
   words?: string | ((words: Words) => string),
@@ -923,14 +923,14 @@ export declare namespace note {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { method: 'Card', revenue: 41200 },
  *   { method: 'Bank', revenue: 18900 },
  * ]
  * const label = Label.arc({ text: Label.template('{category}: {value:$,}') })
- * const marks = [Arc.create({ label, names: 'method', value: 'revenue' })]
+ * const marks = [Marks.arc({ label, names: 'method', value: 'revenue' })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" …'

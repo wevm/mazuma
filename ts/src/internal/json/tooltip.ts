@@ -3,6 +3,7 @@ import * as Arrows from '../../Arrows.js'
 import type * as Chart from '../../Chart.js'
 import * as Cursor from '../../Cursor.js'
 import * as Events from '../../Events.js'
+import * as Join from '../../Join.js'
 import * as Linked from '../../Linked.js'
 import * as Match from '../../Match.js'
 import * as Mode from '../../Mode.js'
@@ -11,6 +12,7 @@ import * as Order from '../../Order.js'
 import * as Panel from '../../Panel.js'
 import type * as Scale from '../../Scale.js'
 import * as Target from '../../Target.js'
+import * as Trigger from '../../Trigger.js'
 import { formatOf, pixels } from './labels.js'
 import * as Reader from './reader.js'
 import type { Context, Found, Registration } from './registry.js'
@@ -112,7 +114,7 @@ function optionsOf(
         ? cursor && undefined
         : Reader.choice(own, 'cursor', signs, cursors),
     formats: all.map(({ own }) => formatOf(own)),
-    join: axis === undefined ? undefined : Target.follow(axis),
+    join: axis === undefined ? undefined : Join.follow(axis),
     // The values that follow one axis share its positions.
     mode: axis === undefined ? (mode ?? usual) : Mode.shared,
     order: Reader.choice(own, 'order', {
@@ -126,7 +128,7 @@ function optionsOf(
       plot: Target.inPlot,
     }),
     trigger: Reader.choice(own, 'trigger', {
-      click: Target.click,
+      click: Trigger.click,
       hover: undefined,
     }),
   }

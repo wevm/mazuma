@@ -117,7 +117,7 @@ const spoke: Cursor.Cursor = ({ scene, x, y }) => {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Mode, Panel } from 'mazuma'
+ * import { Chart, Marks, Mode, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -125,8 +125,8 @@ const spoke: Cursor.Cursor = ({ scene, x, y }) => {
  *     { method: 'Bank', share: 25 },
  *     { method: 'Cash', share: 13 },
  *   ],
- *   marks: [Arc.create({ names: 'method', value: 'share' })],
- *   parts: [Panel.create({ mode: Mode.around })],
+ *   marks: [Marks.arc({ names: 'method', value: 'share' })],
+ *   parts: [Parts.panel({ mode: Mode.around })],
  * })
  * ```
  */
@@ -225,15 +225,15 @@ export const around: Mode = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Mode, Panel } from 'mazuma'
+ * import { Chart, Marks, Mode, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { day: 'Mon', direct: 12, search: 30 },
  *     { day: 'Tue', direct: 48, search: 22 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
- *   parts: [Panel.create({ mode: Mode.shared })],
+ *   marks: [Marks.line({ x: 'day', y: ['direct', 'search'] })],
+ *   parts: [Parts.panel({ mode: Mode.shared })],
  * })
  * // A pointer on 'Tue' shows 'direct 48' and 'search 22'.
  * ```
@@ -294,7 +294,7 @@ export const shared: Mode = {
  *
  * @example
  * ```ts
- * import { Axes, Chart, Dot, Mode, Panel, Scale } from 'mazuma'
+ * import { Axes, Chart, Marks, Mode, Parts, Scale } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   axes: Axes.create({ x: { scale: Scale.linear } }),
@@ -303,8 +303,8 @@ export const shared: Mode = {
  *     { price: 48, weight: 57 },
  *     { price: 78, weight: 94 },
  *   ],
- *   marks: [Dot.create({ x: 'weight', y: 'price' })],
- *   parts: [Panel.create({ mode: Mode.single })],
+ *   marks: [Marks.dot({ x: 'weight', y: 'price' })],
+ *   parts: [Parts.panel({ mode: Mode.single })],
  * })
  * // A pointer near the last dot shows 'weight 94' and 'price 78'.
  * ```

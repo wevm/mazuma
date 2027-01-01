@@ -2,10 +2,10 @@ import { bundleOf, type Case } from '../sizes.js'
 
 export const cases: readonly Case[] = [
   {
-    budget: 7_590,
+    budget: 7_600,
     code: bundleOf({
       marks: [
-        "Bar.create({ look: Look.create({ radius: 4 }), x: 'month', y: 'revenue' })",
+        "Marks.bar({ look: Look.create({ radius: 4 }), x: 'month', y: 'revenue' })",
       ],
     }),
     modules: ['internal/defs', 'internal/paint', 'Keys', 'Look', 'Tooltip'],

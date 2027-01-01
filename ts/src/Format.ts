@@ -59,7 +59,7 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
  *
  * @example
  * ```ts
- * import { Chart, Format, Line, Scale } from 'mazuma'
+ * import { Chart, Format, Marks, Scale } from 'mazuma'
  *
  * // The labels are Dec 28, Dec 29, and Dec 30.
  * Chart.toSvg({
@@ -69,7 +69,7 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
  *     { day: '2026-12-29', visits: 1377 },
  *     { day: '2026-12-30', visits: 1291 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: 'visits' })],
+ *   marks: [Marks.line({ x: 'day', y: 'visits' })],
  * })
  * ```
  *
@@ -96,7 +96,7 @@ export declare namespace date {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Format } from 'mazuma'
+ * import { Chart, Format, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: { y: { format: Format.number('$~s') } },
@@ -104,7 +104,7 @@ export declare namespace date {
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  * ```
  *

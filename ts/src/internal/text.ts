@@ -113,7 +113,8 @@ function read(table: string): Theme.Letters {
  * wide as an A.
  */
 function advance(letter: string, letters: Theme.Letters): number {
-  const code = letter.codePointAt(0) ?? 0
+  // A letter of a text has at least one unit.
+  const code = letter.codePointAt(0)!
   if (code < 32) return 0
   return (code < 0x1e00 ? code >= 0x1100 : code >= 0x2e80)
     ? 1050

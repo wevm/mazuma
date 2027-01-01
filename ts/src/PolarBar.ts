@@ -41,14 +41,14 @@ type Bars = readonly [near: number, width: number, step: number]
  *
  * @example
  * ```ts
- * import { Axes, Chart, Label, PolarBar } from 'mazuma'
+ * import { Axes, Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { minutes: 24, ring: 'Stand' },
  *   { minutes: 41, ring: 'Exercise' },
  * ]
  * const label = Label.polar({ within: 'start' })
- * const marks = [PolarBar.create({ label, x: 'ring', y: 'minutes' })]
+ * const marks = [Marks.polarBar({ label, x: 'ring', y: 'minutes' })]
  *
  * Chart.toSvg({ axes: Axes.polar({}, { angle: 'y' }), data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" …'

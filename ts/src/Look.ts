@@ -100,7 +100,7 @@ export type Look = {
  *
  * @example
  * ```ts
- * import { Arc, Chart, Look } from 'mazuma'
+ * import { Chart, Look, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -108,7 +108,7 @@ export type Look = {
  *     { method: 'Bank', share: 38 },
  *   ],
  *   marks: [
- *     Arc.create({
+ *     Marks.arc({
  *       corners: Look.corners(4),
  *       inner: 0.6,
  *       names: 'method',
@@ -169,7 +169,7 @@ export function corners(own?: number): Circle.Corners {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Look } from 'mazuma'
+ * import { Chart, Look, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -177,7 +177,7 @@ export function corners(own?: number): Circle.Corners {
  *     { month: 'Feb', revenue: 38900 },
  *   ],
  *   marks: [
- *     Bar.create({
+ *     Marks.bar({
  *       look: Look.create({ opacity: 0.5, radius: 4 }),
  *       x: 'month',
  *       y: 'revenue',

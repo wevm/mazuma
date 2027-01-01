@@ -4,6 +4,7 @@
  */
 import type * as Axis from '../Axis.js'
 import type * as Chart from '../Chart.js'
+import type * as Ends from '../Ends.js'
 import * as Scale from '../Scale.js'
 import type * as Scene from '../Scene.js'
 import { dataOf, ends } from './ends.js'
@@ -68,7 +69,7 @@ export type Reading<spot = Spot> = readonly [
  * Returns the range of an axis with items. An axis with dates or with positions
  * follows them.
  */
-const rangeOf: Axis.Ends = (scene, track) =>
+const rangeOf: Ends.Ends = (scene, track) =>
   isMeasure(scene, track) && !track.scale.unit
     ? ends(scene, track)
     : dataOf(scene, track)

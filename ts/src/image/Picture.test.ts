@@ -1,6 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { Bar, ChartFile, Mark } from 'mazuma'
+import { ChartFile, Marks } from 'mazuma'
 import type { Scene } from 'mazuma'
 import { Picture } from 'mazuma/image'
 import { expect, test } from 'vite-plus/test'
@@ -15,7 +15,7 @@ const data = [
   { month: 'Jan', sales: 4 },
   { month: 'Feb', sales: 7 },
 ]
-const marks = [Bar.create({ x: 'month', y: 'sales' })]
+const marks = [Marks.bar({ x: 'month', y: 'sales' })]
 const [lines] = Charts.pick(['lines'])
 
 test('the text of a chart file becomes the picture of the command line', () => {
@@ -78,7 +78,10 @@ test('a chart with functions becomes a picture', () => {
 test('an empty group of an app leaves its place in the picture empty', () => {
   const chart = { data, height: 100, width: 200 }
   const [group, none] = [['g', {}] as Scene.Shape, []].map((shape) =>
-    Picture.toBytes({ ...chart, marks: [Mark.shaped(marks[0]!, () => shape)] }),
+    Picture.toBytes({
+      ...chart,
+      marks: [Marks.shaped(marks[0]!, () => shape)],
+    }),
   )
   expect(group).toEqual(none)
 })
@@ -96,7 +99,7 @@ test('the own shapes of an app are a part of the picture', () => {
   ]
   const [plain, own] = [
     marks,
-    [Mark.shaped(marks[0]!, (drawn) => [box(drawn)])],
+    [Marks.shaped(marks[0]!, (drawn) => [box(drawn)])],
   ].map((marks) => Png.read(Buffer.from(Picture.toBytes({ ...chart, marks }))))
   expect(Images.compare(plain!, own!)).toBeLessThan(0.0001)
 })
@@ -105,7 +108,7 @@ test('a chart without a picture names its mistake', () => {
   expect(() => Picture.toBytes({ data, marks }, { scale: 9 })).toThrow(
     'the scale of a picture is 0.5 to 4',
   )
-  const logo: Mark.Mark = (scene) => () => {
+  const logo: Marks.Mark = (scene) => () => {
     scene.shapes.push(['image', { href: 'https://example.com/logo.png' }])
   }
   expect(() => Picture.toBytes({ data, marks: [...marks, logo] })).toThrow(

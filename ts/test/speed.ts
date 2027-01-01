@@ -14,7 +14,7 @@ const drawings = 200
 /** Returns code that draws a chart, and a function that makes the next one. */
 const toCode = (type: string, axis: string) => `
 import { ${type}, Chart, Keys, RuleCursor, Scale, Tooltip } from '${Package.name}'
-const parts = [Tooltip.create(), ${type === 'Line' ? 'RuleCursor.create(), ' : ''}Keys.create()]
+const parts = [Parts.tooltip(), ${type === 'Line' ? 'Parts.ruleCursor(), ' : ''}Parts.keys()]
 const marks = [${type}.create({ x: 'at', y: 'value' })]
 const axes = { x: { scale: Scale.${axis === 'time' ? 'time' : 'band'} } }
 const toChart = (turn) => ({ axes, data: toData(turn), marks, parts })

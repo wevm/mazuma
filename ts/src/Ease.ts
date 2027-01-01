@@ -7,15 +7,15 @@
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from 'mazuma'
+ * import { Chart, Ease, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Motion.create({ curve: Ease.bezier(0.2, 0, 0, 1) })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.motion({ ease: Ease.bezier(0.2, 0, 0, 1) })],
  * })
  * ```
  *
@@ -23,7 +23,7 @@
  * @param y1 - The way of the first control point.
  * @param x2 - The time of the second control point, from 0 to 1.
  * @param y2 - The way of the second control point.
- * @returns A function for `curve` of `Motion.create`.
+ * @returns A function for `curve` of `Parts.motion`.
  */
 export function bezier(
   x1: number,
@@ -51,15 +51,15 @@ export function bezier(
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from 'mazuma'
+ * import { Chart, Ease, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Motion.create({ curve: Ease.ease })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.motion({ ease: Ease.ease })],
  * })
  * ```
  */
@@ -70,15 +70,15 @@ export const ease = /*#__PURE__*/ bezier(0.25, 0.1, 0.25, 1)
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from 'mazuma'
+ * import { Chart, Ease, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Motion.create({ curve: Ease.easeIn })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.motion({ ease: Ease.easeIn })],
  * })
  * ```
  */
@@ -89,15 +89,15 @@ export const easeIn = /*#__PURE__*/ bezier(0.42, 0, 1, 1)
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from 'mazuma'
+ * import { Chart, Ease, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Motion.create({ curve: Ease.easeInOut })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.motion({ ease: Ease.easeInOut })],
  * })
  * ```
  */
@@ -108,15 +108,15 @@ export const easeInOut = /*#__PURE__*/ bezier(0.42, 0, 0.58, 1)
  *
  * @example
  * ```ts
- * import { Bar, Chart, Ease, Motion } from 'mazuma'
+ * import { Chart, Ease, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Motion.create({ curve: Ease.easeOut })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.motion({ ease: Ease.easeOut })],
  * })
  * ```
  */

@@ -41,11 +41,11 @@ export type Children = {
  *
  * @example
  * ```tsx
- * import { Bar, Look } from 'mazuma'
+ * import { Look, Marks } from 'mazuma'
  * import { Chart, asMark } from 'mazuma/react'
  *
  * const RoundBar = asMark((props: { readonly field: string }) =>
- *   Bar.create({
+ *   Marks.bar({
  *     look: Look.create({ radius: 8 }),
  *     x: 'month',
  *     y: props.field,

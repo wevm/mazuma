@@ -1,13 +1,4 @@
-import {
-  Axes,
-  Chart,
-  ChartFile,
-  Events,
-  Linked,
-  Mark,
-  PolarLine,
-  Tooltip,
-} from 'mazuma'
+import { Axes, Chart, ChartFile, Marks, Parts } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Charts from '../test/browser/charts.js'
@@ -19,10 +10,10 @@ import { fees, modules, people } from '../test/examples.js'
 /** Shows a chart file at rest, and returns the part that reads it. */
 function show(
   file: object,
-  options: Events.create.Options = {},
+  options: Parts.events.Options = {},
   host: HTMLElement = Reader.addElement(),
 ) {
-  const reader = Events.create(options)
+  const reader = Parts.events(options)
   const chart: Chart.Chart = ChartFile.parse({
     ...file,
     theme: { motion: { enter_s: 0, update_s: 0 } },
@@ -73,8 +64,8 @@ test('a radar without a value shows nothing for a pointer', async () => {
   const view = Chart.mount(Reader.addElement(), {
     axes: Axes.polar(),
     data: [],
-    marks: [PolarLine.create({ x: 'skill', y: 'score' })],
-    parts: [Tooltip.create()],
+    marks: [Marks.polarLine({ x: 'skill', y: 'score' })],
+    parts: [Parts.tooltip()],
   })
   Reader.onClose(view.destroy)
   // The page reports an error of the chart, and the test then fails.
@@ -157,7 +148,7 @@ test('a slice, a ring, a corner of a radar, and a dot answer alone', async () =>
 })
 
 test('a click on a slice names its mark, and the hole of the ring has none', async () => {
-  const found: (Events.Pointed.Mark | undefined)[] = []
+  const found: (Parts.Pointed.Mark | undefined)[] = []
   show(fees, { on: { click: ({ mark }) => void found.push(mark) } })
   await click(0.7, 0.6)
   await click(0.5, 0.55)
@@ -190,10 +181,10 @@ test('a ring and bars of one group share their row', async () => {
       ...file,
       theme: { motion: { enter_s: 0 } },
     })
-    const reader = Events.create()
+    const reader = Parts.events()
     const view = Chart.mount(Reader.addElement(), {
       ...chart,
-      parts: [...chart.parts!, reader, Linked.create('fees')],
+      parts: [...chart.parts!, reader, Parts.linked('fees')],
     })
     Reader.onClose(view.destroy)
     return reader
@@ -237,12 +228,12 @@ test('a click fades the other rings, and a second click ends this', async () => 
   const paint = (): Chart.Chart => ({
     ...chart,
     marks: chart.marks.map((mark) =>
-      Mark.styled(mark, ({ datum }) => ({
+      Marks.styled(mark, ({ datum }) => ({
         opacity: focus && focus !== datum?.['label'] ? 0.2 : 1,
       })),
     ),
   })
-  const reader = Events.create({
+  const reader = Parts.events({
     onClick({ title }) {
       focus = focus === title ? undefined : title
       view.update(paint())

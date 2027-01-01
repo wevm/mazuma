@@ -1,4 +1,4 @@
-import { Bar, Chart, Label, Line, Look, Rule, Texture, Words } from 'mazuma'
+import { Chart, Label, Look, Marks, Texture } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 
 const data = [
@@ -16,7 +16,7 @@ test('a function writes the words of a label from the row of its value', () => {
   const own = Label.create({
     text: ({ category, row, value }) => `${category} ${row['note']} ${value}`,
   })
-  const marks = [Bar.create({ label: own, x: 'month', y: 'sales' })]
+  const marks = [Marks.bar({ label: own, x: 'month', y: 'sales' })]
   expect(wordsOf(Chart.toSvg({ data, marks }))).toEqual([
     'Jan Launch 4',
     'Feb null 9',
@@ -29,10 +29,10 @@ test('a mark without a label adds no words, and a function without letters leave
   })
   expect(
     wordsOf(
-      Chart.toSvg({ data, marks: [Line.create({ x: 'month', y: 'sales' })] }),
+      Chart.toSvg({ data, marks: [Marks.line({ x: 'month', y: 'sales' })] }),
     ),
   ).toEqual([])
-  const marks = [Line.create({ label: own, x: 'month', y: 'sales' })]
+  const marks = [Marks.line({ label: own, x: 'month', y: 'sales' })]
   expect(wordsOf(Chart.toSvg({ data, marks }))).toEqual(['Launch'])
 })
 
@@ -41,8 +41,8 @@ test('a pattern fills the words of a rule, and its place moves them', () => {
     place: Label.place({ position: [4, 12] }),
   })
   const marks = [
-    Bar.create({ x: 'month', y: 'sales' }),
-    Rule.create({ label: words, y: 6 }),
+    Marks.bar({ x: 'month', y: 'sales' }),
+    Marks.rule({ label: words, y: 6 }),
   ]
   const svg = Chart.toSvg({ data, marks })
   expect(wordsOf(svg)).toEqual(['Goal $6.0'])
@@ -51,8 +51,8 @@ test('a pattern fills the words of a rule, and its place moves them', () => {
 
 test('a text names the largest item alone', () => {
   const marks = [
-    Bar.create({ x: 'month', y: 'sales' }),
-    Words.create({
+    Marks.bar({ x: 'month', y: 'sales' }),
+    Marks.words({
       at: 'max',
       position: 'top',
       text: { value: 'Best' },
@@ -77,7 +77,7 @@ test('a gradient over the values changes its color at their pixels', () => {
     ],
   })
   const marks = [
-    Bar.create({ look: Look.create({ texture }), x: 'month', y: 'sales' }),
+    Marks.bar({ look: Look.create({ texture }), x: 'month', y: 'sales' }),
   ]
   const svg = Chart.toSvg(
     { axes: { y: { domain: [0, 10] } }, data, marks },

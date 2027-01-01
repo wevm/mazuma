@@ -1,5 +1,5 @@
 import * as path from 'node:path'
-import { Bar } from 'mazuma'
+import { Marks } from 'mazuma'
 import { Chart } from 'mazuma/react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect } from 'vite-plus/test'
@@ -33,7 +33,7 @@ test('a server draws a picture that follows the width of its element', () => {
   const data = [{ month: 'Jan', sales: 4 }]
   const chart = {
     data,
-    marks: [Bar.create({ x: 'month', y: 'sales' })],
+    marks: [Marks.bar({ x: 'month', y: 'sales' })],
     title: 'Sales',
   }
   const html = renderToString(<Chart chart={chart} className="sales" />)

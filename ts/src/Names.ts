@@ -27,7 +27,7 @@ export type Named = {
  *
  * @example
  * ```ts
- * import { Chart, Legend, Line, Names, Tooltip } from 'mazuma'
+ * import { Chart, Legend, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
@@ -35,8 +35,8 @@ export type Named = {
  *     { day: 'Tue', direct: 48, search: 22 },
  *   ],
  *   legend: Legend.create(),
- *   marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
- *   parts: [Tooltip.create(), Names.create()],
+ *   marks: [Marks.line({ x: 'day', y: ['direct', 'search'] })],
+ *   parts: [Parts.tooltip(), Parts.names()],
  * })
  * // A pointer on 'direct' in the legend makes the other line pale.
  * ```

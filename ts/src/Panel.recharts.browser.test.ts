@@ -1,4 +1,4 @@
-import { Chart, Events } from 'mazuma'
+import { Chart, Parts } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'
@@ -20,7 +20,7 @@ test.for(Hovers.names)(
       // Firefox and WebKit round the place of a pointer, so the chart has its
       // own size.
       host.style.width = `${width}px`
-      const reader = Events.create()
+      const reader = Parts.events()
       const view = Chart.mount(host, {
         ...chart,
         parts: [...chart.parts!, reader],

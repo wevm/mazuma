@@ -1,19 +1,9 @@
-import {
-  Axes,
-  Bar,
-  Chart,
-  ChartFile,
-  Dot,
-  Keys,
-  RuleCursor,
-  Scale,
-  Tooltip,
-} from 'mazuma'
+import { Axes, Chart, ChartFile, Marks, Parts, Scale, Size } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'
 
-const parts = [Tooltip.create(), Keys.create()]
+const parts = [Parts.tooltip(), Parts.keys()]
 
 function show(chart: Chart.Chart) {
   Reader.onClose(Chart.mount(Reader.addElement(), { parts, ...chart }).destroy)
@@ -51,8 +41,8 @@ const dots = () => [...document.querySelectorAll('main circle')]
 
 test('the dot on top answers where two dots overlap', async () => {
   const marks = [
-    Dot.create({
-      size: Scale.size('votes', [60, 120]),
+    Marks.dot({
+      size: Size.scale('votes', [60, 120]),
       x: 'weight',
       y: 'price',
     }),
@@ -71,7 +61,7 @@ test('the dot on top answers where two dots overlap', async () => {
 test('the nearest dot answers in two directions, and the keys go from left to right', async () => {
   show({
     ...scatter,
-    marks: [Dot.create({ size: 12, x: 'weight', y: 'price' })],
+    marks: [Marks.dot({ size: 12, x: 'weight', y: 'price' })],
   })
   const [, second, third] = dots()
   // This place is as far to the right as the second dot, and next to the third
@@ -99,13 +89,13 @@ test('a dot and a bar at one name share the tooltip, and a missing dot stays out
     { goal: null, month: 'Feb', orders: 9 },
   ]
   const marks = [
-    Dot.create({ x: 'month', y: 'goal' }),
-    Bar.create({ x: 'month', y: 'orders' }),
+    Marks.dot({ x: 'month', y: 'goal' }),
+    Marks.bar({ x: 'month', y: 'orders' }),
   ]
   show({
     data,
     marks,
-    parts: [Tooltip.create(), RuleCursor.create(), Keys.create()],
+    parts: [Parts.tooltip(), Parts.ruleCursor(), Parts.keys()],
   })
   await commands.point('main>div', 0.2, 0.5)
   await expect.poll(words).toBe('Jan\norders  4\ngoal  5')

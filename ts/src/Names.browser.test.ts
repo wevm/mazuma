@@ -1,14 +1,4 @@
-import {
-  Bar,
-  Chart,
-  ChartFile,
-  Events as Events_,
-  Label,
-  Legend,
-  Line,
-  Names,
-  Panel,
-} from 'mazuma'
+import { Chart, ChartFile, Label, Legend, Marks, Parts } from 'mazuma'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 import { commands, page, userEvent } from 'vite-plus/test/browser'
 import * as Pointer from '../test/browser/pointer.js'
@@ -18,13 +8,13 @@ import * as Events from '../test/recharts/events.js'
 const root = 'main>div'
 const buttonOf = (name: string) => `main [role=toolbar] [aria-label="${name}"]`
 
-function show(chart: Chart.Chart, options: Names.create.Options = {}) {
+function show(chart: Chart.Chart, options: Parts.names.Options = {}) {
   const host = Reader.addElement()
   host.style.width = `${chart.width ?? 640}px`
-  const reader = Events_.create()
+  const reader = Parts.events()
   const parts = [
-    ...(chart.parts ?? [Panel.create()]),
-    Names.create(options),
+    ...(chart.parts ?? [Parts.panel()]),
+    Parts.names(options),
     reader,
   ]
   const view = Chart.mount(host, { ...chart, parts })
@@ -179,7 +169,7 @@ const chart: Chart.Chart = {
     { cost: 45, month: 'Mar', profit: 15, sales: 60 },
   ],
   legend: Legend.create(),
-  marks: [Line.create({ x: 'month', y: ['sales', 'cost', 'profit'] })],
+  marks: [Marks.line({ x: 'month', y: ['sales', 'cost', 'profit'] })],
 }
 const keys = ['sales', 'cost', 'profit']
 const read = () => linesOf(keys)
@@ -206,7 +196,7 @@ test('a click keeps a name, and the panel leaves', async () => {
 })
 
 test('the keys reach each name, and Escape frees the chart', async () => {
-  const seen: Names.Named[] = []
+  const seen: Parts.Named[] = []
   show(chart, { run: (named) => seen.push(named) })
   await userEvent.tab()
   expect(document.activeElement).toBe(Reader.find(buttonOf('sales')))
@@ -238,7 +228,7 @@ test('new data keeps the name that a click chose, and a label follows its bar', 
   const own = {
     ...chart,
     marks: [
-      Bar.create({ label: Label.create(), x: 'month', y: ['sales', 'cost'] }),
+      Marks.bar({ label: Label.create(), x: 'month', y: ['sales', 'cost'] }),
     ],
   }
   const { update } = show(own)

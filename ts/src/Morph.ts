@@ -41,15 +41,18 @@ export type Round = {
   ) => readonly Form[]
 }
 
+/** What a motion moves beside bars and points. */
+export type Morph = Partial<Lines & Round>
+
 /**
  * Moves a line whose rows arrive or leave. Without it, such a line fades into
  * the new one.
  *
  * @example
  * ```ts
- * import { Chart, Line, Morph, Motion } from 'mazuma'
+ * import { Chart, Marks, Morph, Parts } from 'mazuma'
  *
- * const marks = [Line.create({ x: 'month', y: 'visits' })]
+ * const marks = [Marks.line({ x: 'month', y: 'visits' })]
  * const data = [
  *   { month: 'Jan', visits: 1204 },
  *   { month: 'Feb', visits: 1377 },
@@ -57,7 +60,7 @@ export type Round = {
  * const chart = Chart.mount(document.body, {
  *   data,
  *   marks,
- *   parts: [Motion.create({ morph: Morph.lines })],
+ *   parts: [Parts.motion({ morph: Morph.lines })],
  * })
  * chart.update({ data: [...data, { month: 'Mar', visits: 1291 }], marks })
  * ```
@@ -70,15 +73,15 @@ export const lines: Lines = { join, ride }
  *
  * @example
  * ```ts
- * import { Arc, Chart, Morph, Motion } from 'mazuma'
+ * import { Chart, Marks, Morph, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { method: 'Card', revenue: 41200 },
  *     { method: 'Bank', revenue: 12700 },
  *   ],
- *   marks: [Arc.create({ names: 'method', value: 'revenue' })],
- *   parts: [Motion.create({ turn: Morph.round })],
+ *   marks: [Marks.arc({ names: 'method', value: 'revenue' })],
+ *   parts: [Parts.motion({ morph: Morph.round })],
  * })
  * ```
  */

@@ -64,7 +64,7 @@ export function find(
   olds: readonly Form[],
   last?: Scene.Scene,
   key?: Key,
-  morph?: Morph.Lines,
+  morph?: Morph.Morph,
 ): Found {
   const enter = cast(scene, last, key)
   // A chart that appears has no shapes that leave.
@@ -95,7 +95,10 @@ export function find(
       )
     const hasRows = old && rowsOf(form) === rowsOf(old)
     const joined =
-      kind === 'line' && old && !hasRows && morph?.join(form, old, enter, leave)
+      kind === 'line' &&
+      old &&
+      !hasRows &&
+      morph?.join?.(form, old, enter, leave)
     // Rows in another order would tangle a line, so it moves from place to
     // place.
     const isPlain = old && isLike(form, old)
@@ -110,8 +113,8 @@ export function find(
     const from = isPlain ? old.now : outside(form, enter)
     const line = kind === 'point' && !hasRows && lines.get(entries[0])
     const change =
-      morph && line
-        ? (way: Way) => morph.ride(way, line, scene.isLevel)
+      morph?.ride && line
+        ? (way: Way) => morph.ride?.(way, line, scene.isLevel)
         : undefined
     add({ aim: isPlain ? old.aim : from, change, form, from, to, ...joined })
   }

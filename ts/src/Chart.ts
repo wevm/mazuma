@@ -54,12 +54,12 @@ export type Chart = Heading & {
   /** Pixels. Without it, the height follows the content. */
   readonly height?: number | undefined
   /**
-   * What lies in the plot, from the back to the front, such as `Bar.create`.
+   * What lies in the plot, from the back to the front, such as `Marks.bar`.
    */
   readonly marks: readonly Mark.Mark[]
   /**
-   * What a chart on a page does, such as `Tooltip.create()` and then
-   * `Keys.create()`. Each part extends the ones before it. A picture ignores
+   * What a chart on a page does, such as `Parts.tooltip()` and then
+   * `Parts.keys()`. Each part extends the ones before it. A picture ignores
    * them.
    */
   readonly parts?: readonly Part[] | undefined
@@ -141,7 +141,7 @@ export type Visible = {
 
 /** A chart on the page. The parts for a reader share it. */
 export type Stage = {
-  /** Returns the active position. The function `Panel.create` sets it. */
+  /** Returns the active position. The function `Parts.panel` sets it. */
   active?: (() => Active | undefined) | undefined
   /** Leaves the picture alone. A part wraps it to remove its own listeners. */
   destroy: () => void
@@ -153,7 +153,7 @@ export type Stage = {
   /**
    * Keeps the signs of the active position on marks that move. A part that
    * moves the marks calls it after each of its steps, and the first call has
-   * the seconds of the way. The function `Panel.create` sets it. Without it,
+   * the seconds of the way. The function `Parts.panel` sets it. Without it,
    * such a part selects the position again.
    */
   follow?: ((seconds?: number) => void) | undefined
@@ -171,7 +171,7 @@ export type Stage = {
   readonly root: HTMLElement
   /** What the chart shows now. Each drawing replaces it. */
   scene: Scene.Scene
-  /** The values at each position. The function `Panel.create` sets it. */
+  /** The values at each position. The function `Parts.panel` sets it. */
   stops?: readonly Scene.Stop[] | undefined
   /** Returns where a key leads, for a panel with keys of its own. */
   step?:
@@ -190,7 +190,7 @@ export type Stage = {
    * Moves to a range, or shows all the data with `null`. It returns the visible
    * range, also without an argument. `isMoving` states that another chart moves
    * this one: the chart then jumps, and it waits for the next range. The
-   * function `Explore.create` sets it.
+   * function `Parts.explore` sets it.
    */
   zoom?:
     | ((range?: Range | null, isMoving?: boolean) => Visible | undefined)
@@ -215,13 +215,13 @@ export type Part = (stage: Stage) => (() => void) | void
  *
  * @example
  * ```ts
- * import { Bar, Chart, Keys, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
- * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+ * const marks = [Marks.bar({ x: 'month', y: 'revenue' })]
  * const chart = Chart.mount(document.body, {
  *   data: [{ month: 'Jan', revenue: 41200 }],
  *   marks,
- *   parts: [Tooltip.create(), Keys.create()],
+ *   parts: [Parts.tooltip(), Parts.keys()],
  * })
  * chart.update({
  *   data: [
@@ -287,15 +287,15 @@ export declare namespace mount {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * const chart = {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
- *   parts: [Tooltip.create()],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
+ *   parts: [Parts.tooltip()],
  *   width: 720,
  * }
  * document.body.innerHTML = Chart.toHtml(chart)
@@ -385,14 +385,14 @@ export type Appearance = 'auto' | 'dark' | 'light'
  *
  * @example
  * ```ts
- * import { Bar, Chart } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const scene = Chart.layout({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  * scene.title
  * // 'Bar chart with 1 series, Jan to Feb, values from 38,900 to 41,200'
@@ -415,7 +415,7 @@ export declare namespace layout {
  *
  * @example
  * ```ts
- * import { Bar, Chart } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * Chart.toSvg(
  *   {
@@ -423,7 +423,7 @@ export declare namespace layout {
  *       { month: 'Jan', revenue: 41200 },
  *       { month: 'Feb', revenue: 38900 },
  *     ],
- *     marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *     marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   },
  *   { appearance: 'dark' },
  * )
@@ -454,14 +454,14 @@ export declare namespace toSvg {
  *
  * @example
  * ```ts
- * import { Bar, Chart } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * Chart.toHtml({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   width: 720,
  * })
  * // '<div><svg viewBox="0 0 720 432" role="img" …'

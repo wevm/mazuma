@@ -102,7 +102,7 @@ describe('the recorded motions', () => {
     const finish = 1000
     Page.show(
       chart,
-      { clock: Moves.fromScroll(finish), curve: Mazuma.Ease.ease },
+      { clock: Moves.fromScroll(finish), ease: Mazuma.Ease.ease },
       host,
     )
     for (const frame of recording.runs[0]!.frames) {

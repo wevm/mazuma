@@ -1,15 +1,4 @@
-import {
-  Bar,
-  Chart,
-  ChartFile,
-  Events,
-  Line,
-  Linked,
-  Match,
-  Panel,
-  Scale,
-  Tooltip,
-} from 'mazuma'
+import { Chart, ChartFile, Marks, Match, Parts, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Pointer from '../test/browser/pointer.js'
 import * as Reader from '../test/browser/reader.js'
@@ -23,22 +12,17 @@ function show(
   match?: Match.Match,
   ...more: Chart.Part[]
 ) {
-  const reader = Events.create()
+  const reader = Parts.events()
   const host = Reader.addElement()
   host.id = `chart-${document.querySelectorAll('main').length}`
-  const parts = [
-    Panel.create(),
-    ...more,
-    Linked.create(group, { match }),
-    reader,
-  ]
+  const parts = [Parts.panel(), ...more, Parts.linked(group, { match }), reader]
   const view = Chart.mount(host, { height: 200, ...chart, parts })
   Reader.onClose(view.destroy)
   return { ...view, ...reader, root: `#${host.id}>div` }
 }
 const toBars = (names: readonly string[]): Chart.Chart => ({
   data: names.map((name, i) => ({ name, value: 10 + i })),
-  marks: [Bar.create({ x: 'name', y: 'value' })],
+  marks: [Marks.bar({ x: 'name', y: 'value' })],
 })
 const weeks = toBars(Array.from({ length: 12 }, (_, i) => `W${i + 1}`))
 
@@ -91,7 +75,7 @@ test('charts with dates and with names agree on the nearest day', () => {
   const days: Chart.Chart = {
     axes: { x: { scale: Scale.time } },
     data,
-    marks: [Line.create({ x: 'day', y: 'value' })],
+    marks: [Marks.line({ x: 'day', y: 'value' })],
   }
   const first = show(days, 'days', Match.nearest())
   const second = show(
@@ -134,7 +118,7 @@ test('a chart with a plain tooltip follows too', () => {
   const host = Reader.addElement()
   Chart.mount(host, {
     ...weeks,
-    parts: [Tooltip.create(), Linked.create('plain')],
+    parts: [Parts.tooltip(), Parts.linked('plain')],
   })
   first.select(2)
   expect(host.textContent).toContain('W3\nvalue')

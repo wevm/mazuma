@@ -25,7 +25,7 @@ An application can name its own charts. Each name has a function that loads the 
 
 ```ts
 // Draw the sales of one year at /charts/sales.svg?year=2026.
-import { Bar } from 'mazuma'
+import { Marks } from 'mazuma'
 import { Handler } from 'mazuma/server'
 import { Hono } from 'hono'
 
@@ -39,7 +39,7 @@ const charts = Handler.create({
       const year = Number(new URL(request.url).searchParams.get('year'))
       return {
         data: sales.filter((sale) => sale.year === year),
-        marks: [Bar.create({ x: 'month', y: 'revenue' })],
+        marks: [Marks.bar({ x: 'month', y: 'revenue' })],
       }
     },
   },
@@ -195,14 +195,14 @@ An error is JSON. `path` names the place in the chart. Other mistakes have an em
 
 ```ts
 // Keep an image in every cache for five minutes.
-import { Bar } from 'mazuma'
+import { Marks } from 'mazuma'
 import { Handler } from 'mazuma/server'
 
 const data = [{ month: 'Jan', visits: 1840 }]
 export default Handler.create({
   charts: {
     visits: {
-      draw: () => ({ data, marks: [Bar.create({ x: 'month', y: 'visits' })] }),
+      draw: () => ({ data, marks: [Marks.bar({ x: 'month', y: 'visits' })] }),
       maxAge: 300,
     },
   },

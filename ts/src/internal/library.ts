@@ -59,7 +59,7 @@ let shared: WebAssembly.Module | undefined
  *
  * @example
  * ```ts
- * import { Bar } from 'mazuma'
+ * import { Marks } from 'mazuma'
  * import { Picture } from 'mazuma/image'
  *
  * await Picture.load()
@@ -68,7 +68,7 @@ let shared: WebAssembly.Module | undefined
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  * })
  *
  * URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))

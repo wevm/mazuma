@@ -17,11 +17,11 @@ const parts = [
 
 export const cases: readonly Case[] = [
   {
-    budget: 9_350,
+    budget: 9_330,
     code: bundleOf({
       marks: [
-        "Bar.create({ x: 'month', y: 'revenue' })",
-        "Words.create({ position: 'top', x: 'month', y: 'revenue' })",
+        "Marks.bar({ x: 'month', y: 'revenue' })",
+        "Marks.words({ position: 'top', x: 'month', y: 'revenue' })",
       ],
     }),
     modules: parts,

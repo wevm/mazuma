@@ -63,14 +63,14 @@ type Link = {
  *
  * @example
  * ```ts
- * import { Chart, Flow, Label } from 'mazuma'
+ * import { Chart, Label, Marks } from 'mazuma'
  *
  * const data = [
  *   { source: 'Card', target: 'Settled', value: 420 },
  *   { source: 'Bank', target: 'Settled', value: 180 },
  *   { source: 'Card', target: 'Refunded', value: 35 },
  * ]
- * const marks = [Flow.create({ label: Label.flow() })]
+ * const marks = [Marks.flow({ label: Label.flow() })]
  *
  * Chart.toSvg({ data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" …'
@@ -454,21 +454,21 @@ function stackLinks(nodes: readonly Node[], unit: number): void {
  *
  * @example
  * ```ts
- * import { Chart, Flow } from 'mazuma'
+ * import { Chart, Marks } from 'mazuma'
  *
  * const data = [
  *   { source: 'Paid', target: 'Refunded', value: 12 },
  *   { source: 'Refunded', target: 'Paid', value: 3 },
  * ]
  *
- * Chart.toSvg({ data, marks: [Flow.create({})] })
- * // @error: Flow.CycleError: the flow goes in a circle through 'Refunded'
+ * Chart.toSvg({ data, marks: [Marks.flow({})] })
+ * // @error: Marks.CycleError: the flow goes in a circle through 'Refunded'
  * ```
  *
  * @param options - The node that the error names.
  */
 export class CycleError extends Error {
-  override readonly name = 'Flow.CycleError'
+  override readonly name = 'Marks.CycleError'
   /** The name of a node in the circle. */
   readonly node: string
   constructor(options: CycleError.Options) {

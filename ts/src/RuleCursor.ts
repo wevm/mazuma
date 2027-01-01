@@ -15,15 +15,15 @@ import * as Track from './internal/track.js'
  *
  * @example
  * ```ts
- * import { Chart, Line, RuleCursor, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { day: 'Mon', visits: 1204 },
  *     { day: 'Tue', visits: 1377 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: 'visits' })],
- *   parts: [Tooltip.create(), RuleCursor.create()],
+ *   marks: [Marks.line({ x: 'day', y: 'visits' })],
+ *   parts: [Parts.tooltip(), Parts.ruleCursor()],
  * })
  * ```
  *

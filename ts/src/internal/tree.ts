@@ -39,7 +39,7 @@ export type Options = Omit<Round.Options, 'data'> & {
   /** The number of levels to show. @default Infinity */
   readonly depth?: number | undefined
   /**
-   * Opens branches, such as `Drill.create()`. Without it, a click opens none.
+   * Opens branches, such as `Parts.drill()`. Without it, a click opens none.
    */
   readonly drill?: Drill.Drill | undefined
   /** Pixels between two nodes. Without it, the theme sets them. */

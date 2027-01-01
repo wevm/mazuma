@@ -5,9 +5,9 @@ const fill =
 
 export const cases: readonly Case[] = [
   {
-    budget: 8_100,
+    budget: 8_120,
     code: bundleOf({
-      marks: [`Bar.create({ ${fill}, x: 'month', y: 'revenue' })`],
+      marks: [`Marks.bar({ ${fill}, x: 'month', y: 'revenue' })`],
     }),
     modules: [
       'Texture',

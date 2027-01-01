@@ -27,14 +27,14 @@ const links = "data: [{ source: 'Card', target: 'Settled', value: 420 }]"
 export const cases: readonly Case[] = [
   {
     budget: 6_620,
-    code: bundleOf({ marks: [`Arc.create({ ${pie} })`] }),
+    code: bundleOf({ marks: [`Marks.arc({ ${pie} })`] }),
     modules: [...round, 'internal/circle', 'internal/paint', 'Arc'],
     name: 'a pie with a tooltip and with keys',
   },
   {
-    budget: 8_710,
+    budget: 8_700,
     code: bundleOf({
-      marks: [`Arc.create({ label: Label.arc(), ${pie} })`],
+      marks: [`Marks.arc({ label: Label.arc(), ${pie} })`],
     }),
     modules: [
       ...round,
@@ -49,10 +49,10 @@ export const cases: readonly Case[] = [
     name: 'a pie with labels, a tooltip, and keys',
   },
   {
-    budget: 9_190,
+    budget: 9_170,
     code: bundleOf({
       chart: 'summary: Summary.centered(Summary.total),',
-      marks: [`Arc.create({ inner: 0.6, label: Label.arc(), ${pie} })`],
+      marks: [`Marks.arc({ inner: 0.6, label: Label.arc(), ${pie} })`],
     }),
     modules: [
       ...round,
@@ -72,8 +72,8 @@ export const cases: readonly Case[] = [
     budget: 6_900,
     code: bundleOf({
       marks: [
-        `Arc.create({ end: 0, start: 180, ${pie} })`,
-        'Needle.create({ end: 0, start: 180, value: 9e3 })',
+        `Marks.arc({ end: 0, start: 180, ${pie} })`,
+        'Marks.needle({ end: 0, start: 180, value: 9e3 })',
       ],
     }),
     modules: [...round, 'internal/circle', 'internal/paint', 'Arc', 'Needle'],
@@ -82,15 +82,15 @@ export const cases: readonly Case[] = [
   {
     budget: 6_900,
     code: bundleOf({
-      marks: [`Arc.create({ corners: Look.corners(4), ${pie} })`],
+      marks: [`Marks.arc({ corners: Look.corners(4), ${pie} })`],
     }),
     modules: [...round, 'Look', 'internal/circle', 'internal/paint', 'Arc'],
     name: 'a pie with round corners, a tooltip, and keys',
   },
   {
-    budget: 7_970,
+    budget: 7_950,
     code: bundleOf({
-      marks: [`Arc.create({ label: Label.arcInside(), ${pie} })`],
+      marks: [`Marks.arc({ label: Label.arcInside(), ${pie} })`],
     }),
     modules: [
       ...round,
@@ -106,14 +106,14 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 5_440,
-    code: bundleOf({ marks: [`Funnel.create({ ${pie} })`] }),
+    code: bundleOf({ marks: [`Marks.funnel({ ${pie} })`] }),
     modules: [...round, 'Curve', 'internal/path', 'Funnel', 'internal/sizes'],
     name: 'a funnel with a tooltip and with keys',
   },
   {
     budget: 6_420,
     code: bundleOf({
-      marks: [`Funnel.create({ label: Label.funnel(), ${pie} })`],
+      marks: [`Marks.funnel({ label: Label.funnel(), ${pie} })`],
     }),
     modules: [
       ...round,
@@ -129,7 +129,7 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 6_830,
-    code: bundleOf({ marks: [`Treemap.create({ ${tree} })`] }),
+    code: bundleOf({ marks: [`Marks.treemap({ ${tree} })`] }),
     modules: [
       ...round,
       'internal/beside',
@@ -144,7 +144,7 @@ export const cases: readonly Case[] = [
   {
     budget: 7_420,
     code: bundleOf({
-      marks: [`Treemap.create({ ${tree}, label: Label.treemap() })`],
+      marks: [`Marks.treemap({ ${tree}, label: Label.treemap() })`],
     }),
     modules: [
       ...round,
@@ -163,7 +163,7 @@ export const cases: readonly Case[] = [
   {
     budget: 7_420,
     code: bundleOf({
-      marks: [`Treemap.create({ ${tree}, drill: Drill.create() })`],
+      marks: [`Marks.treemap({ ${tree}, drill: Parts.drill() })`],
     }),
     modules: [
       ...round,
@@ -178,8 +178,8 @@ export const cases: readonly Case[] = [
     name: 'a treemap with branches that open, a tooltip, and keys',
   },
   {
-    budget: 7_060,
-    code: bundleOf({ marks: [`Sunburst.create({ ${tree} })`] }),
+    budget: 7_050,
+    code: bundleOf({ marks: [`Marks.sunburst({ ${tree} })`] }),
     modules: [
       ...round,
       'internal/circle',
@@ -191,9 +191,9 @@ export const cases: readonly Case[] = [
     name: 'a sunburst with a tooltip and with keys',
   },
   {
-    budget: 8_140,
+    budget: 8_120,
     code: bundleOf({
-      marks: [`Sunburst.create({ ${tree}, label: Label.sunburst() })`],
+      marks: [`Marks.sunburst({ ${tree}, label: Label.sunburst() })`],
     }),
     modules: [
       ...round,
@@ -211,14 +211,14 @@ export const cases: readonly Case[] = [
   },
   {
     budget: 6_480,
-    code: bundleOf({ marks: [`Flow.create({ ${links} })`] }),
+    code: bundleOf({ marks: [`Marks.flow({ ${links} })`] }),
     modules: [...round, 'internal/circle', 'internal/paint', 'Flow'],
     name: 'a flow with a tooltip and with keys',
   },
   {
-    budget: 7_800,
+    budget: 7_790,
     code: bundleOf({
-      marks: [`Flow.create({ ${links}, label: Label.flow() })`],
+      marks: [`Marks.flow({ ${links}, label: Label.flow() })`],
     }),
     modules: [
       ...round,
@@ -233,10 +233,10 @@ export const cases: readonly Case[] = [
     name: 'a flow with labels, a tooltip, and keys',
   },
   {
-    budget: 10_350,
+    budget: 10_330,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
-      marks: ["PolarLine.create({ x: 'month', y: 'revenue' })"],
+      marks: ["Marks.polarLine({ x: 'month', y: 'revenue' })"],
     }),
     modules: [
       ...polar,
@@ -263,10 +263,10 @@ export const cases: readonly Case[] = [
     name: 'a radar with a tooltip and with keys',
   },
   {
-    budget: 10_240,
+    budget: 10_230,
     code: bundleOf({
       chart: 'axes: Axes.polar(),',
-      marks: ["PolarBar.create({ x: 'month', y: 'revenue' })"],
+      marks: ["Marks.polarBar({ x: 'month', y: 'revenue' })"],
     }),
     modules: [
       ...polar,
@@ -285,11 +285,11 @@ export const cases: readonly Case[] = [
     name: 'a rose with a tooltip and with keys',
   },
   {
-    budget: 11_420,
+    budget: 11_410,
     code: bundleOf({
       chart: "axes: Axes.polar({}, { angle: 'y' }),",
       marks: [
-        "PolarBar.create({ label: Label.polar(), x: 'month', y: 'revenue' })",
+        "Marks.polarBar({ label: Label.polar(), x: 'month', y: 'revenue' })",
       ],
     }),
     modules: [

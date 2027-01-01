@@ -1,29 +1,9 @@
 /** @module How the parts of one position add up. */
 import type * as Format from './Format.js'
+import * as Offset from './Offset.js'
 import type * as Scene from './Scene.js'
 import { ends } from './internal/ends.js'
 import * as Numbers from './internal/numbers.js'
-
-/**
- * The parts of a chart that share a stack at one position, in the order of the
- * marks.
- */
-export type Pile = readonly Scene.Entry[]
-
-/** How a stack adds up. */
-export type Offset = {
-  /** Whether each stack fills the whole axis, with shares from 0 to 1. */
-  readonly isPercent?: boolean | undefined
-  /** Whether values below zero grow down. */
-  readonly isSigned?: boolean | undefined
-  /**
-   * Returns the distance that each pile moves. The piles of one stack are in
-   * the order of their positions, and `tops` holds their ends.
-   */
-  readonly move?:
-    | ((piles: readonly Pile[], tops: readonly number[]) => readonly number[])
-    | undefined
-}
 
 /** Which values add up, and how. */
 export type Stack = {
@@ -46,174 +26,11 @@ export type Stack = {
 }
 
 /**
- * Lets values above zero grow up, and values below zero down. It is the usual
- * offset.
- *
- * @example
- * ```ts
- * import { Bar, Chart, Stack } from 'mazuma'
- *
- * Chart.toSvg({
- *   data: [
- *     { method: 'Card', month: 'Jan', orders: 412 },
- *     { method: 'Bank', month: 'Jan', orders: -60 },
- *     { method: 'Card', month: 'Feb', orders: 530 },
- *     { method: 'Bank', month: 'Feb', orders: 240 },
- *   ],
- *   marks: [
- *     Bar.create({
- *       fill: 'method',
- *       stack: Stack.create({ offset: Stack.sign }),
- *       x: 'month',
- *       y: 'orders',
- *     }),
- *   ],
- * })
- * ```
- */
-export const sign: Offset = { isSigned: true }
-
-/**
- * Starts every value where the last one ended, also below zero.
- *
- * @example
- * ```ts
- * import { Bar, Chart, Stack } from 'mazuma'
- *
- * Chart.toSvg({
- *   data: [
- *     { method: 'Card', month: 'Jan', orders: 412 },
- *     { method: 'Bank', month: 'Jan', orders: -60 },
- *     { method: 'Card', month: 'Feb', orders: 530 },
- *     { method: 'Bank', month: 'Feb', orders: 240 },
- *   ],
- *   marks: [
- *     Bar.create({
- *       fill: 'method',
- *       stack: Stack.create({ offset: Stack.zero }),
- *       x: 'month',
- *       y: 'orders',
- *     }),
- *   ],
- * })
- * ```
- */
-export const zero: Offset = {}
-
-/**
- * Lets every stack fill the whole axis. The axis then shows shares.
- *
- * @example
- * ```ts
- * import { Bar, Chart, Stack } from 'mazuma'
- *
- * Chart.toSvg({
- *   data: [
- *     { method: 'Card', month: 'Jan', orders: 412 },
- *     { method: 'Bank', month: 'Jan', orders: 180 },
- *     { method: 'Card', month: 'Feb', orders: 530 },
- *     { method: 'Bank', month: 'Feb', orders: 240 },
- *   ],
- *   marks: [
- *     Bar.create({
- *       fill: 'method',
- *       stack: Stack.create({ offset: Stack.percent }),
- *       x: 'month',
- *       y: 'orders',
- *     }),
- *   ],
- * })
- * ```
- */
-export const percent: Offset = { isPercent: true, isSigned: true }
-
-/**
- * Puts the middle of every stack at zero, as in a stream.
- *
- * @example
- * ```ts
- * import { Area, Chart, Stack } from 'mazuma'
- *
- * Chart.toSvg({
- *   data: [
- *     { method: 'Card', month: 'Jan', orders: 412 },
- *     { method: 'Bank', month: 'Jan', orders: 180 },
- *     { method: 'Card', month: 'Feb', orders: 530 },
- *     { method: 'Bank', month: 'Feb', orders: 240 },
- *   ],
- *   marks: [
- *     Area.create({
- *       fill: 'method',
- *       stack: Stack.create({ offset: Stack.center }),
- *       x: 'month',
- *       y: 'orders',
- *     }),
- *   ],
- * })
- * ```
- */
-export const center: Offset = { move: (_, tops) => tops.map((top) => -top / 2) }
-
-/**
- * Moves a stack so that its layers change slope as little as possible. See
- * Byron and Wattenberg, "Stacked Graphs: Geometry and Aesthetics", 2008.
- *
- * @example
- * ```ts
- * import { Area, Chart, Stack } from 'mazuma'
- *
- * Chart.toSvg({
- *   data: [
- *     { method: 'Card', month: 'Jan', orders: 412 },
- *     { method: 'Bank', month: 'Jan', orders: 180 },
- *     { method: 'Card', month: 'Feb', orders: 530 },
- *     { method: 'Bank', month: 'Feb', orders: 240 },
- *   ],
- *   marks: [
- *     Area.create({
- *       fill: 'method',
- *       stack: Stack.create({ offset: Stack.wiggle }),
- *       x: 'month',
- *       y: 'orders',
- *     }),
- *   ],
- * })
- * ```
- */
-export const wiggle: Offset = {
-  move(piles) {
-    const layers = [...new Set(piles.flat().map(({ series }) => series))].sort(
-      (a, b) => a - b,
-    )
-    let last: readonly number[] = []
-    let baseline = 0
-    return piles.map((pile, i) => {
-      const values = layers.map((series) =>
-        pile.reduce(
-          (sum, entry) => sum + (entry.series === series ? entry.value : 0),
-          0,
-        ),
-      )
-      let [total, weighted, below] = [0, 0, 0]
-      for (const [layer, now] of values.entries()) {
-        const change = now - (last[layer] ?? 0)
-        total += now
-        weighted += (below + change / 2) * now
-        below += change
-      }
-      if (i && total) baseline -= weighted / total
-      last = values
-      return baseline
-    })
-  },
-}
-
-/**
  * Describes which values add up, and how.
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from 'mazuma'
+ * import { Chart, Marks, Stack } from 'mazuma'
  *
  * // Each month has one stack for each year.
  * Chart.toSvg({
@@ -223,7 +40,7 @@ export const wiggle: Offset = {
  *     { method: 'Card', month: 'Jan', orders: 530, year: 2026 },
  *   ],
  *   marks: [
- *     Bar.create({
+ *     Marks.bar({
  *       fill: 'method',
  *       stack: Stack.create({ beside: 'year' }),
  *       x: 'month',
@@ -238,7 +55,7 @@ export const wiggle: Offset = {
  * @returns A stack for `stack` of a mark.
  */
 export function create(options: create.Options = {}): Stack {
-  const { beside, isStacked = true, name, offset = sign } = options
+  const { beside, isStacked = true, name, offset = Offset.sign } = options
   const place: Stack['place'] = (entry, mark) => {
     const { field, row, series } = entry
     const own = name ?? `${mark} ${isStacked ? field : series}`
@@ -270,8 +87,8 @@ export declare namespace create {
     readonly isStacked?: boolean | undefined
     /** Marks with one name share a stack. Without it, each mark has its own. */
     readonly name?: string | undefined
-    /** How the parts add up. @default Stack.sign */
-    readonly offset?: Offset | undefined
+    /** How the parts add up. @default Offset.sign */
+    readonly offset?: Offset.Offset | undefined
   }
 }
 
@@ -280,7 +97,7 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from 'mazuma'
+ * import { Chart, Marks, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -288,7 +105,7 @@ export declare namespace create {
  *     { bank: 240, card: 530, month: 'Feb' },
  *   ],
  *   marks: [
- *     Bar.create({ stack: Stack.together, x: 'month', y: ['card', 'bank'] }),
+ *     Marks.bar({ stack: Stack.together, x: 'month', y: ['card', 'bank'] }),
  *   ],
  * })
  * ```
@@ -300,7 +117,7 @@ export const together: Stack = /*#__PURE__*/ create({ name: 'stack' })
  *
  * @example
  * ```ts
- * import { Bar, Chart, Stack } from 'mazuma'
+ * import { Chart, Marks, Stack } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
@@ -308,7 +125,7 @@ export const together: Stack = /*#__PURE__*/ create({ name: 'stack' })
  *     { method: 'Bank', month: 'Jan', orders: 180 },
  *   ],
  *   marks: [
- *     Bar.create({
+ *     Marks.bar({
  *       fill: 'method',
  *       stack: Stack.apart,
  *       x: 'month',
@@ -386,7 +203,8 @@ function fillGaps(scene: Scene.Scene): void {
 function restack(scene: Scene.Scene): void {
   const { lasts, offsets } = scene
   fillGaps(scene)
-  const offsetOf = ({ mark }: Scene.Entry) => offsets?.get(mark ?? 0) ?? sign
+  const offsetOf = ({ mark }: Scene.Entry) =>
+    offsets?.get(mark ?? 0) ?? Offset.sign
   for (const [stack, piles] of stacksOf(scene)) {
     const known = new Set(piles.flat())
     for (const [key, entry] of lasts) if (known.has(entry)) lasts.delete(key)
@@ -409,7 +227,7 @@ function restack(scene: Scene.Scene): void {
     // The first mark with such an offset decides, also when none of its values
     // are known.
     const marks = new Set([...known].map(({ mark }) => mark))
-    const [, { move } = zero] =
+    const [, { move } = Offset.zero] =
       [...(offsets ?? [])].find(
         ([mark, { move, stack: own }]) =>
           move && (own === stack || marks.has(mark)),
@@ -430,7 +248,7 @@ const percentOf: Format.Format = (value, places = 0) =>
 function settle(
   scene: Scene.Scene,
   source: Scene.Source,
-  offset: Offset,
+  offset: Offset.Offset,
   name: string | undefined,
 ): void {
   const [base, values, entries] = source

@@ -1,4 +1,4 @@
-import { Chart, ChartFile, Line, Scale } from 'mazuma'
+import { Chart, ChartFile, Marks, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import * as Charts from '../test/charts.js'
 import { render as core } from '../test/oracle.js'
@@ -52,7 +52,7 @@ test('a date of JavaScript draws as its text in a file', () => {
   const file = { data: rows, marks: [{ type: 'line', x: 'day', y: 'visits' }] }
   const svg = core(file as never)
   expect(Chart.toSvg(ChartFile.parse(file))).toBe(svg)
-  const marks = [Line.create({ x: 'day', y: 'visits' })]
+  const marks = [Marks.line({ x: 'day', y: 'visits' })]
   expect(
     Chart.toSvg({ axes: { x: { scale: Scale.time } }, data: rows, marks }),
   ).toBe(svg)

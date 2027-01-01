@@ -1,5 +1,5 @@
 /** @module The whole axis below the plot, with a window that a reader moves. */
-import type * as Control from '../Control.js'
+import type * as Controls from '../Controls.js'
 import type * as Scene from '../Scene.js'
 import { zoomingOf } from './cut.js'
 import * as Explorer from './explorer.js'
@@ -83,7 +83,7 @@ type Grab = {
   readonly place: number
 }
 
-export const hold: Control.Control = (explorer) => {
+export const hold: Controls.Control = (explorer) => {
   const [track, grips] = build(explorer)
   let grab: Grab | undefined
   const end = () => {

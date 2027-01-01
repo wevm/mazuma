@@ -4,10 +4,13 @@
  */
 import type * as Axis from './Axis.js'
 import type * as Chart from './Chart.js'
-import type * as Control from './Control.js'
+import type * as Controls from './Controls.js'
+import type * as Ends from './Ends.js'
 import type * as Scene from './Scene.js'
+import { hold, place } from './internal/brush.js'
 import * as Circle from './internal/circle.js'
 import * as Cut from './internal/cut.js'
+import type { Placer } from './internal/cut.js'
 import { frame } from './internal/frame.js'
 import { areaOf, drawGrid, titleOf } from './internal/polarGrid.js'
 import * as Round from './internal/round.js'
@@ -18,7 +21,10 @@ import type { Wheel } from './internal/wheel.js'
  * returns a function that draws the card, the gridlines, and the labels. The
  * usual one is `upright`.
  */
-export type Frame = (scene: Scene.Scene, heading: Chart.Heading) => () => void
+export type Frame = (
+  scene: Scene.Scene,
+  heading: Chart.Heading,
+) => (() => void) | void
 
 /**
  * The options of each axis by its name. The functions `Axes.create` and
@@ -37,13 +43,22 @@ export type Axes = {
   readonly margin?: Axis.Sides | undefined
 }
 
+/** Draws the whole axis below the plot, and lets a reader move the range. */
+export type Brush = Placer & {
+  /**
+   * Moves the range with the handles, with the part between them, and with
+   * keys.
+   */
+  readonly hold: Controls.Control
+}
+
 /**
  * Takes titles, sides, turned labels, and more than two axes. A chart without
  * this function takes the options of `Axis.Axis` alone, and it loads less code.
  *
  * @example
  * ```ts
- * import { Axes, Axis, Bar, Chart, Format, Line } from 'mazuma'
+ * import { Axes, Axis, Chart, Format, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.create({
@@ -55,8 +70,8 @@ export type Axes = {
  *     { month: 'Feb', refunds: 0.04, revenue: 38900 },
  *   ],
  *   marks: [
- *     Bar.create({ x: 'month', y: 'revenue' }),
- *     Line.create({ axis: { y: 'y2' }, x: 'month', y: 'refunds' }),
+ *     Marks.bar({ x: 'month', y: 'revenue' }),
+ *     Marks.line({ axis: { y: 'y2' }, x: 'month', y: 'refunds' }),
  *   ],
  * })
  * ```
@@ -84,10 +99,10 @@ export declare namespace create {
   }
   type Range = {
     /**
-     * Decides the range before the ends take round values, such as `Axis.free`.
+     * Decides the range before the ends take round values, such as `Ends.free`.
      * Without it, bars start at zero, and a line follows its data.
      */
-    readonly ends?: Axis.Ends | undefined
+    readonly ends?: Ends.Ends | undefined
   }
   type Space = {
     /**
@@ -104,7 +119,7 @@ export declare namespace create {
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart } from 'mazuma'
+ * import { Axes, Chart, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.level(),
@@ -112,7 +127,7 @@ export declare namespace create {
  *     { country: 'Norway', visits: 5200 },
  *     { country: 'Chile', visits: 3100 },
  *   ],
- *   marks: [Bar.create({ x: 'visits', y: 'country' })],
+ *   marks: [Marks.bar({ x: 'visits', y: 'country' })],
  * })
  * ```
  *
@@ -129,12 +144,12 @@ export function level(
 
 /**
  * Turns the two axes into an angle and a radius. The marks of such a chart are
- * `PolarArea.create`, `PolarBar.create`, and `PolarLine.create`. Rings leave a
+ * `Marks.polarArea`, `Marks.polarBar`, and `Marks.polarLine`. Rings leave a
  * quarter of the circle to their names.
  *
  * @example
  * ```ts
- * import { Axes, Chart, PolarLine } from 'mazuma'
+ * import { Axes, Chart, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.polar({ y: { domain: [0, 100], ticks: 4 } }),
@@ -143,7 +158,7 @@ export function level(
  *     { score: 64, skill: 'Range' },
  *     { score: 72, skill: 'Price' },
  *   ],
- *   marks: [PolarLine.create({ x: 'skill', y: 'score' })],
+ *   marks: [Marks.polarLine({ x: 'skill', y: 'score' })],
  * })
  * ```
  *
@@ -246,11 +261,11 @@ export declare namespace polar {
 
 /**
  * Shows a part of an axis. A reader changes the range when the chart has the
- * part `Explore.create`.
+ * part `Parts.explore`.
  *
  * @example
  * ```ts
- * import { Axes, Bar, Chart } from 'mazuma'
+ * import { Axes, Chart, Marks } from 'mazuma'
  *
  * Chart.toSvg({
  *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }, Axes.level()),
@@ -259,7 +274,7 @@ export declare namespace polar {
  *     { month: 'Feb', orders: 389 },
  *     { month: 'Mar', orders: 530 },
  *   ],
- *   marks: [Bar.create({ x: 'orders', y: 'month' })],
+ *   marks: [Marks.bar({ x: 'orders', y: 'month' })],
  * })
  * ```
  *
@@ -274,10 +289,32 @@ export function zoom(options: zoom.Options = {}, axes: Axes = {}): Axes {
 
 export declare namespace zoom {
   type Options = Omit<Cut.Options, 'brush'> & {
-    /** Shows the whole level axis below the plot, such as `Control.brush`. */
-    readonly brush?: Control.Brush | undefined
+    /** Shows the whole level axis below the plot, such as `Axes.brush`. */
+    readonly brush?: Brush | undefined
   }
 }
+
+/**
+ * Shows the whole axis below the plot, with a window over the visible part. The
+ * part `Parts.explore` lets a reader move it. A picture shows it too.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Marks, Parts } from 'mazuma'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ brush: Axes.brush, range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Marks.bar({ x: 'month', y: 'orders' })],
+ *   parts: [Parts.explore([])],
+ * })
+ * ```
+ */
+export const brush: Brush = { hold, place }
 
 /**
  * Moves the options that only a frame reads into `extra`, and completes the

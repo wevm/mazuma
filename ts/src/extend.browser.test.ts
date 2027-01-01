@@ -1,6 +1,6 @@
 // Each test adds a part to a chart on a page, as the parts for motion, zoom,
 // and events do.
-import { Bar, Chart, Scale, Tooltip } from 'mazuma'
+import { Chart, Marks, Parts, Scale } from 'mazuma'
 import { expect, test } from 'vite-plus/test'
 import { commands } from 'vite-plus/test/browser'
 import * as Reader from '../test/browser/reader.js'
@@ -9,7 +9,7 @@ import * as Identity from './internal/identity.js'
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
 const make = (values: readonly number[]) => ({
   data: values.map((sales, i) => ({ month: months[i], sales })),
-  marks: [Bar.create({ x: 'month', y: 'sales' })],
+  marks: [Marks.bar({ x: 'month', y: 'sales' })],
 })
 const values = [4, 9, 6, 7, 3, 8]
 
@@ -60,7 +60,7 @@ test('a part hears each new position, and moves the reader to one', async () => 
       return next!(index)
     }
   }
-  show({ ...make(values), parts: [Tooltip.create(), events] })
+  show({ ...make(values), parts: [Parts.tooltip(), events] })
   heard.length = 0
   select(2)
   expect(heard).toEqual(['Mar'])
@@ -88,8 +88,8 @@ test('two charts share their position through one value', () => {
     }
   }
   const group = link()
-  show({ ...make(values), parts: [Tooltip.create(), group] })
-  show({ ...make([1, 2, 3, 4, 5, 6]), parts: [Tooltip.create(), group] })
+  show({ ...make(values), parts: [Parts.tooltip(), group] })
+  show({ ...make([1, 2, 3, 4, 5, 6]), parts: [Parts.tooltip(), group] })
   const move = new PointerEvent('pointermove', { clientX: 30 })
   Reader.find('main:first-of-type>div').dispatchEvent(move)
   const panels = [...document.querySelectorAll<HTMLElement>('main>div>div')]

@@ -16,15 +16,15 @@ export type Item = {
  *
  * @example
  * ```ts
- * import { Chart, Line, Order, Panel } from 'mazuma'
+ * import { Chart, Marks, Order, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { day: 'Mon', direct: 12, search: 30 },
  *     { day: 'Tue', direct: 48, search: 22 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: ['search', 'direct'] })],
- *   parts: [Panel.create({ order: Order.byName })],
+ *   marks: [Marks.line({ x: 'day', y: ['search', 'direct'] })],
+ *   parts: [Parts.panel({ order: Order.byName })],
  * })
  * // The panel shows 'direct' above 'search'.
  * ```
@@ -42,15 +42,15 @@ export function byName(a: Item, b: Item): number {
  *
  * @example
  * ```ts
- * import { Chart, Line, Order, Panel } from 'mazuma'
+ * import { Chart, Marks, Order, Parts } from 'mazuma'
  *
  * Chart.mount(document.body, {
  *   data: [
  *     { day: 'Mon', direct: 12, search: 30 },
  *     { day: 'Tue', direct: 48, search: 22 },
  *   ],
- *   marks: [Line.create({ x: 'day', y: ['direct', 'search'] })],
- *   parts: [Panel.create({ order: Order.byValue })],
+ *   marks: [Marks.line({ x: 'day', y: ['direct', 'search'] })],
+ *   parts: [Parts.panel({ order: Order.byValue })],
  * })
  * // The panel shows 'search 30' first on 'Mon', and 'direct 48' on 'Tue'.
  * ```

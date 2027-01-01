@@ -11,14 +11,14 @@ import { loops } from './internal/polarLines.js'
  *
  * @example
  * ```ts
- * import { Axes, Chart, PolarLine } from 'mazuma'
+ * import { Axes, Chart, Marks } from 'mazuma'
  *
  * const data = [
  *   { last: 71, score: 82, skill: 'Speed' },
  *   { last: 69, score: 64, skill: 'Size' },
  *   { last: 80, score: 91, skill: 'Access' },
  * ]
- * const marks = [PolarLine.create({ x: 'skill', y: ['score', 'last'] })]
+ * const marks = [Marks.polarLine({ x: 'skill', y: ['score', 'last'] })]
  *
  * Chart.toSvg({ axes: Axes.polar(), data, marks })
  * // '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" …'

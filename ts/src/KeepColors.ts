@@ -9,16 +9,16 @@ import * as Legend from './Legend.js'
  *
  * @example
  * ```ts
- * import { Bar, Chart, KeepColors } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
- * const marks = [Bar.create({ fill: 'method', x: 'month', y: 'revenue' })]
+ * const marks = [Marks.bar({ fill: 'method', x: 'month', y: 'revenue' })]
  * const chart = Chart.mount(document.body, {
  *   data: [
  *     { method: 'Card', month: 'Jan', revenue: 41200 },
  *     { method: 'Bank', month: 'Jan', revenue: 12700 },
  *   ],
  *   marks,
- *   parts: [KeepColors.create()],
+ *   parts: [Parts.keepColors()],
  * })
  * // Bank keeps the second color.
  * chart.update({

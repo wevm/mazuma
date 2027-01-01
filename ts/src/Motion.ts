@@ -31,7 +31,7 @@ const secondsMax = 10
 
 /**
  * Moves the marks when the chart appears, and when it has new data. With
- * `Explore.create`, it comes last, because a range of the reader changes each
+ * `Parts.explore`, it comes last, because a range of the reader changes each
  * new drawing first.
  *
  * A chart with more than 1,000 values or 2,500 shapes shows its end at once. A
@@ -39,16 +39,16 @@ const secondsMax = 10
  *
  * @example
  * ```ts
- * import { Bar, Chart, Motion, Tooltip } from 'mazuma'
+ * import { Chart, Marks, Parts } from 'mazuma'
  *
- * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+ * const marks = [Marks.bar({ x: 'month', y: 'revenue' })]
  * const chart = Chart.mount(document.body, {
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
  *   marks,
- *   parts: [Tooltip.create(), Motion.create({ key: 'month' })],
+ *   parts: [Parts.tooltip(), Parts.motion({ key: 'month' })],
  * })
  * // The bar of February moves to its new place.
  * chart.update({ data: [{ month: 'Feb', revenue: 44600 }], marks })
@@ -59,7 +59,7 @@ const secondsMax = 10
  */
 export function create(options: create.Options = {}): Chart.Part {
   return (stage) => {
-    const { key, onMotion, turn } = options
+    const { key, morph, onMotion } = options
     const { destroy, root } = stage
     let isEntry = false
     let keep: ReturnType<typeof keepActive> | undefined
@@ -102,14 +102,14 @@ export function create(options: create.Options = {}): Chart.Part {
       seconds = secondsOf(scene, options, before ? 'update' : 'enter')
       const old = stop?.()
       stop = undefined
-      if (seconds && !isStill && canMove(root, turn, scene, before?.scene))
+      if (seconds && !isStill && canMove(root, morph, scene, before?.scene))
         stop = Player.play({
           ...options,
           follow,
-          next: Player.open(scene, element, key, turn),
+          next: Player.open(scene, element, key, morph),
           old:
             old ??
-            (before && Player.open(before.scene, before.element, key, turn)),
+            (before && Player.open(before.scene, before.element, key, morph)),
           seconds,
           settle,
         })
@@ -133,7 +133,7 @@ export declare namespace create {
      * Turns a share of the time into a share of the way, such as `Ease.ease`.
      * Without it, a spring moves the marks, and it does not bounce.
      */
-    readonly curve?: ((time: number) => number) | undefined
+    readonly ease?: ((time: number) => number) | undefined
     /** Seconds before the first step. @default 0 */
     readonly delay?: number | undefined
     /** Seconds for the marks to enter, or `false`. @default 0.32 */
@@ -145,17 +145,14 @@ export declare namespace create {
      */
     readonly key?: Key | undefined
     /**
-     * Moves the lines whose rows arrive or leave. Without it, such a line
-     * fades.
+     * Moves more than bars and points: `Morph.lines` for lines whose rows
+     * arrive or leave, and `Morph.round` for the marks without straight axes.
+     * `{ ...Morph.lines, ...Morph.round }` holds both. Without it, such a line
+     * fades, and such a mark stands still.
      */
-    readonly morph?: Morph.Lines | undefined
+    readonly morph?: Morph.Morph | undefined
     /** Receives the start and the end of each motion. */
     readonly onMotion?: ((moving: Moving) => void) | undefined
-    /**
-     * Moves the marks without straight axes. Without it, such a chart stands
-     * still.
-     */
-    readonly turn?: Morph.Round | undefined
     /**
      * Seconds for the marks to move to new values, or `false`.
      * @default 0.32
@@ -195,7 +192,7 @@ function secondsOf(
 /** Returns whether a chart has few enough shapes, and a reader sees it. */
 function canMove(
   root: Element,
-  turn: Morph.Round | undefined,
+  morph: Morph.Morph | undefined,
   scene: Scene.Scene,
   before = scene,
 ): boolean {
@@ -210,7 +207,7 @@ function canMove(
     // and straight axes.
     [before, scene].every(
       (own) =>
-        (!own.disc || turn) &&
+        (!own.disc || morph?.open) &&
         !own.disc === !scene.disc &&
         // A gesture must not wait for a motion, so a frame of a zoom is still.
         !(own.zoom as Partial<Zooming> | undefined)?.view?.player &&

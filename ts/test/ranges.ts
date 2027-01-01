@@ -13,9 +13,9 @@ const steps = 120
 const toCode = (
   axis: string,
 ) => `Chart.mount(document.getElementById('chart'), {
-  axes: Axes.zoom({ brush: Control.brush, range }, { x: { scale: Scale.${axis} } }),
-  data, height: 400, marks: [Line.create({ x: 'at', y: 'value' })],
-  parts: [Tooltip.create(), RuleCursor.create(), Explore.create([]), Keys.create()],
+  axes: Axes.zoom({ brush: Axes.brush, range }, { x: { scale: Scale.${axis} } }),
+  data, height: 400, marks: [Marks.line({ x: 'at', y: 'value' })],
+  parts: [Parts.tooltip(), Parts.ruleCursor(), Parts.explore([]), Parts.keys()],
 })`
 
 /** Records the time of each frame in milliseconds, with its layout. */

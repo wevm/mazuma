@@ -1,4 +1,4 @@
-import { Bar, ChartFile } from 'mazuma'
+import { ChartFile, Marks } from 'mazuma'
 import { Picture } from 'mazuma/image'
 import { Handler } from 'mazuma/server'
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
@@ -17,7 +17,7 @@ const sales = [
   { month: 'Jan', revenue: 41200, year: 2025 },
   { month: 'Jan', revenue: 52300, year: 2026 },
 ]
-const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+const marks = [Marks.bar({ x: 'month', y: 'revenue' })]
 const file = { data: sales, marks: [{ type: 'bar', x: 'month', y: 'revenue' }] }
 
 const own = Handler.create({ image: Picture.toBytes })

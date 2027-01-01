@@ -167,7 +167,7 @@ export type Sizes = {
     | undefined
   /** The pattern of each color in the palette. */
   readonly patterns?: readonly (Texture.Texture | undefined)[] | undefined
-  /** The lines of `Rule.create`. */
+  /** The lines of `Marks.rule`. */
   readonly rule?:
     | {
         /** The dash of a rule. @default [4, 3] */
@@ -201,7 +201,7 @@ export type Sizes = {
   readonly summary?: Type | undefined
   /** The title. */
   readonly title?: Type | undefined
-  /** The panel of `Panel.create`. */
+  /** The panel of `Parts.panel`. */
   readonly tooltip?:
     | {
         /** The color of the panel. @default ['#ffffff', '#3a3a3c'] */
@@ -272,7 +272,7 @@ export type Theme = {
  *
  * @example
  * ```ts
- * import { Bar, Chart, Theme } from 'mazuma'
+ * import { Chart, Marks, Theme } from 'mazuma'
  *
  * // Draw on a cream card, and keep the other colors.
  * Chart.toSvg({
@@ -280,7 +280,7 @@ export type Theme = {
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   theme: { ...Theme.preset, background: ['#fffaf0', '#1c1c1e'] },
  * })
  * ```
@@ -321,14 +321,14 @@ const weights = { bold: 700, regular: undefined, semibold: 600 } as const
  *
  * @example
  * ```ts
- * import { Bar, Chart, Theme } from 'mazuma'
+ * import { Chart, Marks, Theme } from 'mazuma'
  *
  * Chart.toSvg({
  *   data: [
  *     { month: 'Jan', revenue: 41200 },
  *     { month: 'Feb', revenue: 38900 },
  *   ],
- *   marks: [Bar.create({ x: 'month', y: 'revenue' })],
+ *   marks: [Marks.bar({ x: 'month', y: 'revenue' })],
  *   theme: Theme.create({
  *     bar: { radius: 4 },
  *     colors: { series: ['#3e63dd', '#ad5700'] },
