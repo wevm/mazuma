@@ -257,13 +257,17 @@ export declare namespace address {
   }
 }
 
-type Node = { readonly children?: readonly Node[] | null | undefined }
-type File = {
-  readonly data?: unknown
-  readonly marks: readonly (Readonly<Record<string, unknown>> & {
-    readonly type: string
-  })[]
+/** A chart file that the reader accepts. */
+type File = { readonly data?: unknown; readonly marks: readonly Mark[] }
+type Mark = Readonly<Record<string, unknown>> & { readonly type: string }
+
+/** The data of a flow. */
+type Lists = {
+  readonly [name in 'links' | 'nodes']?: readonly unknown[] | undefined
 }
+
+/** The data of a tree. */
+type Node = { readonly children?: readonly Node[] | null | undefined }
 
 /** The marks without straight axes. */
 const rounds = ['arc', 'flow', 'funnel', 'needle', 'tree']
@@ -322,32 +326,36 @@ function attempt<value>(run: () => value): value {
 
 /** Returns the largest number of values that the marks read. */
 function countOf(file: File): number {
-  const { data: shared = [], marks } = file
-  const isField = (channel: unknown) => typeof channel === 'string'
-  // A mark beside a round one is one item in the core.
+  const { data = [], marks } = file
   const isRound = marks.some(({ type }) => rounds.includes(type))
-  let total = 0
-  for (const { data = shared, type, x = [], x1, x2, y = [], y1, y2 } of marks) {
-    const [across, down] = [[x].flat(), [y].flat()]
-    if (isRound && (type === 'needle' || !rounds.includes(type))) total++
-    else if (type === 'tree')
-      total += countNodes(data as Node | readonly Node[])
-    else if (type === 'flow' && !Array.isArray(data)) {
-      type Lists = {
-        readonly [name in 'links' | 'nodes']?: readonly unknown[] | undefined
-      }
-      const { links = [], nodes = [] } = data as Lists
-      total += links.length + nodes.length
-    } else {
-      const isFixed =
-        !type.startsWith('f') &&
-        type !== 'arc' &&
-        ![...across, ...down, x1, x2, y1, y2].some(isField)
-      const rows = isFixed ? 1 : (data as readonly unknown[]).length
-      total += rows * Math.max(across.length, down.length, 1)
-    }
+  return marks.reduce(
+    (sum, mark) => sum + sizeOf({ data, ...mark }, isRound),
+    0,
+  )
+}
+
+/**
+ * Returns the number of values that a mark reads. `isRound` states that the
+ * chart has no straight axes.
+ */
+function sizeOf(mark: Mark, isRound: boolean): number {
+  const { data, type, x = [], x1, x2, y = [], y1, y2 } = mark
+  // A mark beside a round one is one item in the core.
+  if (isRound && (type === 'needle' || !rounds.includes(type))) return 1
+  if (type === 'tree') return countNodes(data as Node | readonly Node[])
+  if (type === 'flow' && !Array.isArray(data)) {
+    const { links = [], nodes = [] } = data as Lists
+    return links.length + nodes.length
   }
-  return total
+  const [across, down] = [[x].flat(), [y].flat()]
+  // An arc, a flow, and a funnel name their fields in other keys.
+  const isFixed =
+    !['arc', 'flow', 'funnel'].includes(type) &&
+    ![...across, ...down, x1, x2, y1, y2].some(
+      (channel) => typeof channel === 'string',
+    )
+  const rows = isFixed ? 1 : (data as readonly unknown[]).length
+  return rows * Math.max(across.length, down.length, 1)
 }
 
 /** Counts the nodes of a tree. A list of nodes has a root without a name. */

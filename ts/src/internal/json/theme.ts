@@ -58,6 +58,9 @@ const others: Readonly<Record<string, string>> = {
   tooltip: 'background highlight radius',
 }
 
+/** The keys of a color with two forms. */
+const colorKeys = 'dark dark_opacity light light_opacity pattern'
+
 /** Keeps the value of a key in a section. An absent value changes nothing. */
 type Keep = (section: string, key: string, value: unknown) => void
 
@@ -155,11 +158,7 @@ function colorOf(
     const color = Paints.colorOf(value, path)
     return [color, color]
   }
-  const own = Reader.open(
-    value,
-    path,
-    'dark dark_opacity light light_opacity pattern',
-  )
+  const own = Reader.open(value, path, colorKeys)
   if (!hasPattern && own.value['pattern'] !== undefined)
     throw new Reader.FileError({
       path: own.place('pattern'),
@@ -222,8 +221,7 @@ function readPalette(list: unknown, path: string, isChart: boolean) {
     ? undefined
     : list.map((color, i) => {
         if (typeof color !== 'object') return undefined
-        const known = 'dark dark_opacity light light_opacity pattern'
-        return Paints.textureOf(Reader.open(color, `${path}[${i}]`, known))
+        return Paints.textureOf(Reader.open(color, `${path}[${i}]`, colorKeys))
       })
   return { paints, patterns }
 }
