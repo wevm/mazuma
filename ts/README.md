@@ -2,8 +2,9 @@
 
 Draws charts with straight axes and charts without them, on a server and in a browser. A bar chart with a tooltip and with keys adds 5,119 bytes to an app, with gzip at level 9.
 
-> [!NOTE]
-> npm does not have this package yet.
+```sh
+npm install mazuma
+```
 
 Each value has the name of its option. `marks` takes `Marks.bar`, `parts` takes `Parts.tooltip`, and `curve` takes `Curve.step`. An editor lists the other choices after the point, and `Marks.bar.Options` describes the options of a bar. A bundler leaves out the parts that an app does not import, because no module has a side effect.
 
