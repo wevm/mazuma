@@ -15,35 +15,39 @@ const near = 0.01
 export function spring(
   paint: (at: readonly number[]) => void,
 ): (goal: readonly number[], seconds: number) => void {
-  let [at, goal, speed]: (readonly number[])[] = [[], [], []]
+  let goal: readonly number[] = []
+  let springs: readonly (readonly [at: number, speed: number])[] = []
   let [frame, last, rate] = [0, 0, 0]
 
   const rest = () => {
     frame = 0
-    at = goal!
-    speed = goal!.map(() => 0)
+    springs = goal.map((end) => [end, 0])
   }
+  const draw = () => paint(springs.map(([at]) => at))
   const step = (now: number) => {
     // A frame after a pause must not jump ahead. The time of a first frame can
     // lie before the event that asked for it, and the parts must not move back.
     const seconds = Numbers.clamp((now - last) / 1000, 0, 0.05)
     last = now
     const decay = Math.exp(-rate * seconds)
-    const push = goal!.map((end, i) => speed![i]! + rate * (at![i]! - end))
-    speed = push.map((push, i) => (speed![i]! - rate * push * seconds) * decay)
-    at = goal!.map(
-      (end, i) => end + (at![i]! - end + push[i]! * seconds) * decay,
-    )
-    const isNear = (end: number, i: number) =>
-      Math.abs(at![i]! - end) < near && Math.abs(speed![i]!) < near * rate
-    if (goal!.every(isNear)) rest()
-    else frame = requestAnimationFrame(step)
-    paint(at!)
+    let isMoving = false
+    springs = goal.map((end, i) => {
+      const [at, speed] = springs[i] ?? [end, 0]
+      const push = speed + rate * (at - end)
+      const far = (at - end + push * seconds) * decay
+      const next = (speed - rate * push * seconds) * decay
+      if (Math.abs(far) >= near || Math.abs(next) >= near * rate)
+        isMoving = true
+      return [end + far, next]
+    })
+    if (isMoving) frame = requestAnimationFrame(step)
+    else rest()
+    draw()
   }
 
   return (next, seconds) => {
     goal = next
-    if (!seconds || !at!.length) {
+    if (!seconds || !springs[0]) {
       cancelAnimationFrame(frame)
       rest()
     } else if (!frame) {
@@ -52,6 +56,6 @@ export function spring(
     }
     rate = (2 * Math.PI) / seconds
     // New shapes start at the current position, before the first frame.
-    paint(at!)
+    draw()
   }
 }

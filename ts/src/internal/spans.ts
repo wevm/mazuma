@@ -9,15 +9,22 @@ import * as Numbers from './numbers.js'
 /** A place in pixels of the element. */
 export type Point = readonly [x: number, y: number]
 
+/** Changes both ends of a range. `side` is 0 for the first one. */
+export function both<end>(
+  pair: Scene.Pair,
+  change: (end: number, side: 0 | 1) => end,
+): readonly [end, end] {
+  const [from, to] = pair
+  return [change(from, 0), change(to, 1)]
+}
+
 /** Returns an axis in the space where it is straight. */
 export function straightOf(own: Scene.Zoomed): Scene.Zoomed {
   const { full, least, range, track } = own
-  const [ends, shown] = [full, range].map((pair) =>
-    pair.map((end) => track.bend(end)),
-  ) as unknown as readonly [Scene.Pair, Scene.Pair]
+  const ends = both(full, track.bend)
   // Two rows can have almost the same position.
   const size = ((ends[1] - ends[0]) * least) / (full[1] - full[0])
-  return { ...own, full: ends, least: size, range: shown }
+  return { ...own, full: ends, least: size, range: both(range, track.bend) }
 }
 
 /** A smaller distance than this one is a mistake of rounding. */
@@ -70,7 +77,8 @@ export function scale(
 ): readonly Scene.Pair[] {
   return axes.map((axis, i) => {
     const { full, least } = axis
-    const [low, high] = start[i]!
+    const pair = start[i] ?? full
+    const [low, high] = pair
     const room = padOf(axis) * 2
     const span =
       Numbers.clamp(
@@ -79,7 +87,7 @@ export function scale(
         full[1] - full[0] + room,
       ) - room
     // The value has its distance from the start of a range of this length.
-    const next = valueAt(axis, start[i]!, from) - valueAt(axis, [0, span], to)
+    const next = valueAt(axis, pair, from) - valueAt(axis, [0, span], to)
     return fit(axis, [next, next + span])
   })
 }

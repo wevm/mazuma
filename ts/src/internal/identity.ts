@@ -114,7 +114,7 @@ const number = /-?[\d.]+(?:e-?\d+)?/g
 export function read(
   name: string,
   shape: Scene.Shape,
-  outer?: SVGElement | undefined,
+  outer?: SVGElement,
   kind: Kind = 'other',
   entries: readonly Scene.Entry[] = [],
 ): Form {

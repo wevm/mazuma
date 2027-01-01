@@ -34,12 +34,12 @@ export function play(
   next: (scene: Scene.Scene) => () => void,
 ): () => void {
   if (kept.scene?.width !== scene.width) read(kept, scene, chart)
-  for (const [part, copy] of kept.before!) {
+  const { before = [], draws = [], scene: own = scene } = kept
+  for (const [part, copy] of before) {
     for (const key of Object.keys(part))
       if (!(key in copy)) delete part[key as keyof typeof part]
     Object.assign(part, copy)
   }
-  const own = kept.scene!
   // A mark can add its values while it draws, and the next frame starts without
   // them.
   Object.assign(own, {
@@ -49,7 +49,7 @@ export function play(
   })
   const draw = next(own)
   return () => {
-    for (const step of [draw, ...kept.draws!]) step()
+    for (const step of [draw, ...draws]) step()
     Object.assign(scene, own)
   }
 }
@@ -68,7 +68,7 @@ export function thin(
   const [base] = source
   const [from, to] = base.range
   const most = Math.abs(to - from) * 4
-  const isDense = runs.some((run) => run.length > most && !run[0]!.stack)
+  const isDense = runs.some((run) => run.length > most && !run[0]?.stack)
   const kept = isDense ? runs.map((run) => thinOne(run, base)) : runs
   return [kept, [...kept, ...last], isDense ? Curve.straight : curve]
 }
@@ -82,7 +82,7 @@ function read(kept: Kept, scene: Scene.Scene, chart: Chart.Chart): void {
     names: new Map(),
     series: [],
     sources: [],
-    title: kept.title!,
+    title: kept.title ?? '',
     tracks: {},
   }
   kept.scene = own
@@ -109,7 +109,7 @@ function read(kept: Kept, scene: Scene.Scene, chart: Chart.Chart): void {
 function fewOf(scene: Scene.Scene, track: Axis.Track): readonly number[] {
   const all = positionsOf(scene, track)
   const gap = gapOf(all)
-  const next = all.findIndex((at, i) => i > 0 && at - all[i - 1]! === gap)
+  const next = all.findIndex((at, i) => at - (all[i - 1] ?? at) === gap)
   return [
     ...all.slice(Math.max(next - 1, 0), next + 1),
     ...all.filter((at) => at % 1).slice(0, 1),
@@ -125,14 +125,20 @@ function thinOne(
   run: readonly Scene.Entry[],
   base: Axis.Track,
 ): readonly Scene.Entry[] {
+  const [first] = run
+  const last = run.at(-1)
+  if (!first || !last) return run
   const kept = new Set<Scene.Entry>()
   let column: number | undefined
-  let [low, high] = [run[0]!, run[0]!]
+  let [low, high] = [first, first]
   let isRising = true
+  const keepEnds = () => {
+    for (const end of isRising ? [low, high] : [high, low]) kept.add(end)
+  }
   for (const [i, entry] of run.entries()) {
     const place = Math.floor(px(base, entry.at))
     if (place !== column) {
-      for (const end of isRising ? [low, high] : [high, low]) kept.add(end)
+      keepEnds()
       kept.add(run[i - 1] ?? entry).add(entry)
       column = place
       low = high = entry
@@ -146,6 +152,6 @@ function thinOne(
       isRising = true
     }
   }
-  for (const end of isRising ? [low, high] : [high, low]) kept.add(end)
-  return [...kept.add(run.at(-1)!)]
+  keepEnds()
+  return [...kept.add(last)]
 }

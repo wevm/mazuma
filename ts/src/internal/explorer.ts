@@ -122,7 +122,10 @@ export function isGoal(
 ): boolean {
   const { axes, goal } = explorer
   return axes.every(({ full }, i) =>
-    ranges[i]!.every((end, k) => Spans.isNear(end, goal[i]![k]!, full)),
+    full.every((edge, side) => {
+      const [from = edge, to = edge] = [goal[i]?.[side], ranges[i]?.[side]]
+      return Spans.isNear(from, to, full)
+    }),
   )
 }
 
@@ -151,7 +154,7 @@ export function move(
     explorer.isBusy = true
     explorer.row = explorer.active
     explorer.last = performance.now()
-    explorer.shown = stage.scene.zoom!.goals
+    explorer.shown = stage.scene.zoom?.goals ?? {}
   }
   explorer.handles = handles
   if (!seconds || isStill()) rest(explorer, goal)
@@ -203,7 +206,7 @@ export function describe(explorer: Explorer): Chart.Visible | undefined {
 export function say(explorer: Explorer): void {
   const { axes, goal, voice } = explorer
   const ranges = axes.map((axis, i) =>
-    goal[i]!.map((end) => Spans.nameOf(axis, end)).join(' – '),
+    (goal[i] ?? axis.full).map((end) => Spans.nameOf(axis, end)).join(' – '),
   )
   voice.textContent = ranges.join(', ')
 }
@@ -223,9 +226,7 @@ export function renew(explorer: Explorer): void {
     view,
   } = explorer
   const zoom = zoomingOf(scene)
-  const axes = (zoom?.axes ?? [])
-    .filter(({ full: [first, last] }) => last > first)
-    .map((own) => Spans.straightOf(own))
+  const axes = axesOf(scene).map((own) => Spans.straightOf(own))
   const ranges = axes.map(({ range }) => range)
   explorer.axes = axes
   if (zoom?.view === view) {
@@ -254,12 +255,13 @@ export function renew(explorer: Explorer): void {
     return
   }
   const keep = (all: readonly Scene.Pair[]) =>
-    all.map((ends, i) => {
+    axes.map((axis, i) => {
+      const { full } = axis
       // An end of the data stays the end of the data.
-      const own = ends.map((end, k) =>
-        end === before[i]!.full[k] ? axes[i]!.full[k]! : end,
+      const own = Spans.both(all[i] ?? full, (end, side) =>
+        end === before[i]?.full[side] ? full[side] : end,
       )
-      return Spans.fit(axes[i]!, own as unknown as Scene.Pair)
+      return Spans.fit(axis, own)
     })
   Object.assign(explorer, { goal: keep(goal), position: keep(position) })
   draw(explorer)
@@ -274,13 +276,11 @@ export function seek(
   const {
     stage: { scene },
   } = explorer
-  const own = (scene.zoom?.axes ?? []).filter(
-    ({ full: [first, last] }) => last > first,
-  )
-  const goal = own.map((axis, i): Scene.Pair => {
+  const goal = axesOf(scene).map((axis, i): Scene.Pair => {
     const ends = endsOf(range, axis.name)
+    const old = explorer.goal[i]
     // An axis that the range leaves out stays.
-    if (range && !ends) return explorer.goal[i]!
+    if (range && !ends && old) return old
     return Spans.straightOf({
       ...axis,
       range: settle(scene, axis, false, ends),
@@ -297,7 +297,13 @@ export function seek(
   if (explorer.isBusy) release(explorer, isMoving ? 300 : 0)
 }
 
-function isStill() {
+/** Returns the axes with a range. An axis with one position has none. */
+function axesOf(scene: Scene.Scene): readonly Scene.Zoomed[] {
+  const { axes = [] } = scene.zoom ?? {}
+  return axes.filter(({ full: [first, last] }) => last > first)
+}
+
+function isStill(): boolean {
   return matchMedia('(prefers-reduced-motion:reduce)').matches
 }
 
@@ -341,15 +347,15 @@ function draw(explorer: Explorer): void {
     axes.map(({ full, name, track }, i) => [
       name[0],
       // An open end follows the data when rows arrive.
-      position[i]!.map((end, k) =>
-        Spans.isNear(end, full[k]!, full) ? null : straighten(track, end),
+      Spans.both(position[i] ?? full, (end, side) =>
+        Spans.isNear(end, full[side], full) ? null : straighten(track, end),
       ),
     ]),
   )
   explorer.view = isBusy
     ? { handles, player, range, shown }
     : { handles, range }
-  stage.draw(zoomingOf(stage.scene)!.show(explorer.view))
+  stage.draw(zoomingOf(stage.scene)?.show(explorer.view))
 }
 
 /**
@@ -360,27 +366,26 @@ function glide(explorer: Explorer, seconds: number): boolean {
   const { axes, goal, position, rate, speed } = explorer
   const decay = Math.exp(-rate * seconds)
   let isMoving = false
-  const next = goal.map((ends, i) =>
-    ends.map((end, k) => {
-      const away = position[i]![k]! - end
-      const push = speed[i]![k]! + rate * away
+  const next = axes.map(({ full }, i) => {
+    const ends = goal[i] ?? full
+    return Spans.both(ends, (end, side) => {
+      const pace = speed[i]?.[side] ?? 0
+      const away = (position[i]?.[side] ?? end) - end
+      const push = pace + rate * away
       const far = (away + push * seconds) * decay
       if (
         Math.abs(far) < (ends[1] - ends[0]) * 1e-4 ||
-        Spans.isNear(far, 0, axes[i]!.full)
+        Spans.isNear(far, 0, full)
       )
         return [end, 0] as const
       isMoving = true
-      return [
-        end + far,
-        (speed[i]![k]! - rate * push * seconds) * decay,
-      ] as const
-    }),
-  )
-  const [places, speeds] = [0, 1].map((k) =>
-    next.map((ends) => ends.map((end) => end[k]!)),
-  )
-  Object.assign(explorer, { position: places, speed: speeds })
+      return [end + far, (pace - rate * push * seconds) * decay] as const
+    })
+  })
+  Object.assign(explorer, {
+    position: next.map((ends) => ends.map(([at]) => at)),
+    speed: next.map((ends) => ends.map(([, pace]) => pace)),
+  })
   return isMoving
 }
 
@@ -396,16 +401,16 @@ function follow(explorer: Explorer, seconds: number): boolean {
     : 1 - Math.exp((-2 * Math.PI * seconds) / timeOf(explorer))
   let isMoving = false
   explorer.shown = Object.fromEntries(
-    Object.entries(stage.scene.zoom!.goals).map(([name, ends]) => [
-      name,
-      ends.map((end, k) => {
-        const at = shown[name]?.[k] ?? end
-        if (share === 1 || Math.abs(at - end) < (ends[1] - ends[0]) * 2e-3)
-          return end
+    Object.entries(stage.scene.zoom?.goals ?? {}).map(([name, ends]) => {
+      const near = (ends[1] - ends[0]) * 2e-3
+      const next = Spans.both(ends, (end, side) => {
+        const at = shown[name]?.[side] ?? end
+        if (share === 1 || Math.abs(at - end) < near) return end
         isMoving = true
         return at + (end - at) * share
-      }) as unknown as Scene.Pair,
-    ]),
+      })
+      return [name, next]
+    }),
   )
   return isMoving
 }
@@ -416,11 +421,11 @@ function valuesOf(
   ends: readonly Scene.Pair[],
 ): Pick<Chart.Visible, 'x' | 'y'> {
   const { axes, stage } = explorer
-  const { snap } = zoomingOf(stage.scene)!.options
+  const { snap } = zoomingOf(stage.scene)?.options ?? {}
   return Object.fromEntries(
-    axes.map(({ name, track }, i) => [
+    axes.map(({ full, name, track }, i) => [
       name[0],
-      ends[i]!.map((end) =>
+      (ends[i] ?? full).map((end) =>
         snap && track.scale.isBand ? Math.round(end) : straighten(track, end),
       ),
     ]),
@@ -430,9 +435,9 @@ function valuesOf(
 /** Tells the application and the linked charts about a new range. */
 function tell(explorer: Explorer): void {
   const { echoes, isFollowing, onZoom, position, stage } = explorer
-  const visible = describe(explorer)!
+  const visible = describe(explorer)
   const text = JSON.stringify(visible)
-  if (text === explorer.said) return
+  if (!visible || text === explorer.said) return
   explorer.said = text
   if (echoes.push(JSON.stringify(valuesOf(explorer, position))) > echoesMax)
     echoes.shift()
