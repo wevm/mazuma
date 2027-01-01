@@ -183,12 +183,15 @@ export type Part = (stage: Stage) => (() => void) | void
  */
 export function mount(host: HTMLElement, chart: Chart): mount.View {
   const root = document.createElement('div')
-  let frame = 0
   const stage = {
     destroy() {
       observer.disconnect()
-      cancelAnimationFrame(frame)
-      root.replaceChildren(root.lastChild ?? '')
+      // The listeners of the parts stay with the old element, and they find
+      // another picture there.
+      const rest = document.createElement('div')
+      root.replaceWith(rest)
+      rest.append(root.lastChild ?? '')
+      root.append(Dom.draw(stage.scene))
     },
     draw(next = chart) {
       stage.scene = place((chart = next), root.clientWidth || 640)
@@ -200,13 +203,16 @@ export function mount(host: HTMLElement, chart: Chart): mount.View {
   host.replaceChildren(root)
   root.append('')
   const parts = chart.parts?.map((part) => part(stage))
+  // A part that wraps the function changes each chart that it gets.
   stage.draw(chart)
   // A drawing changes the height too. A browser reports an error for a change
   // inside the observer.
   const observer = new ResizeObserver(() => {
-    frame = requestAnimationFrame(
-      () => root.clientWidth === stage.scene.width || stage.draw(),
-    )
+    requestAnimationFrame(() => {
+      // A hidden element has no width, and neither has one after the end.
+      if (root.clientWidth && root.clientWidth !== stage.scene.width)
+        stage.draw()
+    })
   })
   observer.observe(root)
   return { destroy: () => stage.destroy(), update: (next) => stage.draw(next) }
@@ -232,22 +238,21 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
     host.appendChild(document.createElement('div'))) as HTMLElement
   const width = () => root.clientWidth || 640
   const picture = root.lastElementChild
-  let isKept = widthOf(picture) === width()
+  const isKept = widthOf(picture) === width()
   if (!picture) root.append('')
-  let frame: number | undefined
   const stage = {
     destroy() {
       observer.disconnect()
-      cancelAnimationFrame(frame!)
-      // The listeners of the parts leave with the old element, and another
-      // start finds the picture.
+      // The listeners of the parts stay with the old element, and they find
+      // another picture there. The next start finds this one.
       const rest = document.createElement('div')
-      rest.append(root.lastChild!)
       root.replaceWith(rest)
+      rest.append(root.lastChild ?? '')
+      root.append(Dom.draw(stage.scene))
     },
     draw(next = chart) {
       stage.scene = place((chart = next), width())
-      root.lastChild!.replaceWith(Dom.draw(stage.scene))
+      root.lastChild?.replaceWith(Dom.draw(stage.scene))
       refresh()
     },
     // A part that moves the marks lets the ones of the server rest, also at
@@ -266,9 +271,11 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
   // A drawing changes the height too. A browser reports an error for a change
   // inside the observer.
   const observer = new ResizeObserver(() => {
-    frame = requestAnimationFrame(
-      () => root.clientWidth === stage.scene.width || stage.draw(),
-    )
+    requestAnimationFrame(() => {
+      // A hidden element has no width, and neither has one after the end.
+      if (root.clientWidth && root.clientWidth !== stage.scene.width)
+        stage.draw()
+    })
   })
   observer.observe(root)
   return {

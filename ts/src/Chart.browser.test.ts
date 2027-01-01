@@ -212,6 +212,10 @@ test('a chart follows the width of its element, and stops after its end', async 
   expect(picture().getAttribute('width')).toBe('300')
   element.style.width = '500px'
   await expect.poll(() => picture().getAttribute('width')).toBe('500')
+  element.style.display = 'none'
+  await Reader.wait(100)
+  expect(picture().getAttribute('width'), 'a hidden chart stays').toBe('500')
+  element.style.display = ''
   // Any change asks for a frame, and this one comes after the end.
   chart.update({ data, height: 400, marks })
   chart.destroy()

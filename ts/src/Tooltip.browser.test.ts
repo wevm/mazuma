@@ -169,3 +169,20 @@ test('an update keeps the active position, and the end removes the listeners', a
   await point(0.1)
   expect(Reader.find('main>div').children).toHaveLength(1)
 })
+
+test.for(['hydrate', 'mount'] as const)(
+  'after the end of %s, no pointer changes the picture',
+  async (start) => {
+    const marks = [Bar.create({ x, y: 'orders' })]
+    const chart = Chart[start](Reader.addElement(), { data, marks, parts })
+    await commands.tap('main>div', 0.5, 0.5)
+    await expect.poll(opacities).toEqual(['0.32', '1', '0.32'])
+    chart.destroy()
+    chart.destroy()
+    // The next touch ends the last one, and the pointer lies on another bar.
+    await commands.tap('main>div', 0.1, 0.5)
+    await point(0.9)
+    await Reader.wait(50)
+    expect(opacities()).toEqual(['0.32', '1', '0.32'])
+  },
+)
