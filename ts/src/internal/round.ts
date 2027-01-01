@@ -166,7 +166,8 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
   const across = width - x - (pad + right)
   const natural = y + low + Math.max(...heights.map((height) => height(across)))
   scene.height ??= Math.min(Math.max(natural, least && top + least), 4096)
-  const plot = margin
+  // A chart without enough space has an empty plot.
+  scene.plot = (margin
     ? [
         margin.left,
         margin.top,
@@ -174,8 +175,7 @@ export function frame(scene: Scene.Scene, heading: Chart.Heading): () => void {
         scene.height - margin.top - margin.bottom,
       ]
     : [x, y, across, scene.height - y - low]
-  // A chart without enough space has an empty plot.
-  scene.plot = plot.map((side) => Math.max(side, 0)) as unknown as Scene.Rect
+  ).map((side) => Math.max(side, 0)) as unknown as Scene.Rect
   legend?.(top)
   runLate(scene, () => {
     scene.shapes.splice(1, 0, ...lines)
@@ -332,7 +332,6 @@ export function show(
   shape: Scene.Shape | undefined,
   more?: Partial<Scene.Entry>,
 ): Item {
-  const { shapes } = scene
   if (!shape) return item
   const {
     at: [x, y],
@@ -359,7 +358,7 @@ export function show(
       ...more,
     },
   ]
-  return { ...item, shape: shapes.push(shape) }
+  return { ...item, shape: scene.shapes.push(shape) }
 }
 
 /** Tells which value the texts after a place show. */

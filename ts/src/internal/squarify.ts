@@ -48,10 +48,11 @@ export function squarify<const item extends { readonly value: number }>(
     const row = items.slice(first, end)
     let at = 0
     for (const [i, item] of row.entries()) {
-      const { value } = item
-      total -= value
+      total -= item.value
       const own =
-        deep > 0 ? Math.min(Math.round((value * unit) / deep), side - at) : 0
+        deep > 0
+          ? Math.min(Math.round((item.value * unit) / deep), side - at)
+          : 0
       const long = i + 1 === row.length ? side - at : own
       boxes.push([
         item,

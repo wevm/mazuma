@@ -660,7 +660,7 @@ export function polar(options: polar.Options = {}): PolarBar.Label {
   return (scene, source) => {
     const { dx = 0, dy = 0, offset = 6, within } = options
     const type = typeOf(scene)
-    const wordsOf = reader(scene, source, options)
+    const wordsOf = wordsReader(scene, source, options)
     return (entry, slice, isRing) => {
       const words = wordsOf(entry)
       if (!words) return
@@ -1002,7 +1002,7 @@ function isCrowded(scene: Scene.Scene, tags: readonly Tag[]): boolean {
 }
 
 /** Returns a function that gives the words of a bar around a circle. */
-function reader(
+function wordsReader(
   scene: Scene.Scene,
   source: Scene.Source,
   options: polar.Options,

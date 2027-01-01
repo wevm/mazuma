@@ -74,7 +74,7 @@ export function read(
   const [base, values] = isUpright ? [across, down] : [down, across]
   const list = [options[isUpright ? 'y' : 'x']].flat()
   const scale = typeof fill === 'function' ? fill(data) : undefined
-  const seriesOf = adder(scene, options, list.length > 1, scale, dot)
+  const seriesOf = seriesFinder(scene, options, list.length > 1, scale, dot)
   // A mark at a fixed place explains the data, so it has the color of the text.
   const isPlain = isFixed && !fill
   const fields = [fieldOf(options, 'x'), fieldOf(options, 'y')] as const
@@ -145,7 +145,7 @@ export declare namespace read {
  * Returns a function that finds the series of an item, and adds the series when
  * it is new. `hasFields` states that each field of a list makes one.
  */
-function adder(
+function seriesFinder(
   scene: Scene.Scene,
   options: Options,
   hasFields: boolean,
