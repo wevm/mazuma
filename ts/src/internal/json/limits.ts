@@ -4,16 +4,20 @@
  */
 import type * as Axis from '../../Axis.js'
 import type * as Chart from '../../Chart.js'
+import * as ChartFile from '../../ChartFile.js'
 import type * as Legend from '../../Legend.js'
 import * as Scale from '../../Scale.js'
 import type * as Scene from '../../Scene.js'
 import { dataOf } from '../ends.js'
+import { place } from '../layout.js'
 import * as Reader from './reader.js'
 
 /** The years 1 to 9999. */
 const [first, final] = [-62_135_596_800_000, 253_402_300_799_999]
 /** The smallest side of the plot in pixels. */
 export const plotMin = 16
+/** The most series of a chart. */
+const seriesMax = 256
 
 /**
  * Returns a chart of a file that throws a `FileError` for each limit of the
@@ -39,12 +43,34 @@ export function check(chart: Chart.Chart, file: object): Chart.Chart {
     )
     return [name, { ...axis, scale }]
   })
-  const { legend } = chart
+  const { legend, marks } = chart
   return {
     ...chart,
     axes: Object.fromEntries(axes),
     legend: legend && checkLegend(legend),
+    marks: [...marks, (scene) => checkSeries(scene, file)],
   }
+}
+
+/** Refuses too many series, after every mark has read its rows. */
+function checkSeries(scene: Scene.Scene, file: object): () => void {
+  const { disc, polar, series, width } = scene
+  if (series.length <= seriesMax) return () => {}
+  let path = 'marks'
+  if (disc && !polar) {
+    // A mark without straight axes counts its own parts, and the first one with
+    // too many of them has the mistake.
+    const { marks } = file as { readonly marks: readonly unknown[] }
+    const at = marks.findIndex((_, i) => {
+      const first = ChartFile.parse({ ...file, marks: marks.slice(0, i + 1) })
+      return place(first, width).series.length > seriesMax
+    })
+    path = `marks[${at}]`
+  }
+  throw new Reader.FileError({
+    path,
+    reason: `a chart holds ${seriesMax} series or fewer`,
+  })
 }
 
 /** Refuses an axis without a length, and one with too many ticks. */

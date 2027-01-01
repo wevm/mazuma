@@ -189,6 +189,13 @@ test('an address refuses a chart that it cannot hold', async () => {
   }).toThrow('holds code')
 })
 
+/** Rows with more names than a chart has series. */
+const crowd = Array.from({ length: 257 }, (_, i) => ({
+  k: `k${i}`,
+  n: `n${i}`,
+  v: 1,
+}))
+
 test.for([
   [
     'axes.y.domain',
@@ -211,6 +218,24 @@ test.for([
     'too low for its legend',
   ],
   ['width', { width: 60 }, 'too narrow for its labels'],
+  [
+    'marks',
+    { data: crowd, marks: [{ fill: 'k', type: 'bar', x: 'k', y: 'v' }] },
+    'a chart holds 256 series or fewer',
+  ],
+  [
+    'marks[0]',
+    { data: crowd, marks: [{ names: 'k', type: 'arc', value: 'v' }] },
+    'a chart holds 256 series or fewer',
+  ],
+  [
+    'marks[1]',
+    {
+      data: crowd.slice(0, 200),
+      marks: ['k', 'n'].map((names) => ({ names, type: 'arc', value: 'v' })),
+    },
+    'a chart holds 256 series or fewer',
+  ],
 ] as const)(
   'a limit at %s has the reply of the core',
   async ([path, more, words]) => {
