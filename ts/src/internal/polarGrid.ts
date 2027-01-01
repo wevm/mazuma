@@ -56,7 +56,7 @@ export function drawGrid(
   labelAngle?: number,
 ): void {
   const { shapes, sources, theme } = scene
-  const { angle, bars, center, end, inner, outer, radius, start } = wheel
+  const { angle, bars, center, inner, outer, radius, start } = wheel
   const pen = Round.gridPen(scene)
   const angles = angle.labels.map(([, at]) => Wheel.placeOf(wheel, angle, at))
   // The names of an axis already lead the eye to their marks.
@@ -64,25 +64,20 @@ export function drawGrid(
     track.grid ?? (!track.scale.isBand && track === sources[0]?.[1])
   if (hasGrid(angle))
     for (const at of angles) {
-      const [[x1, y1], [x2, y2]] = [inner, outer].map((far) =>
-        Circle.polar(center, far, at),
-      ) as [[number, number], [number, number]]
+      const [x1, y1] = Circle.polar(center, inner, at)
+      const [x2, y2] = Circle.polar(center, outer, at)
       shapes.push(['line', { x1, y1, x2, y2, ...pen }])
     }
-  const isWhole = Wheel.isWhole(wheel)
   const isRound =
-    bars.has(angle) || bars.has(radius) || !angle.scale.isBand || !isWhole
+    bars.has(angle) ||
+    bars.has(radius) ||
+    !angle.scale.isBand ||
+    !Wheel.isWhole(wheel)
   if (!radius.scale.isBand && hasGrid(radius))
     for (const [, value] of radius.labels) {
       const far = Wheel.placeOf(wheel, radius, value)
       if (far <= 0.5 || (!isRound && angles.length < 3)) continue
-      const pointAt = (command: string, at: number) =>
-        Circle.write(command, Circle.polar(center, far, at))
-      const d = !isRound
-        ? `${angles.map((at, i) => pointAt(i ? 'L' : 'M', at)).join('')}Z`
-        : isWhole
-          ? Circle.ring(center, far)
-          : pointAt('M', start) + Circle.arc(center, far, start, end)
+      const d = ringOf(wheel, far, isRound ? undefined : angles)
       const style = {
         fill: 'none',
         'stroke-linejoin': 'round',
@@ -91,7 +86,7 @@ export function drawGrid(
       shapes.push(['path', { d, ...pen, ...style }])
     }
 
-  if (!angle.hidden) nameRim(scene, wheel, angles)
+  if (!angle.hidden) nameRim(scene, wheel)
   if (radius.hidden) return
   if (radius.scale.isBand) return nameRings(scene, wheel)
   // The values stand between the first bar and the last one.
@@ -103,6 +98,25 @@ export function drawGrid(
     labelAngle ?? start - (Wheel.wayOf(wheel) * band) / 2,
     band * (1 - filled),
   )
+}
+
+/**
+ * Returns the outline of a ring: a circle, an arc, or straight lines between
+ * the spokes at some angles.
+ */
+function ringOf(
+  wheel: Wheel.Wheel,
+  far: number,
+  angles?: readonly number[],
+): string {
+  const { center, end, start } = wheel
+  const pointAt = (command: string, at: number) =>
+    Circle.write(command, Circle.polar(center, far, at))
+  if (angles)
+    return `${angles.map((at, i) => pointAt(i ? 'L' : 'M', at)).join('')}Z`
+  return Wheel.isWhole(wheel)
+    ? Circle.ring(center, far)
+    : pointAt('M', start) + Circle.arc(center, far, start, end)
 }
 
 /** Adds a label. It leaves when it would cover another text. */
@@ -121,27 +135,35 @@ function write(
     ...more,
     fill: scene.theme.quiet,
   })
-  optionalOf(scene).add(scene.texts.at(-1)!)
+  const own = scene.texts.at(-1)
+  if (own) optionalOf(scene).add(own)
+}
+
+/**
+ * Returns the end of a text that lies next to the circle. `lean` is its way to
+ * the right from the middle.
+ */
+function anchorOf(lean: number, slack: number): string | undefined {
+  if (lean > slack) return undefined
+  return lean < -slack ? 'end' : 'middle'
 }
 
 /** Writes the names or the values around the rim. */
-function nameRim(
-  scene: Scene.Scene,
-  wheel: Wheel.Wheel,
-  angles: readonly number[],
-): void {
+function nameRim(scene: Scene.Scene, wheel: Wheel.Wheel): void {
   const { axis } = sizesOf(scene)
   const [size, line] = axis
-  const { labels } = wheel.angle
-  for (const [i, [text]] of labels.entries()) {
+  const { angle, center, outer } = wheel
+  let first: number | undefined
+  for (const [text, value] of angle.labels) {
+    const at = Wheel.placeOf(wheel, angle, value)
+    first ??= at
     // The two ends of a whole circle are one place, and the first label has it.
-    const isClosed = i > 0 && i + 1 === labels.length && Wheel.isWhole(wheel)
-    if (isClosed && Math.abs(angles[i]! - angles[0]!) >= Circle.full) continue
-    const [x, y] = Circle.polar(wheel.center, wheel.outer + rim, angles[i]!)
-    const [across, down] = Circle.polar([0, 0], 1, angles[i]!)
-    const anchor = across > 0.1 ? undefined : across < -0.1 ? 'end' : 'middle'
+    if (Math.abs(at - first) >= Circle.full) continue
+    const [x, y] = Circle.polar(center, outer + rim, at)
+    const [across, down] = Circle.polar([0, 0], 1, at)
     const short = Text.fit(text, axis, scene.plot[2] * share)
-    write(scene, short, x, y + down * line * 0.35 + size * 0.35, anchor)
+    const low = y + down * line * 0.35 + size * 0.35
+    write(scene, short, x, low, anchorOf(across, 0.1))
   }
 }
 
@@ -183,14 +205,13 @@ function nameRings(scene: Scene.Scene, wheel: Wheel.Wheel): void {
     // The words lie on the tangent, on the side where no bar is.
     const [x, y] = Circle.aside(center, far, start, -Wheel.wayOf(wheel) * 7)
     const lean = x - Circle.polar(center, far, start)[0]
-    const anchor = lean > 1 ? undefined : lean < -1 ? 'end' : 'middle'
     const room = lean < 0 ? x - 4 : scene.width - x - 4
     write(
       scene,
       Text.fit(text, axis, Math.max(room, 1)),
       x,
       y + axis[0] * 0.35,
-      anchor,
+      anchorOf(lean, 1),
     )
   }
 }
