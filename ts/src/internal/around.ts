@@ -137,7 +137,7 @@ function valuesOf(scene: Scene.Scene, source: Scene.Source): readonly Value[] {
 function find(stage: Chart.Stage, x: number, y: number): number {
   const { positions, scene } = stage
   const { round } = scene
-  if (!round) return -1
+  if (!round?.stops.length) return -1
   const {
     aim,
     center: [left, top],

@@ -1,4 +1,13 @@
-import { Chart, ChartFile, Events, Linked, Mark } from '@wevm/sanguine'
+import {
+  Axes,
+  Chart,
+  ChartFile,
+  Events,
+  Linked,
+  Mark,
+  PolarLine,
+  Tooltip,
+} from '@wevm/sanguine'
 import { expect, test } from 'vite-plus/test'
 import { commands, userEvent } from 'vite-plus/test/browser'
 import * as Charts from '../test/browser/charts.js'
@@ -58,6 +67,19 @@ test('a panel shows the sum of a stack at an angle', async () => {
   })
   await userEvent.tab()
   await expect.poll(words).toBe('Mon3.5a1.5b2.0')
+})
+
+test('a radar without a value shows nothing for a pointer', async () => {
+  const view = Chart.mount(Reader.addElement(), {
+    axes: Axes.polar(),
+    data: [],
+    marks: [PolarLine.create({ x: 'skill', y: 'score' })],
+    parts: [Tooltip.create()],
+  })
+  Reader.onClose(view.destroy)
+  // The page reports an error of the chart, and the test then fails.
+  await point(0.5)
+  expect(panel().style.opacity).toBe('0')
 })
 
 test('the label of the active part keeps its font', async () => {
