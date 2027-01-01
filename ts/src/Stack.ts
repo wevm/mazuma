@@ -146,20 +146,24 @@ function stacksOf(
   const stacks = new Map<string, Map<number, Scene.Entry[]>>()
   const bases = [...new Set(sources.map(([base]) => base))]
   /** The positions of each base axis, in the order of their first use. */
-  const places = bases.map((base) =>
-    sources.flatMap(([own, , entries, all]) =>
-      own === base ? (all ?? entries.map(({ at }) => at)) : [],
-    ),
+  const places = new Map(
+    bases.map((base) => [
+      base,
+      sources.flatMap(([own, , entries, all]) =>
+        own === base ? (all ?? entries.map(({ at }) => at)) : [],
+      ),
+    ]),
   )
   for (const [base, , entries] of sources) {
     const names = [...base.slots.keys()]
     const at = bases.indexOf(base)
     for (const entry of entries) {
-      const name = entry.stack ?? names[entry.slot!]
+      const name = entry.stack ?? names[entry.slot ?? -1]
       if (entry.isRange || name === undefined) continue
       const key = `${at} ${name}`
-      const own = stacks.get(key) ?? new Map(places[at]!.map((at) => [at, []]))
-      own.get(entry.at)!.push(entry)
+      const own =
+        stacks.get(key) ?? new Map(places.get(base)?.map((at) => [at, []]))
+      own.get(entry.at)?.push(entry)
       stacks.set(key, own)
     }
   }
@@ -172,20 +176,22 @@ function stacksOf(
  */
 function fillGaps(scene: Scene.Scene): void {
   const { sources } = scene
-  const keysOf = ([base, , entries]: Scene.Source) => {
+  /** Returns what names the position and the stack of an entry. */
+  const namerOf = ([base]: Scene.Source) => {
     const names = [...base.slots.keys()]
     const at = sources.findIndex(([own]) => own === base)
-    return entries.map(
-      (entry) => `${at} ${entry.at} ${entry.stack ?? names[entry.slot!]}`,
-    )
+    return (entry: Scene.Entry) =>
+      `${at} ${entry.at} ${entry.stack ?? names[entry.slot ?? -1]}`
   }
-  const known = new Set(sources.flatMap(keysOf))
+  const known = new Set(
+    sources.flatMap((source) => source[2].map(namerOf(source))),
+  )
   for (const source of sources) {
-    const [base, values, , , all] = source
+    const [, , , , all] = source
     if (!all) continue
-    const keys = keysOf([base, values, all])
-    for (const [i, entry] of all.entries())
-      if (!Number.isFinite(entry.value) && known.has(keys[i]!))
+    const nameOf = namerOf(source)
+    for (const entry of all)
+      if (!Number.isFinite(entry.value) && known.has(nameOf(entry)))
         Object.assign(entry, { from: 0, to: 0, value: 0 })
     source[2] = all.filter(({ value }) => Number.isFinite(value))
   }
@@ -195,7 +201,7 @@ function fillGaps(scene: Scene.Scene): void {
 function restack(scene: Scene.Scene): void {
   const { lasts, offsets } = scene
   fillGaps(scene)
-  const offsetOf = ({ mark }: Scene.Entry) => offsets?.get(mark!) ?? sign
+  const offsetOf = ({ mark }: Scene.Entry) => offsets?.get(mark ?? 0) ?? sign
   for (const [stack, piles] of stacksOf(scene)) {
     const known = new Set(piles.flat())
     for (const [key, entry] of lasts) if (known.has(entry)) lasts.delete(key)
@@ -204,11 +210,8 @@ function restack(scene: Scene.Scene): void {
       let [above, below] = [0, 0]
       for (const entry of pile) {
         const { isPercent, isSigned } = offsetOf(entry)
-        const length = isPercent
-          ? total > 0
-            ? entry.value / total
-            : 0
-          : entry.value
+        let length = entry.value
+        if (isPercent) length = total > 0 ? length / total : 0
         const isAbove = !isSigned || length >= 0
         entry.from = isAbove ? above : below
         entry.to = entry.from + length
@@ -221,12 +224,13 @@ function restack(scene: Scene.Scene): void {
     // The first mark with such an offset decides, also when none of its values
     // are known.
     const marks = new Set([...known].map(({ mark }) => mark))
-    const mover = [...(offsets ?? [])].find(
-      ([mark, { move, stack: own }]) =>
-        move && (own === stack || marks.has(mark)),
-    )
-    for (const [i, shift] of (mover?.[1].move!(piles, tops) ?? []).entries())
-      for (const entry of piles[i]!) {
+    const [, { move } = zero] =
+      [...(offsets ?? [])].find(
+        ([mark, { move, stack: own }]) =>
+          move && (own === stack || marks.has(mark)),
+      ) ?? []
+    for (const [i, shift] of (move?.(piles, tops) ?? []).entries())
+      for (const entry of piles[i] ?? []) {
         entry.from += shift
         entry.to += shift
       }

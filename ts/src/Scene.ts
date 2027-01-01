@@ -475,7 +475,7 @@ export function scaleOf(scene: Scene, name: string): AxisScale | undefined {
    * Returns the value at a place of the axis. An axis with names counts them
    * from 0.
    */
-  const valueOf = (at: number) => (scale.isBand ? all[at]! : at || 0)
+  const valueOf = (at: number) => (scale.isBand ? (all[at] ?? '') : at || 0)
   const at = (value: Date | number | string) => {
     if (scale.isBand) return names.get(`${value}`)
     return scale.read

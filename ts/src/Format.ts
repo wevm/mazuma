@@ -40,14 +40,14 @@ const weekdays = [
 /** The codes of a pattern, as in `strftime`. */
 const codes: Readonly<Record<string, (at: Date) => number | string>> = {
   '%': () => '%',
-  A: (at) => weekdays[at.getUTCDay()]!,
-  B: (at) => months[at.getUTCMonth()]!,
+  A: weekdayOf,
+  B: monthOf,
   H: (at) => two(at.getUTCHours()),
   M: (at) => two(at.getUTCMinutes()),
   S: (at) => two(at.getUTCSeconds()),
   Y: (at) => at.getUTCFullYear(),
-  a: (at) => weekdays[at.getUTCDay()]!.slice(0, 3),
-  b: (at) => months[at.getUTCMonth()]!.slice(0, 3),
+  a: (at) => weekdayOf(at).slice(0, 3),
+  b: (at) => monthOf(at).slice(0, 3),
   d: (at) => two(at.getUTCDate()),
   e: (at) => at.getUTCDate(),
   m: (at) => two(at.getUTCMonth() + 1),
@@ -61,11 +61,10 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
 export function date(pattern: string): Format {
   if (!/^([^%]|%[%ABHMSYabdemy])*$/.test(pattern))
     throw new InvalidPatternError({ examples: "'%b %d'", pattern })
-  return (time) =>
-    pattern.replace(
-      /%(.)/g,
-      (_, code: string) => `${codes[code]!(whole(time))}`,
-    )
+  return (time) => {
+    const at = whole(time)
+    return pattern.replace(/%(.)/g, (_, code: string) => `${codes[code]?.(at)}`)
+  }
 }
 
 export declare namespace date {
@@ -88,15 +87,20 @@ export function number(pattern: string): Format {
   const isFree = !type && !digits
   const own = Number(digits ?? 0)
   const write: Format = (value, places, isTick) => {
-    if (type === 's') return Numbers.compact(value, isTick ? places! : 1)
-    if (isFree && (isTick || places === undefined))
-      return Numbers.plain(value, places, isTick)
-    if (isFree) return Numbers.fixed(value, places!)
+    if (isFree)
+      return isTick || places === undefined
+        ? Numbers.plain(value, places, isTick)
+        : Numbers.fixed(value, places)
+    /** The decimals that the step of an axis needs. */
+    const step = isTick ? (places ?? 0) : 0
+    if (type === 's') return Numbers.compact(value, isTick ? step : 1)
     if (type !== '%') return Numbers.fixed(value, own)
-    // The step of an axis can need more decimals than the pattern has. No axis
-    // shows more than 12.
-    const needed = isTick ? Math.max(own, Math.min(places!, 12) - 2) : own
-    return Numbers.fixed(value * 100, needed, '%')
+    // They can be more than the pattern has. No axis shows more than 12.
+    return Numbers.fixed(
+      value * 100,
+      Math.max(own, Math.min(step, 12) - 2),
+      '%',
+    )
   }
   return (value, places, isTick) => {
     const text = write(value, places, isTick)
@@ -111,7 +115,15 @@ export declare namespace number {
   type ErrorType = InvalidPatternError
 }
 
-function two(value: number) {
+function monthOf(at: Date): string {
+  return months[at.getUTCMonth()] ?? ''
+}
+
+function weekdayOf(at: Date): string {
+  return weekdays[at.getUTCDay()] ?? ''
+}
+
+function two(value: number): string {
   return `${value}`.padStart(2, '0')
 }
 

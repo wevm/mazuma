@@ -29,21 +29,9 @@ export function write(
 ): string {
   const { height, shapes, theme, title, width, writeServers } = scene
   const isAuto = appearance === 'auto'
-  const place = appearance === 'dark' ? 1 : 0
+  const isDark = appearance === 'dark'
   const rules = new Set<string>()
-  // Many shapes share a color, and its class and its rules take long to write.
-  const classes = new Map<string, string>()
-  const find = (key: string, paint: Theme.Paint): string => {
-    const id = key + paint.join()
-    let name = classes.get(id)
-    if (name) return name
-    // A rule in CSS wins over the attribute with the light color. A stop has a
-    // rule of its own.
-    for (const property of key === 'stop-color' ? [key] : ['fill', 'stroke'])
-      rules.add(ruleOf(property, paint))
-    classes.set(id, (name = classOf(key, paint)))
-    return name
-  }
+  const classFor = namerOf(rules)
 
   /**
    * Writes the start of an element. A color needs an opacity and a class beside
@@ -55,10 +43,11 @@ export function write(
     for (const key in attributes) {
       const value = attributes[key]
       if (typeof value === 'object') {
-        const opacity = value[place + 2] as number | undefined
-        text += ` ${key}="${colorOf(value[place] as string)}"`
-        if (opacity! < 1)
-          text += ` ${kindOf(key)}-opacity="${Numbers.px(opacity!)}"`
+        const [light, dark, day = 1, night = 1] = value
+        const opacity = isDark ? night : day
+        text += ` ${key}="${colorOf(isDark ? dark : light)}"`
+        if (opacity < 1)
+          text += ` ${kindOf(key)}-opacity="${Numbers.px(opacity)}"`
         colors.push(key)
       } else if (value !== undefined)
         text += ` ${key}="${typeof value === 'number' ? Numbers.px(value) : escape(value)}"`
@@ -66,19 +55,21 @@ export function write(
     // The rules have one order, and the classes have the order of the
     // attributes.
     for (const key of ['fill', 'stroke', 'stop-color'])
-      if (colors.includes(key)) find(key, attributes[key] as Theme.Paint)
+      if (colors.includes(key)) classFor(key, attributes[key] as Theme.Paint)
     if (!isAuto || !colors[0]) return text
-    const names = colors.map((key) => find(key, attributes[key] as Theme.Paint))
+    const names = colors.map((key) =>
+      classFor(key, attributes[key] as Theme.Paint),
+    )
     return `${text} class="${names.join(' ')}"`
   }
 
   const element = (shape: Scene.Shape): string => {
     const [name, , content] = shape
     const inside =
-      typeof content === 'object' ? content.map(element).join('') : content
-    const text =
-      typeof content === 'string' ? content && escape(content) : inside
-    return `${open(shape)}${text === undefined ? '/>' : `>${text}</${name}>`}`
+      typeof content === 'object'
+        ? content.map(element).join('')
+        : content && escape(content)
+    return `${open(shape)}${inside === undefined ? '/>' : `>${inside}</${name}>`}`
   }
   const drawn = shapes.filter(([name]) => name !== 'defs')
   const body = drawn.map((shape) => `${element(shape)}\n`).join('')
@@ -97,6 +88,29 @@ export function write(
   const style = `<style>@media (prefers-color-scheme: dark) {${[...rules].join('')} }</style>\n`
   const head = `${root}>\n<title>${escape(title)}</title>\n${isAuto ? style : ''}`
   return `${head}${servers}${shown}</svg>\n`
+}
+
+/**
+ * Returns a function that names the class of a color for dark pages. It adds
+ * the rules of each new class.
+ */
+function namerOf(
+  rules: Set<string>,
+): (key: string, paint: Theme.Paint) => string {
+  // Many shapes share a color, and its class and its rules take long to write.
+  const classes = new Map<string, string>()
+  return (key, paint) => {
+    const id = key + paint.join()
+    let name = classes.get(id)
+    if (name) return name
+    // A rule in CSS wins over the attribute with the light color. A stop has a
+    // rule of its own.
+    for (const property of key === 'stop-color' ? [key] : ['fill', 'stroke'])
+      rules.add(ruleOf(property, paint))
+    name = classOf(key, paint)
+    classes.set(id, name)
+    return name
+  }
 }
 
 /** Returns a color without its opacity. */

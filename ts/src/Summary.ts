@@ -29,24 +29,26 @@ export type Summary = (
  */
 export function centered(summary: Summary): Summary {
   return (scene) => {
-    const { circle, isOpen, total } = scene.disc ?? {}
+    const { isOpen, total } = scene.disc ?? {}
     const show = summary(scene)
     if (!show || !isOpen) return show
     // An empty ring has no number.
     if (!total) return undefined
     let title: Scene.Shape | undefined
     runLate(scene, () => {
+      const { circle, first } = scene.disc ?? {}
+      if (!circle || !first) return
       const {
         center: [x, y],
         inner,
-      } = scene.disc!.first!
+      } = first
       const { caption } = sizesOf(scene)
       const lines: Parameters<Push>[] = []
       const words = show((...line) => lines.push(line))
       lines.push([caption[4]?.(words) ?? words, caption, scene.theme.quiet])
       const high = lines.reduce((sum, [, [, line]]) => sum + line, 0)
       // A half ring has its flat side at the center, so the words stand on it.
-      let top = y - Circle.riseOf(circle!) * high - high / 2
+      let top = y - Circle.riseOf(circle) * high - high / 2
       for (const [i, [text = '', type, fill]] of lines.entries()) {
         const [size, line] = type
         const short = Text.fit(text, type, inner * 1.7)
@@ -99,11 +101,9 @@ function firstOf(scene: Scene.Scene) {
 
 /** Returns the values on its base axis. A second one has other positions. */
 function mainOf(scene: Scene.Scene) {
-  const first = firstOf(scene)
-  return entriesOf({
-    ...scene,
-    sources: scene.sources.filter(([base]) => base === first![0]),
-  })
+  const [main] = firstOf(scene) ?? []
+  const sources = scene.sources.filter(([base]) => base === main)
+  return entriesOf({ ...scene, sources })
 }
 
 /** Returns the last position with a value. */

@@ -11,6 +11,7 @@ import * as Cut from './internal/cut.js'
 import { frame } from './internal/frame.js'
 import { areaOf, drawGrid, titleOf } from './internal/polarGrid.js'
 import * as Round from './internal/round.js'
+import type { Wheel } from './internal/wheel.js'
 
 /**
  * Decides the height, the area of the marks, and the pixels of the axes. It
@@ -128,7 +129,7 @@ export function polar(
     const [center, reach] = Circle.fit(circle, disc.area(scene.plot))
     const [from, to] = Circle.endsOf(circle)
     const outer = (circle.outer ?? 1) * reach
-    disc.wheel = {
+    const wheel: Wheel = {
       angle: around,
       bars: disc.bars ?? new Set(),
       center,
@@ -138,13 +139,14 @@ export function polar(
       radius: along,
       start: from,
     }
+    disc.wheel = wheel
     disc.center = [...center, outer]
     // A pale area under a line fades from the top, also when the values lie on
     // the level axis.
     Object.assign(scene, { isLevel: false })
     return () => {
       drawCard()
-      drawGrid(scene, disc.wheel!, circle.labelAngle)
+      drawGrid(scene, wheel, circle.labelAngle)
     }
   }
   return {
@@ -229,8 +231,9 @@ function order(scene: Scene.Scene): readonly (readonly [string, Axis.Track])[] {
   // A mark of a level chart makes its upright axis first.
   for (const [base, values] of sources) {
     const at = all.findIndex(([, track]) => track === base)
-    const isPair = !known.has(base) && all[at + 1]?.[1] === values
-    if (isPair) all.splice(at, 2, all[at + 1]!, all[at]!)
+    const [own, next] = all.slice(at, at + 2)
+    if (own && next && next[1] === values && !known.has(base))
+      all.splice(at, 2, next, own)
     known.add(base)
   }
   return all

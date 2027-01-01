@@ -36,26 +36,24 @@ export function gradient(options: gradient.Options): Texture {
       },
     )
     let lean = angle
-    if (axis) {
+    const track = axis && tracks[axis]
+    if (track) {
       const isLevel = axis < 'y'
       const [start, length] = isLevel ? [plot[0], plot[2]] : [plot[1], plot[3]]
-      const track = tracks[axis]!
       for (const stop of colors) {
         const px = Track.px(track, Numbers.clamp(stop[0], track.lo, track.hi))
         stop[0] = Numbers.clamp((px - start) / length, 0, 1)
       }
       // An upright axis grows up, and shares count down.
-      if (colors[0]![0] > colors.at(-1)![0]) colors.reverse()
+      const [[first] = [0]] = colors
+      const [last] = colors.at(-1) ?? [0]
+      if (first > last) colors.reverse()
       lean = isLevel ? 0 : 90
     }
     // The legend shows the whole gradient, also one that spans the plot.
     const isWide = (axis || space === 'plot') && place !== 'sample'
-    const points = typeof place === 'object' && place
-    const [x, y, width, height] = isWide
-      ? plot
-      : points
-        ? frameOf(points)
-        : [0, 0, 1, 1]
+    const points = typeof place === 'object' ? place : undefined
+    const [x, y, width, height] = isWide ? plot : frameOf(points)
     const turn = (lean * Math.PI) / 180
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     // The longer side of the direction reaches the edge, so 45 degrees end in
@@ -168,11 +166,12 @@ export const waves: pattern.Tile = { line: 1.5, path: 'M0 4Q2 1 4 4T8 4' }
 
 /**
  * Returns the box around the points of a line. A level line has no height of
- * its own.
+ * its own. Another shape counts its places as shares of its own box.
  */
 function frameOf(
-  points: readonly (readonly [x: number, y: number])[],
+  points?: readonly (readonly [x: number, y: number])[],
 ): Scene.Rect {
+  if (!points) return [0, 0, 1, 1]
   const [left, right] = rangeOf(points.map(([x]) => x))
   const [top, low] = rangeOf(points.map(([, y]) => y))
   return [left, top, right - left, low - top]

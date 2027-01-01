@@ -158,7 +158,7 @@ export const linear: Scale = {
   read: readNumber,
 }
 
-const view = /*#__PURE__*/ new DataView(/* @__PURE__ */ new ArrayBuffer(8))
+const view = /*#__PURE__*/ new DataView(/*#__PURE__*/ new ArrayBuffer(8))
 
 /** A value of zero has no logarithm. It lies far below every axis. */
 const bend: Bend = (value) => (value > 0 ? log10(value) : -1e4)
@@ -263,7 +263,9 @@ export const time: Scale = {
     if (lo > hi) [lo, hi] = [0, Dates.day]
     const band = (track.band = gapOf(positionsOf(scene, track)) ?? Dates.day)
     const hasBars = track.pad === 0 && !isMeasure(scene, track)
-    const half = hasBars ? band / 2 : lo === hi ? Dates.day / 2 : 0
+    let half = hasBars ? band / 2 : 0
+    // A single moment has a day around it.
+    if (!hasBars && lo === hi) half = Dates.day / 2
     lo = track.lo = domain?.[0] ?? lo - half
     hi = track.hi = domain?.[1] ?? hi + half
     // Labels between two values of the data would name times that the chart
@@ -295,13 +297,13 @@ export function size(
   const [small, large] = range
   return (items) => {
     for (const item of items) {
-      const [x, y] = item.fields!
+      const [x, y] = item.fields ?? ['', '']
       item.fields = [x, y, field]
       item.size = (item.row[field] ?? 0) as number
     }
-    const [least, most] = rangeOf(items.map(({ size }) => size!))
-    return ({ size }) => {
-      const share = most > least ? (size! - least) / (most - least) : 1
+    const [least, most] = rangeOf(items.map(({ size = 0 }) => size))
+    return ({ size = 0 }) => {
+      const share = most > least ? (size - least) / (most - least) : 1
       return Math.sqrt(small * small + (large * large - small * small) * share)
     }
   }
@@ -319,9 +321,11 @@ function labelsOf(
       : (track.format ?? Numbers.plain)(value, placesOf(value), true)
   return values.map((value) => [write(value), value])
 }
+
 function nameOf(_: Axis.Track, at: number): string {
   return Numbers.text(at)
 }
+
 function readNumber(_: Axis.Track, cell: unknown): number | undefined {
   return Number.isFinite(cell) ? (cell as number) : undefined
 }
@@ -367,10 +371,8 @@ function datesOf(
   track: Axis.Track,
   times: readonly number[],
 ): Axis.Track['labels'] {
-  return Dates.labels(times).map((name, i) => [
-    track.format?.(times[i]!) ?? name,
-    times[i]!,
-  ])
+  const names = Dates.labels(times)
+  return times.map((time, i) => [track.format?.(time) ?? names[i] ?? '', time])
 }
 
 /** The values of an axis with the scale `log` reach zero, or go below it. */

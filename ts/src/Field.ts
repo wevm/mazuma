@@ -28,12 +28,6 @@ export type Range = {
  * such as `{ value: '2026-12-30' }`.
  */
 export function range(low: range.End, high: range.End): Range {
-  const cellOf = (row: Chart.Row, end: range.End) =>
-    typeof end === 'number'
-      ? end
-      : typeof end === 'object'
-        ? end.value
-        : row[end]
   return {
     read(row, values, { sources }) {
       const { read = (_: unknown, cell: unknown) => cell } = values.scale
@@ -60,10 +54,13 @@ export declare namespace range {
   type End = number | string | { readonly value: string }
 }
 
-function nameOf(end: range.End) {
-  return typeof end === 'number'
-    ? Numbers.plain(end)
-    : typeof end === 'object'
-      ? end.value
-      : end
+/** Returns the cell of an end: a fixed one, or the one of a field. */
+function cellOf(row: Chart.Row, end: range.End): Chart.Value {
+  if (typeof end === 'number') return end
+  return typeof end === 'object' ? end.value : row[end]
+}
+
+function nameOf(end: range.End): string {
+  if (typeof end === 'number') return Numbers.plain(end)
+  return typeof end === 'object' ? end.value : end
 }
