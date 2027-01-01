@@ -138,7 +138,8 @@ export declare namespace create {
       readonly label?: Label | undefined
       /**
        * The rim, as a share of the radius, or a field with the share of each
-       * slice. @default 1
+       * slice.
+       * @default 1
        */
       readonly outer?: number | string | undefined
       /** `true` puts the largest slice first. */

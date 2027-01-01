@@ -18,10 +18,10 @@ export const text: Registration = {
         const { fill } = value
         const { gradient, pattern } = Object(fill) as Reader.Json
         if (gradient !== undefined || pattern !== undefined)
-          throw new Reader.FileError(
-            place('fill'),
-            'a text has one color, and no gradient or pattern',
-          )
+          throw new Reader.FileError({
+            path: place('fill'),
+            reason: 'a text has one color, and no gradient or pattern',
+          })
         Marks.check(own, 'text')
         Rows.find(data, value['text'], own.place('text'))
         const channel = (key: string) => value[key] as Channel | undefined

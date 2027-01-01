@@ -52,14 +52,14 @@ function sizeOf(found: Found) {
   const { size } = own.value
   Marks.check(own, 'size')
   if (typeof size === 'number' && !(size > 0 && size <= 4096))
-    throw new Reader.FileError(
-      own.place('size'),
-      'expected a diameter above 0 pixels',
-    )
+    throw new Reader.FileError({
+      path: own.place('size'),
+      reason: 'expected a diameter above 0 pixels',
+    })
   const reason = 'expected two diameters, the smaller one first'
   const ends = Reader.pair(own, 'size_range', 0, 4096, reason)
   if (ends && ends[0] > ends[1])
-    throw new Reader.FileError(own.place('size_range'), reason)
+    throw new Reader.FileError({ path: own.place('size_range'), reason })
   if (typeof size === 'string') {
     Rows.checkCells(data, size, own.path)
     return Scale.size(size, ends)

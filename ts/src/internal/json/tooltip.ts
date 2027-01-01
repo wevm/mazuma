@@ -63,10 +63,10 @@ function open(
     // A picture has no tooltip, so only a page reports the mistake.
     return [
       () => {
-        throw new Reader.FileError(
-          inside.place('axis'),
-          `'${axis}' is not the base axis of a mark`,
-        )
+        throw new Reader.FileError({
+          path: inside.place('axis'),
+          reason: `'${axis}' is not the base axis of a mark`,
+        })
       },
     ]
   const options = optionsOf(inside, chart, context)
@@ -103,7 +103,7 @@ function optionsOf(
     typeof cursor !== 'boolean' &&
     typeof cursor !== 'string'
   )
-    throw new Reader.FileError(own.place('cursor'), cursors)
+    throw new Reader.FileError({ path: own.place('cursor'), reason: cursors })
   return {
     active: Reader.number(own, 'active', 0, 1e5),
     cursor:
@@ -171,17 +171,20 @@ function isSingle(all: readonly Found[], chart: Chart.Chart): boolean {
 function link(own: Reader.Reader): readonly Chart.Part[] {
   const { sync } = own.value
   if (sync === undefined) return []
-  const absent = new Reader.FileError('sync', 'expected the name of a group')
+  const absent = new Reader.FileError({
+    path: 'sync',
+    reason: 'expected the name of a group',
+  })
   if (sync === '') throw absent
   if (typeof sync === 'string') return [Linked.create(sync)]
   const inside = Reader.open(sync, 'sync', 'group match max_distance')
   const group = Reader.text(inside, 'group')
   const most = Reader.number(inside, 'max_distance', 0, 1e100)
   if (most !== undefined && inside.value['match'] !== 'nearest')
-    throw new Reader.FileError(
-      inside.place('max_distance'),
-      'only a match of nearest has a distance',
-    )
+    throw new Reader.FileError({
+      path: inside.place('max_distance'),
+      reason: 'only a match of nearest has a distance',
+    })
   const match = Reader.choice(inside, 'match', {
     index: Match.byRow,
     nearest: Match.nearest(most),

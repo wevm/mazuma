@@ -16,23 +16,17 @@ type Draw = (file: unknown, turn: number) => string
 
 /** Reads the compiled modules of a build. */
 async function read(folder: string): Promise<Draw> {
-  const load = (file: string) => import(path.resolve(folder, 'dist', file))
-  const library = await load('index.js')
-  // TEMPORARY: a build from before the namespaces.
-  const isOld = 'render' in library
-  const parse = isOld
-    ? (await load('json.js')).fromJson
-    : library.ChartFile.parse
-  const toSvg = isOld ? library.render : library.Chart.toSvg
-  const toHtml = isOld ? library.renderHtml : library.Chart.toHtml
+  const { Chart, ChartFile } = await import(
+    path.resolve(folder, 'dist/index.js')
+  )
   return (file, turn) => {
     try {
-      const chart = parse(file)
-      if (turn % 4 === 3) return toHtml(chart)
+      const chart = ChartFile.parse(file)
+      if (turn % 4 === 3) return Chart.toHtml(chart)
       const appearance = ['auto', 'light', 'dark'][turn % 4]
-      return toSvg(chart, { appearance })
+      return Chart.toSvg(chart, { appearance })
     } catch (error) {
-      return String(error)
+      return `Error: ${(error as Error).message}`
     }
   }
 }
@@ -73,7 +67,7 @@ for (const [name, file] of inputs()) {
   for (const way of name.startsWith('mistake') ? [0] : [turn, turn + 3]) {
     const [old, now] = [before(file, way), after(file, way)]
     count += 1
-    if (/^\w*Error/.test(old)) refused += 1
+    if (old.startsWith('Error: ')) refused += 1
     if (old === now) continue
     differences += 1
     if (differences > 3) continue

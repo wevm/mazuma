@@ -40,7 +40,11 @@ export function compare(
   try {
     typescript = Chart.toSvg(ChartFile.parse(chart), { appearance })
   } catch (error) {
-    typescript = String((error as Error).stack)
+    // Another error is a fault of the package, and its stack tells the place.
+    typescript =
+      error instanceof ChartFile.FileError
+        ? `refused: ${error.message}`
+        : String((error as Error).stack)
   }
   if (blood === typescript) return null
   const [a, b] = [blood.split('\n'), typescript.split('\n')]
@@ -54,7 +58,7 @@ export function compare(
  */
 export function toTest(chart: Json): (own: Json) => boolean {
   const isRefused = (own: Json) =>
-    compare(own)?.typescript.startsWith('FileError')
+    compare(own)?.typescript.startsWith('refused')
   const wanted = isRefused(chart)
   return (own) => !!compare(own) && isRefused(own) === wanted
 }

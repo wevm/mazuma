@@ -20,7 +20,7 @@ const wasm = () =>
 
 test('a browser draws the bytes of a server, and loads one library for them', async () => {
   expect(() => Picture.toBytes(JSON.stringify(charts[0]))).toThrow(
-    'Wait for `load()`',
+    'Wait for `Picture.load()`',
   )
   await Picture.load()
   for (const chart of charts)

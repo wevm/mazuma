@@ -40,7 +40,7 @@ export const cases: readonly Case[] = [
     name: 'bars with labels inside, a tooltip, and keys',
   },
   {
-    budget: 7_600,
+    budget: 7_690,
     code: bundleOf({
       marks: bars("{ text: Label.template('{name}: {value}') }"),
     }),

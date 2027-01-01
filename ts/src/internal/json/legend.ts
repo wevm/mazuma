@@ -18,7 +18,7 @@ export const legend: Registration = {
     read(own) {
       const { color_order: names = [], legend } = own.value
       const fail = (reason: string) =>
-        new Reader.FileError('color_order', reason)
+        new Reader.FileError({ path: 'color_order', reason })
       if (!Array.isArray(names)) throw fail('expected a list')
       if (names.length > 1024) throw fail('expected 1024 names or fewer')
       if (names.some((name) => typeof name !== 'string'))
@@ -29,7 +29,7 @@ export const legend: Registration = {
         typeof legend === 'number' ||
         Array.isArray(legend)
       )
-        throw new Reader.FileError('legend', places)
+        throw new Reader.FileError({ path: 'legend', reason: places })
       const isPlain = legend === undefined || typeof legend === 'boolean'
       const inside =
         typeof legend === 'object'

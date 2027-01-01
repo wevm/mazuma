@@ -29,23 +29,26 @@ export const limits = {
 
 /** A request with a mistake, or above a limit. */
 export class Refusal extends Error {
-  override readonly name = 'Refusal'
+  override readonly name = 'Handler.Refusal'
   /** The methods of the address, when the method is the mistake. */
   readonly allow: string | undefined
   /** The place in the chart, such as `marks[0].y`. */
   readonly path: string
   readonly status: number
-  constructor(status: number, message: string, options: Refusal.Options = {}) {
+  constructor(options: Refusal.Options) {
+    const { allow, message, path = '', status } = options
     super(message)
+    this.allow = allow
+    this.path = path
     this.status = status
-    this.allow = options.allow
-    this.path = options.path ?? ''
   }
 }
 
 export declare namespace Refusal {
   type Options = {
     readonly allow?: string | undefined
+    readonly message: string
     readonly path?: string | undefined
+    readonly status: number
   }
 }

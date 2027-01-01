@@ -98,7 +98,8 @@ export type Registration = {
         /** The keys of such a file, beside the ones of every chart. */
         readonly keys?: string | undefined
         /**
-         * Returns the marks. `finish` changes what the other keys of the file made.
+         * Returns the marks. `finish` changes what the other keys of the file
+         * made.
          */
         readonly read: (
           own: Reader,

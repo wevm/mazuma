@@ -210,13 +210,13 @@ export const cases: readonly Case[] = [
     name: 'a sunburst with labels, a tooltip, and keys',
   },
   {
-    budget: 6_450,
+    budget: 6_510,
     code: bundleOf({ marks: [`Flow.create({ ${links} })`] }),
     modules: [...round, 'internal/circle', 'internal/paint', 'Flow'],
     name: 'a flow with a tooltip and with keys',
   },
   {
-    budget: 7_770,
+    budget: 7_830,
     code: bundleOf({
       marks: [`Flow.create({ ${links}, label: Label.flow() })`],
     }),

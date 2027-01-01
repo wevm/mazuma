@@ -35,10 +35,10 @@ export function read(
   const offset = offsetOf(own)
   const isNamed = typeof name === 'string'
   if (name !== undefined && !isNamed && typeof name !== 'boolean')
-    throw new Reader.FileError(
-      own.place('stack'),
-      'expected true, false, or a name',
-    )
+    throw new Reader.FileError({
+      path: own.place('stack'),
+      reason: 'expected true, false, or a name',
+    })
   const isStacked = isNamed || name
   if (offset === undefined && isStacked === undefined && beside === undefined)
     return undefined

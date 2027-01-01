@@ -30,7 +30,7 @@ export type Named =
 
 /**
  * Draws a chart, or the text of a chart file, as the bytes of a PNG or a WebP.
- * The function `image` of `@wevm/sanguine/image` is one.
+ * `Picture.toBytes` of `@wevm/sanguine/image` is one.
  */
 export type Image = (
   chart: Chart.Chart | string,
@@ -69,19 +69,29 @@ export function create(options: create.Options = {}): Handler {
     if (method === 'POST' && isOpen) {
       const body = await Payload.read(request.body, limits.body)
       if (body.length > limits.body)
-        throw new Refusal(413, `a body holds ${limits.body} bytes or fewer`)
+        throw new Refusal({
+          message: `a body holds ${limits.body} bytes or fewer`,
+          status: 413,
+        })
       return toImage(drawText(body, want, image), want, caches.never)
     }
     if (method !== 'GET' && method !== 'HEAD') {
       const allow = isOpen ? 'GET, HEAD, POST' : 'GET, HEAD'
-      throw new Refusal(405, `this address takes ${allow}`, { allow })
+      throw new Refusal({
+        allow,
+        message: `this address takes ${allow}`,
+        status: 405,
+      })
     }
     if (named) {
       const { draw, maxAge = 0 } =
         typeof named === 'function' ? { draw: named } : named
       const chart = await draw(request)
       if (!(maxAge >= 0 && maxAge <= 31_536_000))
-        throw new FileError('maxAge', 'expected 0 to 31536000 seconds')
+        throw new FileError({
+          path: 'maxAge',
+          reason: 'expected 0 to 31536000 seconds',
+        })
       const age = Math.floor(maxAge)
       const cache = age ? `public, max-age=${age}` : caches.never
       return toImage(drawChart(chart, want, image), want, cache)
@@ -95,10 +105,10 @@ export function create(options: create.Options = {}): Handler {
   return {
     async fetch(request) {
       if (wrong !== undefined)
-        throw new FileError(
-          'charts',
-          `the name '${wrong}' holds more than letters, digits, and - . _ ~`,
-        )
+        throw new FileError({
+          path: 'charts',
+          reason: `the name '${wrong}' holds more than letters, digits, and - . _ ~`,
+        })
       const reply = await answer(request).catch((error) => {
         if (error instanceof Refusal) return toProblem(error)
         throw error
@@ -124,8 +134,8 @@ export declare namespace create {
 
 /**
  * Returns the address of an image that holds a whole chart file. It rejects
- * with a `FileError` for a chart that the server refuses, or that does not fit
- * in an address.
+ * with a `ChartFile.FileError` for a chart that the server refuses, or that
+ * does not fit in an address.
  */
 export async function address(
   file: object,
@@ -144,11 +154,14 @@ export async function address(
     const { length } = payload
     if (length > limits.payload) {
       const sizes = `${length} bytes, and an address holds ${limits.payload}`
-      throw new Refusal(413, `the chart needs ${sizes}, send it to POST /svg`)
+      throw new Refusal({
+        message: `the chart needs ${sizes}, send it to POST /svg`,
+        status: 413,
+      })
     }
   } catch (error) {
     throw error instanceof Refusal
-      ? new FileError(error.path, error.message)
+      ? new FileError({ path: error.path, reason: error.message })
       : error
   }
   const query = [
@@ -161,6 +174,7 @@ export async function address(
 }
 
 export declare namespace address {
+  type ErrorType = FileError
   type Options = {
     /**
      * The colors of a PNG or a WebP. An SVG follows the setting of its reader.
@@ -180,7 +194,8 @@ export declare namespace address {
     /**
      * Whether a PNG or a WebP has the 1,200 by 630 pixels that chats and social
      * networks show beside a link. A chart with its own `width` or `height`
-     * keeps it. @default false
+     * keeps it.
+     * @default false
      */
     readonly isPreview?: boolean | undefined
     /**
@@ -208,7 +223,10 @@ type Want = Route.Want | undefined
 function sourceOf(query: string): Uint8Array {
   const text = Route.valueOf(query, 'source')
   if (text === undefined)
-    throw new Refusal(400, 'the query needs the chart in source')
+    throw new Refusal({
+      message: 'the query needs the chart in source',
+      status: 400,
+    })
   return new TextEncoder().encode(text)
 }
 
@@ -220,20 +238,23 @@ function read(bytes: Uint8Array): readonly [chart: Chart.Chart, file: object] {
       bytes,
     )
   } catch {
-    throw new Refusal(400, 'the chart is not UTF-8 text')
+    throw new Refusal({ message: 'the chart is not UTF-8 text', status: 400 })
   }
   let file: object
   try {
     file = JSON.parse(text)
   } catch {
     const [line, column] = Broken.find(text)
-    throw new Refusal(400, `invalid JSON at line ${line}, column ${column}`)
+    throw new Refusal({
+      message: `invalid JSON at line ${line}, column ${column}`,
+      status: 400,
+    })
   }
   const chart = attempt(() => Limits.check(ChartFile.parse(text), file))
   const count = countOf(file as File)
   if (count > limits.points) {
     const message = `the marks read ${count} values, and this server draws ${limits.points} or fewer`
-    throw new Refusal(413, message, { path: 'marks' })
+    throw new Refusal({ path: 'marks', message, status: 413 })
   }
   return [chart, file]
 }
@@ -244,7 +265,7 @@ function attempt<value>(run: () => value): value {
     return run()
   } catch (error) {
     if (!(error instanceof FileError)) throw error
-    throw new Refusal(400, error.reason, { path: error.path })
+    throw new Refusal({ path: error.path, message: error.reason, status: 400 })
   }
 }
 
@@ -294,7 +315,10 @@ function drawText(
   const [chart, file] = read(bytes)
   const drawn = attempt(() => drawChart(chart, want, image, file))
   if (drawn.length > limits.image)
-    throw new Refusal(413, `an image holds ${limits.image} bytes or fewer`)
+    throw new Refusal({
+      message: `an image holds ${limits.image} bytes or fewer`,
+      status: 413,
+    })
   return drawn
 }
 
@@ -325,10 +349,10 @@ function drawChart(
   const count = across * down
   if (count > limits.pixels) {
     const sizes = `${count} pixels, and the most is ${limits.pixels}`
-    throw new FileError(
-      '',
-      `the picture has ${sizes}, use a lower scale or size`,
-    )
+    throw new FileError({
+      path: '',
+      reason: `the picture has ${sizes}, use a lower scale or size`,
+    })
   }
   return image!(file ? JSON.stringify({ ...file, ...size }) : own, options)
 }
@@ -341,9 +365,15 @@ function arrange(chart: Chart.Chart) {
   const scene = place(chart, chart.width ?? 640)
   const [, , width, height] = scene.plot
   if (width < Limits.plotMin)
-    throw new FileError('width', 'the chart is too narrow for its labels')
+    throw new FileError({
+      path: 'width',
+      reason: 'the chart is too narrow for its labels',
+    })
   if (height < Limits.plotMin)
-    throw new FileError('height', 'the chart is too low for its labels')
+    throw new FileError({
+      path: 'height',
+      reason: 'the chart is too low for its labels',
+    })
   return scene
 }
 

@@ -17,10 +17,10 @@ export function wordsOf(
   const fill = fillOf(own, theme)
   const words = own.value['text']
   if (typeof words !== 'object')
-    throw new Reader.FileError(
-      own.place('text'),
-      'a text in a circle is fixed, as in {"value": "…"}',
-    )
+    throw new Reader.FileError({
+      path: own.place('text'),
+      reason: 'a text in a circle is fixed, as in {"value": "…"}',
+    })
   return {
     layer: Reader.number(own, 'layer', -1e6, 1e6),
     mark: Middle.create((words as { readonly value: string }).value, {

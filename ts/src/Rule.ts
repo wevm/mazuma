@@ -40,8 +40,8 @@ export function create(options: create.Options): Mark.Mark {
 export declare namespace create {
   type Options = Omit<Spots.Options, 'x' | 'y'> & {
     /**
-     * Moves a rule on a name to the start or to the end of its band. @default
-     * 'middle'
+     * Moves a rule on a name to the start or to the end of its band.
+     * @default 'middle'
      */
     readonly align?: 'end' | 'middle' | 'start' | undefined
     /**

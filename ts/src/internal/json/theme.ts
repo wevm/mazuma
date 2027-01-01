@@ -167,10 +167,10 @@ function colorOf(
     'dark dark_opacity light light_opacity pattern',
   )
   if (!hasPattern && own.value['pattern'] !== undefined)
-    throw new Reader.FileError(
-      own.place('pattern'),
-      'only a color of a series has a pattern',
-    )
+    throw new Reader.FileError({
+      path: own.place('pattern'),
+      reason: 'only a color of a series has a pattern',
+    })
   const [light, dark] = ['light', 'dark'].map((key) =>
     Paints.colorOf(Reader.text(own, key) ?? '', own.place(key)),
   ) as [string, string]
@@ -192,10 +192,10 @@ function colorsOf(own: Reader.Reader): Readonly<Record<string, Theme.Paint>> {
   // Every other color mixes with the card, so the card itself is solid.
   const [, , light = 1, dark = 1] = new Map(paints).get('background') ?? []
   if (Math.min(light as number, dark as number) < 1)
-    throw new Reader.FileError(
-      own.place('background'),
-      'the background is solid, so it takes no opacity',
-    )
+    throw new Reader.FileError({
+      path: own.place('background'),
+      reason: 'the background is solid, so it takes no opacity',
+    })
   return Object.fromEntries(paints)
 }
 
@@ -210,12 +210,13 @@ function paletteOf(own: Reader.Reader, colors: unknown) {
 
 function readPalette(list: unknown, path: string, isChart: boolean) {
   if (list === undefined) return undefined
-  if (!Array.isArray(list)) throw new Reader.FileError(path, 'expected a list')
+  if (!Array.isArray(list))
+    throw new Reader.FileError({ path, reason: 'expected a list' })
   if (!list.length || list.length > 64) {
     const owner = isChart
       ? 'a chart has 1 to 64 colors'
       : 'a theme has 1 to 64 colors for series'
-    throw new Reader.FileError(path, owner)
+    throw new Reader.FileError({ path, reason: owner })
   }
   const paints = list.map((color, i) => {
     const place = `${path}[${i}]`
@@ -247,7 +248,7 @@ function fontsOf(
       const isFamily = (family: unknown) =>
         typeof family === 'string' && /^[A-Za-z0-9 -]{1,64}$/.test(family)
       const fail = (reason: string) =>
-        new Reader.FileError(font.place('families'), reason)
+        new Reader.FileError({ path: font.place('families'), reason })
       if (families !== undefined && !Array.isArray(families))
         throw fail('expected a list')
       if (!families?.length || families.length > 16)
@@ -260,7 +261,7 @@ function fontsOf(
       const stretch = Reader.number(font, 'stretch', 0.5, 2)
       if (letter !== undefined && stretch !== undefined) {
         const reason = 'a font has a fixed letter or a stretch, and not both'
-        throw new Reader.FileError(font.place('letter'), reason)
+        throw new Reader.FileError({ path: font.place('letter'), reason })
       }
       return [name, { families: families as string[], letter, stretch }]
     }),

@@ -78,13 +78,22 @@ export function parse(
   const own = open(json, other?.keys)
   const { data: table, marks } = own.value
   if (marks === undefined)
-    throw new Reader.FileError('marks', 'a chart needs a list of marks')
+    throw new Reader.FileError({
+      path: 'marks',
+      reason: 'a chart needs a list of marks',
+    })
   if (!Array.isArray(marks))
-    throw new Reader.FileError('marks', 'expected a list')
+    throw new Reader.FileError({ path: 'marks', reason: 'expected a list' })
   if (!marks.length)
-    throw new Reader.FileError('marks', 'a chart needs one mark or more')
+    throw new Reader.FileError({
+      path: 'marks',
+      reason: 'a chart needs one mark or more',
+    })
   if (marks.length > 256)
-    throw new Reader.FileError('marks', 'a chart holds 256 marks or fewer')
+    throw new Reader.FileError({
+      path: 'marks',
+      reason: 'a chart holds 256 marks or fewer',
+    })
   const theme = Theme.read(own)
   const heading = {
     title: Reader.text(own, 'title'),
@@ -172,6 +181,8 @@ export function parse(
 export declare namespace parse {
   /** The functions of an application. A chart file cannot hold them. */
   type Options = Registry.Options
+  /** The text of a file can also be no JSON. */
+  type ErrorType = Reader.FileError | SyntaxError
 }
 
 /** Opens the file. An unknown key is an error. */

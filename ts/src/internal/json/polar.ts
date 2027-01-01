@@ -85,10 +85,10 @@ function loopOf(found: Found, context: Context) {
   Lines.curveOf(own)
   const { curve } = own.value
   if (curve !== undefined && curve !== 'linear')
-    throw new Reader.FileError(
-      own.place('curve'),
-      'polar axes join points with straight lines',
-    )
+    throw new Reader.FileError({
+      path: own.place('curve'),
+      reason: 'polar axes join points with straight lines',
+    })
   return {
     ...Marks.seriesOf(found, context),
     connect: Reader.flag(own, 'connect'),
@@ -134,10 +134,10 @@ function markOf(
 ): Found {
   const type = Reader.kindOf(mark)
   if (!Object.hasOwn(kinds, type))
-    throw new Reader.FileError(
-      `${path}.type`,
-      `'${type}' has no polar form, use area, bar, line, or text`,
-    )
+    throw new Reader.FileError({
+      path: `${path}.type`,
+      reason: `'${type}' has no polar form, use area, bar, line, or text`,
+    })
   const found = Marks.open(data, mark, path, kinds, typeOf)
   refuseValues(found.own)
   labelOf(found.own)
@@ -151,22 +151,23 @@ function check(
   angle: 'x' | 'y',
 ): void {
   if (!names.has('x') || !names.has('y') || names.size > 2)
-    throw new Reader.FileError(
-      'marks',
-      'polar axes are x and y, and there are no others',
-    )
+    throw new Reader.FileError({
+      path: 'marks',
+      reason: 'polar axes are x and y, and there are no others',
+    })
   for (const { isUpright, own } of found) {
     const isAround = isUpright === (angle === 'x')
     if (own.value['type'] !== 'bar' && !isAround)
-      throw new Reader.FileError(
-        own.path,
-        'a line runs around the circle, so its names lie on the angle',
-      )
+      throw new Reader.FileError({
+        path: own.path,
+        reason: 'a line runs around the circle, so its names lie on the angle',
+      })
     if (isAround && own.value['size'] !== undefined)
-      throw new Reader.FileError(
-        own.place('size'),
-        'a bar that grows from the center takes width, a share of its angle',
-      )
+      throw new Reader.FileError({
+        path: own.place('size'),
+        reason:
+          'a bar that grows from the center takes width, a share of its angle',
+      })
   }
 }
 
@@ -183,7 +184,10 @@ function read(
     'angle center end inner label_angle outer start type',
   )
   if (Reader.text(inside, 'type') !== 'polar')
-    throw new Reader.FileError('coordinates.type', 'expected polar')
+    throw new Reader.FileError({
+      path: 'coordinates.type',
+      reason: 'expected polar',
+    })
   const angle = Reader.name(inside, 'angle', ['x', 'y']) ?? 'x'
   const circle = circleOf(inside)
   checkRim(inside, circle)
@@ -199,7 +203,7 @@ function read(
       : markOf(mark, path, rows, typeOf)
   })
   if (table === Rows.absent)
-    throw new Reader.FileError('data', 'a chart needs data')
+    throw new Reader.FileError({ path: 'data', reason: 'a chart needs data' })
   refuseZoom(own)
   const found = all.filter((mark): mark is Found => 'kind' in mark)
   Axes.check(opened, found)

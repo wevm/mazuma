@@ -30,10 +30,10 @@ export const zoom: Registration = {
       const hasBrush = Reader.flag(own, 'brush')
       const why = stated ? 'zoom has the y axis only' : 'only the y axis zooms'
       if (hasBrush && axis === 'y')
-        throw new Reader.FileError(
-          'zoom.brush',
-          `a brush moves the x axis, and ${why}`,
-        )
+        throw new Reader.FileError({
+          path: 'zoom.brush',
+          reason: `a brush moves the x axis, and ${why}`,
+        })
       const options = {
         axis,
         brush: hasBrush ? Control.brush : undefined,
@@ -84,12 +84,12 @@ function controlsOf(own: Reader.Reader) {
   const isKnown = (name: unknown) =>
     typeof name === 'string' && Object.hasOwn(gestures, name)
   if (!Array.isArray(by))
-    throw new Reader.FileError('zoom.by', 'expected a list')
+    throw new Reader.FileError({ path: 'zoom.by', reason: 'expected a list' })
   if (!by.every(isKnown))
-    throw new Reader.FileError(
-      'zoom.by',
-      'expected a list of: drag, keys, pinch, wheel',
-    )
+    throw new Reader.FileError({
+      path: 'zoom.by',
+      reason: 'expected a list of: drag, keys, pinch, wheel',
+    })
   const controls = [...new Set(by as (keyof typeof gestures)[])].map(
     (name) => gestures[name],
   )
@@ -110,10 +110,10 @@ function rangeOf(
   if (range === undefined) return undefined
   if (Array.isArray(range)) {
     if (axis === 'xy')
-      throw new Reader.FileError(
-        'zoom.range',
-        'expected an object with x and y',
-      )
+      throw new Reader.FileError({
+        path: 'zoom.range',
+        reason: 'expected an object with x and y',
+      })
     return { [axis]: endsOf(range, 'zoom.range', axis, found, axes) }
   }
   const { place, value } = Reader.open(range, 'zoom.range', 'x y')
@@ -121,7 +121,10 @@ function rangeOf(
   return Object.fromEntries(
     ways.map((way) => {
       if (!axis.includes(way))
-        throw new Reader.FileError(place(way), `the ${way} axis does not zoom`)
+        throw new Reader.FileError({
+          path: place(way),
+          reason: `the ${way} axis does not zoom`,
+        })
       return [way, endsOf(value[way], place(way), way, found, axes)]
     }),
   )
@@ -137,8 +140,10 @@ function endsOf(
   found: readonly Found[],
   axes: Axes.Axes,
 ): readonly [Chart.Bound, Chart.Bound] {
-  if (!Array.isArray(ends)) throw new Reader.FileError(path, 'expected a list')
-  if (ends.length !== 2) throw new Reader.FileError(path, 'expected two ends')
+  if (!Array.isArray(ends))
+    throw new Reader.FileError({ path, reason: 'expected a list' })
+  if (ends.length !== 2)
+    throw new Reader.FileError({ path, reason: 'expected two ends' })
   const main = found.find(({ kind }) => kind.isSeries) ?? found[0]!
   const { scale } = axes[main.axis[way] as Way] ?? {}
   const holds = (name: string) =>
@@ -155,10 +160,10 @@ function endsOf(
     if (typeof end === 'number') return Math.abs(end) <= 1e100 ? end : null
     if (end === null) return end
     if (typeof end !== 'string')
-      throw new Reader.FileError(
+      throw new Reader.FileError({
         path,
-        'expected a name, a number, a date, or null',
-      )
+        reason: 'expected a name, a number, a date, or null',
+      })
     Reader.checkLength(path, end)
     if (
       scale === Scale.band
@@ -172,7 +177,10 @@ function endsOf(
         : scale === Scale.time
           ? 'date'
           : 'number'
-    throw new Reader.FileError('zoom.range', `'${end}' is not a ${wanted}`)
+    throw new Reader.FileError({
+      path: 'zoom.range',
+      reason: `'${end}' is not a ${wanted}`,
+    })
   }
   return [read(ends[0]), read(ends[1])]
 }

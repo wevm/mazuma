@@ -159,6 +159,6 @@ test('the component brings no picture of a server and no unused part to a browse
       .gzip - gzip,
   ).toBeLessThanOrEqual(900)
   expect(measure('Bar, Chart, Shaped, Styled').gzip - gzip).toBeLessThanOrEqual(
-    1_200,
+    1_250,
   )
 })

@@ -142,7 +142,8 @@ export declare namespace create {
      */
     readonly turn?: Morph.Round | undefined
     /**
-     * Seconds for the marks to move to new values, or `false`. @default 0.32
+     * Seconds for the marks to move to new values, or `false`.
+     * @default 0.32
      */
     readonly update?: boolean | number | undefined
   }

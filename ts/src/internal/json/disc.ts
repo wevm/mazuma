@@ -37,10 +37,10 @@ export function refuseValues(reader: Reader.Reader): void {
     readonly gradient?: { readonly space?: unknown } | undefined
   }
   if (gradient?.space === 'data')
-    throw new Reader.FileError(
-      `${place('fill')}.gradient.space`,
-      'a gradient over the data needs straight axes',
-    )
+    throw new Reader.FileError({
+      path: `${place('fill')}.gradient.space`,
+      reason: 'a gradient over the data needs straight axes',
+    })
 }
 
 /** Refuses a range. An angle has no part to enlarge. */
@@ -49,10 +49,10 @@ export function refuseZoom(reader: Reader.Reader): void {
     value: { zoom },
   } = reader
   if (zoom !== undefined)
-    throw new Reader.FileError(
-      'zoom',
-      'a chart without straight axes has no zoom',
-    )
+    throw new Reader.FileError({
+      path: 'zoom',
+      reason: 'a chart without straight axes has no zoom',
+    })
 }
 
 /** Returns the options that every round mark takes. */
@@ -79,10 +79,10 @@ export function rowsOf(
   const { fill, names } = own.value
   const value = Reader.text(own, 'value')
   if (value === undefined)
-    throw new Reader.FileError(
-      own.place('value'),
-      'expected the name of a field',
-    )
+    throw new Reader.FileError({
+      path: own.place('value'),
+      reason: 'expected the name of a field',
+    })
   const rows = context.rows(own)
   Rows.find(rows, value, own.place('value'))
   for (const key of ['names', 'fill'])
@@ -95,10 +95,10 @@ export function rowsOf(
     Rows.checkCells(rows, field, own.place(key))
     const at = rows.findIndex((row) => Number(row[field]) < 0)
     if (at >= 0)
-      throw new Reader.FileError(
-        own.place(key),
-        `column '${field}' holds parts, and row ${at + 1} is below zero`,
-      )
+      throw new Reader.FileError({
+        path: own.place(key),
+        reason: `column '${field}' holds parts, and row ${at + 1} is below zero`,
+      })
   }
   const isText = (key: string) => {
     const cells = rows.map((row) => row[key]).filter((cell) => cell != null)
@@ -123,20 +123,20 @@ export function circleOf(own: Reader.Reader) {
   const sweep = Math.abs((end ?? (start ?? 90) - 360) - (start ?? 90))
   // The difference of two angles can pass one of the ends by the last bit.
   if (sweep > 360 + 1e-9 || sweep < 1 - 1e-9)
-    throw new Reader.FileError(
-      own.place('end'),
-      'a circle has 1 to 360 degrees between start and end',
-    )
+    throw new Reader.FileError({
+      path: own.place('end'),
+      reason: 'a circle has 1 to 360 degrees between start and end',
+    })
   const inner = Reader.number(own, 'inner', 0, 2)
   const outer =
     typeof own.value['outer'] === 'number'
       ? Reader.number(own, 'outer', 0.01, 2)
       : undefined
   if ((inner ?? 0) >= (outer ?? 2.01))
-    throw new Reader.FileError(
-      own.place('inner'),
-      'the inner radius is smaller than the outer one',
-    )
+    throw new Reader.FileError({
+      path: own.place('inner'),
+      reason: 'the inner radius is smaller than the outer one',
+    })
   return {
     center: Reader.pair(
       own,
@@ -160,10 +160,10 @@ export function checkRim(reader: Reader.Reader, circle: Circle): void {
   const { place } = reader
   const { inner = 0, outer = 1 } = circle
   if (inner >= outer)
-    throw new Reader.FileError(
-      place('inner'),
-      'the inner radius is smaller than the outer one',
-    )
+    throw new Reader.FileError({
+      path: place('inner'),
+      reason: 'the inner radius is smaller than the outer one',
+    })
 }
 
 const places = [
@@ -209,18 +209,18 @@ export function labelOf(
   const isSpot = Array.isArray(inside.value['position'])
   const anchor = Reader.name(inside, 'anchor', ['end', 'middle', 'start'])
   if (anchor && !isSpot)
-    throw new Reader.FileError(
-      inside.place('anchor'),
-      'an anchor needs a position in pixels',
-    )
+    throw new Reader.FileError({
+      path: inside.place('anchor'),
+      reason: 'an anchor needs a position in pixels',
+    })
   const at = isSpot
     ? Reader.pair(inside, 'position', -4096, 4096, pixels)
     : undefined
   if (at && !hasSpots)
-    throw new Reader.FileError(
-      inside.place('position'),
-      'only a funnel takes a place in pixels',
-    )
+    throw new Reader.FileError({
+      path: inside.place('position'),
+      reason: 'only a funnel takes a place in pixels',
+    })
   const near = 'expected a place such as outside, inside, or center'
   const [dx, dy, offset] = ['dx', 'dy', 'offset'].map((key) =>
     Reader.number(inside, key, -4096, 4096),
@@ -241,9 +241,12 @@ export function wordOf(cells: object, key: string, path: string): string {
   const place = `${path}.${key}`
   if (typeof word === 'string') Reader.checkLength(place, word)
   else if (typeof word !== 'number')
-    throw new Reader.FileError(place, 'expected text')
+    throw new Reader.FileError({ path: place, reason: 'expected text' })
   else if (!(Math.abs(word) <= 1e100))
-    throw new Reader.FileError(place, 'the number is too large')
+    throw new Reader.FileError({
+      path: place,
+      reason: 'the number is too large',
+    })
   return text(word)
 }
 
@@ -252,7 +255,10 @@ export function amountOf(cells: object, key: string, path: string): void {
   const size = (cells as Reader.Json)[key] ?? 0
   const place = `${path}.${key}`
   if (typeof size !== 'number')
-    throw new Reader.FileError(place, 'expected a number')
+    throw new Reader.FileError({ path: place, reason: 'expected a number' })
   if (!(size >= 0 && size <= 1e100))
-    throw new Reader.FileError(place, 'expected a number of 0 or more')
+    throw new Reader.FileError({
+      path: place,
+      reason: 'expected a number of 0 or more',
+    })
 }

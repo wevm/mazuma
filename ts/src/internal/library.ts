@@ -11,7 +11,22 @@ type Exports = {
 
 /** The picture library did not load, or it stopped. */
 export class LibraryError extends Error {
-  override readonly name = 'LibraryError'
+  override readonly name = 'Picture.LibraryError'
+  /** The address of the library, when it did not load. */
+  readonly source: string | undefined
+  constructor(options: LibraryError.Options) {
+    const { cause, message, source } = options
+    super(message, { cause })
+    this.source = source
+  }
+}
+
+export declare namespace LibraryError {
+  type Options = {
+    readonly cause?: unknown
+    readonly message: string
+    readonly source?: string | undefined
+  }
 }
 
 let shared: WebAssembly.Module | undefined
@@ -30,10 +45,16 @@ export async function load(
     if (!response.ok) throw new Error(`The server answered ${response.status}.`)
     shared = await WebAssembly.compile(await response.arrayBuffer())
   } catch (cause) {
-    throw new LibraryError(`The picture library at ${source} did not load.`, {
+    throw new LibraryError({
       cause,
+      message: `The picture library at ${source} did not load.`,
+      source: `${source}`,
     })
   }
+}
+
+export declare namespace load {
+  type ErrorType = LibraryError
 }
 
 /** The answer of the library. It is a picture, or a mistake as JSON. */
@@ -58,9 +79,11 @@ export function call(
 ): Answer {
   const own = module ?? (shared ??= readFile())
   if (!own)
-    throw new LibraryError(
-      'The picture library is not ready. Wait for `load()`, or pass `module`.',
-    )
+    throw new LibraryError({
+      message:
+        'The picture library is not ready. Wait for `Picture.load()`, or pass ' +
+        '`module`.',
+    })
   const {
     blood_alloc: allocate,
     memory,
@@ -93,7 +116,7 @@ export function call(
       room = length
     }
   } catch (cause) {
-    throw new LibraryError('The picture library stopped.', { cause })
+    throw new LibraryError({ cause, message: 'The picture library stopped.' })
   }
 }
 

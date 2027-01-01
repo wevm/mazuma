@@ -46,7 +46,7 @@ export const cases: readonly Case[] = [
     name: 'bars with a range, a tooltip, and keys',
   },
   {
-    budget: 10_700,
+    budget: 10_690,
     code: toCode(range, []),
     modules: moved,
     name: 'bars with a range that an app moves',

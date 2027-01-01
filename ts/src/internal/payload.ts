@@ -5,10 +5,10 @@
 import { Refusal, limits } from './refusal.js'
 
 export function refuseSize(): Refusal {
-  return new Refusal(
-    413,
-    `a chart in an address holds ${limits.chart} bytes or fewer`,
-  )
+  return new Refusal({
+    message: `a chart in an address holds ${limits.chart} bytes or fewer`,
+    status: 413,
+  })
 }
 
 /**
@@ -77,7 +77,10 @@ export async function unpack(
 }
 
 function damaged() {
-  return new Refusal(400, 'the payload of the address is damaged')
+  return new Refusal({
+    message: 'the payload of the address is damaged',
+    status: 400,
+  })
 }
 
 /**

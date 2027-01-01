@@ -55,8 +55,8 @@ export declare namespace create {
     /** The diameter in pixels, or `Scale.size('votes')`. @default 8 */
     readonly size?: Scale.Size | number | undefined
     /**
-     * The shape, such as `Marker.diamond` or `Marker.star`. @default
-     * Marker.circle
+     * The shape, such as `Marker.diamond` or `Marker.star`.
+     * @default Marker.circle
      */
     readonly symbol?: Marker.Marker | undefined
     readonly x: Channel | readonly string[]

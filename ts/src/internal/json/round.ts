@@ -42,7 +42,10 @@ export const round: Registration = {
       const dataOf: Context['data'] = ({ place, value }) => {
         if (value['data'] !== undefined) return [value['data'], place('data')]
         if (data === undefined)
-          throw new Reader.FileError('data', 'a chart needs data')
+          throw new Reader.FileError({
+            path: 'data',
+            reason: 'a chart needs data',
+          })
         return [data, 'data']
       }
       // Every mark without own data reads the same table.
@@ -55,7 +58,10 @@ export const round: Registration = {
         markOf(mark, `marks[${i}]`, { data: dataOf, parts, rows, theme }),
       )
       if (table === Rows.absent)
-        throw new Reader.FileError('data', 'a chart needs data')
+        throw new Reader.FileError({
+          path: 'data',
+          reason: 'a chart needs data',
+        })
       refuseZoom(own)
       for (const axis of Axes.open(own).values()) Axes.read(axis, Scale.linear)
       const margin = Axes.marginOf(own)
@@ -97,7 +103,7 @@ function markOf(
   if (!kind) {
     const list = 'arc, flow, funnel, needle, text, or tree'
     const reason = `'${type}' does not fit beside round marks, use ${list}`
-    throw new Reader.FileError(`${path}.type`, reason)
+    throw new Reader.FileError({ path: `${path}.type`, reason })
   }
   Marks.refuseCode(mark as Reader.Json, path)
   const own = Reader.open(mark, path, `${common} ${kind.keys}`)

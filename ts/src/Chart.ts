@@ -3,8 +3,10 @@
  * HTML.
  */
 import type * as Axes from './Axes.js'
+import type * as Flow from './Flow.js'
 import type * as Legend from './Legend.js'
 import type * as Mark from './Mark.js'
+import type * as Scale from './Scale.js'
 import type * as Scene from './Scene.js'
 import type * as Summary from './Summary.js'
 import type * as Theme from './Theme.js'
@@ -211,6 +213,7 @@ export function mount(host: HTMLElement, chart: Chart): mount.View {
 }
 
 export declare namespace mount {
+  type ErrorType = layout.ErrorType
   type View = {
     /** Leaves the picture alone, without the parts and their listeners. */
     readonly destroy: () => void
@@ -282,6 +285,10 @@ export function hydrate(host: HTMLElement, chart: Chart): mount.View {
   }
 }
 
+export declare namespace hydrate {
+  type ErrorType = layout.ErrorType
+}
+
 /**
  * The surroundings that the colors suit. With `auto`, the setting of the reader
  * decides.
@@ -297,12 +304,18 @@ export function layout(chart: Chart): Scene.Scene {
   return place(chart, chart.width ?? 640)
 }
 
+export declare namespace layout {
+  /** What a part of this package throws. A part of an app can add others. */
+  type ErrorType = Flow.CycleError | Scale.LogRangeError
+}
+
 /** Draws a chart as SVG. It needs no browser. */
 export function toSvg(chart: Chart, options: toSvg.Options = {}): string {
   return Svg.write(place(chart, chart.width ?? 640), options.appearance)
 }
 
 export declare namespace toSvg {
+  type ErrorType = layout.ErrorType
   type Options = {
     /** The colors. `auto` follows the setting of the reader. @default 'auto' */
     readonly appearance?: Appearance | undefined
@@ -317,6 +330,10 @@ export declare namespace toSvg {
  */
 export function toHtml(chart: Chart): string {
   return Markup.write(place(chart, chart.width ?? 640))
+}
+
+export declare namespace toHtml {
+  type ErrorType = layout.ErrorType
 }
 
 /**

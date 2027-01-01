@@ -29,7 +29,18 @@ export const Context = React.createContext<State | undefined>(undefined)
  */
 export function useChart(): State {
   const state = React.useContext(Context)
-  if (!state)
-    throw new Error('This hook works in a component inside `<Chart>`.')
+  if (!state) throw new MissingChartError()
   return state
+}
+
+export declare namespace useChart {
+  type ErrorType = MissingChartError
+}
+
+/** A hook of this package runs in a component outside of `<Chart>`. */
+export class MissingChartError extends Error {
+  override readonly name = 'React.MissingChartError'
+  constructor() {
+    super('This hook works in a component inside `<Chart>`.')
+  }
 }

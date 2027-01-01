@@ -385,7 +385,8 @@ export declare namespace place {
   type Edge = 'bottom' | 'left' | 'right' | 'top'
   type Options = {
     /**
-     * The part of the words that lies at a place in pixels. @default 'start'
+     * The part of the words that lies at a place in pixels.
+     * @default 'start'
      */
     readonly anchor?: 'end' | 'middle' | 'start' | undefined
     /**

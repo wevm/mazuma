@@ -58,21 +58,24 @@ function checkScale(
     const [least, most] = dataOf(scene, track)
     // The space of a bar can pass the first year, and no value can.
     if (scale === Scale.time && (least < first || most > final))
-      throw new Reader.FileError(path, 'a time axis holds the years 1 to 9999')
+      throw new Reader.FileError({
+        path,
+        reason: 'a time axis holds the years 1 to 9999',
+      })
     // An axis beside its data leaves the ends that the file fixes.
     const [start = lo, end = hi] =
       track.domain?.map((own) => own ?? undefined) ?? []
     if (!(lo < hi) || start !== lo || end !== hi)
-      throw new Reader.FileError(
-        `${path}.domain`,
-        'the data lies outside the domain',
-      )
+      throw new Reader.FileError({
+        path: `${path}.domain`,
+        reason: 'the data lies outside the domain',
+      })
     const width = typeof step === 'number' ? step : Infinity
     if (Math.floor(hi / width + 1e-9) - Math.ceil(lo / width - 1e-9) > 1000)
-      throw new Reader.FileError(
-        `${path}.tick_step`,
-        'the step makes more than 1000 ticks',
-      )
+      throw new Reader.FileError({
+        path: `${path}.tick_step`,
+        reason: 'the step makes more than 1000 ticks',
+      })
   }
   const fit: Scale.Scale['fit'] = (track, scene) => {
     let failure: unknown
@@ -99,10 +102,10 @@ function checkLegend(legend: Legend.Legend): Legend.Legend {
         const { height, outside: { least = 0 } = {}, plot } = scene
         // A chart that is also too narrow names its width first.
         if (least && plot[2] >= plotMin && least > height - top)
-          throw new Reader.FileError(
-            'height',
-            'the chart is too low for its legend',
-          )
+          throw new Reader.FileError({
+            path: 'height',
+            reason: 'the chart is too low for its legend',
+          })
         draw(top)
       })
     )

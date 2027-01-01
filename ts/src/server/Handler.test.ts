@@ -89,7 +89,7 @@ test('a mistake of the application rejects', async () => {
   const mistake = (message: string) =>
     expect.objectContaining({
       message: expect.stringContaining(message),
-      name: 'FileError',
+      name: 'ChartFile.FileError',
     })
   await expect(ask('broken.svg')).rejects.toEqual(
     mistake('marks[0].y: no column'),
@@ -327,11 +327,11 @@ test(
 )
 
 test('the rules of a handler add little to the reader of chart files', () => {
-  const chart = Bytes.measure(`import { render } from '@wevm/sanguine'
-    import { fromJson } from '@wevm/sanguine/json'
-    globalThis.draw = (file) => render(fromJson(file))`)
+  const chart = Bytes.measure(`import * as Chart from '@wevm/sanguine/Chart'
+    import * as ChartFile from '@wevm/sanguine/ChartFile'
+    globalThis.draw = (file) => Chart.toSvg(ChartFile.parse(file))`)
   const { gzip } =
-    Bytes.measure(`import { Handler } from '@wevm/sanguine/server'
+    Bytes.measure(`import * as Handler from '@wevm/sanguine/server/Handler'
     globalThis.handler = Handler.create()`)
   expect(gzip - chart.gzip).toBeLessThanOrEqual(4_830)
 })

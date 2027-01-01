@@ -101,7 +101,8 @@ export function create(options: create.Options = {}): Chart.Part {
 export declare namespace create {
   type Options = {
     /**
-     * Whether the other series become pale. A click keeps a name. @default true
+     * Whether the other series become pale. A click keeps a name.
+     * @default true
      */
     readonly focus?: boolean | undefined
     /** Runs when a reader points at a name, leaves it, or clicks it. */

@@ -208,7 +208,7 @@ test.for([
   expect(() => Chart.toSvg(ChartFile.parse(chart))).toThrow(
     expect.objectContaining({
       message: expect.stringContaining(message),
-      name: 'FileError',
+      name: 'ChartFile.FileError',
       path,
     }),
   )

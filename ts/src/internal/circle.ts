@@ -14,8 +14,8 @@ export type Circle = {
    */
   readonly center?: readonly [x: number, y: number] | undefined
   /**
-   * Degrees against the clock from the right. @default a whole circle after
-   * `start`
+   * Degrees against the clock from the right.
+   * @default a whole circle after `start`
    */
   readonly end?: number | undefined
   /** The hole, as a share of the radius. @default 0 */

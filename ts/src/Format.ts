@@ -60,12 +60,16 @@ const codes: Readonly<Record<string, (at: Date) => number | string>> = {
  */
 export function date(pattern: string): Format {
   if (!/^([^%]|%[%ABHMSYabdemy])*$/.test(pattern))
-    throw new TypeError(`'${pattern}' is no pattern such as '%b %d'.`)
+    throw new InvalidPatternError({ examples: "'%b %d'", pattern })
   return (time) =>
     pattern.replace(
       /%(.)/g,
       (_, code: string) => `${codes[code]!(whole(time))}`,
     )
+}
+
+export declare namespace date {
+  type ErrorType = InvalidPatternError
 }
 
 /**
@@ -76,9 +80,10 @@ export function date(pattern: string): Format {
 export function number(pattern: string): Format {
   const found = /^(\$?)(,?)(?:\.(\d))?~?([%fs]?)$/.exec(pattern)
   if (!found)
-    throw new TypeError(
-      `'${pattern}' is no pattern such as '$,.2f', '.0%', or '~s'.`,
-    )
+    throw new InvalidPatternError({
+      examples: "'$,.2f', '.0%', or '~s'",
+      pattern,
+    })
   const [, prefix = '', comma, digits, type] = found
   const isFree = !type && !digits
   const own = Number(digits ?? 0)
@@ -102,6 +107,29 @@ export function number(pattern: string): Format {
   }
 }
 
+export declare namespace number {
+  type ErrorType = InvalidPatternError
+}
+
 function two(value: number) {
   return `${value}`.padStart(2, '0')
+}
+
+/** A pattern for numbers or for dates that no code can read. */
+export class InvalidPatternError extends Error {
+  override readonly name = 'Format.InvalidPatternError'
+  readonly pattern: string
+  constructor(options: InvalidPatternError.Options) {
+    const { examples, pattern } = options
+    super(`'${pattern}' is no pattern such as ${examples}.`)
+    this.pattern = pattern
+  }
+}
+
+export declare namespace InvalidPatternError {
+  type Options = {
+    /** Right patterns for the message. */
+    readonly examples: string
+    readonly pattern: string
+  }
 }

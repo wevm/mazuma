@@ -38,7 +38,7 @@ test.for([
   expect(() => ChartFile.parse({ data, marks: [mark] })).toThrow(
     expect.objectContaining({
       message: expect.stringContaining(message),
-      name: 'FileError',
+      name: 'ChartFile.FileError',
       path: `marks[0].${path}`,
     }),
   )

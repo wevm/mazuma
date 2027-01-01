@@ -159,7 +159,8 @@ export declare namespace create {
   type Options = {
     /**
      * The side of the plot. The top, the left, and the right need the frame of
-     * `Axes.create`, and they also name one series alone. @default 'bottom'
+     * `Axes.create`, and they also name one series alone.
+     * @default 'bottom'
      */
     readonly side?: 'bottom' | 'left' | 'right' | 'top' | undefined
   }

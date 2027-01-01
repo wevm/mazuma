@@ -14,7 +14,7 @@ export { LibraryError, load } from '../internal/library.js'
 /**
  * Draws a chart as a picture, and returns the bytes of its file. The text of a
  * chart file has the bytes of the command line. Node, Bun, and Deno need no
- * setup. In other hosts, wait for `load()` first, or pass `module`.
+ * setup. In other hosts, wait for `Picture.load()` first, or pass `module`.
  *
  * The letters are those of Inter. A character that Inter does not have, such as
  * a Chinese one or an emoji, becomes an empty box.
@@ -40,14 +40,15 @@ export function toBytes(
         )
   if (!isMistake) return bytes
   const { message, path } = JSON.parse(new TextDecoder().decode(bytes))
-  throw new FileError(path, message)
+  throw new FileError({ path, reason: message })
 }
 
 export declare namespace toBytes {
+  type ErrorType = Chart.layout.ErrorType | FileError | Library.LibraryError
   type Options = {
     /**
-     * The colors. A picture cannot follow the setting of its reader. @default
-     * 'light'
+     * The colors. A picture cannot follow the setting of its reader.
+     * @default 'light'
      */
     readonly appearance?: 'dark' | 'light' | undefined
     /**

@@ -74,17 +74,20 @@ function checkLinks(
 ): void {
   const { source, target, value } = fields
   if (links.length > linksMax)
-    throw new Reader.FileError(path, 'a flow holds 20000 links or fewer')
+    throw new Reader.FileError({
+      path,
+      reason: 'a flow holds 20000 links or fewer',
+    })
   const known = new Set(nodes)
   const count = nodes?.length ?? 0
   for (const [i, link] of links.entries()) {
     const place = `${path}[${i}]`
     if (typeof link !== 'object' || link === null || Array.isArray(link))
-      throw new Reader.FileError(place, 'expected an object')
+      throw new Reader.FileError({ path: place, reason: 'expected an object' })
     for (const key of [source, target]) {
       const end = (link as Reader.Json)[key]
       const fail = (reason: string) =>
-        new Reader.FileError(`${place}.${key}`, reason)
+        new Reader.FileError({ path: `${place}.${key}`, reason })
       if (nodes && typeof end === 'number') {
         if (nodes[end] === undefined)
           throw fail(`the data has ${count} nodes, from 0`)
@@ -101,5 +104,8 @@ function checkLinks(
     amountOf(link, value, place)
   }
   if (Math.max(count, known.size) > nodesMax)
-    throw new Reader.FileError(whole, 'a flow holds 10000 nodes or fewer')
+    throw new Reader.FileError({
+      path: whole,
+      reason: 'a flow holds 10000 nodes or fewer',
+    })
 }

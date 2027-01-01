@@ -31,16 +31,19 @@ export type Opened = ReadonlyMap<string, Reader.Reader>
 export function open(own: Reader.Reader): Opened {
   const { axes = {} } = own.value
   if (typeof axes !== 'object' || axes === null || Array.isArray(axes))
-    throw new Reader.FileError('axes', 'expected an object')
+    throw new Reader.FileError({ path: 'axes', reason: 'expected an object' })
   const names = Object.keys(axes)
   if (names.length > 16)
-    throw new Reader.FileError('axes', 'a chart holds 16 axes or fewer')
+    throw new Reader.FileError({
+      path: 'axes',
+      reason: 'a chart holds 16 axes or fewer',
+    })
   const wrong = names.find((name) => !/^[xy]/.test(name))
   if (wrong !== undefined)
-    throw new Reader.FileError(
-      `axes.${wrong}`,
-      'the name of an axis starts with x or y',
-    )
+    throw new Reader.FileError({
+      path: `axes.${wrong}`,
+      reason: 'the name of an axis starts with x or y',
+    })
   return new Map(
     Object.entries(axes).map(([name, axis]) => [
       name,
@@ -54,12 +57,16 @@ export function check(opened: Opened, marks: readonly Found[]): void {
   const used = new Set(marks.flatMap(({ axis }) => [axis.x, axis.y]))
   const missing = [...used].find((name) => name[1] && !opened.has(name))
   if (missing)
-    throw new Reader.FileError(
-      'axes',
-      `a mark uses the axis '${missing}', and axes does not list it`,
-    )
+    throw new Reader.FileError({
+      path: 'axes',
+      reason: `a mark uses the axis '${missing}', and axes does not list it`,
+    })
   const idle = [...opened.keys()].find((name) => !used.has(name))
-  if (idle) throw new Reader.FileError(`axes.${idle}`, 'no mark uses this axis')
+  if (idle)
+    throw new Reader.FileError({
+      path: `axes.${idle}`,
+      reason: 'no mark uses this axis',
+    })
 }
 
 /** Returns the scale that a file fixes. */
@@ -131,10 +138,10 @@ export function read(
   // An empty list leaves the choice to the axis.
   const isList = Array.isArray(ticks) && ticks.length > 0
   if (isList && ticks.length > 1000)
-    throw new Reader.FileError(
-      own.place('ticks'),
-      'an axis holds 1000 ticks or fewer',
-    )
+    throw new Reader.FileError({
+      path: own.place('ticks'),
+      reason: 'an axis holds 1000 ticks or fewer',
+    })
   const modes = {
     all: 'all',
     end: 'end',
@@ -176,10 +183,10 @@ export function read(
       step !== undefined ||
       mode.at)
   )
-    throw new Reader.FileError(
-      own.path,
-      'an axis with names takes no domain and no ticks',
-    )
+    throw new Reader.FileError({
+      path: own.path,
+      reason: 'an axis with names takes no domain and no ticks',
+    })
   const options: Options = {
     ...ends,
     format:
@@ -242,7 +249,10 @@ export function marginOf(
   if (margin === undefined) return undefined
   if (typeof margin === 'number') {
     if (margin >= 0 && margin <= 4096) return margin
-    throw new Reader.FileError('margin', 'expected 0 to 4096 pixels')
+    throw new Reader.FileError({
+      path: 'margin',
+      reason: 'expected 0 to 4096 pixels',
+    })
   }
   const inside = Reader.open(margin, 'margin', 'bottom left right top')
   const sides = ['bottom', 'left', 'right', 'top'] as const
@@ -287,10 +297,10 @@ function formatOf(own: Reader.Reader, pattern: string, scale: Scale.Scale) {
     return (scale === Scale.time ? Format.date : Format.number)(pattern)
   } catch {
     const names = scale === Scale.time ? '"%b %d"' : '"$,.2f", ".0%", or "~s"'
-    throw new Reader.FileError(
-      own.place('format'),
-      `expected a pattern such as ${names}`,
-    )
+    throw new Reader.FileError({
+      path: own.place('format'),
+      reason: `expected a pattern such as ${names}`,
+    })
   }
 }
 
@@ -302,14 +312,20 @@ function valueOf(reader: Reader.Reader, key: string, value: unknown): number {
     typeof at === 'number' &&
     !(Math.abs(at) <= (key === 'domain' ? 1e100 : Number.MAX_VALUE))
   )
-    throw new Reader.FileError(place(key), 'the number is too large')
+    throw new Reader.FileError({
+      path: place(key),
+      reason: 'the number is too large',
+    })
   if (typeof at === 'number') return at
   if (key === 'domain')
-    throw new Reader.FileError(
-      place(key),
-      'expected a number, a date, "auto", or "data"',
-    )
-  throw new Reader.FileError(place(key), 'expected numbers or dates')
+    throw new Reader.FileError({
+      path: place(key),
+      reason: 'expected a number, a date, "auto", or "data"',
+    })
+  throw new Reader.FileError({
+    path: place(key),
+    reason: 'expected numbers or dates',
+  })
 }
 
 /** Reads the two ends of an axis, and whether it holds zero. */
@@ -328,13 +344,16 @@ function domainOf(
         : Axis.free
   if (domain === undefined) return { ends: next }
   if (!Array.isArray(domain))
-    throw new Reader.FileError(own.place('domain'), 'expected a list')
+    throw new Reader.FileError({
+      path: own.place('domain'),
+      reason: 'expected a list',
+    })
   const ends: readonly unknown[] = domain
   if (ends.length !== 2)
-    throw new Reader.FileError(
-      own.place('domain'),
-      'expected two ends, such as [0, "auto"]',
-    )
+    throw new Reader.FileError({
+      path: own.place('domain'),
+      reason: 'expected two ends, such as [0, "auto"]',
+    })
   /** Returns a change to the end of the data. */
   const changes = ends.map((end) => {
     if (end === 'data') return (data: number) => data
@@ -351,10 +370,10 @@ function domainOf(
       : valueOf(own, 'domain', end),
   ) as [number | null, number | null]
   if (lo !== null && hi !== null && lo >= hi)
-    throw new Reader.FileError(
-      own.place('domain'),
-      'the first end must be below the second',
-    )
+    throw new Reader.FileError({
+      path: own.place('domain'),
+      reason: 'the first end must be below the second',
+    })
   const hasChange = changes.some((change) => change)
   return {
     domain: [lo, hi],
@@ -368,7 +387,7 @@ function paddingOf(own: Reader.Reader): Options['padding'] {
   const reason = 'expected two distances in pixels'
   const pair = Reader.pair(own, 'padding', 0, 4096, reason)
   if (pair && pair[0] + pair[1] > 4096)
-    throw new Reader.FileError(own.place('padding'), reason)
+    throw new Reader.FileError({ path: own.place('padding'), reason })
   return pair
 }
 

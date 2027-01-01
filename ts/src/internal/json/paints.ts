@@ -21,7 +21,10 @@ export function paintOf(own: Reader.Reader): Theme.Paint {
 /** Reads `#RRGGBB`. */
 export function colorOf(text: string, path: string): string {
   if (isHex(text)) return text.toLowerCase()
-  throw new Reader.FileError(path, 'expected a color such as "#0088FF"')
+  throw new Reader.FileError({
+    path,
+    reason: 'expected a color such as "#0088FF"',
+  })
 }
 
 /** Returns the field that names the series, or a color. */
@@ -31,16 +34,16 @@ export function fillOf(
 ): Theme.Paint | string | undefined {
   const { fill } = own.value
   if (typeof fill === 'string' && fill.startsWith('#'))
-    throw new Reader.FileError(
-      own.place('fill'),
-      `a color is an object: {"color": "${fill}"}`,
-    )
+    throw new Reader.FileError({
+      path: own.place('fill'),
+      reason: `a color is an object: {"color": "${fill}"}`,
+    })
   if (fill === undefined || typeof fill === 'string') return fill
   if (typeof fill !== 'object' || fill === null || Array.isArray(fill))
-    throw new Reader.FileError(
-      own.place('fill'),
-      'expected a field, a color, or a series',
-    )
+    throw new Reader.FileError({
+      path: own.place('fill'),
+      reason: 'expected a field, a color, or a series',
+    })
   const inside = openFill(own)
   const series = Reader.number(inside, 'series', 0, 63)
   if (series !== undefined) {
@@ -83,10 +86,10 @@ export function textureOf(own: Reader.Reader): Texture.Texture | undefined {
   // The outline has commands and numbers only, so that it cannot end its
   // attribute.
   if (!/^m[mlhvcsqtaz0-9., -]*$/i.test(path))
-    throw new Reader.FileError(
-      tile.place('path'),
-      'expected the commands and the numbers of an SVG path, M first',
-    )
+    throw new Reader.FileError({
+      path: tile.place('path'),
+      reason: 'expected the commands and the numbers of an SVG path, M first',
+    })
   const [line, size] = [
     Reader.number(tile, 'line', 0, 64),
     Reader.number(tile, 'size', 2, 64),
@@ -145,14 +148,17 @@ export function dashOf(
   const isLength = (item: unknown) =>
     typeof item === 'number' && item >= 0 && item <= 100
   if (items.length !== 2 || !items.every(isLength))
-    throw new Reader.FileError(
-      own.place(key),
-      'expected two lengths from 0 to 100 pixels, such as [4, 3]',
-    )
+    throw new Reader.FileError({
+      path: own.place(key),
+      reason: 'expected two lengths from 0 to 100 pixels, such as [4, 3]',
+    })
   const [on, off] = items as readonly [number, number]
   // A renderer draws each dash, so a tiny step would take a long time.
   if (on + off < 1)
-    throw new Reader.FileError(own.place(key), 'one step takes 1 pixel or more')
+    throw new Reader.FileError({
+      path: own.place(key),
+      reason: 'one step takes 1 pixel or more',
+    })
   return [on, off]
 }
 
@@ -173,10 +179,10 @@ function isHex(text: unknown): text is string {
 function gradientOf(own: Reader.Reader, axis: string): Texture.Texture {
   const { place, value } = own
   if (value['pattern'] !== undefined)
-    throw new Reader.FileError(
-      place('pattern'),
-      'a fill has a gradient or a pattern, and not both',
-    )
+    throw new Reader.FileError({
+      path: place('pattern'),
+      reason: 'a fill has a gradient or a pattern, and not both',
+    })
   const inside = Reader.open(
     value['gradient'],
     place('gradient'),
@@ -186,21 +192,21 @@ function gradientOf(own: Reader.Reader, axis: string): Texture.Texture {
   const angle = Reader.number(inside, 'angle', -360, 360)
   const isData = space === 'data'
   if (isData && angle !== undefined)
-    throw new Reader.FileError(
-      inside.place('angle'),
-      'a gradient over the data follows its axis, so it has no angle',
-    )
+    throw new Reader.FileError({
+      path: inside.place('angle'),
+      reason: 'a gradient over the data follows its axis, so it has no angle',
+    })
   const stops = Reader.list(inside, 'stops') ?? []
   if (stops.length < 2 || stops.length > 32)
-    throw new Reader.FileError(
-      inside.place('stops'),
-      'a gradient has 2 to 32 stops',
-    )
+    throw new Reader.FileError({
+      path: inside.place('stops'),
+      reason: 'a gradient has 2 to 32 stops',
+    })
   const most = isData ? 1e100 : 1
   const colors: Texture.gradient.Stop[] = []
   for (const [i, stop] of stops.entries()) {
     const fail = (reason: string) =>
-      new Reader.FileError(`${inside.place('stops')}[${i}]`, reason)
+      new Reader.FileError({ path: `${inside.place('stops')}[${i}]`, reason })
     const [at, color, opacity = 1, ...rest] = Array.isArray(stop) ? stop : []
     const isColor = color == null || color === 'background' || isHex(color)
     if (typeof at !== 'number' || typeof opacity !== 'number' || rest.length)
@@ -211,10 +217,10 @@ function gradientOf(own: Reader.Reader, axis: string): Texture.Texture {
       throw fail('the opacity of a stop is a share from 0 to 1')
     if (!isColor) throw fail('expected a stop such as [0, "#0088FF", 0.8]')
     if (at < (colors.at(-1)?.[0] ?? -most))
-      throw new Reader.FileError(
-        inside.place('stops'),
-        'each stop lies at the place of the last one or after it',
-      )
+      throw new Reader.FileError({
+        path: inside.place('stops'),
+        reason: 'each stop lies at the place of the last one or after it',
+      })
     colors.push([
       at,
       isHex(color) ? [color.toLowerCase(), color.toLowerCase()] : color,

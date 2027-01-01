@@ -62,7 +62,7 @@ test.for([
   expect(() => draw(fill)).toThrow(
     expect.objectContaining({
       message: expect.stringContaining(message),
-      name: 'FileError',
+      name: 'ChartFile.FileError',
       path: `marks[0].${path}`,
     }),
   )

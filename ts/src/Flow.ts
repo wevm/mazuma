@@ -279,7 +279,7 @@ function settleColumns(
     if (waits.get(from)) before.set(to, (stuck = from))
   if (stuck) {
     for (const {} of nodes) stuck = before.get(stuck)!
-    throw new RangeError(`the flow goes in a circle through '${stuck.name}'`)
+    throw new CycleError({ node: stuck.name })
   }
   if (isJustified)
     for (const node of nodes) if (!node.outs[0]) node.column = last
@@ -388,4 +388,20 @@ function stackLinks(nodes: readonly Node[], unit: number): void {
       at += link.value * unit
     }
   }
+}
+
+/** The links of a flow lead back to a node before them. */
+export class CycleError extends Error {
+  override readonly name = 'Flow.CycleError'
+  /** The name of a node in the circle. */
+  readonly node: string
+  constructor(options: CycleError.Options) {
+    const { node } = options
+    super(`the flow goes in a circle through '${node}'`)
+    this.node = node
+  }
+}
+
+export declare namespace CycleError {
+  type Options = { readonly node: string }
 }

@@ -15,16 +15,16 @@ export const arc: Kind = {
     const { outer } = own.value
     const isField = typeof outer === 'string'
     if (outer !== undefined && !isField && typeof outer !== 'number')
-      throw new Reader.FileError(
-        own.place('outer'),
-        'expected a share of the radius, or a field',
-      )
+      throw new Reader.FileError({
+        path: own.place('outer'),
+        reason: 'expected a share of the radius, or a field',
+      })
     const rows = rowsOf(own, context, ['weight', ...(isField ? ['outer'] : [])])
     if (isField && context.rows(own).some((row) => Number(row[outer]) > 2))
-      throw new Reader.FileError(
-        own.place('outer'),
-        'a share of the radius is 2 or less',
-      )
+      throw new Reader.FileError({
+        path: own.place('outer'),
+        reason: 'a share of the radius is 2 or less',
+      })
     const circle = circleOf(own)
     if (!isField) checkRim(own, circle)
     return Arc.create({
@@ -47,12 +47,15 @@ export const needle: Kind = {
     const { theme } = context
     const value = Reader.number(own, 'value', -1e100, 1e100)
     if (value === undefined)
-      throw new Reader.FileError(own.place('value'), 'a needle needs a number')
+      throw new Reader.FileError({
+        path: own.place('value'),
+        reason: 'a needle needs a number',
+      })
     const fill = fillOf(own, theme)
     const reason = 'expected two numbers, the smaller one first'
     const domain = Reader.pair(own, 'domain', -1e100, 1e100, reason)
     if (domain && domain[0] >= domain[1])
-      throw new Reader.FileError(own.place('domain'), reason)
+      throw new Reader.FileError({ path: own.place('domain'), reason })
     commonOf(own, context)
     labelOf(own)
     const mark = Needle.create({
@@ -69,10 +72,10 @@ export const needle: Kind = {
         disc.total ||=
           disc.whole?.[2].reduce((sum, { value }) => sum + value, 0) ?? 0
         if (!domain && !disc.total)
-          throw new Reader.FileError(
-            own.place('domain'),
-            'a needle needs two ends, or a pie with values',
-          )
+          throw new Reader.FileError({
+            path: own.place('domain'),
+            reason: 'a needle needs two ends, or a pie with values',
+          })
         draw?.()
       }
     }

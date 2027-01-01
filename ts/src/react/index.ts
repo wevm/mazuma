@@ -7,7 +7,7 @@
 export { useActive } from './active.js'
 export { Chart } from './chart.js'
 export { asMark, asPart } from './children.js'
-export { useChart } from './context.js'
+export { MissingChartError, useChart } from './context.js'
 export {
   Arc,
   Area,

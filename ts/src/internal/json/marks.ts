@@ -34,7 +34,7 @@ export function open(
       .join(', ')
       .replace(/, (?=[^,]*$)/, ', or ')
     const reason = `'${type}' is not a mark of this library, use ${names}`
-    throw new Reader.FileError(`${path}.type`, reason)
+    throw new Reader.FileError({ path: `${path}.type`, reason })
   }
   refuseCode(mark as Reader.Json, path)
   const own = Reader.open(mark, path, kind.keys)
@@ -47,10 +47,10 @@ export function open(
   Stacks.offsetOf(own)
   const { fill } = value
   if (typeof fill === 'string' && fill.startsWith('#'))
-    throw new Reader.FileError(
-      own.place('fill'),
-      `a color is an object: {"color": "${fill}"}`,
-    )
+    throw new Reader.FileError({
+      path: own.place('fill'),
+      reason: `a color is an object: {"color": "${fill}"}`,
+    })
   const rows = value['data'] === undefined ? data() : Rows.open(value['data'])
   const isUpright = growsUp(own, rows, (way) => typeOf(axis[way]))
   const all = [
@@ -82,7 +82,7 @@ export function refuseCode(mark: Reader.Json, path: string): void {
   for (const key of ['shape', 'style'])
     if (Object.hasOwn(mark, key)) {
       const reason = `${key} holds code. Only render, mount, and React take it`
-      throw new Reader.FileError(`${path}.${key}`, reason)
+      throw new Reader.FileError({ path: `${path}.${key}`, reason })
     }
 }
 
@@ -91,7 +91,8 @@ export function check(reader: Reader.Reader, key: string): void {
   const { place, value } = reader
   const channel = value[key]
   if (channel === undefined || typeof channel === 'string') return
-  const fail = (reason: string) => new Reader.FileError(place(key), reason)
+  const fail = (reason: string) =>
+    new Reader.FileError({ path: place(key), reason })
   if (typeof channel === 'number') {
     if (!(Math.abs(channel) <= 1e100)) throw fail('the number is too large')
   } else if (
@@ -103,7 +104,10 @@ export function check(reader: Reader.Reader, key: string): void {
   else {
     const own = Reader.open(channel, place(key), 'value')
     if (Reader.text(own, 'value') === undefined)
-      throw new Reader.FileError(own.place('value'), 'expected text')
+      throw new Reader.FileError({
+        path: own.place('value'),
+        reason: 'expected text',
+      })
   }
 }
 
@@ -117,10 +121,10 @@ export function checkBars(marks: readonly Found[]): void {
   const bars = marks.filter(({ own }) => own.value['type'] === 'bar')
   const other = bars.find(({ isUpright }) => isUpright !== bars[0]!.isUpright)
   if (other)
-    throw new Reader.FileError(
-      other.own.path,
-      'every bar grows along the same axis',
-    )
+    throw new Reader.FileError({
+      path: other.own.path,
+      reason: 'every bar grows along the same axis',
+    })
 }
 
 /**
@@ -203,18 +207,21 @@ function axisOf(reader: Reader.Reader): Found['axis'] {
   } = reader
   const names = { x: 'x', y: 'y' }
   if (axis !== undefined && typeof axis !== 'string' && !Array.isArray(axis))
-    throw new Reader.FileError(
-      place('axis'),
-      'expected the name of an axis, or two names',
-    )
+    throw new Reader.FileError({
+      path: place('axis'),
+      reason: 'expected the name of an axis, or two names',
+    })
   for (const name of [axis ?? []].flat()) {
     if (typeof name !== 'string')
-      throw new Reader.FileError(place('axis'), 'expected the name of an axis')
+      throw new Reader.FileError({
+        path: place('axis'),
+        reason: 'expected the name of an axis',
+      })
     if (!/^[xy]/.test(name))
-      throw new Reader.FileError(
-        place('axis'),
-        'the name of an axis starts with x or y',
-      )
+      throw new Reader.FileError({
+        path: place('axis'),
+        reason: 'the name of an axis starts with x or y',
+      })
     names[name[0] as 'x' | 'y'] = name
   }
   return names
@@ -226,9 +233,15 @@ function channelsOf(own: Reader.Reader, way: 'x' | 'y'): readonly Channel[] {
   const list = value[way]
   if (Array.isArray(list)) {
     if (list.some((field) => typeof field !== 'string'))
-      throw new Reader.FileError(place(way), 'a list holds field names')
+      throw new Reader.FileError({
+        path: place(way),
+        reason: 'a list holds field names',
+      })
     if (!list.length)
-      throw new Reader.FileError(place(way), 'the list is empty')
+      throw new Reader.FileError({
+        path: place(way),
+        reason: 'the list is empty',
+      })
   } else check(own, way)
   const ends = [`${way}1`, `${way}2`]
   for (const key of ends) check(own, key)

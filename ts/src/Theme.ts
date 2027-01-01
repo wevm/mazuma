@@ -116,7 +116,9 @@ export type Sizes = {
   readonly space?:
     | {
         readonly header?: number | undefined
-        /** The space before the first point of a line, and after the last one. */
+        /**
+         * The space before the first point of a line, and after the last one.
+         */
         readonly inset?: number | undefined
         /** The space beside the labels of an axis. */
         readonly label?: number | undefined

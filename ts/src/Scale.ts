@@ -184,9 +184,7 @@ export const log: Scale = {
     const hasZero = scene.sources.some(
       ([, own], i) => own === track && !track.free?.has(i),
     )
-    if (hasZero)
-      throw new RangeError('a log axis has no zero, use dots or a line')
-    if (start <= 0) throw new RangeError('a log axis needs values above zero')
+    if (hasZero || start <= 0) throw new LogRangeError({ hasZero, start })
     if (least <= 0) least = start
     const [lowest, highest] = decadesOf(least, Math.max(most, least))
     Object.assign(track, { bend, straighten })
@@ -373,4 +371,27 @@ function datesOf(
     track.format?.(times[i]!) ?? name,
     times[i]!,
   ])
+}
+
+/** The values of an axis with the scale `log` reach zero, or go below it. */
+export class LogRangeError extends Error {
+  override readonly name = 'Scale.LogRangeError'
+  /** Whether bars or areas start at zero. */
+  readonly hasZero: boolean
+  /** The first end of the axis. */
+  readonly start: number
+  constructor(options: LogRangeError.Options) {
+    const { hasZero, start } = options
+    super(
+      hasZero
+        ? 'a log axis has no zero, use dots or a line'
+        : 'a log axis needs values above zero',
+    )
+    this.hasZero = hasZero
+    this.start = start
+  }
+}
+
+export declare namespace LogRangeError {
+  type Options = { readonly hasZero: boolean; readonly start: number }
 }

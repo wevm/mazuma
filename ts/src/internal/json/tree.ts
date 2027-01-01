@@ -81,10 +81,10 @@ function rootOf(own: Reader.Reader): readonly number[] {
     typeof place === 'number' && place >= 0 && place < nodesMax
   if (root.length <= levelsMax && root.every(isPlace))
     return root.map(Math.floor)
-  throw new Reader.FileError(
-    own.place('root'),
-    'expected the places of the open branches, such as [0, 2]',
-  )
+  throw new Reader.FileError({
+    path: own.place('root'),
+    reason: 'expected the places of the open branches, such as [0, 2]',
+  })
 }
 
 /** Checks every node in the order of the file. */
@@ -102,16 +102,25 @@ function check(
   for (let next; (next = waiting.pop());) {
     const [cell, place, level] = next
     if (++count > nodesMax)
-      throw new Reader.FileError(path, 'a tree holds 10000 nodes or fewer')
+      throw new Reader.FileError({
+        path,
+        reason: 'a tree holds 10000 nodes or fewer',
+      })
     if (typeof cell !== 'object' || cell === null || Array.isArray(cell))
-      throw new Reader.FileError(place, 'expected an object')
+      throw new Reader.FileError({ path: place, reason: 'expected an object' })
     for (const key of words) wordOf(cell, key, place)
     amountOf(cell, value, place)
     const children = (cell as Reader.Json)['children'] ?? []
     if (!Array.isArray(children))
-      throw new Reader.FileError(`${place}.children`, 'expected a list')
+      throw new Reader.FileError({
+        path: `${place}.children`,
+        reason: 'expected a list',
+      })
     if (level === levelsMax && children[0] !== undefined)
-      throw new Reader.FileError(place, 'a tree has 32 levels or fewer')
+      throw new Reader.FileError({
+        path: place,
+        reason: 'a tree has 32 levels or fewer',
+      })
     const list = isList && !level ? place : `${place}.children`
     const below = children.map(
       (child, i) => [child, `${list}[${i}]`, level + 1] as const,
@@ -132,9 +141,9 @@ function checkRoot(
   for (const place of root) {
     branch = (branch.children?.[place] ?? {}) as typeof branch
     if (!branch.children?.[0])
-      throw new Reader.FileError(
-        own.place('root'),
-        'the data has no branch at this place',
-      )
+      throw new Reader.FileError({
+        path: own.place('root'),
+        reason: 'the data has no branch at this place',
+      })
   }
 }

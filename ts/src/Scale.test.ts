@@ -15,7 +15,9 @@ test('bars from zero have no place on a log axis, and neither does zero itself',
     expect(() => draw({ axes: { y }, data, marks })).toThrow('a log axis')
   }
   const bars = [Bar.create({ x: 'month', y: 'fast' })]
-  expect(() => Chart.toSvg({ axes, data, marks: bars })).toThrow(RangeError)
+  expect(() => Chart.toSvg({ axes, data, marks: bars })).toThrow(
+    'a log axis has no zero',
+  )
   const lines = [Line.create({ x: 'month', y: 'slow' })]
   expect(() => Chart.toSvg({ axes, data, marks: lines })).toThrow(
     'a log axis needs values above zero',

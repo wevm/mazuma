@@ -36,10 +36,10 @@ export type Route = {
  */
 export function find(address: string, hasPictures: boolean): Route {
   if (address.length > limits.address)
-    throw new Refusal(
-      414,
-      `an address holds ${limits.address} bytes or fewer, use POST /svg`,
-    )
+    throw new Refusal({
+      message: `an address holds ${limits.address} bytes or fewer, use POST /svg`,
+      status: 414,
+    })
   const [path = '', ...rest] = address.split('?')
   const query = rest.join('?')
   const [, name = '', kind] =
@@ -72,23 +72,27 @@ export function valueOf(query: string, key: string): string | undefined {
 }
 
 function refuse() {
-  return new Refusal(
-    404,
-    'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
-  )
+  return new Refusal({
+    message:
+      'no chart has this address, use /<name>.svg, /<payload>.svg, /svg, .png, or .webp',
+    status: 404,
+  })
 }
 
 /** Reads the options of a picture. Other keys change nothing. */
 function read(format: Format, query: string): Want {
   const appearance = valueOf(query, 'appearance') ?? 'light'
   if (appearance !== 'dark' && appearance !== 'light')
-    throw new Refusal(400, 'appearance is light or dark')
+    throw new Refusal({ message: 'appearance is light or dark', status: 400 })
   const text = valueOf(query, 'scale') ?? '2'
   const scale = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text)
     ? Number(text)
     : 0
   if (scale < 0.5 || scale > 4)
-    throw new Refusal(400, 'scale is a number from 0.5 to 4')
+    throw new Refusal({
+      message: 'scale is a number from 0.5 to 4',
+      status: 400,
+    })
   return {
     appearance,
     format,
@@ -101,6 +105,9 @@ function decode(text: string): string {
   try {
     return decodeURIComponent(text.replaceAll('+', ' '))
   } catch {
-    throw new Refusal(400, 'the query is not percent-encoded text')
+    throw new Refusal({
+      message: 'the query is not percent-encoded text',
+      status: 400,
+    })
   }
 }

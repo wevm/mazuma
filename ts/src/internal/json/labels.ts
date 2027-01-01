@@ -36,10 +36,10 @@ export function placeOf(own: Reader.Reader): Label.place.Options | undefined {
   if (!keys.split(' ').some((key) => value[key] !== undefined)) return undefined
   const isSpot = Array.isArray(value['position'])
   if (value['anchor'] !== undefined && !isSpot)
-    throw new Reader.FileError(
-      place('anchor'),
-      'an anchor needs a position in pixels',
-    )
+    throw new Reader.FileError({
+      path: place('anchor'),
+      reason: 'an anchor needs a position in pixels',
+    })
   const { background } = value
   const box =
     typeof background === 'object' && background && !Array.isArray(background)
@@ -112,10 +112,10 @@ export function optionsOf(
   if (label === undefined || label === false) return undefined
   const format = formatOf(own)
   if (label === null || typeof label === 'number' || Array.isArray(label))
-    throw new Reader.FileError(
-      own.place('label'),
-      'expected true, text, or an object',
-    )
+    throw new Reader.FileError({
+      path: own.place('label'),
+      reason: 'expected true, text, or an object',
+    })
   if (typeof label !== 'object')
     return {
       format,
@@ -146,13 +146,16 @@ function fill(
 ): (words: Label.Words) => string {
   for (const [, name, end] of text.matchAll(/\{([^:}]*)[^}]*(\}?)/g)) {
     if (!end)
-      throw new Reader.FileError(path, 'a brace opens and does not close')
+      throw new Reader.FileError({
+        path,
+        reason: 'a brace opens and does not close',
+      })
     if (!known.includes(name!)) Rows.find(rows, name, path)
   }
   try {
     return Label.template(text)
   } catch {
-    throw new Reader.FileError(path, sample)
+    throw new Reader.FileError({ path, reason: sample })
   }
 }
 
@@ -160,6 +163,6 @@ function parse(own: Reader.Reader, pattern: string): Format.Format {
   try {
     return Format.number(pattern)
   } catch {
-    throw new Reader.FileError(own.place('format'), sample)
+    throw new Reader.FileError({ path: own.place('format'), reason: sample })
   }
 }

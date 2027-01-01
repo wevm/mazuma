@@ -108,8 +108,8 @@ export function create(
 export declare namespace create {
   type Options = {
     /**
-     * `Match.byRow`, `Match.byPosition`, or `Match.nearest()`. @default
-     * Match.byRow
+     * `Match.byRow`, `Match.byPosition`, or `Match.nearest()`.
+     * @default Match.byRow
      */
     readonly match?: Match.Match | undefined
   }
