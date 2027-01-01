@@ -10,6 +10,7 @@ import type { Node } from './internal/tree.js'
 export type Drill = {
   /** The names above the marks, with the branches that they open. */
   doors: (readonly [box: Scene.Rect, node: Node])[]
+  /** Writes the names of the branches that lead to the open one. */
   readonly draw: (scene: Scene.Scene, open: Node) => void
   /** The nodes with a shape, in the order of their drawing. */
   nodes: readonly Node[]
@@ -34,6 +35,10 @@ export type Drill = {
  *   parts: [Tooltip.create(), drill],
  * }
  * ```
+ *
+ * @param root - The branch that is open at the start, as a place in each list.
+ * `[0, 2]` is the third branch of the first one.
+ * @returns A part for `parts` of a chart, and the value of `drill` of its mark.
  */
 export function create(root: readonly number[] = []): Drill & Chart.Part {
   const own: Drill = {
@@ -46,7 +51,7 @@ export function create(root: readonly number[] = []): Drill & Chart.Part {
       const type: Theme.Type = theme.sizes?.legend ?? [13, 18]
       const middle = top + type[1] / 2
       const y = middle + type[0] * 0.35
-      scene.disc!.drill = self
+      if (scene.disc) scene.disc.drill = self
       self.doors = []
       let x = left
       for (const node of lineOf(open)) {
@@ -75,7 +80,7 @@ export function create(root: readonly number[] = []): Drill & Chart.Part {
 /**
  * Opens a branch of the chart on the page. New data can bring another object.
  */
-const listen: Chart.Part = (stage) => {
+function listen(stage: Chart.Stage): () => void {
   const { root, select } = stage
   let active = -1
   stage.select = (index, row) => {
@@ -86,29 +91,29 @@ const listen: Chart.Part = (stage) => {
 
   /** Returns the branch of a node. The open one has nothing to open. */
   const branchOf = (index: number) => {
-    const { nodes, root } = drillOf()!
+    const { nodes = [], root } = drillOf() ?? {}
     const node = nodes[index]
     const branch = node?.children[0] ? node : node?.parent
     return branch && `${wayOf(branch)}` !== `${root}` ? branch : undefined
   }
   const open = (node: Node | undefined) => {
-    if (!node) return
-    drillOf()!.root = wayOf(node)
-    stage.select!(-1)
+    const drill = drillOf()
+    if (!node || !drill) return
+    drill.root = wayOf(node)
+    stage.select?.(-1)
     stage.draw()
   }
   /** Returns the branch below a pointer. */
   const find = ({ offsetX: x, offsetY: y }: MouseEvent) => {
-    const { find, plot } = stage.scene
-    const { doors = [] } = drillOf() ?? {}
-    const door = doors.find(
+    const { find: placeOf, plot } = stage.scene
+    const drill = drillOf()
+    if (!drill) return undefined
+    const door = drill.doors.find(
       ([[left, top, width, height]]) =>
         x >= left && x <= left + width && y >= top && y <= top + height,
     )
-    return (
-      door?.[1] ??
-      (drillOf() && y >= plot[1] ? branchOf(find!(stage, x, y)) : undefined)
-    )
+    if (door) return door[1]
+    return placeOf && y >= plot[1] ? branchOf(placeOf(stage, x, y)) : undefined
   }
 
   root.addEventListener('pointermove', (event) => {
@@ -119,7 +124,7 @@ const listen: Chart.Part = (stage) => {
     if (!drillOf()) return
     stage.scene.press = ({ key }) => {
       if (key === 'Enter') open(branchOf(active))
-      if (key === 'Backspace') open(drillOf()!.doors.at(-1)?.[1])
+      if (key === 'Backspace') open(drillOf()?.doors.at(-1)?.[1])
     }
   }
 }

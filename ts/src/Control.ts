@@ -10,11 +10,12 @@ import * as Spans from './internal/spans.js'
 import * as Track from './internal/track.js'
 
 /**
- * Changes the range in one way, such as `Control.wheel`. It returns a function
- * that runs after each drawing.
+ * Changes the range in one way, such as `Control.wheel`. It can return a
+ * function that runs after each drawing.
  */
 export type Control = (explorer: Explorer.Explorer) => (() => void) | void
 
+/** Draws the whole axis below the plot, and lets a reader move the range. */
 export type Brush = Placer & {
   /**
    * Moves the range with the handles, with the part between them, and with
@@ -24,8 +25,24 @@ export type Brush = Placer & {
 }
 
 /**
- * Shows the whole axis, as in `Axes.zoom({ brush: Control.brush })`. The part
- * `Explore.create` lets a reader move it.
+ * Shows the whole axis below the plot, with a window over the visible part. The
+ * part `Explore.create` lets a reader move it. A picture shows it too.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Bar, Chart, Control, Explore } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ brush: Control.brush, range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'orders' })],
+ *   parts: [Explore.create([])],
+ * })
+ * ```
  */
 export const brush: Brush = { hold, place }
 
@@ -34,10 +51,48 @@ const slop = 4
 
 type Point = Spans.Point
 
-/** Enlarges the area of a drag. With Shift, the drag moves the range. */
+/**
+ * Enlarges the area of a drag. With Shift, the drag moves the range. Escape
+ * stops it. One finger still scrolls the page.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Line.create({ x: 'month', y: 'orders' })],
+ *   parts: [Explore.create([Control.drag])],
+ * })
+ * ```
+ */
 export const drag: Control = /*#__PURE__*/ drags(false)
 
-/** Moves the range with a drag. With Shift, the drag enlarges its area. */
+/**
+ * Moves the range with a drag. With Shift, the drag enlarges its area. Escape
+ * stops it. One finger still scrolls the page.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Line.create({ x: 'month', y: 'orders' })],
+ *   parts: [Explore.create([Control.pan])],
+ * })
+ * ```
+ */
 export const pan: Control = /*#__PURE__*/ drags(true)
 
 /**
@@ -60,6 +115,25 @@ type Squeeze = Event & {
 /**
  * Keeps the values below two fingers in their place. One finger scrolls the
  * page.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Chart, Control, Explore, Line } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Line.create({ x: 'month', y: 'orders' })],
+ *   parts: [Explore.create([Control.pinch])],
+ * })
+ * ```
+ *
+ * @param explorer - The range of the chart. `Explore.create` passes it.
+ * @returns Nothing, because this control draws nothing.
  */
 export function pinch(explorer: Explorer.Explorer): (() => void) | void {
   let start: Start | undefined
@@ -114,7 +188,29 @@ export function pinch(explorer: Explorer.Explorer): (() => void) | void {
     Explorer.on(explorer, name as 'click', squeeze)
 }
 
-/** Shows a button while a part of the data is hidden. */
+/**
+ * Shows a button while a part of the data is hidden. It shows all the data
+ * again. A double click does the same with each control.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Bar, Chart, Control, Explore } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'orders' })],
+ *   parts: [Explore.create([Control.drag, Control.resetButton('All')])],
+ * })
+ * ```
+ *
+ * @param words - The words on the button. Without them, it says `Reset`.
+ * @returns A control for `Explore.create`.
+ */
 export function resetButton(words = 'Reset'): Control {
   return (explorer) => {
     const { layer, stage } = explorer
@@ -152,8 +248,15 @@ export function resetButton(words = 'Reset'): Control {
   }
 }
 
-/** How much one press changes the length of the range, and moves it. */
-const factor = 1.5
+/** How much shorter one press of each key makes the range. */
+const factors: Readonly<Record<string, number>> = {
+  '+': 1.5,
+  '-': 1 / 1.5,
+  '=': 1.5,
+  _: 1 / 1.5,
+}
+
+/** The part of the plot that one press of an arrow moves. */
 const share = 0.2
 
 /** The way of each arrow. */
@@ -168,6 +271,37 @@ const ways: Readonly<Record<string, Spans.Point>> = {
  * Enlarges the range around the active value with `+`, and makes it longer with
  * `-`. An arrow with Shift moves it, and `0` shows all the data. It needs the
  * part `Keys.create`.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   Axes,
+ *   Bar,
+ *   Chart,
+ *   Control,
+ *   Explore,
+ *   Keys,
+ *   Tooltip,
+ * } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'orders' })],
+ *   parts: [
+ *     Tooltip.create(),
+ *     Explore.create([Control.shortcuts]),
+ *     Keys.create(),
+ *   ],
+ * })
+ * ```
+ *
+ * @param explorer - The range of the chart. `Explore.create` passes it.
+ * @returns Nothing, because this control draws nothing.
  */
 export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
   const { stage } = explorer
@@ -182,22 +316,18 @@ export function shortcuts(explorer: Explorer.Explorer): (() => void) | void {
     if (altKey || ctrlKey || metaKey || !explorer.axes[0]) return
     const seconds = Explorer.timeOf(explorer, 'key')
     const way = shiftKey ? ways[key] : undefined
-    const size = /^[+=]$/.test(key)
-      ? factor
-      : /^[-_]$/.test(key)
-        ? 1 / factor
-        : 0
+    const factor = factors[key]
     if (key === '0') Explorer.reset(explorer)
-    else if (size) {
+    else if (factor) {
       // The active value stays in its place, and without one the middle of the
       // plot does.
       const middle: [number, number] = [x + across / 2, y + down / 2]
       const { active } = explorer
-      if (active !== undefined)
-        middle[isLevel ? 1 : 0] = Track.px(source![0], active)
+      if (source && active !== undefined)
+        middle[isLevel ? 1 : 0] = Track.px(source[0], active)
       Explorer.move(
         explorer,
-        Spans.scale(explorer.axes, goal, size, middle),
+        Spans.scale(explorer.axes, goal, factor, middle),
         seconds,
       )
     } else if (way && !Explorer.isWhole(explorer)) {
@@ -222,6 +352,25 @@ const pause = 200
  * Enlarges the value below the pointer with Control or Command, and with a
  * pinch on a trackpad. A wheel to the side, or with Shift, moves the range. A
  * plain wheel scrolls the page.
+ *
+ * @example
+ * ```ts
+ * import { Axes, Bar, Chart, Control, Explore } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   axes: Axes.zoom({ range: ['Feb', 'Mar'] }),
+ *   data: [
+ *     { month: 'Jan', orders: 120 },
+ *     { month: 'Feb', orders: 98 },
+ *     { month: 'Mar', orders: 143 },
+ *   ],
+ *   marks: [Bar.create({ x: 'month', y: 'orders' })],
+ *   parts: [Explore.create([Control.wheel])],
+ * })
+ * ```
+ *
+ * @param explorer - The range of the chart. `Explore.create` passes it.
+ * @returns Nothing, because this control draws nothing.
  */
 export function wheel(explorer: Explorer.Explorer): (() => void) | void {
   /** The time of the last event that moved the range. */
@@ -230,9 +379,8 @@ export function wheel(explorer: Explorer.Explorer): (() => void) | void {
     const { ctrlKey, deltaMode, metaKey, shiftKey, timeStamp } = event
     const { goal } = explorer
     // Some browsers count lines.
-    const [dx, dy] = [event.deltaX, event.deltaY].map(
-      (delta) => delta * (deltaMode ? 16 : 1),
-    ) as [number, number]
+    const line = deltaMode ? 16 : 1
+    const [dx, dy] = [event.deltaX * line, event.deltaY * line]
     const isZoom = ctrlKey || metaKey
     const isAside = shiftKey || Math.abs(dx) > Math.abs(dy)
     if (
@@ -278,77 +426,70 @@ function select(
     goal,
     stage: { scene },
   } = explorer
-  const area = [...scene.plot] as [number, number, number, number]
+  const [x, y, width, height] = scene.plot
+  const area: [number, number, number, number] = [x, y, width, height]
+  const { snap } = zoomingOf(scene)?.options ?? {}
   const ranges = axes.map((axis, i): Scene.Pair => {
     const { full, name, track } = axis
-    const way = name < 'y' ? 0 : 1
+    const range = goal[i] ?? full
+    const [way, size] = name < 'y' ? ([0, 2] as const) : ([1, 3] as const)
     // A drag along one axis selects a part of that axis alone.
-    if (axes[1] && Math.abs(to[way] - from[way]) < slop * 2) return goal[i]!
-    const [start, length] = [area[way], area[way + 2]!]
-    const { snap } = zoomingOf(scene)!.options
-    const ends = [from, to].map((point) => {
+    if (axes[1] && Math.abs(to[way] - from[way]) < slop * 2) return range
+    const [start, length] = [area[way], area[size]]
+    /** Returns the pixel of a point, and its value. */
+    const endOf = (point: Point): Scene.Pair => {
       const at = Numbers.clamp(point[way], start, start + length)
-      const value = Spans.valueAt(axis, goal[i]!, [at, at])
-      if (!snap) return [at, value] as const
+      const value = Spans.valueAt(axis, range, [at, at])
+      if (!snap) return [at, value]
       const row = nearest(scene, track, straighten(track, value))
-      return [
-        Track.px(track, row),
-        Numbers.clamp(track.bend(row), ...full),
-      ] as const
-    })
-    const [low, high] = ends.sort(([a], [b]) => a - b) as unknown as readonly [
-      Scene.Pair,
-      Scene.Pair,
-    ]
-    area[way] = low[0]
-    area[way + 2] = high[0] - low[0]
-    const [least, most] = [low[1], high[1]].sort((a, b) => a - b) as [
-      number,
-      number,
-    ]
+      return [Track.px(track, row), Numbers.clamp(track.bend(row), ...full)]
+    }
+    const [[a, first], [b, last]] = [endOf(from), endOf(to)]
+    area[way] = Math.min(a, b)
+    area[size] = Math.abs(b - a)
     // Bars need space beside their middle, and it is not a part of the range.
     const pad = snap ? 0 : Spans.padOf(axis)
-    return Spans.fit(axis, [least + pad, most - pad])
+    return Spans.fit(axis, [
+      Math.min(first, last) + pad,
+      Math.max(first, last) - pad,
+    ])
   })
   return [area, ranges]
 }
 
+/** A drag on its way. */
+type Drag = {
+  readonly at: Point
+  /** The ranges at its start. */
+  readonly goal: readonly Scene.Pair[]
+  /** Whether it is longer than a click. */
+  isMoved?: boolean | undefined
+  /** Whether it moves the range, and does not enlarge its area. */
+  readonly isPan: boolean
+}
+
+/** Returns a control for drags. Shift turns `isPan` around. */
 function drags(isPan: boolean): Control {
   return (explorer) => {
-    const {
-      layer,
-      stage: { root },
-    } = explorer
+    const { layer, stage } = explorer
     const box = layer.appendChild(document.createElement('div'))
     box.style.cssText =
       'position:absolute;box-sizing:border-box;border:0 solid;border-width:0 1px'
     box.hidden = true
-    let start:
-      | {
-          at: Point
-          goal: readonly Scene.Pair[]
-          isMoved?: boolean | undefined
-          isPan: boolean
-        }
-      | undefined
+    let drag: Drag | undefined
+    let isDragged = false
     /** Ends the drag. A canceled one returns to its start. */
     const end = (isCanceled: boolean, to?: Point) => {
-      const own = start
-      start = undefined
+      const own = drag
+      drag = undefined
       removeEventListener('keydown', escape, true)
       box.hidden = true
       if (!own?.isMoved) return
-      if (isCanceled)
-        Explorer.move(explorer, own.goal, Explorer.timeOf(explorer))
-      else if (to && !own.isPan) {
-        const [[, , width, height], goal] = select(explorer, own.at, to)
-        if (width >= slop && height >= slop)
-          Explorer.move(explorer, goal, Explorer.timeOf(explorer))
-      }
+      const goal = isCanceled ? own.goal : to && goalOf(explorer, own, to)
+      if (goal) Explorer.move(explorer, goal, Explorer.timeOf(explorer))
       Explorer.release(explorer)
     }
     const escape = ({ key }: KeyboardEvent) => key === 'Escape' && end(true)
-    let isDragged = false
     Explorer.on(explorer, 'pointerdown', (event) => {
       isDragged = false
       // One finger reads the values and scrolls the page. Two fingers move the
@@ -356,36 +497,26 @@ function drags(isPan: boolean): Control {
       if (event.button || event.pointerType === 'touch' || !explorer.axes[0])
         return
       const at = Explorer.pointOf(explorer, event)
-      start = { at, goal: explorer.goal, isPan: isPan !== event.shiftKey }
+      drag = { at, goal: explorer.goal, isPan: isPan !== event.shiftKey }
     })
     Explorer.on(explorer, 'pointermove', (event) => {
-      if (!start) return
-      const to = Explorer.pointOf(explorer, event)
-      const { at, goal } = start
+      if (!drag) return
       // The button came up in another window, and that window has the event.
       if (!event.buttons) return end(false)
-      if (!start.isMoved) {
+      const to = Explorer.pointOf(explorer, event)
+      const { at, goal } = drag
+      if (!drag.isMoved) {
         if (Math.hypot(to[0] - at[0], to[1] - at[1]) < slop) return
-        start.isMoved = isDragged = true
+        drag.isMoved = isDragged = true
         Explorer.hold(explorer)
-        root.setPointerCapture(event.pointerId)
+        stage.root.setPointerCapture(event.pointerId)
         addEventListener('keydown', escape, true)
-        explorer.stage.select?.(-1)
+        stage.select?.(-1)
       }
       event.stopImmediatePropagation()
-      if (start.isPan)
-        return Explorer.move(
-          explorer,
-          Spans.scale(explorer.axes, goal, 1, at, to),
-        )
-      const [[left, top, width, height]] = select(explorer, at, to)
-      box.hidden = false
-      Object.assign(box.style, {
-        height: `${height}px`,
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${width}px`,
-      })
+      if (drag.isPan)
+        Explorer.move(explorer, Spans.scale(explorer.axes, goal, 1, at, to))
+      else cover(box, select(explorer, at, to)[0])
     })
     Explorer.on(explorer, 'pointerup', (event) =>
       end(false, Explorer.pointOf(explorer, event)),
@@ -395,9 +526,32 @@ function drags(isPan: boolean): Control {
       if (isDragged) event.stopImmediatePropagation()
     })
     return () => {
-      const { quiet } = explorer.stage.scene.theme
+      const { quiet } = stage.scene.theme
       box.style.background = Explorer.colorOf(fade(quiet, 0.12))
       box.style.borderColor = Explorer.colorOf(quiet)
     }
   }
+}
+
+/** Returns the ranges of the area that a drag selected. A thin one has none. */
+function goalOf(
+  explorer: Explorer.Explorer,
+  drag: Drag,
+  to: Point,
+): readonly Scene.Pair[] | undefined {
+  if (drag.isPan) return undefined
+  const [[, , width, height], goal] = select(explorer, drag.at, to)
+  return width >= slop && height >= slop ? goal : undefined
+}
+
+/** Shows an element over an area of the chart. */
+function cover(element: HTMLElement, area: Scene.Rect): void {
+  const [left, top, width, height] = area
+  element.hidden = false
+  Object.assign(element.style, {
+    height: `${height}px`,
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+  })
 }
