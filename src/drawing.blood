@@ -533,7 +533,8 @@ priv fn Theme.draw_swatch(
         .Ramp => push_box(mut drawing, rect, 0.0, .Flat(color), .None),
         .Dot(symbol) => {
             let shape = theme.point(color, rect.width, opacity)
-            let pen: Option<Pen> = if theme.dot.hollow {
+            let is_hollow = theme.dot.hollow && rect.width > theme.dot.edge * 2.0
+            let pen: Option<Pen> = if is_hollow {
                 shape.1
             } else {
                 .None
