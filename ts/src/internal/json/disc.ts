@@ -18,6 +18,7 @@ export type Context = {
   readonly rows: (own: Reader.Reader) => readonly Chart.Row[]
   /** What a mark does for a reader. */
   readonly parts: Chart.Part[]
+  /** The look of the chart. */
   readonly theme: Theme.Theme
 }
 
@@ -25,14 +26,19 @@ export type Context = {
 export type Kind = {
   /** The keys of the mark, beside the ones of every round mark. */
   readonly keys: string
+  /** Makes the mark from its keys. */
   readonly read: (own: Reader.Reader, context: Context) => Mark.Mark
 }
 
 /** What a label of a round mark says, and where it lies. */
 export type Label = {
+  /** Pixels to the right. */
   readonly dx?: number | undefined
+  /** Pixels down. */
   readonly dy?: number | undefined
+  /** The distance from the part in pixels. */
   readonly offset?: number | undefined
+  /** The side of the part, such as `outside`. */
   readonly position?: (typeof places)[number] | undefined
   /** A place in pixels from the corner of a stage. */
   readonly spot?:
@@ -41,6 +47,7 @@ export type Label = {
         readonly at: readonly [x: number, y: number]
       }
     | undefined
+  /** Writes the words of a template. */
   readonly text?: ReturnType<typeof wordsOf>
 }
 

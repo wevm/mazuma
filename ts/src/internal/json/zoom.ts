@@ -11,6 +11,7 @@ import type { Found, Registration } from './registry.js'
 
 type Way = 'x' | 'y'
 
+/** Reads the range of a chart, and what moves it. */
 export const zoom: Registration = {
   chart: {
     keys: 'zoom',

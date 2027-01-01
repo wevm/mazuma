@@ -2,7 +2,12 @@
 import type * as Chart from '../Chart.js'
 
 /** A place in the window, such as an event of a pointer. */
-export type Place = { readonly clientX: number; readonly clientY: number }
+export type Place = {
+  /** Pixels from the left edge of the window. */
+  readonly clientX: number
+  /** Pixels from the top edge of the window. */
+  readonly clientY: number
+}
 
 /** Returns the picture of a chart. It is the last child of its element. */
 export function pictureOf(stage: Chart.Stage): SVGSVGElement {

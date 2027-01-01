@@ -3,13 +3,16 @@ import * as Flow from '../../Flow.js'
 import * as Scale from '../../Scale.js'
 import * as Numbers from '../numbers.js'
 
+/** An object of a file, before a check of its values. */
 export type Json = Readonly<Record<string, unknown>>
 
 /** An object of a file, with its place. */
 export type Reader = {
+  /** The place of the object, such as `marks[0]`. The file itself has none. */
   readonly path: string
   /** Returns the place of a key. */
   readonly place: (key: string) => string
+  /** The object, with known keys alone. */
   readonly value: Json
 }
 
@@ -47,7 +50,12 @@ export class FileError extends Error {
 }
 
 export declare namespace FileError {
-  type Options = { readonly path: string; readonly reason: string }
+  type Options = {
+    /** The place of the mistake, or an empty text for the whole file. */
+    readonly path: string
+    /** What the file expects at this place. */
+    readonly reason: string
+  }
 }
 
 /** Gives the place in the file to a mistake that only the data shows. */
@@ -136,6 +144,7 @@ export function name<const name extends string>(
   return choice(own, key, options, reason)
 }
 
+/** Reads `true` or `false`. */
 export function flag(reader: Reader, key: string): boolean | undefined {
   const { place, value } = reader
   const item = value[key]
@@ -143,6 +152,7 @@ export function flag(reader: Reader, key: string): boolean | undefined {
   throw new FileError({ path: place(key), reason: 'expected true or false' })
 }
 
+/** Reads a number between two limits. */
 export function number(
   reader: Reader,
   key: string,
@@ -197,6 +207,7 @@ export function pair(
   throw new FileError({ path: own.place(key), reason })
 }
 
+/** Reads a text. */
 export function text(reader: Reader, key: string): string | undefined {
   const { place, value } = reader
   const item = value[key]

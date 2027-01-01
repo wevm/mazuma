@@ -7,6 +7,7 @@ import * as Reader from './reader.js'
 import type { Context, Found } from './registry.js'
 import * as Stacks from './stacks.js'
 
+/** The keys of a line. An area has one more. */
 export const keys = `${Marks.shaped} connect curve label points stack`
 
 const curves: Readonly<Record<string, Curve.Curve>> = {
@@ -43,6 +44,7 @@ export function curveOf(own: Reader.Reader): Curve.Curve | undefined {
   return Curve.cardinal(Reader.number(inside, 'tension', 0, 1))
 }
 
+/** Reads the options that lines and areas share. */
 export function optionsOf(found: Found, context: Context): Options {
   return {
     ...Marks.seriesOf(found, context),

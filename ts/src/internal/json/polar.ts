@@ -66,6 +66,7 @@ const kinds: Readonly<Record<string, Kind>> = {
   },
 }
 
+/** Reads a file with polar axes. */
 export const polar: Registration = {
   file: {
     claims: (file) => file?.['coordinates'] !== undefined,

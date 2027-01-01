@@ -15,6 +15,7 @@ import { formatOf, pixels } from './labels.js'
 import * as Reader from './reader.js'
 import type { Context, Found, Registration } from './registry.js'
 
+/** Reads the panel, the keys, the group, and the events of a chart. */
 export const tooltip: Registration = {
   chart: {
     keys: 'events sync tooltip',

@@ -7,6 +7,7 @@ import * as Morph from '../../Morph.js'
 import * as Motion from '../../Motion.js'
 import type { Registration } from './registry.js'
 
+/** Moves the marks of a chart, and keeps their colors. */
 export const motion: Registration = {
   chart: {
     read(_, { parts = [] }, { options: { motion, onMotion } }) {

@@ -3,6 +3,7 @@ import * as Summary from '../../Summary.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 
+/** Reads which key number a chart shows. */
 export const summary: Registration = {
   chart: {
     keys: 'summary',

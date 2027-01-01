@@ -4,6 +4,7 @@ import * as Marks from './marks.js'
 import type { Registration } from './registry.js'
 import * as Spots from './spots.js'
 
+/** Reads the cells of a file. */
 export const cell: Registration = {
   marks: {
     cell: {

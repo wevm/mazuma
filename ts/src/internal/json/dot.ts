@@ -19,6 +19,7 @@ const symbols = {
   wye: Marker.wye,
 }
 
+/** Reads the dots of a file. */
 export const dot: Registration = {
   marks: {
     dot: {

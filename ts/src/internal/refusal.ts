@@ -47,9 +47,13 @@ export class Refusal extends Error {
 
 export declare namespace Refusal {
   type Options = {
+    /** The methods of the address, when the method is the mistake. */
     readonly allow?: string | undefined
+    /** What the request expects, for a person. */
     readonly message: string
+    /** The place in the chart. @default '' */
     readonly path?: string | undefined
+    /** The status of the reply. */
     readonly status: number
   }
 }

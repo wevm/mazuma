@@ -3,6 +3,7 @@ import * as Line from '../../Line.js'
 import * as Lines from './lines.js'
 import type { Registration } from './registry.js'
 
+/** Reads the lines of a file. */
 export const line: Registration = {
   marks: {
     line: {

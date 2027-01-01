@@ -4,6 +4,7 @@ import * as Lines from './lines.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 
+/** Reads the areas of a file. */
 export const area: Registration = {
   marks: {
     area: {

@@ -10,23 +10,29 @@ export type Format = 'png' | 'webp'
 
 /** The look of a picture. An SVG has none. */
 export type Want = {
+  /** The colors. */
   readonly appearance: 'dark' | 'light'
+  /** The format of the file. */
   readonly format: Format
   /**
    * Whether the picture has the shape that chats and social networks show
    * beside a link.
    */
   readonly isPreview: boolean
+  /** Pixels of the picture for each pixel of the chart. */
   readonly scale: number
 }
 
+/** A chart that a request asks for. */
 export type Route = {
   /**
    * The name of a chart, or its payload. It is empty when the chart comes with
    * the request.
    */
   readonly name: string
+  /** The text after the question mark. */
   readonly query: string
+  /** The look of a picture, or nothing for an SVG. */
   readonly want: Want | undefined
 }
 

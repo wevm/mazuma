@@ -10,6 +10,7 @@ import * as Reader from './reader.js'
 const nodesMax = 10_000
 const linksMax = 20_000
 
+/** Reads the flows of a file. */
 export const flow: Kind = {
   keys: 'align curve node_gap node_width source target value',
   read(own, context) {

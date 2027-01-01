@@ -9,6 +9,7 @@ import { fillOf, lookOf } from './paints.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 
+/** Reads the rules of a file. */
 export const rule: Registration = {
   marks: {
     rule: {

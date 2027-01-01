@@ -16,23 +16,29 @@ export type Channel = number | string | { readonly value: string }
 export type Found = {
   /** The names of its two axes. */
   readonly axis: { readonly x: string; readonly y: string }
+  /** The rows of the mark, or the ones of the chart. */
   readonly data: readonly Chart.Row[]
+  /** How the library reads a mark of this type. */
   readonly kind: Kind
   /** Whether its values grow up. */
   readonly isUpright: boolean
+  /** The keys of the mark in the file. */
   readonly own: Reader
-  /** The fields and the constants on each axis. */
+  /** The fields and the constants on the level axis. */
   readonly x: readonly Channel[]
+  /** The fields and the constants on the upright axis. */
   readonly y: readonly Channel[]
 }
 
 /** What a reader of a mark knows about its chart. */
 export type Context = {
+  /** Every mark of the chart. */
   readonly found: readonly Found[]
   /** Whether every mark grows to the right. */
   readonly isLevel: boolean
   /** What the application hears, and how the chart moves. */
   readonly options: Options
+  /** The look of the chart. */
   readonly theme: Theme.Theme
 }
 
@@ -69,6 +75,7 @@ export type Kind = {
   readonly isSeries?: boolean | undefined
   /** The keys of the mark, beside the ones of every mark. */
   readonly keys: string
+  /** Makes the mark from its keys. */
   readonly read: (found: Found, context: Context) => Mark.Mark
 }
 
@@ -81,6 +88,7 @@ export type Registration = {
   readonly needsFrame?:
     | ((own: Reader, found: readonly Found[]) => boolean)
     | undefined
+  /** Reads keys of the chart. */
   readonly chart?:
     | {
         readonly keys?: string | undefined
@@ -111,6 +119,7 @@ export type Registration = {
         }
       }
     | undefined
+  /** The marks by the name of their type. */
   readonly marks?: Readonly<Record<string, Kind>> | undefined
   /**
    * The scales by the name of their type. A scale with options reads them from

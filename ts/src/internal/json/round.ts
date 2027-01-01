@@ -31,6 +31,7 @@ const kinds: Readonly<Record<string, Kind>> = {
 const common =
   'dash data ends fill fill_opacity format label layer name names opacity stroke stroke_width type'
 
+/** Reads a file with a mark that has no straight axes. */
 export const round: Registration = {
   file: {
     claims: (file) =>

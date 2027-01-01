@@ -10,6 +10,7 @@ const sides = {
   top: 'top',
 } as const
 
+/** Reads where the legend lies, and the order of its colors. */
 export const legend = {
   needsFrame: ({ value: { legend } }: Reader.Reader) =>
     ['left', 'right', 'top'].some((side) => side === sideOf(legend)),

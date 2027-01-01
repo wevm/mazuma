@@ -6,6 +6,7 @@ import { commonOf, labelOf, rowsOf } from './disc.js'
 import type { Kind } from './disc.js'
 import * as Reader from './reader.js'
 
+/** Reads the funnels of a file. */
 export const funnel: Kind = {
   keys: 'direction end gap value width',
   read(own, context) {

@@ -9,6 +9,7 @@ import type { Kind } from './disc.js'
 import { fillOf } from './paints.js'
 import * as Reader from './reader.js'
 
+/** Reads the slices of a file. */
 export const arc: Kind = {
   keys: 'center end gap inner outer radius sort start value weight',
   read(own, context) {
@@ -41,6 +42,7 @@ export const arc: Kind = {
   },
 }
 
+/** Reads the needles of a file. */
 export const needle: Kind = {
   keys: 'center domain end inner outer start value',
   read(own, context) {

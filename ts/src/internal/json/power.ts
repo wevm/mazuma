@@ -3,6 +3,7 @@ import * as Scale from '../../Scale.js'
 import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 
+/** Names the scale for powers, with its exponent. */
 export const power: Registration = {
   scales: {
     power(own): Scale.Scale {

@@ -2,6 +2,7 @@
  * @module Runs the library in Blood that turns shapes into the pixels of a
  * picture.
  */
+import type * as Fs from 'node:fs'
 
 /** What the library exports. */
 type Exports = {
@@ -40,8 +41,11 @@ export class LibraryError extends Error {
 
 export declare namespace LibraryError {
   type Options = {
+    /** The error that came before it. */
     readonly cause?: unknown
+    /** What failed, for a person. */
     readonly message: string
+    /** The address of the library, when it did not load. */
     readonly source?: string | undefined
   }
 }
@@ -99,7 +103,9 @@ export declare namespace load {
 
 /** The answer of the library. It is a picture, or a mistake as JSON. */
 export type Answer = {
+  /** The file of the picture, or the JSON of the mistake. */
   readonly bytes: Uint8Array<ArrayBuffer>
+  /** Whether the bytes describe a mistake. */
   readonly isMistake: boolean
 }
 
@@ -167,9 +173,7 @@ function readFile(): WebAssembly.Module | undefined {
   const { process } = globalThis as {
     readonly process?:
       | {
-          getBuiltinModule?:
-            | ((name: string) => typeof import('node:fs'))
-            | undefined
+          getBuiltinModule?: ((name: string) => typeof Fs) | undefined
         }
       | undefined
   }

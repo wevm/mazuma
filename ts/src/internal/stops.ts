@@ -35,18 +35,27 @@ export type Options = {
 export type Found = {
   /** The pixel on the base axis. */
   readonly along: number
+  /** The position on the base axis, in units of the data. */
   readonly at: number
+  /** The box of a cell, or of a bar without lines beside it. */
   readonly box: Scene.Rect | undefined
+  /** The value in the scene. */
   readonly entry: Scene.Entry
+  /** Whether the values of its mark grow to the right. */
   readonly isLevel: boolean
   /** Returns the value for a tooltip. */
   readonly read: () => Scene.Reading
+  /** The place of its own shape in the picture, from 1. */
   readonly shape: number | undefined
+  /** The mark of the value. */
   readonly source: Scene.Source
   /** The name of its stack. */
   readonly stack: string | undefined
+  /** Returns the words for its position. */
   readonly title: () => string
+  /** The number in the data. */
   readonly value: number
+  /** The place of the value in pixels. */
   readonly x: number
   readonly y: number
 }

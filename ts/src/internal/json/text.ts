@@ -8,6 +8,7 @@ import * as Reader from './reader.js'
 import type { Registration } from './registry.js'
 import * as Rows from './rows.js'
 
+/** Reads the words of a file at the places of its data. */
 export const text: Registration = {
   marks: {
     text: {

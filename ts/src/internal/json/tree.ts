@@ -19,6 +19,7 @@ import * as Reader from './reader.js'
 const nodesMax = 10_000
 const levelsMax = 32
 
+/** Reads the trees of a file. */
 export const tree: Kind = {
   keys: 'aspect center depth drill end gap header inner layout outer padding root sort start value',
   read(own, context) {
