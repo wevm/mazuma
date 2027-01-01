@@ -42,15 +42,44 @@ export type Round = {
 }
 
 /**
- * Moves a line whose rows arrive or leave, in
- * `Motion.create({ morph: Morph.lines })`. Without it, such a line fades into
+ * Moves a line whose rows arrive or leave. Without it, such a line fades into
  * the new one.
+ *
+ * @example
+ * ```ts
+ * import { Chart, Line, Morph, Motion } from '@wevm/sanguine'
+ *
+ * const marks = [Line.create({ x: 'month', y: 'visits' })]
+ * const data = [
+ *   { month: 'Jan', visits: 1204 },
+ *   { month: 'Feb', visits: 1377 },
+ * ]
+ * const chart = Chart.mount(document.body, {
+ *   data,
+ *   marks,
+ *   parts: [Motion.create({ morph: Morph.lines })],
+ * })
+ * chart.update({ data: [...data, { month: 'Mar', visits: 1291 }], marks })
+ * ```
  */
 export const lines: Lines = { join, ride }
 
 /**
  * Moves the slices, the loops, the trees, the funnels, and the flows of a chart
- * without straight axes, in `Motion.create({ turn: Morph.round })`. Without it,
- * such a chart stands still.
+ * without straight axes. Without it, such a chart stands still.
+ *
+ * @example
+ * ```ts
+ * import { Arc, Chart, Morph, Motion } from '@wevm/sanguine'
+ *
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { method: 'Card', revenue: 41200 },
+ *     { method: 'Bank', revenue: 12700 },
+ *   ],
+ *   marks: [Arc.create({ names: 'method', value: 'revenue' })],
+ *   parts: [Motion.create({ turn: Morph.round })],
+ * })
+ * ```
  */
 export const round: Round = { find, open }

@@ -33,6 +33,29 @@ const secondsMax = 10
  * Moves the marks when the chart appears, and when it has new data. With
  * `Explore.create`, it comes last, because a range of the reader changes each
  * new drawing first.
+ *
+ * A chart with more than 1,000 values or 2,500 shapes shows its end at once. A
+ * reader who prefers reduced motion also sees the end at once.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Motion, Tooltip } from '@wevm/sanguine'
+ *
+ * const marks = [Bar.create({ x: 'month', y: 'revenue' })]
+ * const chart = Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', revenue: 41200 },
+ *     { month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks,
+ *   parts: [Tooltip.create(), Motion.create({ key: 'month' })],
+ * })
+ * // The bar of February moves to its new place.
+ * chart.update({ data: [{ month: 'Feb', revenue: 44600 }], marks })
+ * ```
+ *
+ * @param options - How long the marks move, and what they follow.
+ * @returns A part for `parts` of a chart.
  */
 export function create(options: create.Options = {}): Chart.Part {
   return (stage) => {
@@ -102,6 +125,10 @@ export function create(options: create.Options = {}): Chart.Part {
 
 export declare namespace create {
   type Options = {
+    /**
+     * Moves the progress in place of the time, such as the scroll position of
+     * the page.
+     */
     readonly clock?: Clock | undefined
     /**
      * Turns a share of the time into a share of the way, such as `Ease.ease`.

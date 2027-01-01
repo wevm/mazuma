@@ -24,6 +24,28 @@ export type Mark = (scene: Scene.Scene) => () => void
  * Draws marks in the order of their layers, and reads them in the order of the
  * list. The first mark then keeps the first color, also when it lies above the
  * others.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Line, Mark } from '@wevm/sanguine'
+ *
+ * // The line has the first color, and it lies above the bars.
+ * Chart.toSvg({
+ *   data: [
+ *     { goal: 40000, month: 'Jan', revenue: 41200 },
+ *     { goal: 42000, month: 'Feb', revenue: 38900 },
+ *   ],
+ *   marks: [
+ *     Mark.layered(
+ *       { layer: 1, mark: Line.create({ x: 'month', y: 'goal' }) },
+ *       { mark: Bar.create({ x: 'month', y: 'revenue' }) },
+ *     ),
+ *   ],
+ * })
+ * ```
+ *
+ * @param layers - The marks with their layers.
+ * @returns A mark for `marks` of a chart.
  */
 export function layered(...layers: readonly layered.Layer[]): Mark {
   return (scene) => {
@@ -42,6 +64,7 @@ export declare namespace layered {
   type Layer = {
     /** A mark with a larger number lies above the others. @default 0 */
     readonly layer?: number | undefined
+    /** The mark, such as `Bar.create({ x: 'month', y: 'revenue' })`. */
     readonly mark: Mark
   }
 }
@@ -60,8 +83,9 @@ export type Drawn = Partial<Slice> & {
    * here.
    */
   readonly datum: Chart.Row | undefined
-  /** The two ends of its value on the axis, after stacking. */
+  /** The start of its value on the axis, after stacking. */
   readonly from: number | undefined
+  /** Pixels. A point has no height. */
   readonly height: number
   /** The name of a slice, of a node, or of a link. */
   readonly label?: string | undefined
@@ -71,13 +95,17 @@ export type Drawn = Partial<Slice> & {
   readonly name: string | undefined
   /** The place of the row in the data, from 0. */
   readonly row: number | undefined
+  /** The end of its value on the axis, after stacking. */
   readonly to: number | undefined
   /** The element of SVG, such as `path` or `circle`. */
   readonly type: string
+  /** The value in the data. */
   readonly value: number | undefined
+  /** Pixels. A point has no width. */
   readonly width: number
-  /** The left end. A point has its middle here, and no width. */
+  /** The left end in pixels. A point has its middle here. */
   readonly x: number
+  /** The top end in pixels. A point has its middle here. */
   readonly y: number
 }
 
@@ -94,12 +122,14 @@ export declare namespace Moved {
     /** From 0 to 1. @default 1 */
     readonly opacity?: number | undefined
   }
+  /** A bar, a cell, or a stage of a funnel, as the box around it. */
   type Bar = Opacity & {
     readonly height: number
     readonly width: number
     readonly x: number
     readonly y: number
   }
+  /** A dot, or a point of a line. The place is its middle. */
   type Dot = Opacity & {
     readonly diameter: number
     readonly x: number
@@ -112,6 +142,7 @@ export declare namespace Moved {
   type Line = Opacity & {
     readonly points: readonly (readonly [x: number, y: number])[]
   }
+  /** A rule from one place to another. */
   type Rule = Opacity & {
     readonly x1: number
     readonly x2: number
@@ -157,6 +188,30 @@ export type Moment<shape extends Moved = Moved.Bar> = {
  * frame, and it returns the shape at this moment. A list of shapes draws each
  * of them, up to eight. `undefined` at the start keeps the motion of the chart.
  * The labels of the mark keep it too.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, Mark, Motion } from '@wevm/sanguine'
+ *
+ * const bars = Bar.create({ x: 'month', y: 'rain' })
+ * Chart.mount(document.body, {
+ *   data: [
+ *     { month: 'Jan', rain: 48 },
+ *     { month: 'Feb', rain: 35 },
+ *   ],
+ *   marks: [
+ *     // Each new bar becomes visible in its place.
+ *     Mark.moved(bars, ({ from, progress, to }) =>
+ *       to && !from ? { ...to, opacity: progress } : undefined,
+ *     ),
+ *   ],
+ *   parts: [Motion.create()],
+ * })
+ * ```
+ *
+ * @param mark - The mark whose shapes move.
+ * @param move - Returns the shape at a moment of the motion.
+ * @returns A mark for `marks` of a chart.
  */
 export function moved<shape extends Moved = Moved.Bar>(
   mark: Mark,
@@ -277,10 +332,15 @@ export declare namespace styled {
   type Style = {
     /** The lengths of a dash and of the space after it. */
     readonly dash?: readonly number[] | undefined
+    /** The color of the inside. */
     readonly fill?: Color | undefined
+    /** The opacity of the inside alone, from 0 to 1. @default 1 */
     readonly fillOpacity?: number | undefined
+    /** The opacity of the whole shape, from 0 to 1. @default 1 */
     readonly opacity?: number | undefined
+    /** The color of the line around the shape, or of the line itself. */
     readonly stroke?: Color | undefined
+    /** The width of the line in pixels. */
     readonly strokeWidth?: number | undefined
   }
 }

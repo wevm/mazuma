@@ -6,6 +6,28 @@ import * as Legend from './Legend.js'
  * Keeps the color of each name when the data changes. A new name takes the
  * first place in the palette that no name of the chart has. A name that comes
  * back takes its color, when no other name took it.
+ *
+ * @example
+ * ```ts
+ * import { Bar, Chart, KeepColors } from '@wevm/sanguine'
+ *
+ * const marks = [Bar.create({ fill: 'method', x: 'month', y: 'revenue' })]
+ * const chart = Chart.mount(document.body, {
+ *   data: [
+ *     { method: 'Card', month: 'Jan', revenue: 41200 },
+ *     { method: 'Bank', month: 'Jan', revenue: 12700 },
+ *   ],
+ *   marks,
+ *   parts: [KeepColors.create()],
+ * })
+ * // Bank keeps the second color.
+ * chart.update({
+ *   data: [{ method: 'Bank', month: 'Feb', revenue: 9800 }],
+ *   marks,
+ * })
+ * ```
+ *
+ * @returns A part for `parts` of a chart.
  */
 export function create(): Chart.Part {
   return (stage) => {
