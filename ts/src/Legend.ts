@@ -57,11 +57,14 @@ export function named(names: readonly string[], next: Legend = tint): Legend {
       own.hue = free
       taken.add(free)
     }
-    for (const own of series) if (own.symbol) own.symbol = markerOf(own.hue!)
-    for (const [i, key] of [...keys.keys()].entries()) {
+    const all = [...keys.keys()]
+    for (const [i, own] of series.entries()) {
+      const { hue = i, symbol } = own
+      if (symbol) own.symbol = markerOf(hue)
       // The key of a color that the author fixed starts with the color.
-      if (!key.startsWith('#'))
-        series[i]!.fill = palette[series[i]!.hue! % palette.length]!
+      if (all[i]?.startsWith('#') !== false) continue
+      // The remainder is a place in the palette.
+      own.fill = palette[hue % palette.length]!
     }
     return next(scene)
   }
@@ -75,76 +78,59 @@ const row = 22
  * it.
  */
 export function create(options: create.Options = {}): Legend {
-  const { side: at } = options
+  const { side } = options
   return (scene) => {
     const { series, theme, width } = scene
     tint(scene)
-    const isNamed = at || series.some(({ sample }) => sample)
+    const isNamed = side || series.some(({ sample }) => sample)
     if (!series[isNamed ? 0 : 1]) return undefined
-    const { legend: type = [13, 18], space } = theme.sizes ?? {}
-    const {
-      legend: gap = 14,
-      padding: pad = 20,
-      swatch: side = 9,
-    } = space ?? {}
-    const [size, , , , toCase] = type as Theme.Type
-    const isColumn = at === 'left' || at === 'right'
+    const { legend: type = [13, 18] as const, space } = theme.sizes ?? {}
+    const { legend: gap = 14, padding: pad = 20, swatch = 9 } = space ?? {}
+    const isColumn = side === 'left' || side === 'right'
     const whole = width - pad * 2
     const limit = isColumn ? whole * 0.4 : whole
-    let [x, y, most] = [0, 0, 0]
-    const names = series.map(({ name, sample: own, symbol }) => {
-      const [first, ...others] = own?.widths ?? [symbol ? side + 5 : side]
-      const sample = first + 6
-      const text = Text.fit(toCase?.(name) ?? name, type, limit - sample)
-      const long = others.reduce(
-        (sum, width) => sum + width,
-        sample + Text.width(text, type),
-      )
-      if (!isColumn && x && x + long > limit) [x, y] = [0, y + row]
-      const place = { left: x, long, name, sample, text, y }
-      most = Math.max(most, long)
-      if (isColumn) y += row
-      else x += long + 16
-      return place
-    })
-    const high = isColumn ? y : y + row
-    if (!at || at === 'bottom') scene.below += high + gap
+    const names = placeNames(scene, type, swatch, limit, isColumn)
+    const high = Math.max(...names.map(({ y }) => y)) + row
+    const most = Math.max(...names.map(({ long }) => long))
+    if (!side || side === 'bottom') scene.below += high + gap
     else {
       const outside = { bottom: 0, left: 0, right: 0, top: 0 }
-      if (at === 'top') outside.top = high
-      else outside[at] = most + gap
+      if (side === 'top') outside.top = high
+      else outside[side] = most + gap
       // The height of a chart holds every name beside the plot.
       scene.outside = { ...outside, least: isColumn ? high + pad : 0 }
     }
     return (top) => {
-      const start = {
-        bottom: [pad, scene.height - pad - high],
-        left: [pad, scene.plot[1]],
-        right: [width - pad - most, scene.plot[1]],
-        top: [pad, top - row * 0.4],
-      }[at ?? 'bottom'] as [number, number]
-      scene.named = names.map(({ left, long, y }) => [
-        start[0] + left,
-        start[1] + y,
+      let [left, low] = [pad, scene.height - pad - high]
+      if (isColumn) low = scene.plot[1]
+      if (side === 'right') left = width - pad - most
+      if (side === 'top') low = top - row * 0.4
+      scene.named = names.map(({ long, x, y }) => [
+        left + x,
+        low + y,
         long,
         row,
       ])
       const samples = names.map(
-        ({ left: x, name, sample, text: short, y }, i) => {
-          const left = start[0] + x
-          const middle = start[1] + y + row / 2
+        ({ own, sample, text: short, words, x, y }, i) => {
+          const start = left + x
+          const middle = low + y + row / 2
           // The space beside the plot is as wide as the longest name.
-          const text = isColumn
-            ? Text.fit(toCase?.(name) ?? name, type, most - sample)
-            : short
-          const drawn = series[i]!.sample?.draw(left, middle, text)
+          const text = isColumn ? Text.fit(words, type, most - sample) : short
+          const drawn = own.sample?.draw(start, middle, text)
           if (drawn) return () => drawn
-          Text.write(scene, text, left + side + 6, middle + size * 0.35, type, {
-            fill: theme.quiet,
-          })
-          return () => [
-            sampleOf(scene, i, [left, middle - side / 2, side, side]),
-          ]
+          Text.write(
+            scene,
+            text,
+            start + swatch + 6,
+            middle + type[0] * 0.35,
+            type,
+            {
+              fill: theme.quiet,
+            },
+          )
+          const box = [start, middle - swatch / 2, swatch, swatch] as const
+          return () => [sampleOf(scene, i, own, box)]
         },
       )
       // The samples lie above the marks, and below every text.
@@ -212,19 +198,47 @@ export function unlabeled(legend: Legend, other: Legend = tint): Legend {
   return (scene) => (scene.disc?.isUnnamed ? legend : other)(scene)
 }
 
+/** Places the names beside each other, or one below the other in a column. */
+function placeNames(
+  scene: Scene.Scene,
+  type: Theme.Type,
+  swatch: number,
+  limit: number,
+  isColumn: boolean,
+) {
+  let [x, y] = [0, 0]
+  return scene.series.map((own) => {
+    const { name, sample: wide, symbol } = own
+    const [first, ...others] = wide?.widths ?? [symbol ? swatch + 5 : swatch]
+    const sample = first + 6
+    const words = type[4]?.(name) ?? name
+    const text = Text.fit(words, type, limit - sample)
+    const long = others.reduce(
+      (sum, width) => sum + width,
+      sample + Text.width(text, type),
+    )
+    if (!isColumn && x && x + long > limit) [x, y] = [0, y + row]
+    const place = { long, own, sample, text, words, x, y }
+    if (isColumn) y += row
+    else x += long + 16
+    return place
+  })
+}
+
 /** Returns the sample of a series: a box, or the point of its line. */
 function sampleOf(
   scene: Scene.Scene,
-  series: number,
+  place: number,
+  own: Scene.Series,
   box: Scene.Rect,
 ): Scene.Shape {
-  const { dot, fill, look = scene.look, symbol = dot } = scene.series[series]!
+  const { dot, fill, look = scene.look, symbol = dot } = own
   const [x, y, side] = box
   if (symbol) {
     const style = look?.symbol(scene, fill, side) ?? { fill }
     return symbol(x + side / 2, y + side / 2, side, style)
   }
-  if (look) return look.sample(scene, series, box)
+  if (look) return look.sample(scene, place, box)
   return ['rect', { x, y, width: side, height: side, rx: 0, fill }]
 }
 
@@ -236,10 +250,7 @@ function colorsOf(
   const { ends, paint } = shades
   const { quiet, sizes } = scene.theme
   const type = sizes?.legend ?? [13, 18]
-  const [least, most] = ends.map((end) => Numbers.plain(end)) as [
-    string,
-    string,
-  ]
+  const [least, most] = [Numbers.plain(ends[0]), Numbers.plain(ends[1])]
   const widthOf = (text: string) => Text.width(text, type)
   return {
     draw(x, middle, name) {

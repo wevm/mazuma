@@ -147,13 +147,6 @@ export function corners(own?: number): Circle.Corners {
  */
 export function create(options: create.Options = {}): Look {
   const { dash, fillOpacity, opacity = 1, stroke, strokeWidth } = options
-  /** Returns a dash. A look without one keeps `preset`. */
-  const dashOf = (own: Dash | undefined, preset?: Dash) => {
-    const pair =
-      dash === undefined ? preset : dash === true ? (own ?? [4, 3]) : dash
-    return pair ? pair.map(Numbers.px).join(' ') : undefined
-  }
-
   const textureOf = (scene: Scene.Scene, own: number) =>
     options.texture ?? patternOf(scene, own)
   const self: Look = {
@@ -161,29 +154,24 @@ export function create(options: create.Options = {}): Look {
       paintArea(scene, series, isStacked, self, options),
     bars: (scene, source) => drawBars(scene, source, self, options),
     body(scene, own, place) {
-      const {
-        series,
-        theme: { sizes },
-      } = scene
-      const { fill } = series[own]!
+      const fill = fillOf(scene, own)
+      const { bar } = scene.theme.sizes ?? {}
+      const share = opacity * (fillOpacity ?? 1)
       return (
-        textureOf(scene, own)?.(
-          scene,
-          fill,
-          opacity * (fillOpacity ?? 1),
-          place,
-        ) ?? veil(fill, opacity * (fillOpacity ?? sizes?.bar?.opacity ?? 1))
+        textureOf(scene, own)?.(scene, fill, share, place) ??
+        veil(fill, opacity * (fillOpacity ?? bar?.opacity ?? 1))
       )
     },
     dot: (scene, paint, diameter) => paintDot(scene, paint, diameter, options),
-    edge({ series, theme: { sizes } }, own) {
-      const preset = sizes?.bar?.edge ?? 0
+    edge(scene, series) {
+      const { bar, rule } = scene.theme.sizes ?? {}
+      const preset = bar?.edge ?? 0
       const wide = strokeWidth ?? (stroke ? Math.max(preset, 1) : preset)
       if (wide <= 0) return undefined
       return {
         'stroke-width': wide,
-        'stroke-dasharray': dashOf(sizes?.rule?.dash),
-        stroke: veil(stroke ?? series[own]!.fill, opacity),
+        'stroke-dasharray': dashOf(dash, rule?.dash),
+        stroke: veil(stroke ?? fillOf(scene, series), opacity),
       }
     },
     isFlat: (scene, series) =>
@@ -198,10 +186,10 @@ export function create(options: create.Options = {}): Look {
         opacity,
       ),
     line(scene, paint, points) {
-      const { sizes } = scene.theme
+      const { line, rule } = scene.theme.sizes ?? {}
       return {
-        'stroke-width': strokeWidth ?? sizes?.line?.width ?? 2,
-        'stroke-dasharray': dashOf(sizes?.rule?.dash),
+        'stroke-width': strokeWidth ?? line?.width ?? 2,
+        'stroke-dasharray': dashOf(dash, rule?.dash),
         stroke:
           (points && options.texture?.(scene, paint, opacity, points)) ??
           veil(stroke ?? paint, opacity),
@@ -212,7 +200,7 @@ export function create(options: create.Options = {}): Look {
     },
     rule: ({ theme: { sizes } }, paint, width, own) => ({
       'stroke-width': strokeWidth ?? width,
-      'stroke-dasharray': dashOf(sizes?.rule?.dash, own),
+      'stroke-dasharray': dashOf(dash, sizes?.rule?.dash, own),
       stroke: veil(paint, opacity),
       'stroke-linecap': options.ends === 'round' ? 'round' : undefined,
     }),
@@ -271,6 +259,23 @@ function seen(
   return [(Math.atan2(dy, dx) * 180) / Math.PI, Math.sqrt(dx * dx + dy * dy)]
 }
 
+/** Returns the color of a series. */
+function fillOf(scene: Scene.Scene, series: number): Theme.Paint {
+  // A mark adds the series before it asks for its color.
+  return scene.series[series]!.fill
+}
+
+/** Returns a dash. A look without one keeps `preset`. */
+function dashOf(
+  dash: create.Options['dash'],
+  own: Dash | undefined,
+  preset?: Dash,
+): string | undefined {
+  let pair = dash === true ? (own ?? [4, 3]) : dash
+  if (pair === undefined) pair = preset
+  return pair ? pair.map(Numbers.px).join(' ') : undefined
+}
+
 /** Returns the pattern that the theme gives the color of a series. */
 function patternOf(
   scene: Scene.Scene,
@@ -279,10 +284,9 @@ function patternOf(
   const { names, series, theme } = scene
   // The key of a color that the author fixed starts with the color, and it has
   // no pattern.
-  if ([...names.keys()][own]!.startsWith('#')) return undefined
-  return theme.sizes?.patterns?.[
-    (series[own]!.hue ?? own) % theme.series.length
-  ]
+  if ([...names.keys()][own]?.startsWith('#')) return undefined
+  const place = series[own]?.hue ?? own
+  return theme.sizes?.patterns?.[place % theme.series.length]
 }
 
 function paintSample(
@@ -320,9 +324,8 @@ function paintArea(
     return { ...line, fill: look.body(scene, series) }
   }
   if (texture) return { fill: look.body(scene, series) }
-  const { fill } = scene.series[series]!
   const { fade: share = 1, opacity: strength = 0.16 } = sizes?.area ?? {}
-  const near = look.pale(fill, strength)
+  const near = look.pale(fillOf(scene, series), strength)
   return { fill: share === 1 ? near : fadeOut(scene, near, share) }
 }
 
@@ -409,9 +412,10 @@ function drawBars(
   const [width, gap, apart] = divide(scene, base, options)
   const { minLength = 0, radius = theme.sizes?.bar?.radius ?? 0 } = options
   const start = -(width * base.slots.size + gap * (base.slots.size - 1)) / 2
-  base.step = width + gap
-  const nearOf = (entry: Scene.Entry) =>
-    Track.px(base, entry.at) + start + entry.slot! * base.step!
+  const step = width + gap
+  base.step = step
+  const nearOf = ({ at, slot = 0 }: Scene.Entry) =>
+    Track.px(base, at) + start + slot * step
   const edge = (value: number) =>
     Track.px(values, Numbers.clamp(value, values.lo, values.hi))
   if (options.background)
@@ -485,10 +489,11 @@ function outline(
     command + at.map(Numbers.px).join(' ')
   const corner = (r: number, x: number, y: number) =>
     r ? `${point('A', r, r)} 0 0 1 ${point('', x, y)}` : ''
-  // An upright bar grows up, so its end is the top.
-  const [topLeft, topRight, lowRight, lowLeft] = (
-    isLevel ? [start, end, end, start] : [end, end, start, start]
-  ).map((isRound) => (isRound ? r : 0)) as [number, number, number, number]
+  const topRight = end ? r : 0
+  const lowLeft = start ? r : 0
+  const [topLeft, lowRight] = isLevel
+    ? [lowLeft, topRight]
+    : [topRight, lowLeft]
   return [
     point('M', x + topLeft, y),
     point('L', right - topRight, y),
